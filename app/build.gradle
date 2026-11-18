@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
+
+android {
+    namespace 'com.coinfolio.portfolio'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.coinfolio.portfolio'
+        minSdk 26
+        targetSdk 35
+        versionCode 13
+        versionName '2.0.0'
+    }
+    signingConfigs {
+        coinfolioDevelopment {
+            storeFile file(System.getenv('COINFOLIO_KEYSTORE') ?: rootProject.file('../coinfolio-signing/coinfolio-development.keystore').absolutePath)
+            storePassword System.getenv('COINFOLIO_STORE_PASSWORD') ?: 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword System.getenv('COINFOLIO_KEY_PASSWORD') ?: 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.coinfolioDevelopment }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+    testImplementation 'junit:junit:4.13.2'
+}

@@ -1,0 +1,29 @@
+.gradle/
+build/
+**/build/
+local.properties
+*.keystore
+*.jks
+.idea/
+.tools/
+# Firebase configuration
+google-services.json
+**/google-services.json
+*service-account*.json
+*adminsdk*.json
+
+# Backups
+aurora-ui-backup-*/
+*.bak
+*.zip
+
+# Signing and secrets
+*.pem
+*.p12
+*.pfx
+*.key
+*.env
+.env.*
+!.env.example
+keystore.properties
+key.properties

@@ -1,0 +1,536 @@
+package com.coinfolio.portfolio;
+
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.MetadataChanges;
+import com.google.firebase.firestore.WriteBatch;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * An account-scoped repository. Android Firestore's persistent local cache keeps
+ * pending writes across app restarts; completion means the server acknowledged a
+ * write, while the observer reports local changes and their pending status first.
+ * No writes are submitted without the matching signed-in account.
+ */
+public final class CloudRepository {
+    public interface Observer {
+        void onData(List<Portfolio.Purchase> purchases, boolean fromCache, boolean pendingWrites);
+        void onError(String message);
+        default void onAssets(List<Portfolio.Asset> assets, boolean fromCache, boolean pendingWrites) {}
+        default void onAssetsError(String message) { onError(message); }
+        default void onBalanceOperations(List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
+        default void onBalanceOperationsError(String message) { onError(message); }
+    }
+
+    public interface Completion {
+        /** Null on success. For writes, success means server acknowledgement. */
+        void done(String error);
+    }
+
+    private final String uid;
+    private final FirebaseAuth auth;
+    private final FirebaseFirestore database;
+    private final CollectionReference purchases;
+    private final CollectionReference assets;
+    private final CollectionReference balanceOperations;
+    private ListenerRegistration registration;
+    private ListenerRegistration assetsRegistration;
+    private ListenerRegistration balanceOperationsRegistration;
+    private FirebaseAuth.AuthStateListener authListener;
+    private int generation;
+
+    public CloudRepository(String uid) {
+        if (uid == null || uid.isEmpty() || uid.contains("/")) {
+            throw new IllegalArgumentException("Некорректный аккаунт.");
+        }
+        this.uid = uid;
+        auth = FirebaseAuth.getInstance();
+        database = FirebaseFirestore.getInstance();
+        purchases = database.collection("users").document(uid).collection("purchases");
+        assets = database.collection("users").document(uid).collection("assets");
+        balanceOperations = database.collection("users").document(uid).collection("balanceOperations");
+    }
+
+    public void start(Observer observer) {
+        if (observer == null) throw new IllegalArgumentException("Observer is required");
+        stop();
+        if (!isSignedIn()) {
+            observer.onError("Войдите в аккаунт Google для доступа к портфелю.");
+            return;
+        }
+        final int activeGeneration = generation;
+        authListener = firebaseAuth -> {
+            if (generation == activeGeneration && !isSignedIn()) {
+                stop();
+                // Clear already rendered account data as soon as sign-out occurs.
+                observer.onData(Collections.emptyList(), true, false);
+                observer.onAssets(Collections.emptyList(), true, false);
+                observer.onBalanceOperations(Collections.emptyList(), true, false);
+                observer.onError("Аккаунт изменился. Войдите снова.");
+            }
+        };
+        auth.addAuthStateListener(authListener);
+        registration = purchases.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+            if (generation != activeGeneration) return;
+            if (!isSignedIn()) {
+                stop();
+                observer.onData(Collections.emptyList(), true, false);
+                observer.onAssets(Collections.emptyList(), true, false);
+                observer.onBalanceOperations(Collections.emptyList(), true, false);
+                observer.onError("Аккаунт изменился. Войдите снова.");
+                return;
+            }
+            if (error != null) {
+                observer.onError(errorMessage(error));
+                return;
+            }
+            if (snapshot == null) return;
+            List<Portfolio.Purchase> result = new ArrayList<>();
+            int malformed = 0;
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                try {
+                    result.add(parse(document));
+                } catch (RuntimeException invalid) {
+                    malformed++;
+                }
+            }
+            result.sort((a, b) -> {
+                int dateOrder = b.date.compareTo(a.date);
+                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+            });
+            observer.onData(Collections.unmodifiableList(result),
+                    snapshot.getMetadata().isFromCache(),
+                    snapshot.getMetadata().hasPendingWrites());
+            if (malformed > 0) {
+                observer.onError("Некорректных записей в базе: " + malformed
+                        + ". Они не включены в расчёт; исходные записи не изменены.");
+            }
+        });
+        assetsRegistration = assets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+            if (generation != activeGeneration) return;
+            if (!isSignedIn()) {
+                stop();
+                observer.onData(Collections.emptyList(), true, false);
+                observer.onAssets(Collections.emptyList(), true, false);
+                observer.onBalanceOperations(Collections.emptyList(), true, false);
+                observer.onError("Аккаунт изменился. Войдите снова.");
+                return;
+            }
+            if (error != null) {
+                observer.onAssetsError(errorMessage(error));
+                return;
+            }
+            if (snapshot == null) return;
+            List<Portfolio.Asset> result = new ArrayList<>();
+            int malformed = 0;
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                try {
+                    result.add(parseAsset(document));
+                } catch (RuntimeException invalid) {
+                    malformed++;
+                }
+            }
+            result.sort((a, b) -> {
+                int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
+                return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
+            });
+            observer.onAssets(Collections.unmodifiableList(result),
+                    snapshot.getMetadata().isFromCache(),
+                    snapshot.getMetadata().hasPendingWrites());
+            if (malformed > 0) {
+                observer.onAssetsError("Некорректных дополнительных активов в базе: " + malformed
+                        + ". Их описания не загружены; исходные записи не изменены.");
+            }
+        });
+        balanceOperationsRegistration = balanceOperations.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+            if (generation != activeGeneration) return;
+            if (!isSignedIn()) {
+                stop();
+                observer.onData(Collections.emptyList(), true, false);
+                observer.onAssets(Collections.emptyList(), true, false);
+                observer.onBalanceOperations(Collections.emptyList(), true, false);
+                observer.onError("Аккаунт изменился. Войдите снова.");
+                return;
+            }
+            if (error != null) {
+                observer.onBalanceOperationsError(errorMessage(error));
+                return;
+            }
+            if (snapshot == null) return;
+            List<Portfolio.BalanceOperation> result = new ArrayList<>();
+            int malformed = 0;
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                try {
+                    result.add(parseBalanceOperation(document));
+                } catch (RuntimeException invalid) {
+                    malformed++;
+                }
+            }
+            result.sort((a, b) -> {
+                int dateOrder = b.date.compareTo(a.date);
+                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+            });
+            observer.onBalanceOperations(Collections.unmodifiableList(result),
+                    snapshot.getMetadata().isFromCache(),
+                    snapshot.getMetadata().hasPendingWrites());
+            if (malformed > 0) {
+                observer.onBalanceOperationsError("Некорректных операций с балансом в базе: " + malformed
+                        + ". Они не включены в расчёт; исходные записи не изменены.");
+            }
+        });
+    }
+
+    public void stop() {
+        generation++;
+        if (registration != null) {
+            registration.remove();
+            registration = null;
+        }
+        if (assetsRegistration != null) {
+            assetsRegistration.remove();
+            assetsRegistration = null;
+        }
+        if (balanceOperationsRegistration != null) {
+            balanceOperationsRegistration.remove();
+            balanceOperationsRegistration = null;
+        }
+        if (authListener != null) {
+            auth.removeAuthStateListener(authListener);
+            authListener = null;
+        }
+    }
+
+    public void upsert(Portfolio.Purchase purchase, Completion completion) {
+        if (!authorize(completion)) return;
+        try {
+            validate(purchase);
+            finish(purchases.document(purchase.id).set(fields(purchase)), completion);
+        } catch (RuntimeException invalid) {
+            done(completion, validationMessage(invalid));
+        }
+    }
+
+    public void upsertAsset(Portfolio.Asset asset, Completion completion) {
+        if (!authorize(completion)) return;
+        try {
+            Portfolio.validateAsset(asset);
+            finish(assets.document(asset.id).set(assetFields(asset)), completion);
+        } catch (RuntimeException invalid) {
+            done(completion, validationMessage(invalid));
+        }
+    }
+
+    public void upsertBalanceOperation(Portfolio.BalanceOperation operation, Completion completion) {
+        if (!authorize(completion)) return;
+        try {
+            validate(operation);
+            finish(balanceOperations.document(operation.id).set(balanceOperationFields(operation)), completion);
+        } catch (RuntimeException invalid) {
+            done(completion, validationMessage(invalid));
+        }
+    }
+
+    public void deleteBalanceOperation(String id, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) {
+            done(completion, "Некорректный идентификатор операции с балансом.");
+            return;
+        }
+        finish(balanceOperations.document(id).delete(), completion);
+    }
+
+    public void delete(String id, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) {
+            done(completion, "Некорректный идентификатор покупки.");
+            return;
+        }
+        finish(purchases.document(id).delete(), completion);
+    }
+
+    /** Legacy import: purchases are upserted without changing additional assets. */
+    public void importPurchases(List<Portfolio.Purchase> imported, Completion completion) {
+        importPortfolio(imported, Collections.emptyList(), completion);
+    }
+
+    /**
+     * Validates the complete file before queuing writes. Existing records absent
+     * from the file remain untouched. Up to 200 documents are atomic in one
+     * batch; larger imports use several batches, each queued immediately so all
+     * chunks enter Firestore's persistent offline write queue. No background
+     * migration ever writes over legacy amounts.
+     */
+    public void importPortfolio(List<Portfolio.Purchase> imported,
+                                List<Portfolio.Asset> importedAssets,
+                                Completion completion) {
+        importPortfolio(imported, importedAssets, Collections.emptyList(), completion);
+    }
+
+    public void importPortfolio(List<Portfolio.Purchase> imported,
+                                List<Portfolio.Asset> importedAssets,
+                                List<Portfolio.BalanceOperation> importedOperations,
+                                Completion completion) {
+        if (!authorize(completion)) return;
+        if (imported == null || importedAssets == null || importedOperations == null) {
+            done(completion, "В файле отсутствует список покупок, активов или операций с балансом.");
+            return;
+        }
+        final List<Portfolio.Purchase> checkedPurchases;
+        final List<Portfolio.Asset> checkedAssets;
+        final List<Portfolio.BalanceOperation> checkedOperations;
+        try {
+            // Stable list snapshots ensure that validation and scheduling process
+            // the same records even if a caller changes its list afterwards.
+            checkedPurchases = new ArrayList<>(imported);
+            checkedAssets = new ArrayList<>(importedAssets);
+            checkedOperations = new ArrayList<>(importedOperations);
+            Set<String> ids = new HashSet<>();
+            for (Portfolio.Purchase purchase : checkedPurchases) {
+                validate(purchase);
+                if (!ids.add(purchase.id)) {
+                    throw new IllegalArgumentException("В файле повторяются идентификаторы покупок.");
+                }
+            }
+            Set<String> assetIds = new HashSet<>();
+            for (Portfolio.Asset asset : checkedAssets) {
+                Portfolio.validateAsset(asset);
+                if (!assetIds.add(asset.id)) {
+                    throw new IllegalArgumentException("В файле повторяются идентификаторы активов.");
+                }
+            }
+            Set<String> operationIds = new HashSet<>();
+            for (Portfolio.BalanceOperation operation : checkedOperations) {
+                validate(operation);
+                if (!operationIds.add(operation.id)) {
+                    throw new IllegalArgumentException("В файле повторяются идентификаторы операций с балансом.");
+                }
+            }
+        } catch (RuntimeException invalid) {
+            done(completion, validationMessage(invalid));
+            return;
+        }
+        if (checkedPurchases.isEmpty() && checkedAssets.isEmpty() && checkedOperations.isEmpty()) {
+            done(completion, null);
+            return;
+        }
+        List<Task<Void>> queued = new ArrayList<>();
+        try {
+            WriteBatch batch = database.batch();
+            int documentCount = 0;
+            for (Portfolio.Asset asset : checkedAssets) {
+                batch.set(assets.document(asset.id), assetFields(asset));
+                if (++documentCount == 200) {
+                    queued.add(batch.commit());
+                    batch = database.batch();
+                    documentCount = 0;
+                }
+            }
+            for (Portfolio.Purchase purchase : checkedPurchases) {
+                batch.set(purchases.document(purchase.id), fields(purchase));
+                if (++documentCount == 200) {
+                    queued.add(batch.commit());
+                    batch = database.batch();
+                    documentCount = 0;
+                }
+            }
+            for (Portfolio.BalanceOperation operation : checkedOperations) {
+                batch.set(balanceOperations.document(operation.id), balanceOperationFields(operation));
+                if (++documentCount == 200) {
+                    queued.add(batch.commit());
+                    batch = database.batch();
+                    documentCount = 0;
+                }
+            }
+            if (documentCount > 0) queued.add(batch.commit());
+            final boolean multipleBatches = queued.size() > 1;
+            // Do not await a preceding chunk: while offline, every validated
+            // chunk must already be queued instead of existing only in memory.
+            finish(Tasks.whenAll(queued), error -> done(completion,
+                    error != null && multipleBatches ? partialImportMessage(error) : error));
+        } catch (RuntimeException failure) {
+            String message = validationMessage(failure);
+            done(completion, queued.isEmpty() ? message : partialImportMessage(message));
+        }
+    }
+
+    private static String partialImportMessage(String error) {
+        return "Часть записей могла сохраниться. Повторите импорт того же файла: "
+                + "записи с теми же идентификаторами будут обновлены. " + error;
+    }
+
+    /** Call before sign-out if the UI needs to ensure every queued change is uploaded. */
+    public void flush(Completion completion) {
+        if (!authorize(completion)) return;
+        finish(database.waitForPendingWrites(), completion);
+    }
+
+    private boolean isSignedIn() {
+        FirebaseUser user = auth.getCurrentUser();
+        return user != null && uid.equals(user.getUid());
+    }
+
+    private boolean authorize(Completion completion) {
+        if (isSignedIn()) return true;
+        done(completion, "Войдите в тот же аккаунт Google перед изменением портфеля.");
+        return false;
+    }
+
+    private void finish(Task<Void> task, Completion completion) {
+        task.addOnCompleteListener(result -> {
+            if (!isSignedIn()) {
+                done(completion, "Аккаунт изменился. Проверьте сохранение после повторного входа.");
+            } else if (result.isSuccessful()) {
+                done(completion, null);
+            } else {
+                done(completion, errorMessage(result.getException()));
+            }
+        });
+    }
+
+    private static void done(Completion completion, String error) {
+        if (completion != null) completion.done(error);
+    }
+
+    private static boolean validId(String id) {
+        return id != null && id.matches("[A-Za-z0-9_-]{1,128}");
+    }
+
+    private static void validate(Portfolio.Purchase purchase) {
+        if (purchase == null || !validId(purchase.id)) {
+            throw new IllegalArgumentException("Некорректный идентификатор покупки.");
+        }
+        Portfolio.validate(purchase);
+    }
+
+    private static void validate(Portfolio.BalanceOperation operation) {
+        if (operation == null || !validId(operation.id)) {
+            throw new IllegalArgumentException("Некорректный идентификатор операции с балансом.");
+        }
+        Portfolio.validate(operation);
+    }
+
+    private static Map<String, Object> fields(Portfolio.Purchase purchase) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("coin", purchase.coin);
+        result.put("quantity", purchase.quantity);
+        result.put("price", purchase.price);
+        result.put("date", purchase.date);
+        result.put("invested", purchase.invested);
+        result.put("updatedAt", FieldValue.serverTimestamp());
+        return result;
+    }
+
+    private static Portfolio.Purchase parse(DocumentSnapshot document) {
+        Object coin = document.get("coin");
+        Object quantity = document.get("quantity");
+        Object price = document.get("price");
+        Object date = document.get("date");
+        if (!(coin instanceof String) || !(quantity instanceof Number)
+                || !(price instanceof Number) || !(date instanceof String)) {
+            throw new IllegalArgumentException("Некорректная запись.");
+        }
+        // An absent amount is a v1.0 record. A present null/string/invalid
+        // number is corrupt data and must not silently become a derived amount.
+        double amount = ((Number) quantity).doubleValue() * ((Number) price).doubleValue();
+        if (document.contains("invested")) {
+            Object invested = document.get("invested");
+            if (!(invested instanceof Number)) {
+                throw new IllegalArgumentException("Некорректная сумма покупки.");
+            }
+            amount = ((Number) invested).doubleValue();
+        }
+        Portfolio.Purchase purchase = new Portfolio.Purchase(document.getId(), (String) coin,
+                ((Number) quantity).doubleValue(), ((Number) price).doubleValue(), (String) date,
+                amount);
+        validate(purchase);
+        return purchase;
+    }
+
+    private static Map<String, Object> assetFields(Portfolio.Asset asset) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("name", asset.name);
+        result.put("symbol", asset.symbol);
+        result.put("updatedAt", FieldValue.serverTimestamp());
+        return result;
+    }
+
+    private static Portfolio.Asset parseAsset(DocumentSnapshot document) {
+        Object name = document.get("name");
+        Object symbol = document.get("symbol");
+        if (!(name instanceof String) || !(symbol instanceof String)) {
+            throw new IllegalArgumentException("Некорректное описание актива.");
+        }
+        Portfolio.Asset asset = new Portfolio.Asset(document.getId(), (String) symbol,
+                (String) name, "◈");
+        Portfolio.validateAsset(asset);
+        return asset;
+    }
+
+    private static Map<String, Object> balanceOperationFields(Portfolio.BalanceOperation operation) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("coin", operation.coin);
+        result.put("type", operation.type);
+        result.put("quantity", operation.quantity);
+        result.put("date", operation.date);
+        result.put("note", operation.note);
+        result.put("updatedAt", FieldValue.serverTimestamp());
+        return result;
+    }
+
+    private static Portfolio.BalanceOperation parseBalanceOperation(DocumentSnapshot document) {
+        Object coin = document.get("coin");
+        Object type = document.get("type");
+        Object quantity = document.get("quantity");
+        Object date = document.get("date");
+        Object note = document.get("note");
+        if (!(coin instanceof String) || !(type instanceof String)
+                || !(quantity instanceof Number) || !(date instanceof String)
+                || !(note instanceof String)) {
+            throw new IllegalArgumentException("Некорректная операция с балансом.");
+        }
+        Portfolio.BalanceOperation operation = new Portfolio.BalanceOperation(document.getId(),
+                (String) coin, (String) type, ((Number) quantity).doubleValue(),
+                (String) date, (String) note);
+        validate(operation);
+        return operation;
+    }
+
+    private static String validationMessage(RuntimeException error) {
+        return error instanceof IllegalArgumentException && error.getMessage() != null
+                ? error.getMessage() : "Не удалось подготовить покупку. Проверьте введённые данные.";
+    }
+
+    private static String errorMessage(Exception error) {
+        if (error instanceof FirebaseFirestoreException) {
+            switch (((FirebaseFirestoreException) error).getCode()) {
+                case PERMISSION_DENIED:
+                    return "Нет доступа к базе. Проверьте правила Firestore и аккаунт Google.";
+                case UNAUTHENTICATED:
+                    return "Сеанс Google истёк. Войдите в аккаунт снова.";
+                case UNAVAILABLE:
+                case DEADLINE_EXCEEDED:
+                    return "Нет связи с облаком. Изменения на телефоне ожидают синхронизации.";
+                case RESOURCE_EXHAUSTED:
+                    return "Достигнут лимит Firebase. Проверьте использование в консоли проекта.";
+                default:
+                    break;
+            }
+        }
+        return "Не удалось синхронизировать портфель. Проверьте подключение и повторите попытку.";
+    }
+}

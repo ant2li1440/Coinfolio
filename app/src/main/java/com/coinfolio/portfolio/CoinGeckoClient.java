@@ -1,0 +1,320 @@
+package com.coinfolio.portfolio;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/** Public CoinGecko USD data. Call on a worker thread, never on the UI thread. */
+public final class CoinGeckoClient {
+    private static final String API = "https://api.coingecko.com/api/v3";
+    private static final int TIMEOUT_MS = 12_000;
+    private static final int MAX_BODY_BYTES = 5 * 1024 * 1024;
+    private static final int PRICE_BATCH_SIZE = 50;
+    private static final int MAX_SEARCH_RESULTS = 40;
+    private static volatile long retryAfter = 0;
+
+    private static final Map<String, String> LOGOS = Collections.synchronizedMap(
+        new LinkedHashMap<String, String>(64, .75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<String, String> entry) {
+                return size() > 512;
+            }
+        });
+    static {
+        LOGOS.put("bitcoin", "https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png");
+        LOGOS.put("ethereum", "https://coin-images.coingecko.com/coins/images/279/small/ethereum.png");
+        LOGOS.put("the-open-network", "https://coin-images.coingecko.com/coins/images/17980/small/ton_symbol.png");
+    }
+
+    private CoinGeckoClient() {}
+
+    /** Public derived metadata only: no account identifiers or portfolio records. */
+    public static String cachedLogoUrl(String id) { return LOGOS.get(id); }
+
+    public static boolean validLogoUrl(String value) {
+        if (value == null || value.length() > 4096 || !value.equals(value.trim())
+                || hasControlCharacters(value)) return false;
+        try {
+            URL url = new URL(value);
+            String host = url.getHost().toLowerCase(Locale.ROOT);
+            return "https".equalsIgnoreCase(url.getProtocol()) && url.getUserInfo() == null
+                && (url.getPort() == -1 || url.getPort() == 443) && url.getRef() == null
+                && ("assets.coingecko.com".equals(host) || "coin-images.coingecko.com".equals(host)
+                    || "static.coingecko.com".equals(host));
+        } catch (java.net.MalformedURLException invalid) { return false; }
+    }
+
+    /** Exact CoinGecko ID lookup; never searches or guesses by a shared ticker. */
+    public static String logoUrl(String id) throws IOException {
+        if (!Portfolio.validCoinId(id)) throw new IOException("Некорректный ID CoinGecko.");
+        String cached = LOGOS.get(id);
+        return cached != null ? cached : refreshLogoUrl(id);
+    }
+
+    public static String refreshLogoUrl(String id) throws IOException {
+        if (!Portfolio.validCoinId(id)) throw new IOException("Некорректный ID CoinGecko.");
+        JSONObject coin = json(get("/coins/" + encode(id)
+            + "?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false"));
+        Object returnedId = coin.opt("id");
+        if (!(returnedId instanceof String) || !id.equals(returnedId)) throw invalidResponse(null);
+        String url = imageUrl(coin.optJSONObject("image"));
+        if (url != null) LOGOS.put(id, url);
+        return url;
+    }
+
+    private static String imageUrl(JSONObject image) {
+        if (image == null) return null;
+        for (String size : new String[]{"small", "thumb", "large"}) {
+            Object raw = image.opt(size);
+            if (raw instanceof String && validLogoUrl((String) raw)) return (String) raw;
+        }
+        return null;
+    }
+
+    /** Keeps CoinGecko's search order and exact IDs; duplicate symbols are distinct assets. */
+    public static List<Portfolio.Asset> search(String query) throws IOException {
+        if (query == null || query.trim().isEmpty()) return new ArrayList<>();
+        String term = query.trim();
+        if (term.length() > 100)
+            throw new IOException("Для поиска CoinGecko укажите не более 100 символов.");
+        JSONObject root = json(get("/search?query=" + encode(term)));
+        JSONArray coins = root.optJSONArray("coins");
+        if (coins == null) throw invalidResponse(null);
+        List<Portfolio.Asset> result = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (int i = 0; i < coins.length() && result.size() < MAX_SEARCH_RESULTS; i++) {
+            JSONObject coin = coins.optJSONObject(i);
+            if (coin == null) continue;
+            Object rawId = coin.opt("id"), rawName = coin.opt("name"), rawSymbol = coin.opt("symbol");
+            if (!(rawId instanceof String) || !(rawName instanceof String)
+                    || !(rawSymbol instanceof String)) continue;
+            String id = (String) rawId;
+            String name = ((String) rawName).trim();
+            String symbol = ((String) rawSymbol).trim().toUpperCase(Locale.ROOT);
+            if (!Portfolio.validCoinId(id) || seen.contains(id)) continue;
+            Portfolio.Asset asset = new Portfolio.Asset(id, symbol, name, "◈");
+            try {
+                Portfolio.validateAsset(asset);
+            } catch (IllegalArgumentException invalidMetadata) {
+                continue;
+            }
+            // Never shorten a ticker into a different token's ticker.
+            if (symbol.length() > 24 || hasControlCharacters(name) || hasControlCharacters(symbol)) continue;
+            String logo = imageUrl(coin);
+            if (logo != null) LOGOS.put(id, logo);
+            seen.add(id);
+            result.add(asset);
+        }
+        return result;
+    }
+
+    /** One coherent refresh of USD prices and CoinGecko's global market-cap ranks. */
+    public static final class MarketSnapshot {
+        public final Map<String, Double> prices;
+        public final Map<String, Integer> ranks;
+
+        private MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks) {
+            this.prices = Collections.unmodifiableMap(new LinkedHashMap<>(prices));
+            this.ranks = Collections.unmodifiableMap(new LinkedHashMap<>(ranks));
+        }
+    }
+
+    /**
+     * Ranks are the API's market_cap_rank, never positions within this portfolio.
+     * Missing prices/ranks remain absent. A failed or malformed batch throws before
+     * a snapshot is returned, so callers retain their previous coherent refresh.
+     */
+    public static MarketSnapshot markets(Collection<String> ids) throws IOException {
+        List<String> ordered = new ArrayList<>(validatedIds(ids));
+        Map<String, Double> prices = new LinkedHashMap<>();
+        Map<String, Integer> ranks = new LinkedHashMap<>();
+        for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
+            List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
+            MarketSnapshot parsed = parseMarkets(get("/coins/markets?vs_currency=usd&ids="
+                    + encode(String.join(",", batch))
+                    + "&order=market_cap_desc&per_page=250&page=1&sparkline=false"), batch);
+            prices.putAll(parsed.prices);
+            ranks.putAll(parsed.ranks);
+        }
+        return new MarketSnapshot(prices, ranks);
+    }
+
+    /** Package-visible for offline parser fixtures; no network is performed here. */
+    static MarketSnapshot parseMarkets(String raw, Collection<String> ids) throws IOException {
+        Set<String> requested = validatedIds(ids);
+        final JSONArray rows;
+        try {
+            rows = new JSONArray(raw);
+        } catch (JSONException invalidJson) {
+            throw invalidResponse(invalidJson);
+        }
+        Map<String, Double> prices = new LinkedHashMap<>();
+        Map<String, Integer> ranks = new LinkedHashMap<>();
+        Map<String, String> logos = new LinkedHashMap<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (int index = 0; index < rows.length(); index++) {
+            JSONObject row = rows.optJSONObject(index);
+            if (row == null) throw invalidResponse(null);
+            Object rawId = row.opt("id");
+            if (!(rawId instanceof String)) throw invalidResponse(null);
+            String id = (String) rawId;
+            if (!requested.contains(id) || !seen.add(id)) throw invalidResponse(null);
+            Object rawPrice = row.opt("current_price");
+            if (rawPrice instanceof Number) {
+                double price = ((Number) rawPrice).doubleValue();
+                if (Double.isFinite(price) && price > 0) prices.put(id, price);
+            }
+            Object rawRank = row.opt("market_cap_rank");
+            if (rawRank instanceof Number) {
+                double rank = ((Number) rawRank).doubleValue();
+                if (Double.isFinite(rank) && rank > 0 && rank <= Integer.MAX_VALUE
+                        && rank == Math.rint(rank)) ranks.put(id, (int) rank);
+            }
+            Object rawImage = row.opt("image");
+            if (rawImage instanceof String && validLogoUrl((String) rawImage)) {
+                logos.put(id, (String) rawImage);
+            }
+        }
+        // Do not retain URLs from a response whose later row failed ID validation.
+        LOGOS.putAll(logos);
+        return new MarketSnapshot(prices, ranks);
+    }
+
+    private static Set<String> validatedIds(Collection<String> ids) throws IOException {
+        Set<String> unique = new LinkedHashSet<>();
+        if (ids != null) for (String id : ids) {
+            if (!Portfolio.validCoinId(id))
+                throw new IOException("Некорректный идентификатор актива для CoinGecko.");
+            unique.add(id);
+        }
+        return unique;
+    }
+
+    /**
+     * Missing/unpriced IDs are omitted. A failed HTTP request throws, including when
+     * a later batch fails; callers must not mistake an incomplete refresh for success.
+     */
+    public static Map<String, Double> prices(Collection<String> ids) throws IOException {
+        Map<String, Double> result = new LinkedHashMap<>();
+        if (ids == null || ids.isEmpty()) return result;
+        Set<String> unique = new LinkedHashSet<>();
+        for (String id : ids) {
+            if (!Portfolio.validCoinId(id))
+                throw new IOException("Некорректный идентификатор актива для CoinGecko.");
+            unique.add(id);
+        }
+        List<String> ordered = new ArrayList<>(unique);
+        for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
+            List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
+            JSONObject data = json(get("/simple/price?ids=" + encode(String.join(",", batch))
+                    + "&vs_currencies=usd"));
+            for (String id : batch) {
+                JSONObject quote = data.optJSONObject(id);
+                if (quote == null) continue;
+                Object raw = quote.opt("usd");
+                if (!(raw instanceof Number)) continue;
+                double usd = ((Number) raw).doubleValue();
+                if (Double.isFinite(usd) && usd > 0) result.put(id, usd);
+            }
+        }
+        return result;
+    }
+
+    private static JSONObject json(String raw) throws IOException {
+        try {
+            JSONObject result = new JSONObject(raw);
+            if (result.has("error")) throw invalidResponse(null);
+            JSONObject status = result.optJSONObject("status");
+            if (status != null && status.has("error_code")) throw invalidResponse(null);
+            return result;
+        } catch (JSONException invalidJson) {
+            throw invalidResponse(invalidJson);
+        }
+    }
+
+    private static String encode(String value) throws IOException {
+        return URLEncoder.encode(value, "UTF-8");
+    }
+
+    private static String get(String path) throws IOException {
+        if (System.currentTimeMillis() < retryAfter)
+            throw new ApiException("CoinGecko ограничил частоту запросов. Подождите минуту и повторите.");
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(API + path).openConnection();
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Accept-Encoding", "identity");
+            connection.setRequestProperty("User-Agent", "Coinfolio-Android/1.2");
+            int status = connection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK) {
+                try (InputStream error = connection.getErrorStream()) {
+                    // Do not display untrusted HTML/error bodies to the user.
+                }
+                if (status == 429) {
+                    retryAfter = System.currentTimeMillis() + 60_000;
+                    throw new ApiException("CoinGecko ограничил частоту запросов. Подождите минуту и повторите.");
+                }
+                if (status == 401 || status == 403)
+                    throw new ApiException("CoinGecko отказал в доступе (HTTP " + status + "). Повторите позже.");
+                if (status >= 500)
+                    throw new ApiException("CoinGecko временно недоступен (HTTP " + status + "). Повторите позже.");
+                throw new ApiException("CoinGecko вернул HTTP " + status + ". Не удалось загрузить данные.");
+            }
+            if (connection.getContentLengthLong() > MAX_BODY_BYTES)
+                throw new ApiException("Ответ CoinGecko слишком большой. Уточните запрос.");
+            try (InputStream input = connection.getInputStream();
+                    ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (count > MAX_BODY_BYTES - output.size())
+                        throw new ApiException("Ответ CoinGecko слишком большой. Уточните запрос.");
+                    output.write(buffer, 0, count);
+                }
+                return new String(output.toByteArray(), StandardCharsets.UTF_8);
+            }
+        } catch (ApiException error) {
+            throw error;
+        } catch (SocketTimeoutException timeout) {
+            throw new IOException("CoinGecko не ответил вовремя. Проверьте интернет и повторите.", timeout);
+        } catch (IOException networkError) {
+            throw new IOException("Не удалось соединиться с CoinGecko. Проверьте интернет и повторите.", networkError);
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static boolean hasControlCharacters(String value) {
+        for (int i = 0; i < value.length(); i++) if (Character.isISOControl(value.charAt(i))) return true;
+        return false;
+    }
+
+    private static IOException invalidResponse(Exception cause) {
+        return new IOException("CoinGecko вернул некорректные данные. Повторите запрос позже.", cause);
+    }
+
+    private static final class ApiException extends IOException {
+        ApiException(String message) { super(message); }
+    }
+}

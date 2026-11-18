@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AuroraLight" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#854BFA</item>
+        <item name="android:colorControlActivated">#854BFA</item>
+        <item name="android:colorControlHighlight">#24854BFA</item>
+        <item name="android:colorButtonNormal">#FFFFFF</item>
+        <item name="android:datePickerStyle">@style/AuroraDatePickerLight</item>
+        <item name="android:datePickerDialogTheme">@style/AuroraDatePickerDialogLight</item>
+        <item name="android:textColorPrimary">#18213B</item>
+        <item name="android:textColorSecondary">#69738E</item>
+        <item name="android:textColorHint">#69738E</item>
+        <item name="android:colorBackground">#F7F8FF</item>
+        <item name="android:windowBackground">#F7F8FF</item>
+        <item name="android:statusBarColor">#F7F8FF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="AuroraDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#F2BC58</item>
+        <item name="android:colorControlActivated">#F2BC58</item>
+        <item name="android:colorControlHighlight">#33F2BC58</item>
+        <item name="android:colorButtonNormal">#173044</item>
+        <item name="android:datePickerStyle">@style/AuroraDatePickerDark</item>
+        <item name="android:datePickerDialogTheme">@style/AuroraDatePickerDialogDark</item>
+        <item name="android:textColorPrimary">#F5F8FF</item>
+        <item name="android:textColorSecondary">#A5B6C9</item>
+        <item name="android:textColorHint">#A5B6C9</item>
+        <item name="android:colorBackground">#061521</item>
+        <item name="android:windowBackground">#061521</item>
+        <item name="android:statusBarColor">#061521</item>
+        <item name="android:navigationBarColor">#102637</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="AuroraDatePickerLight" parent="android:style/Widget.Material.DatePicker">
+        <item name="android:headerBackground">#854BFA</item>
+    </style>
+    <style name="AuroraDatePickerDark" parent="android:style/Widget.Material.DatePicker">
+        <item name="android:headerBackground">#F2BC58</item>
+    </style>
+    <style name="AuroraDatePickerDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:datePickerStyle">@style/AuroraDatePickerLight</item>
+        <item name="android:colorAccent">#854BFA</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#18213B</item>
+        <item name="android:textColorSecondary">#69738E</item>
+        <item name="android:textColorPrimaryInverse">#FFFFFF</item>
+    </style>
+    <style name="AuroraDatePickerDialogDark" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:datePickerStyle">@style/AuroraDatePickerDark</item>
+        <item name="android:colorAccent">#F2BC58</item>
+        <item name="android:colorBackground">#102637</item>
+        <item name="android:textColorPrimary">#F5F8FF</item>
+        <item name="android:textColorSecondary">#A5B6C9</item>
+        <item name="android:textColorPrimaryInverse">#061521</item>
+    </style>
+    <!-- Preserve the existing manifest name. Explicit appearance resolves before onCreate. -->
+    <style name="AppTheme" parent="AuroraLight" />
+</resources>
