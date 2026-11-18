@@ -14,17 +14,6 @@ android {
         versionCode 13
         versionName '2.0.0'
     }
-    signingConfigs {
-        coinfolioDevelopment {
-            storeFile file(System.getenv('COINFOLIO_KEYSTORE') ?: rootProject.file('../coinfolio-signing/coinfolio-development.keystore').absolutePath)
-            storePassword System.getenv('COINFOLIO_STORE_PASSWORD') ?: 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword System.getenv('COINFOLIO_KEY_PASSWORD') ?: 'android'
-        }
-    }
-    buildTypes {
-        debug { signingConfig signingConfigs.coinfolioDevelopment }
-    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
