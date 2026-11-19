@@ -87,6 +87,24 @@ public final class AuroraIconView extends View {
             case "back":
                 path.moveTo(14, 4); path.lineTo(6, 12); path.lineTo(14, 20);
                 canvas.drawPath(path, paint); line(canvas, 6, 12, 21, 12); break;
+            case "chevron":
+                arrow(canvas, 9, 5, 16, 12, 9, 19); break;
+            case "info":
+                canvas.drawCircle(12, 12, 9, paint);
+                line(canvas, 12, 11, 12, 17);
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(12, 7.5f, 1, paint); break;
+            case "calendar":
+                canvas.drawRoundRect(new RectF(3, 5, 21, 21), 2, 2, paint);
+                line(canvas, 3, 10, 21, 10);
+                line(canvas, 8, 3, 8, 7); line(canvas, 16, 3, 16, 7);
+                line(canvas, 8, 14, 10, 14); line(canvas, 14, 14, 16, 14);
+                break;
+            case "currency":
+                path.moveTo(17, 6); path.cubicTo(14, 2, 6, 4, 6, 8);
+                path.cubicTo(6, 12, 18, 11, 18, 16);
+                path.cubicTo(18, 20, 9, 22, 6, 18);
+                canvas.drawPath(path, paint); line(canvas, 12, 2, 12, 22); break;
             case "cloud":
                 path.moveTo(7, 19); path.cubicTo(0, 19, 0, 10, 6, 9);
                 path.cubicTo(7, 1, 18, 1, 19, 10); path.cubicTo(25, 11, 24, 19, 18, 19);

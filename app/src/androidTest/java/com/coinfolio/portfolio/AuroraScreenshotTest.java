@@ -1,0 +1,230 @@
+package com.coinfolio.portfolio;
+
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+
+import android.app.Dialog;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/**
+ * Real emulator captures of production MainActivity views, with test-only in-memory data.
+ * CI disables networking before this test. No sign-in, repository start, Save or backend write
+ * is performed. Reflection deliberately keeps the production APK free of fixture entry points.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class AuroraScreenshotTest {
+    private static final String FIXTURE_UID = "ci-native-visual-fixture";
+    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    private MainActivity activity;
+    private File directory;
+
+    @Test public void capturesNativeScreensInLightAndDark() throws Exception {
+        directory = new File(instrumentation.getTargetContext().getFilesDir(), "aurora-screenshots");
+        assertTrue(directory.isDirectory() || directory.mkdirs());
+        for (String mode : new String[]{"light", "dark"}) {
+            AuroraTheme.setMode(instrumentation.getTargetContext(), mode);
+            Intent launch = new Intent(instrumentation.getTargetContext(), MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            activity = (MainActivity) instrumentation.startActivitySync(launch);
+            instrumentation.waitForIdleSync();
+            try {
+                onMain(this::seedInMemoryFixture);
+                capture(mode + "-01-portfolio");
+                onMain(() -> invoke("openAsset", new Class<?>[]{String.class}, "ethereum"));
+                capture(mode + "-02-asset");
+                onMain(() -> invoke("navigate", new Class<?>[]{String.class}, "purchases"));
+                capture(mode + "-03-purchases");
+                onMain(() -> invoke("navigate", new Class<?>[]{String.class}, "settings"));
+                capture(mode + "-04-settings");
+                onMain(() -> {
+                    ScrollView scroll = (ScrollView) get("scroll");
+                    scroll.fullScroll(View.FOCUS_DOWN);
+                });
+                capture(mode + "-05-settings-bottom");
+                onMain(() -> {
+                    invoke("navigate", new Class<?>[]{String.class}, "portfolio");
+                    invoke("showPurchaseFor", new Class<?>[]{Portfolio.Purchase.class, String.class}, null, "bitcoin");
+                    Dialog dialog = latestDialog();
+                    List<EditText> inputs = new ArrayList<>();
+                    collectInputs(dialog.getWindow().getDecorView(), inputs);
+                    assertEquals("The real purchase form keeps its four editable fields", 4, inputs.size());
+                    inputs.get(0).setText("01-11-2026");
+                    inputs.get(1).setText("62000");
+                    inputs.get(2).setText("0.1");
+                    inputs.get(3).setText("6225");
+                    dialog.getWindow().getDecorView().clearFocus();
+                });
+                capture(mode + "-06-purchase-form");
+                onMain(() -> {
+                    dismissDialogs();
+                    invoke("showBalanceOperation", new Class<?>[]{Portfolio.BalanceOperation.class, String.class, boolean.class}, null, "bitcoin", true);
+                });
+                capture(mode + "-07-fee-form");
+            } finally {
+                onMain(() -> { dismissDialogs(); activity.finish(); });
+                instrumentation.waitForIdleSync();
+            }
+        }
+        write(new File(directory, "README.txt"),
+                "Native MainActivity, Android emulator API 34.\n"
+                + "Artificial deterministic androidTest-only ledger and quotes; auth/user doubles.\n"
+                + "No real account, sign-in, repository subscription, submitted form or backend write.\n"
+                + "Network disabled by CI; logo glyph fallbacks are intentional.\n"
+                + "PNG files are real UiAutomation screenshots, not HTML or Canvas mockups.\n");
+        assertEquals("Seven native screens in each of two themes", 14,
+                directory.listFiles((dir, name) -> name.endsWith(".png")).length);
+    }
+
+    @SuppressWarnings("unchecked") private void seedInMemoryFixture() throws Exception {
+        FirebaseAuth realAuth = (FirebaseAuth) get("auth");
+        assertNull("Use only a fresh emulator with no signed-in Firebase user", realAuth.getCurrentUser());
+        FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
+        if (listener != null) realAuth.removeAuthStateListener(listener);
+        set("authListener", null);
+        ((Handler) get("handler")).removeCallbacksAndMessages(null);
+        ((CoinLogoLoader) get("logos")).close();
+
+        FirebaseUser user = mock(FirebaseUser.class);
+        when(user.getUid()).thenReturn(FIXTURE_UID);
+        when(user.getEmail()).thenReturn("visual-fixture@example.invalid");
+        FirebaseAuth auth = mock(FirebaseAuth.class);
+        when(auth.getCurrentUser()).thenReturn(user);
+        set("auth", auth);
+        set("activeUid", FIXTURE_UID);
+        // Constructor only: do not start listeners. Real auth stays signed out, so writes
+        // would also fail the repository's own account guard if accidentally attempted.
+        set("repository", new CloudRepository(FIXTURE_UID));
+        set("accountGeneration", 100L);
+        set("purchasesLoaded", true); set("assetsLoaded", true); set("operationsLoaded", true);
+        set("fromCache", false); set("assetsFromCache", false); set("operationsFromCache", false);
+        set("pendingWrites", false); set("assetsPendingWrites", false); set("operationsPendingWrites", false);
+        set("outstanding", 0); set("priceBusy", false); set("balancesHidden", false);
+        set("priceError", null); set("cloudError", null); set("purchasesError", null);
+        set("assetsError", null); set("balanceError", null);
+        set("quoteTime", 1795006800000L);
+        set("historyMode", "observed");
+        List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>) get("purchases");
+        buys.clear();
+        buys.add(new Portfolio.Purchase("visual-btc-1", "bitcoin", .42, 58000, "2026-10-01", 24400));
+        buys.add(new Portfolio.Purchase("visual-btc-2", "bitcoin", .08, 62500, "2026-11-01", 5020));
+        buys.add(new Portfolio.Purchase("visual-eth", "ethereum", 4.5, 2800, "2026-10-07", 12620));
+        buys.add(new Portfolio.Purchase("visual-sol", "solana", 45, 130, "2026-10-11", 5880));
+        buys.add(new Portfolio.Purchase("visual-ton", "the-open-network", 540, 5.4, "2026-10-15", 2930));
+        buys.add(new Portfolio.Purchase("visual-link", "chainlink", 150, 17, "2026-10-18", 2560));
+        ((Collection<Portfolio.BalanceOperation>) get("balanceOperations")).clear();
+        Map<String, Double> quotes = (Map<String, Double>) get("quotes");
+        quotes.clear(); quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
+        quotes.put("solana", 152.0); quotes.put("the-open-network", 4.85); quotes.put("chainlink", 18.7);
+        Map<String, Integer> ranks = (Map<String, Integer>) get("marketRanks");
+        ranks.clear(); ranks.put("bitcoin", 1); ranks.put("ethereum", 2); ranks.put("solana", 5);
+        ranks.put("the-open-network", 17); ranks.put("chainlink", 14);
+        List<BalanceHistory.Record> records = new ArrayList<>();
+        for (int day = 0; day < 12; day++) records.add(new BalanceHistory.Record(
+                1794000000000L + day * 86400000L, 54000 + day * 700 + (day % 3) * 600, 53410));
+        set("historyRecords", records);
+        Object ethHistory = invoke("historyForAsset", new Class<?>[]{String.class}, "ethereum");
+        List<BalanceHistory.Record> assetRecords = new ArrayList<>();
+        for (int day = 0; day < 12; day++) assetRecords.add(new BalanceHistory.Record(
+                1794000000000L + day * 86400000L, 12400 + day * 130 + (day % 3) * 160, 12620));
+        Field assetRecordsField = ethHistory.getClass().getDeclaredField("records");
+        assetRecordsField.setAccessible(true); assetRecordsField.set(ethHistory, assetRecords);
+        set("selectedSection", "portfolio"); set("selectedCoinId", null); set("assetHistoryCoin", null);
+        invoke("render", new Class<?>[0]);
+        assertNotNull(get("screenRoot"));
+        assertEquals(5, Portfolio.holdings(buys, new ArrayList<>()).size());
+    }
+
+    private void capture(String name) throws Exception {
+        instrumentation.waitForIdleSync();
+        onMain(() -> {
+            List<Dialog> showing = dialogs();
+            View root = showing.isEmpty() ? activity.getWindow().getDecorView()
+                    : showing.get(showing.size() - 1).getWindow().getDecorView();
+            InputMethodManager keyboard = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(root.getWindowToken(), 0);
+        });
+        SystemClock.sleep(350);
+        instrumentation.waitForIdleSync();
+        Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
+        assertNotNull("UiAutomation must return a real device image", screenshot);
+        File image = new File(directory, name + ".png");
+        try (FileOutputStream out = new FileOutputStream(image)) {
+            assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, out));
+        } finally { screenshot.recycle(); }
+        assertTrue("Native screenshot must contain more than an empty frame", image.length() > 10000);
+        AtomicReference<String> tree = new AtomicReference<>();
+        onMain(() -> {
+            List<Dialog> dialogs = dialogs();
+            View root = dialogs.isEmpty() ? activity.getWindow().getDecorView()
+                    : dialogs.get(dialogs.size() - 1).getWindow().getDecorView();
+            assertTrue("The real native screen is measured", root.getWidth() > 0 && root.getHeight() > 0);
+            StringBuilder text = new StringBuilder(); dump(root, text, ""); tree.set(text.toString());
+        });
+        write(new File(directory, name + ".txt"), tree.get());
+    }
+
+    private Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
+    private void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
+    private Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
+        Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true);
+        return method.invoke(activity, arguments);
+    }
+    @SuppressWarnings("unchecked") private List<Dialog> dialogs() throws Exception {
+        List<Dialog> showing = new ArrayList<>();
+        for (Dialog dialog : (List<Dialog>) get("accountDialogs")) if (dialog.isShowing()) showing.add(dialog);
+        return showing;
+    }
+    private Dialog latestDialog() throws Exception { List<Dialog> showing = dialogs(); assertFalse("A real native dialog is showing", showing.isEmpty()); return showing.get(showing.size() - 1); }
+    private void dismissDialogs() throws Exception { for (Dialog dialog : dialogs()) dialog.dismiss(); }
+    private static void collectInputs(View view, List<EditText> inputs) {
+        if (view instanceof EditText) inputs.add((EditText) view);
+        if (view instanceof ViewGroup) { ViewGroup group = (ViewGroup) view; for (int i = 0; i < group.getChildCount(); i++) collectInputs(group.getChildAt(i), inputs); }
+    }
+    private static void dump(View view, StringBuilder out, String indent) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        out.append(indent).append(view.getClass().getSimpleName()).append(' ')
+                .append(view.getWidth()).append('x').append(view.getHeight());
+        if (view instanceof TextView) out.append(" text=").append(((TextView) view).getText());
+        if (view.getContentDescription() != null) out.append(" description=").append(view.getContentDescription());
+        out.append('\n');
+        if (view instanceof ViewGroup) { ViewGroup group = (ViewGroup) view; for (int i = 0; i < group.getChildCount(); i++) dump(group.getChildAt(i), out, indent + "  "); }
+    }
+    private static void write(File file, String content) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
+    }
+    private interface Checked { void run() throws Exception; }
+    private void onMain(Checked action) throws Exception {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> { try { action.run(); } catch (Throwable error) { failure.set(error); } });
+        Throwable error = failure.get();
+        if (error instanceof Exception) throw (Exception) error;
+        if (error != null) throw new AssertionError("Native screenshot setup failed", error);
+    }
+}

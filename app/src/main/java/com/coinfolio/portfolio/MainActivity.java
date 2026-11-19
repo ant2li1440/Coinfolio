@@ -212,7 +212,11 @@ public class MainActivity extends Activity {
     private void styleDialogView(View view){
         if(view instanceof DatePicker)return;
         Object role=view.getTag();
-        if(view instanceof EditText){EditText field=(EditText)view;field.setTextColor(INK);field.setHintTextColor(MUTED);field.setBackground(interactiveSurface(palette.raised,palette.raised,LINE));}
+        if("aurora.purchasePage".equals(role))view.setBackgroundColor(PAGE);
+        if("aurora.purchaseRow".equals(role))view.setBackground(referenceSurface(16));
+        if("aurora.purchaseGlyph".equals(role) && view instanceof AuroraIconView)((AuroraIconView)view).setIconColor(PURPLE);
+        if(view instanceof AuroraMountainView)((AuroraMountainView)view).refreshTheme();
+        if(view instanceof EditText){EditText field=(EditText)view;field.setTextColor(INK);field.setHintTextColor(MUTED);if(!"aurora.purchaseField".equals(role))field.setBackground(interactiveSurface(palette.raised,palette.raised,LINE));}
         else if(view instanceof Button){Button button=(Button)view;boolean primary="aurora.primary".equals(role);button.setTextColor(primary?palette.primaryText:INK);if(primary)button.setBackground(primarySurface());else if("aurora.button".equals(role))button.setBackground(interactiveSurface(palette.card,palette.card,LINE));}
         else if(view instanceof TextView){TextView label=(TextView)view;int old=label.getCurrentTextColor();if("aurora.negative".equals(role)||old==0xffc84d62)label.setTextColor(balancesHidden?MUTED:NEGATIVE);else if("aurora.positive".equals(role)||old==0xff258665)label.setTextColor(balancesHidden?MUTED:POSITIVE);else if("aurora.muted".equals(role))label.setTextColor(MUTED);else if("aurora.accent".equals(role))label.setTextColor(PURPLE);else label.setTextColor(INK);}
         if(view instanceof ViewGroup){ViewGroup parent=(ViewGroup)view;for(int i=0;i<parent.getChildCount();i++)styleDialogView(parent.getChildAt(i));}
@@ -271,6 +275,62 @@ public class MainActivity extends Activity {
     }
     private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История стоимости","Обновить цены","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)loadQuotes();else if(index==2)exportFile();else if(index==3)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);AuroraMountainView mountain=new AuroraMountainView(this);mountain.setPalette(palette);mountain.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);frame.addView(mountain,new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
+    private AuroraMountainView makeMountainFooterArtwork() {
+        AuroraMountainView scenery = new AuroraMountainView(this);
+        scenery.setFooter(true);
+        return scenery;
+    }
+
+    private void addMountainFooter() {
+        // Fill the unused lower screen when the list is short, then blend into page color.
+        View spacer = new View(this);
+        content.addView(spacer, new LinearLayout.LayoutParams(-1, 0, 1));
+        content.addView(makeMountainFooterArtwork(), new LinearLayout.LayoutParams(-1, dp(150)));
+    }
+
+    private GradientDrawable referenceSurface(int radius) {
+        return lightSurface(palette.dark ? palette.card : 0xfffdfdff,
+                palette.dark ? 0xff0b202e : 0xfff5f4ff, LINE, radius);
+    }
+
+    private LinearLayout referencePanel(LinearLayout parent, int padding, int marginTop) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(padding), dp(padding), dp(padding), dp(padding));
+        panel.setBackground(referenceSurface(17));
+        panel.setElevation(dp(palette.dark ? 0 : 2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(marginTop);
+        parent.addView(panel, params);
+        return panel;
+    }
+
+    private void referenceTabs(LinearLayout parent, String[] labels, int selected,
+                               java.util.function.IntConsumer onSelect) {
+        LinearLayout rail = horizontal();
+        rail.setPadding(dp(2), dp(2), dp(2), dp(2));
+        rail.setBackground(referenceSurface(25));
+        for (int i = 0; i < labels.length; i++) {
+            int index = i;
+            boolean active = i == selected;
+            TextView tab = text(labels[i], 13, active ? palette.primaryText : INK, true);
+            tab.setMinHeight(dp(44));
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(4), 0, dp(4), 0);
+            if (active) {
+                tab.setBackground(lightSurface(primaryFill(palette.primaryStart),
+                        primaryFill(palette.primaryEnd), 0, 22));
+                tab.setElevation(dp(palette.dark ? 1 : 2));
+            }
+            tab.setSelected(active);
+            tab.setFocusable(true);
+            tab.setOnClickListener(v -> onSelect.accept(index));
+            rail.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(8);
+        parent.addView(rail, params);
+    }
     private String money(double n){if(balancesHidden)return PRIVATE_VALUE;if(!Double.isFinite(n))return "—";return String.format(Locale.US,Math.abs(n)>0&&Math.abs(n)<.01?"$%.8f":"$%,.2f",n);}
     private String quantity(double n){if(balancesHidden)return PRIVATE_VALUE;if(!Double.isFinite(n))return "—";if(n!=0&&Math.abs(n)<1e-12)return java.math.BigDecimal.valueOf(n).stripTrailingZeros().toPlainString();java.text.DecimalFormat f=new java.text.DecimalFormat("0.############");return f.format(n);}
     private String signedQuantity(double n){return balancesHidden?PRIVATE_VALUE:(n>0?"+":"")+quantity(n);}
@@ -297,22 +357,86 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f;float w=iconDp(13),h=iconDp(8);paint.setColor(PURPLE);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(iconDp(2));Path outline=new Path();outline.moveTo(cx-w,cy);outline.cubicTo(cx-w/2,cy-h,cx+w/2,cy-h,cx+w,cy);outline.cubicTo(cx+w/2,cy+h,cx-w/2,cy+h,cx-w,cy);canvas.drawPath(outline,paint);canvas.drawCircle(cx,cy,iconDp(3.6f),paint);if(balancesHidden)canvas.drawLine(cx-w-1,cy-h-1,cx+w+1,cy+h+1,paint);}
         private float iconDp(float n){return n*getResources().getDisplayMetrics().density;}
     }
-    private void addBalanceControl(){
-        LinearLayout box=card();
-        // Overlap the scenery by 38dp to make the dashboard a single Aurora hero.
-        LinearLayout.LayoutParams heroParams=(LinearLayout.LayoutParams)box.getLayoutParams();
-        heroParams.topMargin=-dp(38);box.setLayoutParams(heroParams);
-        box.setElevation(dp(4));
-        addText(box,"Стоимость портфеля",12,MUTED,false);LinearLayout row=horizontal();
-        PortfolioAnalytics.Snapshot snapshot=null;if(ledgerReady())try{snapshot=analyticsSnapshot();}catch(IllegalArgumentException ignored){}
-        String amount=balancesHidden?PRIVATE_VALUE:snapshot==null?"Загрузка…":snapshot.complete?money(snapshot.totalValue):"Нет полной оценки";
-        TextView balance=text(amount,34,INK,true);balance.setPadding(0,dp(8),0,dp(8));balance.setMinimumHeight(dp(48));balance.setFocusable(true);balance.setContentDescription(balancesHidden?"Стоимость портфеля скрыта. Открыть историю стоимости":amount+". Открыть историю стоимости");balance.setOnClickListener(v->openHistory());row.addView(balance,new LinearLayout.LayoutParams(0,-2,1));row.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));box.addView(row);
-        Double pnl=snapshot==null?null:snapshot.totalProfit;Double change=snapshot!=null&&snapshot.complete&&snapshot.invested>0?pnl/snapshot.invested*100:null;int color=pnl==null?MUTED:pnl<0?NEGATIVE:POSITIVE;
-        addText(box,signedMoney(pnl)+"  "+signedPercent(change),14,color,true);
-        if(sparklineAvailable(historyRecords))box.addView(new AuroraSparklineView(this,historyRecords,palette.chartLine),new LinearLayout.LayoutParams(-1,dp(62)));
-        else if(!balancesHidden)addText(box,"История появится после наблюдений за несколько дней",11,MUTED,false);
-        LinearLayout metrics=horizontal();metric(metrics,"Инвестировано",snapshot==null?"—":money(snapshot.invested),INK);metric(metrics,"Результат",signedMoney(pnl),color);metric(metrics,"Доходность",signedPercent(change),color);box.addView(metrics);
-        if(snapshot!=null&&!snapshot.invalidBalances.isEmpty())addText(box,"Отрицательный остаток. Проверьте операции.",12,NEGATIVE,false);
+    private void addBalanceControl(LinearLayout hero) {
+        PortfolioAnalytics.Snapshot snapshot = null;
+        if (ledgerReady()) try {
+            snapshot = analyticsSnapshot();
+        } catch (IllegalArgumentException ignored) {}
+        Double pnl = snapshot == null ? null : snapshot.totalProfit;
+        Double change = snapshot != null && snapshot.complete && snapshot.invested > 0
+                ? pnl / snapshot.invested * 100 : null;
+        int resultColor = pnl == null ? MUTED : pnl < 0 ? NEGATIVE : POSITIVE;
+        String amount = balancesHidden ? PRIVATE_VALUE : snapshot == null ? "Загрузка…"
+                : snapshot.complete ? money(snapshot.totalValue) : "Нет полной оценки";
+
+        LinearLayout balancePanel = referencePanel(hero, 12, 0);
+        balancePanel.setBackground(lightSurface(palette.dark ? 0xf0091e2b : 0xf9ffffff,
+                palette.dark ? 0xf0102637 : 0xf0ede6ff, LINE, 18));
+        LinearLayout balanceRow = horizontal();
+        LinearLayout values = new LinearLayout(this);
+        values.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout label = horizontal();
+        label.addView(text("Стоимость портфеля", 13, INK, false));
+        label.addView(new EyeControlView(), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        values.addView(label);
+        TextView balance = text(amount, snapshot != null && !snapshot.complete && !balancesHidden ? 19 : 34, INK, true);
+        balance.setMinHeight(dp(48));
+        balance.setGravity(Gravity.CENTER_VERTICAL);
+        balance.setFocusable(true);
+        balance.setContentDescription(balancesHidden ? "Стоимость портфеля скрыта. Открыть историю стоимости"
+                : amount + ". Открыть историю стоимости");
+        balance.setOnClickListener(v -> openHistory());
+        values.addView(balance);
+        TextView result = text(signedMoney(pnl) + " (" + signedPercent(change) + ")", 14, resultColor, true);
+        values.addView(result);
+        balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));
+        if (sparklineAvailable(historyRecords) && getResources().getConfiguration().screenWidthDp >= 350
+                && getResources().getConfiguration().fontScale <= 1.15f) {
+            int lineColor = palette.dark && pnl != null && pnl < 0 ? palette.negative : palette.chartLine;
+            AuroraSparklineView chart = new AuroraSparklineView(this, historyRecords, lineColor, true);
+            LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(dp(100), dp(70));
+            chartParams.gravity = Gravity.BOTTOM;
+            chartParams.leftMargin = dp(4);
+            balanceRow.addView(chart, chartParams);
+        }
+        balancePanel.addView(balanceRow);
+        if (snapshot != null && !snapshot.invalidBalances.isEmpty())
+            addText(balancePanel, "Отрицательный остаток. Проверьте операции.", 12, NEGATIVE, false);
+
+        LinearLayout metrics = horizontal();
+        metrics.setBaselineAligned(false);
+        metrics.setGravity(Gravity.FILL_VERTICAL);
+        addPortfolioMetric(metrics, "coins", "Инвестировано", snapshot == null ? "—" : money(snapshot.invested), INK);
+        addPortfolioMetric(metrics, "chart", "Прибыль / убыток", signedMoney(pnl), resultColor);
+        addPortfolioMetric(metrics, "fee", "Доходность", signedPercent(change), resultColor);
+        LinearLayout.LayoutParams metricsParams = new LinearLayout.LayoutParams(-1, -2);
+        metricsParams.topMargin = dp(6);
+        content.addView(metrics, metricsParams);
+    }
+
+    private void addPortfolioMetric(LinearLayout metrics, String glyph, String label, String value, int color) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(dp(4), dp(7), dp(4), dp(7));
+        cell.setMinimumHeight(dp(78));
+        cell.setBackground(referenceSurface(15));
+        cell.setElevation(dp(palette.dark ? 0 : 1));
+        AuroraIconView image = new AuroraIconView(this, glyph, PURPLE);
+        image.setClickable(false);
+        image.setFocusable(false);
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        cell.addView(image, new LinearLayout.LayoutParams(dp(24), dp(23)));
+        TextView caption = text(label, 11, MUTED, false);
+        caption.setGravity(Gravity.CENTER);
+        cell.addView(caption);
+        TextView number = text(value, 14, color, true);
+        number.setGravity(Gravity.CENTER);
+        number.setPadding(0, dp(2), 0, 0);
+        cell.addView(number);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+        if (metrics.getChildCount() > 0) params.leftMargin = dp(6);
+        metrics.addView(cell, params);
     }
     private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
     private AssetHistoryState historyForAsset(String coin){
@@ -382,9 +506,24 @@ public class MainActivity extends Activity {
         int scrollY=scroll==null||!Objects.equals(lastRenderedCoin,selectedCoinId)||!Objects.equals(lastRenderedSection,selectedSection)||!Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin)?0:scroll.getScrollY();
         lastRenderedCoin=selectedCoinId;lastRenderedSection=selectedSection;lastRenderedAssetHistoryCoin=assetHistoryCoin;
         screenRoot=new LinearLayout(this);screenRoot.setOrientation(LinearLayout.VERTICAL);screenRoot.setBackgroundColor(PAGE);screenRoot.setOnApplyWindowInsetsListener((view,insets)->{view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});backToolbar=null;backButton=null;
-        scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(PAGE);content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(16),dp(10),dp(16),dp(24));scroll.addView(content);screenRoot.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(screenRoot);addBrand();handler.post(this::resumeFileRequest);
-        FirebaseUser user=auth.getCurrentUser();if(user==null){addMountainHeader("","");LinearLayout intro=card();addText(intro,"Все ваши активы в одном месте",23,INK,true);addText(intro,"Войдите, чтобы открыть личный портфель, покупки и историю стоимости.",14,MUTED,false);intro.addView(primaryButton("Войти через Google",()->startActivityForResult(google.getSignInIntent(),LOGIN)));return;}
-        addNavigation();
+        FirebaseUser user = auth.getCurrentUser();
+        boolean keepExistingLayout = user == null || assetHistoryCoin != null
+                || (selectedCoinId == null && ("analytics".equals(selectedSection) || "history".equals(selectedSection)));
+        scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(PAGE);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int sidePadding = dp(keepExistingLayout ? 16 : 12);
+        content.setPadding(sidePadding, dp(keepExistingLayout ? 10 : 4), sidePadding, dp(keepExistingLayout ? 24 : 8));
+        scroll.addView(content);
+        screenRoot.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        setContentView(screenRoot);
+        if (keepExistingLayout) addBrand();
+        handler.post(this::resumeFileRequest);
+        if(user==null){addMountainHeader("","");LinearLayout intro=card();addText(intro,"Все ваши активы в одном месте",23,INK,true);addText(intro,"Войдите, чтобы открыть личный портфель, покупки и историю стоимости.",14,MUTED,false);intro.addView(primaryButton("Войти через Google",()->startActivityForResult(google.getSignInIntent(),LOGIN)));return;}
+        if (keepExistingLayout) addNavigation();
+        else if (isPortfolioHome()) addPortfolioNavigation();
         if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);renderAssetHistory(assetHistoryCoin);}
         else if(selectedCoinId!=null){renderAsset(selectedCoinId);}
         else if("analytics".equals(selectedSection)){renderAnalytics();}
@@ -398,24 +537,117 @@ public class MainActivity extends Activity {
     }
     private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
     private void renderPortfolio(){
-        // Aurora hero: mountain scenery visually joins the balance panel instead of
-        // appearing as a detached rectangular photograph.
-        addMountainHeader("","");addBalanceControl();
-        LinearLayout heading=horizontal();TextView label=text("Ваши активы · "+(ledgerReady()?currentHoldings().size():"…"),20,INK,true);heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));addIcon(heading,"filter","Сортировка активов",()->accountDialogBuilder().setTitle("Сортировка активов").setSingleChoiceItems(new String[]{"По доле ↓","По рейтингу ↑"},PortfolioAnalytics.SORT_RANK.equals(portfolioSort)?1:0,(d,index)->{d.dismiss();selectSort(index==0?PortfolioAnalytics.SORT_SHARE:PortfolioAnalytics.SORT_RANK);}).setNegativeButton("Закрыть",null).show());content.addView(heading);
+        FrameLayout hero = new FrameLayout(this);
+        hero.addView(new AuroraMountainView(this), new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout foreground = new LinearLayout(this);
+        foreground.setOrientation(LinearLayout.VERTICAL);
+        hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
+        content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
+        addPortfolioBrand(foreground);
+        foreground.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(26)));
+        addBalanceControl(foreground);
+
+        referenceTabs(content, new String[]{"Активы", "Аналитика", "История"}, 0, index -> {
+            if (index == 1) navigate("analytics");
+            if (index == 2) openHistory();
+        });
+        LinearLayout heading=horizontal();TextView label=text("Ваши активы · "+(ledgerReady()?currentHoldings().size():"…"),18,INK,true);heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        addIcon(heading, "search", "Поиск в портфеле", this::togglePortfolioSearch);
+        addIcon(heading,"filter","Сортировка активов",()->accountDialogBuilder().setTitle("Сортировка активов").setSingleChoiceItems(new String[]{"По доле ↓","По рейтингу ↑"},PortfolioAnalytics.SORT_RANK.equals(portfolioSort)?1:0,(d,index)->{d.dismiss();selectSort(index==0?PortfolioAnalytics.SORT_SHARE:PortfolioAnalytics.SORT_RANK);}).setNegativeButton("Закрыть",null).show());content.addView(heading);
         if(searchVisible||!portfolioQuery.isEmpty()){portfolioSearch=input(content,"Найти в портфеле",portfolioQuery,InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioQuery=portfolioSearch.getText().toString();populatePortfolioRows();}));}
         portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();
         priceStatus=text("",11,MUTED,false);priceStatus.setPadding(dp(2),dp(12),0,0);content.addView(priceStatus);updatePriceStatus();
+    }
+    private void togglePortfolioSearch() {
+        searchVisible = !searchVisible && portfolioQuery.isEmpty();
+        if (!searchVisible) portfolioQuery = "";
+        render();
+        if (searchVisible && portfolioSearch != null) portfolioSearch.requestFocus();
+    }
+
+    private void addPortfolioBrand(LinearLayout hero) {
+        LinearLayout toolbar = horizontal();
+        toolbar.setPadding(0, dp(2), 0, dp(2));
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(palette.dark ? R.drawable.aurora_brand_dark : R.drawable.aurora_brand_light);
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+        markParams.rightMargin = dp(8);
+        toolbar.addView(mark, markParams);
+        TextView title = text("Coinfolio", 27, INK, true);
+        toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        addIcon(toolbar, palette.dark ? "sun" : "moon",
+                palette.dark ? "Включить светлую тему" : "Включить тёмную тему", () -> {
+                    AuroraTheme.toggle(this);
+                    applyAppearance(true);
+                });
+        addIcon(toolbar, "more", "Действия портфеля", this::showOverflow);
+        hero.addView(toolbar);
+    }
+
+    private void addPortfolioNavigation() {
+        LinearLayout nav = horizontal();
+        nav.setPadding(dp(4), dp(5), dp(4), dp(5));
+        nav.setBackground(referenceSurface(23));
+        nav.setElevation(dp(palette.dark ? 0 : 3));
+        String[] sections = {"portfolio", "analytics", "add", "purchases", "settings"};
+        String[] labels = {"Портфель", "Аналитика", "Добавить", "Покупки", "Настройки"};
+        String[] glyphs = {"home", "chart", "add", "receipt", "settings"};
+        for (int i = 0; i < sections.length; i++) {
+            String section = sections[i];
+            boolean add = "add".equals(section);
+            boolean active = "portfolio".equals(section);
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setMinimumHeight(dp(52));
+            AuroraIconView symbol = new AuroraIconView(this, glyphs[i],
+                    add ? palette.primaryText : active ? PURPLE : INK);
+            symbol.setClickable(false);
+            symbol.setFocusable(false);
+            symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            if (add) {
+                symbol.setBackground(lightSurface(primaryFill(palette.primaryStart), primaryFill(palette.primaryEnd), 0, 24));
+                symbol.setElevation(dp(2));
+            }
+            item.addView(symbol, new LinearLayout.LayoutParams(dp(add ? 48 : 30), dp(add ? 48 : 27)));
+            if (!add) {
+                TextView label = text(labels[i], 10, active ? PURPLE : INK, active);
+                label.setGravity(Gravity.CENTER);
+                item.addView(label);
+            }
+            item.setContentDescription(labels[i]);
+            item.setSelected(active);
+            item.setFocusable(true);
+            item.setOnClickListener(v -> { if (add) showAddMenu(); else navigate(section); });
+            nav.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(dp(12), dp(3), dp(12), dp(6));
+        screenRoot.addView(nav, params);
     }
     private void populatePortfolioRows(){
         if(portfolioRows==null)return;portfolioRows.removeAllViews();if(!ledgerReady()){addText(portfolioRows,"Загружаем портфель…",14,MUTED,false);return;}
         PortfolioAnalytics.Snapshot snapshot;try{snapshot=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(portfolioRows,privateMessage(ex.getMessage()),14,NEGATIVE,false);return;}
         String needle=portfolioQuery.trim().toLowerCase(Locale.ROOT);int count=0;
         for(PortfolioAnalytics.Row row:PortfolioAnalytics.sorted(snapshot,portfolioSort)){Portfolio.Asset definition=asset(row.coin);if(!needle.isEmpty()&&!definition.name.toLowerCase(Locale.ROOT).contains(needle)&&!definition.symbol.toLowerCase(Locale.ROOT).contains(needle))continue;count++;
-            LinearLayout box=card(portfolioRows);box.setPadding(dp(10),dp(7),dp(10),dp(7));box.setMinimumHeight(dp(64));
-            LinearLayout.LayoutParams assetParams=(LinearLayout.LayoutParams)box.getLayoutParams();assetParams.topMargin=dp(6);box.setLayoutParams(assetParams);
+            LinearLayout box=referencePanel(portfolioRows,7,4);
+            box.setPadding(dp(9),dp(6),dp(9),dp(6));
+            box.setMinimumHeight(dp(52));
+            box.setBackground(interactiveSurface(palette.dark ? 0xff122c3c : 0xffffffff,
+                    palette.dark ? 0xff0b202e : 0xfff7f7ff, LINE));
             LinearLayout line=horizontal();line.addView(coinIcon(definition,36));LinearLayout identity=new LinearLayout(this);identity.setOrientation(LinearLayout.VERTICAL);identity.setPadding(dp(10),0,dp(4),0);TextView assetName=text(definition.symbol,15,INK,true);assetName.setSingleLine(true);assetName.setEllipsize(android.text.TextUtils.TruncateAt.END);assetName.setPadding(0,dp(5),0,dp(5));identity.addView(assetName);TextView assetMeta=text(percent(row.sharePercent)+" · "+(row.marketRank==null?"—":"#"+row.marketRank)+" · "+definition.name,11,MUTED,false);assetMeta.setSingleLine(true);assetMeta.setEllipsize(android.text.TextUtils.TruncateAt.END);identity.addView(assetMeta);line.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
             LinearLayout values=new LinearLayout(this);values.setOrientation(LinearLayout.VERTICAL);values.setGravity(Gravity.RIGHT);TextView total=text(row.value==null?"—":money(row.value),16,INK,true);total.setGravity(Gravity.RIGHT);total.setSingleLine(true);total.setEllipsize(android.text.TextUtils.TruncateAt.END);values.addView(total);int gain=row.profit==null?MUTED:row.profit<0?NEGATIVE:POSITIVE;TextView result=text(signedMoney(row.profit)+" · "+signedPercent(row.profitPercent),11,gain,true);result.setGravity(Gravity.RIGHT);result.setSingleLine(true);result.setEllipsize(android.text.TextUtils.TruncateAt.END);values.addView(result);line.addView(values,new LinearLayout.LayoutParams(dp(126),-2));box.addView(line);
-            AssetHistoryState history=balancesHidden?null:historyForAsset(row.coin);if(history!=null&&getResources().getDisplayMetrics().widthPixels>=dp(360)&&sparklineAvailable(history.records)){AuroraSparklineView mini=new AuroraSparklineView(this,history.records,palette.chartLine);mini.setPadding(dp(2),0,dp(6),0);line.addView(mini,2,new LinearLayout.LayoutParams(dp(36),dp(24)));}if(!row.holding.balanceValid)addText(box,"Проверьте остаток",11,NEGATIVE,false);
+            AssetHistoryState history=balancesHidden?null:historyForAsset(row.coin);
+            if(history!=null&&getResources().getConfiguration().screenWidthDp>=360
+                    &&getResources().getConfiguration().fontScale<=1.15f&&sparklineAvailable(history.records)){
+                double start=history.records.get(0).totalValue;
+                double end=history.records.get(history.records.size()-1).totalValue;
+                AuroraSparklineView mini=new AuroraSparklineView(this,history.records,
+                        end>=start?POSITIVE:NEGATIVE,true);
+                line.addView(mini,2,new LinearLayout.LayoutParams(dp(42),dp(24)));
+            }
+            if(!row.holding.balanceValid)addText(box,"Проверьте остаток",11,NEGATIVE,false);
             box.setOnClickListener(v->openAsset(row.coin));box.setFocusable(true);box.setContentDescription("Позиция "+count+". "+definition.name+", "+definition.symbol+". Стоимость "+(row.value==null?"недоступна":money(row.value))+". Результат "+signedMoney(row.profit)+". Открыть актив");
         }
         if(count==0){LinearLayout empty=card(portfolioRows);addText(empty,needle.isEmpty()?"Начните с первой покупки":"Активы не найдены",18,INK,true);addText(empty,needle.isEmpty()?"Нажмите + внизу, чтобы добавить покупку или монету.":"Попробуйте другое название или тикер.",14,MUTED,false);}
@@ -424,17 +656,196 @@ public class MainActivity extends Activity {
     private void showAddMenu(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Добавить").setItems(new String[]{"Покупку","Монету"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)showPurchase(null);else showAddCoin(null);}).setNegativeButton("Отмена",null).show();}
     private void sortDisplayedPurchases(List<Portfolio.Purchase> records){records.sort((a,b)->{int order=a.date.compareTo(b.date);if(purchasesNewestFirst)order=-order;return order!=0?order:a.id.compareTo(b.id);});}
     private void addPurchaseSort(LinearLayout parent,int count){LinearLayout heading=horizontal();heading.addView(text("Покупки · "+count,18,INK,true),new LinearLayout.LayoutParams(0,-2,1));addIcon(heading,"filter","Порядок покупок: "+(purchasesNewestFirst?"сначала новые":"сначала старые"),()->{final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Порядок покупок").setSingleChoiceItems(new String[]{"Сначала новые","Сначала старые"},purchasesNewestFirst?0:1,(d,index)->{d.dismiss();if(!sameSession(uid,generation))return;purchasesNewestFirst=index==0;render();}).setNegativeButton("Закрыть",null).show();});parent.addView(heading);}
-    private void renderPurchases(){addText(content,"Покупки",26,INK,true);if(!ledgerReady()){addText(content,"Загружаем портфель…",14,MUTED,false);return;}List<Portfolio.Purchase> records=new ArrayList<>(purchases);sortDisplayedPurchases(records);addPurchaseSort(content,records.size());if(records.isEmpty()){LinearLayout empty=card();addText(empty,"Покупок пока нет",18,INK,true);addText(empty,"Добавьте покупку через + внизу.",14,MUTED,false);}for(Portfolio.Purchase purchase:records)addPurchaseRow(content,purchase,true);}
+    private void renderPurchases() {
+        LinearLayout header = horizontal();
+        addIcon(header, "back", "К портфелю", this::returnToPreviousScreen);
+        header.addView(text("Покупки", 22, INK, true), new LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(new EyeControlView(), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        addIcon(header, "filter", "Порядок покупок", this::showPurchaseTableOrder);
+        addIcon(header, "download", "Экспорт JSON", this::exportFile);
+        content.addView(header);
+        if (!ledgerReady()) {
+            addText(content, "Загружаем портфель…", 14, MUTED, false);
+            return;
+        }
+
+        List<Portfolio.Purchase> records = new ArrayList<>(purchases);
+        sortDisplayedPurchases(records);
+        LinearLayout table = referencePanel(content, 8, 7);
+        TextView title = text("Покупки · " + records.size(), 19, INK, true);
+        title.setPadding(dp(5), dp(6), dp(5), dp(9));
+        table.addView(title);
+        if (records.isEmpty()) {
+            addText(table, "Покупок пока нет", 14, MUTED, false);
+        } else {
+            LinearLayout labels = purchaseTableLine(palette.raised);
+            purchaseTableCell(labels, "Дата", 1.1f, false, true);
+            purchaseTableCell(labels, "Цена, USD", 1f, true, true);
+            purchaseTableCell(labels, "Кол-во", 1f, true, true);
+            purchaseTableCell(labels, "Вложено", 1f, true, true);
+            table.addView(labels);
+            int index = 0;
+            for (Portfolio.Purchase purchase : records) {
+                String symbol = asset(purchase.coin).symbol;
+                String date = Portfolio.displayDate(purchase.date);
+                String price = money(purchase.price);
+                String quantity = quantity(purchase.quantity);
+                String invested = money(purchase.invested);
+                LinearLayout row = purchaseTableLine(index++ % 2 == 0 ? palette.card : palette.raised);
+                row.setMinimumHeight(dp(48));
+                purchaseTableCell(row, date + "\n" + symbol, 1.1f, false, false);
+                purchaseTableCell(row, price, 1f, true, false);
+                purchaseTableCell(row, quantity, 1f, true, false);
+                purchaseTableCell(row, invested, 1f, true, false);
+                row.setFocusable(true);
+                row.setContentDescription(symbol + ", " + date + ". Цена " + price
+                        + ". Количество " + quantity + ". Фактически инвестировано "
+                        + invested + ". Действия с покупкой");
+                row.setOnClickListener(v -> purchaseActions(purchase));
+                table.addView(row);
+            }
+        }
+        table.addView(primaryButton("+  Добавить покупку", () -> showPurchase(null)));
+        addMountainFooter();
+    }
+
+    private LinearLayout purchaseTableLine(int color) {
+        LinearLayout row = horizontal();
+        row.setPadding(dp(4), dp(3), dp(4), dp(3));
+        row.setBackground(tableRowSurface(color));
+        return row;
+    }
+
+    private void purchaseTableCell(LinearLayout row, String value, float weight, boolean right, boolean label) {
+        TextView cell = text(value, label ? 10 : 12, label ? MUTED : INK, label);
+        cell.setGravity(right ? Gravity.RIGHT : Gravity.LEFT);
+        cell.setPadding(dp(2), dp(4), dp(2), dp(4));
+        row.addView(cell, new LinearLayout.LayoutParams(0, -2, weight));
+    }
+
+    private void showPurchaseTableOrder() {
+        String uid = activeUid;
+        long generation = accountGeneration;
+        accountDialogBuilder().setTitle("Порядок покупок")
+                .setSingleChoiceItems(new String[]{"Сначала новые", "Сначала старые"},
+                        purchasesNewestFirst ? 0 : 1, (dialog, index) -> {
+                            dialog.dismiss();
+                            if (!sameSession(uid, generation)) return;
+                            purchasesNewestFirst = index == 0;
+                            render();
+                        }).setNegativeButton("Закрыть", null).show();
+    }
     private void addPurchaseRow(LinearLayout parent,Portfolio.Purchase purchase,boolean showCoin){LinearLayout box=card(parent);box.setPadding(dp(14),dp(12),dp(14),dp(12));LinearLayout top=horizontal();if(showCoin){top.addView(coinIcon(asset(purchase.coin),34));TextView symbol=text(asset(purchase.coin).symbol,14,INK,true);symbol.setPadding(dp(9),0,dp(8),0);top.addView(symbol);}TextView date=text(Portfolio.displayDate(purchase.date),13,MUTED,false);top.addView(date,new LinearLayout.LayoutParams(0,-2,1));top.addView(text(money(purchase.invested),16,INK,true));box.addView(top);addText(box,"Цена "+money(purchase.price)+" · Количество "+quantity(purchase.quantity),12,MUTED,false);box.setOnClickListener(v->purchaseActions(purchase));box.setFocusable(true);box.setContentDescription(asset(purchase.coin).symbol+", "+Portfolio.displayDate(purchase.date)+". Цена "+money(purchase.price)+". Количество "+quantity(purchase.quantity)+". Фактически инвестировано "+money(purchase.invested)+". Изменить или удалить покупку");}
-    private void renderSettings(){
-        addText(content,"Настройки",26,INK,true);LinearLayout appearance=card();addText(appearance,"Внешний вид",18,INK,true);LinearLayout modes=horizontal();String current=AuroraTheme.getMode(this);String[] values={"light","dark","system"},labels={"Светлая","Тёмная","Авто"};for(int i=0;i<values.length;i++){final String mode=values[i];Button choice=selectionButton(labels[i],mode.equals(current),()->setAppearance(mode));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(5),0);modes.addView(choice,lp);}appearance.addView(modes);addText(appearance,"Авто следует системной теме",12,MUTED,false);
-        LinearLayout sources=card();addText(sources,"Источники цен",18,INK,true);addText(sources,"Текущие котировки · CoinGecko",14,INK,false);addText(sources,"История · CoinGecko / Coinbase / JSON",13,MUTED,false);sources.addView(button("Источник и загрузка истории",this::openHistory));priceStatus=text("",12,MUTED,false);sources.addView(priceStatus);updatePriceStatus();
-        LinearLayout account=card();addText(account,"Аккаунт и синхронизация",18,INK,true);FirebaseUser user=auth.getCurrentUser();addText(account,user==null||user.getEmail()==null?"Личный аккаунт":user.getEmail(),14,INK,false);cloudStatus=text("",13,MUTED,false);account.addView(cloudStatus);updateCloudStatus();account.addView(button("Выйти из аккаунта",this::signOut));
-        LinearLayout history=card();addText(history,"История",18,INK,true);history.addView(button("История стоимости портфеля",this::openHistory));addText(history,"Наблюдения и восстановление по реальным котировкам",12,MUTED,false);
-        LinearLayout backup=card();addText(backup,"Резервная копия",18,INK,true);backup.addView(button("Экспорт JSON",this::exportFile));backup.addView(button("Импорт JSON",this::importFile));
-        LinearLayout about=card();addText(about,"Coinfolio Aurora",18,INK,true);addText(about,"Версия 2.0",14,MUTED,false);addText(about,"Личный криптопортфель · USD",12,MUTED,false);
-            addMountainHeader("","");
-}
+    private void renderSettings() {
+        LinearLayout header = horizontal();
+        addIcon(header, "back", "К портфелю", this::returnToPreviousScreen);
+        header.addView(settingsGlyph("settings", PURPLE), new LinearLayout.LayoutParams(dp(30), dp(32)));
+        header.addView(text("Настройки", 22, INK, true), new LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(new EyeControlView(), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        content.addView(header);
+
+        String appearance = AuroraTheme.getMode(this);
+        String themeLabel = "light".equals(appearance) ? "Светлая"
+                : "dark".equals(appearance) ? "Тёмная" : "Авто · системная тема";
+        settingsRow("sun", "Оформление", themeLabel, this::showAppearanceSettings);
+        settingsRow("coins", "Данные и источники", "CoinGecko, история цен", this::showPriceSettings);
+        settingsRow("cloud", "Резервная копия", "Экспорт и импорт JSON", () ->
+                showSettingsActions("Резервная копия", null, new String[]{"Экспорт JSON", "Импорт JSON"},
+                        new Runnable[]{this::exportFile, this::importFile}));
+        cloudStatus = settingsRow("check", "Аккаунт и синхронизация", "", this::showAccountSettings);
+        updateCloudStatus();
+        String version = currentVersionName();
+        settingsRow("info", "О приложении", "Coinfolio " + version, () ->
+                accountDialogBuilder().setTitle("Coinfolio Aurora")
+                        .setMessage("Версия " + version + "\nЛичный криптопортфель · USD")
+                        .setPositiveButton("Закрыть", null).show());
+        addMountainFooter();
+    }
+
+    private AuroraIconView settingsGlyph(String name, int color) {
+        AuroraIconView icon = new AuroraIconView(this, name, color);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        icon.setClickable(false);
+        icon.setFocusable(false);
+        return icon;
+    }
+
+    private TextView settingsRow(String glyph, String title, String subtitle, Runnable action) {
+        LinearLayout row = horizontal();
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(10), dp(6), dp(11), dp(6));
+        row.setBackground(interactiveSurface(palette.card, palette.dark ? palette.background2 : palette.raised, LINE));
+        if (!palette.dark) row.setElevation(dp(1));
+        row.addView(settingsGlyph(glyph, INK), new LinearLayout.LayoutParams(dp(34), dp(34)));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(dp(8), 0, dp(5), 0);
+        labels.addView(text(title, 15, INK, true));
+        TextView description = text(subtitle, 12, MUTED, false);
+        description.setPadding(0, dp(3), 0, 0);
+        labels.addView(description);
+        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(settingsGlyph("chevron", INK), new LinearLayout.LayoutParams(dp(20), dp(32)));
+        row.setFocusable(true);
+        row.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(5);
+        content.addView(row, params);
+        return description;
+    }
+
+    private void showAppearanceSettings() {
+        String[] modes = {"light", "dark", "system"};
+        List<String> choices = Arrays.asList(modes);
+        accountDialogBuilder().setTitle("Оформление")
+                .setSingleChoiceItems(new String[]{"Светлая", "Тёмная", "Авто"},
+                        choices.indexOf(AuroraTheme.getMode(this)), (dialog, index) -> {
+                    dialog.dismiss();
+                    setAppearance(modes[index]);
+                }).setNegativeButton("Закрыть", null).show();
+    }
+
+    private void showPriceSettings() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), 0, dp(18), dp(8));
+        addText(box, "Текущие котировки · CoinGecko", 14, INK, false);
+        addText(box, "История · CoinGecko / Coinbase / JSON", 13, MUTED, false);
+        priceStatus = text("", 12, MUTED, false);
+        box.addView(priceStatus);
+        updatePriceStatus();
+        box.addView(button("Обновить котировки", this::loadQuotes));
+        AlertDialog dialog = accountDialogBuilder().setTitle("Данные и источники").setView(box)
+                .setNegativeButton("Закрыть", null)
+                .setPositiveButton("История цен", (d, w) -> openHistory()).create();
+        showAccountDialog(dialog);
+    }
+
+    private void showAccountSettings() {
+        FirebaseUser user = auth.getCurrentUser();
+        String email = user == null || user.getEmail() == null ? "Личный аккаунт" : user.getEmail();
+        showSettingsActions("Аккаунт и синхронизация", email,
+                new String[]{"Выйти из аккаунта"}, new Runnable[]{this::signOut});
+    }
+
+    private void showSettingsActions(String title, String message, String[] labels, Runnable[] actions) {
+        String uid = activeUid;
+        long generation = accountGeneration;
+        AlertDialog.Builder builder = accountDialogBuilder().setTitle(title)
+                .setItems(labels, (dialog, index) -> {
+                    if (sameSession(uid, generation)) actions[index].run();
+                }).setNegativeButton("Закрыть", null);
+        if (message != null) builder.setTitle(title + "\n" + message);
+        builder.show();
+    }
+
+    private String currentVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            return "";
+        }
+    }
     private void loadDisplayPreferences(){String saved=getPreferences(MODE_PRIVATE).getString("portfolioSort",PortfolioAnalytics.SORT_SHARE);portfolioSort=PortfolioAnalytics.SORT_RANK.equals(saved)?PortfolioAnalytics.SORT_RANK:PortfolioAnalytics.SORT_SHARE;analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);}
     private PortfolioAnalytics.Snapshot analyticsSnapshot(){return PortfolioAnalytics.calculate(currentHoldings(),quotes,marketRanks);}
     private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null||!Double.isFinite(value)?"—":String.format(Locale.getDefault(),Math.abs(value)>0&&Math.abs(value)<.01?"%.4f%%":"%.2f%%",value);}
@@ -544,19 +955,48 @@ public class MainActivity extends Activity {
     private void returnToPreviousScreen(){if(assetHistoryCoin!=null){selectedCoinId=assetHistoryCoin;assetHistoryCoin=null;selectedSection="portfolio";render();}else{assetHistoryCoin=null;selectedCoinId=null;selectedSection="portfolio";render();}}
     @Override public void onBackPressed(){if(assetHistoryCoin!=null||selectedCoinId!=null||!"portfolio".equals(selectedSection))returnToPreviousScreen();else super.onBackPressed();}
     private void renderAsset(String id){
-        Portfolio.Asset definition=asset(id);LinearLayout heading=horizontal();addIcon(heading,"back","К портфелю",this::returnToPreviousScreen);heading.addView(coinIcon(definition,42));LinearLayout title=new LinearLayout(this);title.setOrientation(LinearLayout.VERTICAL);title.setPadding(dp(10),0,0,0);addText(title,definition.name,20,INK,true);Integer rank=marketRanks.get(id);addText(title,definition.symbol+" · "+(rank==null?"Рейтинг недоступен":"#"+rank),12,MUTED,false);heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));content.addView(heading);
-        Portfolio.Holding h=ledgerReady()?holding(id):null;Double value=h==null?null:holdingValue(h),q=quotes.get(id);double cost=h==null?0:h.cost;Double profit=value==null?null:value-cost;Double change=h!=null&&h.cost>0&&profit!=null?profit/h.cost*100:null;
-        LinearLayout summary=card();addText(summary,"Стоимость актива",12,MUTED,false);TextView assetValue=text(ledgerReady()?money(value==null&&h==null?0:value==null?Double.NaN:value):"Загрузка…",32,INK,true);assetValue.setMinimumHeight(dp(48));assetValue.setPadding(0,dp(8),0,dp(8));assetValue.setFocusable(true);assetValue.setContentDescription((balancesHidden?"Стоимость актива скрыта":("Стоимость актива "+(value==null?"недоступна":money(value))))+". Открыть историю "+definition.name);assetValue.setOnClickListener(v->openAssetHistory(id));summary.addView(assetValue,new LinearLayout.LayoutParams(-1,-2));addText(summary,signedMoney(profit)+" · "+signedPercent(change),14,profit==null?MUTED:profit<0?NEGATIVE:POSITIVE,true);AssetHistoryState saved=balancesHidden?null:historyForAsset(id);if(saved!=null&&sparklineAvailable(saved.records))summary.addView(new AuroraSparklineView(this,saved.records,palette.chartLine),new LinearLayout.LayoutParams(-1,dp(52)));
-        LinearLayout tabs=horizontal();String[] keys={"overview","purchases","history"},labels={"Обзор","Покупки","История"};for(int i=0;i<keys.length;i++){final String tab=keys[i];Button choice=selectionButton(labels[i],tab.equals(assetTab),()->{assetTab=tab;render();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(4),0);tabs.addView(choice,lp);}content.addView(tabs);
+        Portfolio.Asset definition=asset(id);LinearLayout heading=horizontal();addIcon(heading,"back","К портфелю",this::returnToPreviousScreen);
+        LinearLayout title=new LinearLayout(this);title.setOrientation(LinearLayout.VERTICAL);title.setPadding(dp(5),0,dp(6),0);
+        TextView name=text(definition.name,20,INK,true);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setContentDescription(definition.name);title.addView(name);
+        Integer rank=marketRanks.get(id);TextView subtitle=text(definition.symbol+"  ·  "+(rank==null?"Рейтинг недоступен":"#"+rank+" CoinGecko"),11,MUTED,false);LinearLayout.LayoutParams subtitleParams=new LinearLayout.LayoutParams(-1,-2);subtitleParams.setMargins(0,dp(4),0,0);title.addView(subtitle,subtitleParams);
+        heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));heading.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(heading);
+        Portfolio.Holding h=ledgerReady()?holding(id):null;Double value=h==null?null:holdingValue(h),q=quotes.get(id);double cost=h==null?0:h.cost;
+        Double profit=value==null?null:value-cost;double rawChange=h!=null&&h.cost>0&&profit!=null?profit/h.cost*100:Double.NaN;Double change=Double.isFinite(rawChange)?rawChange:null;
+        LinearLayout summary=referencePanel(content,16,8);LinearLayout hero=horizontal();LinearLayout values=new LinearLayout(this);values.setOrientation(LinearLayout.VERTICAL);values.addView(text("Стоимость актива",12,MUTED,false));
+        String displayed=ledgerReady()?money(value==null&&h==null?0:value==null?Double.NaN:value):"Загрузка…";TextView amount=text(displayed,28,INK,true);amount.setMinimumHeight(dp(48));amount.setGravity(Gravity.CENTER_VERTICAL);amount.setPadding(0,dp(6),0,dp(6));amount.setFocusable(true);
+        amount.setContentDescription((balancesHidden?"Стоимость актива скрыта":("Стоимость актива "+(value==null?"недоступна":money(value))))+". Открыть историю "+definition.name);amount.setOnClickListener(v->openAssetHistory(id));values.addView(amount,new LinearLayout.LayoutParams(-1,-2));values.addView(text(signedMoney(profit)+"  ("+signedPercent(change)+")",13,profit==null?MUTED:profit<0?NEGATIVE:POSITIVE,true));
+        AssetHistoryState saved=balancesHidden?null:historyForAsset(id);if(saved!=null&&sparklineAvailable(saved.records)&&getResources().getConfiguration().screenWidthDp>=350&&getResources().getConfiguration().fontScale<=1.15f){AuroraSparklineView sparkline=new AuroraSparklineView(this,saved.records,palette.chartLine,true);LinearLayout.LayoutParams sparkParams=new LinearLayout.LayoutParams(-1,dp(35));sparkParams.setMargins(0,dp(7),0,0);values.addView(sparkline,sparkParams);}
+        hero.addView(values,new LinearLayout.LayoutParams(0,-2,1));View emblem=assetHeroEmblem(definition);LinearLayout.LayoutParams emblemParams=new LinearLayout.LayoutParams(dp(96),dp(112));emblemParams.setMargins(dp(8),0,0,0);hero.addView(emblem,emblemParams);summary.addView(hero);
+        String[] keys={"overview","purchases","history"},labels={"Обзор","Покупки","История"};int selected=0;for(int i=0;i<keys.length;i++)if(keys[i].equals(assetTab))selected=i;referenceTabs(content,labels,selected,index->{assetTab=keys[index];render();});
         if("history".equals(assetTab)){renderAssetHistory(id);return;}
         if("purchases".equals(assetTab)){List<Portfolio.Purchase> records=new ArrayList<>();for(Portfolio.Purchase p:purchases)if(p.coin.equals(id))records.add(p);sortDisplayedPurchases(records);addPurchaseSort(content,records.size());content.addView(primaryButton("Добавить покупку "+definition.symbol,()->showPurchaseFor(null,id)));for(Portfolio.Purchase purchase:records)addPurchaseRow(content,purchase,false);if(records.isEmpty())addText(content,"Покупок по этой монете пока нет.",14,MUTED,false);return;}
-        LinearLayout metrics=card();if(h!=null){metricPair(metrics,"Количество, "+definition.symbol,quantity(h.quantity),"Текущая цена",q==null?"—":money(q));metricPair(metrics,"Инвестировано",money(h.cost),"Средняя цена покупки",money(h.tradeAverage));LinearLayout resultMetrics=horizontal();metric(resultMetrics,"Безубыточность",money(h.average),INK);metric(resultMetrics,"Прибыль / убыток",signedMoney(profit),profit==null?MUTED:profit<0?NEGATIVE:POSITIVE);metrics.addView(resultMetrics);if(!h.balanceValid)addText(metrics,"Отрицательный остаток. Проверьте операции.",13,NEGATIVE,false);
-            metrics.addView(button((assetDetailsExpanded?"▾ ":"▸ ")+"Движение монет",()->{assetDetailsExpanded=!assetDetailsExpanded;render();}));if(assetDetailsExpanded){addText(metrics,"Куплено: "+quantity(h.purchasedQuantity)+" "+definition.symbol,13,MUTED,false);addText(metrics,"Комиссии: "+quantity(h.feeQuantity)+" "+definition.symbol,13,MUTED,false);addText(metrics,"Корректировки: "+signedQuantity(h.adjustmentQuantity)+" "+definition.symbol,13,MUTED,false);}}
+        LinearLayout metrics=referencePanel(content,14,10);
+        if(h!=null){assetMetricPair(metrics,"Количество, "+definition.symbol,quantity(h.quantity),"Текущая цена",q==null?"—":money(q));assetMetricPair(metrics,"Инвестировано",money(h.cost),"Средняя цена покупки",money(h.tradeAverage));LinearLayout resultMetrics=horizontal();assetMetricCell(resultMetrics,"Безубыточность",money(h.average),INK);assetMetricCell(resultMetrics,"Прибыль / убыток",signedMoney(profit),profit==null?MUTED:profit<0?NEGATIVE:POSITIVE);metrics.addView(resultMetrics);if(!h.balanceValid)addText(metrics,"Отрицательный остаток. Проверьте операции.",12,NEGATIVE,false);
+            Button movement=button((assetDetailsExpanded?"▾ ":"▸ ")+"Движение монет",()->{assetDetailsExpanded=!assetDetailsExpanded;render();});movement.setTextSize(12);movement.setMinHeight(dp(40));movement.setMinimumHeight(dp(40));metrics.addView(movement);if(assetDetailsExpanded){addText(metrics,"Куплено: "+quantity(h.purchasedQuantity)+" "+definition.symbol,12,MUTED,false);addText(metrics,"Комиссии: "+quantity(h.feeQuantity)+" "+definition.symbol,12,MUTED,false);addText(metrics,"Корректировки: "+signedQuantity(h.adjustmentQuantity)+" "+definition.symbol,12,MUTED,false);}}
         else addText(metrics,ledgerReady()?"Актив без покупок":"Загружаем портфель…",14,MUTED,false);
-        addHistoryPreview(id);
-        LinearLayout actions=horizontal();Button buy=primaryButton("Купить",()->showPurchaseFor(null,id));actions.addView(buy,new LinearLayout.LayoutParams(0,-2,1));Button more=button("Операции",()->accountDialogBuilder().setTitle(definition.symbol+" · Операции").setItems(new String[]{"Списать комиссию","Указать фактический остаток"},(d,index)->showBalanceOperation(null,id,index==0)).setNegativeButton("Закрыть",null).show());LinearLayout.LayoutParams moreParams=new LinearLayout.LayoutParams(0,-2,1);moreParams.setMargins(dp(8),0,0,0);actions.addView(more,moreParams);content.addView(actions);
-        List<Portfolio.BalanceOperation> operations=new ArrayList<>();for(Portfolio.BalanceOperation operation:balanceOperations)if(operation.coin.equals(id))operations.add(operation);operations.sort((a,b)->{int order=b.date.compareTo(a.date);return order!=0?order:a.id.compareTo(b.id);});if(!operations.isEmpty()){addText(content,"Комиссии и корректировки",18,INK,true);for(Portfolio.BalanceOperation operation:operations){LinearLayout row=card();row.setPadding(dp(14),dp(12),dp(14),dp(12));addText(row,("fee".equals(operation.type)?"Комиссия":"Корректировка")+" · "+Portfolio.displayDate(operation.date),13,INK,true);addText(row,signedQuantity(operation.quantity)+" "+definition.symbol,16,INK,true);if(!operation.note.isEmpty())addText(row,balancesHidden?PRIVATE_VALUE:operation.note,12,MUTED,false);row.setFocusable(true);row.setOnClickListener(v->balanceOperationActions(operation));row.setContentDescription("Операция "+Portfolio.displayDate(operation.date)+". Изменить или удалить");}}
+        addAssetHistoryPreview(id);
+        LinearLayout actions=horizontal();Button buy=primaryButton("Добавить покупку",()->showPurchaseFor(null,id));actions.addView(buy,new LinearLayout.LayoutParams(0,-2,1));Button more=button("Операции",()->accountDialogBuilder().setTitle(definition.symbol+" · Операции").setItems(new String[]{"Списать комиссию","Указать фактический остаток"},(d,index)->showBalanceOperation(null,id,index==0)).setNegativeButton("Закрыть",null).show());LinearLayout.LayoutParams moreParams=new LinearLayout.LayoutParams(0,-2,1);moreParams.setMargins(dp(8),0,0,0);actions.addView(more,moreParams);content.addView(actions);
+        List<Portfolio.BalanceOperation> operations=new ArrayList<>();for(Portfolio.BalanceOperation operation:balanceOperations)if(operation.coin.equals(id))operations.add(operation);operations.sort((a,b)->{int order=b.date.compareTo(a.date);return order!=0?order:a.id.compareTo(b.id);});if(!operations.isEmpty()){addText(content,"Комиссии и корректировки",18,INK,true);for(Portfolio.BalanceOperation operation:operations){LinearLayout row=referencePanel(content,14,8);addText(row,("fee".equals(operation.type)?"Комиссия":"Корректировка")+" · "+Portfolio.displayDate(operation.date),12,INK,true);addText(row,signedQuantity(operation.quantity)+" "+definition.symbol,15,INK,true);if(!operation.note.isEmpty())addText(row,balancesHidden?PRIVATE_VALUE:operation.note,12,MUTED,false);row.setFocusable(true);row.setOnClickListener(v->balanceOperationActions(operation));row.setContentDescription("Операция "+Portfolio.displayDate(operation.date)+". Изменить или удалить");}}
     }
+    private View assetHeroEmblem(Portfolio.Asset definition){
+        if("ethereum".equals(definition.id)){ImageView emblem=new ImageView(this);emblem.setImageResource(R.drawable.aurora_eth_emblem);emblem.setScaleType(ImageView.ScaleType.FIT_CENTER);emblem.setContentDescription("Эмблема Ethereum");return emblem;}
+        FrameLayout frame=new FrameLayout(this);FrameLayout logo=coinIcon(definition,84);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(84),dp(84),Gravity.CENTER);frame.addView(logo,lp);return frame;
+    }
+    private void assetMetricCell(LinearLayout parent,String label,String value,int color){LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);cell.setPadding(dp(4),dp(8),dp(4),dp(8));cell.addView(text(label,10,MUTED,false));TextView amount=text(value,15,color,true);LinearLayout.LayoutParams amountParams=new LinearLayout.LayoutParams(-1,-2);amountParams.setMargins(0,dp(5),0,0);cell.addView(amount,amountParams);parent.addView(cell,new LinearLayout.LayoutParams(0,-2,1));}
+    private void assetMetricPair(LinearLayout panel,String leftLabel,String left,String rightLabel,String right){LinearLayout row=horizontal();assetMetricCell(row,leftLabel,left,INK);assetMetricCell(row,rightLabel,right,INK);panel.addView(row);}
+    private void addAssetHistoryPreview(String coin){
+        LinearLayout panel=referencePanel(content,12,10);LinearLayout heading=horizontal();heading.addView(text("История стоимости",17,INK,true),new LinearLayout.LayoutParams(0,-2,1));TextView details=text("Подробнее →",11,PURPLE,true);details.setGravity(Gravity.CENTER_VERTICAL);details.setMinimumHeight(dp(44));details.setPadding(dp(8),0,0,0);details.setFocusable(true);details.setContentDescription("Открыть полную историю "+asset(coin).name);details.setOnClickListener(v->openAssetHistory(coin));heading.addView(details);panel.addView(heading);
+        boolean observed="observed".equals(historyMode);TextView source=text(observed?"Наблюдения на телефоне":historicalSourceText(),11,MUTED,false);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.setMargins(0,0,0,dp(8));panel.addView(source,sourceParams);
+        if(!observed){String[] horizons={HistoricalChartRange.HORIZON_MONTH,HistoricalChartRange.HORIZON_QUARTER,HistoricalChartRange.HORIZON_YEAR,HistoricalChartRange.HORIZON_ALL};int selected=0;for(int i=0;i<horizons.length;i++)if(horizons[i].equals(historicalHorizon))selected=i;referenceTabs(panel,new String[]{"1М","3М","1Г","Всё"},selected,index->selectHistoricalHorizon(horizons[index]));}
+        String[] periods={BalanceHistory.PERIOD_DAY,BalanceHistory.PERIOD_WEEK,BalanceHistory.PERIOD_MONTH};int selectedPeriod=0;for(int i=0;i<periods.length;i++)if(periods[i].equals(historyPeriod))selectedPeriod=i;referenceTabs(panel,new String[]{"Дни","Недели","Месяцы"},selectedPeriod,index->selectHistoryPeriod(periods[index]));
+        if(balancesHidden){addText(panel,"История скрыта",14,MUTED,false);return;}
+        if(!ledgerReady()){addText(panel,"Загружаем портфель…",14,MUTED,false);return;}
+        if(observed){AssetHistoryState saved=historyForAsset(coin);if(saved==null||saved.records.isEmpty())addText(panel,"Наблюдения появятся после обновления цены этого актива.",12,MUTED,false);else if(saved.warning!=null)addText(panel,"Ошибка локальной истории актива. Подробности — в полной истории.",12,NEGATIVE,false);else{List<BalanceHistory.Bucket> buckets=BalanceHistory.aggregate(saved.records,historyPeriod);panel.addView(new BalanceHistoryChartView(this,buckets,historyPeriod,"Стоимость актива"),new LinearLayout.LayoutParams(-1,dp(240)));if(saved.saveError!=null)addText(panel,"Последнее наблюдение пока не сохранено.",12,NEGATIVE,false);}Button refresh=tealButton(priceBusy?"Обновляем цену…":"Обновить цену",this::loadQuotes);refresh.setEnabled(!priceBusy);panel.addView(refresh);return;}
+        ReconstructionState state=reconstruction(coin);HistoricalReconstruction.Result result=state.result;boolean priced=false;if(state.range!=null)for(HistoricalReconstruction.Record record:state.range.records)if(record.totalValue!=null){priced=true;break;}
+        if(state.error!=null)addText(panel,state.error,12,NEGATIVE,false);else if(result==null)addText(panel,"Рассчитываем историю…",12,MUTED,false);else if(priced)panel.addView(new HistoricalReconstructionChartView(this,state.buckets,historyPeriod,"Стоимость актива"),new LinearLayout.LayoutParams(-1,dp(240)));else addText(panel,"Нет исторических котировок за выбранный период.",12,MUTED,false);
+        if(!historicalStatus.isEmpty())addText(panel,historicalStatus,11,MUTED,false);Button load=tealButton(historicalBusy?"Загружаем котировки…":"Загрузить котировки",()->startHistoricalLoad(coin));load.setEnabled(!historicalBusy&&historicalLedgerSafe()&&result!=null&&result.totalDays>0&&!result.coinIds.isEmpty());panel.addView(load);
+    }
+
     private void addAssetValueControl(LinearLayout parent,Portfolio.Asset definition,String coin,Double value,double cost){parent.addView(button("История "+definition.symbol,()->openAssetHistory(coin)));}
     private TextView tableCell(String value,int width,boolean heading){TextView cell=text(value,heading?12:14,heading?MUTED:INK,heading);cell.setPadding(dp(9),dp(16),dp(9),dp(16));cell.setLayoutParams(new TableRow.LayoutParams(dp(width),-2));return cell;}
     private void purchaseActions(Portfolio.Purchase purchase){if(!requireRevealed())return;String uid=activeUid;long generation=accountGeneration;accountDialogBuilder().setTitle(asset(purchase.coin).symbol+" · "+Portfolio.displayDate(purchase.date)).setItems(new String[]{"Изменить покупку","Удалить покупку"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)showPurchase(purchase);else confirmDelete(purchase);}).setNegativeButton("Закрыть",null).show();}
@@ -635,13 +1075,47 @@ public class MainActivity extends Activity {
     private void showPurchaseFor(Portfolio.Purchase existing,String coinId){
         if(!requireRevealed()||repository==null||!requireLedgerReady())return;
         String dialogUid=activeUid;long dialogGeneration=accountGeneration;
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));
-        addAssetTitle(box,asset(coinId),17);
-        EditText date=input(box,"Дата покупки, ДД-ММ-ГГГГ",Portfolio.displayDate(existing==null?LocalDate.now().toString():existing.date),InputType.TYPE_CLASS_TEXT);
-        box.addView(button("Выбрать дату",()->{LocalDate d=LocalDate.now();try{d=LocalDate.parse(Portfolio.parseDisplayDate(date.getText().toString().trim()));}catch(IllegalArgumentException ignored){}DatePickerDialog picker=new DatePickerDialog(this,(v,y,m,day)->date.setText(String.format(Locale.ROOT,"%02d-%02d-%04d",day,m+1,y)),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth());picker.getDatePicker().setMaxDate(System.currentTimeMillis());showAccountDialog(picker);}));
-        EditText price=input(box,"Цена за монету, USD",existing==null?"":Double.toString(existing.price),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        EditText qty=input(box,"Количество полученных монет",existing==null?"":Double.toString(existing.quantity),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        EditText amount=input(box,"Фактически инвестировано, USD (с комиссией)",existing==null?"":Double.toString(existing.invested),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(12), dp(6), dp(12), dp(8));
+        box.setTag("aurora.purchasePage");
+        box.setFocusableInTouchMode(true);
+        LinearLayout heading = horizontal();
+        addIcon(heading, "back", "Закрыть форму", dialog::dismiss);
+        heading.addView(text(existing == null ? "Добавить покупку" : "Изменить покупку", 21, INK, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(heading);
+        Portfolio.Asset definition = asset(coinId);
+        LinearLayout selection = purchaseFormRow(box);
+        selection.addView(coinIcon(definition, 38));
+        TextView coin = text(definition.name + " · " + definition.symbol, 15, INK, true);
+        coin.setPadding(dp(11), 0, 0, 0);
+        selection.addView(coin, new LinearLayout.LayoutParams(0, -2, 1));
+
+        LinearLayout dateRow = purchaseFormRow(box);
+        EditText date = purchaseFormField(dateRow, "calendar", "Дата покупки",
+                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
+                InputType.TYPE_CLASS_TEXT);
+        date.setHint("ДД-ММ-ГГГГ");
+        addIcon(dateRow, "calendar", "Выбрать дату", () -> {
+            LocalDate d = LocalDate.now();
+            try { d = LocalDate.parse(Portfolio.parseDisplayDate(date.getText().toString().trim())); }
+            catch (IllegalArgumentException ignored) {}
+            DatePickerDialog picker = new DatePickerDialog(this,
+                    (v, y, m, day) -> date.setText(String.format(Locale.ROOT, "%02d-%02d-%04d", day, m + 1, y)),
+                    d.getYear(), d.getMonthValue() - 1, d.getDayOfMonth());
+            picker.getDatePicker().setMaxDate(System.currentTimeMillis());
+            showAccountDialog(picker);
+        });
+        int decimal = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        EditText price = purchaseFormField(purchaseFormRow(box), "currency", "Цена за 1 " + definition.symbol + " (USD)",
+                existing == null ? "" : Double.toString(existing.price), decimal);
+        EditText qty = purchaseFormField(purchaseFormRow(box), "coins", "Количество (" + definition.symbol + ")",
+                existing == null ? "" : Double.toString(existing.quantity), decimal);
+        EditText amount = purchaseFormField(purchaseFormRow(box), "fee", "Вложено с комиссией (USD)",
+                existing == null ? "" : Double.toString(existing.invested), decimal);
         TextView calculation=text("",12,MUTED,false);box.addView(calculation);
         final boolean[] manual={existing!=null},programmatic={false};
         Runnable recalculate=()->{
@@ -654,13 +1128,68 @@ public class MainActivity extends Activity {
         amount.addTextChangedListener(watch(()->{if(!programmatic[0]){manual[0]=true;recalculate.run();}}));
         box.addView(button("Подставить цену × количество",()->{manual[0]=false;recalculate.run();}));
         if(existing!=null)recalculate.run();
-        TextView error=text("",12,0xffc84d62,false);box.addView(error);ScrollView formScroll=new ScrollView(this);formScroll.addView(box);
-        AlertDialog dialog=accountDialogBuilder().setTitle((existing==null?"Новая покупка · ":"Изменить · ")+asset(coinId).symbol).setView(formScroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        TextView error = text("", 12, NEGATIVE, false);
+        error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        box.addView(error);
+        LinearLayout actions = horizontal();
+        actions.addView(button("Отмена", dialog::dismiss), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(0, -2, 1.25f);
+        saveParams.leftMargin = dp(8);
+        actions.addView(primaryButton(existing == null ? "✓  Добавить" : "✓  Сохранить", () -> {
             if(!sameSession(dialogUid,dialogGeneration)){dialog.dismiss();return;}
             try{Portfolio.Purchase purchase=new Portfolio.Purchase(existing==null?UUID.randomUUID().toString():existing.id,coinId,number(qty),number(price),Portfolio.parseDisplayDate(date.getText().toString().trim()),number(amount));Portfolio.validate(purchase);if(!requireLedgerReady())return;validateBalances(changedPurchases(purchase,null),balanceOperations);operation(done->repository.upsert(purchase,done));dialog.dismiss();}
             catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Укажите корректную цену, количество и вложенную сумму.":ex.getMessage());}
-        }));showFormDialog(dialog);
+        }), saveParams);
+        box.addView(actions);
+        box.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
+        box.addView(makeMountainFooterArtwork(), new LinearLayout.LayoutParams(-1, dp(150)));
+        ScrollView formScroll = new ScrollView(this);
+        formScroll.setFillViewport(true);
+        formScroll.addView(box);
+        dialog.setContentView(formScroll);
+        Window window = dialog.getWindow();
+        if (window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        box.requestFocus();
+        showAccountDialog(dialog);
+        if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private LinearLayout purchaseFormRow(LinearLayout box) {
+        LinearLayout row = horizontal();
+        row.setMinimumHeight(dp(52));
+        row.setPadding(dp(10), dp(2), dp(10), dp(2));
+        row.setTag("aurora.purchaseRow");
+        row.setBackground(referenceSurface(16));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(6);
+        box.addView(row, params);
+        return row;
+    }
+
+    private EditText purchaseFormField(LinearLayout row, String icon, String title, String value, int type) {
+        AuroraIconView glyph = settingsGlyph(icon, PURPLE);
+        glyph.setTag("aurora.purchaseGlyph");
+        row.addView(glyph, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView label = text(title, 13, INK, false);
+        label.setPadding(dp(7), 0, dp(3), 0);
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.15f));
+        EditText field = new EditText(this);
+        field.setId(View.generateViewId());
+        field.setTag("aurora.purchaseField");
+        field.setSingleLine(true);
+        field.setInputType(type);
+        field.setTextSize(15);
+        field.setTextColor(INK);
+        field.setHintTextColor(MUTED);
+        field.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        field.setPadding(0, dp(4), 0, dp(4));
+        field.setMinimumHeight(dp(48));
+        field.setBackgroundColor(Color.TRANSPARENT);
+        field.setText(value);
+        label.setLabelFor(field.getId());
+        row.addView(field, new LinearLayout.LayoutParams(0, -2, 1));
+        return field;
     }
     private double number(EditText field){return Double.parseDouble(field.getText().toString().trim().replace(" ","").replace("\u00a0","").replace(',','.'));}
     private TextWatcher watch(Runnable after){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int afterCount){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){after.run();}};}
