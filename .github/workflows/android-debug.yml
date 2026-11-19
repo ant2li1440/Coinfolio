@@ -127,14 +127,12 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
           script: |
             mkdir -p native-visual-results
             adb shell settings put system font_scale 1.0
             adb shell svc wifi disable
             adb shell svc data disable
-            adb shell settings put global airplane_mode_on 1
-            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
             adb install -r native-apks/app/app-debug.apk
             adb install -r native-apks/test/app-debug-androidTest.apk
             adb logcat -c
