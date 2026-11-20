@@ -30,6 +30,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -55,13 +56,50 @@ public final class AuroraScreenshotTest {
             activity = (MainActivity) instrumentation.startActivitySync(launch);
             instrumentation.waitForIdleSync();
             try {
+                onMain(() -> {
+                    View root = activity.getWindow().getDecorView();
+                    requireView(root, v -> hasText(v, "Войти через Google"));
+                    requireView(root, v -> v instanceof AuroraMountainView);
+                });
                 onMain(this::seedInMemoryFixture);
+                onMain(() -> {
+                    View root = activity.getWindow().getDecorView();
+                    requireView(root, v -> hasText(v, "Ваши активы · 5"));
+                    requireView(root, v -> v instanceof AuroraMountainView);
+                });
                 capture(mode + "-01-portfolio");
-                onMain(() -> invoke("openAsset", new Class<?>[]{String.class}, "ethereum"));
+                onMain(() -> {
+                    click(v -> description(v).endsWith(". Открыть историю стоимости"));
+                    requireView(activity.getWindow().getDecorView(),
+                            v -> v instanceof BalanceHistoryChartView);
+                    click(v -> description(v).equals("Назад"));
+                    openEthereum();
+                    requireView(activity.getWindow().getDecorView(),
+                            v -> description(v).equals("Эмблема Ethereum"));
+                });
                 capture(mode + "-02-asset");
-                onMain(() -> invoke("navigate", new Class<?>[]{String.class}, "purchases"));
+                onMain(() -> {
+                    click(v -> description(v).equals("К портфелю"));
+                    click(v -> description(v).equals("Покупки"));
+                    requireView(activity.getWindow().getDecorView(),
+                            v -> hasText(v, "Покупки · 6"));
+                });
                 capture(mode + "-03-purchases");
-                onMain(() -> invoke("navigate", new Class<?>[]{String.class}, "settings"));
+                onMain(() -> {
+                    click(v -> description(v).equals("К портфелю"));
+                    click(v -> description(v).equals("Настройки"));
+                    View backup = requireView(activity.getWindow().getDecorView(),
+                            v -> hasText(v, "Резервная копия"));
+                    View row = (View) backup.getParent().getParent();
+                    assertTrue("Backup opens via the settings row", row.performClick());
+                });
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    View dialog = latestDialog().getWindow().getDecorView();
+                    requireView(dialog, v -> hasText(v, "Экспорт JSON"));
+                    requireView(dialog, v -> hasText(v, "Импорт JSON"));
+                    dismissDialogs();
+                });
                 capture(mode + "-04-settings");
                 onMain(() -> {
                     ScrollView scroll = (ScrollView) get("scroll");
@@ -69,16 +107,20 @@ public final class AuroraScreenshotTest {
                 });
                 capture(mode + "-05-settings-bottom");
                 onMain(() -> {
-                    invoke("navigate", new Class<?>[]{String.class}, "portfolio");
-                    invoke("showPurchaseFor", new Class<?>[]{Portfolio.Purchase.class, String.class}, null, "bitcoin");
+                    click(v -> description(v).equals("К портфелю"));
+                    openEthereum();
+                    click(v -> hasText(v, "Добавить покупку"));
                     Dialog dialog = latestDialog();
                     List<EditText> inputs = new ArrayList<>();
                     collectInputs(dialog.getWindow().getDecorView(), inputs);
                     assertEquals("The real purchase form keeps its four editable fields", 4, inputs.size());
                     inputs.get(0).setText("01-11-2026");
-                    inputs.get(1).setText("62000");
+                    inputs.get(1).setText("3140");
                     inputs.get(2).setText("0.1");
-                    inputs.get(3).setText("6225");
+                    inputs.get(3).setText("315");
+                    requireView(dialog.getWindow().getDecorView(),
+                            v -> v instanceof TextView && ((TextView) v).getText().toString()
+                                    .contains("Разница с вложенной суммой"));
                     dialog.getWindow().getDecorView().clearFocus();
                 });
                 capture(mode + "-06-purchase-form");
@@ -100,6 +142,44 @@ public final class AuroraScreenshotTest {
                 + "PNG files are real UiAutomation screenshots, not HTML or Canvas mockups.\n");
         assertEquals("Seven native screens in each of two themes", 14,
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
+    }
+
+    private void openEthereum() {
+        click(v -> description(v).contains("Ethereum, ETH")
+                && description(v).endsWith("Открыть актив"));
+    }
+
+    private void click(Predicate<View> selector) {
+        View target = requireView(activity.getWindow().getDecorView(),
+                v -> v.isClickable() && selector.test(v));
+        assertTrue("The production navigation listener handled the click", target.performClick());
+    }
+
+    private static String description(View view) {
+        return view.getContentDescription() == null ? "" : view.getContentDescription().toString();
+    }
+
+    private static boolean hasText(View view, String expected) {
+        return view instanceof TextView && expected.contentEquals(((TextView) view).getText());
+    }
+
+    private static View requireView(View root, Predicate<View> selector) {
+        View match = findView(root, selector);
+        assertNotNull("Expected control is present in the production view hierarchy", match);
+        return match;
+    }
+
+    private static View findView(View root, Predicate<View> selector) {
+        if (root.getVisibility() != View.VISIBLE) return null;
+        if (selector.test(root)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findView(group.getChildAt(i), selector);
+                if (match != null) return match;
+            }
+        }
+        return null;
     }
 
     @SuppressWarnings("unchecked") private void seedInMemoryFixture() throws Exception {
