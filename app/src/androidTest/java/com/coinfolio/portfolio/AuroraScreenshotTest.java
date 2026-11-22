@@ -144,6 +144,54 @@ public final class AuroraScreenshotTest {
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
     }
 
+    /** Independent of production hooks so the same instrumentation measures both installed APKs. */
+    @Test public void profileNavigation() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        AuroraTheme.setMode(context, "light");
+        activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        try {
+            onMain(this::seedInMemoryFixture);
+            for (String route : new String[]{"portfolio", "analytics", "asset", "purchases", "settings"}) {
+                long[] elapsed = new long[7];
+                long[] busy = new long[7];
+                for (int iteration = -1; iteration < elapsed.length; iteration++) {
+                    onMain(() -> invoke("navigate", new Class<?>[]{String.class},
+                            route.equals("portfolio") ? "settings" : "portfolio"));
+                    instrumentation.waitForIdleSync();
+                    java.util.concurrent.CountDownLatch drawn = new java.util.concurrent.CountDownLatch(1);
+                    long[] start = new long[1], finish = new long[1], cpu = new long[1];
+                    onMain(() -> {
+                        View decor = activity.getWindow().getDecorView();
+                        start[0] = SystemClock.elapsedRealtimeNanos();
+                        long before = android.os.Debug.threadCpuTimeNanos();
+                        if (route.equals("asset")) openEthereum();
+                        else invoke("navigate", new Class<?>[]{String.class}, route);
+                        cpu[0] = android.os.Debug.threadCpuTimeNanos() - before;
+                        decor.getViewTreeObserver().registerFrameCommitCallback(() -> {
+                            finish[0] = SystemClock.elapsedRealtimeNanos();
+                            drawn.countDown();
+                        });
+                        decor.invalidate();
+                    });
+                    assertTrue("Frame commit timed out", drawn.await(5, java.util.concurrent.TimeUnit.SECONDS));
+                    if (iteration >= 0) {
+                        elapsed[iteration] = (finish[0] - start[0]) / 1000;
+                        busy[iteration] = cpu[0] / 1000;
+                    }
+                }
+                java.util.Arrays.sort(elapsed);
+                java.util.Arrays.sort(busy);
+                android.util.Log.i("AuroraPerf", route + " display_us=" + elapsed[3]
+                        + " main_cpu_us=" + busy[3] + " n=7");
+            }
+        } finally {
+            onMain(() -> activity.finish());
+            instrumentation.waitForIdleSync();
+        }
+    }
+
     private void openEthereum() {
         click(v -> description(v).contains("Ethereum, ETH")
                 && description(v).endsWith("Открыть актив"));

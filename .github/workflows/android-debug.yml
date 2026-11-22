@@ -2,11 +2,12 @@ name: Android debug APK
 
 on:
   push:
-    branches: [main, codex/aurora-final]
+    branches: [main, codex/aurora-final, codex/aurora-2-0-2]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -97,6 +98,18 @@ jobs:
           name: coinfolio-native-test-apk
           path: native-apks/test
 
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download installed-version baseline from PR 5
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 44820492874
+          name: coinfolio-aurora-install
+          path: native-apks/baseline
+
       - name: Enable emulator hardware acceleration
         run: |
           if [[ -e /dev/kvm ]]; then
@@ -117,10 +130,10 @@ jobs:
             adb shell settings put system font_scale 1.0
             adb shell svc wifi disable
             adb shell svc data disable
-            adb install -r native-apks/app/app-debug.apk
+            bash .github/scripts/compare-installed.sh
             adb install -r native-apks/test/app-debug-androidTest.apk
             adb logcat -c
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/instrumentation.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#capturesNativeScreensInLightAndDark com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/instrumentation.txt
             adb logcat -d > native-visual-results/logcat.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-screenshots > native-visual-results/screenshots.tar
             tar -xf native-visual-results/screenshots.tar -C native-visual-results
