@@ -103,12 +103,37 @@ jobs:
           path: native-apks/test
 
       - name: Download installed-version baseline from PR 5
+        id: baseline
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           run-id: 44820492874
           name: coinfolio-aurora-install
           path: native-apks/baseline
+
+      # GitHub expires artifacts. Rebuild the exact release source with the same signer when necessary.
+      - name: Check out pinned 2.0.1 if the install artifact has expired
+        if: steps.baseline.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: a0def9f203e084b629ad58b41c638343a3841419
+          path: baseline-src
+          persist-credentials: false
+
+      - name: Build the pinned upgrade baseline
+        if: steps.baseline.outcome == 'failure'
+        working-directory: baseline-src
+        env:
+          COINFOLIO_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 }}
+          COINFOLIO_DEBUG_KEYSTORE_BASE64: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_BASE64 }}
+          COINFOLIO_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_PASSWORD }}
+          COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+          bash .github/scripts/build-signed-debug.sh
+          mkdir -p ../native-apks/baseline
+          cp app/build/outputs/apk/debug/app-debug.apk ../native-apks/baseline/
 
       - name: Enable emulator hardware acceleration
         run: |

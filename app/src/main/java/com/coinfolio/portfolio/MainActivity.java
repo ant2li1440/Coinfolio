@@ -58,7 +58,8 @@ public class MainActivity extends Activity {
     private PortfolioAnalytics.Snapshot calculatedAnalytics;
     private boolean historicalInputsDirty = true;
     private final Runnable ledgerChanged = () -> { render(); loadQuotes(); };
-    private void onLedgerSnapshot(boolean ledgerContents) {
+    private void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
+        if (anyChange) backupRevision++;
         if (ledgerContents) {
             calculatedHoldings = null;
             calculatedAnalytics = null;
@@ -66,7 +67,7 @@ public class MainActivity extends Activity {
         }
         queueLedgerBackup();
         handler.removeCallbacks(ledgerChanged);
-        handler.post(ledgerChanged);
+        handler.postDelayed(ledgerChanged,16);
     }
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ExecutorService io=Executors.newFixedThreadPool(2);
@@ -148,9 +149,12 @@ public class MainActivity extends Activity {
     private String folderRequestUid;
     private final Map<String, Portfolio.Purchase> requestedBackupEdits = new LinkedHashMap<>();
     private boolean backupSnapshotQueued;
+    private long backupRevision, stagedRevision = -1;
     private final Runnable backupAfterListeners = () -> {
         backupSnapshotQueued = false;
         if (backups == null || !ledgerReady() || !sameAccount(activeUid)) return;
+        boolean confirmedChange = historyLedgerConfirmed() && stagedRevision != backupRevision;
+        if (requestedBackupEdits.isEmpty() && !confirmedChange) return;
         BackupJson snapshot = new BackupJson(purchases, customAssets.values(), balanceOperations);
         if (!requestedBackupEdits.isEmpty()) {
             Map<String, Portfolio.Purchase> seen = new HashMap<>();
@@ -163,7 +167,14 @@ public class MainActivity extends Activity {
                 iterator.remove();
             }
         }
-        if (historyLedgerConfirmed()) backups.stage(snapshot);
+        if (confirmedChange) {
+            stagedRevision = backupRevision;
+            long revision = backupRevision;
+            LocalBackups origin = backups;
+            backups.stage(snapshot, () -> handler.post(() -> {
+                if (origin == backups && stagedRevision == revision) stagedRevision = -1;
+            }));
+        }
     };
 
     private static boolean samePurchase(Portfolio.Purchase a, Portfolio.Purchase b) {
@@ -216,6 +227,7 @@ public class MainActivity extends Activity {
         historicalInputsDirty = true;
         handler.removeCallbacks(backupAfterListeners);
         backupSnapshotQueued = false;
+        stagedRevision = -1;
         requestedBackupEdits.clear();
         backups = uid == null ? null : new LocalBackups(this, uid);
         if (backups != null) backups.start();
@@ -242,20 +254,32 @@ public class MainActivity extends Activity {
         if(user!=null){
             repository=new CloudRepository(uid);
             repository.start(new CloudRepository.Observer(){
+                private List<Portfolio.Purchase> previousPurchases;
+                private List<Portfolio.Asset> previousAssets;
+                private List<Portfolio.BalanceOperation> previousOperations;
                 @Override public void onData(List<Portfolio.Purchase> records,boolean cached,boolean pending){
                     if(!sameSession(uid,generation))return;
-                    purchases.clear();purchases.addAll(records);fromCache=cached;pendingWrites=pending;purchasesLoaded=true;
-                    purchasesError=null;onLedgerSnapshot(true);
+                    boolean changed = previousPurchases != records;
+                    if (changed) { purchases.clear(); purchases.addAll(records); previousPurchases = records; }
+                    fromCache=cached;pendingWrites=pending;purchasesLoaded=true;
+                    purchasesError=null;onLedgerSnapshot(changed,changed);
                 }
                 @Override public void onAssets(List<Portfolio.Asset> assets,boolean cached,boolean pending){
                     if(!sameSession(uid,generation))return;
-                    customAssets.clear();for(Portfolio.Asset a:assets)customAssets.put(a.id,a);
-                    assetsFromCache=cached;assetsPendingWrites=pending;assetsLoaded=true;assetsError=null;onLedgerSnapshot(false);
+                    boolean changed = previousAssets != assets;
+                    if (changed) {
+                        customAssets.clear();
+                        for (Portfolio.Asset a:assets) customAssets.put(a.id,a);
+                        previousAssets = assets;
+                    }
+                    assetsFromCache=cached;assetsPendingWrites=pending;assetsLoaded=true;assetsError=null;onLedgerSnapshot(false,changed);
                 }
                 @Override public void onAssetsError(String message){if(sameSession(uid,generation)){assetsError=message;render();}}
                 @Override public void onBalanceOperations(List<Portfolio.BalanceOperation> records,boolean cached,boolean pending){
                     if(!sameSession(uid,generation))return;
-                    balanceOperations.clear();balanceOperations.addAll(records);operationsFromCache=cached;operationsPendingWrites=pending;operationsLoaded=true;balanceError=null;onLedgerSnapshot(true);
+                    boolean changed = previousOperations != records;
+                    if (changed) { balanceOperations.clear(); balanceOperations.addAll(records); previousOperations = records; }
+                    operationsFromCache=cached;operationsPendingWrites=pending;operationsLoaded=true;balanceError=null;onLedgerSnapshot(changed,changed);
                 }
                 @Override public void onBalanceOperationsError(String message){if(sameSession(uid,generation)){balanceError=message;render();}}
                 @Override public void onError(String message){if(sameSession(uid,generation)){purchasesError=message;render();}}
@@ -592,7 +616,11 @@ public class MainActivity extends Activity {
     }
     private boolean historyLedgerConfirmed(){return ledgerReady()&&!fromCache&&!assetsFromCache&&!operationsFromCache&&!pendingWrites&&!assetsPendingWrites&&!operationsPendingWrites&&outstanding==0&&cloudError==null;}
     private final Runnable historyUi = this::render;
+    private boolean displaysValuation() {
+        return !"settings".equals(selectedSection) && !"purchases".equals(selectedSection);
+    }
     private void refreshHistoryViews() {
+        if (!displaysValuation()) return;
         handler.removeCallbacks(historyUi);
         handler.postDelayed(historyUi, 32);
     }
@@ -1547,7 +1575,7 @@ public class MainActivity extends Activity {
                     if(problem==null){saveFreshHistory(loaded.prices,ids,quoteTime);}}
                 updatePriceStatus();
                 if(priceButton!=null)priceButton.setEnabled(true);
-                if(loaded!=null&&!loaded.prices.isEmpty())render();});
+                if(loaded!=null&&!loaded.prices.isEmpty()&&displaysValuation())render();});
         });
     }
     private void addHistoryModes(LinearLayout panel){

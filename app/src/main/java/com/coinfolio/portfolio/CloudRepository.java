@@ -70,6 +70,11 @@ public final class CloudRepository {
         balanceOperations = database.collection("users").document(uid).collection("balanceOperations");
     }
 
+    private static final class ParsedSnapshot<T> {
+        List<T> rows;
+        int malformed;
+    }
+
     public void start(Observer observer) {
         if (observer == null) throw new IllegalArgumentException("Observer is required");
         stop();
@@ -89,6 +94,7 @@ public final class CloudRepository {
             }
         };
         auth.addAuthStateListener(authListener);
+        ParsedSnapshot<Portfolio.Purchase> parsedPurchases = new ParsedSnapshot<>();
         registration = purchases.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
             if (!isSignedIn()) {
@@ -104,20 +110,25 @@ public final class CloudRepository {
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.Purchase> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parse(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedPurchases.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.Purchase> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parse(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int dateOrder = b.date.compareTo(a.date);
+                    return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+                });
+                parsedPurchases.rows = Collections.unmodifiableList(result);
+                parsedPurchases.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int dateOrder = b.date.compareTo(a.date);
-                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
-            });
-            observer.onData(Collections.unmodifiableList(result),
+            int malformed = parsedPurchases.malformed;
+            observer.onData(parsedPurchases.rows,
                     snapshot.getMetadata().isFromCache(),
                     snapshot.getMetadata().hasPendingWrites());
             if (malformed > 0) {
@@ -125,6 +136,7 @@ public final class CloudRepository {
                         + ". Они не включены в расчёт; исходные записи не изменены.");
             }
         });
+        ParsedSnapshot<Portfolio.Asset> parsedAssets = new ParsedSnapshot<>();
         assetsRegistration = assets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
             if (!isSignedIn()) {
@@ -140,20 +152,25 @@ public final class CloudRepository {
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.Asset> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parseAsset(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedAssets.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.Asset> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parseAsset(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
+                    return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
+                });
+                parsedAssets.rows = Collections.unmodifiableList(result);
+                parsedAssets.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
-                return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
-            });
-            observer.onAssets(Collections.unmodifiableList(result),
+            int malformed = parsedAssets.malformed;
+            observer.onAssets(parsedAssets.rows,
                     snapshot.getMetadata().isFromCache(),
                     snapshot.getMetadata().hasPendingWrites());
             if (malformed > 0) {
@@ -161,6 +178,7 @@ public final class CloudRepository {
                         + ". Их описания не загружены; исходные записи не изменены.");
             }
         });
+        ParsedSnapshot<Portfolio.BalanceOperation> parsedOperations = new ParsedSnapshot<>();
         balanceOperationsRegistration = balanceOperations.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
             if (!isSignedIn()) {
@@ -176,20 +194,25 @@ public final class CloudRepository {
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.BalanceOperation> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parseBalanceOperation(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedOperations.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.BalanceOperation> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parseBalanceOperation(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int dateOrder = b.date.compareTo(a.date);
+                    return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+                });
+                parsedOperations.rows = Collections.unmodifiableList(result);
+                parsedOperations.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int dateOrder = b.date.compareTo(a.date);
-                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
-            });
-            observer.onBalanceOperations(Collections.unmodifiableList(result),
+            int malformed = parsedOperations.malformed;
+            observer.onBalanceOperations(parsedOperations.rows,
                     snapshot.getMetadata().isFromCache(),
                     snapshot.getMetadata().hasPendingWrites());
             if (malformed > 0) {

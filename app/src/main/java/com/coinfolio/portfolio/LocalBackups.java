@@ -48,6 +48,10 @@ public final class LocalBackups {
     }
 
     void start() {
+        writer.execute(this::schedulePeriodic);
+    }
+
+    private void schedulePeriodic() {
         PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(ArchiveWorker.class, 1, TimeUnit.DAYS)
                 .setInputData(input()).build();
         WorkManager.getInstance(app).enqueueUniquePeriodicWork("archive-periodic-" + account,
@@ -63,11 +67,11 @@ public final class LocalBackups {
                 ExistingWorkPolicy.REPLACE, request);
     }
 
-    void stage(BackupJson snapshot) {
+    void stage(BackupJson snapshot, Runnable onFailure) {
         writer.execute(() -> {
             try {
                 if (stageIfChanged(snapshot)) schedule();
-            } catch (Exception error) { setError("Не удалось записать локальную копию."); }
+            } catch (Exception error) { setError("Не удалось записать локальную копию."); onFailure.run(); }
         });
     }
 
@@ -111,7 +115,9 @@ public final class LocalBackups {
     }
 
     private String readPending() throws IOException {
-        String value = new String(Files.readAllBytes(new File(directory, "pending").toPath()), StandardCharsets.UTF_8);
+        File pending = new File(directory, "pending");
+        if (pending.length() > LIMIT + 65) throw new IOException("Повреждён размер копии.");
+        String value = new String(Files.readAllBytes(pending.toPath()), StandardCharsets.UTF_8);
         int offset = value.indexOf('\n');
         if (offset != 64 || !hash(value.substring(offset+1).getBytes(StandardCharsets.UTF_8)).equals(value.substring(0, offset)))
             throw new IOException("Нарушена целостность копии.");
