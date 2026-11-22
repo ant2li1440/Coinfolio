@@ -171,7 +171,17 @@ public final class AuroraScreenshotTest {
             prefs.edit().putString("quotes", "{\"time\":12345678,\"values\":{\"ethereum\":1.2e-15},\"ranks\":{\"ethereum\":2}}").commit();
             onMain(this::seedInMemoryFixture);
             onMain(() -> {
+                set("quoteTime",0L);
                 invoke("loadQuoteCache", new Class<?>[0]);
+            });
+            long cacheDeadline = SystemClock.elapsedRealtime() + 5000;
+            java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean(false);
+            while (!ready.get() && SystemClock.elapsedRealtime() < cacheDeadline) {
+                SystemClock.sleep(40);
+                onMain(() -> ready.set((long)get("quoteTime") == 12345678L));
+            }
+            assertTrue("Shared cache loaded without a network connection", ready.get());
+            onMain(() -> {
                 assertEquals(12345678L, get("quoteTime"));
                 invoke("loadQuotes", new Class<?>[0]);
                 assertTrue((boolean)get("priceBusy"));

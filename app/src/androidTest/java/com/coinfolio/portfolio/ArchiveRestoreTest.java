@@ -27,7 +27,7 @@ public class ArchiveRestoreTest {
         LocalBackups store = new LocalBackups(context, uid);
         assertFalse(store.hasFolder());
         Portfolio.Purchase purchase = new Portfolio.Purchase("buy-1","bitcoin",.02,30000,"2024-02-04",605);
-        Portfolio.BalanceOperation fee = new Portfolio.BalanceOperation("fee-1","bitcoin","fee",.001,"2024-02-05","fee");
+        Portfolio.BalanceOperation fee = new Portfolio.BalanceOperation("fee-1","bitcoin","fee",-.001,"2024-02-05","fee");
         BackupJson snapshot = new BackupJson(Arrays.asList(purchase), Arrays.asList(Portfolio.asset("bitcoin")), Arrays.asList(fee));
         assertTrue(store.stageIfChanged(snapshot));
         assertFalse(store.stageIfChanged(snapshot));
@@ -69,13 +69,28 @@ public class ArchiveRestoreTest {
             }
         } finally { Tasks.await(db.terminate(), 10, TimeUnit.SECONDS); app.delete(); }
 
-        snapshot.purchases.clear();
-        assertTrue(store.stageIfChanged(snapshot));
-        File second = store.archive();
-        assertEquals(2, store.versions().length);
+        Portfolio.Purchase edited = new Portfolio.Purchase("buy-1","bitcoin",.02,30000,"2024-02-04",607);
+        store.stagePurchase(edited, edited.id, snapshot);
+        File changed = awaitVersion(store, 2);
+        BackupJson updated = BackupJson.decode(new String(Files.readAllBytes(changed.toPath()), StandardCharsets.UTF_8));
+        assertEquals(1, updated.purchases.size());
+        assertEquals(607, updated.purchases.get(0).invested, 0);
+        store.stagePurchase(null, edited.id, snapshot);
+        File second = awaitVersion(store, 3);
+        BackupJson deleted = BackupJson.decode(new String(Files.readAllBytes(second.toPath()), StandardCharsets.UTF_8));
+        assertTrue(deleted.purchases.isEmpty());
         store.verify(file);
         Files.write(second.toPath(), "{}".getBytes(StandardCharsets.UTF_8));
         try { store.verify(second); fail("Corrupt archive accepted"); } catch (IOException expected) {}
         assertEquals(0, new LocalBackups(context, uid + "-other").versions().length);
+    }
+
+    private File awaitVersion(LocalBackups store, int count) throws Exception {
+        long until = android.os.SystemClock.elapsedRealtime() + 30000;
+        while (store.versions().length < count && android.os.SystemClock.elapsedRealtime() < until)
+            Thread.sleep(150);
+        File[] versions = store.versions();
+        assertEquals(count, versions.length);
+        return versions[0];
     }
 }

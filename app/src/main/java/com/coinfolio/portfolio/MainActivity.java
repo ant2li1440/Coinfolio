@@ -198,11 +198,15 @@ public class MainActivity extends Activity {
         logos=new CoinLogoLoader(getApplicationContext());
 
         auth=FirebaseAuth.getInstance();
-        google=GoogleSignIn.getClient(this,new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestIdToken(getString(R.string.default_web_client_id)).requestEmail().build());
-        loadDisplayPreferences();loadQuoteCache();
+        loadDisplayPreferences();
         authListener=a->switchAccount(a.getCurrentUser());
         auth.addAuthStateListener(authListener);
+    }
+    private GoogleSignInClient googleClient() {
+        if (google == null) google = GoogleSignIn.getClient(this,
+                new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                        .requestIdToken(getString(R.string.default_web_client_id)).requestEmail().build());
+        return google;
     }
     @Override protected void onSaveInstanceState(Bundle state){
         state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putString("assetTab",assetTab);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putBoolean("purchasesNewestFirst",purchasesNewestFirst);state.putString("selectedSection",selectedSection);state.putString("historyPeriod",historyPeriod);state.putString("historyMode",historyMode);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
@@ -238,6 +242,7 @@ public class MainActivity extends Activity {
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
         historyStore=null;historyRecords=Collections.emptyList();historyWarning=null;historySaveError=null;
         if (uid != null) {
+            if (quoteTime == 0) loadQuoteCache();
             historyStore = new BalanceHistoryStore(getApplicationContext(), uid);
             BalanceHistoryStore store = historyStore;
             historyIo.execute(() -> {
@@ -713,7 +718,7 @@ public class MainActivity extends Activity {
         setContentView(screenRoot);
         if (keepExistingLayout) addBrand();
         handler.post(this::resumeFileRequest);
-        if(user==null){addMountainHeader("","");LinearLayout intro=card();addText(intro,"Все ваши активы в одном месте",23,INK,true);addText(intro,"Войдите, чтобы открыть личный портфель, покупки и историю стоимости.",14,MUTED,false);intro.addView(primaryButton("Войти через Google",()->startActivityForResult(google.getSignInIntent(),LOGIN)));return;}
+        if(user==null){addMountainHeader("","");LinearLayout intro=card();addText(intro,"Все ваши активы в одном месте",23,INK,true);addText(intro,"Войдите, чтобы открыть личный портфель, покупки и историю стоимости.",14,MUTED,false);intro.addView(primaryButton("Войти через Google",()->startActivityForResult(googleClient().getSignInIntent(),LOGIN)));return;}
         if (keepExistingLayout) addNavigation();
         else if (isPortfolioHome()) addPortfolioNavigation();
         if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);renderAssetHistory(assetHistoryCoin);}
@@ -1475,7 +1480,7 @@ public class MainActivity extends Activity {
     }
     private void signOut(){
         if(pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0){accountDialogBuilder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
-        accountDialogBuilder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{google.signOut();auth.signOut();}).show();
+        accountDialogBuilder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{googleClient().signOut();auth.signOut();}).show();
     }
     private void exportFile(){
         if(!exportReady()){toast("Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.");return;}
@@ -1545,11 +1550,41 @@ public class MainActivity extends Activity {
             });
         }catch(Exception e){handler.post(()->{if(sameSession(uid,generation))toast(privateMessage("Импорт не выполнен: "+(e.getMessage()==null?"проверьте JSON-файл":e.getMessage())));});}});
     }
-    private void loadQuoteCache(){
-        try{JSONObject saved=new JSONObject(getPreferences(MODE_PRIVATE).getString("quotes","{}"));quoteTime=saved.optLong("time",0);JSONObject values=saved.optJSONObject("values");
-            if(values!=null){Iterator<String> it=values.keys();while(it.hasNext()){String id=it.next();Object source=values.get(id);if(source instanceof Number){double price=((Number)source).doubleValue();if(Portfolio.validCoinId(id)&&Double.isFinite(price)&&price>0)quotes.put(id,price);}}}
-            JSONObject ranks=saved.optJSONObject("ranks");if(ranks!=null){Iterator<String> it=ranks.keys();while(it.hasNext()){String id=it.next();Object source=ranks.get(id);if(source instanceof Number){double rank=((Number)source).doubleValue();if(Portfolio.validCoinId(id)&&Double.isFinite(rank)&&rank>0&&rank<=Integer.MAX_VALUE&&rank==Math.rint(rank))marketRanks.put(id,(int)rank);}}}
-        }catch(JSONException ignored){quotes.clear();marketRanks.clear();quoteTime=0;}
+    private void loadQuoteCache() {
+        String uid = activeUid;
+        long generation = accountGeneration;
+        io.execute(() -> {
+            try {
+                JSONObject saved = new JSONObject(getPreferences(MODE_PRIVATE).getString("quotes", "{}"));
+                Map<String, Double> prices = new HashMap<>();
+                Map<String, Integer> ranks = new HashMap<>();
+                JSONObject values = saved.optJSONObject("values");
+                if (values != null) for (Iterator<String> it = values.keys(); it.hasNext();) {
+                    String id = it.next();
+                    Object source = values.get(id);
+                    if (!(source instanceof Number) || !Portfolio.validCoinId(id)) continue;
+                    double price = ((Number)source).doubleValue();
+                    if (Double.isFinite(price) && price > 0) prices.put(id,price);
+                }
+                JSONObject storedRanks = saved.optJSONObject("ranks");
+                if (storedRanks != null) for (Iterator<String> it = storedRanks.keys(); it.hasNext();) {
+                    String id = it.next();
+                    Object source = storedRanks.get(id);
+                    if (!(source instanceof Number) || !Portfolio.validCoinId(id)) continue;
+                    double rank = ((Number)source).doubleValue();
+                    if (rank > 0 && rank <= Integer.MAX_VALUE && rank == Math.rint(rank)) ranks.put(id,(int)rank);
+                }
+                long at = saved.optLong("time",0);
+                handler.post(() -> {
+                    if (!sameSession(uid,generation) || quoteTime > 0 || prices.isEmpty()) return;
+                    quotes.clear(); quotes.putAll(prices);
+                    marketRanks.clear(); marketRanks.putAll(ranks);
+                    quoteTime = at;
+                    calculatedAnalytics = null;
+                    render();
+                });
+            } catch (JSONException invalid) { /* A fresh market response can replace an invalid cache. */ }
+        });
     }
     private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;String when=quoteTime>0?new java.text.SimpleDateFormat("dd.MM HH:mm",Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?"Цены: "+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
     private Set<String> quoteIds(){Set<String> ids=new LinkedHashSet<>();for(Portfolio.Purchase p:purchases)ids.add(p.coin);for(Portfolio.BalanceOperation o:balanceOperations)ids.add(o.coin);return ids;}

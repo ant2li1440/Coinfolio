@@ -13,6 +13,12 @@ for variant in baseline app; do
   fi
   output="native-visual-results/performance-$variant.txt"
   adb shell dumpsys package "$pkg" | grep versionName | tee "$output"
+  # Warm up emulator services and filesystem caches identically for both installs.
+  # Each recorded launch still kills the Android app process with -S.
+  for warmup in {1..3}; do
+    adb shell am start -S -W -n "$pkg/.MainActivity" > /dev/null
+    adb shell sleep 1
+  done
   for sample in {1..5}; do
     adb shell am start -S -W -n "$pkg/.MainActivity" | grep -E 'LaunchState|TotalTime' | tee -a "$output"
     adb shell sleep 1
