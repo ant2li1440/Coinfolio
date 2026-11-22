@@ -86,6 +86,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - name: Download the native app APK
         uses: actions/download-artifact@v4
         with:
@@ -97,10 +101,6 @@ jobs:
         with:
           name: coinfolio-native-test-apk
           path: native-apks/test
-
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
       - name: Download installed-version baseline from PR 5
         uses: actions/download-artifact@v4
