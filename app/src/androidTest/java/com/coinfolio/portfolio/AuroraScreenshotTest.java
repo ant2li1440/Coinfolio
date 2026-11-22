@@ -160,6 +160,45 @@ public final class AuroraScreenshotTest {
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
     }
 
+    @Test public void offlineRefreshRetainsPersistedQuoteAndTimestamp() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        android.content.SharedPreferences prefs = activity.getPreferences(Context.MODE_PRIVATE);
+        String previous = prefs.getString("quotes", null);
+        try {
+            prefs.edit().putString("quotes", "{\"time\":12345678,\"values\":{\"ethereum\":1.2e-15},\"ranks\":{\"ethereum\":2}}").commit();
+            onMain(this::seedInMemoryFixture);
+            onMain(() -> {
+                invoke("loadQuoteCache", new Class<?>[0]);
+                assertEquals(12345678L, get("quoteTime"));
+                invoke("loadQuotes", new Class<?>[0]);
+                assertTrue((boolean)get("priceBusy"));
+                invoke("loadQuotes", new Class<?>[0]);
+            });
+            long deadline = SystemClock.elapsedRealtime() + 30000;
+            java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean(true);
+            while (busy.get() && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(100);
+                onMain(() -> busy.set((boolean)get("priceBusy")));
+            }
+            onMain(() -> {
+                assertFalse(busy.get());
+                assertNotNull(get("priceError"));
+                assertEquals(12345678L, get("quoteTime"));
+                assertEquals(1.2e-15, (Double)((Map<?,?>)get("quotes")).get("ethereum"), 0);
+                assertEquals("$1.2E-15", invoke("unitPrice", new Class<?>[]{Double.class}, 1.2e-15));
+                invoke("loadQuotes", new Class<?>[0]);
+                assertFalse("Unchanged ledger notification must not start another request", (boolean)get("priceBusy"));
+            });
+        } finally {
+            prefs.edit().putString("quotes", previous).commit();
+            onMain(() -> activity.finish());
+            instrumentation.waitForIdleSync();
+        }
+    }
+
     /** Independent of production hooks so the same instrumentation measures both installed APKs. */
     @Test public void profileNavigation() throws Exception {
         Context context = instrumentation.getTargetContext();
