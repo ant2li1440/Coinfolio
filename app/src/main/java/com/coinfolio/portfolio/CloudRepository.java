@@ -55,12 +55,16 @@ public final class CloudRepository {
     private int generation;
 
     public CloudRepository(String uid) {
+        this(uid, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
+    }
+
+    CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) {
         if (uid == null || uid.isEmpty() || uid.contains("/")) {
             throw new IllegalArgumentException("Некорректный аккаунт.");
         }
         this.uid = uid;
-        auth = FirebaseAuth.getInstance();
-        database = FirebaseFirestore.getInstance();
+        this.auth = auth;
+        this.database = database;
         purchases = database.collection("users").document(uid).collection("purchases");
         assets = database.collection("users").document(uid).collection("assets");
         balanceOperations = database.collection("users").document(uid).collection("balanceOperations");

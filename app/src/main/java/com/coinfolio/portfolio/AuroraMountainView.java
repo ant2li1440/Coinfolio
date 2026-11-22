@@ -17,6 +17,10 @@ import android.view.View;
 public final class AuroraMountainView extends View {
     private AuroraTheme.Palette palette;
     private Bitmap artwork;
+    // nodpi resources are shared by every screen. Two immutable 1200×480 bitmaps max.
+    private static final Bitmap[] ART = new Bitmap[2];
+    private Shader topFade, bottomFade;
+
     private boolean footer;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Path mountain = new Path();
@@ -30,6 +34,7 @@ public final class AuroraMountainView extends View {
     public void refreshTheme() { setPalette(AuroraTheme.palette(getContext())); }
     public void setFooter(boolean footer) {
         this.footer = footer;
+        updateFades();
         invalidate();
     }
     public void setPalette(AuroraTheme.Palette value) {
@@ -37,10 +42,11 @@ public final class AuroraMountainView extends View {
         boolean changed = palette == null || palette.dark != value.dark;
         palette = value;
         if (changed) {
-            artwork = null;
-            int resource = getResources().getIdentifier(value.dark ? "aurora_mountains_dark" : "aurora_mountains_light",
-                    "drawable", getContext().getPackageName());
-            if (resource != 0) artwork = BitmapFactory.decodeResource(getResources(), resource);
+            int index = value.dark ? 1 : 0;
+            if (ART[index] == null) ART[index] = BitmapFactory.decodeResource(getResources(),
+                    value.dark ? R.drawable.aurora_mountains_dark : R.drawable.aurora_mountains_light);
+            artwork = ART[index];
+            updateFades();
         }
         invalidate();
     }
@@ -79,13 +85,23 @@ public final class AuroraMountainView extends View {
                 palette.dark ? 0xff0c2634 : 0xff7356a3, palette.dark ? 0xff061521 : 0xff9778c3);
         blendEdges(canvas, width, height);
     }
-    private void blendEdges(Canvas canvas, float width, float height) {
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        updateFades();
+    }
+    private void updateFades() {
+        int height = getHeight();
+        if (height <= 0 || palette == null) return;
         int clear = palette.background & 0x00ffffff;
-        paint.setShader(new LinearGradient(0, 0, 0, height * (footer ? .54f : .37f),
-                palette.background, clear, Shader.TileMode.CLAMP));
+        topFade = new LinearGradient(0, 0, 0, height * (footer ? .54f : .37f),
+                palette.background, clear, Shader.TileMode.CLAMP);
+        bottomFade = new LinearGradient(0, height * (footer ? .81f : .63f), 0, height,
+                clear, palette.background, Shader.TileMode.CLAMP);
+    }
+    private void blendEdges(Canvas canvas, float width, float height) {
+        paint.setShader(topFade);
         canvas.drawRect(0, 0, width, height, paint);
-        paint.setShader(new LinearGradient(0, height * (footer ? .81f : .63f), 0, height,
-                clear, palette.background, Shader.TileMode.CLAMP));
+        paint.setShader(bottomFade);
         canvas.drawRect(0, 0, width, height, paint);
         paint.setShader(null);
     }

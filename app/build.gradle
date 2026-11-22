@@ -18,8 +18,8 @@ android {
         applicationId 'com.coinfolio.portfolio'
         minSdk 26
         targetSdk 35
-        versionCode 14
-        versionName '2.0.1'
+        versionCode 15
+        versionName '2.0.2'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     if (ciDebugKeystore) {
@@ -45,6 +45,9 @@ dependencies {
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
+    implementation 'androidx.work:work-runtime:2.9.1'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'

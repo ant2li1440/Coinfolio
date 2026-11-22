@@ -1,0 +1,229 @@
+package com.coinfolio.portfolio;
+
+import android.content.Context;
+import android.net.Uri;
+import androidx.documentfile.provider.DocumentFile;
+import androidx.work.*;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Private, independent per-account archives. Only the optional mirror uses a SAF grant. */
+public final class LocalBackups {
+    static final int LIMIT = 5_000_000; // Same maximum as manual import.
+    private static final ExecutorService writer = Executors.newSingleThreadExecutor();
+    private final Context app;
+    final String account;
+    private final File directory;
+
+    LocalBackups(Context context, String uid) {
+        this(context, hash(uid.getBytes(StandardCharsets.UTF_8)), true);
+    }
+
+    private LocalBackups(Context context, String account, boolean hashed) {
+        if (!account.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Invalid account");
+        this.app = context.getApplicationContext();
+        this.account = account;
+        directory = new File(new File(app.getNoBackupFilesDir(), "portfolio-archives"), account);
+    }
+
+    private static String hash(byte[] bytes) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+            char[] chars = new char[digest.length * 2];
+            String hex = "0123456789abcdef";
+            for (int i = 0; i < digest.length; i++) {
+                chars[i*2] = hex.charAt((digest[i] & 255) >>> 4);
+                chars[i*2+1] = hex.charAt(digest[i] & 15);
+            }
+            return new String(chars);
+        } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    void start() {
+        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(ArchiveWorker.class, 1, TimeUnit.DAYS)
+                .setInputData(input()).build();
+        WorkManager.getInstance(app).enqueueUniquePeriodicWork("archive-periodic-" + account,
+                ExistingPeriodicWorkPolicy.KEEP, request);
+    }
+
+    private Data input() { return new Data.Builder().putString("account", account).build(); }
+
+    void schedule() {
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(ArchiveWorker.class)
+                .setInitialDelay(4, TimeUnit.SECONDS).setInputData(input()).build();
+        WorkManager.getInstance(app).enqueueUniqueWork("archive-edits-" + account,
+                ExistingWorkPolicy.REPLACE, request);
+    }
+
+    void stage(BackupJson snapshot) {
+        writer.execute(() -> {
+            try {
+                if (stageIfChanged(snapshot)) schedule();
+            } catch (Exception error) { setError("Не удалось записать локальную копию."); }
+        });
+    }
+
+    // A purchase edited offline after a process restart can be applied to the last
+    // complete snapshot without treating a partial Firestore cache as a full portfolio.
+    void stagePurchase(Portfolio.Purchase purchase, String id, BackupJson firstSnapshot) {
+        writer.execute(() -> {
+            try {
+                synchronized (LocalBackups.class) {
+                    File pending = new File(directory, "pending");
+                    BackupJson snapshot = pending.isFile() ? BackupJson.decode(readPending()) : firstSnapshot;
+                    snapshot.purchases.removeIf(item -> item.id.equals(id));
+                    if (purchase != null) snapshot.purchases.add(purchase);
+                    if (stageIfChanged(snapshot)) schedule();
+                }
+            } catch (Exception error) { setError("Не удалось сохранить изменение в локальной копии."); }
+        });
+    }
+
+    boolean stageIfChanged(BackupJson snapshot) throws Exception {
+        synchronized (LocalBackups.class) {
+            Files.createDirectories(directory.toPath());
+            snapshot.purchases.sort(Comparator.comparing(p -> p.id));
+            snapshot.assets.sort(Comparator.comparing(a -> a.id));
+            snapshot.operations.sort(Comparator.comparing(o -> o.id));
+            String canonical = snapshot.encode("").toString();
+            File pending = new File(directory, "pending");
+            if (pending.isFile()) {
+                org.json.JSONObject previous = new org.json.JSONObject(readPending());
+                previous.put("savedAt", "");
+                if (canonical.equals(previous.toString())) return false;
+            }
+            String raw = snapshot.encode(Instant.now().toString()).toString();
+            byte[] bytes = raw.getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > LIMIT) throw new IOException("Копия превышает лимит импорта 5 МБ.");
+            BackupJson.decode(raw);
+            writeVerified(pending, (hash(bytes) + "\n" + raw).getBytes(StandardCharsets.UTF_8));
+            setError(null);
+            return true;
+        }
+    }
+
+    private String readPending() throws IOException {
+        String value = new String(Files.readAllBytes(new File(directory, "pending").toPath()), StandardCharsets.UTF_8);
+        int offset = value.indexOf('\n');
+        if (offset != 64 || !hash(value.substring(offset+1).getBytes(StandardCharsets.UTF_8)).equals(value.substring(0, offset)))
+            throw new IOException("Нарушена целостность копии.");
+        return value.substring(offset+1);
+    }
+
+    private static void writeVerified(File target, byte[] bytes) throws IOException {
+        File temp = File.createTempFile("writing-", ".tmp", target.getParentFile());
+        try {
+            try (FileOutputStream stream = new FileOutputStream(temp)) {
+                stream.write(bytes);
+                stream.getFD().sync();
+            }
+            if (!Arrays.equals(bytes, Files.readAllBytes(temp.toPath()))) throw new IOException("Ошибка проверки записи.");
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally { Files.deleteIfExists(temp.toPath()); }
+    }
+
+    File archive() throws Exception {
+        synchronized (LocalBackups.class) {
+            if (!new File(directory, "pending").exists()) return null;
+            String raw = readPending();
+            BackupJson.decode(raw);
+            byte[] bytes = raw.getBytes(StandardCharsets.UTF_8);
+            long time = Instant.parse(new org.json.JSONObject(raw).getString("savedAt")).toEpochMilli();
+            File file = new File(directory, time + "-" + hash(bytes) + ".json");
+            if (!file.exists()) writeVerified(file, bytes);
+            verify(file);
+            return file;
+        }
+    }
+
+    void verify(File file) throws IOException {
+        if (!directory.equals(file.getParentFile()) || !file.getName().matches("[0-9]+-[0-9a-f]{64}\\.json")
+                || file.length() > LIMIT || !file.getName().endsWith("-" + hash(Files.readAllBytes(file.toPath())) + ".json"))
+            throw new IOException("Файл повреждён.");
+    }
+
+    File[] versions() {
+        File[] files = directory.listFiles((dir, name) -> name.matches("[0-9]+-[0-9a-f]{64}\\.json"));
+        if (files == null) return new File[0];
+        Arrays.sort(files, Comparator.comparing(File::getName).reversed());
+        return files;
+    }
+
+    private android.content.SharedPreferences prefs() {
+        return app.getSharedPreferences("archive-settings-" + account, Context.MODE_PRIVATE);
+    }
+
+    void setFolder(Uri uri) {
+        prefs().edit().putString("folder", uri == null ? null : uri.toString()).apply();
+        schedule();
+    }
+
+    boolean hasFolder() { return prefs().getString("folder", null) != null; }
+    String error() { return prefs().getString("error", null); }
+    void setError(String message) { prefs().edit().putString("error", message).apply(); }
+
+    private boolean mirrorAllowed(String folder) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return user != null && account.equals(hash(user.getUid().getBytes(StandardCharsets.UTF_8)))
+                && folder.equals(prefs().getString("folder", null));
+    }
+
+    private static final Object MIRROR_LOCK = new Object();
+
+    private void mirror(File file) throws Exception {
+        String folder = prefs().getString("folder", null);
+        if (folder == null || !mirrorAllowed(folder)) return;
+        String name = "Coinfolio-" + file.getName();
+        DocumentFile tree = DocumentFile.fromTreeUri(app, Uri.parse(folder));
+        if (tree == null || !tree.canWrite()) throw new IOException("Проверьте доступ к папке.");
+        DocumentFile target = tree.findFile(name);
+        if (target == null) {
+            if (!mirrorAllowed(folder)) return;
+            target = tree.createFile("application/json", name);
+            if (target == null) throw new IOException("Не удалось создать копию.");
+            try (OutputStream out = app.getContentResolver().openOutputStream(target.getUri(), "w")) {
+                if (out == null) throw new IOException("Папка недоступна.");
+                Files.copy(file.toPath(), out);
+            } catch (IOException e) { target.delete(); throw e; }
+        }
+        try (InputStream in = app.getContentResolver().openInputStream(target.getUri())) {
+            if (in == null) throw new IOException("Проверка копии недоступна.");
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[8192];
+            int n, size = 0;
+            while ((n = in.read(buffer)) != -1) {
+                size += n;
+                if (size > LIMIT) throw new IOException("Файл в папке изменён.");
+                digest.update(buffer, 0, n);
+            }
+            if (!Arrays.equals(digest.digest(), MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file.toPath()))))
+                throw new IOException("Копия в папке не прошла проверку.");
+        }
+    }
+
+    public static final class ArchiveWorker extends Worker {
+        public ArchiveWorker(Context context, WorkerParameters params) { super(context, params); }
+        @Override public Result doWork() {
+            String key = getInputData().getString("account");
+            if (key == null || !key.matches("[0-9a-f]{64}")) return Result.failure();
+            LocalBackups backups = new LocalBackups(getApplicationContext(), key, true);
+            try {
+                File file = backups.archive();
+                if (file != null) synchronized (MIRROR_LOCK) { backups.mirror(file); }
+                backups.setError(null);
+                return Result.success();
+            } catch (Exception e) {
+                backups.setError("Проверьте свободное место и доступ к папке копий.");
+                return getRunAttemptCount() < 3 ? Result.retry() : Result.failure();
+            }
+        }
+    }
+}

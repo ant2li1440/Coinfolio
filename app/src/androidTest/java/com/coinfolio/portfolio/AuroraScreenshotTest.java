@@ -67,6 +67,22 @@ public final class AuroraScreenshotTest {
                     requireView(root, v -> hasText(v, "Ваши активы · 5"));
                     requireView(root, v -> v instanceof AuroraMountainView);
                 });
+                onMain(() -> {
+                    View root = activity.getWindow().getDecorView();
+                    requireView(root, v -> description(v).equals("История стоимости"));
+                    assertNull(findView(root, v -> description(v).equals("Действия портфеля")));
+                    assertNull(findView(root, v -> hasText(v, "Активы")));
+                    requireView(root, v -> description(v).startsWith("Цена одной ETH: $3,140.00"));
+                    View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
+                    View eye = requireView(root, v -> description(v).equals("Скрыть все суммы"));
+                    assertSame(balance.getParent(), eye.getParent());
+                    click(v -> description(v).equals("Скрыть все суммы"));
+                    requireView(activity.getWindow().getDecorView(), v -> description(v).equals("Цена одной ETH: ••••"));
+                    click(v -> description(v).equals("Показать все суммы"));
+                    click(v -> description(v).equals("История стоимости"));
+                    requireView(activity.getWindow().getDecorView(), v -> v instanceof BalanceHistoryChartView);
+                    click(v -> description(v).equals("Назад"));
+                });
                 capture(mode + "-01-portfolio");
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
