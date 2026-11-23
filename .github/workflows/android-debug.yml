@@ -2,7 +2,7 @@ name: Android debug APK
 
 on:
   push:
-    branches: [main, codex/aurora-final, codex/aurora-2-0-2]
+    branches: [main, codex/aurora-final, codex/aurora-2-0-2, codex/aurora-2-0-3]
   workflow_dispatch:
 
 permissions:
@@ -102,22 +102,22 @@ jobs:
           name: coinfolio-native-test-apk
           path: native-apks/test
 
-      - name: Download installed-version baseline from PR 5
+      - name: Download installed-version baseline from PR 6
         id: baseline
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 44820492874
+          run-id: 45066616533
           name: coinfolio-aurora-install
           path: native-apks/baseline
 
       # GitHub expires artifacts. Rebuild the exact release source with the same signer when necessary.
-      - name: Check out pinned 2.0.1 if the install artifact has expired
+      - name: Check out pinned 2.0.2 if the install artifact has expired
         if: steps.baseline.outcome == 'failure'
         uses: actions/checkout@v4
         with:
-          ref: a0def9f203e084b629ad58b41c638343a3841419
+          ref: e70950466da54e772bb799a023c8829dd70abf20
           path: baseline-src
           persist-credentials: false
 

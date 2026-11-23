@@ -210,6 +210,7 @@ public final class AuroraScreenshotTest {
     }
 
     /** Independent of production hooks so the same instrumentation measures both installed APKs. */
+    @SuppressWarnings("unchecked")
     @Test public void profileNavigation() throws Exception {
         Context context = instrumentation.getTargetContext();
         AuroraTheme.setMode(context, "light");
@@ -218,8 +219,27 @@ public final class AuroraScreenshotTest {
         instrumentation.waitForIdleSync();
         try {
             onMain(this::seedInMemoryFixture);
+            onMain(() -> {
+                List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");
+                Map<String,Double> market = (Map<String,Double>)get("quotes");
+                for (int i=0;i<350;i++) {
+                    String id = "bench-" + i%35;
+                    ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,"2026-09-01",.41));
+                    market.put(id,9.0);
+                }
+                set("calculatedHoldings",null);
+                set("calculatedAnalytics",null);
+                set("historicalInputsDirty",true);
+                invoke("render",new Class<?>[0]);
+            });
+            instrumentation.waitForIdleSync();
             for (String route : new String[]{"portfolio", "analytics", "asset", "purchases", "settings"}) {
                 long[] elapsed = new long[7];
+                List<Long> frames = java.util.Collections.synchronizedList(new ArrayList<>());
+                android.view.Window.OnFrameMetricsAvailableListener observer = (window,metrics,dropped) ->
+                        frames.add(metrics.getMetric(android.view.FrameMetrics.TOTAL_DURATION)/1000);
+                onMain(() -> activity.getWindow().addOnFrameMetricsAvailableListener(observer,new Handler(android.os.Looper.getMainLooper())));
+                long[] ready = new long[7];
                 long[] busy = new long[7];
                 for (int iteration = -1; iteration < elapsed.length; iteration++) {
                     onMain(() -> invoke("navigate", new Class<?>[]{String.class},
@@ -231,7 +251,7 @@ public final class AuroraScreenshotTest {
                         View decor = activity.getWindow().getDecorView();
                         start[0] = SystemClock.elapsedRealtimeNanos();
                         long before = android.os.Debug.threadCpuTimeNanos();
-                        if (route.equals("asset")) openEthereum();
+                        if (route.equals("asset")) invoke("openAsset",new Class<?>[]{String.class},"ethereum");
                         else invoke("navigate", new Class<?>[]{String.class}, route);
                         cpu[0] = android.os.Debug.threadCpuTimeNanos() - before;
                         decor.getViewTreeObserver().registerFrameCommitCallback(() -> {
@@ -240,16 +260,24 @@ public final class AuroraScreenshotTest {
                         });
                         decor.invalidate();
                     });
-                    assertTrue("Frame commit timed out", drawn.await(5, java.util.concurrent.TimeUnit.SECONDS));
+                    assertTrue("Frame commit timed out", drawn.await(20, java.util.concurrent.TimeUnit.SECONDS));
+                    instrumentation.waitForIdleSync();
                     if (iteration >= 0) {
+                        ready[iteration]=(SystemClock.elapsedRealtimeNanos()-start[0])/1000;
                         elapsed[iteration] = (finish[0] - start[0]) / 1000;
                         busy[iteration] = cpu[0] / 1000;
                     }
                 }
+                onMain(() -> activity.getWindow().removeOnFrameMetricsAvailableListener(observer));
+                java.util.Collections.sort(frames);
+                java.util.Arrays.sort(ready);
                 java.util.Arrays.sort(elapsed);
                 java.util.Arrays.sort(busy);
                 android.util.Log.i("AuroraPerf", route + " display_us=" + elapsed[3]
-                        + " main_cpu_us=" + busy[3] + " n=7");
+                        + " main_cpu_us=" + busy[3] + " ready_us=" + ready[3] + " frame_p95_us="
+                        + (frames.isEmpty()?0:frames.get((frames.size()-1)*95/100))
+                        + " frozen=" + frames.stream().filter(t->t>700000).count()
+                        + " frames="+frames.size()+" pss_kb="+android.os.Debug.getPss()+" n=7");
             }
         } finally {
             onMain(() -> activity.finish());
