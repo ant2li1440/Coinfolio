@@ -81,6 +81,15 @@ public final class AuroraScreenshotTest {
                     click(v -> description(v).equals("Показать все суммы"));
 
                 });
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    View root=activity.getWindow().getDecorView();
+                    View first=requireView(root,v->description(v).startsWith("Позиция 1."));
+                    android.graphics.Rect visible=new android.graphics.Rect();
+                    int min=(int)(48*activity.getResources().getDisplayMetrics().density);
+                    assertTrue("First asset is tappable in the initial viewport",first.getGlobalVisibleRect(visible) && visible.height()>=min-1);
+                    assertTrue("The landscape fits the balance header",requireView(root,v->v instanceof AuroraMountainView).getHeight() < root.getHeight()/2);
+                });
                 capture(mode + "-01-portfolio");
                 onMain(() -> click(v -> description(v).equals("Аналитика")));
                 instrumentation.waitForIdleSync();
@@ -168,6 +177,23 @@ public final class AuroraScreenshotTest {
                     invoke("showBalanceOperation", new Class<?>[]{Portfolio.BalanceOperation.class, String.class, boolean.class}, null, "bitcoin", true);
                 });
                 capture(mode + "-07-fee-form");
+                onMain(()->{
+                    dismissDialogs();
+                    invoke("navigate",new Class<?>[]{String.class},"portfolio");
+                    populateLargeLedger();
+                });
+                instrumentation.waitForIdleSync();
+                onMain(()->{
+                    View root=activity.getWindow().getDecorView();
+                    requireView(root,v->hasText(v,"Ваши активы · 40"));
+                    View first=requireView(root,v->description(v).startsWith("Позиция 1."));
+                    assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
+                });
+                capture(mode+"-11-large-portfolio");
+                onMain(()->click(v->description(v).equals("Аналитика")));
+                instrumentation.waitForIdleSync();
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof AllocationDonutView && description(v).contains("Остальные")));
+                capture(mode+"-12-large-analytics");
             } finally {
                 onMain(() -> { dismissDialogs(); activity.finish(); });
                 instrumentation.waitForIdleSync();
@@ -179,7 +205,7 @@ public final class AuroraScreenshotTest {
                 + "No real account, sign-in, repository subscription, submitted form or backend write.\n"
                 + "Network disabled by CI; logo glyph fallbacks are intentional.\n"
                 + "PNG files are real UiAutomation screenshots, not HTML or Canvas mockups.\n");
-        assertEquals("Ten native screens in each of two themes", 20,
+        assertEquals("Twelve native screens in each of two themes", 24,
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
     }
 
@@ -311,19 +337,7 @@ public final class AuroraScreenshotTest {
         try {
             warmActivityLaunches(context);
             onMain(this::seedInMemoryFixture);
-            onMain(() -> {
-                List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");
-                Map<String,Double> market = (Map<String,Double>)get("quotes");
-                for (int i=0;i<350;i++) {
-                    String id = "bench-" + i%35;
-                    ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,"2026-09-01",.41));
-                    market.put(id,9.0);
-                }
-                set("calculatedHoldings",null);
-                set("calculatedAnalytics",null);
-                set("historicalInputsDirty",true);
-                invoke("render",new Class<?>[0]);
-            });
+            onMain(this::populateLargeLedger);
             instrumentation.waitForIdleSync();
             for (String route : new String[]{"portfolio", "analytics", "asset", "purchases", "settings"}) {
                 long[] elapsed = new long[7];
@@ -375,6 +389,21 @@ public final class AuroraScreenshotTest {
             onMain(() -> activity.finish());
             instrumentation.waitForIdleSync();
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void populateLargeLedger() throws Exception {
+        List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");
+        Map<String,Double> market = (Map<String,Double>)get("quotes");
+        for (int i=0;i<350;i++) {
+            String id = "bench-" + i%35;
+            ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,"2026-09-01",.41));
+            market.put(id,9.0);
+        }
+        set("calculatedHoldings",null);
+        set("calculatedAnalytics",null);
+        set("historicalInputsDirty",true);
+        invoke("render",new Class<?>[0]);
     }
 
     private void openEthereum() {

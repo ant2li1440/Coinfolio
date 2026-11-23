@@ -611,7 +611,7 @@ public class MainActivity extends Activity {
         number.setGravity(Gravity.CENTER);
         number.setPadding(0, dp(2), 0, 0);
         cell.addView(number);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
         if (metrics.getChildCount() > 0) params.leftMargin = dp(6);
         metrics.addView(cell, params);
     }
@@ -640,7 +640,7 @@ public class MainActivity extends Activity {
     private void selectHistoryPeriod(String period){BalanceHistory.validatePeriod(period);historyPeriod=period;render();}
     private void renderHistory(){
         if("reconstructed".equals(historyMode)){renderReconstructedHistory(null);return;}
-        LinearLayout panel=card();addText(panel,"История стоимости",24,INK,true);addHistoryModes(panel);
+        LinearLayout panel=card();addHistoryModes(panel);
         addHistoricalHorizons(panel);
         LinearLayout periods=new LinearLayout(this);periods.setOrientation(LinearLayout.HORIZONTAL);String[] keys={BalanceHistory.PERIOD_DAY,BalanceHistory.PERIOD_WEEK,BalanceHistory.PERIOD_MONTH},labels={"Дни","Недели","Месяцы"};
         for(int i=0;i<keys.length;i++){final String period=keys[i];Button choice=selectionButton((period.equals(historyPeriod)?"✓ ":"")+labels[i],period.equals(historyPeriod),()->selectHistoryPeriod(period));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(5),0);periods.addView(choice,lp);}panel.addView(periods);
@@ -765,7 +765,7 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         int sidePadding = dp(keepExistingLayout ? 16 : 12);
         content.setPadding(sidePadding, dp(keepExistingLayout ? 10 : 4), sidePadding, dp(keepExistingLayout ? 24 : 8));
-        scroll.addView(content);
+        scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
         pullPrices = null;
         if (user != null && isPortfolioHome()) {
             pullPrices = new androidx.swiperefreshlayout.widget.SwipeRefreshLayout(this);
@@ -795,10 +795,17 @@ public class MainActivity extends Activity {
     }
     private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
     private void renderPortfolio(){
-        FrameLayout hero = new FrameLayout(this);
-        hero.addView(new AuroraMountainView(this), new FrameLayout.LayoutParams(-1, -1));
         LinearLayout foreground = new LinearLayout(this);
         foreground.setOrientation(LinearLayout.VERTICAL);
+        // A MATCH_PARENT landscape must never determine the scroll header's wrap-content height.
+        FrameLayout hero = new FrameLayout(this) {
+            @Override protected void onMeasure(int widthSpec,int heightSpec) {
+                foreground.measure(widthSpec,MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                int contentHeight=foreground.getMeasuredHeight();
+                super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(contentHeight,MeasureSpec.EXACTLY));
+            }
+        };
+        hero.addView(new AuroraMountainView(this), new FrameLayout.LayoutParams(-1, -1));
         hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
         content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
         addPortfolioBrand(foreground);
@@ -1264,7 +1271,7 @@ public class MainActivity extends Activity {
         String[] tickers=new String[parts.size()];
         int[] tones={0xff8855ed,0xff3284e4,0xff16ada1,0xffedaa35,0xffdc628c,0xff78859e};
         LinearLayout pair=horizontal(), legend=new LinearLayout(this);
-        boolean stack=getResources().getConfiguration().screenWidthDp<350||getResources().getConfiguration().fontScale>1.25f;
+        boolean stack=getResources().getConfiguration().screenWidthDp<320||getResources().getConfiguration().fontScale>1.25f;
         if(stack) pair.setOrientation(LinearLayout.VERTICAL);
         legend.setOrientation(LinearLayout.VERTICAL);
         for(int i=0;i<parts.size();i++) {
@@ -1837,7 +1844,7 @@ public class MainActivity extends Activity {
         return "Цены не загружены";
     }
     private void renderReconstructedHistory(String coin){
-        LinearLayout panel=card();addText(panel,coin==null?"История стоимости":"История стоимости · "+asset(coin).name+" ("+asset(coin).symbol+")",23,INK,true);addHistoryModes(panel);
+        LinearLayout panel=card();addHistoryModes(panel);
         addText(panel,historicalSourceText(),13,MUTED,false);
         addHistoricalHorizons(panel);
         addText(panel,"Шаг",12,MUTED,false);

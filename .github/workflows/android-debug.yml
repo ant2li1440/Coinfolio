@@ -177,7 +177,7 @@ jobs:
             tar -xf native-visual-results/screenshots.tar -C native-visual-results
             if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|Process crashed|shortMsg=' native-visual-results/instrumentation.txt; then exit 1; fi
             grep -Eq 'OK \([0-9]+ tests?\)' native-visual-results/instrumentation.txt
-            test "$(find native-visual-results/aurora-screenshots -name '*.png' | wc -l)" -eq 20
+            test "$(find native-visual-results/aurora-screenshots -name '*.png' | wc -l)" -eq 24
 
       - name: Upload real emulator screenshots and native view trees
         if: always()
