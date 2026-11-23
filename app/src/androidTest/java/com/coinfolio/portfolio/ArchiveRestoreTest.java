@@ -85,6 +85,22 @@ public class ArchiveRestoreTest {
         assertEquals(0, new LocalBackups(context, uid + "-other").versions().length);
     }
 
+    @Test public void earlierArchivesKeepStablePurchaseIdsAndActualCost() throws Exception {
+        for(int version=1;version<=2;version++) {
+            org.json.JSONObject row=new org.json.JSONObject().put("coin","bitcoin").put("quantity",.02)
+                    .put("price",30000).put("dateISO","2024-02-04");
+            org.json.JSONObject raw=new org.json.JSONObject().put("version",version)
+                    .put("purchases",new org.json.JSONArray().put(row));
+            if(version==2){row.put("invested",606);raw.put("assets",new org.json.JSONArray());}
+            String json=raw.toString();
+            BackupJson first=BackupJson.decode(json);
+            assertEquals(first.purchases.get(0).id,BackupJson.decode(json).purchases.get(0).id);
+            BackupJson exported=BackupJson.decode(first.encode("").toString());
+            assertEquals(version==1?600:606,exported.purchases.get(0).invested,0);
+            assertEquals(.02,Portfolio.holdings(exported.purchases,exported.operations).get(0).quantity,0);
+        }
+    }
+
     private File awaitVersion(LocalBackups store, int count) throws Exception {
         long until = android.os.SystemClock.elapsedRealtime() + 30000;
         while (store.versions().length < count && android.os.SystemClock.elapsedRealtime() < until)

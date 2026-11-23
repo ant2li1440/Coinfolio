@@ -27,7 +27,10 @@ public final class AuroraSparklineView extends View {
         super(context);
         observations = BalanceHistory.normalize(records);
         this.shaded = shaded;
-        paint.setColor(color);
+        AuroraTheme.Palette theme=AuroraTheme.palette(context);
+        double first=observations.isEmpty()?0:observations.get(0).totalValue;
+        double last=observations.isEmpty()?0:observations.get(observations.size()-1).totalValue;
+        paint.setColor(last>first?theme.positiveText:last<first?theme.negativeText:theme.muted);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(dp(1.7f));
         paint.setStrokeCap(Paint.Cap.ROUND);

@@ -69,7 +69,7 @@ public final class AuroraScreenshotTest {
                 });
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
-                    requireView(root, v -> description(v).equals("История стоимости"));
+                    assertNull(findView(root, v -> description(v).equals("История стоимости")));
                     assertNull(findView(root, v -> description(v).equals("Действия портфеля")));
                     assertNull(findView(root, v -> hasText(v, "Активы")));
                     requireView(root, v -> description(v).startsWith("Цена одной ETH: $3,140.00"));
@@ -79,15 +79,34 @@ public final class AuroraScreenshotTest {
                     click(v -> description(v).equals("Скрыть все суммы"));
                     requireView(activity.getWindow().getDecorView(), v -> description(v).equals("Цена одной ETH: ••••"));
                     click(v -> description(v).equals("Показать все суммы"));
-                    click(v -> description(v).equals("История стоимости"));
-                    requireView(activity.getWindow().getDecorView(), v -> v instanceof BalanceHistoryChartView);
-                    click(v -> description(v).equals("Назад"));
+
                 });
                 capture(mode + "-01-portfolio");
+                onMain(() -> click(v -> description(v).equals("Аналитика")));
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    View root=activity.getWindow().getDecorView();
+                    requireView(root,v -> v instanceof AllocationDonutView);
+                    assertNull(findView(root,v -> hasText(v,"История стоимости")));
+                    requireView(root,v -> hasText(v,"Сравнение активов"));
+                });
+                capture(mode+"-08-analytics");
+                onMain(() -> click(v -> description(v).equals("Портфель")));
+
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
-                    requireView(activity.getWindow().getDecorView(),
-                            v -> v instanceof BalanceHistoryChartView);
+                    for(String range:new String[]{"24ч","7д","30д","90д","1г","Макс"})
+                        click(v->hasText(v,range));
+                });
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    View chart=requireView(activity.getWindow().getDecorView(),v->v instanceof BalanceHistoryChartView);
+                    chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
+                    chart.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,new android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+                    assertTrue(description(chart).contains("UTC"));
+                });
+                capture(mode+"-09-history");
+                onMain(() -> {
                     click(v -> description(v).equals("Назад"));
                     openEthereum();
                     requireView(activity.getWindow().getDecorView(),
@@ -117,6 +136,10 @@ public final class AuroraScreenshotTest {
                     dismissDialogs();
                 });
                 capture(mode + "-04-settings");
+                onMain(() -> invoke("showPriceSettings",new Class<?>[0]));
+                onMain(() -> requireView(latestDialog().getWindow().getDecorView(),v->hasText(v,"Автоматическое обновление")));
+                capture(mode+"-10-prices");
+                onMain(this::dismissDialogs);
                 onMain(() -> {
                     ScrollView scroll = (ScrollView) get("scroll");
                     scroll.fullScroll(View.FOCUS_DOWN);
@@ -156,8 +179,33 @@ public final class AuroraScreenshotTest {
                 + "No real account, sign-in, repository subscription, submitted form or backend write.\n"
                 + "Network disabled by CI; logo glyph fallbacks are intentional.\n"
                 + "PNG files are real UiAutomation screenshots, not HTML or Canvas mockups.\n");
-        assertEquals("Seven native screens in each of two themes", 14,
+        assertEquals("Ten native screens in each of two themes", 20,
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
+    }
+
+    @Test public void narrowAnalytics() throws Exception {
+        Context context=instrumentation.getTargetContext();
+        directory=new File(context.getFilesDir(),"aurora-narrow");
+        assertTrue(directory.isDirectory()||directory.mkdirs());
+        for(String mode:new String[]{"light","dark"}) {
+            AuroraTheme.setMode(context,mode);
+            activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            instrumentation.waitForIdleSync();
+            try {
+                onMain(this::seedInMemoryFixture);
+                onMain(()->click(v->description(v).equals("Аналитика")));
+                instrumentation.waitForIdleSync();
+                onMain(()->{
+                    View root=activity.getWindow().getDecorView();
+                    View ring=requireView(root,v->v instanceof AllocationDonutView);
+                    assertTrue(activity.getResources().getConfiguration().screenWidthDp<=345);
+                    assertTrue(ring.getWidth()<=root.getWidth());
+                    requireView(root,v->hasText(v,"Сравнение активов"));
+                });
+                capture(mode+"-analytics-narrow");
+            } finally {onMain(()->activity.finish());instrumentation.waitForIdleSync();}
+        }
     }
 
     @Test public void offlineRefreshRetainsPersistedQuoteAndTimestamp() throws Exception {
@@ -171,6 +219,7 @@ public final class AuroraScreenshotTest {
             prefs.edit().putString("quotes", "{\"time\":12345678,\"values\":{\"ethereum\":1.2e-15},\"ranks\":{\"ethereum\":2}}").commit();
             onMain(this::seedInMemoryFixture);
             onMain(() -> {
+                set("priceAuto",false);
                 set("quoteTime",0L);
                 invoke("loadQuoteCache", new Class<?>[0]);
             });
@@ -183,6 +232,8 @@ public final class AuroraScreenshotTest {
             assertTrue("Shared cache loaded without a network connection", ready.get());
             onMain(() -> {
                 assertEquals(12345678L, get("quoteTime"));
+                assertFalse((boolean)get("priceBusy"));
+                set("priceAuto",true);
                 invoke("loadQuotes", new Class<?>[0]);
                 assertTrue((boolean)get("priceBusy"));
                 invoke("loadQuotes", new Class<?>[0]);

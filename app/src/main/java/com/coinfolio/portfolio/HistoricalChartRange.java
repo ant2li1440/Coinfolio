@@ -8,6 +8,8 @@ import java.util.List;
 
 /** Display-only completed UTC day windows. Never changes the reconstructed ledger. */
 public final class HistoricalChartRange {
+    public static final String HORIZON_DAY = "1d";
+    public static final String HORIZON_WEEK = "7d";
     public static final String HORIZON_MONTH = "1m";
     public static final String HORIZON_QUARTER = "3m";
     public static final String HORIZON_YEAR = "1y";
@@ -32,8 +34,27 @@ public final class HistoricalChartRange {
     }
 
     public static boolean isSupported(String horizon) {
-        return HORIZON_MONTH.equals(horizon) || HORIZON_QUARTER.equals(horizon)
+        return HORIZON_DAY.equals(horizon) || HORIZON_WEEK.equals(horizon) || HORIZON_MONTH.equals(horizon) || HORIZON_QUARTER.equals(horizon)
             || HORIZON_YEAR.equals(horizon) || HORIZON_ALL.equals(horizon);
+    }
+
+    static int days(String horizon) {
+        switch(horizon) {
+            case HORIZON_DAY:return 1;
+            case HORIZON_WEEK:return 7;
+            case HORIZON_MONTH:return 30;
+            case HORIZON_QUARTER:return 90;
+            case HORIZON_YEAR:return 365;
+            case HORIZON_ALL:return Integer.MAX_VALUE;
+            default:throw new IllegalArgumentException("Неизвестный период");
+        }
+    }
+
+    static List<BalanceHistory.Record> observations(List<BalanceHistory.Record> records,String horizon,long now) {
+        long start=HORIZON_ALL.equals(horizon)?Long.MIN_VALUE:now-days(horizon)*86_400_000L;
+        List<BalanceHistory.Record> selected=new ArrayList<>();
+        for(BalanceHistory.Record record:records)if(record.at>=start&&record.at<=now)selected.add(record);
+        return selected;
     }
 
     /** Select BEFORE week/month aggregation so an earlier bucket cannot leak into the window. */
@@ -41,7 +62,7 @@ public final class HistoricalChartRange {
         if (records == null || records.size() > HistoricalReconstruction.MAX_DAYS || !isSupported(horizon))
             throw new IllegalArgumentException("Некорректный горизонт исторического графика.");
         LocalDate end = date(endDate);
-        int days = HORIZON_MONTH.equals(horizon) ? 30 : HORIZON_QUARTER.equals(horizon) ? 90 : 365;
+        int days = days(horizon);
         LocalDate start = HORIZON_ALL.equals(horizon) ? null : end.minusDays(days - 1L);
         List<HistoricalReconstruction.Record> selected = new ArrayList<>();
         int complete = 0;

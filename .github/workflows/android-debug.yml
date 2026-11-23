@@ -162,13 +162,20 @@ jobs:
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#offlineRefreshRetainsPersistedQuoteAndTimestamp com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/quotes.txt
             grep -q 'OK (1 test)' native-visual-results/quotes.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.ArchiveRestoreTest com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/restore.txt
-            grep -q 'OK (1 test)' native-visual-results/restore.txt
+            grep -q 'OK (2 tests)' native-visual-results/restore.txt
+            adb shell wm size 680x1280
+            adb shell wm density 320
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/narrow.txt
+            grep -q 'OK (1 test)' native-visual-results/narrow.txt
+            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-narrow | tar -xf - -C native-visual-results
+            adb shell wm size reset
+            adb shell wm density reset
             adb logcat -d > native-visual-results/logcat.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-screenshots > native-visual-results/screenshots.tar
             tar -xf native-visual-results/screenshots.tar -C native-visual-results
             if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|Process crashed|shortMsg=' native-visual-results/instrumentation.txt; then exit 1; fi
             grep -Eq 'OK \([0-9]+ tests?\)' native-visual-results/instrumentation.txt
-            test "$(find native-visual-results/aurora-screenshots -name '*.png' | wc -l)" -eq 14
+            test "$(find native-visual-results/aurora-screenshots -name '*.png' | wc -l)" -eq 20
 
       - name: Upload real emulator screenshots and native view trees
         if: always()
