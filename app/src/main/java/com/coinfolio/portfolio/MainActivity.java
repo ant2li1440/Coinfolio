@@ -48,7 +48,10 @@ public class MainActivity extends Activity {
     private boolean searchVisible=false,assetDetailsExpanded=false,purchasesNewestFirst=true;
     private LinearLayout portfolioRows;
     private ListView rowsList;
-    private int comparisonOrder;
+    private int comparisonOrder,preparedOrder;
+    private PortfolioAnalytics.Snapshot preparedAnalytics;
+    private List<PortfolioAnalytics.Row> comparisonRows=Collections.emptyList();
+    private double comparisonMax;
     private boolean investedMix;
 
     private void showRows(int count, java.util.function.IntFunction<View> makeRow) {
@@ -126,9 +129,12 @@ public class MainActivity extends Activity {
     private Map<String,String> historicalFailures=Collections.emptyMap();
     private long historicalFetchedAt=0,historicalPricesRevision=0,historicalRevision=0,historicalEpoch=0,reconstructionEpoch=0;
     private String historicalFingerprint=null;
+    private HistoricalQuoteCache dailyCache;
     private boolean historicalBusy=false,historicalAdvanced=false,historicalTable=false;
     private HistoricalPriceClient.Cancellation historicalCancellation;
-    private final Map<String,ReconstructionState> reconstructedHistories=new HashMap<>();
+    private final Map<String,ReconstructionState> reconstructedHistories=new LinkedHashMap<String,ReconstructionState>(8,.75f,true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String,ReconstructionState> eldest){return size()>6;}
+    };
     private static final class ReconstructionState {
         final String key; HistoricalReconstruction.Result result; HistoricalChartRange.Selection range; List<HistoricalReconstruction.Bucket> buckets=Collections.emptyList(); String error;
         final String ledgerKey;
@@ -265,6 +271,8 @@ public class MainActivity extends Activity {
         if(Objects.equals(uid,activeUid)&&content!=null)return;
         cancelThemeAnimation();
         final long generation=++accountGeneration;
+        preparedAnalytics=null;comparisonRows=Collections.emptyList();
+        dailyCache=null;
         cancelHistoricalLoad("");clearHistoricalFileRequest();historicalKey="";historicalProvider="coingecko";historicalPrices=Collections.emptyMap();historicalSource="none";historicalFetchedAt=0;historicalFailures=Collections.emptyMap();historicalStatus="";historicalFingerprint=null;historicalRevision++;historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();historicalAdvanced=false;historicalTable=false;
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
         if(activeUid!=null&&!Objects.equals(activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
@@ -672,7 +680,7 @@ public class MainActivity extends Activity {
         return !"settings".equals(selectedSection) && !"purchases".equals(selectedSection);
     }
     private void refreshHistoryViews() {
-        if (!displaysValuation()) return;
+        if (!displaysValuation() || "analytics".equals(selectedSection)) return;
         handler.removeCallbacks(historyUi);
         handler.postDelayed(historyUi, 32);
     }
@@ -1240,8 +1248,13 @@ public class MainActivity extends Activity {
         addIcon(header,"filter","Сортировка: "+labels[comparisonOrder],()->accountDialogBuilder().setTitle("Сортировка")
                 .setSingleChoiceItems(labels,comparisonOrder,(dialog,index)->{dialog.dismiss();comparisonOrder=index;render();}).show());
         content.addView(header);
-        List<PortfolioAnalytics.Row> rows=AnalyticsBreakdown.order(data,comparisonOrder);
-        double limit=AnalyticsBreakdown.scale(rows);
+        if (preparedAnalytics != data || preparedOrder != comparisonOrder) {
+            preparedAnalytics=data;preparedOrder=comparisonOrder;
+            comparisonRows=AnalyticsBreakdown.order(data,comparisonOrder);
+            comparisonMax=AnalyticsBreakdown.scale(comparisonRows);
+        }
+        List<PortfolioAnalytics.Row> rows=comparisonRows;
+        double limit=comparisonMax;
         showRows(rows.size(),i->comparisonRow(rows.get(i),limit));
     }
 
@@ -1731,7 +1744,9 @@ public class MainActivity extends Activity {
     private void selectHistoricalHorizon(String horizon){
         if(!HistoricalChartRange.isSupported(horizon))return;
         if(horizon.equals(historicalHorizon))return;
-        historicalHorizon=horizon;historicalTable=false;render();
+        historicalHorizon=horizon;historicalTable=false;
+        if("1d".equals(horizon)||"7d".equals(horizon))historyPeriod=BalanceHistory.PERIOD_DAY;
+        render();
     }
     private void addHistoricalHorizons(LinearLayout panel){
         String[] keys={"1d","7d","1m","3m","1y","all"};
@@ -1741,6 +1756,8 @@ public class MainActivity extends Activity {
             for(int i=0;i<3;i++)if(keys[first+i].equals(historicalHorizon))selected=i;
             referenceTabs(panel,Arrays.copyOfRange(labels,first,first+3),selected,index->selectHistoricalHorizon(keys[first+index]));
         }
+        if("1d".equals(historicalHorizon)&&"observed".equals(historyMode))
+            addText(panel,"Сохраняется последняя оценка каждого дня UTC.",12,MUTED,false);
     }
     private List<BalanceHistory.Bucket> observedBuckets(List<BalanceHistory.Record> records) {
         return BalanceHistory.aggregate(HistoricalChartRange.observations(records,historicalHorizon,System.currentTimeMillis()),historyPeriod);
@@ -1748,7 +1765,7 @@ public class MainActivity extends Activity {
     private void selectHistoricalProvider(String provider){
         if(!"coingecko".equals(provider)&&!"coinbase".equals(provider))return;
         if(provider.equals(historicalProvider)||!requireRevealed())return;
-        cancelHistoricalLoad("");clearHistoricalFileRequest();historicalProvider=provider;
+        cancelHistoricalLoad("");clearHistoricalFileRequest();dailyCache=null;historicalProvider=provider;
         historicalPrices=Collections.emptyMap();historicalSource="none";historicalFetchedAt=0;historicalFailures=Collections.emptyMap();historicalStatus="";
         historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();render();
     }
@@ -1779,7 +1796,25 @@ public class MainActivity extends Activity {
     private boolean requireHistoricalLedger(){if(!requireRevealed()||!requireLedgerReady())return false;if(!historicalLedgerSafe()){toast("Дождитесь сохранения операций.");return false;}return true;}
     private String ledgerKey(String coin){return accountGeneration+"|"+historicalRevision+"|"+historicalPricesRevision+"|"+historicalEndDate()+"|"+(coin==null?"":coin)+"|"+historicalProvider+"|"+historicalSource;}
     private String reconstructionKey(String coin){return ledgerKey(coin)+"|"+historyPeriod+"|"+historicalHorizon;}
+    private void loadDailyCache() {
+        if(dailyCache!=null || backups==null || balancesHidden || !"none".equals(historicalSource))return;
+        HistoricalQuoteCache cache=new HistoricalQuoteCache(getCacheDir(),backups.account,historicalProvider);
+        dailyCache=cache;
+        long generation=accountGeneration;
+        historicalExecutor.execute(()->{
+            HistoricalPriceClient.Result saved;
+            try{saved=cache.read();}catch(IOException unavailable){return;}
+            handler.post(()->{
+                if(isDestroyed() || cache!=dailyCache || accountGeneration!=generation || historicalBusy
+                        || !"none".equals(historicalSource))return;
+                historicalPrices=saved.prices;historicalSource=cache.provider;historicalFetchedAt=saved.fetchedAt;
+                historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();
+                if(!balancesHidden && ("history".equals(selectedSection)||selectedCoinId!=null))render();
+            });
+        });
+    }
     private ReconstructionState reconstruction(String coin){
+        loadDailyCache();
         String scope=coin==null?"":coin,key=reconstructionKey(coin);ReconstructionState state=reconstructedHistories.get(scope);
         if(state!=null&&state.key.equals(key))return state;
         String ledgerKey=ledgerKey(coin);
@@ -1874,7 +1909,11 @@ public class MainActivity extends Activity {
             }catch(Exception ex){loaded=null;problem=ex instanceof java.io.InterruptedIOException?"Загрузка отменена.":"Не удалось загрузить исторические цены. Проверьте интернет, ограничения "+("coinbase".equals(provider)?"Coinbase":"CoinGecko")+" или используйте файл котировок.";}
             final HistoricalPriceClient.Result response=loaded;final String error=problem;final Map<String,Map<String,Double>> merged=response==null?null:mergedHistoricalPrices(provider.equals(response.source)?previousPrices:Collections.emptyMap(),response.prices,new HashSet<>(result.coinIds));
             handler.post(()->{if(!historicalRequestCurrent(uid,generation,revision,fingerprint,epoch,provider,cancel))return;historicalBusy=false;historicalCancellation=null;
-                if(response!=null){if(merged==null){historicalStatus="Слишком много котировок. Прежние цены сохранены.";render();return;}historicalPrices=merged;historicalSource=response.source;historicalFetchedAt=response.fetchedAt;historicalFailures=response.failures;historicalStatus=response.failures.isEmpty()?"Цены загружены.":"";historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();}else historicalStatus=error;render();});
+                if(response!=null){if(merged==null){historicalStatus="Слишком много котировок. Прежние цены сохранены.";render();return;}HistoricalQuoteCache cache=dailyCache;
+                    if(cache!=null && !response.prices.isEmpty())historicalExecutor.execute(()->{
+                        try{cache.write(merged,response.fetchedAt);}catch(Exception ignored){/* Device cache is optional. */}
+                    });
+                    historicalPrices=merged;historicalSource=response.source;historicalFetchedAt=response.fetchedAt;historicalFailures=response.failures;historicalStatus=response.failures.isEmpty()?"Цены загружены.":"";historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();}else historicalStatus=error;render();});
         });
     }
     private Map<String,Map<String,Double>> mergedHistoricalPrices(Map<String,Map<String,Double>> base,Map<String,Map<String,Double>> incoming,Set<String> allowed){

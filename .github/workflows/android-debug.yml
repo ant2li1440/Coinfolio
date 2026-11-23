@@ -163,6 +163,8 @@ jobs:
             grep -q 'OK (1 test)' native-visual-results/quotes.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.ArchiveRestoreTest com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/restore.txt
             grep -q 'OK (2 tests)' native-visual-results/restore.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.Upgrade203Test#reloadDailyQuotes com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/daily-cache.txt
+            grep -q 'OK (1 test)' native-visual-results/daily-cache.txt
             adb shell wm size 680x1280
             adb shell wm density 320
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/narrow.txt

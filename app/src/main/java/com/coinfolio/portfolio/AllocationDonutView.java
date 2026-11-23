@@ -39,7 +39,7 @@ public final class AllocationDonutView extends View {
         if(!Double.isFinite(sum)||Math.abs(sum-100)>0.000001)throw new IllegalArgumentException("Allocation must describe the full portfolio");
         StringBuilder description=new StringBuilder("Круговая диаграмма: ").append(centerLabel).append(", ").append(centerValue).append('.');
         for(int i=0;i<shares.length;i++)if(!this.tickers[i].isEmpty())description.append(' ').append(this.tickers[i]).append(": ").append(percent(shares[i])).append('.');
-        description.append(" Названия монет, суммы и все доли приведены в таблице под диаграммами.");
+        description.append(" Суммы и доли перечислены в легенде.");
         setContentDescription(description.toString());
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         sectorPaint.setTextAlign(Paint.Align.CENTER);
