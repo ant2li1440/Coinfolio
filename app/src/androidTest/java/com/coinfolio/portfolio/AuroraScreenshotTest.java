@@ -260,6 +260,46 @@ public final class AuroraScreenshotTest {
         }
     }
 
+    // startActivitySync targets a fresh Activity after finish() in the same instrumentation process.
+    // The registered frame-commit callback measures its first submitted frame.
+    private void warmActivityLaunches(Context context) throws Exception {
+        android.app.Application app=activity.getApplication();
+        final java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CountDownLatch> gate=new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicLong committed=new java.util.concurrent.atomic.AtomicLong();
+        android.app.Application.ActivityLifecycleCallbacks listener=new android.app.Application.ActivityLifecycleCallbacks() {
+            public void onActivityCreated(android.app.Activity a,android.os.Bundle b){}
+            public void onActivityStarted(android.app.Activity a){}
+            public void onActivityPaused(android.app.Activity a){}
+            public void onActivityStopped(android.app.Activity a){}
+            public void onActivitySaveInstanceState(android.app.Activity a,android.os.Bundle b){}
+            public void onActivityDestroyed(android.app.Activity a){}
+            public void onActivityResumed(android.app.Activity a){
+                java.util.concurrent.CountDownLatch latch=gate.get();
+                if(!(a instanceof MainActivity)||latch==null)return;
+                a.getWindow().getDecorView().getViewTreeObserver().registerFrameCommitCallback(()->{
+                    committed.set(SystemClock.elapsedRealtimeNanos());latch.countDown();
+                });
+            }
+        };
+        app.registerActivityLifecycleCallbacks(listener);
+        try{
+            for(int i=-1;i<5;i++){
+                MainActivity old=activity;
+                onMain(old::finish);
+                instrumentation.waitForIdleSync();
+                java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+                gate.set(latch);
+                long start=SystemClock.elapsedRealtimeNanos();
+                activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                assertNotSame(old,activity);
+                assertTrue(latch.await(15,java.util.concurrent.TimeUnit.SECONDS));
+                instrumentation.waitForIdleSync();
+                if(i>=0)android.util.Log.i("AuroraPerf","warm_activity_ms="+(committed.get()-start)/1000000);
+            }
+        }finally{app.unregisterActivityLifecycleCallbacks(listener);}
+    }
+
     /** Independent of production hooks so the same instrumentation measures both installed APKs. */
     @SuppressWarnings("unchecked")
     @Test public void profileNavigation() throws Exception {
@@ -269,6 +309,7 @@ public final class AuroraScreenshotTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
         try {
+            warmActivityLaunches(context);
             onMain(this::seedInMemoryFixture);
             onMain(() -> {
                 List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");

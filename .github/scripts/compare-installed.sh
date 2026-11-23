@@ -27,16 +27,10 @@ for variant in baseline app; do
     adb shell am start -S -W -n "$pkg/.MainActivity" | grep -E 'LaunchState|TotalTime' | tee -a "$output"
     adb shell sleep 1
   done
-  adb shell settings put global always_finish_activities 1
-  for sample in {1..5}; do
-    adb shell input keyevent KEYCODE_HOME
-    adb shell sleep 2
-    adb shell am start -W -n "$pkg/.MainActivity" | grep -E 'LaunchState|TotalTime' | sed 's/^/warm /' | tee -a "$output"
-  done
-  adb shell settings put global always_finish_activities 0
   adb logcat -c
   adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#profileNavigation "$runner" | tee native-visual-results/profile-test.txt
   grep -q 'OK (1 test)' native-visual-results/profile-test.txt
   adb logcat -d -s AuroraPerf:I | tee -a "$output"
   test "$(grep -c display_us "$output")" = 5
+  test "$(grep -c warm_activity_ms "$output")" = 5
 done
