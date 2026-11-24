@@ -90,16 +90,12 @@ final class HistorySeries {
         List<Portfolio.BalanceOperation> currentChanges = new ArrayList<>();
         for (Portfolio.Purchase p : buys) if (p.date.compareTo(today.toString()) <= 0) currentBuys.add(p);
         for (Portfolio.BalanceOperation o : changes) if (o.date.compareTo(today.toString()) <= 0) currentChanges.add(o);
-        // Date-only operations cannot be placed at an earlier intraday timestamp.
-        long latest = quoteTime > 0 && quoteTime <= now && utcDay(quoteTime).equals(today)
-                && now-quoteTime <= 15*60_000L ? quoteTime : 0;
-        boolean tradedToday = currentBuys.stream().anyMatch(p->today.toString().equals(p.date))
-                || currentChanges.stream().anyMatch(o->today.toString().equals(o.date));
-        if (latest > 0 && !tradedToday) {
-            days.add(value(latest,Portfolio.holdings(currentBuys,currentChanges),live,coin,false));
-        } else if (tradedToday || !days.isEmpty()) {
-            days.add(value(now,Portfolio.holdings(currentBuys,currentChanges),Collections.emptyMap(),coin,true));
-        }
+        // The final daily point is the current ledger valued now, with a recent market quote.
+        // That quote never enters the historical daily or hourly reconstruction.
+        boolean fresh = quoteTime > 0 && quoteTime <= now && utcDay(quoteTime).equals(today)
+                && now-quoteTime <= 15*60_000L;
+        days.add(value(now,Portfolio.holdings(currentBuys,currentChanges),
+                fresh?live:Collections.emptyMap(),coin,!fresh));
         return new HistorySeries(Collections.unmodifiableList(days),hours(buys,changes,hourly,now,coin),today);
     }
 

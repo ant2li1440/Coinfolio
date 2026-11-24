@@ -273,7 +273,6 @@ public class MainActivity extends Activity {
         cancelThemeAnimation();
         final long generation=++accountGeneration;
         preparedAnalytics=null;comparisonRows=Collections.emptyList();
-        dailyCache=null;
         cancelHistoryDownload();
         invalidateHistoricalLedger();
         dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();

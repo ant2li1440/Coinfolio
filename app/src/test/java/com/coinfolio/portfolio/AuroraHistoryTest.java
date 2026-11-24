@@ -50,7 +50,8 @@ public class AuroraHistoryTest {
                 Map.of(last-17*3600,65d,last-3600,71d));
         HistorySeries series=HistorySeries.build(ledger,Collections.emptyList(),daily,hourly,
                 Collections.singletonMap("bitcoin",70d),NOW,NOW,"bitcoin");
-        assertEquals(1,series.frame("all").known);
+        assertEquals(2,series.frame("all").known);
+        assertEquals(140d,series.frame("all").points.get(series.frame("all").points.size()-1).value,0);
         assertEquals(1,series.frame("1d").known);
         assertNull(series.frame("1d").points.get(22).value);
         assertEquals(65d,series.frame("1d").points.get(6).value,0);
