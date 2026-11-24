@@ -255,7 +255,7 @@ public final class CoinGeckoClient {
 
     private static String get(String path) throws IOException {
         if (System.currentTimeMillis() < retryAfter)
-            throw new ApiException("CoinGecko ограничил частоту запросов. Подождите минуту и повторите.");
+            throw new ApiException("CoinGecko ограничил частоту запросов. Повторите позже.");
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(API + path).openConnection();
@@ -272,8 +272,16 @@ public final class CoinGeckoClient {
                     // Do not display untrusted HTML/error bodies to the user.
                 }
                 if (status == 429) {
-                    retryAfter = System.currentTimeMillis() + 60_000;
-                    throw new ApiException("CoinGecko ограничил частоту запросов. Подождите минуту и повторите.");
+                    long now = System.currentTimeMillis();
+                    long delay = 60_000L;
+                    String hint = connection.getHeaderField("Retry-After");
+                    if (hint != null) try {
+                        delay = Math.max(delay, Math.multiplyExact(Long.parseLong(hint.trim()), 1000L));
+                    } catch (ArithmeticException | NumberFormatException invalidSeconds) {
+                        delay = Math.max(delay, connection.getHeaderFieldDate("Retry-After", now) - now);
+                    }
+                    retryAfter = now + Math.min(delay, Long.MAX_VALUE - now);
+                    throw new ApiException("CoinGecko ограничил частоту запросов. Повторите позже.");
                 }
                 if (status == 401 || status == 403)
                     throw new ApiException("CoinGecko отказал в доступе (HTTP " + status + "). Повторите позже.");

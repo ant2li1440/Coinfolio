@@ -52,18 +52,42 @@ public final class CloudRepository {
     private ListenerRegistration assetsRegistration;
     private ListenerRegistration balanceOperationsRegistration;
     private FirebaseAuth.AuthStateListener authListener;
-    private int generation;
+    private volatile int generation;
+    private static final java.util.concurrent.Executor SNAPSHOTS =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private void deliver(int expected, Observer observer, Runnable update) {
+        main.post(() -> {
+            if (expected != generation) return;
+            if (isSignedIn()) { update.run(); return; }
+            stop();
+            observer.onData(Collections.emptyList(), true, false);
+            observer.onAssets(Collections.emptyList(), true, false);
+            observer.onBalanceOperations(Collections.emptyList(), true, false);
+            observer.onError("Аккаунт изменился. Войдите снова.");
+        });
+    }
 
     public CloudRepository(String uid) {
+        this(uid, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
+    }
+
+    CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) {
         if (uid == null || uid.isEmpty() || uid.contains("/")) {
             throw new IllegalArgumentException("Некорректный аккаунт.");
         }
         this.uid = uid;
-        auth = FirebaseAuth.getInstance();
-        database = FirebaseFirestore.getInstance();
+        this.auth = auth;
+        this.database = database;
         purchases = database.collection("users").document(uid).collection("purchases");
         assets = database.collection("users").document(uid).collection("assets");
         balanceOperations = database.collection("users").document(uid).collection("balanceOperations");
+    }
+
+    private static final class ParsedSnapshot<T> {
+        List<T> rows;
+        int malformed;
     }
 
     public void start(Observer observer) {
@@ -85,113 +109,116 @@ public final class CloudRepository {
             }
         };
         auth.addAuthStateListener(authListener);
-        registration = purchases.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+        ParsedSnapshot<Portfolio.Purchase> parsedPurchases = new ParsedSnapshot<>();
+        registration = purchases.addSnapshotListener(SNAPSHOTS, MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
-            if (!isSignedIn()) {
-                stop();
-                observer.onData(Collections.emptyList(), true, false);
-                observer.onAssets(Collections.emptyList(), true, false);
-                observer.onBalanceOperations(Collections.emptyList(), true, false);
-                observer.onError("Аккаунт изменился. Войдите снова.");
-                return;
-            }
             if (error != null) {
-                observer.onError(errorMessage(error));
+                deliver(activeGeneration,observer,()->observer.onError(errorMessage(error)));
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.Purchase> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parse(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedPurchases.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.Purchase> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parse(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int dateOrder = b.date.compareTo(a.date);
+                    return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+                });
+                parsedPurchases.rows = Collections.unmodifiableList(result);
+                parsedPurchases.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int dateOrder = b.date.compareTo(a.date);
-                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+            int malformed = parsedPurchases.malformed;
+            List<Portfolio.Purchase> rows=parsedPurchases.rows;
+            deliver(activeGeneration,observer,()->{
+                observer.onData(rows,
+                        snapshot.getMetadata().isFromCache(),
+                        snapshot.getMetadata().hasPendingWrites());
+                if (malformed > 0) {
+                    observer.onError("Некорректных записей в базе: " + malformed
+                            + ". Они не включены в расчёт; исходные записи не изменены.");
+                }
             });
-            observer.onData(Collections.unmodifiableList(result),
-                    snapshot.getMetadata().isFromCache(),
-                    snapshot.getMetadata().hasPendingWrites());
-            if (malformed > 0) {
-                observer.onError("Некорректных записей в базе: " + malformed
-                        + ". Они не включены в расчёт; исходные записи не изменены.");
-            }
         });
-        assetsRegistration = assets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+        ParsedSnapshot<Portfolio.Asset> parsedAssets = new ParsedSnapshot<>();
+        assetsRegistration = assets.addSnapshotListener(SNAPSHOTS, MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
-            if (!isSignedIn()) {
-                stop();
-                observer.onData(Collections.emptyList(), true, false);
-                observer.onAssets(Collections.emptyList(), true, false);
-                observer.onBalanceOperations(Collections.emptyList(), true, false);
-                observer.onError("Аккаунт изменился. Войдите снова.");
-                return;
-            }
             if (error != null) {
-                observer.onAssetsError(errorMessage(error));
+                deliver(activeGeneration,observer,()->observer.onAssetsError(errorMessage(error)));
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.Asset> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parseAsset(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedAssets.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.Asset> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parseAsset(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
+                    return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
+                });
+                parsedAssets.rows = Collections.unmodifiableList(result);
+                parsedAssets.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
-                return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
+            int malformed = parsedAssets.malformed;
+            List<Portfolio.Asset> rows=parsedAssets.rows;
+            deliver(activeGeneration,observer,()->{
+                observer.onAssets(rows,
+                        snapshot.getMetadata().isFromCache(),
+                        snapshot.getMetadata().hasPendingWrites());
+                if (malformed > 0) {
+                    observer.onAssetsError("Некорректных дополнительных активов в базе: " + malformed
+                            + ". Их описания не загружены; исходные записи не изменены.");
+                }
             });
-            observer.onAssets(Collections.unmodifiableList(result),
-                    snapshot.getMetadata().isFromCache(),
-                    snapshot.getMetadata().hasPendingWrites());
-            if (malformed > 0) {
-                observer.onAssetsError("Некорректных дополнительных активов в базе: " + malformed
-                        + ". Их описания не загружены; исходные записи не изменены.");
-            }
         });
-        balanceOperationsRegistration = balanceOperations.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+        ParsedSnapshot<Portfolio.BalanceOperation> parsedOperations = new ParsedSnapshot<>();
+        balanceOperationsRegistration = balanceOperations.addSnapshotListener(SNAPSHOTS, MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
-            if (!isSignedIn()) {
-                stop();
-                observer.onData(Collections.emptyList(), true, false);
-                observer.onAssets(Collections.emptyList(), true, false);
-                observer.onBalanceOperations(Collections.emptyList(), true, false);
-                observer.onError("Аккаунт изменился. Войдите снова.");
-                return;
-            }
             if (error != null) {
-                observer.onBalanceOperationsError(errorMessage(error));
+                deliver(activeGeneration,observer,()->observer.onBalanceOperationsError(errorMessage(error)));
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.BalanceOperation> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parseBalanceOperation(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedOperations.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.BalanceOperation> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parseBalanceOperation(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int dateOrder = b.date.compareTo(a.date);
+                    return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+                });
+                parsedOperations.rows = Collections.unmodifiableList(result);
+                parsedOperations.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int dateOrder = b.date.compareTo(a.date);
-                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+            int malformed = parsedOperations.malformed;
+            List<Portfolio.BalanceOperation> rows=parsedOperations.rows;
+            deliver(activeGeneration,observer,()->{
+                observer.onBalanceOperations(rows,
+                        snapshot.getMetadata().isFromCache(),
+                        snapshot.getMetadata().hasPendingWrites());
+                if (malformed > 0) {
+                    observer.onBalanceOperationsError("Некорректных операций с балансом в базе: " + malformed
+                            + ". Они не включены в расчёт; исходные записи не изменены.");
+                }
             });
-            observer.onBalanceOperations(Collections.unmodifiableList(result),
-                    snapshot.getMetadata().isFromCache(),
-                    snapshot.getMetadata().hasPendingWrites());
-            if (malformed > 0) {
-                observer.onBalanceOperationsError("Некорректных операций с балансом в базе: " + malformed
-                        + ". Они не включены в расчёт; исходные записи не изменены.");
-            }
         });
     }
 
@@ -288,6 +315,22 @@ public final class CloudRepository {
         if (!authorize(completion)) return;
         if (imported == null || importedAssets == null || importedOperations == null) {
             done(completion, "В файле отсутствует список покупок, активов или операций с балансом.");
+            return;
+        }
+        // On Android the picker calls us from the UI thread. Freeze the inputs now, then
+        // prepare and enqueue all chunks off the UI thread even if the Activity is recreated.
+        if (android.os.Looper.myLooper()==android.os.Looper.getMainLooper()) {
+            int expected=generation;
+            List<Portfolio.Purchase> buys=new ArrayList<>(imported);
+            List<Portfolio.Asset> coins=new ArrayList<>(importedAssets);
+            List<Portfolio.BalanceOperation> fees=new ArrayList<>(importedOperations);
+            SNAPSHOTS.execute(()->{
+                if (expected!=generation) {
+                    main.post(()->done(completion,"Аккаунт изменился. Проверьте импорт."));
+                    return;
+                }
+                importPortfolio(buys,coins,fees,error->main.post(()->done(completion,error)));
+            });
             return;
         }
         final List<Portfolio.Purchase> checkedPurchases;
