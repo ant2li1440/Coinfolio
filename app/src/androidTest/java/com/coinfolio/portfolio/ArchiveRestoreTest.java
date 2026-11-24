@@ -59,8 +59,39 @@ public class ArchiveRestoreTest {
         when(auth.getCurrentUser()).thenReturn(user);
         try {
             CloudRepository repository = new CloudRepository(uid, auth, db);
-            for (int i = 0; i < 2; i++) {
-                repository.importPortfolio(decoded.purchases, decoded.assets, decoded.operations, null);
+            // Exercise the same UI-thread entry point used by the document picker, and
+            // observe all three local Firestore listeners on their production executors.
+            java.util.concurrent.CountDownLatch buys=new java.util.concurrent.CountDownLatch(1),
+                    assets=new java.util.concurrent.CountDownLatch(1),fees=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.atomic.AtomicReference<String> callbackError=new java.util.concurrent.atomic.AtomicReference<>();
+            android.os.Looper ui=android.os.Looper.getMainLooper();
+            CloudRepository.Observer listener=new CloudRepository.Observer(){
+                private void seen(java.util.concurrent.CountDownLatch latch){
+                    if(android.os.Looper.myLooper()!=ui)callbackError.set("Callback outside Android UI thread");
+                    latch.countDown();
+                }
+                public void onData(List<Portfolio.Purchase> records,boolean cache,boolean pending){
+                    if(records.size()==1 && records.get(0).invested==605)seen(buys);
+                }
+                public void onAssets(List<Portfolio.Asset> records,boolean cache,boolean pending){
+                    if(records.size()==1 && records.get(0).id.equals("bitcoin"))seen(assets);
+                }
+                public void onBalanceOperations(List<Portfolio.BalanceOperation> records,boolean cache,boolean pending){
+                    if(records.size()==1 && records.get(0).id.equals("fee-1"))seen(fees);
+                }
+                public void onError(String error){callbackError.set(error);}
+            };
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+                repository.start(listener);
+                repository.importPortfolio(decoded.purchases,decoded.assets,decoded.operations,null);
+            });
+            assertTrue("Purchases received",buys.await(12,TimeUnit.SECONDS));
+            assertTrue("Assets received",assets.await(12,TimeUnit.SECONDS));
+            assertTrue("Fees received",fees.await(12,TimeUnit.SECONDS));
+            assertNull(callbackError.get());
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(repository::stop);
+            for (int i=0;i<2;i++) {
+                if(i==1)repository.importPortfolio(decoded.purchases, decoded.assets, decoded.operations, null);
                 QuerySnapshot rows = Tasks.await(db.collection("users").document(uid).collection("purchases")
                         .get(Source.CACHE), 10, TimeUnit.SECONDS);
                 assertEquals(1, rows.size());

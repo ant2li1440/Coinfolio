@@ -121,8 +121,13 @@ public class MainActivity extends Activity {
             }
             handler.post(()->{
                 if (!sameSession(uid,generation) || version!=ledgerVersion || !preparingHoldings) return;
+                if (!prices.equals(quotes) || !ranks.equals(marketRanks)) {
+                    loadingVersion=-1;
+                    presentLedger();
+                    return;
+                }
                 calculatedHoldings=holdings;
-                calculatedAnalytics=prices.equals(quotes)&&ranks.equals(marketRanks)?analytics:null;
+                calculatedAnalytics=analytics;
                 preparingHoldings=false;
                 queueLedgerBackup();
                 render();loadQuotes();
@@ -134,7 +139,7 @@ public class MainActivity extends Activity {
         if (ledgerContents) {
             ledgerVersion++;
             preparingHoldings=true;holdingsError=null;
-            calculatedHoldings=null;
+            calculatedHoldings=Collections.emptyList();
             calculatedAnalytics=null;
             historicalInputsDirty=true;
         }
@@ -530,10 +535,57 @@ public class MainActivity extends Activity {
     private Portfolio.Holding holding(String coin){for(Portfolio.Holding h:currentHoldings())if(h.coin.equals(coin))return h;return null;}
     private double currentQuantity(String coin){Portfolio.Holding h=holding(coin);return h==null?0:h.quantity;}
     private Double holdingValue(Portfolio.Holding h){if(!h.balanceValid)return null;if(h.quantity==0)return 0.0;Double quote=quotes.get(h.coin);if(quote==null)return null;double value=quote*h.quantity;return Double.isFinite(value)?value:null;}
-    /** A repair may improve an existing inconsistent balance, but may not deepen any deficit. */
-    private void validateBalances(List<Portfolio.Purchase> candidatePurchases,List<Portfolio.BalanceOperation> candidateOperations){
-        Map<String,Portfolio.Holding> before=new HashMap<>();for(Portfolio.Holding h:currentHoldings())before.put(h.coin,h);
-        for(Portfolio.Holding h:Portfolio.holdings(candidatePurchases,candidateOperations))if(!h.balanceValid){Portfolio.Holding old=before.get(h.coin);if(old==null||old.balanceValid||h.quantity<old.quantity)throw new IllegalArgumentException("Недостаточно "+asset(h.coin).symbol+". После операции остаток: "+quantity(h.quantity)+". Проверьте комиссии и покупки.");}
+    private final Set<android.app.Dialog> checkingDialogs=new HashSet<>();
+
+    private void checkEdit(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> operations,
+                           android.app.Dialog dialog,java.util.function.Consumer<String> rejected,Runnable accepted) {
+        checkCandidate(buys,operations,null,dialog,rejected,accepted);
+    }
+
+    /** Use immutable input snapshots for validation. Only the current ledger and account may accept a result. */
+    private void checkCandidate(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> operations,
+                                BackupJson imported,android.app.Dialog dialog,
+                                java.util.function.Consumer<String> rejected,Runnable accepted) {
+        if (!requireLedgerReady() || !requireRevealed()) return;
+        if (dialog!=null && !checkingDialogs.add(dialog)) return;
+        long version=ledgerVersion,generation=accountGeneration;
+        String uid=activeUid;
+        List<Portfolio.Purchase> candidates=new ArrayList<>(buys);
+        List<Portfolio.BalanceOperation> adjustments=new ArrayList<>(operations);
+        List<Portfolio.Holding> previous=currentHoldings();
+        io.execute(()->{
+            Portfolio.Holding deficit=null;
+            String error=null;
+            try {
+                if (imported!=null) {
+                    Map<String,Portfolio.Purchase> merged=new LinkedHashMap<>();
+                    for(Portfolio.Purchase p:candidates)merged.put(p.id,p);
+                    for(Portfolio.Purchase p:imported.purchases)merged.put(p.id,p);
+                    candidates.clear();candidates.addAll(merged.values());
+                    Map<String,Portfolio.BalanceOperation> fees=new LinkedHashMap<>();
+                    for(Portfolio.BalanceOperation o:adjustments)fees.put(o.id,o);
+                    for(Portfolio.BalanceOperation o:imported.operations)fees.put(o.id,o);
+                    adjustments.clear();adjustments.addAll(fees.values());
+                }
+                Map<String,Portfolio.Holding> before=new HashMap<>();
+                for(Portfolio.Holding old:previous)before.put(old.coin,old);
+                for(Portfolio.Holding h:Portfolio.holdings(candidates,adjustments)) {
+                    if(h.balanceValid)continue;
+                    Portfolio.Holding old=before.get(h.coin);
+                    if(old==null || old.balanceValid || h.quantity<old.quantity){deficit=h;break;}
+                }
+            } catch (IllegalArgumentException invalid) {error=invalid.getMessage();}
+            final String problem=error;
+            final Portfolio.Holding bad=deficit;
+            handler.post(()->{
+                if(dialog!=null){checkingDialogs.remove(dialog);if(!dialog.isShowing())return;}
+                if(!sameSession(uid,generation) || !requireRevealed())return;
+                if(version!=ledgerVersion || !ledgerReady())rejected.accept("Портфель изменился. Проверьте данные и повторите операцию.");
+                else if(problem!=null)rejected.accept(problem);
+                else if(bad!=null)rejected.accept("Недостаточно "+asset(bad.coin).symbol+". После операции остаток: "+quantity(bad.quantity)+". Проверьте комиссии и покупки.");
+                else accepted.run();
+            });
+        });
     }
     private List<Portfolio.Purchase> changedPurchases(Portfolio.Purchase replacement,String deletedId){List<Portfolio.Purchase> result=new ArrayList<>();for(Portfolio.Purchase p:purchases)if(!p.id.equals(deletedId)&&(replacement==null||!p.id.equals(replacement.id)))result.add(p);if(replacement!=null)result.add(replacement);return result;}
     private List<Portfolio.BalanceOperation> changedOperations(Portfolio.BalanceOperation replacement,String deletedId){List<Portfolio.BalanceOperation> result=new ArrayList<>();for(Portfolio.BalanceOperation o:balanceOperations)if(!o.id.equals(deletedId)&&(replacement==null||!o.id.equals(replacement.id)))result.add(o);if(replacement!=null)result.add(replacement);return result;}
@@ -1514,7 +1566,11 @@ public class MainActivity extends Activity {
         saveParams.leftMargin = dp(8);
         actions.addView(primaryButton(existing == null ? "✓  Добавить" : "✓  Сохранить", () -> {
             if(!sameSession(dialogUid,dialogGeneration)){dialog.dismiss();return;}
-            try{Portfolio.Purchase purchase=new Portfolio.Purchase(existing==null?UUID.randomUUID().toString():existing.id,coinId,number(qty),number(price),Portfolio.parseDisplayDate(date.getText().toString().trim()),number(amount));Portfolio.validate(purchase);if(!requireLedgerReady())return;validateBalances(changedPurchases(purchase,null),balanceOperations);requestedBackupEdits.put(purchase.id,purchase);operation(done->repository.upsert(purchase,done));dialog.dismiss();}
+            try{Portfolio.Purchase purchase=new Portfolio.Purchase(existing==null?UUID.randomUUID().toString():existing.id,coinId,number(qty),number(price),Portfolio.parseDisplayDate(date.getText().toString().trim()),number(amount));Portfolio.validate(purchase);if(!requireLedgerReady())return;checkEdit(changedPurchases(purchase,null),balanceOperations,dialog,error::setText,()->{
+                    requestedBackupEdits.put(purchase.id,purchase);
+                    operation(done->repository.upsert(purchase,done));
+                    dialog.dismiss();
+                });}
             catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Укажите корректную цену, количество и вложенную сумму.":ex.getMessage());}
         }), saveParams);
         box.addView(actions);
@@ -1572,14 +1628,18 @@ public class MainActivity extends Activity {
     private TextWatcher watch(Runnable after){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int afterCount){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){after.run();}};}
     private void confirmDelete(Portfolio.Purchase p){
         if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
-        accountDialogBuilder().setTitle("Удалить покупку?").setMessage("Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{if(sameSession(uid,generation)&&requireLedgerReady())try{validateBalances(changedPurchases(null,p.id),balanceOperations);requestedBackupEdits.put(p.id,null);operation(done->repository.delete(p.id,done));}catch(IllegalArgumentException ex){toast(ex.getMessage());}}).show();
+        accountDialogBuilder().setTitle("Удалить покупку?").setMessage("Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{if(sameSession(uid,generation))checkEdit(changedPurchases(null,p.id),balanceOperations,null,this::toast,()->{
+                requestedBackupEdits.put(p.id,null);
+                operation(done->repository.delete(p.id,done));
+            });}).show();
     }
     private void balanceOperationActions(Portfolio.BalanceOperation o){
         if(!requireRevealed())return;String uid=activeUid;long generation=accountGeneration;accountDialogBuilder().setTitle(("fee".equals(o.type)?"Комиссия":"Корректировка")+" · "+Portfolio.displayDate(o.date)).setItems(new String[]{"Изменить операцию","Удалить операцию"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)showBalanceOperation(o,o.coin,"fee".equals(o.type));else confirmDeleteBalanceOperation(o);}).setNegativeButton("Закрыть",null).show();
     }
     private void confirmDeleteBalanceOperation(Portfolio.BalanceOperation o){
         if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
-        accountDialogBuilder().setTitle("Удалить операцию?").setMessage("Изменение "+signedQuantity(o.quantity)+" "+asset(o.coin).symbol+" будет отменено. История покупок и вложенная сумма сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{if(sameSession(uid,generation)&&requireLedgerReady())try{List<Portfolio.BalanceOperation> candidate=changedOperations(null,o.id);validateBalances(purchases,candidate);operation(done->repository.deleteBalanceOperation(o.id,done));}catch(IllegalArgumentException ex){toast(ex.getMessage());}}).show();
+        accountDialogBuilder().setTitle("Удалить операцию?").setMessage("Изменение "+signedQuantity(o.quantity)+" "+asset(o.coin).symbol+" будет отменено. История покупок и вложенная сумма сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{if(sameSession(uid,generation))checkEdit(purchases,changedOperations(null,o.id),null,this::toast,
+                    ()->operation(done->repository.deleteBalanceOperation(o.id,done)));}).show();
     }
     private void showBalanceOperation(Portfolio.BalanceOperation existing,String coinId,boolean fee){
         if(!requireRevealed()||repository==null||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;Portfolio.Asset definition=asset(coinId);boolean actualBalance=existing==null&&!fee;
@@ -1598,9 +1658,20 @@ public class MainActivity extends Activity {
             if(!sameSession(uid,generation)){dialog.dismiss();return;}if(!requireLedgerReady())return;
             try{double entered=number(amount);if(!Double.isFinite(entered))throw new IllegalArgumentException("Укажите конечное число монет.");if(fee&&entered<=0)throw new IllegalArgumentException("Комиссия должна быть больше нуля.");if(actualBalance&&(entered<0||entered>Portfolio.MAX_INPUT))throw new IllegalArgumentException("Фактический остаток должен быть от 0 до 10¹⁵ монет.");
                 double before=currentQuantity(coinId),delta=actualBalance?Portfolio.quantityDifference(entered,before):fee?-entered:entered;if(actualBalance&&delta==0)throw new IllegalArgumentException("Остаток уже соответствует указанному. Корректировка не требуется.");
-                Portfolio.BalanceOperation o=new Portfolio.BalanceOperation(existing==null?UUID.randomUUID().toString():existing.id,coinId,fee?"fee":"adjustment",delta,Portfolio.parseDisplayDate(date.getText().toString().trim()),note.getText().toString().trim());Portfolio.validate(o);validateBalances(purchases,changedOperations(o,null));updatePreview.run();
-                if(actualBalance){accountDialogBuilder().setTitle("Применить корректировку?").setMessage("Текущий остаток: "+quantity(before)+" "+definition.symbol+"\nФактический остаток: "+quantity(entered)+"\nЗапишем изменение: "+signedQuantity(delta)+"\nВложенная сумма останется прежней.").setNegativeButton("Назад",null).setPositiveButton("Применить",(confirmation,which)->{if(!sameSession(uid,generation)||!requireLedgerReady())return;try{if(Double.compare(currentQuantity(coinId),before)!=0)throw new IllegalArgumentException("Остаток изменился. Проверьте разницу ещё раз.");validateBalances(purchases,changedOperations(o,null));operation(done->repository.upsertBalanceOperation(o,done));dialog.dismiss();}catch(IllegalArgumentException ex){error.setText(ex.getMessage());}}).show();}
-                else{operation(done->repository.upsertBalanceOperation(o,done));dialog.dismiss();}
+                Portfolio.BalanceOperation o=new Portfolio.BalanceOperation(existing==null?UUID.randomUUID().toString():existing.id,coinId,fee?"fee":"adjustment",delta,Portfolio.parseDisplayDate(date.getText().toString().trim()),note.getText().toString().trim());Portfolio.validate(o);updatePreview.run();
+                Runnable save=()->{operation(done->repository.upsertBalanceOperation(o,done));dialog.dismiss();};
+                checkEdit(purchases,changedOperations(o,null),dialog,error::setText,()->{
+                    if(!actualBalance){save.run();return;}
+                    accountDialogBuilder().setTitle("Применить корректировку?")
+                            .setMessage("Текущий остаток: "+quantity(before)+" "+definition.symbol+"\nФактический остаток: "+quantity(entered)+"\nЗапишем изменение: "+signedQuantity(delta)+"\nВложенная сумма останется прежней.")
+                            .setNegativeButton("Назад",null).setPositiveButton("Применить",(confirmation,which)->{
+                                if(!sameSession(uid,generation)||!requireLedgerReady())return;
+                                if(Double.compare(currentQuantity(coinId),before)!=0){
+                                    error.setText("Остаток изменился. Проверьте разницу ещё раз.");return;
+                                }
+                                checkEdit(purchases,changedOperations(o,null),dialog,error::setText,save);
+                            }).show();
+                });
             }catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Укажите корректное количество монет.":ex.getMessage());}
         }));showFormDialog(dialog);
     }
@@ -1658,21 +1729,25 @@ public class MainActivity extends Activity {
             if(!sameSession(uid,generation))return;try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(root.toString(2).getBytes(StandardCharsets.UTF_8));}handler.post(()->{if(sameSession(uid,generation))toast("JSON-копия с покупками и комиссиями сохранена");});
         }catch(Exception e){handler.post(()->{if(sameSession(uid,generation))toast("Не удалось записать копию. Выберите другой файл.");});}});
     }
-    private void validateMergedImport(List<Portfolio.Purchase> imported,List<Portfolio.BalanceOperation> importedOperations){
-        Map<String,Portfolio.Purchase> merged=new LinkedHashMap<>();for(Portfolio.Purchase p:purchases)merged.put(p.id,p);for(Portfolio.Purchase p:imported)merged.put(p.id,p);
-        Map<String,Portfolio.BalanceOperation> mergedOperations=new LinkedHashMap<>();for(Portfolio.BalanceOperation o:balanceOperations)mergedOperations.put(o.id,o);for(Portfolio.BalanceOperation o:importedOperations)mergedOperations.put(o.id,o);
-        validateBalances(new ArrayList<>(merged.values()),new ArrayList<>(mergedOperations.values()));
-    }
     private void readImport(Uri uri){readImport(uri,null);}
     private void readImport(Uri uri, LocalBackups internal){
         if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
         io.execute(()->{try{if(internal!=null)internal.verify(new File(uri.getPath()));String raw;try(InputStream stream=getContentResolver().openInputStream(uri)){if(stream==null)throw new IOException();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=stream.read(buffer))!=-1){if(out.size()+n>5_000_000)throw new IOException("Файл больше 5 МБ");out.write(buffer,0,n);}raw=out.toString("UTF-8");}
             BackupJson decoded = BackupJson.decode(raw);
-            List<Portfolio.Purchase> imported = decoded.purchases;
-            List<Portfolio.Asset> importedAssets = decoded.assets;
-            List<Portfolio.BalanceOperation> importedOperations = decoded.operations;
-            handler.post(()->{if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;try{validateMergedImport(imported,importedOperations);}catch(IllegalArgumentException ex){toast(privateMessage("Импорт не выполнен: "+ex.getMessage()));return;}
-                accountDialogBuilder().setTitle("Импортировать портфель?").setMessage("Покупок: "+imported.size()+". Комиссий и корректировок: "+importedOperations.size()+".\nСовпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются.").setNegativeButton("Отмена",null).setPositiveButton("Импортировать",(d,w)->{if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;try{validateMergedImport(imported,importedOperations);operation(done->repository.importPortfolio(imported,importedAssets,importedOperations,done));}catch(IllegalArgumentException ex){toast(privateMessage("Импорт не выполнен: "+ex.getMessage()));}}).show();
+            handler.post(()->{
+                if(!sameSession(uid,generation))return;
+                java.util.function.Consumer<String> rejected=message->toast(privateMessage("Импорт не выполнен: "+message));
+                checkCandidate(purchases,balanceOperations,decoded,null,rejected,()->{
+                    long confirmedVersion=ledgerVersion;
+                    accountDialogBuilder().setTitle("Импортировать портфель?")
+                            .setMessage("Покупок: "+decoded.purchases.size()+". Комиссий и корректировок: "+decoded.operations.size()+".\nСовпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются.")
+                            .setNegativeButton("Отмена",null).setPositiveButton("Импортировать",(d,w)->{
+                                if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;
+                                Runnable apply=()->operation(done->repository.importPortfolio(decoded.purchases,decoded.assets,decoded.operations,done));
+                                if(ledgerVersion==confirmedVersion)apply.run();
+                                else checkCandidate(purchases,balanceOperations,decoded,null,rejected,apply);
+                            }).show();
+                });
             });
         }catch(Exception e){handler.post(()->{if(sameSession(uid,generation))toast(privateMessage("Импорт не выполнен: "+(e.getMessage()==null?"проверьте JSON-файл":e.getMessage())));});}});
     }
@@ -1703,17 +1778,63 @@ public class MainActivity extends Activity {
                 long at = saved.optLong("time",0);
                 handler.post(() -> {
                     if (!sameSession(uid,generation) || quoteTime > 0 || prices.isEmpty()) return;
-                    quotes.clear(); quotes.putAll(prices);
-                    marketRanks.clear(); marketRanks.putAll(ranks);
-                    quoteTime = at;
-                    calculatedAnalytics = null;
-                    render();
+                    applyMarket(uid,generation,prices,ranks,at,null);
                 });
             } catch (JSONException invalid) { /* A fresh market response can replace an invalid cache. */ }
         });
     }
     private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;String when=quoteTime>0?new java.text.SimpleDateFormat("dd.MM HH:mm",Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?"Цены: "+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
-    private Set<String> quoteIds(){Set<String> ids=new LinkedHashSet<>();for(Portfolio.Purchase p:purchases)ids.add(p.coin);for(Portfolio.BalanceOperation o:balanceOperations)ids.add(o.coin);return ids;}
+    private Set<String> quoteIds(){
+        Set<String> ids=new LinkedHashSet<>();
+        if(ledgerReady() && calculatedHoldings!=null) {
+            for(Portfolio.Holding holding:calculatedHoldings)ids.add(holding.coin);
+        } else {
+            for(Portfolio.Purchase p:purchases)ids.add(p.coin);
+            for(Portfolio.BalanceOperation o:balanceOperations)ids.add(o.coin);
+        }
+        return ids;
+    }
+
+    // A null request identifies a disk-cache replay. Only a fresh network result can write history.
+    private void applyMarket(String uid,long generation,Map<String,Double> prices,Map<String,Integer> ranks,
+                             long at,Set<String> request) {
+        if(!sameSession(uid,generation) || (request==null && quoteTime>0))return;
+        List<Portfolio.Holding> holdings=currentHoldings();
+        long version=ledgerVersion;
+        io.execute(()->{
+            PortfolioAnalytics.Snapshot valued=PortfolioAnalytics.calculate(holdings,prices,ranks);
+            String saved=null;
+            if(request!=null)try{
+                saved=new JSONObject().put("time",at).put("values",new JSONObject(prices))
+                        .put("ranks",new JSONObject(ranks)).toString();
+            }catch(JSONException ignored){}
+            final String cache=saved;
+            handler.post(()->{
+                if(!sameSession(uid,generation) || (request==null && quoteTime>0))return;
+                if(request!=null && !request.equals(quoteIds())){
+                    finishMarketRequest();loadQuotes();return;
+                }
+                if(version!=ledgerVersion || holdings!=currentHoldings()){
+                    applyMarket(uid,generation,prices,ranks,at,request);return;
+                }
+                quotes.clear();quotes.putAll(prices);
+                marketRanks.clear();marketRanks.putAll(ranks);
+                calculatedAnalytics=valued;
+                quoteTime=at;
+                if(request!=null){
+                    priceError=valued.missingQuotes.isEmpty()?null:"Нет котировок: "+symbols(valued.missingQuotes);
+                    if(cache!=null)getPreferences(MODE_PRIVATE).edit().putString("quotes",cache).apply();
+                    saveFreshHistory(prices,request,at);
+                    finishMarketRequest();
+                }else updatePriceStatus();
+                if(displaysValuation())render();
+            });
+        });
+    }
+    private void finishMarketRequest(){
+        priceBusy=false;updatePriceStatus();
+        if(priceButton!=null)priceButton.setEnabled(true);
+    }
     private void loadQuotes(){ refreshQuotes(false); }
     private void refreshQuotes(boolean manual){
         if(!foregroundActive||priceBusy||isDestroyed()||!ledgerReady())return;
@@ -1727,16 +1848,16 @@ public class MainActivity extends Activity {
         String requestUid=activeUid;long generation=accountGeneration;priceBusy=true;updatePriceStatus();if(priceButton!=null)priceButton.setEnabled(false);
         io.execute(()->{CoinGeckoClient.MarketSnapshot fresh=null;String failure=null;try{fresh=CoinGeckoClient.markets(ids);}catch(IOException ex){failure=ex.getMessage();}
             final CoinGeckoClient.MarketSnapshot loaded=fresh;final String problem=failure;
-            handler.post(()->{if(!sameSession(requestUid,generation))return;priceBusy=false;Set<String> currentIds=quoteIds();
-                if(!ids.equals(currentIds)){loadQuotes();return;}
-                priceError=problem;
-                if(loaded!=null&&loaded.prices.isEmpty())priceError="Нет свежих котировок";
-                if(loaded!=null&&!loaded.prices.isEmpty()){quotes.clear();quotes.putAll(loaded.prices);marketRanks.clear();marketRanks.putAll(loaded.ranks);calculatedAnalytics=null;quoteTime=System.currentTimeMillis();List<String> missing=analyticsSnapshot().missingQuotes;if(!missing.isEmpty())priceError="Нет котировок: "+symbols(missing);
-                    try{JSONObject cache=new JSONObject();cache.put("time",quoteTime);cache.put("values",new JSONObject(loaded.prices));cache.put("ranks",new JSONObject(loaded.ranks));getPreferences(MODE_PRIVATE).edit().putString("quotes",cache.toString()).apply();}catch(JSONException ignored){}
-                    if(problem==null){saveFreshHistory(loaded.prices,ids,quoteTime);}}
-                updatePriceStatus();
-                if(priceButton!=null)priceButton.setEnabled(true);
-                if(loaded!=null&&!loaded.prices.isEmpty()&&displaysValuation())render();});
+            handler.post(()->{
+                if(!sameSession(requestUid,generation))return;
+                if(!ids.equals(quoteIds())){finishMarketRequest();loadQuotes();return;}
+                if(loaded==null || loaded.prices.isEmpty()){
+                    priceError=problem==null?"Нет свежих котировок":problem;
+                    finishMarketRequest();
+                    return;
+                }
+                applyMarket(requestUid,generation,loaded.prices,loaded.ranks,System.currentTimeMillis(),ids);
+            });
         });
     }
     private void addHistoryModes(LinearLayout panel){

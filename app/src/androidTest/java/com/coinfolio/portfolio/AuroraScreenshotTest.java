@@ -210,6 +210,70 @@ public final class AuroraScreenshotTest {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    @Test public void publishesCurrentLedgerAndRejectsStaleEdits() throws Exception {
+        Context context=instrumentation.getTargetContext();
+        activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        android.content.SharedPreferences prefs=activity.getPreferences(Context.MODE_PRIVATE);
+        String cache=prefs.getString("quotes",null);
+        try{
+            onMain(this::seedInMemoryFixture);
+            onMain(()->{
+                set("foregroundActive",false);
+                set("fromCache",true);
+                List<Portfolio.Purchase> buys=(List<Portfolio.Purchase>)get("purchases");
+                buys.add(new Portfolio.Purchase("local-extra","bitcoin",.01,60000,"2026-11-01",600));
+                invoke("onLedgerSnapshot",new Class<?>[]{boolean.class,boolean.class},true,true);
+                assertEquals(true,get("preparingHoldings"));
+            });
+            awaitField("preparingHoldings",false);
+            onMain(()->{
+                assertEquals(.51,(Double)invoke("currentQuantity",new Class<?>[]{String.class},"bitcoin"),1e-12);
+                Map<String,Double> market=new java.util.HashMap<>((Map<String,Double>)get("quotes"));
+                market.put("bitcoin",62200.0);
+                invoke("applyMarket",new Class<?>[]{String.class,long.class,Map.class,Map.class,long.class,java.util.Set.class},
+                        FIXTURE_UID,100L,market,new java.util.HashMap<>((Map<String,Integer>)get("marketRanks")),667788L,market.keySet());
+            });
+            awaitField("quoteTime",667788L);
+            onMain(()->{
+                PortfolioAnalytics.Snapshot valued=(PortfolioAnalytics.Snapshot)invoke("analyticsSnapshot",new Class<?>[0]);
+                PortfolioAnalytics.Row bitcoin=valued.rows.stream().filter(r->r.coin.equals("bitcoin")).findFirst().get();
+                assertEquals(62200*.51,bitcoin.value,1e-8);
+            });
+            for(int scenario=0;scenario<3;scenario++){
+                final int sample=scenario;
+                java.util.concurrent.CountDownLatch done=new java.util.concurrent.CountDownLatch(1);
+                java.util.concurrent.atomic.AtomicReference<String> outcome=new java.util.concurrent.atomic.AtomicReference<>();
+                onMain(()->{
+                    List<Portfolio.BalanceOperation> operations=new ArrayList<>();
+                    if(sample==1)operations.add(new Portfolio.BalanceOperation("fee-check","bitcoin","fee",-1.0,"2026-11-01",""));
+                    java.util.function.Consumer<String> reply=value->{outcome.set(value);done.countDown();};
+                    invoke("checkEdit",new Class<?>[]{List.class,List.class,android.app.Dialog.class,java.util.function.Consumer.class,Runnable.class},
+                            get("purchases"),operations,null,reply,(Runnable)()->reply.accept("ok"));
+                    if(sample==2)invoke("onLedgerSnapshot",new Class<?>[]{boolean.class,boolean.class},true,true);
+                });
+                assertTrue(done.await(10,java.util.concurrent.TimeUnit.SECONDS));
+                String result=outcome.get();
+                if(sample==0)assertEquals("ok",result);
+                else assertTrue(result,result.contains(sample==1?"Недостаточно BTC":"Портфель изменился"));
+            }
+        }finally{
+            prefs.edit().putString("quotes",cache).commit();
+            onMain(()->activity.finish());instrumentation.waitForIdleSync();
+        }
+    }
+    private void awaitField(String field,Object expected) throws Exception {
+        long deadline=SystemClock.elapsedRealtime()+10000;
+        java.util.concurrent.atomic.AtomicBoolean found=new java.util.concurrent.atomic.AtomicBoolean();
+        do {
+            onMain(()->found.set(expected.equals(get(field))));
+            if(found.get())return;
+            SystemClock.sleep(30);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        fail("Timed out waiting for "+field);
+    }
     // startActivitySync targets a fresh Activity after finish() in the same instrumentation process.
     // The registered frame-commit callback measures its first submitted frame.
     private void warmActivityLaunches(Context context) throws Exception {

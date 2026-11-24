@@ -317,6 +317,22 @@ public final class CloudRepository {
             done(completion, "В файле отсутствует список покупок, активов или операций с балансом.");
             return;
         }
+        // On Android the picker calls us from the UI thread. Freeze the inputs now, then
+        // prepare and enqueue all chunks off the UI thread even if the Activity is recreated.
+        if (android.os.Looper.myLooper()==android.os.Looper.getMainLooper()) {
+            int expected=generation;
+            List<Portfolio.Purchase> buys=new ArrayList<>(imported);
+            List<Portfolio.Asset> coins=new ArrayList<>(importedAssets);
+            List<Portfolio.BalanceOperation> fees=new ArrayList<>(importedOperations);
+            SNAPSHOTS.execute(()->{
+                if (expected!=generation) {
+                    main.post(()->done(completion,"Аккаунт изменился. Проверьте импорт."));
+                    return;
+                }
+                importPortfolio(buys,coins,fees,error->main.post(()->done(completion,error)));
+            });
+            return;
+        }
         final List<Portfolio.Purchase> checkedPurchases;
         final List<Portfolio.Asset> checkedAssets;
         final List<Portfolio.BalanceOperation> checkedOperations;

@@ -161,6 +161,8 @@ jobs:
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#capturesNativeScreensInLightAndDark com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/instrumentation.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#offlineRefreshRetainsPersistedQuoteAndTimestamp com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/quotes.txt
             grep -q 'OK (1 test)' native-visual-results/quotes.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#publishesCurrentLedgerAndRejectsStaleEdits com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/ledger.txt
+            grep -q 'OK (1 test)' native-visual-results/ledger.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.ArchiveRestoreTest com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/restore.txt
             grep -q 'OK (2 tests)' native-visual-results/restore.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#largePortfolioAndFirstAssetTap com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/layout-default.txt
