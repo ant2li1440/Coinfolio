@@ -40,10 +40,10 @@ import org.junit.runner.RunWith;
  * is performed. Reflection deliberately keeps the production APK free of fixture entry points.
  */
 @RunWith(AndroidJUnit4.class)
-public final class AuroraScreenshotTest {
-    private static final String FIXTURE_UID = "ci-native-visual-fixture";
-    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-    private MainActivity activity;
+public class AuroraScreenshotTest {
+    static final String FIXTURE_UID = "ci-native-visual-fixture";
+    final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    MainActivity activity;
     private File directory;
 
     @Test public void capturesNativeScreensInLightAndDark() throws Exception {
@@ -208,58 +208,6 @@ public final class AuroraScreenshotTest {
         assertEquals("Twelve native screens in each of two themes", 24,
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
     }
-
-    @Test public void automaticChartsPersistAcrossReopening() throws Exception {
-        Context context=instrumentation.getTargetContext();
-        java.util.concurrent.atomic.AtomicInteger calls=new java.util.concurrent.atomic.AtomicInteger();
-        String account=new LocalBackups(context,FIXTURE_UID).account;
-        for(int launch=0;launch<2;launch++){
-            final boolean second=launch==1;
-            activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            instrumentation.waitForIdleSync();
-            try {
-                onMain(this::seedInMemoryFixture);
-                onMain(()->{
-                    set("priceAuto",false);
-                    set("dailyHistory",java.util.Collections.emptyMap());
-                    set("historyGatewayOverride",(AutomaticHistory.Gateway)page->{
-                        calls.incrementAndGet();
-                        Map<Long,Double> quotes=new java.util.LinkedHashMap<>();
-                        for(long at=page.from;at<=page.through;at+=page.step)
-                            quotes.put(at,page.coin.equals("bitcoin")?68100.0:3130.0);
-                        return quotes;
-                    });
-                    click(v->description(v).equals("Аналитика"));
-                });
-                long end=SystemClock.elapsedRealtime()+45_000;
-                java.util.concurrent.atomic.AtomicBoolean finished=new java.util.concurrent.atomic.AtomicBoolean();
-                while(!finished.get() && SystemClock.elapsedRealtime()<end){
-                    onMain(()->{
-                        View root=activity.getWindow().getDecorView();
-                        finished.set(get("downloadedHistoryKey")!=null && get("historyDownload")==null
-                                && findView(root,v->v.getClass().getSimpleName().equals("AuroraHistoryView"))!=null);
-                    });
-                    if(!finished.get())SystemClock.sleep(75);
-                }
-                assertTrue("Automatic chart completed",finished.get());
-                if(!second)assertTrue("Fresh cache started the provider automatically",calls.get()>0);
-                int before=calls.get();
-                onMain(()->{
-                    click(v->description(v).equals("Портфель"));
-                    click(v->description(v).equals("Аналитика"));
-                });
-                SystemClock.sleep(300);
-                assertEquals("Reopening reuses stored history",before,calls.get());
-                if (!second) recordedRequests=before;
-                else assertEquals("A recreated Activity reads disk and needs no new quote",recordedRequests,calls.get());
-            }finally{onMain(()->activity.finish());instrumentation.waitForIdleSync();}
-        }
-        try(HistoryQuoteStore cache=new HistoryQuoteStore(context,account)){
-            assertFalse(cache.quotes("bitcoin",false,0,Long.MAX_VALUE).isEmpty());
-        }
-    }
-    private int recordedRequests;
 
     @Test public void narrowAnalytics() throws Exception {
         Context context=instrumentation.getTargetContext();
@@ -449,7 +397,8 @@ public final class AuroraScreenshotTest {
         Map<String,Double> market = (Map<String,Double>)get("quotes");
         for (int i=0;i<350;i++) {
             String id = "bench-" + i%35;
-            ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,"2026-09-01",.41));
+            String date=java.time.LocalDate.of(2021,10,30).plusDays(i*5L).toString();
+            ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,date,.41));
             market.put(id,9.0);
         }
         set("calculatedHoldings",null);
@@ -463,13 +412,13 @@ public final class AuroraScreenshotTest {
                 && description(v).endsWith("Открыть актив"));
     }
 
-    private void click(Predicate<View> selector) {
+    void click(Predicate<View> selector) {
         View target = requireView(activity.getWindow().getDecorView(),
                 v -> v.isClickable() && selector.test(v));
         assertTrue("The production navigation listener handled the click", target.performClick());
     }
 
-    private static String description(View view) {
+    static String description(View view) {
         return view.getContentDescription() == null ? "" : view.getContentDescription().toString();
     }
 
@@ -483,7 +432,7 @@ public final class AuroraScreenshotTest {
         return match;
     }
 
-    private static View findView(View root, Predicate<View> selector) {
+    static View findView(View root, Predicate<View> selector) {
         if (root.getVisibility() != View.VISIBLE) return null;
         if (selector.test(root)) return root;
         if (root instanceof ViewGroup) {
@@ -496,7 +445,7 @@ public final class AuroraScreenshotTest {
         return null;
     }
 
-    @SuppressWarnings("unchecked") private void seedInMemoryFixture() throws Exception {
+    @SuppressWarnings("unchecked") void seedInMemoryFixture() throws Exception {
         FirebaseAuth realAuth = (FirebaseAuth) get("auth");
         assertNull("Use only a fresh emulator with no signed-in Firebase user", realAuth.getCurrentUser());
         FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
@@ -596,8 +545,8 @@ public final class AuroraScreenshotTest {
         write(new File(directory, name + ".txt"), tree.get());
     }
 
-    private Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
-    private void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
+    Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
+    void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
     private Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
         Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true);
         return method.invoke(activity, arguments);
@@ -625,8 +574,8 @@ public final class AuroraScreenshotTest {
     private static void write(File file, String content) throws Exception {
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
     }
-    private interface Checked { void run() throws Exception; }
-    private void onMain(Checked action) throws Exception {
+    interface Checked { void run() throws Exception; }
+    void onMain(Checked action) throws Exception {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> { try { action.run(); } catch (Throwable error) { failure.set(error); } });
         Throwable error = failure.get();
