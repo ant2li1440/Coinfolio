@@ -208,6 +208,9 @@ public final class HistoricalPriceClient {
                         "Даты до " + iso(minimum) + " не загружены: ограничение Demo API.");
                 } catch (InterruptedIOException interrupted) {
                     throw interrupted;
+                } catch (HistoryRateLimit limited) {
+                    message = "Лимит запросов CoinGecko исчерпан. Повторите загрузку позже.";
+                    stop = true;
                 } catch (ServiceException failure) {
                     message = failure.getMessage();
                     stop = failure.stopBatch;
@@ -231,6 +234,14 @@ public final class HistoricalPriceClient {
     }
 
     /** Package-visible parser for offline fixtures; no network or synthetic fallback. */
+    static Map<String, Double> fetchDailyPage(String id, LocalDate from, LocalDate through,
+                                                Cancellation cancel) throws IOException {
+        long beginning = from.plusDays(1).toEpochDay()*DAY;
+        long end = Math.min(System.currentTimeMillis(), through.plusDays(1).toEpochDay()*DAY + 1000);
+        return parseCoinGecko(request(id, beginning, end, "", cancel),
+                from.toString(), through.toString());
+    }
+
     static Map<String, Double> parseCoinGecko(String raw, String startDate, String endDate) throws IOException {
         long start = date(startDate), end = date(endDate);
         checkBodySize(raw, "Ответ CoinGecko слишком велик.");
@@ -288,7 +299,7 @@ public final class HistoricalPriceClient {
                 throw new ServiceException("CoinGecko отказал в доступе (HTTP " + status
                     + "). Введите действующий ключ Demo API; история старше лимита тарифа также может быть недоступна.", true);
             if (status == 429)
-                throw new ServiceException("Лимит запросов CoinGecko исчерпан. Повторите загрузку позже.", true);
+                throw HistoryRateLimit.from(connection);
             if (status != HttpURLConnection.HTTP_OK)
                 throw new ServiceException("CoinGecko временно недоступен (HTTP " + status + ").", false);
             if (connection.getContentLengthLong() > MAX_BYTES)
@@ -315,7 +326,7 @@ public final class HistoricalPriceClient {
             if (interrupted instanceof SocketTimeoutException)
                 throw new ServiceException("CoinGecko не ответил вовремя. Повторите загрузку позже.", false);
             throw cancelled();
-        } catch (ServiceException safe) {
+        } catch (HistoryRateLimit | ServiceException safe) {
             throw safe;
         } catch (IOException untrusted) {
             token.check();

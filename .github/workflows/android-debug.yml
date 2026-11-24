@@ -2,7 +2,7 @@ name: Android debug APK
 
 on:
   push:
-    branches: [main, codex/aurora-final, codex/aurora-2-0-2, codex/aurora-2-0-3]
+    branches: [main, codex/aurora-final, codex/aurora-2-0-2, codex/aurora-2-0-3, codex/aurora-2-0-4]
   workflow_dispatch:
 
 permissions:
@@ -102,22 +102,22 @@ jobs:
           name: coinfolio-native-test-apk
           path: native-apks/test
 
-      - name: Download installed-version baseline from PR 6
+      - name: Download installed-version baseline from PR 7
         id: baseline
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 45066616533
+          run-id: 45237994657
           name: coinfolio-aurora-install
           path: native-apks/baseline
 
       # GitHub expires artifacts. Rebuild the exact release source with the same signer when necessary.
-      - name: Check out pinned 2.0.2 if the install artifact has expired
+      - name: Check out pinned 2.0.3 if the install artifact has expired
         if: steps.baseline.outcome == 'failure'
         uses: actions/checkout@v4
         with:
-          ref: e70950466da54e772bb799a023c8829dd70abf20
+          ref: 3548d14cacb9e7ff578b974d74f28b42d4cf9413
           path: baseline-src
           persist-credentials: false
 
@@ -163,8 +163,10 @@ jobs:
             grep -q 'OK (1 test)' native-visual-results/quotes.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.ArchiveRestoreTest com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/restore.txt
             grep -q 'OK (2 tests)' native-visual-results/restore.txt
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.Upgrade203Test#reloadDailyQuotes com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/daily-cache.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.Upgrade204Test#reloadDailyQuotes com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/daily-cache.txt
             grep -q 'OK (1 test)' native-visual-results/daily-cache.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#automaticChartsPersistAcrossReopening com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/automatic-history.txt
+            grep -q 'OK (1 test)' native-visual-results/automatic-history.txt
             adb shell wm size 680x1280
             adb shell wm density 320
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/narrow.txt

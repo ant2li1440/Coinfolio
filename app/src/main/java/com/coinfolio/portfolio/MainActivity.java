@@ -41,7 +41,7 @@ import java.util.concurrent.*;
 
 /** Native Android screen. Firestore owns the persistent, account-scoped cache. */
 public class MainActivity extends Activity {
-    private static final int LOGIN=10, EXPORT=11, IMPORT=12, HISTORICAL_IMPORT=13, BACKUP_FOLDER=14;
+    private static final int LOGIN=10, EXPORT=11, IMPORT=12, BACKUP_FOLDER=14;
     private AuroraTheme.Palette palette;
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
     private String portfolioQuery="",assetTab="overview";
@@ -122,27 +122,28 @@ public class MainActivity extends Activity {
     private boolean balancesHidden=false;
     private String historyPeriod=BalanceHistory.PERIOD_DAY;
     private String historyMode="reconstructed";
-    private String historicalHorizon=HistoricalChartRange.HORIZON_YEAR;
-    private String historicalProvider="coingecko";
-    private Map<String,Map<String,Double>> historicalPrices=Collections.emptyMap();
-    private String historicalSource="none",historicalKey="",historicalStatus="";
-    private Map<String,String> historicalFailures=Collections.emptyMap();
-    private long historicalFetchedAt=0,historicalPricesRevision=0,historicalRevision=0,historicalEpoch=0,reconstructionEpoch=0;
-    private String historicalFingerprint=null;
-    private HistoricalQuoteCache dailyCache;
-    private boolean historicalBusy=false,historicalAdvanced=false,historicalTable=false;
-    private HistoricalPriceClient.Cancellation historicalCancellation;
-    private final Map<String,ReconstructionState> reconstructedHistories=new LinkedHashMap<String,ReconstructionState>(8,.75f,true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<String,ReconstructionState> eldest){return size()>6;}
-    };
-    private static final class ReconstructionState {
-        final String key; HistoricalReconstruction.Result result; HistoricalChartRange.Selection range; List<HistoricalReconstruction.Bucket> buckets=Collections.emptyList(); String error;
-        final String ledgerKey;
-        ReconstructionState(String key,String ledgerKey){this.key=key;this.ledgerKey=ledgerKey;}
+    private String historicalHorizon=HistoricalChartRange.HORIZON_ALL;
+    private static final String[] HISTORY_HORIZONS={"1d","7d","1m","3m","1y","all"};
+    private static final String[] HISTORY_LABELS={"24ч","7д","1м","3м","1г","Всё"};
+    private HistoricalPriceClient.Cancellation historyDownload;
+    private String downloadedHistoryKey, runningHistoryKey;
+    private long visitRetryAt, historicalRevision, pricesRevision;
+    private boolean historyOffline, historyIncomplete;
+    private Map<String,Map<String,Double>> dailyHistory=Collections.emptyMap();
+    private Map<String,Map<Long,Double>> hourlyHistory=Collections.emptyMap();
+    private final Map<String,Long> chartDates=new HashMap<>();
+    private String scopeInView;
+    private Future<?> chartCalculation;
+    private String pendingChart;
+    private AutomaticHistory.Gateway historyGatewayOverride;
+    private static final class PreparedChart {
+        final String key;
+        final Map<String,HistorySeries.Frame> frames;
+        PreparedChart(String key, Map<String,HistorySeries.Frame> frames) {this.key=key;this.frames=frames;}
     }
-    // The quote-file picker is independent of portfolio backup import/export and is never restored across sessions.
-    private String historicalFileUid,historicalFileCoin;
-    private long historicalFileGeneration,historicalFileRevision,historicalFileEpoch;
+    private final Map<String,PreparedChart> readyCharts=new LinkedHashMap<String,PreparedChart>(6,.75f,true){
+        @Override protected boolean removeEldestEntry(Map.Entry<String,PreparedChart> eldest){return size()>5;}
+    };
 
     private BalanceHistoryStore historyStore;
     private List<BalanceHistory.Record> historyRecords=Collections.emptyList();
@@ -262,10 +263,10 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state){
         state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putString("assetTab",assetTab);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putBoolean("purchasesNewestFirst",purchasesNewestFirst);state.putString("selectedSection",selectedSection);state.putString("historyPeriod",historyPeriod);state.putString("historyMode",historyMode);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
-    @Override protected void onResume(){super.onResume();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);}
+    @Override protected void onResume(){super.onResume();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);if(scopeInView!=null)render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
-    @Override protected void onPause(){foregroundActive=false;cancelThemeAnimation();handler.removeCallbacks(ticker);super.onPause();}
-    @Override protected void onDestroy(){cancelThemeAnimation();cancelHistoricalLoad("");clearHistoricalFileRequest();historicalKey="";reconstructionEpoch++;historicalExecutor.shutdownNow();reconstructionExecutor.shutdownNow();if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);io.shutdownNow();super.onDestroy();}
+    @Override protected void onPause(){foregroundActive=false;cancelThemeAnimation();handler.removeCallbacks(ticker);cancelHistoryDownload();super.onPause();}
+    @Override protected void onDestroy(){cancelThemeAnimation();cancelHistoryDownload();if(chartCalculation!=null)chartCalculation.cancel(true);historicalExecutor.shutdownNow();reconstructionExecutor.shutdownNow();if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);io.shutdownNow();super.onDestroy();}
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
         if(Objects.equals(uid,activeUid)&&content!=null)return;
@@ -273,7 +274,10 @@ public class MainActivity extends Activity {
         final long generation=++accountGeneration;
         preparedAnalytics=null;comparisonRows=Collections.emptyList();
         dailyCache=null;
-        cancelHistoricalLoad("");clearHistoricalFileRequest();historicalKey="";historicalProvider="coingecko";historicalPrices=Collections.emptyMap();historicalSource="none";historicalFetchedAt=0;historicalFailures=Collections.emptyMap();historicalStatus="";historicalFingerprint=null;historicalRevision++;historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();historicalAdvanced=false;historicalTable=false;
+        cancelHistoryDownload();
+        invalidateHistoricalLedger();
+        dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();
+        downloadedHistoryKey=null;visitRetryAt=0;historyIncomplete=false;historyOffline=false;chartDates.clear();
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
         if(activeUid!=null&&!Objects.equals(activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
         if(repository!=null){repository.stop();repository=null;}
@@ -521,7 +525,7 @@ public class MainActivity extends Activity {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final boolean compact;
         EyeControlView(){this(false);}
-        EyeControlView(boolean compact){super(MainActivity.this);this.compact=compact;setMinimumHeight(dp(48));setMinimumWidth(dp(48));setFocusable(true);setClickable(true);setBackground(compact ? new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x30854bfa),null,null) : interactiveSurface(palette.raised,palette.raised,0));setContentDescription(balancesHidden?"Показать все суммы":"Скрыть все суммы");setOnClickListener(v->{cancelThemeAnimation();balancesHidden=!balancesHidden;if(balancesHidden){cancelHistoricalLoad("");clearHistoricalFileRequest();historicalKey="";historicalAdvanced=false;historicalTable=false;reconstructionEpoch++;reconstructedHistories.clear();for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();}getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden",balancesHidden).apply();render();});}
+        EyeControlView(boolean compact){super(MainActivity.this);this.compact=compact;setMinimumHeight(dp(48));setMinimumWidth(dp(48));setFocusable(true);setClickable(true);setBackground(compact ? new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x30854bfa),null,null) : interactiveSurface(palette.raised,palette.raised,0));setContentDescription(balancesHidden?"Показать все суммы":"Скрыть все суммы");setOnClickListener(v->{cancelThemeAnimation();balancesHidden=!balancesHidden;if(balancesHidden){cancelHistoryDownload();for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();}getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden",balancesHidden).apply();render();});}
         @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f;float w=iconDp(compact?9:13),h=iconDp(compact?5.5f:8);paint.setColor(PURPLE);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(iconDp(2));Path outline=new Path();outline.moveTo(cx-w,cy);outline.cubicTo(cx-w/2,cy-h,cx+w/2,cy-h,cx+w,cy);outline.cubicTo(cx+w/2,cy+h,cx-w/2,cy+h,cx-w,cy);canvas.drawPath(outline,paint);canvas.drawCircle(cx,cy,iconDp(compact?2.3f:3.6f),paint);if(balancesHidden)canvas.drawLine(cx-w-1,cy-h-1,cx+w+1,cy+h+1,paint);}
         private float iconDp(float n){return n*getResources().getDisplayMetrics().density;}
     }
@@ -746,7 +750,7 @@ public class MainActivity extends Activity {
     private void render(){
         if(isFinishing()||isDestroyed())return;cancelThemeAnimation();updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
-        priceStatus=null;priceButton=null;cloudStatus=null;portfolioRows=null;portfolioSearch=null;updateHistoricalRevision();
+        priceStatus=null;priceButton=null;cloudStatus=null;portfolioRows=null;portfolioSearch=null;scopeInView=null;updateHistoryInputs();
         int scrollY=scroll==null||!Objects.equals(lastRenderedCoin,selectedCoinId)||!Objects.equals(lastRenderedSection,selectedSection)||!Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin)?0:scroll.getScrollY();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
@@ -788,6 +792,11 @@ public class MainActivity extends Activity {
         else if("purchases".equals(selectedSection)){renderPurchases();}
         else if("settings".equals(selectedSection)){renderSettings();}
         else{renderPortfolio();}
+        if (scopeInView==null) {
+            cancelHistoryDownload();
+            if(chartCalculation!=null)chartCalculation.cancel(true);
+            pendingChart=null;
+        }
         if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
         if(rowsList!=null){rowsList.setSelectionFromTop(oldIndex,oldTop);return;}
@@ -1034,7 +1043,7 @@ public class MainActivity extends Activity {
         String themeLabel = "light".equals(appearance) ? "Светлая"
                 : "dark".equals(appearance) ? "Тёмная" : "Авто · системная тема";
         settingsRow("sun", "Оформление", themeLabel, this::showAppearanceSettings);
-        settingsRow("coins", "Данные и источники", "CoinGecko, история цен", this::showPriceSettings);
+        settingsRow("coins", "Данные и источники", "Текущие котировки, история", this::showPriceSettings);
         settingsRow("cloud", "Резервная копия", "Автокопии и JSON", this::showBackupSettings);
         cloudStatus = settingsRow("check", "Аккаунт и синхронизация", "", this::showAccountSettings);
         updateCloudStatus();
@@ -1116,7 +1125,6 @@ public class MainActivity extends Activity {
             handler.removeCallbacks(ticker);
             if(enabled)loadQuotes();
         });
-        addText(box, "История · CoinGecko / Coinbase / JSON", 13, MUTED, false);
         dialogPriceStatus = text("", 12, MUTED, false);
         box.addView(dialogPriceStatus);
         updatePriceStatus();
@@ -1244,6 +1252,7 @@ public class MainActivity extends Activity {
         Double change=data.totalProfit==null||data.invested<=0?null:100*(data.totalProfit/data.invested);
         metric(summary,"Результат",signedMoney(data.totalProfit)+"\n"+signedPercent(change),
                 data.totalProfit==null?MUTED:data.totalProfit<0?NEGATIVE:POSITIVE);
+        addAutomaticChart(referencePanel(content,12,10),null);
         LinearLayout mix=referencePanel(content,10,4);
         referenceTabs(mix,new String[]{"Стоимость","Инвестиции"},investedMix?1:0,index->{investedMix=index==1;render();});
         if(balancesHidden) addText(mix,"Распределение скрыто",14,MUTED,false);
@@ -1351,15 +1360,7 @@ public class MainActivity extends Activity {
     private void assetMetricPair(LinearLayout panel,String leftLabel,String left,String rightLabel,String right){LinearLayout row=horizontal();assetMetricCell(row,leftLabel,left,INK);assetMetricCell(row,rightLabel,right,INK);panel.addView(row);}
     private void addAssetHistoryPreview(String coin){
         LinearLayout panel=referencePanel(content,12,10);LinearLayout heading=horizontal();heading.addView(text("История стоимости",17,INK,true),new LinearLayout.LayoutParams(0,-2,1));TextView details=text("Подробнее →",11,PURPLE,true);details.setGravity(Gravity.CENTER_VERTICAL);details.setMinimumHeight(dp(44));details.setPadding(dp(8),0,0,0);details.setFocusable(true);details.setContentDescription("Открыть полную историю "+asset(coin).name);details.setOnClickListener(v->openAssetHistory(coin));heading.addView(details);panel.addView(heading);
-        boolean observed="observed".equals(historyMode);TextView source=text(observed?"Наблюдения на телефоне":historicalSourceText(),11,MUTED,false);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.setMargins(0,0,0,dp(8));panel.addView(source,sourceParams);
-        addHistoricalHorizons(panel);
-        String[] periods={BalanceHistory.PERIOD_DAY,BalanceHistory.PERIOD_WEEK,BalanceHistory.PERIOD_MONTH};int selectedPeriod=0;for(int i=0;i<periods.length;i++)if(periods[i].equals(historyPeriod))selectedPeriod=i;referenceTabs(panel,new String[]{"Дни","Недели","Месяцы"},selectedPeriod,index->selectHistoryPeriod(periods[index]));
-        if(balancesHidden){addText(panel,"История скрыта",14,MUTED,false);return;}
-        if(!ledgerReady()){addText(panel,"Загружаем портфель…",14,MUTED,false);return;}
-        if(observed){AssetHistoryState saved=historyForAsset(coin);if(saved==null||saved.records.isEmpty())addText(panel,"Наблюдения появятся после обновления цены этого актива.",12,MUTED,false);else if(saved.warning!=null)addText(panel,"Ошибка локальной истории актива. Подробности — в полной истории.",12,NEGATIVE,false);else{List<BalanceHistory.Bucket> buckets=observedBuckets(saved.records);panel.addView(new BalanceHistoryChartView(this,buckets,historyPeriod,"Стоимость актива"),new LinearLayout.LayoutParams(-1,dp(240)));if(saved.saveError!=null)addText(panel,"Последнее наблюдение пока не сохранено.",12,NEGATIVE,false);}Button refresh=tealButton(priceBusy?"Обновляем цену…":"Обновить цену",()->refreshQuotes(true));refresh.setEnabled(!priceBusy);panel.addView(refresh);return;}
-        ReconstructionState state=reconstruction(coin);HistoricalReconstruction.Result result=state.result;boolean priced=false;if(state.range!=null)for(HistoricalReconstruction.Record record:state.range.records)if(record.totalValue!=null){priced=true;break;}
-        if(state.error!=null)addText(panel,state.error,12,NEGATIVE,false);else if(result==null)addText(panel,"Рассчитываем историю…",12,MUTED,false);else if("1d".equals(historicalHorizon))addText(panel,"Внутридневная история недоступна. Источник содержит дневные котировки UTC.",13,MUTED,false);else if(priced)panel.addView(new HistoricalReconstructionChartView(this,state.buckets,historyPeriod,"Стоимость актива"),new LinearLayout.LayoutParams(-1,dp(240)));else addText(panel,"Нет исторических котировок за выбранный период.",12,MUTED,false);
-        if(!historicalStatus.isEmpty())addText(panel,historicalStatus,11,MUTED,false);Button load=tealButton(historicalBusy?"Загружаем котировки…":"Загрузить котировки",()->startHistoricalLoad(coin));load.setEnabled(!historicalBusy&&historicalLedgerSafe()&&result!=null&&result.totalDays>0&&!result.coinIds.isEmpty());panel.addView(load);
+        addAutomaticChart(panel,coin);
     }
 
     private void addAssetValueControl(LinearLayout parent,Portfolio.Asset definition,String coin,Double value,double cost){parent.addView(button("История "+definition.symbol,()->openAssetHistory(coin)));}
@@ -1617,7 +1618,6 @@ public class MainActivity extends Activity {
             return;
         }
         if(request==LOGIN){if(data==null)return;try{GoogleSignInAccount account=GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class);String token=account.getIdToken();if(token==null){toast("Google не вернул токен входа.");return;}auth.signInWithCredential(GoogleAuthProvider.getCredential(token,null)).addOnFailureListener(e->toast("Ошибка входа: "+e.getLocalizedMessage()));}catch(ApiException e){toast(e.getStatusCode()==10?"Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите google-services.json.":"Не удалось войти через Google (код "+e.getStatusCode()+").");}return;}
-        if(request==HISTORICAL_IMPORT){receiveHistoricalPriceFile(result,data);return;}
         if(request!=EXPORT&&request!=IMPORT)return;
         String requestUid=fileRequestUid;int requestKind=fileRequestKind;fileRequestUid=null;fileRequestKind=0;
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
@@ -1742,212 +1742,229 @@ public class MainActivity extends Activity {
     private void addHistoryModes(LinearLayout panel){
         LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
         String[] modes={"reconstructed","observed"},labels={"По покупкам","Наблюдения"};
-        for(int i=0;i<modes.length;i++){final String mode=modes[i];boolean selected=mode.equals(historyMode);Button choice=selectionButton((selected?"✓ ":"")+labels[i],selected,()->{historyMode=mode;historicalTable=false;render();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i==0)lp.setMargins(0,0,dp(5),0);row.addView(choice,lp);}panel.addView(row);
+        for(int i=0;i<modes.length;i++){final String mode=modes[i];boolean selected=mode.equals(historyMode);Button choice=selectionButton((selected?"✓ ":"")+labels[i],selected,()->{historyMode=mode;render();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i==0)lp.setMargins(0,0,dp(5),0);row.addView(choice,lp);}panel.addView(row);
     }
-    private void addHistoricalPeriods(LinearLayout panel){
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);String[] keys={BalanceHistory.PERIOD_DAY,BalanceHistory.PERIOD_WEEK,BalanceHistory.PERIOD_MONTH},labels={"Дни","Недели","Месяцы"};
-        for(int i=0;i<keys.length;i++){final String period=keys[i];Button choice=selectionButton((period.equals(historyPeriod)?"✓ ":"")+labels[i],period.equals(historyPeriod),()->selectHistoryPeriod(period));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(5),0);row.addView(choice,lp);}panel.addView(row);
-    }
-    private void selectHistoricalHorizon(String horizon){
-        if(!HistoricalChartRange.isSupported(horizon))return;
-        if(horizon.equals(historicalHorizon))return;
-        historicalHorizon=horizon;historicalTable=false;
-        if("1d".equals(horizon)||"7d".equals(horizon))historyPeriod=BalanceHistory.PERIOD_DAY;
-        render();
-    }
-    private void addHistoricalHorizons(LinearLayout panel){
-        String[] keys={"1d","7d","1m","3m","1y","all"};
-        String[] labels={"24ч","7д","30д","90д","1г","Макс"};
-        for(int start=0;start<keys.length;start+=3) {
-            int first=start,selected=-1;
-            for(int i=0;i<3;i++)if(keys[first+i].equals(historicalHorizon))selected=i;
-            referenceTabs(panel,Arrays.copyOfRange(labels,first,first+3),selected,index->selectHistoricalHorizon(keys[first+index]));
+    private void addHistoricalHorizons(LinearLayout panel) {
+        HorizontalScrollView strip=new HorizontalScrollView(this);
+        strip.setHorizontalScrollBarEnabled(false);
+        strip.setFillViewport(true);
+        LinearLayout row=horizontal();
+        for(int i=0;i<HISTORY_HORIZONS.length;i++){
+            String horizon=HISTORY_HORIZONS[i];
+            boolean selected=horizon.equals(historicalHorizon);
+            TextView option=text(HISTORY_LABELS[i],12,selected?palette.primaryText:INK,true);
+            option.setGravity(Gravity.CENTER);option.setPadding(dp(4),0,dp(4),0);
+            option.setMinimumWidth(dp(44));option.setMinimumHeight(dp(48));
+            option.setFocusable(true);option.setSelected(selected);
+            option.setBackground(selected?lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),0,16)
+                    :interactiveSurface(palette.raised,palette.raised,LINE));
+            option.setOnClickListener(view->{
+                if(historicalHorizon.equals(horizon))return;
+                historicalHorizon=horizon;
+                render();
+            });
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(44),-2,1);
+            if(i>0)lp.leftMargin=dp(2);
+            row.addView(option,lp);
         }
-        if("1d".equals(historicalHorizon)&&"observed".equals(historyMode))
-            addText(panel,"Сохраняется последняя оценка каждого дня UTC.",12,MUTED,false);
+        strip.addView(row,new HorizontalScrollView.LayoutParams(-2,-2));
+        panel.addView(strip,new LinearLayout.LayoutParams(-1,-2));
     }
+
     private List<BalanceHistory.Bucket> observedBuckets(List<BalanceHistory.Record> records) {
         return BalanceHistory.aggregate(HistoricalChartRange.observations(records,historicalHorizon,System.currentTimeMillis()),historyPeriod);
     }
-    private void selectHistoricalProvider(String provider){
-        if(!"coingecko".equals(provider)&&!"coinbase".equals(provider))return;
-        if(provider.equals(historicalProvider)||!requireRevealed())return;
-        cancelHistoricalLoad("");clearHistoricalFileRequest();dailyCache=null;historicalProvider=provider;
-        historicalPrices=Collections.emptyMap();historicalSource="none";historicalFetchedAt=0;historicalFailures=Collections.emptyMap();historicalStatus="";
-        historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();render();
+
+    private void updateHistoryInputs() {
+        if(historicalInputsDirty){
+            historicalInputsDirty=false;
+            invalidateHistoricalLedger();
+        }
     }
-    private void addHistoricalProviders(LinearLayout panel){
-        addText(panel,"Источник · USD",12,MUTED,false);
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
-        String[] keys={"coingecko","coinbase"},labels={"CoinGecko","Coinbase USD"};
-        for(int i=0;i<keys.length;i++){final String provider=keys[i];boolean selected=provider.equals(historicalProvider);Button choice=selectionButton((selected?"✓ ":"")+labels[i],selected,()->selectHistoricalProvider(provider));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i==0)lp.setMargins(0,0,dp(5),0);row.addView(choice,lp);}panel.addView(row);
-        if("coinbase".equals(historicalProvider))addText(panel,"Дневное закрытие. Только USD-пары; до листинга и без сделок — пропуски.",12,MUTED,false);
+
+    private void invalidateHistoricalLedger() {
+        historicalRevision++;
+        if(chartCalculation!=null)chartCalculation.cancel(true);
+        pendingChart=null;
+        readyCharts.clear();
+        cancelHistoryDownload();
     }
-    private String historicalEndDate(){return java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1).toString();}
-    /** Includes ledger contents, never listener cache/server metadata; equal snapshots keep active work alive. */
-    private String historicalLedgerFingerprint(){
-        List<String> rows=new ArrayList<>();
-        for(Portfolio.Purchase p:purchases)rows.add("p|"+p.id+"|"+p.coin+"|"+p.date+"|"+Double.toHexString(p.quantity)+"|"+Double.toHexString(p.price)+"|"+Double.toHexString(p.invested));
-        for(Portfolio.BalanceOperation o:balanceOperations)rows.add("o|"+o.id+"|"+o.coin+"|"+o.type+"|"+o.date+"|"+Double.toHexString(o.quantity));
-        Collections.sort(rows);StringBuilder fingerprint=new StringBuilder();for(String row:rows)fingerprint.append(row.length()).append(':').append(row);return fingerprint.toString();
+
+    private void cancelHistoryDownload() {
+        if(historyDownload!=null)historyDownload.cancel();
+        historyDownload=null;
+        runningHistoryKey=null;
     }
-    private void updateHistoricalRevision(){String fingerprint=historicalInputsDirty?historicalLedgerFingerprint():historicalFingerprint;historicalInputsDirty=false;if(!Objects.equals(fingerprint,historicalFingerprint)){historicalFingerprint=fingerprint;invalidateHistoricalLedger();}else if(historicalBusy&&!historicalLedgerSafe())cancelHistoricalLoad("Загрузка остановлена: операции не сохранены.");}
-    private void invalidateHistoricalLedger(){
-        historicalRevision++;reconstructionEpoch++;reconstructedHistories.clear();clearHistoricalFileRequest();cancelHistoricalLoad("Загрузка остановлена: операции изменились.");
+
+    private boolean historyConnected() {
+        android.net.ConnectivityManager manager=getSystemService(android.net.ConnectivityManager.class);
+        return manager!=null && manager.getActiveNetwork()!=null;
     }
-    private void cancelHistoricalLoad(String message){
-        historicalEpoch++;if(historicalCancellation!=null)historicalCancellation.cancel();historicalCancellation=null;
-        if(historicalBusy&&!message.isEmpty())historicalStatus=message;historicalBusy=false;
-    }
-    private boolean historicalLedgerSafe(){return ledgerReady()&&!pendingWrites&&!assetsPendingWrites&&!operationsPendingWrites&&outstanding==0&&cloudError==null;}
-    private boolean requireHistoricalLedger(){if(!requireRevealed()||!requireLedgerReady())return false;if(!historicalLedgerSafe()){toast("Дождитесь сохранения операций.");return false;}return true;}
-    private String ledgerKey(String coin){return accountGeneration+"|"+historicalRevision+"|"+historicalPricesRevision+"|"+historicalEndDate()+"|"+(coin==null?"":coin)+"|"+historicalProvider+"|"+historicalSource;}
-    private String reconstructionKey(String coin){return ledgerKey(coin)+"|"+historyPeriod+"|"+historicalHorizon;}
-    private void loadDailyCache() {
-        if(dailyCache!=null || backups==null || balancesHidden || !"none".equals(historicalSource))return;
-        HistoricalQuoteCache cache=new HistoricalQuoteCache(getCacheDir(),backups.account,historicalProvider);
-        dailyCache=cache;
+
+    private void requestAutomaticHistory() {
+        if(!foregroundActive || backups==null && historyGatewayOverride==null)return;
+        long now=System.currentTimeMillis();
+        boolean hourly="1d".equals(historicalHorizon);
+        String key=historicalRevision+"/"+(hourly?now/3_600_000:now/86_400_000)+"/"+hourly;
+        if(key.equals(runningHistoryKey)||key.equals(downloadedHistoryKey)&&now<visitRetryAt)return;
+        cancelHistoryDownload();
+        HistoricalPriceClient.Cancellation token=new HistoricalPriceClient.Cancellation();
+        historyDownload=token;runningHistoryKey=key;
+        String uid=activeUid;
         long generation=accountGeneration;
+        String account=backups!=null?backups.account:new LocalBackups(this,uid).account;
+        List<Portfolio.Purchase> buys=new ArrayList<>(purchases);
+        List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
+        boolean online=historyGatewayOverride!=null || historyConnected();
+        historyOffline=!online;historyIncomplete=false;
+        AutomaticHistory.Gateway gateway=historyGatewayOverride==null?AutomaticHistory.providers(token):historyGatewayOverride;
         historicalExecutor.execute(()->{
-            HistoricalPriceClient.Result saved;
-            try{saved=cache.read();}catch(IOException unavailable){return;}
+            boolean incomplete=false;
+            try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(), account)){
+                token.check();
+                store.importPrevious(getApplicationContext());
+                Map<String,Long> starts=AutomaticHistory.starts(buys,operations);
+                AutomaticHistory loader=new AutomaticHistory(store,gateway);
+                publishHistoryBook(loader,starts,now,uid,generation,token);
+                if(online){
+                    store.pruneHourly(now);
+                    long[] nextPublish={android.os.SystemClock.elapsedRealtime()+1200};
+                    incomplete=loader.fill(starts,now,hourly,()->{
+                        long tick=android.os.SystemClock.elapsedRealtime();
+                        if(tick<nextPublish[0])return;
+                        nextPublish[0]=tick+8000;
+                        publishHistoryBook(loader,starts,now,uid,generation,token);
+                    },token);
+                    publishHistoryBook(loader,starts,now,uid,generation,token);
+                }
+            }catch(IOException | RuntimeException failure){incomplete=true;}
+            boolean gaps=incomplete;
             handler.post(()->{
-                if(isDestroyed() || cache!=dailyCache || accountGeneration!=generation || historicalBusy
-                        || !"none".equals(historicalSource))return;
-                historicalPrices=saved.prices;historicalSource=cache.provider;historicalFetchedAt=saved.fetchedAt;
-                historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();
-                if(!balancesHidden && ("history".equals(selectedSection)||selectedCoinId!=null))render();
+                if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
+                historyDownload=null;runningHistoryKey=null;
+                downloadedHistoryKey=key;
+                visitRetryAt=now+(online?(gaps?15:45)*60_000L:15_000L);
+                historyIncomplete=gaps;
+                if(scopeInView!=null)render();
             });
         });
     }
-    private ReconstructionState reconstruction(String coin){
-        loadDailyCache();
-        String scope=coin==null?"":coin,key=reconstructionKey(coin);ReconstructionState state=reconstructedHistories.get(scope);
-        if(state!=null&&state.key.equals(key))return state;
-        String ledgerKey=ledgerKey(coin);
-        HistoricalReconstruction.Result previous=state!=null && ledgerKey.equals(state.ledgerKey)?state.result:null;
-        state=new ReconstructionState(key,ledgerKey);state.result=previous;reconstructedHistories.put(scope,state);
-        final ReconstructionState target=state;final String uid=activeUid,period=historyPeriod,horizon=historicalHorizon,end=historicalEndDate(),fingerprint=historicalFingerprint;final long generation=accountGeneration,revision=historicalRevision,epoch=reconstructionEpoch;
-        final List<Portfolio.Purchase> buys=new ArrayList<>(purchases);final List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);final Map<String,Map<String,Double>> prices=historicalPrices;
-        reconstructionExecutor.execute(()->{
-            if(Thread.currentThread().isInterrupted())return;
-            HistoricalReconstruction.Result result=null;HistoricalChartRange.Selection range=null;List<HistoricalReconstruction.Bucket> buckets=Collections.emptyList();String problem=null;
-            try{result=previous!=null?previous:HistoricalReconstruction.reconstruct(buys,operations,prices,end,coin);range=HistoricalChartRange.select(result.records,horizon,end);buckets=HistoricalReconstruction.aggregate(range.records,period);}catch(Exception ex){problem="Не удалось рассчитать историю. Проверьте даты операций.";}
-            final HistoricalReconstruction.Result loaded=result;final HistoricalChartRange.Selection selected=range;final List<HistoricalReconstruction.Bucket> aggregated=buckets;final String error=problem;
-            handler.post(()->{if(!sameSession(uid,generation)||balancesHidden||epoch!=reconstructionEpoch||revision!=historicalRevision||!Objects.equals(fingerprint,historicalFingerprint)||!key.equals(reconstructionKey(coin))||reconstructedHistories.get(scope)!=target)return;target.result=loaded;target.range=selected;target.buckets=aggregated;target.error=error;render();});
-        });return state;
+
+    private void publishHistoryBook(AutomaticHistory loader,Map<String,Long> starts,long now,
+                                    String uid,long generation,HistoricalPriceClient.Cancellation token) {
+        Map<String,Map<String,Double>> daily=loader.daily(starts,now);
+        Map<String,Map<Long,Double>> hourly=loader.hourly(starts,now);
+        handler.post(()->{
+            if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
+            dailyHistory=daily;hourlyHistory=hourly;pricesRevision++;
+            if(scopeInView!=null)render();
+        });
     }
-    private String historicalSourceText(){
-        if("coingecko".equals(historicalSource))return "CoinGecko · USD";
-        if("coinbase".equals(historicalSource))return "Coinbase · USD";
-        if("file".equals(historicalSource))return "Файл · USD";
-        return "Цены не загружены";
-    }
-    private void renderReconstructedHistory(String coin){
-        LinearLayout panel=card();addHistoryModes(panel);
-        addText(panel,historicalSourceText(),13,MUTED,false);
-        addHistoricalHorizons(panel);
-        addText(panel,"Шаг",12,MUTED,false);
-        addHistoricalPeriods(panel);
-        if(balancesHidden){addText(panel,"История скрыта",15,MUTED,false);return;}
-        if(!ledgerReady()){addText(panel,"Загружаем портфель…",14,MUTED,false);return;}
-        if(fromCache||assetsFromCache||operationsFromCache)addText(panel,"Операции из кэша",12,MUTED,false);
-        if(!historicalLedgerSafe())addText(panel,"Дождитесь сохранения операций.",12,MUTED,false);
-        ReconstructionState state=reconstruction(coin);HistoricalReconstruction.Result result=state.result;
-        Button load=tealButton("↻ Загрузить цены",()->startHistoricalLoad(coin));load.setEnabled(!historicalBusy&&historicalLedgerSafe()&&result!=null&&result.totalDays>0&&!result.coinIds.isEmpty());panel.addView(load);
-        if(historicalBusy)panel.addView(button("Отменить загрузку",()->{cancelHistoricalLoad("Загрузка отменена.");render();}));
-        if(!historicalStatus.isEmpty())addText(panel,historicalStatus,12,MUTED,false);
-        if(historicalFetchedAt>0)addText(panel,"Цены: "+historyTime(historicalFetchedAt),12,MUTED,false);
-        if(!historicalFailures.isEmpty()){
-            addText(panel,"Не все цены доступны: "+historicalFailures.size(),12,MUTED,false);
-            final String uid=activeUid;final long generation=accountGeneration;
-            panel.addView(button("Подробнее",()->{if(sameSession(uid,generation))showHistoricalFailures();}));
-        }
-        panel.addView(button((historicalAdvanced?"▾ ":"▸ ")+"Настройки цен",()->{if(!requireRevealed())return;historicalAdvanced=!historicalAdvanced;render();}));
-        if(historicalAdvanced){
-            addHistoricalProviders(panel);
-            if("coingecko".equals(historicalProvider)){Button key=button(historicalKey.isEmpty()?"Указать Demo-ключ CoinGecko":"Изменить или удалить Demo-ключ",this::showHistoricalKey);key.setEnabled(!historicalBusy);panel.addView(key);addText(panel,"История CoinGecko может быть ограничена 365 днями.",12,MUTED,false);}
-            Button file=button("Котировки из JSON-файла",()->importHistoricalPriceFile(coin));file.setEnabled(!historicalBusy&&historicalLedgerSafe());panel.addView(file);
-        }
-        if(state.error!=null){addText(panel,state.error,14,NEGATIVE,false);return;}
-        if(result==null){addText(panel,"Рассчитываем историю…",14,MUTED,false);return;}
-        if("1d".equals(historicalHorizon)){addText(panel,"Внутридневная история недоступна. Источник содержит дневные котировки UTC.",13,MUTED,false);return;}
-        HistoricalChartRange.Selection range=state.range;
-        if(range==null||range.records.isEmpty()){addText(panel,"Нет данных за выбранный период.",14,MUTED,false);return;}
-        panel.addView(new HistoricalReconstructionChartView(this,state.buckets,historyPeriod,coin==null?"Стоимость портфеля":"Стоимость актива"),new LinearLayout.LayoutParams(-1,dp(280)));
-        addText(panel,"Покрытие: "+range.completeDays+" / "+range.totalDays+" дней",12,MUTED,false);
-        HistoricalReconstruction.Record last=range.records.get(range.records.size()-1);addText(panel,"На "+Portfolio.displayDate(last.date)+": "+(last.totalValue==null?"Нет полной цены":money(last.totalValue))+" · Инвестировано: "+money(last.invested),14,INK,true);
-        if(!last.missingCoins.isEmpty())addText(panel,"Нет котировки: "+symbols(last.missingCoins),12,MUTED,false);
-        if(!last.invalidCoins.isEmpty())addText(panel,"Проверьте остаток: "+symbols(last.invalidCoins),12,MUTED,false);
-        panel.addView(button((historicalTable?"▾ ":"▸ ")+"Таблица по датам (последние "+Math.min(60,state.buckets.size())+" периодов)",()->{if(!requireRevealed())return;historicalTable=!historicalTable;render();}));
-        if(historicalTable)renderHistoricalTable(panel,state.buckets,coin);
-    }
-    private String safeHistoricalFailure(String message){
-        if(message==null)return "Не удалось получить котировки.";
-        String result=message;if(!historicalKey.isEmpty())result=result.replace(historicalKey,"[ключ скрыт]");return result.length()>280?result.substring(0,280)+"…":result;
-    }
-    private void showHistoricalFailures(){
-        if(!requireRevealed()||historicalFailures.isEmpty())return;
-        final String uid=activeUid;final long generation=accountGeneration;
-        if(!sameSession(uid,generation))return;
-        LinearLayout details=new LinearLayout(this);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(18),dp(12),dp(18),dp(12));
-        addText(details,historicalSourceText()+" · UTC",13,MUTED,false);
-        for(Map.Entry<String,String> failure:historicalFailures.entrySet())addText(details,asset(failure.getKey()).symbol+": "+safeHistoricalFailure(failure.getValue()),13,INK,false);
-        ScrollView container=new ScrollView(this);container.addView(details);
-        AlertDialog dialog=accountDialogBuilder().setTitle("Не все цены доступны").setView(container).setPositiveButton("Закрыть",null).create();
-        dialog.setOnDismissListener(d->details.removeAllViews());
-        if(sameSession(uid,generation)&&!balancesHidden)showAccountDialog(dialog);
-    }
-    private void renderHistoricalTable(LinearLayout panel,List<HistoricalReconstruction.Bucket> buckets,String coin){
-        for(int i=Math.max(0,buckets.size()-60);i<buckets.size();i++){HistoricalReconstruction.Bucket row=buckets.get(i);LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.VERTICAL);line.setPadding(dp(8),dp(7),dp(8),dp(7));line.setBackgroundColor(i%2==0?palette.raised:palette.card);addText(line,row.date==null?row.key:Portfolio.displayDate(row.date),13,INK,true);addText(line,"Стоимость: "+(row.totalValue==null?"Нет полной цены":money(row.totalValue))+"\nИнвестировано: "+(row.invested==null?"—":money(row.invested))+(coin==null?"":"\nОстаток: "+(row.quantity==null?"Проверьте остаток":quantity(row.quantity))+" "+asset(coin).symbol),13,INK,false);panel.addView(line,new LinearLayout.LayoutParams(-1,-2));}
-    }
-    private boolean historicalRequestCurrent(String uid,long generation,long revision,String fingerprint,long epoch,String provider,HistoricalPriceClient.Cancellation cancel){return sameSession(uid,generation)&&!balancesHidden&&historicalRevision==revision&&Objects.equals(historicalFingerprint,fingerprint)&&historicalEpoch==epoch&&Objects.equals(historicalProvider,provider)&&historicalCancellation==cancel&&!cancel.isCancelled()&&historicalLedgerSafe();}
-    private void startHistoricalLoad(String coin){
-        if(historicalBusy||!requireHistoricalLedger())return;updateHistoricalRevision();ReconstructionState state=reconstruction(coin);HistoricalReconstruction.Result result=state.result;
-        if(result==null||result.firstDate==null||result.coinIds.isEmpty()||result.totalDays==0){toast("Нет завершённых дней с операциями для загрузки.");return;}
-        cancelHistoricalLoad("");clearHistoricalFileRequest();final long epoch=++historicalEpoch,generation=accountGeneration,revision=historicalRevision;final String uid=activeUid,fingerprint=historicalFingerprint,provider=historicalProvider,key="coingecko".equals(provider)?historicalKey:"";final Map<String,Map<String,Double>> previousPrices=provider.equals(historicalSource)?historicalPrices:Collections.emptyMap();final HistoricalPriceClient.Cancellation cancel=new HistoricalPriceClient.Cancellation();historicalCancellation=cancel;historicalBusy=true;historicalFailures=Collections.emptyMap();historicalStatus="Загружаем цены…";render();
-        historicalExecutor.execute(()->{
-            HistoricalPriceClient.Result loaded=null;String problem=null;
+
+    private PreparedChart prepareChart(String scope,String coin) {
+        long now=System.currentTimeMillis();
+        String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+now/3_600_000+"/"+quoteTime;
+        PreparedChart previous=readyCharts.get(scope);
+        if(previous!=null&&previous.key.equals(key) || key.equals(pendingChart))return previous;
+        if(chartCalculation!=null)chartCalculation.cancel(true);
+        pendingChart=key;
+        List<Portfolio.Purchase> buys=new ArrayList<>(purchases);
+        List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
+        Map<String,Map<String,Double>> daily=dailyHistory;
+        Map<String,Map<Long,Double>> hourly=hourlyHistory;
+        Map<String,Double> live=new HashMap<>(quotes);
+        long at=quoteTime,version=historicalRevision,generation=accountGeneration;
+        String uid=activeUid;
+        chartCalculation=reconstructionExecutor.submit(()->{
+            Map<String,HistorySeries.Frame> frames=new HashMap<>();
             try{
-                if(cancel.isCancelled())return;
-                HistoricalPriceClient.ProgressListener progress=(completed,total,id,message)->handler.post(()->{if(!historicalRequestCurrent(uid,generation,revision,fingerprint,epoch,provider,cancel))return;historicalStatus="Цены: "+completed+" из "+total+(id==null||id.isEmpty()?"":" · "+asset(id).symbol);render();});
-                loaded="coinbase".equals(provider)?CoinbaseHistoricalPriceClient.fetchHistory(result.coinIds,result.firstDate,result.endDate,cancel,progress):HistoricalPriceClient.fetchHistory(result.coinIds,result.firstDate,result.endDate,key.isEmpty()?null:key,cancel,progress);
-                if(!provider.equals(loaded.source))throw new IOException("Unexpected historical quote source");
-            }catch(Exception ex){loaded=null;problem=ex instanceof java.io.InterruptedIOException?"Загрузка отменена.":"Не удалось загрузить исторические цены. Проверьте интернет, ограничения "+("coinbase".equals(provider)?"Coinbase":"CoinGecko")+" или используйте файл котировок.";}
-            final HistoricalPriceClient.Result response=loaded;final String error=problem;final Map<String,Map<String,Double>> merged=response==null?null:mergedHistoricalPrices(provider.equals(response.source)?previousPrices:Collections.emptyMap(),response.prices,new HashSet<>(result.coinIds));
-            handler.post(()->{if(!historicalRequestCurrent(uid,generation,revision,fingerprint,epoch,provider,cancel))return;historicalBusy=false;historicalCancellation=null;
-                if(response!=null){if(merged==null){historicalStatus="Слишком много котировок. Прежние цены сохранены.";render();return;}HistoricalQuoteCache cache=dailyCache;
-                    if(cache!=null && !response.prices.isEmpty())historicalExecutor.execute(()->{
-                        try{cache.write(merged,response.fetchedAt);}catch(Exception ignored){/* Device cache is optional. */}
-                    });
-                    historicalPrices=merged;historicalSource=response.source;historicalFetchedAt=response.fetchedAt;historicalFailures=response.failures;historicalStatus=response.failures.isEmpty()?"Цены загружены.":"";historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();}else historicalStatus=error;render();});
+                HistorySeries series=HistorySeries.build(buys,operations,daily,hourly,live,at,now,coin);
+                for(String horizon:HISTORY_HORIZONS)frames.put(horizon,series.frame(horizon));
+            }catch(java.util.concurrent.CancellationException cancelled){return;}
+            catch(IllegalArgumentException invalid){frames.clear();}
+            handler.post(()->{
+                if(!sameSession(uid,generation)||version!=historicalRevision||!key.equals(pendingChart))return;
+                pendingChart=null;
+                readyCharts.put(scope,new PreparedChart(key,frames));
+                if(scope.equals(scopeInView))render();
+            });
         });
+        return previous;
     }
-    private Map<String,Map<String,Double>> mergedHistoricalPrices(Map<String,Map<String,Double>> base,Map<String,Map<String,Double>> incoming,Set<String> allowed){
-        Map<String,Map<String,Double>> merged=new LinkedHashMap<>(base);
-        for(Map.Entry<String,Map<String,Double>> entry:incoming.entrySet())if(allowed.contains(entry.getKey())){Map<String,Double> days=new LinkedHashMap<>();Map<String,Double> previous=merged.get(entry.getKey());if(previous!=null)days.putAll(previous);days.putAll(entry.getValue());merged.put(entry.getKey(),Collections.unmodifiableMap(days));}
-        if(merged.size()>HistoricalReconstruction.MAX_COINS)return null;long count=0;for(Map<String,Double> days:merged.values()){count+=days.size();if(days.size()>HistoricalReconstruction.MAX_DAYS||count>HistoricalReconstruction.MAX_PRICE_POINTS)return null;}
-        return Collections.unmodifiableMap(merged);
+
+    private void renderReconstructedHistory(String coin) {
+        LinearLayout panel=card();
+        if(coin!=null)addText(panel,"История · "+asset(coin).symbol,20,INK,true);
+        addHistoryModes(panel);
+        addAutomaticChart(panel,coin);
     }
-    private void showHistoricalKey(){
-        if(historicalBusy||!requireRevealed())return;final String uid=activeUid;final long generation=accountGeneration,dialogEpoch=historicalEpoch;LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(18),dp(12),dp(18),dp(12));
-        EditText key=input(box,"Ключ CoinGecko Demo (необязательно)",historicalKey,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);addText(box,"Ключ — в памяти до скрытия сумм или смены аккаунта.",12,MUTED,false);
-        AlertDialog dialog=accountDialogBuilder().setTitle("Demo-ключ CoinGecko").setView(box).setNegativeButton("Отмена",(d,w)->key.setText("")).setNeutralButton("Удалить",(d,w)->{if(sameSession(uid,generation)&&dialogEpoch==historicalEpoch&&!balancesHidden){historicalKey="";key.setText("");render();}}).setPositiveButton("Сохранить в памяти",(d,w)->{if(!sameSession(uid,generation)||dialogEpoch!=historicalEpoch||!requireRevealed())return;String value=key.getText().toString().trim();if(value.length()>256){toast("Ключ длиннее 256 символов.");key.setText("");return;}historicalKey=value;key.setText("");render();}).create();dialog.setOnDismissListener(d->key.setText(""));showAccountDialog(dialog);
-    }
-    private void importHistoricalPriceFile(String coin){
-        if(historicalBusy||historicalFileUid!=null||!requireHistoricalLedger())return;updateHistoricalRevision();cancelHistoricalLoad("");historicalFileUid=activeUid;historicalFileGeneration=accountGeneration;historicalFileRevision=historicalRevision;historicalFileEpoch=historicalEpoch;historicalFileCoin=coin;
-        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType("*/*");intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});startActivityForResult(intent,HISTORICAL_IMPORT);
-    }
-    private void clearHistoricalFileRequest(){historicalFileUid=null;historicalFileCoin=null;historicalFileGeneration=0;historicalFileRevision=0;historicalFileEpoch=0;}
-    private void receiveHistoricalPriceFile(int resultCode,Intent data){
-        final String uid=historicalFileUid,coin=historicalFileCoin;final long generation=historicalFileGeneration,revision=historicalFileRevision,requestedEpoch=historicalFileEpoch;clearHistoricalFileRequest();
-        if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
-        if(uid==null||!sameSession(uid,generation)||revision!=historicalRevision||requestedEpoch!=historicalEpoch||!requireHistoricalLedger()){toast("Запрос котировок устарел. Повторите выбор файла для текущего аккаунта и операций.");return;}
-        final Uri uri=data.getData();final String fingerprint=historicalFingerprint,provider=historicalProvider;final Set<String> allowed=coin==null?quoteIds():Collections.singleton(coin);final long epoch=++historicalEpoch;final HistoricalPriceClient.Cancellation cancel=new HistoricalPriceClient.Cancellation();historicalCancellation=cancel;historicalBusy=true;historicalStatus="Читаем файл цен…";render();
-        historicalExecutor.execute(()->{HistoricalPriceClient.Result loaded=null;String problem=null;try{if(cancel.isCancelled())return;String raw;try(InputStream stream=getContentResolver().openInputStream(uri)){if(stream==null)throw new IOException();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=stream.read(buffer))!=-1){if(cancel.isCancelled())return;if(out.size()+n>8*1024*1024)throw new IOException("Файл котировок больше 8 МБ.");out.write(buffer,0,n);}raw=out.toString("UTF-8");}loaded=HistoricalPriceClient.parsePriceFile(raw);}catch(Exception ex){problem="Не удалось прочитать JSON цен (до 8 МБ).";}
-            final HistoricalPriceClient.Result response=loaded;final String error=problem;final Map<String,Map<String,Double>> merged=response==null?null:mergedHistoricalPrices(Collections.emptyMap(),response.prices,allowed);handler.post(()->{if(!historicalRequestCurrent(uid,generation,revision,fingerprint,epoch,provider,cancel))return;historicalBusy=false;historicalCancellation=null;
-                if(response!=null){if(merged==null){historicalStatus="Слишком много котировок в файле. Прежние цены сохранены.";render();return;}historicalPrices=merged;historicalSource="file";historicalFetchedAt=0;historicalFailures=Collections.emptyMap();historicalStatus="Цены из файла загружены.";historicalPricesRevision++;reconstructionEpoch++;reconstructedHistories.clear();}else historicalStatus=error;render();});
+
+    private void addAutomaticChart(LinearLayout panel,String coin) {
+        if(coin==null || !("overview".equals(assetTab) && coin.equals(selectedCoinId) && assetHistoryCoin==null))
+            addText(panel,"История стоимости",16,INK,true);
+        addHistoricalHorizons(panel);
+        if(balancesHidden){addText(panel,"История скрыта",13,MUTED,false);return;}
+        if(!ledgerReady()){addText(panel,"Загружаем портфель…",13,MUTED,false);return;}
+        String scope=coin==null?"portfolio":"asset/"+coin;
+        scopeInView=scope;
+        if(!purchases.isEmpty() || !balanceOperations.isEmpty())requestAutomaticHistory();
+        PreparedChart ready=prepareChart(scope,coin);
+        if(ready==null){
+            addText(panel,"Подготавливаем историю…",12,MUTED,false);
+            return;
+        }
+        HistorySeries.Frame frame=ready.frames.get(historicalHorizon);
+        if(frame==null){addText(panel,"Не удалось рассчитать историю",13,NEGATIVE,false);return;}
+        boolean hourly="1d".equals(historicalHorizon);
+        if(frame.known==0)addText(panel,hourly?"Нет полной почасовой оценки":"Нет полной исторической оценки",12,MUTED,false);
+        else if(frame.partial)addText(panel,"Пропуски на графике — нет полной оценки",12,MUTED,false);
+        if(historyDownload!=null && !historyOffline)addText(panel,"Дополняем историю…",11,MUTED,false);
+        else if(historyOffline)addText(panel,"Без сети · сохранённая история",11,MUTED,false);
+        else if(historyIncomplete && frame.partial)addText(panel,"Часть котировок пока недоступна",11,MUTED,false);
+        if(frame.points.isEmpty())return;
+
+        LinearLayout headings=horizontal();
+        TextView stamp=text("",12,INK,true);
+        stamp.setGravity(Gravity.CENTER_VERTICAL);
+        headings.addView(stamp,new LinearLayout.LayoutParams(0,dp(48),1));
+        View dayPicker=icon("calendar","Выбрать дату",()->{});
+        headings.addView(dayPicker,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        dayPicker.setVisibility(hourly?View.GONE:View.VISIBLE);
+        panel.addView(headings);
+        TextView value=text("",17,INK,true),detail=text("",12,MUTED,false);
+        panel.addView(value);panel.addView(detail);
+        String selectionKey=scope+"/"+historicalHorizon;
+        long selected=chartDates.getOrDefault(selectionKey,0L);
+        java.text.DateFormat format=new java.text.SimpleDateFormat(hourly?"dd.MM.yyyy HH:mm 'UTC'":"dd.MM.yyyy",Locale.getDefault());
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        AuroraHistoryView chart=new AuroraHistoryView(this,frame,hourly,selected,palette,point->{
+            stamp.setTag(point.at);
+            stamp.setText(format.format(new Date(point.at)));
+            value.setText("Стоимость "+(point.value==null?"—":money(point.value)));
+            Double profit=point.profit();
+            String facts="Вложено "+money(point.invested)+" · P&L "+signedMoney(profit)+" ("+signedPercent(point.returnPercent())+")";
+            if(coin!=null)facts+="\nОстаток "+(point.quantity==null?"—":quantity(point.quantity)+" "+asset(coin).symbol)
+                    +" · Цена "+unitPrice(point.price)+"\nСредняя цена покупки "+unitPrice(point.average);
+            detail.setText(facts);
         });
+        chart.setOnClickListener(view->chartDates.put(selectionKey,(long)stamp.getTag()));
+        dayPicker.setOnClickListener(view->{
+            java.time.LocalDate date=java.time.Instant.ofEpochMilli((long)stamp.getTag()).atOffset(java.time.ZoneOffset.UTC).toLocalDate();
+            DatePickerDialog picker=new DatePickerDialog(this,(dp,y,m,d)->{
+                long at=java.time.LocalDate.of(y,m+1,d).toEpochDay()*86_400_000L+86_399_999;
+                chartDates.put(selectionKey,at);
+                chart.selectDate(at);
+            },date.getYear(),date.getMonthValue()-1,date.getDayOfMonth());
+            picker.getDatePicker().setMinDate(localCalendarDate(frame.points.get(0).at));
+            picker.getDatePicker().setMaxDate(localCalendarDate(frame.points.get(frame.points.size()-1).at));
+            showAccountDialog(picker);
+        });
+        panel.addView(chart,new LinearLayout.LayoutParams(-1,dp(frame.known>0?170:100)));
+    }
+
+    private long localCalendarDate(long at) {
+        return java.time.Instant.ofEpochMilli(at).atOffset(java.time.ZoneOffset.UTC).toLocalDate()
+                .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
     private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
 }

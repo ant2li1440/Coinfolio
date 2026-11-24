@@ -96,7 +96,7 @@ public final class AuroraScreenshotTest {
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
                     requireView(root,v -> v instanceof AllocationDonutView);
-                    assertNull(findView(root,v -> hasText(v,"История стоимости")));
+                    requireView(root,v -> hasText(v,"История стоимости"));
                     requireView(root,v -> hasText(v,"Сравнение активов"));
                 });
                 capture(mode+"-08-analytics");
@@ -104,15 +104,15 @@ public final class AuroraScreenshotTest {
 
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
-                    for(String range:new String[]{"24ч","7д","30д","90д","1г","Макс"})
+                    for(String range:new String[]{"24ч","7д","1м","3м","1г","Всё"})
                         click(v->hasText(v,range));
                 });
                 instrumentation.waitForIdleSync();
                 onMain(() -> {
-                    View chart=requireView(activity.getWindow().getDecorView(),v->v instanceof BalanceHistoryChartView);
+                    View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("AuroraHistoryView"));
                     chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
                     chart.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,new android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
-                    assertTrue(description(chart).contains("UTC"));
+                    assertTrue(description(chart).contains("Выберите дату"));
                 });
                 capture(mode+"-09-history");
                 onMain(() -> {
@@ -208,6 +208,58 @@ public final class AuroraScreenshotTest {
         assertEquals("Twelve native screens in each of two themes", 24,
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
     }
+
+    @Test public void automaticChartsPersistAcrossReopening() throws Exception {
+        Context context=instrumentation.getTargetContext();
+        java.util.concurrent.atomic.AtomicInteger calls=new java.util.concurrent.atomic.AtomicInteger();
+        String account=new LocalBackups(context,FIXTURE_UID).account;
+        for(int launch=0;launch<2;launch++){
+            final boolean second=launch==1;
+            activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            instrumentation.waitForIdleSync();
+            try {
+                onMain(this::seedInMemoryFixture);
+                onMain(()->{
+                    set("priceAuto",false);
+                    set("dailyHistory",java.util.Collections.emptyMap());
+                    set("historyGatewayOverride",(AutomaticHistory.Gateway)page->{
+                        calls.incrementAndGet();
+                        Map<Long,Double> quotes=new java.util.LinkedHashMap<>();
+                        for(long at=page.from;at<=page.through;at+=page.step)
+                            quotes.put(at,page.coin.equals("bitcoin")?68100.0:3130.0);
+                        return quotes;
+                    });
+                    click(v->description(v).equals("Аналитика"));
+                });
+                long end=SystemClock.elapsedRealtime()+45_000;
+                java.util.concurrent.atomic.AtomicBoolean finished=new java.util.concurrent.atomic.AtomicBoolean();
+                while(!finished.get() && SystemClock.elapsedRealtime()<end){
+                    onMain(()->{
+                        View root=activity.getWindow().getDecorView();
+                        finished.set(get("downloadedHistoryKey")!=null && get("historyDownload")==null
+                                && findView(root,v->v.getClass().getSimpleName().equals("AuroraHistoryView"))!=null);
+                    });
+                    if(!finished.get())SystemClock.sleep(75);
+                }
+                assertTrue("Automatic chart completed",finished.get());
+                if(!second)assertTrue("Fresh cache started the provider automatically",calls.get()>0);
+                int before=calls.get();
+                onMain(()->{
+                    click(v->description(v).equals("Портфель"));
+                    click(v->description(v).equals("Аналитика"));
+                });
+                SystemClock.sleep(300);
+                assertEquals("Reopening reuses stored history",before,calls.get());
+                if (!second) recordedRequests=before;
+                else assertEquals("A recreated Activity reads disk and needs no new quote",recordedRequests,calls.get());
+            }finally{onMain(()->activity.finish());instrumentation.waitForIdleSync();}
+        }
+        try(HistoryQuoteStore cache=new HistoryQuoteStore(context,account)){
+            assertFalse(cache.quotes("bitcoin",false,0,Long.MAX_VALUE).isEmpty());
+        }
+    }
+    private int recordedRequests;
 
     @Test public void narrowAnalytics() throws Exception {
         Context context=instrumentation.getTargetContext();
@@ -498,6 +550,18 @@ public final class AuroraScreenshotTest {
         Field assetRecordsField = ethHistory.getClass().getDeclaredField("records");
         assetRecordsField.setAccessible(true); assetRecordsField.set(ethHistory, assetRecords);
         set("selectedSection", "portfolio"); set("selectedCoinId", null); set("assetHistoryCoin", null);
+        if("2.0.4".equals(activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName)){
+            set("historyMode","reconstructed");
+            java.time.LocalDate first=java.time.LocalDate.of(2026,10,1);
+            java.util.Map<String,Map<String,Double>> diary=new java.util.LinkedHashMap<>();
+            quotes.forEach((id,usd)->{
+                Map<String,Double> series=new java.util.LinkedHashMap<>();
+                for(int day=0;day<60;day++)if(day!=30)
+                    series.put(first.plusDays(day).toString(),usd*(.78+day*.004+Math.sin(day/4.0)*.08));
+                diary.put(id,series);
+            });
+            set("dailyHistory",diary);
+        }
         invoke("render", new Class<?>[0]);
         assertNotNull(get("screenRoot"));
         assertEquals(5, Portfolio.holdings(buys, new ArrayList<>()).size());

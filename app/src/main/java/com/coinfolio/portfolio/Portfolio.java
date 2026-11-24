@@ -292,27 +292,17 @@ public final class Portfolio {
         for (Purchase p : purchases) {
             validate(p);
             final Totals total = totals.computeIfAbsent(p.coin, ignored -> new Totals());
-            total.purchased.add(p.quantity);
-            total.net = total.net.add(BigDecimal.valueOf(p.quantity));
-            total.cost.add(p.invested);
-            total.tradeCost.add(p.quantity * p.price);
+            total.add(p);
         }
         for (BalanceOperation operation : operations) {
             validate(operation);
             final Totals total = totals.computeIfAbsent(operation.coin, ignored -> new Totals());
-            total.net = total.net.add(BigDecimal.valueOf(operation.quantity));
-            if ("fee".equals(operation.type)) {
-                total.fees.add(-operation.quantity);
-            } else {
-                total.adjustments.add(operation.quantity);
-            }
+            total.add(operation);
         }
         final List<Holding> result = new ArrayList<>();
         for (Map.Entry<String, Totals> entry : totals.entrySet()) {
             final Totals total = entry.getValue();
-            result.add(new Holding(entry.getKey(), total.purchased.value(), total.cost.value(),
-                total.tradeCost.value(), total.fees.value(), total.adjustments.value(),
-                total.net));
+            result.add(total.holding(entry.getKey()));
         }
         return result;
     }
@@ -352,12 +342,30 @@ public final class Portfolio {
         }
     }
 
-    private static final class Totals {
+    static final class Totals {
         final Sum purchased = new Sum();
         final Sum cost = new Sum();
         final Sum tradeCost = new Sum();
         final Sum fees = new Sum();
         final Sum adjustments = new Sum();
         BigDecimal net = BigDecimal.ZERO;
+
+        void add(Purchase purchase) {
+            purchased.add(purchase.quantity);
+            net = net.add(BigDecimal.valueOf(purchase.quantity));
+            cost.add(purchase.invested);
+            tradeCost.add(purchase.quantity * purchase.price);
+        }
+
+        void add(BalanceOperation operation) {
+            net = net.add(BigDecimal.valueOf(operation.quantity));
+            if ("fee".equals(operation.type)) fees.add(-operation.quantity);
+            else adjustments.add(operation.quantity);
+        }
+
+        Holding holding(String coin) {
+            return new Holding(coin, purchased.value(), cost.value(), tradeCost.value(),
+                    fees.value(), adjustments.value(), net);
+        }
     }
 }
