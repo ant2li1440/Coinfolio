@@ -74,6 +74,23 @@ public final class CoinbaseHistoricalPriceClient {
         out.put("near", new Asset("NEAR", "NEAR Protocol"));
         out.put("aptos", new Asset("APT", "Aptos"));
         out.put("sui", new Asset("SUI", "Sui"));
+        out.put("the-open-network", new Asset("TON", "Toncoin"));
+        out.put("binancecoin", new Asset("BNB", "BNB"));
+        out.put("shiba-inu", new Asset("SHIB", "Shiba Inu"));
+        out.put("tether", new Asset("USDT", "Tether"));
+        out.put("stellar", new Asset("XLM", "Stellar"));
+        out.put("cosmos", new Asset("ATOM", "Cosmos"));
+        out.put("algorand", new Asset("ALGO", "Algorand"));
+        out.put("hedera-hashgraph", new Asset("HBAR", "Hedera", "Hedera Hashgraph"));
+        out.put("ethereum-classic", new Asset("ETC", "Ether Classic", "Ethereum Classic"));
+        out.put("filecoin", new Asset("FIL", "Filecoin"));
+        out.put("internet-computer", new Asset("ICP", "Internet Computer"));
+        out.put("optimism", new Asset("OP", "Optimism"));
+        out.put("arbitrum", new Asset("ARB", "Arbitrum"));
+        out.put("aave", new Asset("AAVE", "Aave"));
+        out.put("pepe", new Asset("PEPE", "Pepe"));
+        out.put("sei-network", new Asset("SEI", "Sei"));
+        out.put("injective-protocol", new Asset("INJ", "Injective Protocol", "Injective"));
         return Collections.unmodifiableMap(out);
     }
 

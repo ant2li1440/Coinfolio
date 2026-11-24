@@ -36,22 +36,24 @@ final class HistorySeries {
         final List<Point> points, drawing;
         final double minimum, maximum;
         final boolean falling, partial;
-        final int known;
+        final int known, lastKnown;
 
         Frame(List<Point> points) {
             this.points = points;
             double low = Double.POSITIVE_INFINITY, high = Double.NEGATIVE_INFINITY;
             Double first = null, last = null;
-            int available = 0;
-            for (Point p : points) {
+            int available = 0, latest = -1;
+            for (int i=0;i<points.size();i++) {
+                Point p=points.get(i);
                 if (p.value == null) continue;
                 if (first == null) first = p.value;
                 last = p.value;
                 low = Math.min(low, p.value);
                 high = Math.max(high, p.value);
-                available++;
+                available++;latest=i;
             }
             known = available;
+            lastKnown = latest;
             minimum = available == 0 ? 0 : low;
             maximum = available == 0 ? 1 : high;
             falling = first != null && last < first;

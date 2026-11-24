@@ -42,7 +42,8 @@ final class AuroraHistoryView extends View {
         date.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
         setContentDescription("График стоимости. Выберите дату касанием или стрелками.");
         setFocusable(true);setClickable(true);
-        select(selectedAt==0?frame.points.size()-1:nearest(selectedAt));
+        int latest=frame.lastKnown>=0?frame.lastKnown:frame.points.size()-1;
+        select(selectedAt==0?latest:nearest(selectedAt));
     }
 
     @Override protected void onSizeChanged(int width,int height,int ow,int oh) {
