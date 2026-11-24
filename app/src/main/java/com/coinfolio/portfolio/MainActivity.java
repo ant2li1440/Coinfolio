@@ -1252,7 +1252,9 @@ public class MainActivity extends Activity {
         Double change=data.totalProfit==null||data.invested<=0?null:100*(data.totalProfit/data.invested);
         metric(summary,"Результат",signedMoney(data.totalProfit)+"\n"+signedPercent(change),
                 data.totalProfit==null?MUTED:data.totalProfit<0?NEGATIVE:POSITIVE);
-        addAutomaticChart(referencePanel(content,12,10),null);
+        LinearLayout history=referencePanel(content,12,10);
+        addText(history,"История стоимости",16,INK,true);
+        addAutomaticChart(history,null);
         LinearLayout mix=referencePanel(content,10,4);
         referenceTabs(mix,new String[]{"Стоимость","Инвестиции"},investedMix?1:0,index->{investedMix=index==1;render();});
         if(balancesHidden) addText(mix,"Распределение скрыто",14,MUTED,false);
@@ -1817,6 +1819,7 @@ public class MainActivity extends Activity {
         List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
         boolean online=historyGatewayOverride!=null || historyConnected();
         historyOffline=!online;historyIncomplete=false;
+        QuoteBook published=new QuoteBook(dailyHistory,hourlyHistory);
         AutomaticHistory.Gateway gateway=historyGatewayOverride==null?AutomaticHistory.providers(token):historyGatewayOverride;
         historicalExecutor.execute(()->{
             boolean incomplete=false;
@@ -1825,7 +1828,7 @@ public class MainActivity extends Activity {
                 store.importPrevious(getApplicationContext());
                 Map<String,Long> starts=AutomaticHistory.starts(buys,operations);
                 AutomaticHistory loader=new AutomaticHistory(store,gateway);
-                publishHistoryBook(loader,starts,now,uid,generation,token);
+                publishHistoryBook(loader,starts,now,uid,generation,token,published);
                 if(online){
                     store.pruneHourly(now);
                     long[] nextPublish={android.os.SystemClock.elapsedRealtime()+1200};
@@ -1833,9 +1836,9 @@ public class MainActivity extends Activity {
                         long tick=android.os.SystemClock.elapsedRealtime();
                         if(tick<nextPublish[0])return;
                         nextPublish[0]=tick+8000;
-                        publishHistoryBook(loader,starts,now,uid,generation,token);
+                        publishHistoryBook(loader,starts,now,uid,generation,token,published);
                     },token);
-                    publishHistoryBook(loader,starts,now,uid,generation,token);
+                    publishHistoryBook(loader,starts,now,uid,generation,token,published);
                 }
             }catch(IOException | RuntimeException failure){incomplete=true;}
             boolean gaps=incomplete;
@@ -1850,10 +1853,21 @@ public class MainActivity extends Activity {
         });
     }
 
+    private static final class QuoteBook {
+        Map<String,Map<String,Double>> days;
+        Map<String,Map<Long,Double>> hours;
+        QuoteBook(Map<String,Map<String,Double>> days,Map<String,Map<Long,Double>> hours){
+            this.days=days; this.hours=hours;
+        }
+    }
+
     private void publishHistoryBook(AutomaticHistory loader,Map<String,Long> starts,long now,
-                                    String uid,long generation,HistoricalPriceClient.Cancellation token) {
+                                    String uid,long generation,HistoricalPriceClient.Cancellation token,
+                                    QuoteBook published) {
         Map<String,Map<String,Double>> daily=loader.daily(starts,now);
         Map<String,Map<Long,Double>> hourly=loader.hourly(starts,now);
+        if(daily.equals(published.days)&&hourly.equals(published.hours))return;
+        published.days=daily;published.hours=hourly;
         handler.post(()->{
             if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
             dailyHistory=daily;hourlyHistory=hourly;pricesRevision++;
@@ -1894,14 +1908,12 @@ public class MainActivity extends Activity {
 
     private void renderReconstructedHistory(String coin) {
         LinearLayout panel=card();
-        if(coin!=null)addText(panel,"История · "+asset(coin).symbol,20,INK,true);
+        addText(panel,coin==null?"История стоимости":"История · "+asset(coin).symbol,20,INK,true);
         addHistoryModes(panel);
         addAutomaticChart(panel,coin);
     }
 
     private void addAutomaticChart(LinearLayout panel,String coin) {
-        if(coin==null || !("overview".equals(assetTab) && coin.equals(selectedCoinId) && assetHistoryCoin==null))
-            addText(panel,"История стоимости",16,INK,true);
         addHistoricalHorizons(panel);
         if(balancesHidden){addText(panel,"История скрыта",13,MUTED,false);return;}
         if(!ledgerReady()){addText(panel,"Загружаем портфель…",13,MUTED,false);return;}
@@ -1918,7 +1930,7 @@ public class MainActivity extends Activity {
         boolean hourly="1d".equals(historicalHorizon);
         if(frame.known==0)addText(panel,hourly?"Нет полной почасовой оценки":"Нет полной исторической оценки",12,MUTED,false);
         else if(frame.partial)addText(panel,"Пропуски на графике — нет полной оценки",12,MUTED,false);
-        if(historyDownload!=null && !historyOffline)addText(panel,"Дополняем историю…",11,MUTED,false);
+        if(historyDownload!=null && !historyOffline && frame.partial)addText(panel,"Дополняем историю…",11,MUTED,false);
         else if(historyOffline)addText(panel,"Без сети · сохранённая история",11,MUTED,false);
         else if(historyIncomplete && frame.partial)addText(panel,"Часть котировок пока недоступна",11,MUTED,false);
         if(frame.points.isEmpty())return;

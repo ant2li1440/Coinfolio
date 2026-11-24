@@ -47,11 +47,13 @@ public class AuroraHistoryTest {
                 Collections.singletonMap("2014-01-01",50d));
         long last=NOW/3_600_000*3600;
         Map<String,Map<Long,Double>> hourly=Collections.singletonMap("bitcoin",
-                Collections.singletonMap(last-17*3600,65d));
+                Map.of(last-17*3600,65d,last-3600,71d));
         HistorySeries series=HistorySeries.build(ledger,Collections.emptyList(),daily,hourly,
                 Collections.singletonMap("bitcoin",70d),NOW,NOW,"bitcoin");
         assertEquals(1,series.frame("all").known);
-        assertEquals(0,series.frame("1d").known);
+        assertEquals(1,series.frame("1d").known);
+        assertNull(series.frame("1d").points.get(22).value);
+        assertEquals(65d,series.frame("1d").points.get(6).value,0);
         assertTrue(series.frame("all").points.size()>3660);
         assertEquals(7,series.frame("7d").points.size());
         assertEquals(31,series.frame("1m").points.size());
@@ -60,7 +62,7 @@ public class AuroraHistoryTest {
         List<Portfolio.Purchase> unchanged=ledger.subList(0,1);
         HistorySeries known=HistorySeries.build(unchanged,Collections.emptyList(),daily,hourly,
                 Collections.emptyMap(),0,NOW,"bitcoin");
-        assertEquals(1,known.frame("1d").known);
+        assertEquals(2,known.frame("1d").known);
         assertEquals(24,known.frame("1d").points.size());
         assertTrue(known.frame("1d").partial);
     }

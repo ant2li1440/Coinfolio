@@ -71,7 +71,9 @@ final class AutomaticHistory {
     static Gateway providers(HistoricalPriceClient.Cancellation cancel) {
         CoinbaseHistoricalPriceClient.HistorySession coinbase = new CoinbaseHistoricalPriceClient.HistorySession(cancel);
         return page -> {
-            if (page.hourly) return coinbase.hourly(page.coin, page.from, page.through);
+            if (page.hourly) return page.source == COINBASE
+                    ? coinbase.hourly(page.coin, page.from, page.through)
+                    : HistoricalPriceClient.fetchHourlyPage(page.coin, page.from, page.through,cancel);
             Map<String, Double> daily = page.source == COINBASE
                     ? coinbase.daily(page.coin, page.firstDate(), page.lastDate())
                     : HistoricalPriceClient.fetchDailyPage(page.coin, page.firstDate(), page.lastDate(), cancel);
@@ -105,10 +107,11 @@ final class AutomaticHistory {
                  HistoricalPriceClient.Cancellation cancel) throws IOException {
         int pagesLeft = MAX_PAGES;
         boolean incomplete = false;
-        for (int source : hourly ? new int[]{COINBASE} : new int[]{COINBASE, GECKO}) {
+        for (int source : new int[]{COINBASE, GECKO}) {
             if (store.pauseUntil(source) > now) { incomplete = true; continue; }
             List<Page> pending = plan(starts, now, hourly, source);
             long nextRequest = 0;
+            int consecutiveFailures=0;
             for (Page page : pending) {
                 cancel.check();
                 if (pagesLeft-- == 0) return true;
@@ -118,6 +121,7 @@ final class AutomaticHistory {
                 try {
                     Map<Long, Double> prices = gateway.fetch(page);
                     cancel.check();
+                    consecutiveFailures=0;
                     long pause = hourly ? 30 * 60_000L
                             : page.through >= day(now) - 2*DAY ? 6 * 60 * 60_000L : MISSING_DAY_PAUSE;
                     store.save(page, prices, now + pause);
@@ -132,7 +136,7 @@ final class AutomaticHistory {
                     // missing candle. Retry on a later visit with cooldown, not in a request loop.
                     store.save(page, Collections.emptyMap(), now + 30 * 60_000L);
                     incomplete = true;
-                    if (source == GECKO) {
+                    if (++consecutiveFailures>=3 || source == GECKO) {
                         store.pause(source, now + 5 * 60_000L);
                         break;
                     }
@@ -150,8 +154,8 @@ final class AutomaticHistory {
         for (Map.Entry<String, Long> entry : starts.entrySet()) {
             String coin = entry.getKey();
             if (source == COINBASE && !CoinbaseHistoricalPriceClient.hasMapping(coin)) continue;
-            long minimum = hourly ? end - 23*HOUR : Math.max(0, entry.getValue());
-            if (source == GECKO) minimum = Math.max(minimum, today - 365*DAY);
+            long minimum = hourly ? Math.max(end - 23*HOUR,entry.getValue()+HOUR) : Math.max(0, entry.getValue());
+            if (source == GECKO && !hourly) minimum = Math.max(minimum, today - 365*DAY);
             Map<Long, Double> saved = store.quotes(coin, hourly, minimum, end);
             long through = -1;
             for (long point = end; point >= minimum; point -= step) {
@@ -163,7 +167,9 @@ final class AutomaticHistory {
                 }
             }
         }
-        pages.sort(Comparator.comparingLong((Page p) -> p.through).reversed());
+        Comparator<Page> recent=Comparator.comparingLong((Page p) -> p.through).reversed();
+        if (source==GECKO) recent=Comparator.comparing((Page p)->CoinbaseHistoricalPriceClient.hasMapping(p.coin)).thenComparing(recent);
+        pages.sort(recent);
         return pages;
     }
 

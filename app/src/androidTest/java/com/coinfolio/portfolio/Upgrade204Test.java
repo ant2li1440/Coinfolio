@@ -19,6 +19,8 @@ public final class Upgrade204Test {
         Portfolio.Purchase p=new Portfolio.Purchase("upgrade-purchase","bitcoin",.25,40000,"2026-01-10",10100);
         backups.stageIfChanged(new BackupJson(Collections.singletonList(p),Collections.emptyList(),Collections.emptyList()));
         backups.archive();
+        new HistoricalQuoteCache(context.getCacheDir(),backups.account,"coinbase").write(
+                Collections.singletonMap("bitcoin",Collections.singletonMap("2021-10-30",62470.5)),1791000000000L);
         assertTrue(new BalanceHistoryStore(context,uid).append(new BalanceHistory.Record(1770000000000L,10400,10100)).success);
     }
 
@@ -32,6 +34,11 @@ public final class Upgrade204Test {
         assertEquals(10100,saved.purchases.get(0).invested,0);
         BalanceHistory.Record record=new BalanceHistoryStore(context,uid).load().records.get(0);
         assertEquals(10400,record.totalValue,0);
+        try(HistoryQuoteStore cache=new HistoryQuoteStore(context,backups.account)){
+            cache.importPrevious(context);
+            long at=java.time.LocalDate.of(2021,10,30).toEpochDay()*86400;
+            assertEquals(62470.5,cache.quotes("bitcoin",false,at,at).get(at),0);
+        }
     }
 
     @Test public void reloadDailyQuotes() throws Exception {

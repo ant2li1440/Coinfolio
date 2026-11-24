@@ -260,10 +260,10 @@ public final class HistoricalReconstructionSmoke {
 
         LocalDate end = LocalDate.of(2024, 12, 31);
         List<Portfolio.Purchase> maxRange = Collections.singletonList(buy("range", "bitcoin", 1, 0, end.minusDays(HistoricalReconstruction.MAX_DAYS - 1).toString(), 1));
-        check(reconstruct(maxRange, Collections.emptyList(), Map.of(), end.toString(), null).totalDays == 3660, "3660 calendar days accepted");
-        rejects(() -> reconstruct(Collections.singletonList(buy("range", "bitcoin", 1, 0, end.minusDays(3660).toString(), 1)), Collections.emptyList(), Map.of(), end.toString(), null), "3661 calendar days");
-        rejects(() -> HistoricalReconstruction.aggregate(Arrays.asList(rec("2010-01-01", 1.0, 1), rec("2024-01-01", 2.0, 2)), "month"), "sparse record span beyond calendar bound");
-        rejects(() -> HistoricalReconstruction.aggregate(Collections.nCopies(3661, rec("2024-01-01", 1.0, 1)), "day"), "aggregate record count beyond bound");
+        check(reconstruct(maxRange, Collections.emptyList(), Map.of(), end.toString(), null).totalDays == HistoricalReconstruction.MAX_DAYS, "maximum calendar days accepted");
+        rejects(() -> reconstruct(Collections.singletonList(buy("range", "bitcoin", 1, 0, end.minusDays(HistoricalReconstruction.MAX_DAYS).toString(), 1)), Collections.emptyList(), Map.of(), end.toString(), null), "over the maximum calendar days");
+        rejects(() -> HistoricalReconstruction.aggregate(Arrays.asList(rec(end.minusDays(HistoricalReconstruction.MAX_DAYS).toString(), 1.0, 1), rec(end.toString(), 2.0, 2)), "month"), "sparse record span beyond calendar bound");
+        rejects(() -> HistoricalReconstruction.aggregate(Collections.nCopies(HistoricalReconstruction.MAX_DAYS+1, rec("2024-01-01", 1.0, 1)), "day"), "aggregate record count beyond bound");
         rejects(() -> reconstruct(Collections.nCopies(10001, one.get(0)), Collections.emptyList(), Map.of(), "2024-01-01", null), "ledger event bound");
 
         List<Portfolio.BalanceOperation> manyOps = new ArrayList<>();
@@ -274,7 +274,7 @@ public final class HistoricalReconstructionSmoke {
         check(reconstruct(Collections.emptyList(), manyCoins, Map.of(), "2024-01-01", null).records.isEmpty(), "500 ledger coins accepted");
         manyCoins.add(op("extra", "coin-extra", "adjustment", 1, "2024-01-01"));
         rejects(() -> reconstruct(Collections.emptyList(), manyCoins, Map.of(), "2024-01-01", null), "501 ledger coins");
-        rejects(() -> reconstruct(one, Collections.emptyList(), Map.of("bitcoin", quotes("2010-01-01", 3661)), "2024-01-01", null), "per-coin price date bound");
+        rejects(() -> reconstruct(one, Collections.emptyList(), Map.of("bitcoin", quotes("1900-01-01", HistoricalReconstruction.MAX_DAYS + 1)), "2024-01-01", null), "per-coin price date bound");
         Map<String, Map<String, Double>> manyPrices = new LinkedHashMap<>();
         Map<String, Double> fourHundredPrices = quotes("2023-01-01", 400);
         for (int i = 0; i < 500; i++) manyPrices.put("coin-" + i, fourHundredPrices);

@@ -23,7 +23,7 @@ public final class HistoricalReconstruction {
     public static final int MAX_DAYS = 36_600;
     public static final int MAX_COINS = 500;
     public static final int MAX_LEDGER_EVENTS = 10000;
-    public static final int MAX_PRICE_POINTS = 2_000_000;
+    public static final int MAX_PRICE_POINTS = 200_000;
     public static final String TIME_ZONE = "UTC";
     public static final String PERIOD_DAY = "day";
     public static final String PERIOD_WEEK = "week";

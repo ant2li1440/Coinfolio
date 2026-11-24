@@ -20,7 +20,8 @@ final class AuroraHistoryView extends View {
     private final int color, grid, muted;
     private final float density, textSize;
     private final Consumer<HistorySeries.Point> listener;
-    private final boolean hourly;
+    private Shader fill;
+    private String firstLabel,lastLabel;
     private final java.text.DateFormat date;
     private final long start, end;
     private float top,bottom,left,right;
@@ -31,7 +32,7 @@ final class AuroraHistoryView extends View {
     AuroraHistoryView(Context context, HistorySeries.Frame frame, boolean hourly, long selectedAt,
                       AuroraTheme.Palette palette, Consumer<HistorySeries.Point> listener) {
         super(context);
-        this.frame=frame;this.hourly=hourly;this.listener=listener;
+        this.frame=frame;this.listener=listener;
         color=frame.falling?palette.negative:palette.positive;
         grid=palette.chartGrid;muted=palette.muted;
         density=getResources().getDisplayMetrics().density;
@@ -46,6 +47,9 @@ final class AuroraHistoryView extends View {
 
     @Override protected void onSizeChanged(int width,int height,int ow,int oh) {
         left=8*density;right=width-8*density;top=10*density;bottom=height-textSize-13*density;
+        fill=new LinearGradient(0,top,0,Math.max(top+1,bottom),
+                (color&0xffffff)|0x55000000,color&0xffffff,Shader.TileMode.CLAMP);
+        firstLabel=date.format(new java.util.Date(start));lastLabel=date.format(new java.util.Date(end));
         line.reset();area.reset();
         boolean open=false;
         float previousX=0,previousY=0;
@@ -81,8 +85,7 @@ final class AuroraHistoryView extends View {
             canvas.drawLine(left,y,right,y,paint);
         }
         paint.setColor(color);
-        paint.setShader(new LinearGradient(0,top,0,Math.max(top+1,bottom),
-                (color&0xffffff)|0x55000000,color&0xffffff,Shader.TileMode.CLAMP));
+        paint.setShader(fill);
         canvas.drawPath(area,paint);paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2*density);
         paint.setStrokeCap(Paint.Cap.ROUND);canvas.drawPath(line,paint);paint.setStyle(Paint.Style.FILL);
@@ -100,9 +103,8 @@ final class AuroraHistoryView extends View {
         canvas.drawLine(mark,top,mark,bottom,paint);
         if(current.value!=null){paint.setColor(color);canvas.drawCircle(mark,y(current.value),3*density,paint);}
         paint.setTextSize(textSize);paint.setColor(muted);
-        String first=date.format(new java.util.Date(start)),last=date.format(new java.util.Date(end));
-        canvas.drawText(first,left,getHeight()-3*density,paint);
-        if(start!=end)canvas.drawText(last,right-paint.measureText(last),getHeight()-3*density,paint);
+        canvas.drawText(firstLabel,left,getHeight()-3*density,paint);
+        if(start!=end)canvas.drawText(lastLabel,right-paint.measureText(lastLabel),getHeight()-3*density,paint);
     }
 
     private int nearest(long time) {
