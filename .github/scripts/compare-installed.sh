@@ -13,7 +13,7 @@ for variant in baseline app; do
   fi
   probe=writeOnBaseline
   if [[ $variant == app ]]; then probe=readAfterUpdate; fi
-  adb shell am instrument -w -r -e class "com.coinfolio.portfolio.Upgrade203Test#$probe" "$runner" | tee "native-visual-results/upgrade-$variant.txt"
+  adb shell am instrument -w -r -e class "com.coinfolio.portfolio.Upgrade204Test#$probe" "$runner" | tee "native-visual-results/upgrade-$variant.txt"
   grep -q 'OK (1 test)' "native-visual-results/upgrade-$variant.txt"
   output="native-visual-results/performance-$variant.txt"
   adb shell dumpsys package "$pkg" | grep versionName | tee "$output"

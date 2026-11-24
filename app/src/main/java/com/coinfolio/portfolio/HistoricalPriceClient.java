@@ -208,6 +208,9 @@ public final class HistoricalPriceClient {
                         "Даты до " + iso(minimum) + " не загружены: ограничение Demo API.");
                 } catch (InterruptedIOException interrupted) {
                     throw interrupted;
+                } catch (HistoryRateLimit limited) {
+                    message = "Лимит запросов CoinGecko исчерпан. Повторите загрузку позже.";
+                    stop = true;
                 } catch (ServiceException failure) {
                     message = failure.getMessage();
                     stop = failure.stopBatch;
@@ -231,6 +234,53 @@ public final class HistoricalPriceClient {
     }
 
     /** Package-visible parser for offline fixtures; no network or synthetic fallback. */
+    static Map<String, Double> fetchDailyPage(String id, LocalDate from, LocalDate through,
+                                                Cancellation cancel) throws IOException {
+        long beginning = Math.max(from.toEpochDay()*DAY, System.currentTimeMillis()-365*DAY+60_000);
+        long end = Math.min(System.currentTimeMillis(), through.plusDays(1).toEpochDay()*DAY + 1000);
+        return parseCoinGecko(request(id, beginning, end, "", cancel),
+                from.toString(), through.toString());
+    }
+
+    static Map<Long, Double> fetchHourlyPage(String id, long firstClose, long lastClose,
+                                              Cancellation cancel) throws IOException {
+        // CoinGecko's raw series uses irregular timestamps. Take the last real quote within
+        // each completed UTC hour, with a maximum age of 15 minutes at the hour boundary.
+        String raw = request(id, (firstClose-3600)*1000, lastClose*1000, "", cancel, false);
+        return parseHourly(raw, firstClose, lastClose);
+    }
+
+    static Map<Long, Double> parseHourly(String raw, long firstClose, long lastClose) throws IOException {
+        checkBodySize(raw, "Ответ CoinGecko слишком велик.");
+        Object payload = object(raw, INVALID_RESPONSE).opt("prices");
+        if (!(payload instanceof JSONArray) || ((JSONArray) payload).length() > 50_000)
+            throw new IOException(INVALID_RESPONSE);
+        JSONArray rows = (JSONArray) payload;
+        Map<Long, Long> observed = new LinkedHashMap<>();
+        Map<Long, Double> closes = new LinkedHashMap<>();
+        for (int i=0;i<rows.length();i++) {
+            Object item=rows.opt(i);
+            if (!(item instanceof JSONArray)) throw new IOException(INVALID_RESPONSE);
+            JSONArray row=(JSONArray)item;
+            Object date=row.opt(0), usd=row.opt(1);
+            if (row.length()!=2 || !(date instanceof Number) || !positive(usd))
+                throw new IOException(INVALID_RESPONSE);
+            double timestamp=((Number)date).doubleValue();
+            if (!Double.isFinite(timestamp) || timestamp < 0 || timestamp > 9_007_199_254_740_991d
+                    || timestamp != Math.rint(timestamp)) throw new IOException(INVALID_RESPONSE);
+            long at=((Number)date).longValue();
+            long close=((at+3_599_999)/3_600_000)*3600;
+            if (close<firstClose || close>lastClose || close*1000-at>15*60_000) continue;
+            long previous=observed.getOrDefault(close,-1L);
+            if (previous==at && closes.get(close).doubleValue()!=((Number)usd).doubleValue())
+                throw new IOException(INVALID_RESPONSE);
+            if (at>previous) {
+                observed.put(close,at);closes.put(close,((Number)usd).doubleValue());
+            }
+        }
+        return closes;
+    }
+
     static Map<String, Double> parseCoinGecko(String raw, String startDate, String endDate) throws IOException {
         long start = date(startDate), end = date(endDate);
         checkBodySize(raw, "Ответ CoinGecko слишком велик.");
@@ -264,12 +314,17 @@ public final class HistoricalPriceClient {
 
     private static String request(String id, long from, long to, String key, Cancellation token)
             throws IOException {
+        return request(id,from,to,key,token,true);
+    }
+
+    private static String request(String id,long from,long to,String key,Cancellation token,boolean daily)
+            throws IOException {
         HttpURLConnection connection = null;
         try {
             token.check();
             URL url = new URL(API + URLEncoder.encode(id, "UTF-8")
                 + "/market_chart/range?vs_currency=usd&from=" + from / 1000L
-                + "&to=" + to / 1000L + "&interval=daily");
+                + "&to=" + to / 1000L + (daily ? "&interval=daily" : ""));
             connection = (HttpURLConnection) url.openConnection();
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
             connection.setReadTimeout(READ_TIMEOUT_MS);
@@ -288,7 +343,7 @@ public final class HistoricalPriceClient {
                 throw new ServiceException("CoinGecko отказал в доступе (HTTP " + status
                     + "). Введите действующий ключ Demo API; история старше лимита тарифа также может быть недоступна.", true);
             if (status == 429)
-                throw new ServiceException("Лимит запросов CoinGecko исчерпан. Повторите загрузку позже.", true);
+                throw HistoryRateLimit.from(connection);
             if (status != HttpURLConnection.HTTP_OK)
                 throw new ServiceException("CoinGecko временно недоступен (HTTP " + status + ").", false);
             if (connection.getContentLengthLong() > MAX_BYTES)
@@ -315,7 +370,7 @@ public final class HistoricalPriceClient {
             if (interrupted instanceof SocketTimeoutException)
                 throw new ServiceException("CoinGecko не ответил вовремя. Повторите загрузку позже.", false);
             throw cancelled();
-        } catch (ServiceException safe) {
+        } catch (HistoryRateLimit | ServiceException safe) {
             throw safe;
         } catch (IOException untrusted) {
             token.check();

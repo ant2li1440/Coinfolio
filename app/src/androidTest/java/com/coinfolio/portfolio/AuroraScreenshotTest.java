@@ -40,10 +40,10 @@ import org.junit.runner.RunWith;
  * is performed. Reflection deliberately keeps the production APK free of fixture entry points.
  */
 @RunWith(AndroidJUnit4.class)
-public final class AuroraScreenshotTest {
-    private static final String FIXTURE_UID = "ci-native-visual-fixture";
-    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-    private MainActivity activity;
+public class AuroraScreenshotTest {
+    static final String FIXTURE_UID = "ci-native-visual-fixture";
+    final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    MainActivity activity;
     private File directory;
 
     @Test public void capturesNativeScreensInLightAndDark() throws Exception {
@@ -96,23 +96,24 @@ public final class AuroraScreenshotTest {
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
                     requireView(root,v -> v instanceof AllocationDonutView);
-                    assertNull(findView(root,v -> hasText(v,"История стоимости")));
+                    requireView(root,v -> hasText(v,"История стоимости"));
                     requireView(root,v -> hasText(v,"Сравнение активов"));
                 });
+                awaitHistoricalChart();
                 capture(mode+"-08-analytics");
                 onMain(() -> click(v -> description(v).equals("Портфель")));
 
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
-                    for(String range:new String[]{"24ч","7д","30д","90д","1г","Макс"})
+                    for(String range:new String[]{"24ч","7д","1м","3м","1г","Всё"})
                         click(v->hasText(v,range));
                 });
                 instrumentation.waitForIdleSync();
                 onMain(() -> {
-                    View chart=requireView(activity.getWindow().getDecorView(),v->v instanceof BalanceHistoryChartView);
+                    View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("AuroraHistoryView"));
                     chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
                     chart.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,new android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
-                    assertTrue(description(chart).contains("UTC"));
+                    assertTrue(description(chart).contains("Выберите дату"));
                 });
                 capture(mode+"-09-history");
                 onMain(() -> {
@@ -193,6 +194,7 @@ public final class AuroraScreenshotTest {
                 onMain(()->click(v->description(v).equals("Аналитика")));
                 instrumentation.waitForIdleSync();
                 onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof AllocationDonutView && description(v).contains("Остальные")));
+                awaitHistoricalChart();
                 capture(mode+"-12-large-analytics");
             } finally {
                 onMain(() -> { dismissDialogs(); activity.finish(); });
@@ -207,6 +209,18 @@ public final class AuroraScreenshotTest {
                 + "PNG files are real UiAutomation screenshots, not HTML or Canvas mockups.\n");
         assertEquals("Twelve native screens in each of two themes", 24,
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
+    }
+
+    private void awaitHistoricalChart() throws Exception {
+        long deadline=SystemClock.elapsedRealtime()+12_000;
+        AtomicReference<Boolean> ready=new AtomicReference<>(false);
+        while(SystemClock.elapsedRealtime()<deadline){
+            onMain(()->ready.set(findView(activity.getWindow().getDecorView(),
+                    v->v.getClass().getSimpleName().equals("AuroraHistoryView")&&v.getHeight()>0)!=null));
+            if(ready.get())return;
+            SystemClock.sleep(100);
+        }
+        fail("The historical graph did not finish rendering before the screenshot");
     }
 
     @Test public void narrowAnalytics() throws Exception {
@@ -229,6 +243,7 @@ public final class AuroraScreenshotTest {
                     assertTrue(ring.getWidth()<=root.getWidth());
                     requireView(root,v->hasText(v,"Сравнение активов"));
                 });
+                awaitHistoricalChart();
                 capture(mode+"-analytics-narrow");
             } finally {onMain(()->activity.finish());instrumentation.waitForIdleSync();}
         }
@@ -397,7 +412,8 @@ public final class AuroraScreenshotTest {
         Map<String,Double> market = (Map<String,Double>)get("quotes");
         for (int i=0;i<350;i++) {
             String id = "bench-" + i%35;
-            ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,"2026-09-01",.41));
+            String date=java.time.LocalDate.of(2021,10,30).plusDays(i*5L).toString();
+            ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,date,.41));
             market.put(id,9.0);
         }
         set("calculatedHoldings",null);
@@ -411,13 +427,13 @@ public final class AuroraScreenshotTest {
                 && description(v).endsWith("Открыть актив"));
     }
 
-    private void click(Predicate<View> selector) {
+    void click(Predicate<View> selector) {
         View target = requireView(activity.getWindow().getDecorView(),
                 v -> v.isClickable() && selector.test(v));
         assertTrue("The production navigation listener handled the click", target.performClick());
     }
 
-    private static String description(View view) {
+    static String description(View view) {
         return view.getContentDescription() == null ? "" : view.getContentDescription().toString();
     }
 
@@ -431,7 +447,7 @@ public final class AuroraScreenshotTest {
         return match;
     }
 
-    private static View findView(View root, Predicate<View> selector) {
+    static View findView(View root, Predicate<View> selector) {
         if (root.getVisibility() != View.VISIBLE) return null;
         if (selector.test(root)) return root;
         if (root instanceof ViewGroup) {
@@ -444,7 +460,7 @@ public final class AuroraScreenshotTest {
         return null;
     }
 
-    @SuppressWarnings("unchecked") private void seedInMemoryFixture() throws Exception {
+    @SuppressWarnings("unchecked") void seedInMemoryFixture() throws Exception {
         FirebaseAuth realAuth = (FirebaseAuth) get("auth");
         assertNull("Use only a fresh emulator with no signed-in Firebase user", realAuth.getCurrentUser());
         FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
@@ -498,6 +514,18 @@ public final class AuroraScreenshotTest {
         Field assetRecordsField = ethHistory.getClass().getDeclaredField("records");
         assetRecordsField.setAccessible(true); assetRecordsField.set(ethHistory, assetRecords);
         set("selectedSection", "portfolio"); set("selectedCoinId", null); set("assetHistoryCoin", null);
+        if("2.0.4".equals(activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName)){
+            set("historyMode","reconstructed");
+            java.time.LocalDate first=java.time.LocalDate.of(2026,10,1);
+            java.util.Map<String,Map<String,Double>> diary=new java.util.LinkedHashMap<>();
+            quotes.forEach((id,usd)->{
+                Map<String,Double> series=new java.util.LinkedHashMap<>();
+                for(int day=0;day<60;day++)if(day!=30)
+                    series.put(first.plusDays(day).toString(),usd*(.78+day*.004+Math.sin(day/4.0)*.08));
+                diary.put(id,series);
+            });
+            set("dailyHistory",diary);
+        }
         invoke("render", new Class<?>[0]);
         assertNotNull(get("screenRoot"));
         assertEquals(5, Portfolio.holdings(buys, new ArrayList<>()).size());
@@ -532,8 +560,8 @@ public final class AuroraScreenshotTest {
         write(new File(directory, name + ".txt"), tree.get());
     }
 
-    private Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
-    private void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
+    Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
+    void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
     private Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
         Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true);
         return method.invoke(activity, arguments);
@@ -561,8 +589,8 @@ public final class AuroraScreenshotTest {
     private static void write(File file, String content) throws Exception {
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
     }
-    private interface Checked { void run() throws Exception; }
-    private void onMain(Checked action) throws Exception {
+    interface Checked { void run() throws Exception; }
+    void onMain(Checked action) throws Exception {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> { try { action.run(); } catch (Throwable error) { failure.set(error); } });
         Throwable error = failure.get();

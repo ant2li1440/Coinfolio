@@ -74,7 +74,58 @@ public final class CoinbaseHistoricalPriceClient {
         out.put("near", new Asset("NEAR", "NEAR Protocol"));
         out.put("aptos", new Asset("APT", "Aptos"));
         out.put("sui", new Asset("SUI", "Sui"));
+        out.put("the-open-network", new Asset("TON", "Toncoin"));
+        out.put("binancecoin", new Asset("BNB", "BNB"));
+        out.put("shiba-inu", new Asset("SHIB", "Shiba Inu"));
+        out.put("tether", new Asset("USDT", "Tether"));
+        out.put("stellar", new Asset("XLM", "Stellar"));
+        out.put("cosmos", new Asset("ATOM", "Cosmos"));
+        out.put("algorand", new Asset("ALGO", "Algorand"));
+        out.put("hedera-hashgraph", new Asset("HBAR", "Hedera", "Hedera Hashgraph"));
+        out.put("ethereum-classic", new Asset("ETC", "Ether Classic", "Ethereum Classic"));
+        out.put("filecoin", new Asset("FIL", "Filecoin"));
+        out.put("internet-computer", new Asset("ICP", "Internet Computer"));
+        out.put("optimism", new Asset("OP", "Optimism"));
+        out.put("arbitrum", new Asset("ARB", "Arbitrum"));
+        out.put("aave", new Asset("AAVE", "Aave"));
+        out.put("pepe", new Asset("PEPE", "Pepe"));
+        out.put("sei-network", new Asset("SEI", "Sei"));
+        out.put("injective-protocol", new Asset("INJ", "Injective Protocol", "Injective"));
         return Collections.unmodifiableMap(out);
+    }
+
+    static boolean hasMapping(String id) { return ASSETS.containsKey(id); }
+
+    static final class HistorySession {
+        private final Requests requests;
+        private final Set<String> verified = new LinkedHashSet<>();
+        HistorySession(HistoricalPriceClient.Cancellation cancel) { requests = new Requests(cancel); }
+        private Asset verify(String id) throws IOException {
+            Asset asset = ASSETS.get(id);
+            if (asset == null) throw new IOException(INVALID_IDENTITY);
+            if (!verified.contains(id)) {
+                validateProduct(requests.get("/products/" + asset.pair()), asset);
+                validateCurrency(requests.get("/currencies/" + asset.base), asset);
+                verified.add(id);
+            }
+            return asset;
+        }
+        Map<String, Double> daily(String id, LocalDate from, LocalDate through) throws IOException {
+            Asset asset = verify(id);
+            String raw = requests.get("/products/" + asset.pair() + "/candles?granularity=86400"
+                    + "&start=" + from + "T00:00:00Z&end=" + through.plusDays(1) + "T00:00:00Z");
+            return parseCandles(raw, from.toString(), through.toString());
+        }
+        Map<Long, Double> hourly(String id, long firstClose, long lastClose) throws IOException {
+            Asset asset = verify(id);
+            long start = firstClose-3600;
+            String raw = requests.get("/products/" + asset.pair() + "/candles?granularity=3600"
+                    + "&start=" + java.time.Instant.ofEpochSecond(start)
+                    + "&end=" + java.time.Instant.ofEpochSecond(lastClose));
+            Map<Long, Double> result = new LinkedHashMap<>();
+            parseCloses(raw,start,lastClose-3600,3600).forEach((open,price)->result.put(open+3600,price));
+            return result;
+        }
     }
 
     /** Inclusive completed UTC days; null end means yesterday in UTC. */
@@ -130,6 +181,9 @@ public final class CoinbaseHistoricalPriceClient {
                     }
                 } catch (InterruptedIOException interrupted) {
                     throw interrupted;
+                } catch (HistoryRateLimit limited) {
+                    message = "Лимит запросов Coinbase Exchange исчерпан. Повторите загрузку позже.";
+                    stop = true;
                 } catch (ServiceException failure) {
                     message = failure.getMessage();
                     stop = failure.stopBatch;
@@ -159,13 +213,19 @@ public final class CoinbaseHistoricalPriceClient {
 
     /** Real JSON fixtures use the same strict parser as network responses. */
     static Map<String, Double> parseCandles(String raw, String startDate, String endDate) throws IOException {
-        long start = date(startDate), end = date(endDate);
+        long start = date(startDate) / 1000, end = date(endDate) / 1000;
+        Map<String, Double> out = new LinkedHashMap<>();
+        parseCloses(raw,start,end,DAY_SECONDS).forEach((time,price)->out.put(iso(time*1000),price));
+        return Collections.unmodifiableMap(out);
+    }
+
+    private static Map<Long, Double> parseCloses(String raw,long start,long end,long step) throws IOException {
         checkBodySize(raw);
         try {
             new HistoricalPriceClient.JsonSyntax(raw).validate();
             JSONArray rows = new JSONArray(raw);
             if (rows.length() > 300) throw new IOException(INVALID_RESPONSE);
-            Map<String, Double> out = new TreeMap<>();
+            Map<Long, Double> out = new TreeMap<>();
             for (int index = 0; index < rows.length(); index++) {
                 Object supplied = rows.opt(index);
                 if (!(supplied instanceof JSONArray)) throw new IOException(INVALID_RESPONSE);
@@ -181,11 +241,8 @@ public final class CoinbaseHistoricalPriceClient {
                 double close = ((Number) row.opt(4)).doubleValue();
                 if (low > high || open < low || open > high || close < low || close > high)
                     throw new IOException(INVALID_RESPONSE);
-                if (seconds % DAY_SECONDS != 0) continue;
-                long at = seconds * 1000L;
-                if (at < start || at > end) continue;
-                String date = iso(at);
-                Double previous = out.put(date, close);
+                if (seconds % step != 0 || seconds < start || seconds > end) continue;
+                Double previous = out.put(seconds, close);
                 if (previous != null && previous.doubleValue() != close) throw new IOException(INVALID_RESPONSE);
             }
             return Collections.unmodifiableMap(new LinkedHashMap<>(out));
@@ -265,7 +322,7 @@ public final class CoinbaseHistoricalPriceClient {
                 int status = connection.getResponseCode();
                 token.check();
                 if (status == 429)
-                    throw new ServiceException("Лимит запросов Coinbase Exchange исчерпан. Повторите загрузку позже.", true);
+                    throw HistoryRateLimit.from(connection);
                 if (status == 404)
                     throw new ServiceException("Coinbase Exchange: торговая пара или валюта недоступна (HTTP 404).", false);
                 if (status != HttpURLConnection.HTTP_OK)
@@ -291,7 +348,7 @@ public final class CoinbaseHistoricalPriceClient {
                 if (interrupted instanceof SocketTimeoutException)
                     throw new ServiceException("Coinbase Exchange не ответил вовремя. Повторите загрузку позже.", false);
                 throw new InterruptedIOException("Загрузка истории отменена.");
-            } catch (ServiceException safe) {
+            } catch (HistoryRateLimit | ServiceException safe) {
                 throw safe;
             } catch (IOException untrusted) {
                 token.check();
