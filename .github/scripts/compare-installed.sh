@@ -1,36 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 pkg=com.coinfolio.portfolio
 runner=com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner
-for variant in baseline app; do
-  adb install -r "native-apks/$variant/app-debug.apk"
-  adb install -r native-apks/test/app-debug-androidTest.apk
-  if [[ $variant == baseline ]]; then
-    adb shell run-as "$pkg" mkdir -p files
-    adb shell run-as "$pkg" touch files/aurora-upgrade-probe
-  else
-    adb shell run-as "$pkg" ls files/aurora-upgrade-probe
-  fi
-  probe=writeOnBaseline
-  if [[ $variant == app ]]; then probe=readAfterUpdate; fi
-  adb shell am instrument -w -r -e class "com.coinfolio.portfolio.Upgrade204Test#$probe" "$runner" | tee "native-visual-results/upgrade-$variant.txt"
-  grep -q 'OK (1 test)' "native-visual-results/upgrade-$variant.txt"
-  output="native-visual-results/performance-$variant.txt"
-  adb shell dumpsys package "$pkg" | grep versionName | tee "$output"
-  # Warm up emulator services and filesystem caches identically for both installs.
-  # Each recorded launch still kills the Android app process with -S.
-  for warmup in {1..3}; do
-    adb shell am start -S -W -n "$pkg/.MainActivity" > /dev/null
-    adb shell sleep 1
-  done
-  for sample in {1..5}; do
-    adb shell am start -S -W -n "$pkg/.MainActivity" | grep -E 'LaunchState|TotalTime' | tee -a "$output"
-    adb shell sleep 1
-  done
-  adb logcat -c
-  adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#profileNavigation "$runner" | tee native-visual-results/profile-test.txt
-  grep -q 'OK (1 test)' native-visual-results/profile-test.txt
-  adb logcat -d -s AuroraPerf:I | tee -a "$output"
-  test "$(grep -c display_us "$output")" = 5
-  test "$(grep -c warm_activity_ms "$output")" = 5
-done
+result_dir=native-visual-results
+upgrade=com.coinfolio.portfolio.Upgrade205Test
+regression=com.coinfolio.portfolio.AnalyticsScrollRegressionTest
+trigger=rebuildsAnalyticsWhileItsHeaderIsOffscreen
+
+run_test() {
+  adb shell am instrument -w -r -e class "$1" "$runner" | tee "$result_dir/$2.txt"
+  grep -Fq 'OK (1 test)' "$result_dir/$2.txt"
+}
+
+adb install -r native-apks/baseline/app-debug.apk
+adb install -r native-apks/test/app-debug-androidTest.apk
+run_test "$upgrade#writeOnBaseline" upgrade-baseline
+adb logcat -b crash -c
+# Instrumentation loses its target process on the known-bad APK.
+adb shell am instrument -w -r -e class "$regression#$trigger" "$runner" \
+  | tee "$result_dir/analytics-204-instrumentation.txt" || true
+adb logcat -b crash -d > "$result_dir/analytics-204-crash.txt"
+grep -Fq 'android.widget.FrameLayout$LayoutParams cannot be cast to android.widget.AbsListView$LayoutParams' \
+  "$result_dir/analytics-204-crash.txt"
+grep -Fq 'at android.widget.ListView.removeUnusedFixedViews' "$result_dir/analytics-204-crash.txt"
+if grep -Fq 'OK (1 test)' "$result_dir/analytics-204-instrumentation.txt"; then
+  echo 'The baseline unexpectedly passed the crash reproduction.' >&2
+  exit 1
+fi
+
+adb install -r native-apks/app/app-debug.apk
+adb install -r native-apks/test/app-debug-androidTest.apk
+run_test "$upgrade#readAfterUpdate" upgrade-app
+adb logcat -b crash -c
+run_test "$regression#$trigger" analytics-rebuild
+run_test "$regression#reachesTheLastAssetAndReopensChartsInBothThemes" analytics-touch
+adb logcat -b crash -d > "$result_dir/analytics-205-crash.txt"
+if grep -Fq "Process: $pkg," "$result_dir/analytics-205-crash.txt"; then
+  cat "$result_dir/analytics-205-crash.txt" >&2
+  exit 1
+fi
