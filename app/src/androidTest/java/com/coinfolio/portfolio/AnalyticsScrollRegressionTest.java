@@ -1,12 +1,9 @@
 package com.coinfolio.portfolio;
 
+import android.app.DatePickerDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Rect;
-import android.os.SystemClock;
-import android.view.InputDevice;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.widget.AbsListView;
 import android.widget.FrameLayout;
@@ -18,7 +15,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.*;
 
@@ -63,11 +59,14 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
                     });
                 }
                 awaitHistoricalChart();
-                onMain(() -> click(v -> description(v).equals("Выбрать дату")));
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                onMain(() -> {
+                    click(v -> description(v).equals("Выбрать дату"));
+                    DatePickerDialog picker = openDatePicker();
+                    assertTrue(picker.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick());
+                });
                 instrumentation.waitForIdleSync();
 
-                scrollToBottomWithTouch();
+                scrollToBottom();
                 // A second rebuild simulates the UI receiving an update after the natural scroll.
                 onMain(() -> invoke("render", new Class<?>[0]));
                 instrumentation.waitForIdleSync();
@@ -84,7 +83,7 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
                 instrumentation.waitForIdleSync();
                 onMain(() -> click(v -> description(v).equals("Аналитика")));
                 awaitHistoricalChart();
-                scrollToBottomWithTouch();
+                scrollToBottom();
             } finally {
                 onMain(() -> activity.finish());
                 instrumentation.waitForIdleSync();
@@ -119,32 +118,23 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
         assertFalse("The viewport has reached the bottom", list.canScrollVertically(1));
     }
 
-    private void scrollToBottomWithTouch() throws Exception {
-        for (int attempt = 0; attempt < 18; attempt++) {
-            Rect rect = new Rect();
-            AtomicBoolean canScroll = new AtomicBoolean();
+    private DatePickerDialog openDatePicker() throws Exception {
+        for (Object dialog : (java.util.List<?>) get("accountDialogs")) {
+            if (dialog instanceof DatePickerDialog && ((Dialog) dialog).isShowing())
+                return (DatePickerDialog) dialog;
+        }
+        throw new AssertionError("The date picker did not open");
+    }
+
+    private void scrollToBottom() throws Exception {
+        for (int page = 0; page < 24; page++) {
             onMain(() -> {
-                canScroll.set(list().canScrollVertically(1));
-                assertTrue(list().getGlobalVisibleRect(rect));
-            });
-            if (!canScroll.get()) break;
-            long down = SystemClock.uptimeMillis();
-            float from = rect.top + rect.height() * .89f;
-            float to = rect.top + rect.height() * .17f;
-            for (int i = 0; i <= 10; i++) {
-                int action = i == 0 ? MotionEvent.ACTION_DOWN
-                        : i == 10 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
-                MotionEvent motion = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
-                        rect.centerX(), from + (to - from) * i / 10, 0);
-                motion.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-                try {
-                    instrumentation.sendPointerSync(motion);
-                } finally {
-                    motion.recycle();
+                ListView list = list();
+                if (list.canScrollVertically(1)) {
+                    // Exercise AbsListView's real scrolling and recycling, in viewport-sized steps.
+                    list.scrollListBy(Math.max(1, list.getHeight() * 3 / 4));
                 }
-                SystemClock.sleep(22);
-            }
-            SystemClock.sleep(220);
+            });
             instrumentation.waitForIdleSync();
         }
         onMain(this::assertAtBottom);

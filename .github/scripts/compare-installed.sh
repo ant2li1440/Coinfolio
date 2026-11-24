@@ -36,7 +36,7 @@ adb install -r native-apks/test/app-debug-androidTest.apk
 run_test "$upgrade#readAfterUpdate" upgrade-app
 adb logcat -b crash -c
 run_test "$regression#$trigger" analytics-rebuild
-run_test "$regression#reachesTheLastAssetAndReopensChartsInBothThemes" analytics-touch
+run_test "$regression#reachesTheLastAssetAndReopensChartsInBothThemes" analytics-scroll
 adb logcat -b crash -d > "$result_dir/analytics-205-crash.txt"
 if grep -Fq "Process: $pkg," "$result_dir/analytics-205-crash.txt"; then
   cat "$result_dir/analytics-205-crash.txt" >&2
