@@ -83,6 +83,7 @@ public final class AuroraScreenshotTest {
                     requireView(activity.getWindow().getDecorView(), v -> v instanceof BalanceHistoryChartView);
                     click(v -> description(v).equals("Назад"));
                 });
+                tapFirstAsset();
                 capture(mode + "-01-portfolio");
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
@@ -209,7 +210,48 @@ public final class AuroraScreenshotTest {
         }
     }
 
+    // startActivitySync targets a fresh Activity after finish() in the same instrumentation process.
+    // The registered frame-commit callback measures its first submitted frame.
+    private void warmActivityLaunches(Context context) throws Exception {
+        android.app.Application app=activity.getApplication();
+        final java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CountDownLatch> gate=new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicLong committed=new java.util.concurrent.atomic.AtomicLong();
+        android.app.Application.ActivityLifecycleCallbacks listener=new android.app.Application.ActivityLifecycleCallbacks() {
+            public void onActivityCreated(android.app.Activity a,android.os.Bundle b){}
+            public void onActivityStarted(android.app.Activity a){}
+            public void onActivityPaused(android.app.Activity a){}
+            public void onActivityStopped(android.app.Activity a){}
+            public void onActivitySaveInstanceState(android.app.Activity a,android.os.Bundle b){}
+            public void onActivityDestroyed(android.app.Activity a){}
+            public void onActivityResumed(android.app.Activity a){
+                java.util.concurrent.CountDownLatch latch=gate.get();
+                if(!(a instanceof MainActivity)||latch==null)return;
+                a.getWindow().getDecorView().getViewTreeObserver().registerFrameCommitCallback(()->{
+                    committed.set(SystemClock.elapsedRealtimeNanos());latch.countDown();
+                });
+            }
+        };
+        app.registerActivityLifecycleCallbacks(listener);
+        try{
+            for(int i=-1;i<5;i++){
+                MainActivity old=activity;
+                onMain(old::finish);
+                instrumentation.waitForIdleSync();
+                java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+                gate.set(latch);
+                long start=SystemClock.elapsedRealtimeNanos();
+                activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                assertNotSame(old,activity);
+                assertTrue(latch.await(15,java.util.concurrent.TimeUnit.SECONDS));
+                instrumentation.waitForIdleSync();
+                if(i>=0)android.util.Log.i("AuroraPerf","warm_activity_ms="+(committed.get()-start)/1000000);
+            }
+        }finally{app.unregisterActivityLifecycleCallbacks(listener);}
+    }
+
     /** Independent of production hooks so the same instrumentation measures both installed APKs. */
+    @SuppressWarnings("unchecked")
     @Test public void profileNavigation() throws Exception {
         Context context = instrumentation.getTargetContext();
         AuroraTheme.setMode(context, "light");
@@ -217,9 +259,17 @@ public final class AuroraScreenshotTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
         try {
+            warmActivityLaunches(context);
             onMain(this::seedInMemoryFixture);
+            onMain(this::populateLargeLedger);
+            instrumentation.waitForIdleSync();
             for (String route : new String[]{"portfolio", "analytics", "asset", "purchases", "settings"}) {
                 long[] elapsed = new long[7];
+                List<Long> frames = java.util.Collections.synchronizedList(new ArrayList<>());
+                android.view.Window.OnFrameMetricsAvailableListener observer = (window,metrics,dropped) ->
+                        frames.add(metrics.getMetric(android.view.FrameMetrics.TOTAL_DURATION)/1000);
+                onMain(() -> activity.getWindow().addOnFrameMetricsAvailableListener(observer,new Handler(android.os.Looper.getMainLooper())));
+                long[] ready = new long[7];
                 long[] busy = new long[7];
                 for (int iteration = -1; iteration < elapsed.length; iteration++) {
                     onMain(() -> invoke("navigate", new Class<?>[]{String.class},
@@ -231,7 +281,7 @@ public final class AuroraScreenshotTest {
                         View decor = activity.getWindow().getDecorView();
                         start[0] = SystemClock.elapsedRealtimeNanos();
                         long before = android.os.Debug.threadCpuTimeNanos();
-                        if (route.equals("asset")) openEthereum();
+                        if (route.equals("asset")) invoke("openAsset",new Class<?>[]{String.class},"ethereum");
                         else invoke("navigate", new Class<?>[]{String.class}, route);
                         cpu[0] = android.os.Debug.threadCpuTimeNanos() - before;
                         decor.getViewTreeObserver().registerFrameCommitCallback(() -> {
@@ -240,20 +290,101 @@ public final class AuroraScreenshotTest {
                         });
                         decor.invalidate();
                     });
-                    assertTrue("Frame commit timed out", drawn.await(5, java.util.concurrent.TimeUnit.SECONDS));
+                    assertTrue("Frame commit timed out", drawn.await(20, java.util.concurrent.TimeUnit.SECONDS));
+                    instrumentation.waitForIdleSync();
                     if (iteration >= 0) {
+                        ready[iteration]=(SystemClock.elapsedRealtimeNanos()-start[0])/1000;
                         elapsed[iteration] = (finish[0] - start[0]) / 1000;
                         busy[iteration] = cpu[0] / 1000;
                     }
                 }
+                onMain(() -> activity.getWindow().removeOnFrameMetricsAvailableListener(observer));
+                java.util.Collections.sort(frames);
+                java.util.Arrays.sort(ready);
                 java.util.Arrays.sort(elapsed);
                 java.util.Arrays.sort(busy);
                 android.util.Log.i("AuroraPerf", route + " display_us=" + elapsed[3]
-                        + " main_cpu_us=" + busy[3] + " n=7");
+                        + " main_cpu_us=" + busy[3] + " ready_us=" + ready[3] + " frame_p95_us="
+                        + (frames.isEmpty()?0:frames.get((frames.size()-1)*95/100))
+                        + " frozen=" + frames.stream().filter(t->t>700000).count()
+                        + " frames="+frames.size()+" pss_kb="+android.os.Debug.getPss()+" n=7");
             }
         } finally {
             onMain(() -> activity.finish());
             instrumentation.waitForIdleSync();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void populateLargeLedger() throws Exception {
+        List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");
+        Map<String,Double> market = (Map<String,Double>)get("quotes");
+        for (int i=0;i<350;i++) {
+            String id = "bench-" + i%35;
+            ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,"2026-09-01",.41));
+            market.put(id,9.0);
+        }
+        try {
+            set("calculatedHoldings",null);
+            set("calculatedAnalytics",null);
+            set("historicalInputsDirty",true);
+        } catch(NoSuchFieldException baseline201) {
+            assertEquals("2.0.1",activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName);
+        }
+        invoke("render",new Class<?>[0]);
+    }
+
+    private void tapFirstAsset() throws Exception {
+        instrumentation.waitForIdleSync();
+        android.graphics.Rect visible = new android.graphics.Rect();
+        onMain(()->{
+            View root=activity.getWindow().getDecorView();
+            View first=requireView(root,v->description(v).startsWith("Позиция 1. Bitcoin,"));
+            float density=activity.getResources().getDisplayMetrics().density;
+            assertTrue("First coin must be visible at the top without scrolling",first.getGlobalVisibleRect(visible));
+            assertTrue("Visible target must be at least 48dp high",visible.height()>=Math.round(48*density)-1);
+            assertTrue("Hero consumes less than half the viewport",requireView(root,v->v instanceof AuroraMountainView).getHeight()<root.getHeight()/2);
+        });
+        long start=SystemClock.uptimeMillis();
+        for(int action : new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_UP}){
+            android.view.MotionEvent event=android.view.MotionEvent.obtain(start,SystemClock.uptimeMillis(),
+                    action,visible.centerX(),visible.centerY(),0);
+            event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            try{instrumentation.sendPointerSync(event);}finally{event.recycle();}
+        }
+        instrumentation.waitForIdleSync();
+        onMain(()->{
+            assertEquals("bitcoin",get("selectedCoinId"));
+            requireView(activity.getWindow().getDecorView(),v->description(v).equals("Bitcoin"));
+            click(v->description(v).equals("К портфелю"));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    @Test public void largePortfolioAndFirstAssetTap() throws Exception {
+        Context context=instrumentation.getTargetContext();
+        int width=context.getResources().getConfiguration().screenWidthDp;
+        directory=new File(context.getFilesDir(),"aurora-layouts");
+        assertTrue(directory.isDirectory()||directory.mkdirs());
+        for(String mode:new String[]{"light","dark"}){
+            AuroraTheme.setMode(context,mode);
+            activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            instrumentation.waitForIdleSync();
+            try{
+                onMain(this::seedInMemoryFixture);
+                onMain(this::populateLargeLedger);
+                tapFirstAsset();
+                capture(mode+"-"+width+"-home");
+                onMain(()->click(v->description(v).equals("Аналитика")));
+                capture(mode+"-"+width+"-analytics");
+                onMain(()->click(v->description(v).equals("Покупки")));
+                instrumentation.waitForIdleSync();
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->hasText(v,"Покупки · 356")));
+                onMain(()->click(v->description(v).equals("К портфелю")));
+                onMain(()->click(v->description(v).equals("Настройки")));
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->hasText(v,"Резервная копия")));
+            }finally{onMain(()->activity.finish());instrumentation.waitForIdleSync();}
         }
     }
 

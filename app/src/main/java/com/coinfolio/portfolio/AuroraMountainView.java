@@ -18,7 +18,8 @@ public final class AuroraMountainView extends View {
     private AuroraTheme.Palette palette;
     private Bitmap artwork;
     // nodpi resources are shared by every screen. Two immutable 1200×480 bitmaps max.
-    private static final Bitmap[] ART = new Bitmap[2];
+    private static final java.util.concurrent.ConcurrentMap<Integer,java.util.concurrent.CompletableFuture<Bitmap>> ART =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private Shader topFade, bottomFade;
 
     private boolean footer;
@@ -42,10 +43,14 @@ public final class AuroraMountainView extends View {
         boolean changed = palette == null || palette.dark != value.dark;
         palette = value;
         if (changed) {
-            int index = value.dark ? 1 : 0;
-            if (ART[index] == null) ART[index] = BitmapFactory.decodeResource(getResources(),
-                    value.dark ? R.drawable.aurora_mountains_dark : R.drawable.aurora_mountains_light);
-            artwork = ART[index];
+            int resource = value.dark ? R.drawable.aurora_mountains_dark : R.drawable.aurora_mountains_light;
+            android.content.res.Resources resources = getContext().getApplicationContext().getResources();
+            java.util.concurrent.CompletableFuture<Bitmap> image = ART.computeIfAbsent(resource, id ->
+                    java.util.concurrent.CompletableFuture.supplyAsync(() -> BitmapFactory.decodeResource(resources,id)));
+            artwork = image.getNow(null);
+            if (artwork == null) image.thenAccept(bitmap -> post(() -> {
+                if (palette.dark == value.dark) { artwork = bitmap; invalidate(); }
+            }));
             updateFades();
         }
         invalidate();
