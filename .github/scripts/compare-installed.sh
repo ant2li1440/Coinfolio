@@ -15,7 +15,6 @@ run_test() {
 
 adb install -r native-apks/baseline/app-debug.apk
 adb install -r native-apks/test/app-debug-androidTest.apk
-run_test "$upgrade#writeOnBaseline" upgrade-baseline
 adb logcat -b crash -c
 # Instrumentation loses its target process on the known-bad APK.
 adb shell am instrument -w -r -e class "$regression#$trigger" "$runner" \
@@ -28,6 +27,9 @@ if grep -Fq 'OK (1 test)' "$result_dir/analytics-204-instrumentation.txt"; then
   echo 'The baseline unexpectedly passed the crash reproduction.' >&2
   exit 1
 fi
+
+# Seed preferences after the crash scenario, which switches the app to light theme.
+run_test "$upgrade#writeOnBaseline" upgrade-baseline
 
 adb install -r native-apks/app/app-debug.apk
 adb install -r native-apks/test/app-debug-androidTest.apk
