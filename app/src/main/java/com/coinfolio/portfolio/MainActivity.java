@@ -1955,7 +1955,7 @@ public class MainActivity extends Activity {
             Double profit=point.profit();
             String facts="Вложено "+money(point.invested)+" · P&L "+signedMoney(profit)+" ("+signedPercent(point.returnPercent())+")";
             if(coin!=null)facts+="\nОстаток "+(point.quantity==null?"—":quantity(point.quantity)+" "+asset(coin).symbol)
-                    +" · Цена "+unitPrice(point.price)+"\nСредняя цена покупки "+unitPrice(point.average);
+                    +" · Цена "+unitPrice(point.price)+"\nСредняя цена покупки "+(point.average!=null&&point.average==0?money(0):unitPrice(point.average));
             detail.setText(facts);
         });
         chart.setOnClickListener(view->chartDates.put(selectionKey,(long)stamp.getTag()));

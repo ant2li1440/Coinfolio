@@ -99,6 +99,7 @@ public class AuroraScreenshotTest {
                     requireView(root,v -> hasText(v,"История стоимости"));
                     requireView(root,v -> hasText(v,"Сравнение активов"));
                 });
+                awaitHistoricalChart();
                 capture(mode+"-08-analytics");
                 onMain(() -> click(v -> description(v).equals("Портфель")));
 
@@ -193,6 +194,7 @@ public class AuroraScreenshotTest {
                 onMain(()->click(v->description(v).equals("Аналитика")));
                 instrumentation.waitForIdleSync();
                 onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof AllocationDonutView && description(v).contains("Остальные")));
+                awaitHistoricalChart();
                 capture(mode+"-12-large-analytics");
             } finally {
                 onMain(() -> { dismissDialogs(); activity.finish(); });
@@ -207,6 +209,18 @@ public class AuroraScreenshotTest {
                 + "PNG files are real UiAutomation screenshots, not HTML or Canvas mockups.\n");
         assertEquals("Twelve native screens in each of two themes", 24,
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
+    }
+
+    private void awaitHistoricalChart() throws Exception {
+        long deadline=SystemClock.elapsedRealtime()+12_000;
+        AtomicReference<Boolean> ready=new AtomicReference<>(false);
+        while(SystemClock.elapsedRealtime()<deadline){
+            onMain(()->ready.set(findView(activity.getWindow().getDecorView(),
+                    v->v.getClass().getSimpleName().equals("AuroraHistoryView")&&v.getHeight()>0)!=null));
+            if(ready.get())return;
+            SystemClock.sleep(100);
+        }
+        fail("The historical graph did not finish rendering before the screenshot");
     }
 
     @Test public void narrowAnalytics() throws Exception {
@@ -229,6 +243,7 @@ public class AuroraScreenshotTest {
                     assertTrue(ring.getWidth()<=root.getWidth());
                     requireView(root,v->hasText(v,"Сравнение активов"));
                 });
+                awaitHistoricalChart();
                 capture(mode+"-analytics-narrow");
             } finally {onMain(()->activity.finish());instrumentation.waitForIdleSync();}
         }
