@@ -211,7 +211,7 @@ public class AuroraScreenshotTest {
                 directory.listFiles((dir, name) -> name.endsWith(".png")).length);
     }
 
-    private void awaitHistoricalChart() throws Exception {
+    void awaitHistoricalChart() throws Exception {
         long deadline=SystemClock.elapsedRealtime()+12_000;
         AtomicReference<Boolean> ready=new AtomicReference<>(false);
         while(SystemClock.elapsedRealtime()<deadline){
@@ -407,7 +407,7 @@ public class AuroraScreenshotTest {
     }
 
     @SuppressWarnings("unchecked")
-    private void populateLargeLedger() throws Exception {
+    void populateLargeLedger() throws Exception {
         List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");
         Map<String,Double> market = (Map<String,Double>)get("quotes");
         for (int i=0;i<350;i++) {
@@ -514,7 +514,7 @@ public class AuroraScreenshotTest {
         Field assetRecordsField = ethHistory.getClass().getDeclaredField("records");
         assetRecordsField.setAccessible(true); assetRecordsField.set(ethHistory, assetRecords);
         set("selectedSection", "portfolio"); set("selectedCoinId", null); set("assetHistoryCoin", null);
-        if("2.0.4".equals(activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName)){
+        {
             set("historyMode","reconstructed");
             java.time.LocalDate first=java.time.LocalDate.of(2026,10,1);
             java.util.Map<String,Map<String,Double>> diary=new java.util.LinkedHashMap<>();
@@ -562,7 +562,7 @@ public class AuroraScreenshotTest {
 
     Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
     void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
-    private Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
+    Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
         Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true);
         return method.invoke(activity, arguments);
     }

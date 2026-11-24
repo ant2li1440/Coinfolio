@@ -64,6 +64,9 @@ public class MainActivity extends Activity {
             ViewGroup.LayoutParams params = scroll.getLayoutParams();
             parent.removeView(scroll);
             scroll.removeView(content);
+            // ListView can inspect an offscreen fixed header before its first attachment.
+            content.setLayoutParams(new AbsListView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             rowsList.addHeaderView(content,null,false);
             parent.addView(rowsList,position,params);
             if (parent instanceof androidx.swiperefreshlayout.widget.SwipeRefreshLayout) {
@@ -76,9 +79,16 @@ public class MainActivity extends Activity {
             public Object getItem(int position) { return position; }
             public long getItemId(int position) { return position; }
             public View getView(int position, View recycled, ViewGroup parent) {
-                FrameLayout slot = recycled instanceof FrameLayout ? (FrameLayout) recycled : new FrameLayout(MainActivity.this);
-                slot.removeAllViews();
-                slot.setPadding(dp(12),0,dp(12),dp(2));
+                FrameLayout slot;
+                if (recycled instanceof FrameLayout) {
+                    slot = (FrameLayout) recycled;
+                    slot.removeAllViews();
+                } else {
+                    slot = new FrameLayout(MainActivity.this);
+                    slot.setLayoutParams(new AbsListView.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    slot.setPadding(dp(12),0,dp(12),dp(2));
+                }
                 slot.addView(makeRow.apply(position));
                 return slot;
             }
