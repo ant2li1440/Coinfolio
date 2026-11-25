@@ -42,7 +42,7 @@ final class AuroraHistoryView extends View {
         textSize=10*getResources().getDisplayMetrics().scaledDensity;
         partialDash=new DashPathEffect(new float[]{5*density,4*density},0);
         start=frame.start;end=frame.end;
-        date=new java.text.SimpleDateFormat(hourly?"HH:mm":"dd.MM.yy",java.util.Locale.getDefault());
+        date=new java.text.SimpleDateFormat(hourly?"dd.MM HH:mm":"dd.MM.yy",java.util.Locale.getDefault());
         date.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
         setContentDescription("График стоимости. Выберите дату касанием или стрелками.");
         setFocusable(true);setClickable(true);

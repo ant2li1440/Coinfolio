@@ -52,6 +52,10 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                         frameField.setAccessible(true);
                         HistorySeries.Frame frame=(HistorySeries.Frame)frameField.get(chart);
                         assertTrue("Period "+names[index]+" should draw real points",frame.known>=expected[index]);
+                        if(index==0){
+                            assertEquals("24.11 13:45",axisLabel(chart,"firstLabel"));
+                            assertEquals("25.11 13:45",axisLabel(chart,"lastLabel"));
+                        }
                         if(index==5)assertTrue(frame.known>frame.complete);
                     });
                     awaitCoinfolioWindow();
@@ -65,6 +69,12 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                 onMain(()->activity.finish());instrumentation.waitForIdleSync();
             }
         }
+    }
+
+    private static String axisLabel(Object chart,String name) throws ReflectiveOperationException {
+        var field=chart.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (String)field.get(chart);
     }
 
     @SuppressWarnings("unchecked")
