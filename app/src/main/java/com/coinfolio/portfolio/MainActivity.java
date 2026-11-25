@@ -831,7 +831,10 @@ public class MainActivity extends Activity {
         else if("settings".equals(selectedSection)){renderSettings();}
         else{renderPortfolio();}
         if (scopeInView==null) {
-            cancelHistoryDownload();
+            boolean observingHistory=!balancesHidden && "observed".equals(historyMode)
+                    && (assetHistoryCoin!=null || "history".equals(selectedSection)
+                        || selectedCoinId!=null && "history".equals(assetTab));
+            if(!observingHistory)cancelHistoryDownload();
             if(chartCalculation!=null)chartCalculation.cancel(true);
             pendingChart=null;
         }

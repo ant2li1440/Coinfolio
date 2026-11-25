@@ -91,6 +91,23 @@ public final class HistoryCoverageTest {
         assertEquals(List.of(0,1),sources);
     }
 
+    @Test public void retriesRateLimitedRangeOnlyAfterCooldown() throws IOException {
+        long day=LocalDate.parse("2026-11-25").toEpochDay()*DAY;
+        var starts=Map.of("unmapped-test-coin",day-DAY);
+        var store=new MemoryStore();
+        int[] requests={0};
+        var loader=new AutomaticHistory(store,page->{
+            if(requests[0]++==0)throw new HistoryRateLimit(NOW+80_000L);
+            return values(page);
+        });
+        assertTrue(loader.fill(starts,NOW,false,()->{},new HistoricalPriceClient.Cancellation()));
+        assertTrue(loader.fill(starts,NOW+1_000,false,()->{},new HistoricalPriceClient.Cancellation()));
+        assertEquals(1,requests[0]);
+        assertFalse(loader.fill(starts,NOW+90_000,false,()->{},new HistoricalPriceClient.Cancellation()));
+        assertEquals(2,requests[0]);
+        assertEquals(20,store.prices.get(day-DAY),0);
+    }
+
     private Map<Long,Double> values(AutomaticHistory.Page page){
         Map<Long,Double> prices=new HashMap<>();
         for(long at=page.from;at<=page.through;at+=page.step)prices.put(at,20d);
