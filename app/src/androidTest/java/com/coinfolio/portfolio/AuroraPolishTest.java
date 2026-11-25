@@ -50,7 +50,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 }
                 assertEquals(theme, AuroraTheme.getMode(context));
                 onMain(this::verifyPortfolio);
-                capture(theme + "-portfolio");
+                capturePolishedScreen(theme + "-portfolio");
                 android.util.Log.i("AuroraPolish", theme + " search and sort");
                 checkSearchAndSort();
                 android.util.Log.i("AuroraPolish", theme + " scroll");
@@ -62,6 +62,14 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 awaitNextLayout();
             }
         }
+    }
+
+    private void capturePolishedScreen(String name) throws Exception {
+        android.view.accessibility.AccessibilityNodeInfo active = instrumentation.getUiAutomation().getRootInActiveWindow();
+        assertNotNull(active);
+        assertEquals("Coinfolio must own the active window during screenshots",
+                activity.getPackageName(), active.getPackageName().toString());
+        capture(name);
     }
 
     private void awaitNextLayout() throws Exception {
@@ -167,27 +175,27 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         onMain(() -> {
             List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>)get("purchases");
             buys.removeIf(p -> p.coin.equals("ethereum"));
-            buys.add(new Portfolio.Purchase("rounded", "ethereum", 10, .2456, "2026-11-01", 2.4561));
+            buys.add(new Portfolio.Purchase("rounded", "ethereum", .25, 2800, "2026-11-01", 700.0008));
             signalLedger();
         });
         awaitNextLayout();
         android.os.SystemClock.sleep(100);
         awaitNextLayout();
         onMain(() -> {
-            assertEquals("$0.25", metricValue("Средняя цена покупки"));
+            assertEquals("$2,800.00", metricValue("Средняя цена покупки"));
             assertNull(metricValue("Безубыточность"));
             assertNotNull(metricValue("Прибыль / убыток"));
         });
-        capture(theme + "-asset-equal");
-        setAdjustment(-1);
+        capturePolishedScreen(theme + "-asset-equal");
+        setAdjustment(-.025);
         onMain(() -> {
-            assertEquals("$0.25", metricValue("Средняя цена покупки"));
-            assertEquals("$0.27", metricValue("Безубыточность"));
+            assertEquals("$2,800.00", metricValue("Средняя цена покупки"));
+            assertEquals("$3,111.11", metricValue("Безубыточность"));
         });
-        capture(theme + "-asset-different");
-        setAdjustment(-10);
+        capturePolishedScreen(theme + "-asset-different");
+        setAdjustment(-.25);
         onMain(() -> {
-            assertEquals("$0.25", metricValue("Средняя цена покупки"));
+            assertEquals("$2,800.00", metricValue("Средняя цена покупки"));
             assertNull(metricValue("Безубыточность"));
         });
     }
