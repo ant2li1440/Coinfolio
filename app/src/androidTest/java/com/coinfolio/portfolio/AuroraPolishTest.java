@@ -32,7 +32,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         for (String theme : new String[]{"light", "dark"}) {
             activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            instrumentation.waitForIdleSync();
+            awaitNextLayout();
             try {
                 if ("dark".equals(theme)) {
                     assertEquals("light", AuroraTheme.getMode(context));
@@ -44,18 +44,26 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                     populateLargeLedger();
                     if ("dark".equals(theme)) click(v -> description(v).contains("тёмную тему"));
                 });
-                instrumentation.waitForIdleSync();
+                awaitNextLayout();
                 assertEquals(theme, AuroraTheme.getMode(context));
                 onMain(this::verifyPortfolio);
                 capture(theme + "-portfolio");
+                android.util.Log.i("AuroraPolish", theme + " search and sort");
                 checkSearchAndSort();
+                android.util.Log.i("AuroraPolish", theme + " scroll");
                 checkEndOfList();
+                android.util.Log.i("AuroraPolish", theme + " price metrics");
                 checkAssetMetrics(theme);
             } finally {
                 onMain(() -> activity.finish());
-                instrumentation.waitForIdleSync();
+                awaitNextLayout();
             }
         }
+    }
+
+    private void awaitNextLayout() throws Exception {
+        android.os.SystemClock.sleep(180);
+        onMain(() -> {});
     }
 
     private View root() { return activity.getWindow().getDecorView(); }
@@ -105,20 +113,21 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             }
             fail("Missing sort dialog");
         });
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
         onMain(() -> {
             assertEquals(PortfolioAnalytics.SORT_RANK, get("portfolioSort"));
             assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
             click(v -> description(v).equals("Поиск в портфеле"));
         });
         // The search input sits in a fixed header and attaches on the next ListView layout.
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
         onMain(() -> {
             EditText field = (EditText) findView(root(),v -> description(v).equals("Поиск по названию или тикеру актива"));
             assertNotNull(field);
+            field.clearFocus();
             field.setText("sOL");
         });
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
         onMain(() -> {
             assertEquals(2, list().getCount());
             assertNotNull(row("Solana, SOL"));
@@ -126,13 +135,13 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             EditText field = (EditText) get("portfolioSearch");
             field.setText("bitcoin");
         });
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
         onMain(() -> {
             assertEquals(2, list().getCount());
             assertNotNull(row("Bitcoin, BTC"));
             click(v -> description(v).equals("Поиск в портфеле"));
         });
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
         onMain(() -> assertEquals(41, list().getCount()));
     }
 
@@ -158,9 +167,9 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             buys.add(new Portfolio.Purchase("rounded", "ethereum", 10, .2456, "2026-11-01", 2.4561));
             signalLedger();
         });
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
         android.os.SystemClock.sleep(100);
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
         onMain(() -> {
             assertEquals("$0.25", metricValue("Средняя цена покупки"));
             assertNull(metricValue("Безубыточность"));
@@ -189,7 +198,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             signalLedger();
         });
         android.os.SystemClock.sleep(100);
-        instrumentation.waitForIdleSync();
+        awaitNextLayout();
     }
 
     private void signalLedger() throws Exception {

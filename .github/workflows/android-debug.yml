@@ -167,7 +167,8 @@ jobs:
             grep -q 'OK (1 test)' native-visual-results/daily-cache.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AutomaticHistoryAndroidTest#automaticChartsPersistAcrossReopening com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/automatic-history.txt
             grep -q 'OK (1 test)' native-visual-results/automatic-history.txt
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraPolishTest#compactPortfolioAndPriceMetricsInBothThemes com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/cosmetic.txt
+            timeout 150s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraPolishTest#compactPortfolioAndPriceMetricsInBothThemes com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/cosmetic.txt
+            adb logcat -d -s AuroraPolish:I AndroidRuntime:E > native-visual-results/cosmetic-device.txt
             grep -q 'OK (1 test)' native-visual-results/cosmetic.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-polish | tar -xf - -C native-visual-results
             test "$(find native-visual-results/aurora-polish -name '*.png' | wc -l)" -eq 6
