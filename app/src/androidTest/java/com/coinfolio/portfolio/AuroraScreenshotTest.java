@@ -44,7 +44,7 @@ public class AuroraScreenshotTest {
     static final String FIXTURE_UID = "ci-native-visual-fixture";
     final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     MainActivity activity;
-    private File directory;
+    File directory;
 
     @Test public void capturesNativeScreensInLightAndDark() throws Exception {
         directory = new File(instrumentation.getTargetContext().getFilesDir(), "aurora-screenshots");
@@ -64,14 +64,14 @@ public class AuroraScreenshotTest {
                 onMain(this::seedInMemoryFixture);
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
-                    requireView(root, v -> hasText(v, "Ваши активы · 5"));
+                    requireView(root, v -> hasText(v, "Активы"));
                     requireView(root, v -> v instanceof AuroraMountainView);
                 });
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
                     assertNull(findView(root, v -> description(v).equals("История стоимости")));
                     assertNull(findView(root, v -> description(v).equals("Действия портфеля")));
-                    assertNull(findView(root, v -> hasText(v, "Активы")));
+                    assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
                     requireView(root, v -> description(v).startsWith("Цена одной ETH: $3,140.00"));
                     View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
                     View eye = requireView(root, v -> description(v).equals("Скрыть все суммы"));
@@ -186,7 +186,8 @@ public class AuroraScreenshotTest {
                 instrumentation.waitForIdleSync();
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
-                    requireView(root,v->hasText(v,"Ваши активы · 40"));
+                    requireView(root,v->hasText(v,"Активы"));
+                    assertEquals(41, ((android.widget.ListView)get("rowsList")).getCount());
                     View first=requireView(root,v->description(v).startsWith("Позиция 1."));
                     assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
                 });
@@ -531,7 +532,7 @@ public class AuroraScreenshotTest {
         assertEquals(5, Portfolio.holdings(buys, new ArrayList<>()).size());
     }
 
-    private void capture(String name) throws Exception {
+    void capture(String name) throws Exception {
         instrumentation.waitForIdleSync();
         onMain(() -> {
             List<Dialog> showing = dialogs();
