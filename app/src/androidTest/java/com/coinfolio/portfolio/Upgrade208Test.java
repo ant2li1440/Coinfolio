@@ -25,13 +25,14 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.*;
 
-public final class Upgrade207Test {
-    private static final String UID = "ci-aurora-upgrade-206-207";
+public final class Upgrade208Test {
+    private static final String UID = "ci-aurora-upgrade-207-208";
     private static final long QUOTE_DAY = LocalDate.of(2021, 10, 30).toEpochDay() * 86400;
+    private static final long SAVED_AT = 1770000000000L;
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
     @Test public void writeOnBaseline() throws Exception {
-        checkVersion("2.0.6", 19);
+        checkVersion("2.0.7", 20);
         LocalBackups backups = new LocalBackups(context, UID);
         Portfolio.Purchase purchase = new Portfolio.Purchase("test-buy", "bitcoin", .25, 40000, "2026-01-10", 10100);
         Portfolio.BalanceOperation fee = new Portfolio.BalanceOperation("test-fee", "bitcoin", "fee", -.01, "2026-01-11", "");
@@ -39,10 +40,11 @@ public final class Upgrade207Test {
                 Collections.emptyList(), Collections.singletonList(fee)));
         backups.archive();
         assertTrue(new BalanceHistoryStore(context, UID)
-                .append(new BalanceHistory.Record(1770000000000L, 10400, 10100)).success);
+                .append(new BalanceHistory.Record(SAVED_AT, 10400, 10100)).success);
         try (HistoryQuoteStore cache = new HistoryQuoteStore(context, backups.account)) {
             cache.save(new AutomaticHistory.Page("bitcoin", false, AutomaticHistory.COINBASE, QUOTE_DAY, QUOTE_DAY),
                     Collections.singletonMap(QUOTE_DAY, 62470.5), 0);
+            cache.saveObservation(null,new BalanceHistory.Record(SAVED_AT,10400,10100));
         }
         AuroraTheme.setMode(context, "dark");
         assertTrue(settings().edit().putBoolean("autoMarketPrices", false).putInt("priceMinutes", 30).commit());
@@ -50,7 +52,7 @@ public final class Upgrade207Test {
     }
 
     @Test public void readAfterUpdate() throws Exception {
-        checkVersion("2.0.7", 20);
+        checkVersion("2.0.8", 21);
         assertEquals("dark", AuroraTheme.getMode(context));
         assertFalse(settings().getBoolean("autoMarketPrices", true));
         assertEquals(30, settings().getInt("priceMinutes", 0));
@@ -63,9 +65,22 @@ public final class Upgrade207Test {
         assertEquals(10100, saved.purchases.get(0).invested, 0);
         assertEquals("test-fee", saved.operations.get(0).id);
         assertEquals(.24, Portfolio.holdings(saved.purchases, saved.operations).get(0).quantity, 1e-12);
-        assertEquals(10400, new BalanceHistoryStore(context, UID).load().records.get(0).totalValue, 0);
+        BalanceHistoryStore history=new BalanceHistoryStore(context,UID);
+        assertEquals(10400,history.load().records.get(0).totalValue,0);
+        assertNull(history.load().records.get(0).composition);
+        String proof=BalanceHistory.composition(Portfolio.holdings(saved.purchases,saved.operations));
+        var next=new BalanceHistory.Record(SAVED_AT+86_400_000,10500,10100,proof);
+        assertTrue(history.append(next).success);
+        var days=new BalanceHistoryStore(context,UID).load().records;
+        assertEquals(2,days.size());
+        assertNull(days.get(0).composition);
+        assertEquals(proof,days.get(1).composition);
         try (HistoryQuoteStore cache = new HistoryQuoteStore(context, backups.account)) {
             assertEquals(62470.5, cache.quotes("bitcoin", false, QUOTE_DAY, QUOTE_DAY).get(QUOTE_DAY), 0);
+            var legacy=cache.observations(null,0).get(0);
+            assertEquals(SAVED_AT,legacy.at);
+            assertEquals(10400,legacy.totalValue,0);
+            assertNull(legacy.composition);
         }
     }
 
@@ -80,7 +95,7 @@ public final class Upgrade207Test {
     }
 
     private void verifyLocalPurchase(boolean seed) throws Exception {
-        FirebaseOptions options = new FirebaseOptions.Builder().setProjectId("demo-coinfolio-upgrade-207")
+        FirebaseOptions options = new FirebaseOptions.Builder().setProjectId("demo-coinfolio-upgrade-208")
                 .setApplicationId("1:123456:android:abc").setApiKey("test-only").build();
         FirebaseApp app = FirebaseApp.initializeApp(context, options, UID);
         FirebaseFirestore db = FirebaseFirestore.getInstance(app);

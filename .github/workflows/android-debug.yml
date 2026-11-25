@@ -2,7 +2,7 @@ name: Android debug APK
 
 on:
   push:
-    branches: [main, codex/aurora-final, codex/aurora-2-0-2, codex/aurora-2-0-3, codex/aurora-2-0-4, codex/aurora-2-0-5, codex/aurora-2-0-6, codex/aurora-2-0-7]
+    branches: [main, codex/aurora-final, codex/aurora-2-0-2, codex/aurora-2-0-3, codex/aurora-2-0-4, codex/aurora-2-0-5, codex/aurora-2-0-6, codex/aurora-2-0-7, codex/aurora-2-0-8]
   workflow_dispatch:
 
 permissions:
@@ -102,22 +102,22 @@ jobs:
           name: coinfolio-native-test-apk
           path: native-apks/test
 
-      - name: Download installed-version baseline from PR 10
+      - name: Download installed-version baseline from PR 11
         id: baseline
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 45585276998
+          run-id: 45629669985
           name: coinfolio-aurora-install
           path: native-apks/baseline
 
       # GitHub expires artifacts. Rebuild the exact release source with the same signer when necessary.
-      - name: Check out pinned 2.0.6 if the install artifact has expired
+      - name: Check out pinned 2.0.7 if the install artifact has expired
         if: steps.baseline.outcome == 'failure'
         uses: actions/checkout@v4
         with:
-          ref: 771699589485fb4c4547dd7a0dde932eef3705ed
+          ref: dd4fa9eb88800e4d8ce29af8593edc1d4c090595
           path: baseline-src
           persist-credentials: false
 
@@ -175,10 +175,10 @@ jobs:
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-polish | tar -xf - -C native-visual-results
             test "$(find native-visual-results/aurora-polish -name '*.png' | wc -l)" -eq 6
             adb shell am force-stop com.google.android.apps.nexuslauncher
-            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.HistoryCoverageAndroidTest#sixPeriodsWithPublicQuotesInBothThemes,com.coinfolio.portfolio.HistoryCoverageAndroidTest#retainsRealIntradaySnapshotsInStorageAcrossOpen com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/history-207.txt
-            grep -q 'OK (2 tests)' native-visual-results/history-207.txt
-            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-history-207 | tar -xf - -C native-visual-results
-            test "$(find native-visual-results/aurora-history-207 -name '*.png' | wc -l)" -eq 12
+            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.HistoryCoverageAndroidTest#sixPeriodsWithPublicQuotesInBothThemes,com.coinfolio.portfolio.HistoryCoverageAndroidTest#retainsRealIntradaySnapshotsInStorageAcrossOpen com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/history-208.txt
+            grep -q 'OK (2 tests)' native-visual-results/history-208.txt
+            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-history-208 | tar -xf - -C native-visual-results
+            test "$(find native-visual-results/aurora-history-208 -name '*.png' | wc -l)" -eq 12
             adb shell wm size 680x1280
             adb shell wm density 320
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/narrow.txt

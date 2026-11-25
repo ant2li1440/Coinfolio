@@ -131,14 +131,12 @@ public class MainActivity extends Activity {
     private boolean analyticsPercent=false;
     private static final String PRIVATE_VALUE="••••";
     private boolean balancesHidden=false;
-    private String historyPeriod=BalanceHistory.PERIOD_DAY;
-    private String historyMode="reconstructed";
     private String historicalHorizon=HistoricalChartRange.HORIZON_ALL;
     private static final String[] HISTORY_HORIZONS={"1d","7d","1m","3m","1y","all"};
     private static final String[] HISTORY_LABELS={"24ч","7д","1м","3м","1г","Всё"};
     private HistoricalPriceClient.Cancellation historyDownload;
     private String downloadedHistoryKey, runningHistoryKey;
-    private long historicalRevision, pricesRevision, historyRetryAt;
+    private long historicalRevision, pricesRevision, observationsRevision, historyRetryAt;
     private AutomaticHistory.Status historyStatus=AutomaticHistory.Status.DONE;
     private int historyPages;
     private TextView historyProgressLabel;
@@ -263,7 +261,7 @@ public class MainActivity extends Activity {
         priceAuto = getPreferences(MODE_PRIVATE).getBoolean("autoMarketPrices", true);
         priceMinutes = QuoteRefreshPolicy.minutes(getPreferences(MODE_PRIVATE).getInt("priceMinutes", 5));
         updatePalette();AuroraTheme.applyWindow(this);
-        if(state!=null){folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);purchasesNewestFirst=state.getBoolean("purchasesNewestFirst",true);restoreUiPending=true;String mode=state.getString("historyMode");if("observed".equals(mode))historyMode=mode;String period=state.getString("historyPeriod");if(BalanceHistory.PERIOD_DAY.equals(period)||BalanceHistory.PERIOD_WEEK.equals(period)||BalanceHistory.PERIOD_MONTH.equals(period))historyPeriod=period;String horizon=state.getString("historicalHorizon");if(HistoricalChartRange.isSupported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        if(state!=null){folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);purchasesNewestFirst=state.getBoolean("purchasesNewestFirst",true);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(HistoricalChartRange.isSupported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
 
         auth=FirebaseAuth.getInstance();
@@ -278,7 +276,7 @@ public class MainActivity extends Activity {
         return google;
     }
     @Override protected void onSaveInstanceState(Bundle state){
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putString("assetTab",assetTab);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putBoolean("purchasesNewestFirst",purchasesNewestFirst);state.putString("selectedSection",selectedSection);state.putString("historyPeriod",historyPeriod);state.putString("historyMode",historyMode);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
+        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putString("assetTab",assetTab);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putBoolean("purchasesNewestFirst",purchasesNewestFirst);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);if(scopeInView!=null)render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
@@ -325,7 +323,7 @@ public class MainActivity extends Activity {
                     if (!sameSession(uid, generation) || historyStore != store) return;
                     historyRecords = saved.records;
                     historyWarning = saved.warning;
-                    if (!saved.records.isEmpty() || saved.warning != null) refreshHistoryViews();
+                    if (!saved.records.isEmpty() || saved.warning != null) observationsChanged();
                 });
             });
         }
@@ -451,7 +449,7 @@ public class MainActivity extends Activity {
         addIcon(brand,palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});
         if(auth!=null&&auth.getCurrentUser()!=null){addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;searchVisible=!searchVisible;render();if(searchVisible&&portfolioSearch!=null)portfolioSearch.requestFocus();});addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
-    private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История стоимости","Обновить цены","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportFile();else if(index==3)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
+    private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportFile();else if(index==3)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);AuroraMountainView mountain=new AuroraMountainView(this);mountain.setPalette(palette);mountain.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);frame.addView(mountain,new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
     private AuroraMountainView makeMountainFooterArtwork() {
         AuroraMountainView scenery = new AuroraMountainView(this);
@@ -659,26 +657,21 @@ public class MainActivity extends Activity {
                     if (!sameSession(uid,generation) || state != assetHistories.get(coin) || state.records != initialRecords) return;
                     state.records = loaded.records;
                     state.warning = loaded.warning;
-                    if (!loaded.records.isEmpty() || loaded.warning != null) refreshHistoryViews();
+                    if (!loaded.records.isEmpty() || loaded.warning != null) observationsChanged();
                 });
             });
         }
         return saved;
     }
     private void openAssetHistory(String coin){if(!Portfolio.validCoinId(coin)||activeUid==null)return;selectedCoinId=coin;selectedSection="portfolio";assetHistoryCoin=coin;historyForAsset(coin);render();}
-    private void selectHistoryPeriod(String period){BalanceHistory.validatePeriod(period);historyPeriod=period;render();}
     private void renderHistory(){
-        if("reconstructed".equals(historyMode)){renderReconstructedHistory(null);return;}
-        LinearLayout panel=card();addHistoryModes(panel);
-        addHistoricalHorizons(panel);
-        LinearLayout periods=new LinearLayout(this);periods.setOrientation(LinearLayout.HORIZONTAL);String[] keys={BalanceHistory.PERIOD_DAY,BalanceHistory.PERIOD_WEEK,BalanceHistory.PERIOD_MONTH},labels={"Дни","Недели","Месяцы"};
-        for(int i=0;i<keys.length;i++){final String period=keys[i];Button choice=selectionButton((period.equals(historyPeriod)?"✓ ":"")+labels[i],period.equals(historyPeriod),()->selectHistoryPeriod(period));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(5),0);periods.addView(choice,lp);}panel.addView(periods);
-        if(historyWarning!=null){addText(panel,"Ошибка локальной истории. Запись приостановлена.",14,NEGATIVE,false);panel.addView(button("Начать историю заново",this::confirmClearHistory));}
-        else if(balancesHidden)addText(panel,"История скрыта",15,MUTED,false);
-        else if("1d".equals(historicalHorizon))renderIntradayObservations(panel,null,historyRecords);
-        else{List<BalanceHistory.Bucket> buckets=observedBuckets(historyRecords);panel.addView(new BalanceHistoryChartView(this,buckets,historyPeriod),new LinearLayout.LayoutParams(-1,dp(280)));if(!historyRecords.isEmpty()){BalanceHistory.Record last=historyRecords.get(historyRecords.size()-1);addText(panel,"Наблюдение: "+historyTime(last.at),12,MUTED,false);addText(panel,"Портфель: "+money(last.totalValue)+" · Инвестировано: "+money(last.invested),14,INK,true);}}
-        if(historySaveError!=null)addText(panel,"Не удалось сохранить историю.",13,NEGATIVE,false);
-        priceStatus=text("",12,MUTED,false);panel.addView(priceStatus);updatePriceStatus();priceButton=tealButton("↻ Обновить цены и историю",()->refreshQuotes(true));priceButton.setEnabled(!priceBusy);panel.addView(priceButton);
+        LinearLayout panel=card();
+        addAutomaticChart(panel,null);
+        if(historyWarning!=null){
+            addText(panel,"Ошибка локальной истории. Запись приостановлена.",14,NEGATIVE,false);
+            panel.addView(button("Начать историю заново",this::confirmClearHistory));
+        }
+        addHistoryRefresh(panel);
     }
     private String historyTime(long at){java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm 'UTC'",Locale.ROOT);format.setTimeZone(TimeZone.getTimeZone("UTC"));return format.format(new Date(at));}
     private void confirmClearHistory(){
@@ -686,19 +679,31 @@ public class MainActivity extends Activity {
         accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||store!=historyStore)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(null,store,null,null)));}).show();
     }
     private void renderAssetHistory(String coin){
-        if("reconstructed".equals(historyMode)){renderReconstructedHistory(coin);return;}
-        Portfolio.Asset definition=asset(coin);AssetHistoryState saved=historyForAsset(coin);if(saved==null)return;
-        LinearLayout panel=card();addText(panel,"История стоимости · "+definition.name+" ("+definition.symbol+")",23,INK,true);addHistoryModes(panel);
-        addHistoricalHorizons(panel);
-        LinearLayout periods=new LinearLayout(this);periods.setOrientation(LinearLayout.HORIZONTAL);String[] keys={BalanceHistory.PERIOD_DAY,BalanceHistory.PERIOD_WEEK,BalanceHistory.PERIOD_MONTH},labels={"Дни","Недели","Месяцы"};
-        for(int i=0;i<keys.length;i++){final String period=keys[i];Button choice=selectionButton((period.equals(historyPeriod)?"✓ ":"")+labels[i],period.equals(historyPeriod),()->selectHistoryPeriod(period));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(5),0);periods.addView(choice,lp);}panel.addView(periods);
-        if(saved.warning!=null){addText(panel,"Ошибка истории актива. Запись приостановлена.",14,NEGATIVE,false);panel.addView(button("Начать историю актива заново",()->confirmClearAssetHistory(coin)));}
-        else if(balancesHidden)addText(panel,"История скрыта",15,MUTED,false);
-        else if("1d".equals(historicalHorizon))renderIntradayObservations(panel,coin,saved.records);
-        else{List<BalanceHistory.Bucket> buckets=observedBuckets(saved.records);panel.addView(new BalanceHistoryChartView(this,buckets,historyPeriod,"Стоимость актива"),new LinearLayout.LayoutParams(-1,dp(280)));if(!saved.records.isEmpty()){BalanceHistory.Record last=saved.records.get(saved.records.size()-1);addText(panel,"Наблюдение: "+historyTime(last.at),12,MUTED,false);addText(panel,"Стоимость актива: "+money(last.totalValue)+" · Фактически инвестировано: "+money(last.invested),14,INK,true);}}
-        if(saved.saveError!=null)addText(panel,"Не удалось сохранить историю актива.",13,NEGATIVE,false);
-        if(ledgerReady()){Portfolio.Holding h=holding(coin);if(h!=null){Double value=holdingValue(h);addText(panel,"Текущая стоимость актива: "+(value==null?"—":money(value)),16,INK,true);addText(panel,"Фактически инвестировано: "+money(h.cost),14,INK,false);}}
-        priceStatus=text("",12,MUTED,false);panel.addView(priceStatus);updatePriceStatus();priceButton=tealButton("↻ Обновить цены и историю",()->refreshQuotes(true));priceButton.setEnabled(!priceBusy);panel.addView(priceButton);
+        AssetHistoryState saved=historyForAsset(coin);
+        if(saved==null)return;
+        LinearLayout panel=card();
+        addAutomaticChart(panel,coin);
+        if(saved.warning!=null){
+            addText(panel,"Ошибка истории актива. Запись приостановлена.",14,NEGATIVE,false);
+            panel.addView(button("Начать историю актива заново",()->confirmClearAssetHistory(coin)));
+        }
+        addHistoryRefresh(panel);
+    }
+
+    private void addHistoryRefresh(LinearLayout panel){
+        priceStatus=text("",12,MUTED,false);
+        panel.addView(priceStatus);
+        updatePriceStatus();
+        priceButton=tealButton("↻ Обновить цены и историю",()->{
+            refreshQuotes(true);
+            if(historyStatus!=AutomaticHistory.Status.LIMIT || chartClock.getAsLong()>=historyRetryAt){
+                downloadedHistoryKey=null;
+                requestAutomaticHistory();
+                render();
+            }
+        });
+        priceButton.setEnabled(!priceBusy);
+        panel.addView(priceButton);
     }
     private void confirmClearAssetHistory(String coin){
         final String uid=activeUid;final long generation=accountGeneration;final AssetHistoryState saved=historyForAsset(coin);if(saved==null)return;
@@ -710,8 +715,9 @@ public class MainActivity extends Activity {
     private boolean displaysValuation() {
         return !"settings".equals(selectedSection) && !"purchases".equals(selectedSection);
     }
-    private void refreshHistoryViews() {
-        if (!displaysValuation() || "analytics".equals(selectedSection)) return;
+    private void observationsChanged() {
+        observationsRevision++;
+        if(scopeInView==null)return;
         handler.removeCallbacks(historyUi);
         handler.postDelayed(historyUi, 32);
     }
@@ -719,11 +725,16 @@ public class MainActivity extends Activity {
     private static final class HistoryWrite {
         final AssetHistoryState asset;
         final BalanceHistoryStore store;
-        final BalanceHistory.Record record;
+        BalanceHistory.Record record;
+        final List<Portfolio.Holding> holdings;
         final String coin;
         BalanceHistoryStore.SaveResult result;
         HistoryWrite(AssetHistoryState asset, BalanceHistoryStore store, BalanceHistory.Record record,String coin) {
-            this.asset = asset; this.store = store; this.record = record;this.coin=coin;
+            this(asset,store,record,coin,Collections.emptyList());
+        }
+        HistoryWrite(AssetHistoryState asset,BalanceHistoryStore store,BalanceHistory.Record record,
+                     String coin,List<Portfolio.Holding> holdings){
+            this.asset=asset;this.store=store;this.record=record;this.coin=coin;this.holdings=holdings;
         }
     }
 
@@ -743,12 +754,15 @@ public class MainActivity extends Activity {
                     || Double.compare(quote * h.quantity, row.value) != 0) continue;
             AssetHistoryState state = historyForAsset(row.coin);
             if (state != null && state.warning == null) writes.add(new HistoryWrite(state, state.store,
-                    new BalanceHistory.Record(at, row.value, row.invested),row.coin));
+                    new BalanceHistory.Record(at, row.value, row.invested),row.coin,Collections.singletonList(h)));
         }
         if (priceError == null && historyStore != null && historyWarning == null && snapshot.complete
                 && snapshot.totalValue != null && Double.isFinite(snapshot.totalValue) && snapshot.totalValue >= 0
-                && Double.isFinite(snapshot.invested) && snapshot.invested >= 0)
-            writes.add(new HistoryWrite(null, historyStore, new BalanceHistory.Record(at, snapshot.totalValue, snapshot.invested),null));
+                && Double.isFinite(snapshot.invested) && snapshot.invested >= 0){
+            List<Portfolio.Holding> holdings=new ArrayList<>();
+            for(PortfolioAnalytics.Row row:snapshot.rows)holdings.add(row.holding);
+            writes.add(new HistoryWrite(null,historyStore,new BalanceHistory.Record(at,snapshot.totalValue,snapshot.invested),null,holdings));
+        }
         if (!writes.isEmpty()) submitHistoryWrites(writes);
     }
 
@@ -757,8 +771,14 @@ public class MainActivity extends Activity {
         long generation = accountGeneration;
         String account=backups==null?null:backups.account;
         historyIo.execute(() -> {
-            for (HistoryWrite write : writes)
-                write.result = write.record == null ? write.store.clear() : write.store.append(write.record);
+            for (HistoryWrite write : writes){
+                if(write.record!=null){
+                    BalanceHistory.Record record=write.record;
+                    write.record=new BalanceHistory.Record(record.at,record.totalValue,record.invested,
+                            BalanceHistory.composition(write.holdings));
+                }
+                write.result=write.record==null?write.store.clear():write.store.append(write.record);
+            }
             if(account!=null)try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(),account)){
                 for(HistoryWrite write:writes)if(write.result.success){
                     if(write.record==null)store.clearObservations(write.coin);
@@ -780,7 +800,7 @@ public class MainActivity extends Activity {
                         write.asset.saveError = write.asset.warning = result.error;
                     }
                 }
-                refreshHistoryViews();
+                observationsChanged();
             });
         });
     }
@@ -826,15 +846,12 @@ public class MainActivity extends Activity {
         if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);renderAssetHistory(assetHistoryCoin);}
         else if(selectedCoinId!=null){renderAsset(selectedCoinId);}
         else if("analytics".equals(selectedSection)){renderAnalytics();}
-        else if("history".equals(selectedSection)){addBackHeader("История стоимости");renderHistory();}
+        else if("history".equals(selectedSection)){addBackHeader("История портфеля");renderHistory();}
         else if("purchases".equals(selectedSection)){renderPurchases();}
         else if("settings".equals(selectedSection)){renderSettings();}
         else{renderPortfolio();}
         if (scopeInView==null) {
-            boolean observingHistory=!balancesHidden && "observed".equals(historyMode)
-                    && (assetHistoryCoin!=null || "history".equals(selectedSection)
-                        || selectedCoinId!=null && "history".equals(assetTab));
-            if(!observingHistory)cancelHistoryDownload();
+            cancelHistoryDownload();
             if(chartCalculation!=null)chartCalculation.cancel(true);
             pendingChart=null;
         }
@@ -865,7 +882,15 @@ public class MainActivity extends Activity {
         TextView label=text("Активы",18,INK,true);
         heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         addIcon(heading, "search", "Поиск в портфеле", this::togglePortfolioSearch);
-        addIcon(heading,"filter","Сортировка активов",()->accountDialogBuilder().setTitle("Сортировка активов").setSingleChoiceItems(new String[]{"По доле ↓","По рейтингу ↑"},PortfolioAnalytics.SORT_RANK.equals(portfolioSort)?1:0,(d,index)->{d.dismiss();selectSort(index==0?PortfolioAnalytics.SORT_SHARE:PortfolioAnalytics.SORT_RANK);}).setNegativeButton("Закрыть",null).show());content.addView(heading);
+        LinearLayout.LayoutParams filterSize=new LinearLayout.LayoutParams(dp(48),dp(48));
+        filterSize.setMarginStart(dp(8));
+        heading.addView(icon("filter","Сортировка активов",()->accountDialogBuilder().setTitle("Сортировка активов")
+                .setSingleChoiceItems(new String[]{"По доле ↓","По рейтингу ↑"},PortfolioAnalytics.SORT_RANK.equals(portfolioSort)?1:0,
+                        (d,index)->{d.dismiss();selectSort(index==0?PortfolioAnalytics.SORT_SHARE:PortfolioAnalytics.SORT_RANK);})
+                .setNegativeButton("Закрыть",null).show()),filterSize);
+        LinearLayout.LayoutParams headingSize=new LinearLayout.LayoutParams(-1,-2);
+        headingSize.topMargin=dp(12);
+        content.addView(heading,headingSize);
         if(searchVisible||!portfolioQuery.isEmpty()){portfolioSearch=input(content,"Найти в портфеле",portfolioQuery,InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioQuery=portfolioSearch.getText().toString();populatePortfolioRows();}));}
         portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();
     }
@@ -1342,7 +1367,7 @@ public class MainActivity extends Activity {
         metric(summary,"Результат",signedMoney(data.totalProfit)+"\n"+signedPercent(change),
                 data.totalProfit==null?MUTED:data.totalProfit<0?NEGATIVE:POSITIVE);
         LinearLayout history=referencePanel(content,12,10);
-        addText(history,"История стоимости",16,INK,true);
+        addText(history,"История портфеля",16,INK,true);
         addAutomaticChart(history,null);
         LinearLayout mix=referencePanel(content,10,4);
         referenceTabs(mix,new String[]{"Стоимость","Инвестиции"},investedMix?1:0,index->{investedMix=index==1;render();});
@@ -1841,11 +1866,6 @@ public class MainActivity extends Activity {
                 if(changed&&displaysValuation())render();});
         });
     }
-    private void addHistoryModes(LinearLayout panel){
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
-        String[] modes={"reconstructed","observed"},labels={"По покупкам","Наблюдения"};
-        for(int i=0;i<modes.length;i++){final String mode=modes[i];boolean selected=mode.equals(historyMode);Button choice=selectionButton((selected?"✓ ":"")+labels[i],selected,()->{historyMode=mode;render();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i==0)lp.setMargins(0,0,dp(5),0);row.addView(choice,lp);}panel.addView(row);
-    }
     private void addHistoricalHorizons(LinearLayout panel) {
         HorizontalScrollView strip=new HorizontalScrollView(this);
         strip.setHorizontalScrollBarEnabled(false);
@@ -1871,10 +1891,6 @@ public class MainActivity extends Activity {
         }
         strip.addView(row,new HorizontalScrollView.LayoutParams(-2,-2));
         panel.addView(strip,new LinearLayout.LayoutParams(-1,-2));
-    }
-
-    private List<BalanceHistory.Bucket> observedBuckets(List<BalanceHistory.Record> records) {
-        return BalanceHistory.aggregate(HistoricalChartRange.observations(records,historicalHorizon,System.currentTimeMillis()),historyPeriod);
     }
 
     private void updateHistoryInputs() {
@@ -1974,10 +1990,17 @@ public class MainActivity extends Activity {
     }
 
     private void showHistoryStatus(LinearLayout panel,HistorySeries.Frame frame,boolean hourly) {
-        if(frame.known==0)addText(panel,hourly?"За 24 часа нет достоверных котировок. Посмотрите «Наблюдения» или 7д."
-                :"Исторические цены за этот период отсутствуют",12,MUTED,false);
-        else if(frame.known>frame.complete)addText(panel,"Пунктир — стоимость только оценённых активов",12,MUTED,false);
-        else if(frame.partial)addText(panel,"На графике есть даты без оценки",12,MUTED,false);
+        if(frame.known==0)addText(panel,hourly?"За 24 часа пока нет оценки. Дневная история доступна в 7д."
+                :"За выбранный период пока нет оценок",12,MUTED,false);
+        if(frame.known>frame.complete+frame.legacy)
+            addText(panel,"Пунктир — стоимость только оценённых активов",12,MUTED,false);
+        if(frame.legacy>0)addText(panel,"Пустые маркеры — прежние снимки без подтверждённого состава",12,MUTED,false);
+        if(frame.disagreements>0)addText(panel,"Снимки и котировки расходятся. Переход между источниками показан разрывом.",12,MUTED,false);
+        if(frame.partial&&frame.firstKnown>=0){
+            long first=frame.points.get(frame.firstKnown).at,last=frame.points.get(frame.lastKnown).at;
+            String span=first==last?historyTime(first):historyAxisTime(first,hourly)+" — "+historyAxisTime(last,hourly);
+            addText(panel,"История неполная · доступно "+span,12,MUTED,false);
+        }
         if(historyDownload!=null&&!historyOffline){
             historyProgressLabel=text(historyProgress(),11,MUTED,false);panel.addView(historyProgressLabel);
             return;
@@ -2001,11 +2024,16 @@ public class MainActivity extends Activity {
         }));
     }
 
+    private String historyAxisTime(long at,boolean hourly) {
+        java.text.SimpleDateFormat format=new java.text.SimpleDateFormat(hourly?"dd.MM HH:mm":"dd.MM.yyyy",Locale.ROOT);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(new Date(at));
+    }
+
     private String observationScope(String coin){return coin==null?"":coin;}
 
-    private void renderIntradayObservations(LinearLayout panel,String coin,List<BalanceHistory.Record> daily){
+    private List<BalanceHistory.Record> recentObservations(String coin,long now){
         String scope=observationScope(coin);
-        long now=System.currentTimeMillis();
         List<BalanceHistory.Record> stored=intradayObservations.get(scope);
         if(stored==null&&backups!=null&&observationsLoading.add(scope)){
             String uid=activeUid,account=backups.account;
@@ -2013,26 +2041,21 @@ public class MainActivity extends Activity {
             historyIo.execute(()->{
                 List<BalanceHistory.Record> values;
                 try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(),account)){
-                    values=store.observations(coin,now-86_400_000L);
-                }catch(RuntimeException error){values=Collections.emptyList();}
+                    values=store.observations(coin,now-7*86_400_000L);
+                }catch(RuntimeException error){
+                    android.util.Log.w("AuroraHistory","Local intraday history unavailable",error);
+                    values=Collections.emptyList();
+                }
                 List<BalanceHistory.Record> result=values;
                 handler.post(()->{
                     if(!sameSession(uid,generation))return;
                     observationsLoading.remove(scope);
                     intradayObservations.put(scope,result);
-                    if("1d".equals(historicalHorizon)&&"observed".equals(historyMode))refreshHistoryViews();
+                    if(!result.isEmpty())observationsChanged();
                 });
             });
         }
-        HistorySeries.Frame frame=HistorySeries.observed(stored==null?Collections.emptyList():stored,daily,now);
-        if(frame.known==0){
-            addText(panel,stored==null&&observationsLoading.contains(scope)?"Читаем локальные наблюдения…"
-                    :"За 24 часа пока нет локальных снимков стоимости",12,MUTED,false);
-            return;
-        }
-        addText(panel,"Локальные снимки стоимости · UTC",12,MUTED,false);
-        if(frame.known==1)addText(panel,"Пока сохранён один снимок за 24 часа",12,MUTED,false);
-        renderHistoryFrame(panel,frame,null,"observed/"+scope+"/1d",true);
+        return stored==null?Collections.emptyList():stored;
     }
 
     private static final class QuoteBook {
@@ -2059,7 +2082,10 @@ public class MainActivity extends Activity {
 
     private PreparedChart prepareChart(String scope,String coin) {
         long now=chartClock.getAsLong();
-        String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+now/3_600_000+"/"+quoteTime;
+        List<BalanceHistory.Record> recent=recentObservations(coin,now);
+        AssetHistoryState assetState=coin==null?null:historyForAsset(coin);
+        List<BalanceHistory.Record> saved=coin==null?historyRecords:assetState==null?Collections.emptyList():assetState.records;
+        String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+observationsRevision+"/"+now/3_600_000+"/"+quoteTime;
         PreparedChart previous=readyCharts.get(scope);
         if(previous!=null&&previous.key.equals(key) || key.equals(pendingChart))return previous;
         if(chartCalculation!=null)chartCalculation.cancel(true);
@@ -2074,7 +2100,7 @@ public class MainActivity extends Activity {
         chartCalculation=reconstructionExecutor.submit(()->{
             Map<String,HistorySeries.Frame> frames=new HashMap<>();
             try{
-                HistorySeries series=HistorySeries.build(buys,operations,daily,hourly,live,at,now,coin);
+                HistorySeries series=HistorySeries.build(buys,operations,daily,hourly,live,at,now,coin,saved,recent);
                 for(String horizon:HISTORY_HORIZONS)frames.put(horizon,series.frame(horizon));
             }catch(java.util.concurrent.CancellationException cancelled){return;}
             catch(IllegalArgumentException invalid){frames.clear();}
@@ -2086,13 +2112,6 @@ public class MainActivity extends Activity {
             });
         });
         return previous;
-    }
-
-    private void renderReconstructedHistory(String coin) {
-        LinearLayout panel=card();
-        addText(panel,coin==null?"История стоимости":"История · "+asset(coin).symbol,20,INK,true);
-        addHistoryModes(panel);
-        addAutomaticChart(panel,coin);
     }
 
     private void addAutomaticChart(LinearLayout panel,String coin) {
@@ -2128,15 +2147,16 @@ public class MainActivity extends Activity {
         TextView value=text("",17,INK,true),detail=text("",12,MUTED,false);
         panel.addView(value);panel.addView(detail);
         long selected=chartDates.getOrDefault(selectionKey,0L);
-        java.text.DateFormat format=new java.text.SimpleDateFormat(hourly?"dd.MM.yyyy HH:mm 'UTC'":"dd.MM.yyyy",Locale.getDefault());
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
         AuroraHistoryView chart=new AuroraHistoryView(this,frame,hourly,selected,palette,point->{
             stamp.setTag(point.at);
-            stamp.setText(format.format(new Date(point.at)));
-            value.setText(point.value!=null?"Стоимость "+money(point.value)
+            stamp.setText(historyTime(point.at));
+            value.setText(point.source==HistorySeries.Source.LEGACY_OBSERVATION?"Записанный снимок "+money(point.knownValue)
+                    :point.value!=null?"Стоимость "+money(point.value)
                     :point.knownValue!=null?"Оценённая часть "+money(point.knownValue):"Стоимость —");
             Double profit=point.profit();
             String facts="Вложено "+money(point.invested)+" · P&L "+signedMoney(profit)+" ("+signedPercent(point.returnPercent())+")";
+            if(point.source==HistorySeries.Source.OBSERVATION)facts+="\nЛокальный снимок · состав подтверждён";
+            if(point.source==HistorySeries.Source.LEGACY_OBSERVATION)facts+="\nСостав портфеля в этом снимке не сохранён";
             if(!point.unavailable.isEmpty())facts+="\nНет оценки: "+symbols(point.unavailable);
             if(coin!=null)facts+="\nОстаток "+(point.quantity==null?"—":quantity(point.quantity)+" "+asset(coin).symbol)
                     +" · Цена "+unitPrice(point.price)+"\nСредняя цена покупки "+(point.average!=null&&point.average==0?money(0):unitPrice(point.average));
@@ -2146,9 +2166,9 @@ public class MainActivity extends Activity {
         dayPicker.setOnClickListener(view->{
             java.time.LocalDate date=java.time.Instant.ofEpochMilli((long)stamp.getTag()).atOffset(java.time.ZoneOffset.UTC).toLocalDate();
             DatePickerDialog picker=new DatePickerDialog(this,(dp,y,m,d)->{
-                long at=java.time.LocalDate.of(y,m+1,d).toEpochDay()*86_400_000L+86_399_999;
-                chartDates.put(selectionKey,at);
-                chart.selectDate(at);
+                long at=java.time.LocalDate.of(y,m+1,d).toEpochDay()*86_400_000L;
+                chart.selectDay(at);
+                chartDates.put(selectionKey,(long)stamp.getTag());
             },date.getYear(),date.getMonthValue()-1,date.getDayOfMonth());
             picker.getDatePicker().setMinDate(localCalendarDate(frame.points.get(0).at));
             picker.getDatePicker().setMaxDate(localCalendarDate(frame.points.get(frame.points.size()-1).at));

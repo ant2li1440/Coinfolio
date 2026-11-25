@@ -69,7 +69,7 @@ public class AuroraScreenshotTest {
                 });
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
-                    assertNull(findView(root, v -> description(v).equals("История стоимости")));
+                    assertNull(findView(root, v -> description(v).equals("История портфеля")));
                     assertNull(findView(root, v -> description(v).equals("Действия портфеля")));
                     assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
                     requireView(root, v -> description(v).startsWith("Цена одной ETH: $3,140.00"));
@@ -96,7 +96,7 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
                     requireView(root,v -> v instanceof AllocationDonutView);
-                    requireView(root,v -> hasText(v,"История стоимости"));
+                    requireView(root,v -> hasText(v,"История портфеля"));
                     requireView(root,v -> hasText(v,"Сравнение активов"));
                 });
                 awaitHistoricalChart();
@@ -235,6 +235,8 @@ public class AuroraScreenshotTest {
             instrumentation.waitForIdleSync();
             try {
                 onMain(this::seedInMemoryFixture);
+                instrumentation.waitForIdleSync();
+                onMain(this::assertAssetHeadingSpacing);
                 onMain(()->click(v->description(v).equals("Аналитика")));
                 instrumentation.waitForIdleSync();
                 onMain(()->{
@@ -248,6 +250,21 @@ public class AuroraScreenshotTest {
                 capture(mode+"-analytics-narrow");
             } finally {onMain(()->activity.finish());instrumentation.waitForIdleSync();}
         }
+    }
+
+    void assertAssetHeadingSpacing() {
+        View root=activity.getWindow().getDecorView();
+        View search=requireView(root,v->description(v).equals("Поиск в портфеле"));
+        View filter=requireView(root,v->description(v).equals("Сортировка активов"));
+        View heading=(View)search.getParent();
+        android.widget.LinearLayout header=(android.widget.LinearLayout)heading.getParent();
+        View above=header.getChildAt(header.indexOfChild(heading)-1);
+        float density=activity.getResources().getDisplayMetrics().density;
+        assertEquals(Math.round(8*density),filter.getLeft()-search.getRight());
+        assertEquals(Math.round(12*density),heading.getTop()-above.getBottom());
+        assertEquals(Math.round(48*density),search.getWidth());
+        assertEquals(search.getWidth(),filter.getWidth());
+        assertEquals(search.getHeight(),filter.getHeight());
     }
 
     @Test public void offlineRefreshRetainsPersistedQuoteAndTimestamp() throws Exception {
@@ -488,7 +505,6 @@ public class AuroraScreenshotTest {
         set("priceError", null); set("cloudError", null); set("purchasesError", null);
         set("assetsError", null); set("balanceError", null);
         set("quoteTime", 1795006800000L);
-        set("historyMode", "observed");
         List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>) get("purchases");
         buys.clear();
         buys.add(new Portfolio.Purchase("visual-btc-1", "bitcoin", .42, 58000, "2026-10-01", 24400));
@@ -516,7 +532,6 @@ public class AuroraScreenshotTest {
         assetRecordsField.setAccessible(true); assetRecordsField.set(ethHistory, assetRecords);
         set("selectedSection", "portfolio"); set("selectedCoinId", null); set("assetHistoryCoin", null);
         {
-            set("historyMode","reconstructed");
             java.time.LocalDate first=java.time.LocalDate.of(2026,10,1);
             java.util.Map<String,Map<String,Double>> diary=new java.util.LinkedHashMap<>();
             quotes.forEach((id,usd)->{

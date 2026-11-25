@@ -24,6 +24,7 @@ final class AuroraHistoryView extends View {
     private final Consumer<HistorySeries.Point> listener;
     private Shader fill;
     private String firstLabel,lastLabel;
+    private final String[] valueLabels=new String[3];
     private final java.text.DateFormat date;
     private final long start, end;
     private float top,bottom,left,right;
@@ -46,12 +47,27 @@ final class AuroraHistoryView extends View {
         date.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
         setContentDescription("График стоимости. Выберите дату касанием или стрелками.");
         setFocusable(true);setClickable(true);
-        int latest=frame.lastKnown>=0?frame.lastKnown:frame.points.size()-1;
-        select(selectedAt==0?latest:nearest(selectedAt));
+        int latest=frame.latestComplete>=0?frame.latestComplete:frame.lastKnown>=0?frame.lastKnown:frame.points.size()-1;
+        select(selectedAt==0?latest:frame.nearest(selectedAt));
     }
 
     @Override protected void onSizeChanged(int width,int height,int ow,int oh) {
         left=8*density;right=width-8*density;top=10*density;bottom=height-textSize-13*density;
+        java.util.Arrays.fill(valueLabels,null);
+        if(frame.known>0){
+            java.text.NumberFormat dollars=java.text.NumberFormat.getCurrencyInstance(java.util.Locale.US);
+            dollars.setMinimumFractionDigits(0);
+            paint.setTextSize(textSize);
+            float labelWidth=0;
+            for(int i=0;i<valueLabels.length;i++){
+                if(frame.minimum==frame.maximum && i!=1)continue;
+                String label=dollars.format(frame.maximum-(frame.maximum-frame.minimum)*i/2);
+                if(i>0&&label.equals(valueLabels[i-1]))continue;
+                valueLabels[i]=label;
+                labelWidth=Math.max(labelWidth,paint.measureText(label));
+            }
+            if(labelWidth<width/3f)left+=labelWidth+6*density;
+        }
         fill=new LinearGradient(0,top,0,Math.max(top+1,bottom),
                 (color&0xffffff)|0x55000000,color&0xffffff,Shader.TileMode.CLAMP);
         firstLabel=date.format(new java.util.Date(start));lastLabel=date.format(new java.util.Date(end));
@@ -88,7 +104,13 @@ final class AuroraHistoryView extends View {
         paint.setColor(grid);
         for(int i=0;i<3;i++){
             float y=top+(bottom-top)*i/2;
+            paint.setColor(grid);
             canvas.drawLine(left,y,right,y,paint);
+            if(left>8*density&&valueLabels[i]!=null){
+                paint.setColor(muted);
+                paint.setTextSize(textSize);
+                canvas.drawText(valueLabels[i],left-5*density-paint.measureText(valueLabels[i]),y+textSize/3,paint);
+            }
         }
         paint.setColor(color);
         paint.setShader(fill);
@@ -104,34 +126,28 @@ final class AuroraHistoryView extends View {
             HistorySeries.Point p=drawing.get(i);
             if(p.knownValue!=null && (i==0||!drawing.get(i-1).joins(p))
                     && (i==drawing.size()-1||!p.joins(drawing.get(i+1)))){
-                paint.setColor(p.value==null?partialColor:color);
-                canvas.drawCircle(x(p.at),y(p.knownValue),2*density,paint);
+                drawPoint(canvas,p,2*density);
             }
         }
         HistorySeries.Point current=frame.points.get(selected);
         float mark=x(current.at);
         paint.setColor(muted);paint.setStrokeWidth(density);
         canvas.drawLine(mark,top,mark,bottom,paint);
-        if(current.knownValue!=null){
-            paint.setColor(current.value==null?partialColor:color);
-            canvas.drawCircle(mark,y(current.knownValue),3*density,paint);
-        }
+        if(current.knownValue!=null)drawPoint(canvas,current,3*density);
         paint.setTextSize(textSize);paint.setColor(muted);
         canvas.drawText(firstLabel,left,getHeight()-3*density,paint);
         if(start!=end)canvas.drawText(lastLabel,right-paint.measureText(lastLabel),getHeight()-3*density,paint);
     }
 
-    private int nearest(long time) {
-        List<HistorySeries.Point> points=frame.points;
-        int low=0,high=points.size()-1;
-        while(low<high){
-            int middle=(low+high)>>>1;
-            if(points.get(middle).at<time)low=middle+1;else high=middle;
-        }
-        return low>0 && time-points.get(low-1).at<points.get(low).at-time?low-1:low;
+    private void drawPoint(Canvas canvas,HistorySeries.Point point,float radius){
+        boolean legacy=point.source==HistorySeries.Source.LEGACY_OBSERVATION;
+        paint.setColor(legacy?muted:point.value==null?partialColor:color);
+        if(legacy){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(density);}
+        canvas.drawCircle(x(point.at),y(point.knownValue),radius,paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
-    void selectDate(long at) {select(nearest(at));}
+    void selectDay(long at) {select(frame.onDay(at));}
 
     private void select(int index) {
         selected=index;listener.accept(frame.points.get(index));invalidate();
@@ -139,7 +155,7 @@ final class AuroraHistoryView extends View {
 
     private void scrub(float position) {
         double fraction=Math.max(0,Math.min(1,(position-left)/Math.max(1,right-left)));
-        select(nearest(start+Math.round((end-start)*fraction)));
+        select(frame.nearest(start+Math.round((end-start)*fraction)));
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {

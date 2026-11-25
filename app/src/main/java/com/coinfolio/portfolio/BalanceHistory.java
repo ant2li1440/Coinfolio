@@ -5,6 +5,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,15 +39,40 @@ public final class BalanceHistory {
         public final double totalValue;
         /** Actual investment at this SAME observation, not a later cost amount. */
         public final double invested;
+        /** Local proof of the asset quantities at capture time; absent in older records. */
+        final String composition;
 
         public Record(long at, double totalValue, double invested) {
+            this(at,totalValue,invested,null);
+        }
+
+        Record(long at,double totalValue,double invested,String composition) {
             validateTime(at);
             if (!money(totalValue) || !money(invested))
                 throw new IllegalArgumentException("История требует полной неотрицательной стоимости и суммы инвестиций.");
+            if(composition!=null && !composition.matches("[0-9a-f]{64}"))
+                throw new IllegalArgumentException("Некорректный состав портфеля в наблюдении.");
             this.at = at;
             this.totalValue = totalValue;
             this.invested = invested;
+            this.composition = composition;
         }
+    }
+
+    static String composition(Iterable<Portfolio.Holding> holdings) {
+        Map<String,Double> balances=new TreeMap<>();
+        for(Portfolio.Holding holding:holdings){
+            if(!holding.balanceValid || !money(holding.quantity))return null;
+            if(holding.quantity>0)balances.put(holding.coin,holding.quantity);
+        }
+        try {
+            MessageDigest digest=MessageDigest.getInstance("SHA-256");
+            balances.forEach((coin,quantity)->digest.update((coin+"="+Double.toHexString(quantity)+"\n")
+                    .getBytes(StandardCharsets.US_ASCII)));
+            StringBuilder hex=new StringBuilder(64);
+            for(byte b:digest.digest())hex.append(Character.forDigit((b>>>4)&15,16)).append(Character.forDigit(b&15,16));
+            return hex.toString();
+        }catch(NoSuchAlgorithmException unavailable){throw new IllegalStateException(unavailable);}
     }
 
     public static final class Bucket {
