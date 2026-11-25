@@ -341,11 +341,11 @@ public final class HistoricalPriceClient {
             token.check();
             if (status == 401 || status == 403)
                 throw new ServiceException("CoinGecko отказал в доступе (HTTP " + status
-                    + "). Введите действующий ключ Demo API; история старше лимита тарифа также может быть недоступна.", true);
+                    + "). Введите действующий ключ Demo API; история старше лимита тарифа также может быть недоступна.", true, status);
             if (status == 429)
                 throw HistoryRateLimit.from(connection);
             if (status != HttpURLConnection.HTTP_OK)
-                throw new ServiceException("CoinGecko временно недоступен (HTTP " + status + ").", false);
+                throw new ServiceException("CoinGecko временно недоступен (HTTP " + status + ").", false, status);
             if (connection.getContentLengthLong() > MAX_BYTES)
                 throw new ServiceException("Ответ CoinGecko слишком велик.", false);
             try (InputStream input = connection.getInputStream();
@@ -435,9 +435,12 @@ public final class HistoricalPriceClient {
         }
     }
 
-    private static final class ServiceException extends IOException {
+    private static final class ServiceException extends AutomaticHistory.ProviderFailure {
         final boolean stopBatch;
-        ServiceException(String message, boolean stopBatch) { super(message); this.stopBatch = stopBatch; }
+        ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
+        ServiceException(String message,boolean stopBatch,int status){
+            super(message,status);this.stopBatch=stopBatch;
+        }
     }
 
     /** Small bounded JSON grammar check; values are still parsed by Android org.json. */

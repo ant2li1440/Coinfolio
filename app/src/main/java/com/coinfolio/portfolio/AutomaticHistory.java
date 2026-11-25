@@ -15,7 +15,9 @@ final class AutomaticHistory {
     static final long HOUR = 3600;
     private static final long DAY = 86400;
     private static final long DAY_MS = DAY * 1000;
-    private static final int MAX_PAGES = 500;
+    private static final int MAX_PAGES = 320;
+    static final long MAX_SESSION_MILLIS = 120_000;
+    private static final int RECENT_DAYS = 30;
     private static final long MISSING_DAY_PAUSE = 7 * DAY_MS;
 
     interface Store {
@@ -103,59 +105,129 @@ final class AutomaticHistory {
         return Collections.unmodifiableMap(result);
     }
 
+    static class ProviderFailure extends IOException {
+        final int status;
+        ProviderFailure(String message,int status){super(message);this.status=status;}
+    }
+
+    enum Status { DONE, LIMIT, RETRY, CONTINUE }
+
+    static final class Outcome {
+        Status status=Status.DONE;
+        int processed;
+        long retryAt;
+        boolean hasDeferredRequests;
+    }
+
     boolean fill(Map<String, Long> starts, long now, boolean hourly, Runnable changed,
                  HistoricalPriceClient.Cancellation cancel) throws IOException {
-        int pagesLeft = MAX_PAGES;
-        boolean incomplete = false;
-        for (int source : new int[]{COINBASE, GECKO}) {
-            if (store.pauseUntil(source) > now) { incomplete = true; continue; }
-            List<Page> pending = plan(starts, now, hourly, source);
-            long nextRequest = 0;
-            int consecutiveFailures=0;
-            for (Page page : pending) {
-                cancel.check();
-                if (pagesLeft-- == 0) return true;
-                long wait = nextRequest - System.nanoTime() / 1_000_000;
-                if (wait > 0) cancel.pause(wait);
-                nextRequest = System.nanoTime() / 1_000_000 + (source == GECKO ? 2500 : 400);
-                try {
-                    Map<Long, Double> prices = gateway.fetch(page);
+        Run run=new Run(now,cancel,changed);
+        run.stage(starts,hourly,hourly?0:day(now)-365*DAY,hourly?now/1000/HOUR*HOUR:day(now)-DAY);
+        if(!hourly)run.stage(starts,false,0,day(now)-366*DAY,COINBASE);
+        return run.outcome.status!=Status.DONE;
+    }
+
+    Outcome refresh(Map<String, Long> starts,long now,boolean hourlyFirst,Runnable changed,
+                    HistoricalPriceClient.Cancellation cancel) throws IOException {
+        Run run=new Run(now,cancel,changed);
+        long today=day(now), latestHour=now/1000/HOUR*HOUR;
+        if(hourlyFirst)run.stage(starts,true,0,latestHour);
+        run.stage(starts,false,today-RECENT_DAYS*DAY,today-DAY);
+        if(!hourlyFirst)run.stage(starts,true,0,latestHour);
+        run.stage(starts,false,today-365*DAY,today-(RECENT_DAYS+1)*DAY);
+        run.stage(starts,false,0,today-366*DAY,COINBASE);
+        return run.outcome;
+    }
+
+    private final class Run {
+        final Outcome outcome=new Outcome();
+        final long now,deadline=System.nanoTime()+MAX_SESSION_MILLIS*1_000_000L;
+        final long[] nextRequest=new long[2];
+        final int[] failures=new int[2];
+        final boolean[] suspended=new boolean[2];
+        final java.util.Set<String> absentAssets=new java.util.HashSet<>();
+        final HistoricalPriceClient.Cancellation cancel;
+        final Runnable changed;
+        Run(long now,HistoricalPriceClient.Cancellation cancel,Runnable changed){
+            this.now=now;this.cancel=cancel;this.changed=changed;
+        }
+
+        void stage(Map<String,Long> starts,boolean hourly,long floor,long ceiling,int... providers) throws IOException {
+            for(int source:providers.length==0?new int[]{COINBASE,GECKO}:providers){
+                if(suspended[source])continue;
+                long paused=store.pauseUntil(source);
+                List<Page> pending=plan(starts,now,hourly,source,floor,ceiling);
+                if(pending.isEmpty())continue;
+                if(paused>now){
+                    outcome.status=Status.LIMIT;outcome.retryAt=Math.max(outcome.retryAt,paused);
+                    suspended[source]=true;continue;
+                }
+                for(Page page:pending){
+                    if(absentAssets.contains(source+"/"+page.coin))continue;
                     cancel.check();
-                    consecutiveFailures=0;
-                    long pause = hourly ? 30 * 60_000L
-                            : page.through >= day(now) - 2*DAY ? 6 * 60 * 60_000L : MISSING_DAY_PAUSE;
-                    store.save(page, prices, now + pause);
-                    if (!prices.isEmpty()) changed.run();
-                } catch (HistoryRateLimit limit) {
-                    store.pause(source, Math.max(limit.retryAt, now + 5 * 60_000L));
-                    incomplete = true;
-                    break;
-                } catch (IOException failure) {
-                    cancel.check();
-                    // A lost connection, denied endpoint or failed identity is never treated as a
-                    // missing candle. Retry on a later visit with cooldown, not in a request loop.
-                    store.save(page, Collections.emptyMap(), now + 30 * 60_000L);
-                    incomplete = true;
-                    if (++consecutiveFailures>=3 || source == GECKO) {
-                        store.pause(source, now + 5 * 60_000L);
-                        break;
+                    if(outcome.processed>=MAX_PAGES || System.nanoTime()>=deadline){
+                        outcome.hasDeferredRequests=true;
+                        if(outcome.status==Status.DONE)outcome.status=Status.CONTINUE;
+                        return;
                     }
+                    try {
+                        Map<Long,Double> prices=fetchPage(page);
+                        failures[source]=0;
+                        cancel.check();
+                        long pause=hourly?30*60_000L:
+                                page.through>=day(now)-2*DAY?6*60*60_000L:MISSING_DAY_PAUSE;
+                        store.save(page,prices,now+pause);
+                    }catch(HistoryRateLimit limit){
+                        long retryAt=Math.max(now+60_000,limit.retryAt);
+                        store.pause(source,retryAt);
+                        outcome.status=Status.LIMIT;outcome.retryAt=Math.max(outcome.retryAt,retryAt);
+                        suspended[source]=true;
+                    }catch(IOException unavailable){
+                        cancel.check();
+                        int code=unavailable instanceof ProviderFailure?((ProviderFailure)unavailable).status:0;
+                        if(code==404){
+                            absentAssets.add(source+"/"+page.coin);
+                            store.save(page,Collections.emptyMap(),now+MISSING_DAY_PAUSE);
+                        }else{
+                            if(outcome.status!=Status.LIMIT)outcome.status=Status.RETRY;
+                            if(code==401||code==403||++failures[source]>=3)suspended[source]=true;
+                        }
+                    }
+                    outcome.processed++;
+                    changed.run();
+                    if(suspended[source])break;
                 }
             }
         }
-        return incomplete;
+
+        private Map<Long, Double> fetchPage(Page page) throws IOException {
+            int source=page.source;
+            for(int attempt=0;;attempt++){
+                long wait=nextRequest[source]-System.nanoTime()/1_000_000;
+                if(wait>0)cancel.pause(wait);
+                nextRequest[source]=System.nanoTime()/1_000_000+(source==GECKO?2500:450);
+                try{return gateway.fetch(page);}
+                catch(HistoryRateLimit limit){throw limit;}
+                catch(IOException temporary){
+                    cancel.check();
+                    int code=temporary instanceof ProviderFailure?((ProviderFailure)temporary).status:0;
+                    if(attempt!=0||System.nanoTime()>=deadline||code>=400&&code<500)throw temporary;
+                    cancel.pause(900);
+                }
+            }
+        }
     }
 
-    private List<Page> plan(Map<String, Long> starts, long now, boolean hourly, int source) {
-        long today = day(now);
-        long end = hourly ? now / 1000 / HOUR * HOUR : today - DAY;
+    private List<Page> plan(Map<String, Long> starts, long now, boolean hourly, int source,long floor,long ceiling) {
+        long end = ceiling;
         long step = hourly ? HOUR : DAY;
         List<Page> pages = new ArrayList<>();
         for (Map.Entry<String, Long> entry : starts.entrySet()) {
             String coin = entry.getKey();
             if (source == COINBASE && !CoinbaseHistoricalPriceClient.hasMapping(coin)) continue;
             long minimum = hourly ? Math.max(end - 23*HOUR,entry.getValue()+HOUR) : Math.max(0, entry.getValue());
-            if (source == GECKO && !hourly) minimum = Math.max(minimum, today - 365*DAY);
+            minimum=Math.max(minimum,floor);
+            if(minimum>end)continue;
             Map<Long, Double> saved = store.quotes(coin, hourly, minimum, end);
             long through = -1;
             for (long point = end; point >= minimum; point -= step) {

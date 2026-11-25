@@ -138,8 +138,13 @@ public class MainActivity extends Activity {
     private static final String[] HISTORY_LABELS={"24ч","7д","1м","3м","1г","Всё"};
     private HistoricalPriceClient.Cancellation historyDownload;
     private String downloadedHistoryKey, runningHistoryKey;
-    private long visitRetryAt, historicalRevision, pricesRevision;
-    private boolean historyOffline, historyIncomplete;
+    private long historicalRevision, pricesRevision, historyRetryAt;
+    private AutomaticHistory.Status historyStatus=AutomaticHistory.Status.DONE;
+    private int historyPages;
+    private TextView historyProgressLabel;
+    private boolean historyOffline;
+    private final Map<String,List<BalanceHistory.Record>> intradayObservations=new HashMap<>();
+    private final Set<String> observationsLoading=new HashSet<>();
     private Map<String,Map<String,Double>> dailyHistory=Collections.emptyMap();
     private Map<String,Map<Long,Double>> hourlyHistory=Collections.emptyMap();
     private final Map<String,Long> chartDates=new HashMap<>();
@@ -147,6 +152,7 @@ public class MainActivity extends Activity {
     private Future<?> chartCalculation;
     private String pendingChart;
     private AutomaticHistory.Gateway historyGatewayOverride;
+    private java.util.function.LongSupplier chartClock=System::currentTimeMillis;
     private static final class PreparedChart {
         final String key;
         final Map<String,HistorySeries.Frame> frames;
@@ -287,7 +293,8 @@ public class MainActivity extends Activity {
         cancelHistoryDownload();
         invalidateHistoricalLedger();
         dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();
-        downloadedHistoryKey=null;visitRetryAt=0;historyIncomplete=false;historyOffline=false;chartDates.clear();
+        downloadedHistoryKey=null;historyStatus=AutomaticHistory.Status.DONE;
+        historyOffline=false;historyRetryAt=0;chartDates.clear();intradayObservations.clear();observationsLoading.clear();
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
         if(activeUid!=null&&!Objects.equals(activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
         if(repository!=null){repository.stop();repository=null;}
@@ -668,6 +675,7 @@ public class MainActivity extends Activity {
         for(int i=0;i<keys.length;i++){final String period=keys[i];Button choice=selectionButton((period.equals(historyPeriod)?"✓ ":"")+labels[i],period.equals(historyPeriod),()->selectHistoryPeriod(period));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(5),0);periods.addView(choice,lp);}panel.addView(periods);
         if(historyWarning!=null){addText(panel,"Ошибка локальной истории. Запись приостановлена.",14,NEGATIVE,false);panel.addView(button("Начать историю заново",this::confirmClearHistory));}
         else if(balancesHidden)addText(panel,"История скрыта",15,MUTED,false);
+        else if("1d".equals(historicalHorizon))renderIntradayObservations(panel,null,historyRecords);
         else{List<BalanceHistory.Bucket> buckets=observedBuckets(historyRecords);panel.addView(new BalanceHistoryChartView(this,buckets,historyPeriod),new LinearLayout.LayoutParams(-1,dp(280)));if(!historyRecords.isEmpty()){BalanceHistory.Record last=historyRecords.get(historyRecords.size()-1);addText(panel,"Наблюдение: "+historyTime(last.at),12,MUTED,false);addText(panel,"Портфель: "+money(last.totalValue)+" · Инвестировано: "+money(last.invested),14,INK,true);}}
         if(historySaveError!=null)addText(panel,"Не удалось сохранить историю.",13,NEGATIVE,false);
         priceStatus=text("",12,MUTED,false);panel.addView(priceStatus);updatePriceStatus();priceButton=tealButton("↻ Обновить цены и историю",()->refreshQuotes(true));priceButton.setEnabled(!priceBusy);panel.addView(priceButton);
@@ -675,7 +683,7 @@ public class MainActivity extends Activity {
     private String historyTime(long at){java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm 'UTC'",Locale.ROOT);format.setTimeZone(TimeZone.getTimeZone("UTC"));return format.format(new Date(at));}
     private void confirmClearHistory(){
         final String uid=activeUid;final long generation=accountGeneration;final BalanceHistoryStore store=historyStore;if(store==null)return;
-        accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||store!=historyStore)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(null,store,null)));}).show();
+        accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||store!=historyStore)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(null,store,null,null)));}).show();
     }
     private void renderAssetHistory(String coin){
         if("reconstructed".equals(historyMode)){renderReconstructedHistory(coin);return;}
@@ -686,6 +694,7 @@ public class MainActivity extends Activity {
         for(int i=0;i<keys.length;i++){final String period=keys[i];Button choice=selectionButton((period.equals(historyPeriod)?"✓ ":"")+labels[i],period.equals(historyPeriod),()->selectHistoryPeriod(period));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.setMargins(0,0,dp(5),0);periods.addView(choice,lp);}panel.addView(periods);
         if(saved.warning!=null){addText(panel,"Ошибка истории актива. Запись приостановлена.",14,NEGATIVE,false);panel.addView(button("Начать историю актива заново",()->confirmClearAssetHistory(coin)));}
         else if(balancesHidden)addText(panel,"История скрыта",15,MUTED,false);
+        else if("1d".equals(historicalHorizon))renderIntradayObservations(panel,coin,saved.records);
         else{List<BalanceHistory.Bucket> buckets=observedBuckets(saved.records);panel.addView(new BalanceHistoryChartView(this,buckets,historyPeriod,"Стоимость актива"),new LinearLayout.LayoutParams(-1,dp(280)));if(!saved.records.isEmpty()){BalanceHistory.Record last=saved.records.get(saved.records.size()-1);addText(panel,"Наблюдение: "+historyTime(last.at),12,MUTED,false);addText(panel,"Стоимость актива: "+money(last.totalValue)+" · Фактически инвестировано: "+money(last.invested),14,INK,true);}}
         if(saved.saveError!=null)addText(panel,"Не удалось сохранить историю актива.",13,NEGATIVE,false);
         if(ledgerReady()){Portfolio.Holding h=holding(coin);if(h!=null){Double value=holdingValue(h);addText(panel,"Текущая стоимость актива: "+(value==null?"—":money(value)),16,INK,true);addText(panel,"Фактически инвестировано: "+money(h.cost),14,INK,false);}}
@@ -694,7 +703,7 @@ public class MainActivity extends Activity {
     private void confirmClearAssetHistory(String coin){
         final String uid=activeUid;final long generation=accountGeneration;final AssetHistoryState saved=historyForAsset(coin);if(saved==null)return;
         Portfolio.Asset definition=asset(coin);
-        accountDialogBuilder().setTitle("Начать историю актива заново?").setMessage("История "+definition.name+" ("+definition.symbol+") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||assetHistories.get(coin)!=saved)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(saved,saved.store,null)));}).show();
+        accountDialogBuilder().setTitle("Начать историю актива заново?").setMessage("История "+definition.name+" ("+definition.symbol+") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||assetHistories.get(coin)!=saved)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(saved,saved.store,null,coin)));}).show();
     }
     private boolean historyLedgerConfirmed(){return ledgerReady()&&!fromCache&&!assetsFromCache&&!operationsFromCache&&!pendingWrites&&!assetsPendingWrites&&!operationsPendingWrites&&outstanding==0&&cloudError==null;}
     private final Runnable historyUi = this::render;
@@ -711,9 +720,10 @@ public class MainActivity extends Activity {
         final AssetHistoryState asset;
         final BalanceHistoryStore store;
         final BalanceHistory.Record record;
+        final String coin;
         BalanceHistoryStore.SaveResult result;
-        HistoryWrite(AssetHistoryState asset, BalanceHistoryStore store, BalanceHistory.Record record) {
-            this.asset = asset; this.store = store; this.record = record;
+        HistoryWrite(AssetHistoryState asset, BalanceHistoryStore store, BalanceHistory.Record record,String coin) {
+            this.asset = asset; this.store = store; this.record = record;this.coin=coin;
         }
     }
 
@@ -733,24 +743,34 @@ public class MainActivity extends Activity {
                     || Double.compare(quote * h.quantity, row.value) != 0) continue;
             AssetHistoryState state = historyForAsset(row.coin);
             if (state != null && state.warning == null) writes.add(new HistoryWrite(state, state.store,
-                    new BalanceHistory.Record(at, row.value, row.invested)));
+                    new BalanceHistory.Record(at, row.value, row.invested),row.coin));
         }
         if (priceError == null && historyStore != null && historyWarning == null && snapshot.complete
                 && snapshot.totalValue != null && Double.isFinite(snapshot.totalValue) && snapshot.totalValue >= 0
                 && Double.isFinite(snapshot.invested) && snapshot.invested >= 0)
-            writes.add(new HistoryWrite(null, historyStore, new BalanceHistory.Record(at, snapshot.totalValue, snapshot.invested)));
+            writes.add(new HistoryWrite(null, historyStore, new BalanceHistory.Record(at, snapshot.totalValue, snapshot.invested),null));
         if (!writes.isEmpty()) submitHistoryWrites(writes);
     }
 
     private void submitHistoryWrites(List<HistoryWrite> writes) {
         String uid = activeUid;
         long generation = accountGeneration;
+        String account=backups==null?null:backups.account;
         historyIo.execute(() -> {
             for (HistoryWrite write : writes)
                 write.result = write.record == null ? write.store.clear() : write.store.append(write.record);
+            if(account!=null)try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(),account)){
+                for(HistoryWrite write:writes)if(write.result.success){
+                    if(write.record==null)store.clearObservations(write.coin);
+                    else store.saveObservation(write.coin,write.record);
+                }
+            }catch(RuntimeException failure){
+                android.util.Log.w("AuroraHistory","Local intraday recording unavailable",failure);
+            }
             handler.post(() -> {
                 if (!sameSession(uid,generation)) return;
                 for (HistoryWrite write : writes) {
+                    intradayObservations.remove(observationScope(write.coin));
                     BalanceHistoryStore.SaveResult result = write.result;
                     if (write.asset == null) {
                         historyRecords = result.records;
@@ -768,7 +788,7 @@ public class MainActivity extends Activity {
     private void render(){
         if(isFinishing()||isDestroyed())return;cancelThemeAnimation();updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
-        priceStatus=null;priceButton=null;cloudStatus=null;portfolioRows=null;portfolioSearch=null;scopeInView=null;updateHistoryInputs();
+        priceStatus=null;priceButton=null;cloudStatus=null;portfolioRows=null;portfolioSearch=null;scopeInView=null;historyProgressLabel=null;updateHistoryInputs();
         int scrollY=scroll==null||!Objects.equals(lastRenderedCoin,selectedCoinId)||!Objects.equals(lastRenderedSection,selectedSection)||!Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin)?0:scroll.getScrollY();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
@@ -1870,9 +1890,10 @@ public class MainActivity extends Activity {
     }
 
     private void cancelHistoryDownload() {
-        if(historyDownload!=null)historyDownload.cancel();
+        HistoricalPriceClient.Cancellation token=historyDownload;
         historyDownload=null;
         runningHistoryKey=null;
+        if(token!=null)CompletableFuture.runAsync(token::cancel);
     }
 
     private boolean historyConnected() {
@@ -1880,13 +1901,14 @@ public class MainActivity extends Activity {
         return manager!=null && manager.getActiveNetwork()!=null;
     }
 
+    private String historyKey(long at){return historicalRevision+"/"+at/3_600_000L;}
+
     private void requestAutomaticHistory() {
         if(!foregroundActive || backups==null && historyGatewayOverride==null)return;
         long now=System.currentTimeMillis();
-        boolean hourly="1d".equals(historicalHorizon);
-        String key=historicalRevision+"/"+(hourly?now/3_600_000:now/86_400_000)+"/"+hourly;
-        if(key.equals(runningHistoryKey)||key.equals(downloadedHistoryKey)&&now<visitRetryAt)return;
-        cancelHistoryDownload();
+        boolean online=historyGatewayOverride!=null || historyConnected();
+        String key=historyKey(now);
+        if(historyDownload!=null || key.equals(downloadedHistoryKey)&&historyOffline==!online)return;
         HistoricalPriceClient.Cancellation token=new HistoricalPriceClient.Cancellation();
         historyDownload=token;runningHistoryKey=key;
         String uid=activeUid;
@@ -1894,12 +1916,20 @@ public class MainActivity extends Activity {
         String account=backups!=null?backups.account:new LocalBackups(this,uid).account;
         List<Portfolio.Purchase> buys=new ArrayList<>(purchases);
         List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
-        boolean online=historyGatewayOverride!=null || historyConnected();
-        historyOffline=!online;historyIncomplete=false;
+        boolean hourlyFirst="1d".equals(historicalHorizon);
+        historyOffline=!online;historyPages=0;
         QuoteBook published=new QuoteBook(dailyHistory,hourlyHistory);
         AutomaticHistory.Gateway gateway=historyGatewayOverride==null?AutomaticHistory.providers(token):historyGatewayOverride;
+        handler.postDelayed(()->{
+            if(!sameSession(uid,generation)||historyDownload!=token)return;
+            cancelHistoryDownload();
+            downloadedHistoryKey=historyKey(System.currentTimeMillis());
+            historyStatus=AutomaticHistory.Status.CONTINUE;
+            historyRetryAt=0;
+            if(scopeInView!=null)render();
+        },AutomaticHistory.MAX_SESSION_MILLIS+22_000);
         historicalExecutor.execute(()->{
-            boolean incomplete=false;
+            AutomaticHistory.Outcome outcome=new AutomaticHistory.Outcome();
             try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(), account)){
                 token.check();
                 store.importPrevious(getApplicationContext());
@@ -1907,27 +1937,99 @@ public class MainActivity extends Activity {
                 AutomaticHistory loader=new AutomaticHistory(store,gateway);
                 publishHistoryBook(loader,starts,now,uid,generation,token,published);
                 if(online){
-                    store.pruneHourly(now);
-                    long[] nextPublish={android.os.SystemClock.elapsedRealtime()+1200};
-                    incomplete=loader.fill(starts,now,hourly,()->{
+                    long[] nextPublish={android.os.SystemClock.elapsedRealtime()+900};
+                    int[] pages={0};
+                    outcome=loader.refresh(starts,now,hourlyFirst,()->{
+                        pages[0]++;
                         long tick=android.os.SystemClock.elapsedRealtime();
                         if(tick<nextPublish[0])return;
-                        nextPublish[0]=tick+8000;
+                        nextPublish[0]=tick+5000;
+                        int loaded=pages[0];
+                        handler.post(()->{
+                            if(token!=historyDownload||!sameSession(uid,generation))return;
+                            historyPages=loaded;
+                            if(historyProgressLabel!=null)historyProgressLabel.setText(historyProgress());
+                        });
                         publishHistoryBook(loader,starts,now,uid,generation,token,published);
                     },token);
                     publishHistoryBook(loader,starts,now,uid,generation,token,published);
                 }
-            }catch(IOException | RuntimeException failure){incomplete=true;}
-            boolean gaps=incomplete;
+            }catch(IOException | RuntimeException failure){outcome.status=AutomaticHistory.Status.RETRY;}
+            AutomaticHistory.Outcome completed=outcome;
             handler.post(()->{
                 if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
                 historyDownload=null;runningHistoryKey=null;
-                downloadedHistoryKey=key;
-                visitRetryAt=now+(online?(gaps?15:45)*60_000L:15_000L);
-                historyIncomplete=gaps;
+                downloadedHistoryKey=historyKey(System.currentTimeMillis());
+                historyStatus=completed.status;historyRetryAt=completed.retryAt;
                 if(scopeInView!=null)render();
             });
         });
+    }
+
+    private String historyProgress(){
+        return historyPages==0?"Проверяем кэш и котировки…":"Загружаем историю · проверено пакетов: "+historyPages;
+    }
+
+    private void showHistoryStatus(LinearLayout panel,HistorySeries.Frame frame,boolean hourly) {
+        if(frame.known==0)addText(panel,hourly?"За 24 часа нет достоверных котировок. Посмотрите «Наблюдения» или 7д."
+                :"Исторические цены за этот период отсутствуют",12,MUTED,false);
+        else if(frame.known>frame.complete)addText(panel,"Пунктир — стоимость только оценённых активов",12,MUTED,false);
+        else if(frame.partial)addText(panel,"На графике есть даты без оценки",12,MUTED,false);
+        if(historyDownload!=null&&!historyOffline){
+            historyProgressLabel=text(historyProgress(),11,MUTED,false);panel.addView(historyProgressLabel);
+            return;
+        }
+        String status;
+        if(historyOffline)status="Без сети · сохранённая история";
+        else switch(historyStatus){
+            case LIMIT: status="Лимит API. Следующая попытка после "+historyTime(historyRetryAt);break;
+            case RETRY: status="Источник временно недоступен. Загруженные даты сохранены.";break;
+            case CONTINUE: status="Часть диапазонов ещё не проверена. Загруженные даты сохранены.";break;
+            default:
+                addText(panel,frame.partial?"Доступные котировки проверены":"История загружена",11,MUTED,false);
+                return;
+        }
+        addText(panel,status,11,MUTED,false);
+        panel.addView(button("Повторить загрузку",()->{
+            if(historyStatus==AutomaticHistory.Status.LIMIT&&System.currentTimeMillis()<historyRetryAt){
+                toast("Следующая попытка после "+historyTime(historyRetryAt));return;
+            }
+            downloadedHistoryKey=null;render();
+        }));
+    }
+
+    private String observationScope(String coin){return coin==null?"":coin;}
+
+    private void renderIntradayObservations(LinearLayout panel,String coin,List<BalanceHistory.Record> daily){
+        String scope=observationScope(coin);
+        long now=System.currentTimeMillis();
+        List<BalanceHistory.Record> stored=intradayObservations.get(scope);
+        if(stored==null&&backups!=null&&observationsLoading.add(scope)){
+            String uid=activeUid,account=backups.account;
+            long generation=accountGeneration;
+            historyIo.execute(()->{
+                List<BalanceHistory.Record> values;
+                try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(),account)){
+                    values=store.observations(coin,now-86_400_000L);
+                }catch(RuntimeException error){values=Collections.emptyList();}
+                List<BalanceHistory.Record> result=values;
+                handler.post(()->{
+                    if(!sameSession(uid,generation))return;
+                    observationsLoading.remove(scope);
+                    intradayObservations.put(scope,result);
+                    if("1d".equals(historicalHorizon)&&"observed".equals(historyMode))refreshHistoryViews();
+                });
+            });
+        }
+        HistorySeries.Frame frame=HistorySeries.observed(stored==null?Collections.emptyList():stored,daily,now);
+        if(frame.known==0){
+            addText(panel,stored==null&&observationsLoading.contains(scope)?"Читаем локальные наблюдения…"
+                    :"За 24 часа пока нет локальных снимков стоимости",12,MUTED,false);
+            return;
+        }
+        addText(panel,"Локальные снимки стоимости · UTC",12,MUTED,false);
+        if(frame.known==1)addText(panel,"Пока сохранён один снимок за 24 часа",12,MUTED,false);
+        renderHistoryFrame(panel,frame,null,"observed/"+scope+"/1d",true);
     }
 
     private static final class QuoteBook {
@@ -1953,7 +2055,7 @@ public class MainActivity extends Activity {
     }
 
     private PreparedChart prepareChart(String scope,String coin) {
-        long now=System.currentTimeMillis();
+        long now=chartClock.getAsLong();
         String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+now/3_600_000+"/"+quoteTime;
         PreparedChart previous=readyCharts.get(scope);
         if(previous!=null&&previous.key.equals(key) || key.equals(pendingChart))return previous;
@@ -2005,13 +2107,13 @@ public class MainActivity extends Activity {
         HistorySeries.Frame frame=ready.frames.get(historicalHorizon);
         if(frame==null){addText(panel,"Не удалось рассчитать историю",13,NEGATIVE,false);return;}
         boolean hourly="1d".equals(historicalHorizon);
-        if(frame.known==0)addText(panel,hourly?"Нет полной почасовой оценки":"Нет полной исторической оценки",12,MUTED,false);
-        else if(frame.partial)addText(panel,"Пропуски на графике — нет полной оценки",12,MUTED,false);
-        if(historyDownload!=null && !historyOffline && frame.partial)addText(panel,"Дополняем историю…",11,MUTED,false);
-        else if(historyOffline)addText(panel,"Без сети · сохранённая история",11,MUTED,false);
-        else if(historyIncomplete && frame.partial)addText(panel,"Часть котировок пока недоступна",11,MUTED,false);
-        if(frame.points.isEmpty())return;
+        showHistoryStatus(panel,frame,hourly);
+        if(frame.points.isEmpty()||frame.known==0&&!frame.partial)return;
+        renderHistoryFrame(panel,frame,coin,scope+"/"+historicalHorizon,hourly);
+    }
 
+    private void renderHistoryFrame(LinearLayout panel,HistorySeries.Frame frame,String coin,
+                                    String selectionKey,boolean hourly){
         LinearLayout headings=horizontal();
         TextView stamp=text("",12,INK,true);
         stamp.setGravity(Gravity.CENTER_VERTICAL);
@@ -2022,16 +2124,17 @@ public class MainActivity extends Activity {
         panel.addView(headings);
         TextView value=text("",17,INK,true),detail=text("",12,MUTED,false);
         panel.addView(value);panel.addView(detail);
-        String selectionKey=scope+"/"+historicalHorizon;
         long selected=chartDates.getOrDefault(selectionKey,0L);
         java.text.DateFormat format=new java.text.SimpleDateFormat(hourly?"dd.MM.yyyy HH:mm 'UTC'":"dd.MM.yyyy",Locale.getDefault());
         format.setTimeZone(TimeZone.getTimeZone("UTC"));
         AuroraHistoryView chart=new AuroraHistoryView(this,frame,hourly,selected,palette,point->{
             stamp.setTag(point.at);
             stamp.setText(format.format(new Date(point.at)));
-            value.setText("Стоимость "+(point.value==null?"—":money(point.value)));
+            value.setText(point.value!=null?"Стоимость "+money(point.value)
+                    :point.knownValue!=null?"Оценённая часть "+money(point.knownValue):"Стоимость —");
             Double profit=point.profit();
             String facts="Вложено "+money(point.invested)+" · P&L "+signedMoney(profit)+" ("+signedPercent(point.returnPercent())+")";
+            if(!point.unavailable.isEmpty())facts+="\nНет оценки: "+symbols(point.unavailable);
             if(coin!=null)facts+="\nОстаток "+(point.quantity==null?"—":quantity(point.quantity)+" "+asset(coin).symbol)
                     +" · Цена "+unitPrice(point.price)+"\nСредняя цена покупки "+(point.average!=null&&point.average==0?money(0):unitPrice(point.average));
             detail.setText(facts);

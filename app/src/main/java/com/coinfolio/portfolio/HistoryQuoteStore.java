@@ -6,6 +6,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -16,7 +18,7 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
     private Map<Long, Long> attemptDates;
 
     HistoryQuoteStore(Context context, String account) {
-        super(context, "aurora-history-quotes.db", null, 1);
+        super(context, "aurora-history-quotes.db", null, 2);
         this.account = account;
     }
 
@@ -27,10 +29,52 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
                 + " PRIMARY KEY(account,coin,hourly,source,at))");
         db.execSQL("CREATE TABLE cooldown(source INTEGER PRIMARY KEY, until INTEGER)");
         db.execSQL("CREATE TABLE migration(account TEXT PRIMARY KEY)");
+        createObservations(db);
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int old, int next) {
-        throw new IllegalStateException("Unknown historical cache version");
+        if(old<2){
+            createObservations(db);
+            // Version 1 marked timeouts as missing candles. Re-evaluate only these receipts.
+            db.execSQL("UPDATE attempt SET retry=0");
+        }
+    }
+
+    private static void createObservations(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE observation(account TEXT NOT NULL, scope TEXT NOT NULL, bucket INTEGER NOT NULL,"
+                + " at INTEGER NOT NULL, value REAL NOT NULL, invested REAL NOT NULL, PRIMARY KEY(account,scope,bucket))");
+    }
+
+    void saveObservation(String coin, BalanceHistory.Record record) {
+        String scope=coin==null?"":coin;
+        SQLiteDatabase db=getWritableDatabase();
+        long bucket=record.at/900_000L;
+        ContentValues fields=new ContentValues();
+        fields.put("account",account);fields.put("scope",scope);fields.put("bucket",bucket);
+        fields.put("at",record.at);fields.put("value",record.totalValue);fields.put("invested",record.invested);
+        db.beginTransaction();
+        try {
+            int updated=db.update("observation",fields,"account=? AND scope=? AND bucket=? AND at<=?",
+                    new String[]{account,scope,Long.toString(bucket),Long.toString(record.at)});
+            if(updated==0)db.insertWithOnConflict("observation",null,fields,SQLiteDatabase.CONFLICT_IGNORE);
+            db.delete("observation","account=? AND scope=? AND at<?",
+                    new String[]{account,scope,Long.toString(record.at-7*86_400_000L)});
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+    }
+
+    List<BalanceHistory.Record> observations(String coin,long from) {
+        List<BalanceHistory.Record> result=new ArrayList<>();
+        try(Cursor c=getReadableDatabase().rawQuery(
+                "SELECT at,value,invested FROM observation WHERE account=? AND scope=? AND at>=? ORDER BY at",
+                new String[]{account,coin==null?"":coin,Long.toString(from)})){
+            while(c.moveToNext())result.add(new BalanceHistory.Record(c.getLong(0),c.getDouble(1),c.getDouble(2)));
+        }
+        return result;
+    }
+
+    void clearObservations(String coin) {
+        getWritableDatabase().delete("observation","account=? AND scope=?",new String[]{account,coin==null?"":coin});
     }
 
     void importPrevious(Context context) {
