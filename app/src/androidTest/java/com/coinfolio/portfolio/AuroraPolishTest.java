@@ -42,9 +42,12 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                     set("priceAuto", false);
                     set("portfolioSort", PortfolioAnalytics.SORT_SHARE);
                     populateLargeLedger();
-                    if ("dark".equals(theme)) click(v -> description(v).contains("тёмную тему"));
                 });
                 awaitNextLayout();
+                if ("dark".equals(theme)) {
+                    onMain(() -> click(v -> description(v).contains("тёмную тему")));
+                    awaitNextLayout();
+                }
                 assertEquals(theme, AuroraTheme.getMode(context));
                 onMain(this::verifyPortfolio);
                 capture(theme + "-portfolio");
