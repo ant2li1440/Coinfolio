@@ -43,14 +43,16 @@ public final class HistoricalReconstruction {
         public final Double tradeAverage, marketPrice;
         public final List<String> missingCoins;
         public final List<String> invalidCoins;
+        final String composition;
 
         public Record(String date, long at, Double totalValue, double invested, Double quantity,
                       List<String> missingCoins, List<String> invalidCoins) {
-            this(date, at, totalValue, invested, quantity, null, null, missingCoins, invalidCoins, totalValue);
+            this(date, at, totalValue, invested, quantity, null, null, missingCoins, invalidCoins,totalValue,null);
         }
 
         private Record(String date, long at, Double totalValue, double invested, Double quantity,
-                       Double tradeAverage, Double marketPrice, List<String> missingCoins, List<String> invalidCoins, Double knownValue) {
+                       Double tradeAverage, Double marketPrice, List<String> missingCoins, List<String> invalidCoins,
+                       Double knownValue,String composition) {
             if (at != dayEnd(parseDate(date)) || (totalValue != null && !money(totalValue))
                     || !money(invested) || (quantity != null && !money(quantity))) throw invalid();
             List<String> missing = coinList(missingCoins), bad = coinList(invalidCoins);
@@ -65,6 +67,7 @@ public final class HistoricalReconstruction {
             this.marketPrice = marketPrice;
             this.missingCoins = missing;
             this.invalidCoins = bad;
+            this.composition = composition;
         }
 
         public Record(String date, Double totalValue, double invested, Double quantity,
@@ -196,6 +199,7 @@ public final class HistoricalReconstruction {
         Map<String, Portfolio.Holding> holdings = new LinkedHashMap<>();
         List<Record> records = new ArrayList<>((int) days);
         int nextBuy = 0, nextOperation = 0, completeDays = 0;
+        String composition=null;
         for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
             if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
             String date = day.toString();
@@ -211,6 +215,7 @@ public final class HistoricalReconstruction {
                 changed.add(operation.coin);
             }
             for (String coin : changed) holdings.put(coin, ledger.get(coin).holding(coin));
+            if(!changed.isEmpty())composition=BalanceHistory.composition(holdings.values());
             List<String> missing = new ArrayList<>(), bad = new ArrayList<>();
             List<Double> costs = new ArrayList<>(), values = new ArrayList<>();
             Double quantity = coinId == null ? null : 0.0;
@@ -246,7 +251,7 @@ public final class HistoricalReconstruction {
                 for (Portfolio.Holding holding : holdings.values())
                     if (holding.quantity > 0) bad.add(holding.coin);
             if (total != null) completeDays++;
-            records.add(new Record(date, dayEnd(day), total, invested, quantity, average, market, missing, bad, known));
+            records.add(new Record(date, dayEnd(day), total, invested,quantity,average,market,missing,bad,known,composition));
         }
         return new Result(records, first, endISO, new ArrayList<>(coins), completeDays, (int) days);
     }

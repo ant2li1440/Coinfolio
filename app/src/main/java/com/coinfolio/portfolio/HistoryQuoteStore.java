@@ -18,7 +18,7 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
     private Map<Long, Long> attemptDates;
 
     HistoryQuoteStore(Context context, String account) {
-        super(context, "aurora-history-quotes.db", null, 2);
+        super(context, "aurora-history-quotes.db", null, 3);
         this.account = account;
     }
 
@@ -30,6 +30,7 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
         db.execSQL("CREATE TABLE cooldown(source INTEGER PRIMARY KEY, until INTEGER)");
         db.execSQL("CREATE TABLE migration(account TEXT PRIMARY KEY)");
         createObservations(db);
+        addComposition(db);
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int old, int next) {
@@ -38,6 +39,11 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
             // Version 1 marked timeouts as missing candles. Re-evaluate only these receipts.
             db.execSQL("UPDATE attempt SET retry=0");
         }
+        if(old<3)addComposition(db);
+    }
+
+    private static void addComposition(SQLiteDatabase db) {
+        db.execSQL("ALTER TABLE observation ADD COLUMN composition TEXT");
     }
 
     private static void createObservations(SQLiteDatabase db) {
@@ -52,6 +58,7 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
         ContentValues fields=new ContentValues();
         fields.put("account",account);fields.put("scope",scope);fields.put("bucket",bucket);
         fields.put("at",record.at);fields.put("value",record.totalValue);fields.put("invested",record.invested);
+        fields.put("composition",record.composition);
         db.beginTransaction();
         try {
             int updated=db.update("observation",fields,"account=? AND scope=? AND bucket=? AND at<=?",
@@ -66,9 +73,9 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
     List<BalanceHistory.Record> observations(String coin,long from) {
         List<BalanceHistory.Record> result=new ArrayList<>();
         try(Cursor c=getReadableDatabase().rawQuery(
-                "SELECT at,value,invested FROM observation WHERE account=? AND scope=? AND at>=? ORDER BY at",
+                "SELECT at,value,invested,composition FROM observation WHERE account=? AND scope=? AND at>=? ORDER BY at",
                 new String[]{account,coin==null?"":coin,Long.toString(from)})){
-            while(c.moveToNext())result.add(new BalanceHistory.Record(c.getLong(0),c.getDouble(1),c.getDouble(2)));
+            while(c.moveToNext())result.add(new BalanceHistory.Record(c.getLong(0),c.getDouble(1),c.getDouble(2),c.getString(3)));
         }
         return result;
     }

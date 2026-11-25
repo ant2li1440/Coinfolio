@@ -87,6 +87,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
     }
 
     private void verifyPortfolio() throws Exception {
+        assertAssetHeadingSpacing();
         assertNotNull(findView(root(), v -> textIs(v, "Активы")));
         assertNull(findView(root(), v -> v instanceof TextView && (((TextView)v).getText().toString().startsWith("Цены: ")
                 || ((TextView)v).getText().toString().startsWith("Ваши активы"))));

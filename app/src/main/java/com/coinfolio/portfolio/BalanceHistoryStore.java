@@ -181,7 +181,9 @@ public final class BalanceHistoryStore {
             BalanceHistory.Record record = records.get(index);
             json.append("{\"at\":").append(record.at)
                 .append(",\"totalValue\":").append(Double.toString(record.totalValue))
-                .append(",\"invested\":").append(Double.toString(record.invested)).append('}');
+                .append(",\"invested\":").append(Double.toString(record.invested));
+            if(record.composition!=null)json.append(",\"composition\":\"").append(record.composition).append('"');
+            json.append('}');
         }
         return json.append("]}").toString();
     }
@@ -234,6 +236,7 @@ public final class BalanceHistoryStore {
             expect('{');
             Long at = null;
             Double totalValue = null, invested = null;
+            String composition = null;
             if (take('}')) throw invalid();
             do {
                 String key = key();
@@ -247,11 +250,17 @@ public final class BalanceHistoryStore {
                     totalValue = amount();
                 } else if ("invested".equals(key) && invested == null) {
                     invested = amount();
+                } else if ("composition".equals(key) && composition == null) {
+                    expect('"');
+                    int start=position;
+                    while(position<json.length() && json.charAt(position)!='"')position++;
+                    if(position-start!=64 || position==json.length())throw invalid();
+                    composition=json.substring(start,position++);
                 } else throw invalid();
             } while (take(','));
             expect('}');
             if (at == null || totalValue == null || invested == null) throw invalid();
-            return new BalanceHistory.Record(at, totalValue, invested);
+            return new BalanceHistory.Record(at, totalValue, invested, composition);
         }
 
         private double amount() {
