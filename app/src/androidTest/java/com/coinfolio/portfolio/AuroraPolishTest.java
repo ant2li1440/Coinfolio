@@ -110,6 +110,10 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             assertEquals(PortfolioAnalytics.SORT_RANK, get("portfolioSort"));
             assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
             click(v -> description(v).equals("Поиск в портфеле"));
+        });
+        // The search input sits in a fixed header and attaches on the next ListView layout.
+        instrumentation.waitForIdleSync();
+        onMain(() -> {
             EditText field = (EditText) findView(root(),v -> description(v).equals("Поиск по названию или тикеру актива"));
             assertNotNull(field);
             field.setText("sOL");
