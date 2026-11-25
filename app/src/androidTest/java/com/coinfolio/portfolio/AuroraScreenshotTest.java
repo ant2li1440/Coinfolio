@@ -532,6 +532,21 @@ public class AuroraScreenshotTest {
         assertEquals(5, Portfolio.holdings(buys, new ArrayList<>()).size());
     }
 
+    void awaitCoinfolioWindow() throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 12_000;
+        var automation = instrumentation.getUiAutomation();
+        AtomicReference<Boolean> focused = new AtomicReference<>(false);
+        CharSequence activePackage = null;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            var active = automation.getRootInActiveWindow();
+            activePackage = active == null ? null : active.getPackageName();
+            onMain(() -> focused.set(activity.hasWindowFocus()));
+            if (focused.get() && (activePackage == null || activity.getPackageName().contentEquals(activePackage))) return;
+            SystemClock.sleep(150);
+        }
+        fail("Coinfolio must own the focused window. Last accessibility package: " + activePackage);
+    }
+
     void capture(String name) throws Exception {
         instrumentation.waitForIdleSync();
         onMain(() -> {

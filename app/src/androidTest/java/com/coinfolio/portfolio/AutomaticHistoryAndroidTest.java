@@ -40,6 +40,8 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
     @Test public void automaticChartsPersistAcrossReopening() throws Exception {
         Context context=instrumentation.getTargetContext();
         java.util.concurrent.atomic.AtomicInteger calls=new java.util.concurrent.atomic.AtomicInteger();
+        var quoteWindow=new java.util.concurrent.atomic.AtomicLong(
+                java.time.Instant.parse("2026-11-25T13:45:00Z").toEpochMilli());
         String account=new LocalBackups(context,FIXTURE_UID).account;
         int recordedRequests=0;
         for(int launch=0;launch<2;launch++){
@@ -51,6 +53,7 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
                 onMain(this::seedInMemoryFixture);
                 onMain(()->{
                     set("priceAuto",false);
+                    set("chartClock",(java.util.function.LongSupplier)quoteWindow::get);
                     set("dailyHistory",java.util.Collections.emptyMap());
                     set("historyGatewayOverride",(AutomaticHistory.Gateway)page->{
                         calls.incrementAndGet();
@@ -61,17 +64,7 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
                     });
                     click(v->description(v).equals("Аналитика"));
                 });
-                long end=SystemClock.elapsedRealtime()+45_000;
-                java.util.concurrent.atomic.AtomicBoolean finished=new java.util.concurrent.atomic.AtomicBoolean();
-                while(!finished.get() && SystemClock.elapsedRealtime()<end){
-                    onMain(()->{
-                        View root=activity.getWindow().getDecorView();
-                        finished.set(get("downloadedHistoryKey")!=null && get("historyDownload")==null
-                                && findView(root,v->v.getClass().getSimpleName().equals("AuroraHistoryView"))!=null);
-                    });
-                    if(!finished.get())SystemClock.sleep(75);
-                }
-                assertTrue("Automatic chart completed",finished.get());
+                awaitAutomaticChart();
                 if(!second)assertTrue("Fresh cache started the provider automatically",calls.get()>0);
                 int before=calls.get();
                 onMain(()->{
@@ -81,12 +74,35 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
                 SystemClock.sleep(300);
                 assertEquals("Reopening reuses stored history",before,calls.get());
                 if (!second) recordedRequests=before;
-                else assertEquals("A recreated Activity reads disk and needs no new quote",recordedRequests,calls.get());
+                else {
+                    assertEquals("A recreated Activity reads disk and needs no new quote",recordedRequests,calls.get());
+                    quoteWindow.addAndGet(3_600_000L);
+                    onMain(()->{
+                        click(v->description(v).equals("Портфель"));
+                        click(v->description(v).equals("Аналитика"));
+                    });
+                    awaitAutomaticChart();
+                    assertEquals("Only one new hourly candle is requested for each asset",recordedRequests+5,calls.get());
+                }
             }finally{onMain(()->activity.finish());instrumentation.waitForIdleSync();}
         }
         try(HistoryQuoteStore cache=new HistoryQuoteStore(context,account)){
             assertFalse(cache.quotes("bitcoin",false,0,Long.MAX_VALUE).isEmpty());
         }
+    }
+
+    private void awaitAutomaticChart() throws Exception {
+        long end=SystemClock.elapsedRealtime()+45_000;
+        java.util.concurrent.atomic.AtomicBoolean finished=new java.util.concurrent.atomic.AtomicBoolean();
+        while(!finished.get() && SystemClock.elapsedRealtime()<end){
+            onMain(()->{
+                View root=activity.getWindow().getDecorView();
+                finished.set(get("downloadedHistoryKey")!=null && get("historyDownload")==null
+                        && findView(root,v->v instanceof AuroraHistoryView)!=null);
+            });
+            if(!finished.get())SystemClock.sleep(75);
+        }
+        assertTrue("Automatic chart completed",finished.get());
     }
 
 }

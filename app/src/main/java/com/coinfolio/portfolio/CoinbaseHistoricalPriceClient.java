@@ -324,9 +324,9 @@ public final class CoinbaseHistoricalPriceClient {
                 if (status == 429)
                     throw HistoryRateLimit.from(connection);
                 if (status == 404)
-                    throw new ServiceException("Coinbase Exchange: торговая пара или валюта недоступна (HTTP 404).", false);
+                    throw new ServiceException("Coinbase Exchange: торговая пара или валюта недоступна (HTTP 404).", false, status);
                 if (status != HttpURLConnection.HTTP_OK)
-                    throw new ServiceException("Coinbase Exchange временно недоступен (HTTP " + status + ").", false);
+                    throw new ServiceException("Coinbase Exchange временно недоступен (HTTP " + status + ").", false, status);
                 if (connection.getContentLengthLong() > HistoricalPriceClient.MAX_BYTES)
                     throw new ServiceException("Ответ Coinbase Exchange слишком велик.", false);
                 try (InputStream input = connection.getInputStream();
@@ -403,8 +403,11 @@ public final class CoinbaseHistoricalPriceClient {
             throw new IOException("Ответ Coinbase Exchange слишком велик.");
     }
 
-    private static final class ServiceException extends IOException {
+    private static final class ServiceException extends AutomaticHistory.ProviderFailure {
         final boolean stopBatch;
-        ServiceException(String message, boolean stopBatch) { super(message); this.stopBatch = stopBatch; }
+        ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
+        ServiceException(String message,boolean stopBatch,int status){
+            super(message,status);this.stopBatch=stopBatch;
+        }
     }
 }

@@ -35,7 +35,7 @@ public final class HistoricalReconstruction {
         /** Last millisecond of this calendar day in UTC. */
         public final long at;
         /** Null when any held asset has an unknown or invalid value. */
-        public final Double totalValue;
+        public final Double totalValue, knownValue;
         /** Actual cash invested by this day, independent of market-price availability. */
         public final double invested;
         /** Only populated for a scoped asset; null for a negative historical balance. */
@@ -46,11 +46,11 @@ public final class HistoricalReconstruction {
 
         public Record(String date, long at, Double totalValue, double invested, Double quantity,
                       List<String> missingCoins, List<String> invalidCoins) {
-            this(date, at, totalValue, invested, quantity, null, null, missingCoins, invalidCoins);
+            this(date, at, totalValue, invested, quantity, null, null, missingCoins, invalidCoins, totalValue);
         }
 
         private Record(String date, long at, Double totalValue, double invested, Double quantity,
-                       Double tradeAverage, Double marketPrice, List<String> missingCoins, List<String> invalidCoins) {
+                       Double tradeAverage, Double marketPrice, List<String> missingCoins, List<String> invalidCoins, Double knownValue) {
             if (at != dayEnd(parseDate(date)) || (totalValue != null && !money(totalValue))
                     || !money(invested) || (quantity != null && !money(quantity))) throw invalid();
             List<String> missing = coinList(missingCoins), bad = coinList(invalidCoins);
@@ -58,6 +58,7 @@ public final class HistoricalReconstruction {
             this.date = date;
             this.at = at;
             this.totalValue = totalValue;
+            this.knownValue = knownValue;
             this.invested = invested;
             this.quantity = quantity;
             this.tradeAverage = tradeAverage;
@@ -214,6 +215,7 @@ public final class HistoricalReconstruction {
             List<Double> costs = new ArrayList<>(), values = new ArrayList<>();
             Double quantity = coinId == null ? null : 0.0;
             Double average = null, market = null;
+            int pricedPositions = 0;
             for (Portfolio.Holding holding : holdings.values()) {
                 costs.add(holding.cost);
                 if (!holding.balanceValid || !money(holding.quantity)) {
@@ -232,17 +234,19 @@ public final class HistoricalReconstruction {
                 if (quote == null) { missing.add(holding.coin); continue; }
                 double value = holding.quantity * quote;
                 if (!money(value)) bad.add(holding.coin);
-                else values.add(value);
+                else {values.add(value);pricedPositions++;}
             }
             Double invested = compensated(costs);
             if (invested == null || !money(invested))
                 throw new IllegalArgumentException("Сумма фактических вложений выходит за допустимый диапазон.");
-            Double total = missing.isEmpty() && bad.isEmpty() ? compensated(values) : null;
+            Double subtotal = compensated(values);
+            Double total = missing.isEmpty() && bad.isEmpty() ? subtotal : null;
+            Double known = total != null ? total : pricedPositions > 0 ? subtotal : null;
             if (total == null && missing.isEmpty() && bad.isEmpty())
                 for (Portfolio.Holding holding : holdings.values())
                     if (holding.quantity > 0) bad.add(holding.coin);
             if (total != null) completeDays++;
-            records.add(new Record(date, dayEnd(day), total, invested, quantity, average, market, missing, bad));
+            records.add(new Record(date, dayEnd(day), total, invested, quantity, average, market, missing, bad, known));
         }
         return new Result(records, first, endISO, new ArrayList<>(coins), completeDays, (int) days);
     }

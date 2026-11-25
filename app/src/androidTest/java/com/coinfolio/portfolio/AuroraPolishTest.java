@@ -65,10 +65,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
     }
 
     private void capturePolishedScreen(String name) throws Exception {
-        android.view.accessibility.AccessibilityNodeInfo active = instrumentation.getUiAutomation().getRootInActiveWindow();
-        assertNotNull(active);
-        assertEquals("Coinfolio must own the active window during screenshots",
-                activity.getPackageName(), active.getPackageName().toString());
+        awaitCoinfolioWindow();
         capture(name);
     }
 
