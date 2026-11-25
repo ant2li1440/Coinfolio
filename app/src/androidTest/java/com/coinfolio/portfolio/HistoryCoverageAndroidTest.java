@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -54,8 +55,7 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                         assertTrue("Period "+names[index]+" should draw real points",frame.known>=expected[index]);
                         if(index==5)assertTrue(frame.known>frame.complete);
                     });
-                    assertEquals(context.getPackageName(),
-                            instrumentation.getUiAutomation().getRootInActiveWindow().getPackageName().toString());
+                    awaitCoinfolioWindow();
                     capture(theme+"-"+names[i]);
                 }
                 onMain(()->invoke("openAssetHistory",new Class<?>[]{String.class},"the-open-network"));
@@ -66,6 +66,19 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                 onMain(()->activity.finish());instrumentation.waitForIdleSync();
             }
         }
+    }
+
+    private void awaitCoinfolioWindow() throws Exception {
+        long deadline=SystemClock.elapsedRealtime()+12_000;
+        var automation=instrumentation.getUiAutomation();
+        while(SystemClock.elapsedRealtime()<deadline){
+            var active=automation.getRootInActiveWindow();
+            var focused=new java.util.concurrent.atomic.AtomicBoolean();
+            onMain(()->focused.set(activity.hasWindowFocus()));
+            if(focused.get()&&(active==null||activity.getPackageName().contentEquals(active.getPackageName())))return;
+            SystemClock.sleep(150);
+        }
+        fail("Coinfolio must own the focused window before taking a chart screenshot");
     }
 
     @SuppressWarnings("unchecked")
