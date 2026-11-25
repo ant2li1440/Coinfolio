@@ -1908,7 +1908,7 @@ public class MainActivity extends Activity {
 
     private void requestAutomaticHistory() {
         if(!foregroundActive || backups==null && historyGatewayOverride==null)return;
-        long now=System.currentTimeMillis();
+        long now=chartClock.getAsLong();
         boolean online=historyGatewayOverride!=null || historyConnected();
         String key=historyKey(now);
         if(historyDownload!=null || key.equals(downloadedHistoryKey)&&historyOffline==!online)return;
@@ -1926,7 +1926,7 @@ public class MainActivity extends Activity {
         handler.postDelayed(()->{
             if(!sameSession(uid,generation)||historyDownload!=token)return;
             cancelHistoryDownload();
-            downloadedHistoryKey=historyKey(System.currentTimeMillis());
+            downloadedHistoryKey=key;
             historyStatus=AutomaticHistory.Status.CONTINUE;
             historyRetryAt=0;
             if(scopeInView!=null)render();
@@ -1962,7 +1962,7 @@ public class MainActivity extends Activity {
             handler.post(()->{
                 if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
                 historyDownload=null;runningHistoryKey=null;
-                downloadedHistoryKey=historyKey(System.currentTimeMillis());
+                downloadedHistoryKey=key;
                 historyStatus=completed.status;historyRetryAt=completed.retryAt;
                 if(scopeInView!=null)render();
             });
