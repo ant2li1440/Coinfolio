@@ -1,0 +1,200 @@
+package com.coinfolio.portfolio;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.graphics.drawable.RippleDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public final class AuroraPolishTest extends AuroraScreenshotTest {
+    @Test public void compactPortfolioAndPriceMetricsInBothThemes() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        directory = new File(context.getFilesDir(), "aurora-polish");
+        assertTrue(directory.isDirectory() || directory.mkdirs());
+        AuroraTheme.setMode(context, "light");
+        for (String theme : new String[]{"light", "dark"}) {
+            activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            instrumentation.waitForIdleSync();
+            try {
+                if ("dark".equals(theme)) {
+                    assertEquals("light", AuroraTheme.getMode(context));
+                }
+                onMain(() -> {
+                    seedInMemoryFixture();
+                    set("priceAuto", false);
+                    set("portfolioSort", PortfolioAnalytics.SORT_SHARE);
+                    populateLargeLedger();
+                    if ("dark".equals(theme)) click(v -> description(v).contains("тёмную тему"));
+                });
+                instrumentation.waitForIdleSync();
+                assertEquals(theme, AuroraTheme.getMode(context));
+                onMain(this::verifyPortfolio);
+                capture(theme + "-portfolio");
+                checkSearchAndSort();
+                checkEndOfList();
+                checkAssetMetrics(theme);
+            } finally {
+                onMain(() -> activity.finish());
+                instrumentation.waitForIdleSync();
+            }
+        }
+    }
+
+    private View root() { return activity.getWindow().getDecorView(); }
+
+    private static boolean textIs(View v, String label) {
+        return v instanceof TextView && label.contentEquals(((TextView) v).getText());
+    }
+
+    private ListView list() throws Exception { return (ListView) get("rowsList"); }
+
+    private View row(String coin) {
+        return findView(root(), v -> description(v).contains(coin) && description(v).endsWith("Открыть актив"));
+    }
+
+    private void verifyPortfolio() throws Exception {
+        assertNotNull(findView(root(), v -> textIs(v, "Активы")));
+        assertNull(findView(root(), v -> v instanceof TextView && (((TextView)v).getText().toString().startsWith("Цены: ")
+                || ((TextView)v).getText().toString().startsWith("Ваши активы"))));
+        assertEquals(41, list().getCount());
+        ViewGroup bitcoin = (ViewGroup) row("Bitcoin, BTC");
+        assertNotNull(bitcoin);
+        Rect visible = new Rect();
+        assertTrue(bitcoin.getGlobalVisibleRect(visible));
+        assertTrue(visible.height() >= Math.round(48 * activity.getResources().getDisplayMetrics().density) - 1);
+        assertTrue(bitcoin.getBackground() instanceof RippleDrawable);
+        assertEquals(1, bitcoin.getChildAt(bitcoin.getChildCount()-1).getHeight());
+        assertNotNull(findView(bitcoin, v -> textIs(v, "Bitcoin")));
+        assertNotNull(findView(bitcoin, v -> textIs(v, "BTC")));
+        assertNotNull(findView(bitcoin, v -> description(v).startsWith("Цена одной BTC: $")));
+        assertNull(findView(bitcoin, v -> v instanceof TextView && ((TextView) v).getText().toString().contains("#")));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void checkSearchAndSort() throws Exception {
+        onMain(() -> {
+            Map<String,Integer> ranks = (Map<String,Integer>) get("marketRanks");
+            ranks.put("ethereum", 1);
+            ranks.put("bitcoin", 4);
+            set("calculatedAnalytics", null);
+            click(v -> description(v).equals("Сортировка активов"));
+            for (Object candidate : (List<?>)get("accountDialogs")) {
+                if (candidate instanceof AlertDialog && ((AlertDialog) candidate).isShowing()) {
+                    ListView choices = ((AlertDialog) candidate).getListView();
+                    assertTrue(choices.performItemClick(choices.getChildAt(1), 1, choices.getItemIdAtPosition(1)));
+                    return;
+                }
+            }
+            fail("Missing sort dialog");
+        });
+        instrumentation.waitForIdleSync();
+        onMain(() -> {
+            assertEquals(PortfolioAnalytics.SORT_RANK, get("portfolioSort"));
+            assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
+            click(v -> description(v).equals("Поиск в портфеле"));
+            EditText field = (EditText) findView(root(),v -> description(v).equals("Поиск по названию или тикеру актива"));
+            assertNotNull(field);
+            field.setText("sOL");
+        });
+        instrumentation.waitForIdleSync();
+        onMain(() -> {
+            assertEquals(2, list().getCount());
+            assertNotNull(row("Solana, SOL"));
+            assertNull(row("Bitcoin, BTC"));
+            EditText field = (EditText) get("portfolioSearch");
+            field.setText("bitcoin");
+        });
+        instrumentation.waitForIdleSync();
+        onMain(() -> {
+            assertEquals(2, list().getCount());
+            assertNotNull(row("Bitcoin, BTC"));
+            click(v -> description(v).equals("Поиск в портфеле"));
+        });
+        instrumentation.waitForIdleSync();
+        onMain(() -> assertEquals(41, list().getCount()));
+    }
+
+    private void checkEndOfList() throws Exception {
+        onMain(() -> {
+            ListView rows = list();
+            for (int page=0; page<24 && rows.canScrollVertically(1); page++)
+                rows.scrollListBy(Math.max(1, rows.getHeight()*3/4));
+            assertFalse(rows.canScrollVertically(1));
+            assertEquals(rows.getCount()-1, rows.getLastVisiblePosition());
+            View last = rows.getChildAt(rows.getChildCount()-1);
+            click(v -> findView(last, candidate -> candidate == v) != null && description(v).endsWith("Открыть актив"));
+            assertNotNull(get("selectedCoinId"));
+            invoke("openAsset", new Class<?>[]{String.class}, "ethereum");
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void checkAssetMetrics(String theme) throws Exception {
+        onMain(() -> {
+            List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>)get("purchases");
+            buys.removeIf(p -> p.coin.equals("ethereum"));
+            buys.add(new Portfolio.Purchase("rounded", "ethereum", 10, .2456, "2026-11-01", 2.4561));
+            signalLedger();
+        });
+        instrumentation.waitForIdleSync();
+        android.os.SystemClock.sleep(100);
+        instrumentation.waitForIdleSync();
+        onMain(() -> {
+            assertEquals("$0.25", metricValue("Средняя цена покупки"));
+            assertNull(metricValue("Безубыточность"));
+            assertNotNull(metricValue("Прибыль / убыток"));
+        });
+        capture(theme + "-asset-equal");
+        setAdjustment(-1);
+        onMain(() -> {
+            assertEquals("$0.25", metricValue("Средняя цена покупки"));
+            assertEquals("$0.27", metricValue("Безубыточность"));
+        });
+        capture(theme + "-asset-different");
+        setAdjustment(-10);
+        onMain(() -> {
+            assertEquals("$0.25", metricValue("Средняя цена покупки"));
+            assertNull(metricValue("Безубыточность"));
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void setAdjustment(double change) throws Exception {
+        onMain(() -> {
+            List<Portfolio.BalanceOperation> adjustments = (List<Portfolio.BalanceOperation>)get("balanceOperations");
+            adjustments.clear();
+            adjustments.add(new Portfolio.BalanceOperation("adjust", "ethereum", "adjustment", change, "2026-11-01", ""));
+            signalLedger();
+        });
+        android.os.SystemClock.sleep(100);
+        instrumentation.waitForIdleSync();
+    }
+
+    private void signalLedger() throws Exception {
+        invoke("onLedgerSnapshot", new Class<?>[]{boolean.class,boolean.class}, true, true);
+    }
+
+    private String metricValue(String label) {
+        View title = findView(root(), v -> textIs(v, label));
+        if (title == null) return null;
+        return ((TextView)((ViewGroup)title.getParent()).getChildAt(1)).getText().toString();
+    }
+}
