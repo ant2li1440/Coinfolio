@@ -92,14 +92,13 @@ public class AuroraScreenshotTest {
                 });
                 capture(mode + "-01-portfolio");
                 onMain(() -> click(v -> description(v).equals("Аналитика")));
-                instrumentation.waitForIdleSync();
+                awaitHistoricalChart();
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
                     requireView(root,v -> v instanceof AllocationDonutView);
                     requireView(root,v -> hasText(v,"История портфеля"));
                     requireView(root,v -> hasText(v,"Сравнение активов"));
                 });
-                awaitHistoricalChart();
                 capture(mode+"-08-analytics");
                 onMain(() -> click(v -> description(v).equals("Портфель")));
 
@@ -193,9 +192,8 @@ public class AuroraScreenshotTest {
                 });
                 capture(mode+"-11-large-portfolio");
                 onMain(()->click(v->description(v).equals("Аналитика")));
-                instrumentation.waitForIdleSync();
-                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof AllocationDonutView && description(v).contains("Остальные")));
                 awaitHistoricalChart();
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof AllocationDonutView && description(v).contains("Остальные")));
                 capture(mode+"-12-large-analytics");
             } finally {
                 onMain(() -> { dismissDialogs(); activity.finish(); });
