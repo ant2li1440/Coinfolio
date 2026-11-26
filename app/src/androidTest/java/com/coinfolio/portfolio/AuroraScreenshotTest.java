@@ -221,7 +221,17 @@ public class AuroraScreenshotTest {
             if(ready.get())return;
             SystemClock.sleep(100);
         }
-        fail("The historical graph did not finish rendering before the screenshot");
+        AtomicReference<String> state=new AtomicReference<>();
+        onMain(()->{
+            View header=(View)get("content");
+            View chart=findView(header,v->v instanceof AuroraHistoryView);
+            Object list=get("rowsList");
+            state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
+                    +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getHeight())
+                    +" headerAttached="+header.isAttachedToWindow()
+                    +(list instanceof android.widget.ListView? " index="+((android.widget.ListView)list).getFirstVisiblePosition():""));
+        });
+        fail("The historical graph did not finish rendering before the screenshot. "+state.get());
     }
 
     @Test public void narrowAnalytics() throws Exception {

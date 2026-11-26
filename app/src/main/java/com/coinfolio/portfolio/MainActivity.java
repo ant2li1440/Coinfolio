@@ -104,7 +104,6 @@ public class MainActivity extends Activity {
 
     private EditText portfolioSearch;
     private AuroraMotion motion;
-    private FrameLayout motionStage;
     private AuroraHistoryView displayedChart;
     private String displayedChartKey;
     private AuroraHistoryView outgoingChart;
@@ -398,8 +397,10 @@ public class MainActivity extends Activity {
         AuroraTheme.applyThemeResource(this);updatePalette();AuroraTheme.applyWindow(this);
         if(auth!=null&&content!=null)render();
         for(android.app.Dialog dialog:new ArrayList<>(accountDialogs))if(dialog.isShowing())styleDialog(dialog);
-        if(animate&&oldDark!=palette.dark&&previous!=screenRoot&&motionStage!=null)
-            motion.switchTheme(motionStage,previous);
+        if(animate&&oldDark!=palette.dark&&previous!=screenRoot){
+            ViewGroup windowContent=findViewById(android.R.id.content);
+            if(windowContent!=null)motion.switchTheme(windowContent,previous);
+        }
     }
     private void setAppearance(String mode){AuroraTheme.setMode(this,mode);applyAppearance(true);}
     private void showAccountDialog(android.app.Dialog dialog){motion.configure(dialog.getWindow());dialog.show();accountDialogs.removeIf(previous -> !previous.isShowing());if(!accountDialogs.contains(dialog))accountDialogs.add(dialog);styleDialog(dialog);}
@@ -879,13 +880,7 @@ public class MainActivity extends Activity {
             pullPrices.setOnRefreshListener(() -> { pullPrices.setRefreshing(false); refreshQuotes(true); });
             screenRoot.addView(pullPrices, new LinearLayout.LayoutParams(-1, 0, 1));
         } else screenRoot.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(motionStage==null){
-            motionStage=new FrameLayout(this);
-            setContentView(motionStage);
-        }
-        motionStage.removeAllViews();
-        motionStage.addView(screenRoot,new FrameLayout.LayoutParams(-1,-1));
-        screenRoot.requestApplyInsets();
+        setContentView(screenRoot);
         if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
         handler.post(this::resumeFileRequest);
         if(user==null){addMountainHeader("","");LinearLayout intro=card();addText(intro,"Все ваши активы в одном месте",23,INK,true);addText(intro,"Войдите, чтобы открыть личный портфель, покупки и историю стоимости.",14,MUTED,false);intro.addView(primaryButton("Войти через Google",()->startActivityForResult(googleClient().getSignInIntent(),LOGIN)));outgoingChart=null;outgoingChartKey=null;return;}
@@ -2303,19 +2298,17 @@ public class MainActivity extends Activity {
             picker.getDatePicker().setMaxDate(localCalendarDate(frame.points.get(frame.points.size()-1).at));
             showAccountDialog(picker);
         });
-        FrameLayout chartHost=new FrameLayout(this);
-        chartHost.addView(chart,new FrameLayout.LayoutParams(-1,-1));
-        panel.addView(chartHost,new LinearLayout.LayoutParams(-1,dp(frame.known>0?170:100)));
+        panel.addView(chart,new LinearLayout.LayoutParams(-1,dp(frame.known>0?170:100)));
         chart.setOnTouchListener((view,event)->{
             if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN)motion.finishChart(chart);
             return false;
         });
         displayedChart=chart;displayedChartKey=selectionKey;
         String scope=selectionKey.substring(0,selectionKey.lastIndexOf('/'));
-        if(outgoingChart==null)motion.showChart(chartHost,chart,null);
+        if(outgoingChart==null)motion.showChart(panel,chart,null);
         else if(!selectionKey.equals(outgoingChartKey)){
             boolean sameChart=outgoingChartKey.startsWith(scope+"/")&&outgoingChartKey.lastIndexOf('/')==scope.length();
-            motion.showChart(chartHost,chart,sameChart?outgoingChart:null);
+            motion.showChart(panel,chart,sameChart?outgoingChart:null);
         }
     }
 

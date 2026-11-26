@@ -139,8 +139,8 @@ final class AuroraMotion {
             reveal(fresh, .28f, 0, 290, 0);
         } else {
             beforeDraw(host, () -> {
-                if (revision==chartRevision && enabled() && host.isAttachedToWindow() && previous.getWidth() > 0) {
-                    previous.layout(0, 0, host.getWidth(), host.getHeight());
+                if (revision==chartRevision && enabled() && fresh.isAttachedToWindow() && fresh.getWidth() > 0) {
+                    previous.layout(fresh.getLeft(), fresh.getTop(), fresh.getRight(), fresh.getBottom());
                     chart.show(host, previous, 300);
                 }
             });
