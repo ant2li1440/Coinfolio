@@ -47,11 +47,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 buyMoreAssets();
             });
             awaitCoinfolioWindow();
-            await(() -> requiredDescription("Аналитика").getScaleX()==1f);
-            onMain(()->touch(requiredDescription("Аналитика"),MotionEvent.ACTION_DOWN));
-            await(() -> requiredDescription("Аналитика").getScaleX()<.99f);
             onMain(()->{
-                touch(requiredDescription("Аналитика"),MotionEvent.ACTION_CANCEL);
                 assertEquals("portfolio",get("selectedSection"));
                 click(v->description(v).equals("Настройки"));
                 assertEquals("settings",get("selectedSection"));
@@ -230,10 +226,40 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         assertEquals(display.getText().toString(),stable.getText().toString());
     }
 
-    private static void touch(View view,int action) {
-        long now=SystemClock.uptimeMillis();
-        MotionEvent event=MotionEvent.obtain(now,now,action,view.getWidth()/2f,view.getHeight()/2f,0);
-        try{view.dispatchTouchEvent(event);}finally{event.recycle();}
+    @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {
+        launch();
+        try{
+            onMain(()->{seedInMemoryFixture();set("priceAuto",false);});
+            awaitCoinfolioWindow();
+            AtomicReference<View> control=new AtomicReference<>();
+            int[] center=new int[2];
+            onMain(()->{
+                View view=requiredDescription("Аналитика");
+                assertTrue(view.hasOnClickListeners());
+                assertTrue(view.getWidth()>0);
+                view.getLocationOnScreen(center);
+                center[0]+=view.getWidth()/2;
+                center[1]+=view.getHeight()/2;
+                control.set(view);
+            });
+            long down=SystemClock.uptimeMillis();
+            pointer(down,MotionEvent.ACTION_DOWN,center);
+            try{
+                await(()->{
+                    assertSame("The app must keep the pressed control in its current hierarchy",
+                            control.get(),requiredDescription("Аналитика"));
+                    return control.get().getScaleX()<.9901f;
+                });
+            }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
+            await(()->control.get().getScaleX()>=.999f);
+            onMain(()->assertEquals("portfolio",get("selectedSection")));
+        }finally{finish();}
+    }
+
+    private void pointer(long down,int action,int[] center) {
+        MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,center[0],center[1],0);
+        event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        try{instrumentation.sendPointerSync(event);}finally{event.recycle();}
     }
 
     private void launch() {

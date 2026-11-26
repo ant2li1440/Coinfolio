@@ -159,6 +159,17 @@ jobs:
             adb shell settings put secure anr_show_background 0
             bash .github/scripts/compare-installed.sh
             adb install -r native-apks/test/app-debug-androidTest.apk
+            adb shell settings put global window_animation_scale 1
+            adb shell settings put global transition_animation_scale 1
+            adb shell settings put global animator_duration_scale 1
+            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraMotionAndroidTest#visualEffectsUseExactValuesAndStopImmediately,com.coinfolio.portfolio.AuroraMotionAndroidTest#frameMetricsForNavigationAndLongLists,com.coinfolio.portfolio.AuroraMotionAndroidTest#pressFeedbackTracksOnlyTheTouch com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/motion.txt
+            adb logcat -d -s AuroraMotionTest:I AndroidRuntime:E > native-visual-results/motion-frames.txt
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            if adb shell run-as com.coinfolio.portfolio test -d files/aurora-motion; then
+              adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-motion | tar -xf - -C native-visual-results
+            fi
             adb logcat -c
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#capturesNativeScreensInLightAndDark com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/instrumentation.txt
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#offlineRefreshRetainsPersistedQuoteAndTimestamp com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/quotes.txt
@@ -187,19 +198,13 @@ jobs:
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-narrow | tar -xf - -C native-visual-results
             adb shell wm size reset
             adb shell wm density reset
-            adb shell settings put global window_animation_scale 1
-            adb shell settings put global transition_animation_scale 1
-            adb shell settings put global animator_duration_scale 1
-            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraMotionAndroidTest#visualEffectsUseExactValuesAndStopImmediately,com.coinfolio.portfolio.AuroraMotionAndroidTest#frameMetricsForNavigationAndLongLists com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/motion.txt
-            adb logcat -d -s AuroraMotionTest:I AndroidRuntime:E > native-visual-results/motion-frames.txt
-            grep -q 'OK (2 tests)' native-visual-results/motion.txt
-            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-motion | tar -xf - -C native-visual-results
-            test "$(find native-visual-results/aurora-motion -name '*.png' | wc -l)" -eq 3
             adb logcat -d > native-visual-results/logcat.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-screenshots > native-visual-results/screenshots.tar
             tar -xf native-visual-results/screenshots.tar -C native-visual-results
             if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|Process crashed|shortMsg=' native-visual-results/instrumentation.txt; then exit 1; fi
             grep -Eq 'OK \([0-9]+ tests?\)' native-visual-results/instrumentation.txt
+            grep -q 'OK (3 tests)' native-visual-results/motion.txt
+            test "$(find native-visual-results/aurora-motion -name '*.png' | wc -l)" -eq 3
             test "$(find native-visual-results/aurora-screenshots -name '*.png' | wc -l)" -eq 24
 
       - name: Upload real emulator screenshots and native view trees
