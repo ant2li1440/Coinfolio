@@ -1,0 +1,317 @@
+package com.coinfolio.portfolio;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.view.FrameMetrics;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.Window;
+import android.widget.ListView;
+import android.widget.Switch;
+import android.widget.TextView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
+    private final Context context=instrumentation.getTargetContext();
+
+    @Test public void visualEffectsUseExactValuesAndStopImmediately() throws Exception {
+        directory=new File(context.getFilesDir(),"aurora-motion");
+        assertTrue(directory.isDirectory()||directory.mkdirs());
+        AuroraTheme.setMode(context,"light");
+        launch();
+        try {
+            onMain(()->{
+                assertTrue(motion().preferenceEnabled());
+                assertTrue(motion().enabled());
+                seedInMemoryFixture();
+                set("priceAuto",false);
+                buyMoreAssets();
+            });
+            awaitCoinfolioWindow();
+            onMain(()->{
+                assertEquals("portfolio",get("selectedSection"));
+                click(v->description(v).equals("Настройки"));
+                assertEquals("settings",get("selectedSection"));
+                assertTrue(((View)get("scroll")).getTranslationY()>0f);
+                View label=findView(root(),v->hasText("Внешний вид",v));
+                assertNotNull(label);
+                assertTrue(((View)label.getParent().getParent()).performClick());
+                Dialog dialog=activeDialog();
+                assertEquals(R.style.AuroraMotionWindow,dialog.getWindow().getAttributes().windowAnimations);
+                Switch toggle=(Switch)findView(dialog.getWindow().getDecorView(),v->v instanceof Switch);
+                assertTrue(toggle.isChecked());
+                toggle.performClick();
+                assertFalse(motion().enabled());
+                assertEquals(0,dialog.getWindow().getAttributes().windowAnimations);
+                dialog.dismiss();
+                activity.onBackPressed();
+                assertEquals(0f,((View)get("rowsList")).getTranslationY(),0);
+            });
+            onMain(()->{
+                motion().setEnabled(true);
+                verifyExactMoneyWhenUpdated();
+            });
+            await(()->((View)get("screenRoot")).getWidth()>0);
+            AtomicReference<View> previousPalette=new AtomicReference<>();
+            onMain(()->{
+                previousPalette.set((View)get("screenRoot"));
+                requiredDescription("Включить тёмную тему").performClick();
+                assertTrue(AuroraTheme.isDark(activity));
+                assertNotNull("The old palette is visible during the transition",previousPalette.get().getParent());
+            });
+            await(()->previousPalette.get().getParent()==null);
+            awaitCoinfolioWindow();
+            capture("dark-portfolio");
+            onMain(()->{
+                click(v->description(v).endsWith(". Открыть историю стоимости"));
+            });
+            awaitHistoricalChart();
+            onMain(()->{
+                for(String range:new String[]{"24ч","7д","3м","1г","Всё","1м"})
+                    click(v->hasText(range,v));
+                assertEquals("1m",get("historicalHorizon"));
+                assertTrue(findView(root(),v->hasText("1м",v)).isSelected());
+            });
+            awaitHistoricalChart();
+            capture("dark-history");
+            onMain(()->activity.onBackPressed());
+            await(()->findView(root(),v->description(v).startsWith("Позиция 1."))!=null);
+            onMain(()->{
+                click(v->description(v).startsWith("Позиция 1."));
+                assertNotNull(get("selectedCoinId"));
+                click(v->hasText("Добавить покупку",v));
+                assertEquals(R.style.AuroraMotionWindow,activeDialog().getWindow().getAttributes().windowAnimations);
+            });
+            capture("dark-purchase");
+            onMain(()->{
+                activeDialog().onBackPressed();
+                assertFalse(hasDialog());
+                motion().setEnabled(false);
+            });
+        }finally{finish();}
+        launch();
+        try {
+            onMain(()->{
+                assertFalse(motion().preferenceEnabled());
+                assertFalse(motion().enabled());
+                motion().setEnabled(true);
+            });
+            systemScale("animator_duration_scale",0);
+            await(()->!motion().enabled());
+            onMain(()->{
+                seedInMemoryFixture();
+                click(v->description(v).equals("Настройки"));
+                assertEquals(0f,((View)get("scroll")).getTranslationY(),0);
+                assertTrue(motion().preferenceEnabled());
+            });
+            systemScale("animator_duration_scale",1);
+            MainActivity portrait=activity;
+            onMain(()->{
+                motion().setEnabled(false);
+                portrait.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            });
+            await(()->{
+                for(var resumed:ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)){
+                    if(resumed instanceof MainActivity && resumed.getResources().getConfiguration().orientation
+                            ==Configuration.ORIENTATION_LANDSCAPE){
+                        activity=(MainActivity)resumed;
+                        return true;
+                    }
+                }
+                return false;
+            });
+            onMain(()->{
+                assertFalse(motion().preferenceEnabled());
+                assertFalse(motion().enabled());
+                motion().setEnabled(true);
+            });
+        }finally{
+            systemScale("animator_duration_scale",1);
+            finish();
+        }
+    }
+
+    @Test public void frameMetricsForNavigationAndLongLists() throws Exception {
+        launch();
+        Window window=activity.getWindow();
+        List<Long> frames=Collections.synchronizedList(new ArrayList<>());
+        Window.OnFrameMetricsAvailableListener listener=(win,metric,dropped)->{
+            long total=metric.getMetric(FrameMetrics.TOTAL_DURATION);
+            if(total>0)frames.add(total);
+        };
+        try {
+            onMain(()->{
+                seedInMemoryFixture();
+                set("priceAuto",false);
+                buyMoreAssets();
+                window.addOnFrameMetricsAvailableListener(listener,
+                        new android.os.Handler(android.os.Looper.getMainLooper()));
+            });
+            for(boolean enabled:new boolean[]{false,true}){
+                onMain(()->motion().setEnabled(enabled));
+                frames.clear();
+                for(int i=0;i<3;i++){
+                    onMain(()->click(v->description(v).equals("Настройки")));
+                    SystemClock.sleep(275);
+                    onMain(()->activity.onBackPressed());
+                    SystemClock.sleep(275);
+                    onMain(()->((ListView)get("rowsList")).smoothScrollToPosition(36));
+                    SystemClock.sleep(550);
+                    onMain(()->((ListView)get("rowsList")).setSelection(0));
+                    SystemClock.sleep(100);
+                }
+                var measured=new ArrayList<>(frames);
+                measured.sort(Long::compare);
+                assertTrue("The Android frame listener must produce samples",measured.size()>5);
+                long slow=measured.stream().filter(n->n>16_666_667).count();
+                android.util.Log.i("AuroraMotionTest",String.format(java.util.Locale.ROOT,
+                        "enabled=%s frames=%d p90_ms=%.2f over_16_7ms=%d",enabled,measured.size(),
+                        measured.get((int)((measured.size()-1)*.9))/1_000_000d,slow));
+            }
+        }finally{
+            onMain(()->window.removeOnFrameMetricsAvailableListener(listener));
+            finish();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void buyMoreAssets() throws Exception {
+        List<Portfolio.Purchase> purchases=(List<Portfolio.Purchase>)get("purchases");
+        var quotes=(java.util.Map<String,Double>)get("quotes");
+        for(int index=0;index<42;index++){
+            String id="motion-fixture-"+index;
+            purchases.add(new Portfolio.Purchase(id,id,1,1,"2026-11-01",1));
+            quotes.put(id,1d);
+        }
+        set("calculatedHoldings",null);
+        set("calculatedAnalytics",null);
+        set("historicalInputsDirty",true);
+        invoke("render",new Class<?>[0]);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void verifyExactMoneyWhenUpdated() throws Exception {
+        var quotes=(java.util.Map<String,Double>)get("quotes");
+        quotes.put("bitcoin",quotes.get("bitcoin")+100);
+        set("calculatedAnalytics",null);
+        Object data=invoke("analyticsSnapshot",new Class<?>[0]);
+        double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
+        invoke("render",new Class<?>[0]);
+        var display=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
+        assertNotNull(display);
+        assertEquals(invoke("money",new Class<?>[]{double.class},exact),display.getText().toString());
+        assertTrue("An actual change fades the exact amount",display.getAlpha()<1f);
+        invoke("render",new Class<?>[0]);
+        var stable=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
+        assertEquals(1f,stable.getAlpha(),0);
+        assertEquals(display.getText().toString(),stable.getText().toString());
+    }
+
+    @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {
+        launch();
+        try{
+            onMain(()->{seedInMemoryFixture();set("priceAuto",false);});
+            awaitCoinfolioWindow();
+            AtomicReference<View> control=new AtomicReference<>();
+            int[] center=new int[2];
+            onMain(()->{
+                View view=requiredDescription("Аналитика");
+                assertTrue(view.hasOnClickListeners());
+                assertTrue(view.getWidth()>0);
+                view.getLocationOnScreen(center);
+                center[0]+=view.getWidth()/2;
+                center[1]+=view.getHeight()/2;
+                control.set(view);
+            });
+            long down=SystemClock.uptimeMillis();
+            pointer(down,MotionEvent.ACTION_DOWN,center);
+            try{
+                await(()->{
+                    assertSame("The app must keep the pressed control in its current hierarchy",
+                            control.get(),requiredDescription("Аналитика"));
+                    return control.get().getScaleX()<.9901f;
+                });
+            }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
+            await(()->control.get().getScaleX()>=.999f);
+            onMain(()->assertEquals("portfolio",get("selectedSection")));
+        }finally{finish();}
+    }
+
+    private void pointer(long down,int action,int[] center) {
+        MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,center[0],center[1],0);
+        event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        try{instrumentation.sendPointerSync(event);}finally{event.recycle();}
+    }
+
+    private void launch() {
+        activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+    }
+
+    private void finish() throws Exception {
+        onMain(()->activity.finish());
+        instrumentation.waitForIdleSync();
+    }
+
+    private View root(){return activity.getWindow().getDecorView();}
+
+    private static boolean hasText(String expected,View view){
+        return view instanceof TextView&&expected.contentEquals(((TextView)view).getText());
+    }
+
+    private View requiredDescription(String text){
+        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).equals(text));
+        assertNotNull(text,view);
+        return view;
+    }
+
+    private AuroraMotion motion() throws Exception {return (AuroraMotion)get("motion");}
+
+    @SuppressWarnings("unchecked")
+    private boolean hasDialog() throws Exception {
+        return ((List<Dialog>)get("accountDialogs")).stream().anyMatch(Dialog::isShowing);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Dialog activeDialog() throws Exception {
+        return ((List<Dialog>)get("accountDialogs")).stream().filter(Dialog::isShowing).reduce((a,b)->b).orElseThrow();
+    }
+
+    private void systemScale(String key,int value) throws Exception {
+        ParcelFileDescriptor file=instrumentation.getUiAutomation().executeShellCommand("settings put global "+key+" "+value);
+        try(InputStream output=new ParcelFileDescriptor.AutoCloseInputStream(file)){
+            while(output.read()!=-1){}
+        }
+    }
+
+    private void await(java.util.concurrent.Callable<Boolean> check) throws Exception {
+        long until=SystemClock.elapsedRealtime()+10_000;
+        while(SystemClock.elapsedRealtime()<until){
+            AtomicReference<Boolean> met=new AtomicReference<>(false);
+            onMain(()->met.set(check.call()));
+            if(met.get())return;
+            SystemClock.sleep(60);
+        }
+        fail("The expected motion state did not arrive");
+    }
+}

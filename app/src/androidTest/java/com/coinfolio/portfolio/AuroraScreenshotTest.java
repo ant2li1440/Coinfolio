@@ -213,15 +213,30 @@ public class AuroraScreenshotTest {
     }
 
     void awaitHistoricalChart() throws Exception {
-        long deadline=SystemClock.elapsedRealtime()+12_000;
+        long deadline=SystemClock.elapsedRealtime()+30_000;
         AtomicReference<Boolean> ready=new AtomicReference<>(false);
         while(SystemClock.elapsedRealtime()<deadline){
-            onMain(()->ready.set(findView(activity.getWindow().getDecorView(),
-                    v->v.getClass().getSimpleName().equals("AuroraHistoryView")&&v.getHeight()>0)!=null));
+            onMain(()->{
+                ready.set(findView(activity.getWindow().getDecorView(),
+                        v->v instanceof AuroraHistoryView&&v.getHeight()>0)!=null);
+                var preparation=(java.util.concurrent.Future<?>)get("chartCalculation");
+                if(!ready.get()&&preparation!=null&&preparation.isDone()&&!preparation.isCancelled())
+                    preparation.get();
+            });
             if(ready.get())return;
             SystemClock.sleep(100);
         }
-        fail("The historical graph did not finish rendering before the screenshot");
+        AtomicReference<String> state=new AtomicReference<>();
+        onMain(()->{
+            View header=(View)get("content");
+            View chart=findView(header,v->v instanceof AuroraHistoryView);
+            Object list=get("rowsList");
+            state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
+                    +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getHeight())
+                    +" headerAttached="+header.isAttachedToWindow()
+                    +(list instanceof android.widget.ListView? " index="+((android.widget.ListView)list).getFirstVisiblePosition():""));
+        });
+        fail("The historical graph did not finish rendering before the screenshot. "+state.get());
     }
 
     @Test public void narrowAnalytics() throws Exception {

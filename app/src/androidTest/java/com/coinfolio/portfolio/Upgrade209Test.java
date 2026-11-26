@@ -25,14 +25,14 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.*;
 
-public final class Upgrade208Test {
-    private static final String UID = "ci-aurora-upgrade-207-208";
+public final class Upgrade209Test {
+    private static final String UID = "ci-aurora-upgrade-208-209";
     private static final long QUOTE_DAY = LocalDate.of(2021, 10, 30).toEpochDay() * 86400;
     private static final long SAVED_AT = 1770000000000L;
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
     @Test public void writeOnBaseline() throws Exception {
-        checkVersion("2.0.7", 20);
+        checkVersion("2.0.8", 21);
         LocalBackups backups = new LocalBackups(context, UID);
         Portfolio.Purchase purchase = new Portfolio.Purchase("test-buy", "bitcoin", .25, 40000, "2026-01-10", 10100);
         Portfolio.BalanceOperation fee = new Portfolio.BalanceOperation("test-fee", "bitcoin", "fee", -.01, "2026-01-11", "");
@@ -52,7 +52,7 @@ public final class Upgrade208Test {
     }
 
     @Test public void readAfterUpdate() throws Exception {
-        checkVersion("2.0.8", 21);
+        checkVersion("2.0.9", 22);
         assertEquals("dark", AuroraTheme.getMode(context));
         assertFalse(settings().getBoolean("autoMarketPrices", true));
         assertEquals(30, settings().getInt("priceMinutes", 0));
@@ -95,7 +95,7 @@ public final class Upgrade208Test {
     }
 
     private void verifyLocalPurchase(boolean seed) throws Exception {
-        FirebaseOptions options = new FirebaseOptions.Builder().setProjectId("demo-coinfolio-upgrade-208")
+        FirebaseOptions options = new FirebaseOptions.Builder().setProjectId("demo-coinfolio-upgrade-209")
                 .setApplicationId("1:123456:android:abc").setApiKey("test-only").build();
         FirebaseApp app = FirebaseApp.initializeApp(context, options, UID);
         FirebaseFirestore db = FirebaseFirestore.getInstance(app);
