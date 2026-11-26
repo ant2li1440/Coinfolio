@@ -1,0 +1,223 @@
+package com.coinfolio.portfolio;
+
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.StateListAnimator;
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.database.ContentObserver;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.animation.PathInterpolator;
+
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** The activity's decorative motion policy and transient layers. All calls use the UI thread. */
+final class AuroraMotion {
+    static final String PREFERENCE = "interfaceMotion";
+    private static final String[] SYSTEM_SCALES = {
+            Settings.Global.ANIMATOR_DURATION_SCALE, Settings.Global.TRANSITION_ANIMATION_SCALE,
+            Settings.Global.WINDOW_ANIMATION_SCALE
+    };
+    private static final PathInterpolator EASE = new PathInterpolator(.2f, 0f, 0f, 1f);
+    private final Activity activity;
+    private final SharedPreferences preferences;
+    private final Map<View, StateListAnimator> controls = new WeakHashMap<>();
+    private final Map<View, Boolean> moving = new WeakHashMap<>();
+    private final Map<Window, Boolean> windows = new WeakHashMap<>();
+    private final Layer theme = new Layer();
+    private final Layer chart = new Layer();
+    private boolean observing, allowed;
+    private int chartRevision;
+    private final ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override public void onChange(boolean selfChange) { refreshPolicy(); }
+    };
+
+    AuroraMotion(Activity activity, SharedPreferences preferences) {
+        this.activity = activity;
+        this.preferences = preferences;
+        refreshPolicy();
+    }
+
+    boolean preferenceEnabled() { return preferences.getBoolean(PREFERENCE, true); }
+    boolean enabled() { return observing && allowed && ValueAnimator.areAnimatorsEnabled(); }
+
+    void setEnabled(boolean selected) {
+        preferences.edit().putBoolean(PREFERENCE, selected).apply();
+        refreshPolicy();
+    }
+
+    void start() {
+        if (observing) return;
+        observing = true;
+        for (String scale : SYSTEM_SCALES)
+            activity.getContentResolver().registerContentObserver(Settings.Global.getUriFor(scale), false, observer);
+        refreshPolicy();
+    }
+
+    void stop() {
+        if (observing) activity.getContentResolver().unregisterContentObserver(observer);
+        observing = false;
+        settle();
+        for (View view : new ArrayList<>(controls.keySet())) {
+            view.jumpDrawablesToCurrentState();
+            view.setScaleX(1f);
+            view.setScaleY(1f);
+        }
+    }
+
+    private void refreshPolicy() {
+        allowed = preferenceEnabled() && ValueAnimator.areAnimatorsEnabled();
+        for (String scale : SYSTEM_SCALES)
+            if (Settings.Global.getFloat(activity.getContentResolver(), scale, 1f) == 0f) allowed = false;
+        if (!allowed) settle();
+        for (View view : new ArrayList<>(controls.keySet())) installPress(view);
+        for (Window window : new ArrayList<>(windows.keySet())) configure(window);
+    }
+
+    void configure(Window window) {
+        if (window == null) return;
+        windows.put(window, Boolean.TRUE);
+        window.setWindowAnimations(enabled() ? R.style.AuroraMotionWindow : 0);
+    }
+
+    void press(View view) {
+        if (!controls.containsKey(view)) controls.put(view, view.getStateListAnimator());
+        installPress(view);
+    }
+
+    private void installPress(View view) {
+        view.setScaleX(1f);
+        view.setScaleY(1f);
+        if (!enabled()) {
+            view.setStateListAnimator(controls.get(view));
+            return;
+        }
+        StateListAnimator feedback = new StateListAnimator();
+        feedback.addState(new int[]{android.R.attr.state_enabled, android.R.attr.state_pressed}, scale(view, .97f, 120));
+        feedback.addState(new int[0], scale(view, 1f, 150));
+        view.setStateListAnimator(feedback);
+        view.jumpDrawablesToCurrentState();
+    }
+
+    private static ObjectAnimator scale(View view, float target, long millis) {
+        ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(view,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, target), PropertyValuesHolder.ofFloat(View.SCALE_Y, target));
+        animator.setDuration(millis);
+        animator.setInterpolator(EASE);
+        return animator;
+    }
+
+    void enter(View view, int offsetDp, long millis) {
+        reveal(view, .72f, offsetDp, millis, 0);
+    }
+
+    void updateAmount(View view) { reveal(view, .62f, 0, 320, 0); }
+
+    void row(View view, int index) { reveal(view, .72f, 5, 220, index * 12L); }
+
+    void moveRow(View view, int fromPixels) {
+        if (!enabled() || fromPixels == 0) return;
+        settle(view);
+        view.setTranslationY(fromPixels);
+        animate(view, 235, 0);
+    }
+
+    void showChart(ViewGroup host, View fresh, View previous) {
+        chart.clear();
+        int revision=++chartRevision;
+        if (!enabled()) return;
+        if (previous == null) {
+            reveal(fresh, .28f, 0, 290, 0);
+        } else {
+            beforeDraw(host, () -> {
+                if (revision==chartRevision && enabled() && host.isAttachedToWindow() && previous.getWidth() > 0) {
+                    previous.layout(0, 0, host.getWidth(), host.getHeight());
+                    chart.show(host, previous, 300);
+                }
+            });
+        }
+    }
+
+    void finishChart(View fresh) { chartRevision++; chart.clear(); settle(fresh); }
+    void switchTheme(ViewGroup host, View old) {
+        if (enabled() && old != null && old.getWidth() > 0) theme.show(host, old, 420);
+    }
+    void finishTheme() { theme.clear(); }
+
+    private void reveal(View view, float alpha, int y, long millis, long delay) {
+        if (!enabled()) return;
+        settle(view);
+        view.setAlpha(alpha);
+        view.setTranslationY(y * activity.getResources().getDisplayMetrics().density);
+        animate(view, millis, delay);
+    }
+
+    private void animate(View view, long millis, long delay) {
+        moving.put(view, Boolean.TRUE);
+        view.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(millis)
+                .setInterpolator(EASE).withEndAction(() -> moving.remove(view)).start();
+    }
+
+    private void settle(View view) {
+        if (moving.remove(view) == null) return;
+        view.animate().cancel();
+        view.setAlpha(1f);
+        view.setTranslationY(0f);
+    }
+
+    void beforeReplace() {
+        chartRevision++;
+        chart.clear();
+        for (View view : new ArrayList<>(moving.keySet())) settle(view);
+    }
+
+    void settle() {
+        beforeReplace();
+        theme.clear();
+    }
+
+    static void beforeDraw(View view, Runnable action) {
+        view.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                view.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (view.isAttachedToWindow()) action.run();
+                return true;
+            }
+        });
+    }
+
+    private static final class Layer {
+        private ViewGroup host;
+        private View drawn;
+
+        void show(ViewGroup destination, View old, long millis) {
+            clear();
+            host = destination;
+            drawn = old;
+            destination.getOverlay().add(old);
+            old.setAlpha(1f);
+            old.animate().alpha(0f).setStartDelay(0).setDuration(millis).setInterpolator(EASE)
+                    .withEndAction(this::clear).start();
+        }
+
+        void clear() {
+            if (drawn == null) return;
+            View old = drawn;
+            ViewGroup destination = host;
+            drawn = null;
+            host = null;
+            old.animate().cancel();
+            destination.getOverlay().remove(old);
+            old.setAlpha(1f);
+        }
+    }
+}

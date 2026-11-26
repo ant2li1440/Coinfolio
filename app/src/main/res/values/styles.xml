@@ -62,6 +62,10 @@
         <item name="android:textColorSecondary">#A5B6C9</item>
         <item name="android:textColorPrimaryInverse">#061521</item>
     </style>
+    <style name="AuroraMotionWindow">
+        <item name="android:windowEnterAnimation">@anim/aurora_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/aurora_dialog_exit</item>
+    </style>
     <!-- Preserve the existing manifest name. Explicit appearance resolves before onCreate. -->
     <style name="AppTheme" parent="AuroraLight" />
 </resources>
