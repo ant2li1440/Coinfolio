@@ -10,7 +10,10 @@ trigger=rebuildsAnalyticsWhileItsHeaderIsOffscreen
 
 run_test() {
   adb shell am instrument -w -r -e class "$1" "$runner" | tee "$result_dir/$2.txt"
-  grep -Fq 'OK (1 test)' "$result_dir/$2.txt"
+  if ! grep -Fq 'OK (1 test)' "$result_dir/$2.txt"; then
+    adb logcat -d -s AuroraHistory:V AndroidRuntime:E > "$result_dir/$2-device.txt"
+    exit 1
+  fi
 }
 
 adb install -r native-apks/baseline/app-debug.apk

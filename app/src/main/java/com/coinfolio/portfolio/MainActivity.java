@@ -2227,7 +2227,10 @@ public class MainActivity extends Activity {
                 HistorySeries series=HistorySeries.build(buys,operations,daily,hourly,live,at,now,coin,saved,recent);
                 for(String horizon:HISTORY_HORIZONS)frames.put(horizon,series.frame(horizon));
             }catch(java.util.concurrent.CancellationException cancelled){return;}
-            catch(IllegalArgumentException invalid){frames.clear();}
+            catch(RuntimeException invalid){
+                android.util.Log.w("AuroraHistory","Could not prepare chart",invalid);
+                frames.clear();
+            }
             handler.post(()->{
                 if(!sameSession(uid,generation)||version!=historicalRevision||!key.equals(pendingChart))return;
                 pendingChart=null;

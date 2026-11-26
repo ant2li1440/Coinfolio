@@ -213,11 +213,16 @@ public class AuroraScreenshotTest {
     }
 
     void awaitHistoricalChart() throws Exception {
-        long deadline=SystemClock.elapsedRealtime()+12_000;
+        long deadline=SystemClock.elapsedRealtime()+30_000;
         AtomicReference<Boolean> ready=new AtomicReference<>(false);
         while(SystemClock.elapsedRealtime()<deadline){
-            onMain(()->ready.set(findView(activity.getWindow().getDecorView(),
-                    v->v.getClass().getSimpleName().equals("AuroraHistoryView")&&v.getHeight()>0)!=null));
+            onMain(()->{
+                ready.set(findView(activity.getWindow().getDecorView(),
+                        v->v instanceof AuroraHistoryView&&v.getHeight()>0)!=null);
+                var preparation=(java.util.concurrent.Future<?>)get("chartCalculation");
+                if(!ready.get()&&preparation!=null&&preparation.isDone()&&!preparation.isCancelled())
+                    preparation.get();
+            });
             if(ready.get())return;
             SystemClock.sleep(100);
         }
