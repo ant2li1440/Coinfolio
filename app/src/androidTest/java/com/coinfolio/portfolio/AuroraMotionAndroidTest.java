@@ -8,6 +8,7 @@ import android.content.res.Configuration;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.FrameMetrics;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.widget.ListView;
@@ -47,14 +48,14 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             });
             awaitCoinfolioWindow();
             await(() -> requiredDescription("Аналитика").getScaleX()==1f);
-            onMain(()->requiredDescription("Аналитика").setPressed(true));
+            onMain(()->touch(requiredDescription("Аналитика"),MotionEvent.ACTION_DOWN));
             await(() -> requiredDescription("Аналитика").getScaleX()<.99f);
             onMain(()->{
-                requiredDescription("Аналитика").setPressed(false);
+                touch(requiredDescription("Аналитика"),MotionEvent.ACTION_CANCEL);
                 assertEquals("portfolio",get("selectedSection"));
                 click(v->description(v).equals("Настройки"));
                 assertEquals("settings",get("selectedSection"));
-                assertTrue(((View)get("scroll")).getAlpha()<1f);
+                assertTrue(((View)get("scroll")).getTranslationY()>0f);
                 View label=findView(root(),v->hasText("Внешний вид",v));
                 assertNotNull(label);
                 assertTrue(((View)label.getParent().getParent()).performClick());
@@ -67,7 +68,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 assertEquals(0,dialog.getWindow().getAttributes().windowAnimations);
                 dialog.dismiss();
                 activity.onBackPressed();
-                assertEquals(1f,((View)get("rowsList")).getAlpha(),0);
+                assertEquals(0f,((View)get("rowsList")).getTranslationY(),0);
             });
             onMain(()->{
                 motion().setEnabled(true);
@@ -123,7 +124,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             onMain(()->{
                 seedInMemoryFixture();
                 click(v->description(v).equals("Настройки"));
-                assertEquals(1f,((View)get("scroll")).getAlpha(),0);
+                assertEquals(0f,((View)get("scroll")).getTranslationY(),0);
                 assertTrue(motion().preferenceEnabled());
             });
             systemScale("animator_duration_scale",1);
@@ -227,6 +228,12 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         var stable=(TextView)findView(root(),v->description(v).endsWith(". Открыть историю стоимости"));
         assertEquals(1f,stable.getAlpha(),0);
         assertEquals(display.getText().toString(),stable.getText().toString());
+    }
+
+    private static void touch(View view,int action) {
+        long now=SystemClock.uptimeMillis();
+        MotionEvent event=MotionEvent.obtain(now,now,action,view.getWidth()/2f,view.getHeight()/2f,0);
+        try{view.dispatchTouchEvent(event);}finally{event.recycle();}
     }
 
     private void launch() {

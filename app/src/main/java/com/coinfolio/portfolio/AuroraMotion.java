@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
-import android.animation.StateListAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.SharedPreferences;
@@ -10,6 +9,7 @@ import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -30,7 +30,8 @@ final class AuroraMotion {
     private static final PathInterpolator EASE = new PathInterpolator(.2f, 0f, 0f, 1f);
     private final Activity activity;
     private final SharedPreferences preferences;
-    private final Map<View, StateListAnimator> controls = new WeakHashMap<>();
+    private final Map<View, ObjectAnimator> scaling = new WeakHashMap<>();
+    private final View.OnTouchListener feedback = this::touchFeedback;
     private final Map<View, Boolean> moving = new WeakHashMap<>();
     private final Map<Window, Boolean> windows = new WeakHashMap<>();
     private final Layer theme = new Layer();
@@ -67,11 +68,6 @@ final class AuroraMotion {
         if (observing) activity.getContentResolver().unregisterContentObserver(observer);
         observing = false;
         settle();
-        for (View view : new ArrayList<>(controls.keySet())) {
-            view.jumpDrawablesToCurrentState();
-            view.setScaleX(1f);
-            view.setScaleY(1f);
-        }
     }
 
     private void refreshPolicy() {
@@ -79,7 +75,6 @@ final class AuroraMotion {
         for (String scale : SYSTEM_SCALES)
             if (Settings.Global.getFloat(activity.getContentResolver(), scale, 1f) == 0f) allowed = false;
         if (!allowed) settle();
-        for (View view : new ArrayList<>(controls.keySet())) installPress(view);
         for (Window window : new ArrayList<>(windows.keySet())) configure(window);
     }
 
@@ -89,31 +84,43 @@ final class AuroraMotion {
         window.setWindowAnimations(enabled() ? R.style.AuroraMotionWindow : 0);
     }
 
-    void press(View view) {
-        if (!controls.containsKey(view)) controls.put(view, view.getStateListAnimator());
-        installPress(view);
-    }
+    void press(View view) { view.setOnTouchListener(feedback); }
 
-    private void installPress(View view) {
-        view.setScaleX(1f);
-        view.setScaleY(1f);
-        if (!enabled()) {
-            view.setStateListAnimator(controls.get(view));
-            return;
+    private boolean touchFeedback(View view, MotionEvent event) {
+        if (!enabled() || !view.isEnabled()) return false;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: scale(view, .97f, 120); break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: scale(view, 1f, 150); break;
+            case MotionEvent.ACTION_MOVE:
+                if (view.isPressed() && (event.getX()<0 || event.getX()>view.getWidth()
+                        || event.getY()<0 || event.getY()>view.getHeight()))
+                    scale(view, 1f, 150);
+                break;
         }
-        StateListAnimator feedback = new StateListAnimator();
-        feedback.addState(new int[]{android.R.attr.state_enabled, android.R.attr.state_pressed}, scale(view, .97f, 120));
-        feedback.addState(new int[0], scale(view, 1f, 150));
-        view.setStateListAnimator(feedback);
-        view.jumpDrawablesToCurrentState();
+        return false;
     }
 
-    private static ObjectAnimator scale(View view, float target, long millis) {
+    private void scale(View view, float target, long millis) {
+        ObjectAnimator previous = scaling.remove(view);
+        if (previous != null) previous.cancel();
+        if (view.getScaleX()==target && view.getScaleY()==target) return;
         ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(view,
-                PropertyValuesHolder.ofFloat(View.SCALE_X, target), PropertyValuesHolder.ofFloat(View.SCALE_Y, target));
+                PropertyValuesHolder.ofFloat(View.SCALE_X, view.getScaleX(), target),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, view.getScaleY(), target));
         animator.setDuration(millis);
         animator.setInterpolator(EASE);
-        return animator;
+        scaling.put(view,animator);
+        animator.start();
+    }
+
+    void navigate(View viewport, View header, int offsetDp) {
+        reveal(viewport, 1f, offsetDp, 245, 0);
+        if(header!=null && enabled())beforeDraw(header, () -> {
+            int max=Math.round(72*activity.getResources().getDisplayMetrics().density);
+            if(header.getHeight()>0 && header.getHeight()<=max && moving.containsKey(viewport))
+                reveal(header, .76f, 0, 245, 0);
+        });
     }
 
     void enter(View view, int offsetDp, long millis) {
@@ -178,6 +185,12 @@ final class AuroraMotion {
         chartRevision++;
         chart.clear();
         for (View view : new ArrayList<>(moving.keySet())) settle(view);
+        for (var item : scaling.entrySet()) {
+            item.getValue().cancel();
+            View view=item.getKey();
+            if(view!=null){view.setScaleX(1f);view.setScaleY(1f);}
+        }
+        scaling.clear();
     }
 
     void settle() {

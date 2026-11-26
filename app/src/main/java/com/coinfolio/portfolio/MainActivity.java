@@ -61,7 +61,10 @@ public class MainActivity extends Activity {
             portfolioScrollState=AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
             rowsList.setOnScrollListener(new AbsListView.OnScrollListener(){
                 @Override public void onScrollStateChanged(AbsListView list,int state){
-                    if(list==rowsList&&isPortfolioHome())portfolioScrollState=state;
+                    if(list==rowsList&&isPortfolioHome()){
+                        portfolioScrollState=state;
+                        if(state!=SCROLL_STATE_IDLE)motion.settle();
+                    }
                 }
                 @Override public void onScroll(AbsListView list,int first,int visible,int total){}
             });
@@ -900,7 +903,7 @@ public class MainActivity extends Activity {
         }
         if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
-        if(pageMotion)motion.enter(rowsList==null?scroll:rowsList,backwardMotion?-7:9,245);
+        if(pageMotion)motion.navigate(rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
         backwardMotion=false;
         outgoingChart=null;outgoingChartKey=null;
         if(rowsList!=null){rowsList.setSelectionFromTop(oldIndex,oldTop);return;}
