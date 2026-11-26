@@ -9,6 +9,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ListView;
@@ -138,8 +139,9 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
 
     @SuppressWarnings("unchecked")
     private void openAndClosePurchase(AuroraBottomNavigation bar,int index,Rect geometry) throws Exception {
+        onMain(()->tapCenter(bar,bar.getChildAt(2)));
+        instrumentation.waitForIdleSync();
         onMain(()->{
-            bar.getChildAt(2).performClick();
             List<Dialog> pending=(List<Dialog>)get("accountDialogs");
             AlertDialog chooser=(AlertDialog)pending.stream().filter(Dialog::isShowing).findFirst().orElseThrow();
             assertNotNull(chooser.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -172,6 +174,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             assertEquals(i==active,item.isSelected());
             assertTrue(Math.abs(item.getWidth()-bar.getChildAt(0).getWidth())<=1);
             View glyph=item.getChildAt(0);
+            assertFalse("The icon itself must not consume the tab's touch",glyph.isClickable());
             if(i==2){
                 assertEquals(Math.round(48*density),glyph.getWidth());
                 assertEquals(glyph.getWidth(),glyph.getHeight());
@@ -190,5 +193,16 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
         int[] position=new int[2];
         view.getLocationOnScreen(position);
         return new Rect(position[0],position[1],position[0]+view.getWidth(),position[1]+view.getHeight());
+    }
+
+    private static void tapCenter(ViewGroup parent,View item){
+        View icon=((ViewGroup)item).getChildAt(0);
+        float x=item.getLeft()+icon.getLeft()+icon.getWidth()/2f;
+        float y=item.getTop()+icon.getTop()+icon.getHeight()/2f;
+        long at=SystemClock.uptimeMillis();
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+            MotionEvent event=MotionEvent.obtain(at,at,action,x,y,0);
+            try{assertTrue(parent.dispatchTouchEvent(event));}finally{event.recycle();}
+        }
     }
 }

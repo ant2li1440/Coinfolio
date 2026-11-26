@@ -38,6 +38,9 @@ final class AuroraBottomNavigation extends LinearLayout {
             motion.press(item);
             item.setOnClickListener(view->{ if(add)addPurchase.run();else goTo.accept(route); });
             AuroraIconView icon=new AuroraIconView(context,ICONS[i],0);
+            icon.setClickable(false);
+            icon.setFocusable(false);
+            icon.setContentDescription(null);
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             item.addView(icon,new LayoutParams(dp(add?48:30),dp(add?48:27)));
             icons[i]=icon;
