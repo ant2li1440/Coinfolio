@@ -38,7 +38,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             AuroraTheme.setMode(context,theme);
             launch();
             try{
-                onMain(()->{ seedInMemoryFixture(); populateLargeLedger(); set("priceAuto",false); });
+                onMain(()->{ seedInMemoryFixture(); set("priceAuto",false); });
                 instrumentation.waitForIdleSync();
                 AuroraBottomNavigation bar=(AuroraBottomNavigation)get("bottomNavigation");
                 Rect baseline=new Rect();
@@ -62,6 +62,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     for(int index:new int[]{1,3,4,0,3,1,0})bar.getChildAt(index).performClick();
                     assertSame(bar,get("bottomNavigation"));
                     assertEquals("portfolio",get("selectedSection"));
+                    populateLargeLedger();
                 });
                 instrumentation.waitForIdleSync();
                 onMain(()->{
