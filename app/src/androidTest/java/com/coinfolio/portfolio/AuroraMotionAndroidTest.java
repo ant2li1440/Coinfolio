@@ -216,12 +216,12 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         Object data=invoke("analyticsSnapshot",new Class<?>[0]);
         double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
         invoke("render",new Class<?>[0]);
-        var display=(TextView)findView(root(),v->description(v).endsWith(". Открыть историю стоимости"));
+        var display=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
         assertNotNull(display);
         assertEquals(invoke("money",new Class<?>[]{double.class},exact),display.getText().toString());
         assertTrue("An actual change fades the exact amount",display.getAlpha()<1f);
         invoke("render",new Class<?>[0]);
-        var stable=(TextView)findView(root(),v->description(v).endsWith(". Открыть историю стоимости"));
+        var stable=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
         assertEquals(1f,stable.getAlpha(),0);
         assertEquals(display.getText().toString(),stable.getText().toString());
     }
@@ -280,7 +280,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     }
 
     private View requiredDescription(String text){
-        View view=findView(root(),v->description(v).equals(text));
+        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).equals(text));
         assertNotNull(text,view);
         return view;
     }
