@@ -25,14 +25,14 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.*;
 
-public final class Upgrade209Test {
-    private static final String UID = "ci-aurora-upgrade-208-209";
+public final class Upgrade210Test {
+    private static final String UID = "ci-aurora-upgrade-209-210";
     private static final long QUOTE_DAY = LocalDate.of(2021, 10, 30).toEpochDay() * 86400;
     private static final long SAVED_AT = 1770000000000L;
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
     @Test public void writeOnBaseline() throws Exception {
-        checkVersion("2.0.8", 21);
+        checkVersion("2.0.9", 22);
         LocalBackups backups = new LocalBackups(context, UID);
         Portfolio.Purchase purchase = new Portfolio.Purchase("test-buy", "bitcoin", .25, 40000, "2026-01-10", 10100);
         Portfolio.BalanceOperation fee = new Portfolio.BalanceOperation("test-fee", "bitcoin", "fee", -.01, "2026-01-11", "");
@@ -47,15 +47,17 @@ public final class Upgrade209Test {
             cache.saveObservation(null,new BalanceHistory.Record(SAVED_AT,10400,10100));
         }
         AuroraTheme.setMode(context, "dark");
-        assertTrue(settings().edit().putBoolean("autoMarketPrices", false).putInt("priceMinutes", 30).commit());
+        assertTrue(settings().edit().putBoolean("autoMarketPrices",false).putInt("priceMinutes",30)
+                .putBoolean(AuroraMotion.PREFERENCE,false).commit());
         verifyLocalPurchase(true);
     }
 
     @Test public void readAfterUpdate() throws Exception {
-        checkVersion("2.0.9", 22);
+        checkVersion("2.0.10", 23);
         assertEquals("dark", AuroraTheme.getMode(context));
         assertFalse(settings().getBoolean("autoMarketPrices", true));
         assertEquals(30, settings().getInt("priceMinutes", 0));
+        assertFalse(settings().getBoolean(AuroraMotion.PREFERENCE,true));
         verifyLocalPurchase(false);
         LocalBackups backups = new LocalBackups(context, UID);
         assertEquals(1, backups.versions().length);
@@ -95,7 +97,7 @@ public final class Upgrade209Test {
     }
 
     private void verifyLocalPurchase(boolean seed) throws Exception {
-        FirebaseOptions options = new FirebaseOptions.Builder().setProjectId("demo-coinfolio-upgrade-209")
+        FirebaseOptions options = new FirebaseOptions.Builder().setProjectId("demo-coinfolio-upgrade-210")
                 .setApplicationId("1:123456:android:abc").setApiKey("test-only").build();
         FirebaseApp app = FirebaseApp.initializeApp(context, options, UID);
         FirebaseFirestore db = FirebaseFirestore.getInstance(app);

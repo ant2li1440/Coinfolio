@@ -99,7 +99,12 @@ final class AuroraHistoryView extends View {
         return bottom-(bottom-top)*(float)((value-frame.minimum)/(frame.maximum-frame.minimum));
     }
 
+    private boolean drawn;
+
+    boolean hasDrawn() { return drawn; }
+
     @Override protected void onDraw(Canvas canvas) {
+        drawn=true;
         super.onDraw(canvas);
         paint.setColor(grid);
         for(int i=0;i<3;i++){

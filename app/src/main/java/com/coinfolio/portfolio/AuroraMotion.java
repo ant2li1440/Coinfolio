@@ -138,20 +138,19 @@ final class AuroraMotion {
         animate(view, 235, 0);
     }
 
-    void showChart(ViewGroup host, View fresh, View previous) {
+    void showChart(ViewGroup host,AuroraHistoryView fresh,AuroraHistoryView previous) {
         chart.clear();
         int revision=++chartRevision;
         if (!enabled()) return;
-        if (previous == null) {
-            reveal(fresh, .28f, 0, 290, 0);
-        } else {
-            beforeDraw(host, () -> {
-                if (revision==chartRevision && enabled() && fresh.isAttachedToWindow() && fresh.getWidth() > 0) {
-                    previous.layout(fresh.getLeft(), fresh.getTop(), fresh.getRight(), fresh.getBottom());
-                    chart.show(host, previous, 300);
-                }
-            });
-        }
+        beforeDraw(activity.getWindow().getDecorView(),()->{
+            if(revision!=chartRevision||!enabled()||!fresh.getGlobalVisibleRect(new android.graphics.Rect()))return;
+            if(previous==null){
+                reveal(fresh,.28f,0,290,0);
+            }else if(previous.hasDrawn()){
+                previous.layout(fresh.getLeft(),fresh.getTop(),fresh.getRight(),fresh.getBottom());
+                chart.show(host,previous,300);
+            }
+        });
     }
 
     void finishChart(View fresh) { chartRevision++; chart.clear(); settle(fresh); }

@@ -4,7 +4,7 @@ set -euo pipefail
 pkg=com.coinfolio.portfolio
 runner=com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner
 result_dir=native-visual-results
-upgrade=com.coinfolio.portfolio.Upgrade209Test
+upgrade=com.coinfolio.portfolio.Upgrade210Test
 regression=com.coinfolio.portfolio.AnalyticsScrollRegressionTest
 trigger=rebuildsAnalyticsWhileItsHeaderIsOffscreen
 
@@ -26,8 +26,8 @@ run_test "$upgrade#readAfterUpdate" upgrade-app
 adb logcat -b crash -c
 run_test "$regression#$trigger" analytics-rebuild
 run_test "$regression#reachesTheLastAssetAndReopensChartsInBothThemes" analytics-scroll
-adb logcat -b crash -d > "$result_dir/analytics-209-crash.txt"
-if grep -Fq "Process: $pkg," "$result_dir/analytics-209-crash.txt"; then
-  cat "$result_dir/analytics-209-crash.txt" >&2
+adb logcat -b crash -d > "$result_dir/analytics-210-crash.txt"
+if grep -Fq "Process: $pkg," "$result_dir/analytics-210-crash.txt"; then
+  cat "$result_dir/analytics-210-crash.txt" >&2
   exit 1
 fi
