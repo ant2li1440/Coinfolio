@@ -82,6 +82,11 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
                 onMain(() -> activity.onBackPressed());
                 instrumentation.waitForIdleSync();
                 onMain(() -> click(v -> description(v).equals("Аналитика")));
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    assertAtBottom();
+                    list().setSelectionFromTop(0,0);
+                });
                 awaitHistoricalChart();
                 scrollToBottom();
             } finally {
