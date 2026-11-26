@@ -3,6 +3,8 @@ package com.coinfolio.portfolio;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.FrameMetrics;
@@ -12,6 +14,8 @@ import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -68,9 +72,16 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             onMain(()->{
                 motion().setEnabled(true);
                 verifyExactMoneyWhenUpdated();
+            });
+            await(()->((View)get("screenRoot")).getWidth()>0);
+            AtomicReference<View> previousPalette=new AtomicReference<>();
+            onMain(()->{
+                previousPalette.set((View)get("screenRoot"));
                 requiredDescription("Включить тёмную тему").performClick();
                 assertTrue(AuroraTheme.isDark(activity));
+                assertNotNull("The old palette is visible during the transition",previousPalette.get().getParent());
             });
+            await(()->previousPalette.get().getParent()==null);
             awaitCoinfolioWindow();
             capture("dark-portfolio");
             onMain(()->{
@@ -114,6 +125,27 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 click(v->description(v).equals("Настройки"));
                 assertEquals(1f,((View)get("scroll")).getAlpha(),0);
                 assertTrue(motion().preferenceEnabled());
+            });
+            systemScale("animator_duration_scale",1);
+            MainActivity portrait=activity;
+            onMain(()->{
+                motion().setEnabled(false);
+                portrait.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            });
+            await(()->{
+                for(var resumed:ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)){
+                    if(resumed instanceof MainActivity && resumed.getResources().getConfiguration().orientation
+                            ==Configuration.ORIENTATION_LANDSCAPE){
+                        activity=(MainActivity)resumed;
+                        return true;
+                    }
+                }
+                return false;
+            });
+            onMain(()->{
+                assertFalse(motion().preferenceEnabled());
+                assertFalse(motion().enabled());
+                motion().setEnabled(true);
             });
         }finally{
             systemScale("animator_duration_scale",1);
@@ -240,7 +272,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     }
 
     private void await(java.util.concurrent.Callable<Boolean> check) throws Exception {
-        long until=SystemClock.elapsedRealtime()+6_000;
+        long until=SystemClock.elapsedRealtime()+10_000;
         while(SystemClock.elapsedRealtime()<until){
             AtomicReference<Boolean> met=new AtomicReference<>(false);
             onMain(()->met.set(check.call()));

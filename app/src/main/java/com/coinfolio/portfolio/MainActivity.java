@@ -885,6 +885,7 @@ public class MainActivity extends Activity {
         }
         motionStage.removeAllViews();
         motionStage.addView(screenRoot,new FrameLayout.LayoutParams(-1,-1));
+        screenRoot.requestApplyInsets();
         if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
         handler.post(this::resumeFileRequest);
         if(user==null){addMountainHeader("","");LinearLayout intro=card();addText(intro,"Все ваши активы в одном месте",23,INK,true);addText(intro,"Войдите, чтобы открыть личный портфель, покупки и историю стоимости.",14,MUTED,false);intro.addView(primaryButton("Войти через Google",()->startActivityForResult(googleClient().getSignInIntent(),LOGIN)));outgoingChart=null;outgoingChartKey=null;return;}
