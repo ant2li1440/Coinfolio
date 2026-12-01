@@ -1,0 +1,442 @@
+package com.coinfolio.portfolio;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * Portfolio performance over time, built only from the ledger and market quotes.
+ *
+ * <p>Every point values the holdings of that moment at market prices. Purchases are
+ * cash flows, never growth: "invested" moves with them, profit is value minus invested,
+ * and the time-weighted return (TWR) chains daily returns with flows removed.
+ *
+ * <p>A missing quote is carried forward for at most {@link #MAX_CARRY_DAYS} days and the
+ * coin is reported as estimated. Beyond that the coin is excluded from value AND invested
+ * on that day, so a missing quote never shows up as a fake crash or a fake profit.
+ */
+final class PerformanceSeries {
+    static final long DAY_MS = 86_400_000L;
+    static final long HOUR_MS = 3_600_000L;
+    static final int MAX_CARRY_DAYS = 7;
+    static final int MAX_CARRY_HOURS = 3;
+    /** Live quotes older than this still value today, but are reported as estimated. */
+    static final long LIVE_FRESH_MS = 6 * HOUR_MS;
+
+    static final String H_DAY = "1d", H_WEEK = "7d", H_MONTH = "1m", H_QUARTER = "3m",
+            H_YEAR = "1y", H_3Y = "3y", H_ALL = "all";
+    static final String[] HORIZONS = {H_DAY, H_WEEK, H_MONTH, H_QUARTER, H_YEAR, H_3Y, H_ALL};
+
+    static boolean supported(String horizon) {
+        for (String h : HORIZONS) if (h.equals(horizon)) return true;
+        return false;
+    }
+
+    /** A purchase shown as a marker on the chart. */
+    static final class Trade {
+        final String coin, date;
+        final long at;
+        final double quantity, price, invested;
+
+        Trade(Portfolio.Purchase p) {
+            coin = p.coin; date = p.date; quantity = p.quantity; price = p.price; invested = p.invested;
+            at = LocalDate.parse(p.date).toEpochDay() * DAY_MS + DAY_MS / 2;
+        }
+    }
+
+    static final class Point {
+        /** Valuation instant: end of a UTC day, an hourly close, or now for the live point. */
+        final long at;
+        /** Market value of the valued holdings; null when nothing held could be valued. */
+        final Double value;
+        /** Cost basis of the same valued holdings. */
+        final double invested;
+        /** Realised profit to date. Always 0 until sales are recorded in the ledger. */
+        final double realized;
+        /** Growth factor of the time-weighted return since the first point. */
+        final double growth;
+        /** Coin scope only: market price used, recorded trade average, net quantity, cost basis. */
+        final Double price, average, quantity, cost;
+        /** Held coins left out of this point because no recent quote exists. */
+        final List<String> excluded;
+        /** Held coins valued with a carried-forward (or stale live) quote. */
+        final List<String> estimated;
+        final boolean live;
+
+        Point(long at, Double value, double invested, double realized, double growth, Double price,
+              Double average, Double quantity, Double cost, List<String> excluded, List<String> estimated,
+              boolean live) {
+            this.at = at; this.value = value; this.invested = invested; this.realized = realized;
+            this.growth = growth; this.price = price; this.average = average; this.quantity = quantity;
+            this.cost = cost;
+            this.excluded = excluded; this.estimated = estimated; this.live = live;
+        }
+
+        boolean valued() { return value != null; }
+
+        /** Coin scope: price at which the position breaks even, fees included. */
+        Double breakEven() {
+            return quantity == null || !(quantity > 0) || cost == null || !(cost > 0) ? null : cost / quantity;
+        }
+
+        /** Total profit: unrealised (value - invested) plus realised. */
+        Double profit() { return value == null ? null : value - invested + realized; }
+
+        /** Profit relative to the money in the valued holdings, in percent. */
+        Double roi() {
+            Double profit = profit();
+            return profit == null || !(invested > 0) ? null : 100 * profit / invested;
+        }
+    }
+
+    /** The points of one horizon, plus helpers that rebase period-relative figures. */
+    static final class Frame {
+        final List<Point> points;
+        final List<Trade> trades;
+        final long start, end;
+        final boolean hourly;
+        private final double baseGrowth;
+
+        Frame(List<Point> points, List<Trade> trades, long start, long end, boolean hourly) {
+            this.points = Collections.unmodifiableList(points);
+            this.trades = Collections.unmodifiableList(trades);
+            this.start = start; this.end = end; this.hourly = hourly;
+            Point first = firstValued();
+            baseGrowth = first == null ? 1 : first.growth;
+        }
+
+        Point firstValued() { for (Point p : points) if (p.valued()) return p; return null; }
+
+        Point lastValued() {
+            for (int i = points.size() - 1; i >= 0; i--) if (points.get(i).valued()) return points.get(i);
+            return null;
+        }
+
+        /** Time-weighted return since the start of this frame, in percent. */
+        Double twr(Point p) { return p == null || !p.valued() ? null : 100 * (p.growth / baseGrowth - 1); }
+
+        /** Change in total profit since the start of this frame. */
+        Double profitChange(Point p) {
+            Point first = firstValued();
+            return p == null || first == null || !p.valued() ? null : p.profit() - first.profit();
+        }
+
+        int nearest(long at) {
+            if (points.isEmpty()) return -1;
+            int low = 0, high = points.size() - 1;
+            while (low < high) {
+                int middle = (low + high) >>> 1;
+                if (points.get(middle).at < at) low = middle + 1; else high = middle;
+            }
+            return low > 0 && at - points.get(low - 1).at < points.get(low).at - at ? low - 1 : low;
+        }
+
+        /** Profit earned inside each calendar bucket (day, week or month) of this frame. */
+        List<Bar> bars() {
+            String unit = hourly ? null : (end - start <= 35 * DAY_MS ? "day"
+                    : end - start <= 120 * DAY_MS ? "week" : end - start <= 6 * 366 * DAY_MS ? "month" : "quarter");
+            List<Bar> out = new ArrayList<>();
+            if (unit == null) return out;
+            Double previousProfit = null;
+            LocalDate bucket = null;
+            Double bucketStart = null, bucketEnd = null;
+            long bucketAt = 0;
+            for (Point p : points) {
+                if (!p.valued()) continue;
+                LocalDate day = LocalDate.ofEpochDay(Math.floorDiv(p.live ? p.at : p.at - 1, DAY_MS));
+                LocalDate key = bucketOf(day, unit);
+                if (!key.equals(bucket)) {
+                    if (bucket != null) out.add(new Bar(bucket, bucketAt, bucketEnd - bucketStart, unit));
+                    bucket = key;
+                    bucketStart = previousProfit == null ? p.profit() : previousProfit;
+                    bucketAt = key.toEpochDay() * DAY_MS;
+                }
+                bucketEnd = p.profit();
+                previousProfit = p.profit();
+            }
+            if (bucket != null) out.add(new Bar(bucket, bucketAt, bucketEnd - bucketStart, unit));
+            return out;
+        }
+
+        private static LocalDate bucketOf(LocalDate day, String unit) {
+            switch (unit) {
+                case "week": return day.minusDays(day.getDayOfWeek().getValue() - 1);
+                case "month": return day.withDayOfMonth(1);
+                case "quarter": return LocalDate.of(day.getYear(), (day.getMonthValue() - 1) / 3 * 3 + 1, 1);
+                default: return day;
+            }
+        }
+    }
+
+    static final class Bar {
+        final LocalDate start;
+        final long at;
+        final double profit;
+        final String unit;
+        Bar(LocalDate start, long at, double profit, String unit) {
+            this.start = start; this.at = at; this.profit = profit; this.unit = unit;
+        }
+    }
+
+    private final List<Point> days, hours;
+    private final List<Trade> trades;
+    private final long now;
+
+    private PerformanceSeries(List<Point> days, List<Point> hours, List<Trade> trades, long now) {
+        this.days = days; this.hours = hours; this.trades = trades; this.now = now;
+    }
+
+    /**
+     * @param daily  coin -> ISO date -> USD close of that UTC day
+     * @param hourly coin -> epoch second of the hourly close -> USD
+     * @param live   coin -> latest USD quote, taken at {@code quoteTime}
+     * @param coin   null for the whole portfolio, or one CoinGecko id
+     */
+    static PerformanceSeries build(List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations,
+                                   Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly,
+                                   Map<String, Double> live, long quoteTime, long now, String coin) {
+        List<Portfolio.Purchase> buys = new ArrayList<>();
+        List<Portfolio.BalanceOperation> changes = new ArrayList<>();
+        for (Portfolio.Purchase p : purchases) if (coin == null || coin.equals(p.coin)) buys.add(p);
+        for (Portfolio.BalanceOperation o : operations) if (coin == null || coin.equals(o.coin)) changes.add(o);
+        buys.sort((a, b) -> a.date.compareTo(b.date));
+        changes.sort((a, b) -> a.date.compareTo(b.date));
+        List<Trade> trades = new ArrayList<>();
+        for (Portfolio.Purchase p : buys) trades.add(new Trade(p));
+        LocalDate today = LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS));
+        String first = null;
+        if (!buys.isEmpty()) first = buys.get(0).date;
+        if (!changes.isEmpty() && (first == null || changes.get(0).date.compareTo(first) < 0)) first = changes.get(0).date;
+        if (first == null || first.compareTo(today.toString()) > 0)
+            return new PerformanceSeries(Collections.emptyList(), Collections.emptyList(), trades, now);
+
+        Map<String, Map<String, Double>> dailyPrices = daily == null ? Collections.emptyMap() : daily;
+        Map<String, Map<Long, Double>> hourlyPrices = hourly == null ? Collections.emptyMap() : hourly;
+        Map<String, Double> livePrices = live == null ? Collections.emptyMap() : live;
+
+        // ---- daily points: one per completed UTC day, then the live point for today
+        Ledger ledger = new Ledger(buys, changes);
+        Chain chain = new Chain();
+        List<Point> days = new ArrayList<>();
+        for (LocalDate day = LocalDate.parse(first); day.isBefore(today); day = day.plusDays(1)) {
+            String date = day.toString();
+            Flows cash = ledger.advanceThrough(date);
+            Map<String, Quote> quotes = new HashMap<>();
+            for (String c : ledger.coins()) quotes.put(c, dailyQuote(dailyPrices.get(c), day));
+            days.add(chain.point((day.toEpochDay() + 1) * DAY_MS - 1, ledger, quotes, cash, coin, false));
+        }
+        Ledger todayLedger = ledger;
+        Flows todayCash = todayLedger.advanceThrough(today.toString());
+        Map<String, Quote> todayQuotes = new HashMap<>();
+        boolean freshLive = quoteTime > 0 && now - quoteTime <= LIVE_FRESH_MS;
+        for (String c : todayLedger.coins()) {
+            Double price = livePrices.get(c);
+            Quote q = price != null && price > 0 && Double.isFinite(price) ? new Quote(price, !freshLive)
+                    : dailyQuote(dailyPrices.get(c), today);
+            if (q != null && price == null) q = new Quote(q.price, true);
+            todayQuotes.put(c, q);
+        }
+        days.add(chain.point(now, todayLedger, todayQuotes, todayCash, coin, true));
+
+        // ---- hourly points for the last 24 hours (ledger dates apply from 00:00 UTC)
+        List<Point> hours = new ArrayList<>();
+        long lastClose = Math.floorDiv(now, HOUR_MS) * HOUR_MS;
+        Ledger hourLedger = new Ledger(buys, changes);
+        Chain hourChain = new Chain();
+        for (long close = lastClose - 23 * HOUR_MS; close <= lastClose; close += HOUR_MS) {
+            String date = LocalDate.ofEpochDay(Math.floorDiv(close - 1, DAY_MS)).toString();
+            if (date.compareTo(first) < 0) continue;
+            Flows cash = hourLedger.advanceThrough(date);
+            Map<String, Quote> quotes = new HashMap<>();
+            for (String c : hourLedger.coins()) quotes.put(c, hourlyQuote(hourlyPrices.get(c), close / 1000));
+            hours.add(hourChain.point(close, hourLedger, quotes, cash, coin, false));
+        }
+        Flows lastCash = hourLedger.advanceThrough(today.toString());
+        if (lastClose < now) hours.add(hourChain.point(now, hourLedger, todayQuotes, lastCash, coin, true));
+
+        return new PerformanceSeries(Collections.unmodifiableList(days), Collections.unmodifiableList(hours),
+                Collections.unmodifiableList(trades), now);
+    }
+
+    boolean isEmpty() { return days.isEmpty(); }
+
+    Frame frame(String horizon) {
+        if (H_DAY.equals(horizon)) return new Frame(hours, tradesBetween(now - DAY_MS, now), now - DAY_MS, now, true);
+        LocalDate today = LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS));
+        LocalDate start;
+        switch (horizon == null ? H_ALL : horizon) {
+            case H_WEEK: start = today.minusDays(6); break;
+            case H_MONTH: start = today.minusMonths(1).plusDays(1); break;
+            case H_QUARTER: start = today.minusMonths(3).plusDays(1); break;
+            case H_YEAR: start = today.minusYears(1).plusDays(1); break;
+            case H_3Y: start = today.minusYears(3).plusDays(1); break;
+            default: start = days.isEmpty() ? today : LocalDate.ofEpochDay(Math.floorDiv(days.get(0).at, DAY_MS));
+        }
+        long from = start.toEpochDay() * DAY_MS;
+        List<Point> window = new ArrayList<>();
+        for (Point p : days) if (p.at >= from) window.add(p);
+        long first = days.isEmpty() ? from : Math.max(from, start.toEpochDay() * DAY_MS);
+        return new Frame(window, tradesBetween(first, now), first, now, false);
+    }
+
+    private List<Trade> tradesBetween(long from, long to) {
+        List<Trade> out = new ArrayList<>();
+        for (Trade t : trades) if (t.at >= from - DAY_MS && t.at <= to) out.add(t);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ internals
+
+    private static final class Quote {
+        final double price;
+        final boolean estimated;
+        Quote(double price, boolean estimated) { this.price = price; this.estimated = estimated; }
+    }
+
+    private static Quote dailyQuote(Map<String, Double> series, LocalDate day) {
+        if (series == null) return null;
+        for (int back = 0; back <= MAX_CARRY_DAYS; back++) {
+            Double price = series.get(day.minusDays(back).toString());
+            if (price != null && price > 0 && Double.isFinite(price)) return new Quote(price, back > 0);
+        }
+        return null;
+    }
+
+    private static Quote hourlyQuote(Map<Long, Double> series, long closeSecond) {
+        if (series == null) return null;
+        for (int back = 0; back <= MAX_CARRY_HOURS; back++) {
+            Double price = series.get(closeSecond - back * 3600L);
+            if (price != null && price > 0 && Double.isFinite(price)) return new Quote(price, back > 0);
+        }
+        return null;
+    }
+
+    /** Cash and trades of the events applied in one step, per coin. */
+    private static final class Flows {
+        final Map<String, Double> cash = new HashMap<>();
+        final Map<String, Double> bought = new HashMap<>();
+        final Map<String, Double> tradeValue = new HashMap<>();
+
+        /** Quantity-weighted purchase price of today's buys, or null. */
+        Double tradePrice(String coin) {
+            Double quantity = bought.get(coin), value = tradeValue.get(coin);
+            return quantity == null || !(quantity > 0) || value == null || !(value > 0) ? null : value / quantity;
+        }
+    }
+
+    /** Running per-coin totals, advanced one date at a time. */
+    private static final class Ledger {
+        private final List<Portfolio.Purchase> buys;
+        private final List<Portfolio.BalanceOperation> changes;
+        private final Map<String, Portfolio.Totals> totals = new LinkedHashMap<>();
+        private final Map<String, Portfolio.Holding> holdings = new LinkedHashMap<>();
+        private int nextBuy, nextChange;
+        /** Realised profit; stays 0 until the ledger records sales. */
+        double realized;
+
+        Ledger(List<Portfolio.Purchase> buys, List<Portfolio.BalanceOperation> changes) {
+            this.buys = buys; this.changes = changes;
+        }
+
+        /** Applies every event dated on or before {@code date}. */
+        Flows advanceThrough(String date) {
+            Flows flows = new Flows();
+            java.util.Set<String> changed = new java.util.HashSet<>();
+            while (nextBuy < buys.size() && buys.get(nextBuy).date.compareTo(date) <= 0) {
+                Portfolio.Purchase p = buys.get(nextBuy++);
+                totals.computeIfAbsent(p.coin, k -> new Portfolio.Totals()).add(p);
+                flows.cash.merge(p.coin, p.invested, Double::sum);
+                flows.bought.merge(p.coin, p.quantity, Double::sum);
+                flows.tradeValue.merge(p.coin, p.quantity * p.price, Double::sum);
+                changed.add(p.coin);
+            }
+            while (nextChange < changes.size() && changes.get(nextChange).date.compareTo(date) <= 0) {
+                Portfolio.BalanceOperation o = changes.get(nextChange++);
+                totals.computeIfAbsent(o.coin, k -> new Portfolio.Totals()).add(o);
+                changed.add(o.coin);
+            }
+            for (String c : changed) holdings.put(c, totals.get(c).holding(c));
+            return flows;
+        }
+
+        Iterable<String> coins() { return holdings.keySet(); }
+        Portfolio.Holding holding(String coin) { return holdings.get(coin); }
+    }
+
+    /**
+     * Chains time-weighted returns. A step with purchases is split at the purchase: the
+     * bought coin's existing units are revalued at the known trade price, other coins at
+     * the midpoint of their two valuations; new money then earns only what follows.
+     * Coins that start or stop being valued (quote coverage) are left out of that step.
+     */
+    private static final class Chain {
+        private double growth = 1;
+        private final Map<String, Double> previousValue = new HashMap<>();
+        private final Map<String, Double> previousQuantity = new HashMap<>();
+
+        Point point(long at, Ledger ledger, Map<String, Quote> quotes, Flows flows, String scope, boolean live) {
+            double value = 0, invested = 0, v0 = 0, v1 = 0, middle = 0, in = 0;
+            boolean anyHeld = false, anyValued = false;
+            TreeSet<String> excluded = new TreeSet<>(), estimated = new TreeSet<>();
+            Map<String, Double> values = new HashMap<>(), quantities = new HashMap<>();
+            Double price = null, average = null, quantity = null, cost = null;
+            for (String c : ledger.coins()) {
+                Portfolio.Holding h = ledger.holding(c);
+                Quote q = quotes.get(c);
+                if (scope != null) {
+                    quantity = h.balanceValid ? h.quantity : null;
+                    average = h.purchasedQuantity > 0 && Double.isFinite(h.tradeAverage) ? h.tradeAverage : null;
+                    price = q == null ? null : q.price;
+                    cost = h.cost;
+                }
+                quantities.put(c, h.balanceValid ? h.quantity : Double.NaN);
+                Double coinValue;
+                if (!h.balanceValid) coinValue = null;
+                else if (h.quantity == 0) coinValue = 0.0;
+                else coinValue = q == null ? null : h.quantity * q.price;
+                if (coinValue != null && !Double.isFinite(coinValue)) coinValue = null;
+                if (h.quantity != 0 || !h.balanceValid) anyHeld = true;
+                if (coinValue == null) { excluded.add(c); continue; }
+                if (h.quantity != 0) anyValued = true;
+                if (q != null && q.estimated && h.quantity != 0) estimated.add(c);
+                value += coinValue;
+                invested += h.cost;
+                values.put(c, coinValue);
+
+                Double before = previousValue.get(c), heldBefore = previousQuantity.get(c);
+                boolean wasHeld = heldBefore != null && heldBefore != 0;
+                if (before == null && wasHeld) continue;      // just became valued: not a return
+                double start = before == null ? 0 : before;
+                double paid = flows.cash.getOrDefault(c, 0.0);
+                Double tradePrice = flows.tradePrice(c);
+                v0 += start;
+                v1 += coinValue;
+                in += paid;
+                if (!wasHeld) continue;                                  // nothing held before the buy
+                if (paid > 0) middle += tradePrice != null ? heldBefore * tradePrice : start;
+                else middle += (start + coinValue) / 2;
+            }
+            double r;
+            if (in > 0) {
+                double before = v0 > 0 ? middle / v0 : 1;
+                double after = middle + in > 0 ? v1 / (middle + in) : 1;
+                r = before * after - 1;
+            } else {
+                r = v0 > 0 ? v1 / v0 - 1 : 0;
+            }
+            if (Double.isFinite(r) && r > -1) growth *= 1 + r;
+            previousValue.clear(); previousValue.putAll(values);
+            previousQuantity.clear(); previousQuantity.putAll(quantities);
+            Double shown = anyHeld && !anyValued ? null : Double.valueOf(value);
+            if (scope != null && quantity != null && quantity > 0 && price == null) shown = null;
+            return new Point(at, shown, invested, ledger.realized, growth, price, average, quantity, cost,
+                    Collections.unmodifiableList(new ArrayList<>(excluded)),
+                    Collections.unmodifiableList(new ArrayList<>(estimated)), live);
+        }
+    }
+}
