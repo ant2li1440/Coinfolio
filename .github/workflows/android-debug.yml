@@ -135,6 +135,14 @@ jobs:
           mkdir -p ../native-apks/baseline
           cp app/build/outputs/apk/debug/app-debug.apk ../native-apks/baseline/
 
+      # The emulator needs ~7.4 GB for userdata; hosted runners can be a few hundred MB short.
+      - name: Free disk space for the emulator
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/lib/android/sdk/ndk "$AGENT_TOOLSDIRECTORY"
+          df -h /
+
       - name: Enable emulator hardware acceleration
         run: |
           if [[ -e /dev/kvm ]]; then
