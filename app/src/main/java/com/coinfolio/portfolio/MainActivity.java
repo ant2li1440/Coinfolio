@@ -2912,6 +2912,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         lastQuoteIds = ids;
         String requestUid=activeUid;long generation=accountGeneration;priceBusy=true;updatePriceStatus();if(priceButton!=null)priceButton.setEnabled(false);
         io.execute(()->{CoinGeckoClient.MarketSnapshot fresh=null;String failure=null;try{fresh=CoinGeckoClient.markets(ids);}catch(IOException ex){failure=ex.getMessage();}
+            // Coins CoinGecko did not price (or all of them, if it failed): public Binance/OKX tickers.
+            Set<String> unpriced=new HashSet<>(ids);if(fresh!=null)unpriced.removeAll(fresh.prices.keySet());
+            if(!unpriced.isEmpty()){Map<String,Double> extra=ExchangePrices.prices(unpriced);
+                if(!extra.isEmpty()){Map<String,Double> prices=new HashMap<>(fresh==null?Collections.emptyMap():fresh.prices);prices.putAll(extra);
+                    fresh=new CoinGeckoClient.MarketSnapshot(prices,fresh==null?Collections.emptyMap():fresh.ranks);if(failure!=null&&extra.keySet().containsAll(ids))failure=null;}}
             // Display-currency rates ride along with the quotes; a failure keeps the cached ones.
             try{Map<String,Double> fiat=CoinGeckoClient.fiatRates();if(!fiat.isEmpty())handler.post(()->saveFiatRates(fiat));}catch(IOException ignored){}
             final CoinGeckoClient.MarketSnapshot loaded=fresh;final String problem=failure;
@@ -2920,7 +2925,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 priceError=problem;
                 if(loaded!=null&&loaded.prices.isEmpty())priceError="Нет свежих котировок";
                 boolean changed=loaded!=null&&!loaded.prices.isEmpty()&&(!quotes.equals(loaded.prices)||!marketRanks.equals(loaded.ranks));
-                if(loaded!=null&&!loaded.prices.isEmpty()){quotes.clear();quotes.putAll(loaded.prices);marketRanks.clear();marketRanks.putAll(loaded.ranks);if(changed)calculatedAnalytics=null;quoteTime=System.currentTimeMillis();List<String> missing=analyticsSnapshot().missingQuotes;if(!missing.isEmpty())priceError="Нет котировок: "+symbols(missing);
+                if(loaded!=null&&!loaded.prices.isEmpty()){quotes.clear();quotes.putAll(loaded.prices);marketRanks.clear();marketRanks.putAll(loaded.ranks);if(changed)calculatedAnalytics=null;quoteTime=System.currentTimeMillis();List<String> missing=analyticsSnapshot().missingQuotes;if(!missing.isEmpty())priceError=I18n.t("Нет котировок: "+symbols(missing)+". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "+(missing.size()==1?"этой монеты":"этих монет")+" (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only: the English half follows
+                        "No quotes: "+symbols(missing)+". Neither CoinGecko nor Binance nor OKX gives a price for "+(missing.size()==1?"this coin":"these coins")+" right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.");
                     try{JSONObject cache=new JSONObject();cache.put("time",quoteTime);cache.put("values",new JSONObject(loaded.prices));cache.put("ranks",new JSONObject(loaded.ranks));getPreferences(MODE_PRIVATE).edit().putString("quotes",cache.toString()).apply();}catch(JSONException ignored){}
                     if(problem==null){saveFreshHistory(loaded.prices,ids,quoteTime);}}
                 updatePriceStatus();

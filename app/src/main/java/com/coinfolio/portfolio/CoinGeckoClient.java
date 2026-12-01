@@ -150,7 +150,7 @@ public final class CoinGeckoClient {
         public final Map<String, Double> prices;
         public final Map<String, Integer> ranks;
 
-        private MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks) {
+        public MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks) {
             this.prices = Collections.unmodifiableMap(new LinkedHashMap<>(prices));
             this.ranks = Collections.unmodifiableMap(new LinkedHashMap<>(ranks));
         }
