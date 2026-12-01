@@ -76,9 +76,11 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 previousPalette.set((View)get("screenRoot"));
                 requiredDescription("Включить тёмную тему").performClick();
                 assertTrue(AuroraTheme.isDark(activity));
-                assertNotNull("The old palette is visible during the transition",previousPalette.get().getParent());
+                // The old screen stays visible as a snapshot while the new theme spreads in a circle.
+                assertTrue("The old palette is visible during the transition",
+                        motion().revealingTheme()||previousPalette.get().getParent()!=null);
             });
-            await(()->previousPalette.get().getParent()==null);
+            await(()->!motion().revealingTheme()&&previousPalette.get().getParent()==null);
             awaitCoinfolioWindow();
             capture("dark-portfolio");
             onMain(()->{

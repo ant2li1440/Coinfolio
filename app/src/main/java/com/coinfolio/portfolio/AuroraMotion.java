@@ -199,6 +199,9 @@ final class AuroraMotion {
 
     private final Hole revealing = new Hole();
 
+    /** True while the old screen is still drawn over the new theme. */
+    boolean revealingTheme() { return revealing.layer != null; }
+
     private final class Hole {
         private ViewGroup host;
         private View layer;
