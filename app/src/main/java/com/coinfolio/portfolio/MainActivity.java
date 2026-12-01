@@ -1610,8 +1610,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             Button movement=button((assetDetailsExpanded?"▾ ":"▸ ")+"Движение монет",()->{assetDetailsExpanded=!assetDetailsExpanded;render();});movement.setTextSize(12);movement.setMinHeight(dp(40));movement.setMinimumHeight(dp(40));metrics.addView(movement);if(assetDetailsExpanded){addText(metrics,"Куплено: "+quantity(h.purchasedQuantity)+" "+definition.symbol,12,MUTED,false);addText(metrics,"Комиссии: "+quantity(h.feeQuantity)+" "+definition.symbol,12,MUTED,false);addText(metrics,"Корректировки: "+signedQuantity(h.adjustmentQuantity)+" "+definition.symbol,12,MUTED,false);}}
         else addText(metrics,ledgerReady()?"Актив без покупок":"Загружаем портфель…",14,MUTED,false);
         addAssetHistoryPreview(id);
-        LinearLayout actions=horizontal();Button buy=primaryButton("Добавить покупку",()->showPurchaseFor(null,id));actions.addView(buy,new LinearLayout.LayoutParams(0,-2,1));Button more=button("Операции",()->accountDialogBuilder().setTitle(definition.symbol+" · Операции").setItems(new String[]{"Списать комиссию","Указать фактический остаток"},(d,index)->showBalanceOperation(null,id,index==0)).setNegativeButton("Закрыть",null).show());LinearLayout.LayoutParams moreParams=new LinearLayout.LayoutParams(0,-2,1);moreParams.setMargins(dp(8),0,0,0);actions.addView(more,moreParams);content.addView(actions);
-        List<Portfolio.BalanceOperation> operations=new ArrayList<>();for(Portfolio.BalanceOperation operation:balanceOperations)if(operation.coin.equals(id))operations.add(operation);operations.sort((a,b)->{int order=b.date.compareTo(a.date);return order!=0?order:a.id.compareTo(b.id);});if(!operations.isEmpty()){addText(content,"Комиссии и корректировки",18,INK,true);for(Portfolio.BalanceOperation operation:operations){LinearLayout row=referencePanel(content,14,8);addText(row,("fee".equals(operation.type)?"Комиссия":"Корректировка")+" · "+Portfolio.displayDate(operation.date),12,INK,true);addText(row,signedQuantity(operation.quantity)+" "+definition.symbol,15,INK,true);if(!operation.note.isEmpty())addText(row,balancesHidden?PRIVATE_VALUE:operation.note,12,MUTED,false);row.setFocusable(true);row.setOnClickListener(v->balanceOperationActions(operation));row.setContentDescription("Операция "+Portfolio.displayDate(operation.date)+". Изменить или удалить");}}
+        LinearLayout actions=horizontal();Button buy=primaryButton("Добавить покупку",()->showPurchaseFor(null,id));actions.addView(buy,new LinearLayout.LayoutParams(0,-2,1));Button more=button("Операции",()->accountDialogBuilder().setTitle(definition.symbol+" · Операции").setItems(new String[]{"Продать","Списать комиссию","Указать фактический остаток"},(d,index)->{if(index==0)showSale(null,id);else showBalanceOperation(null,id,index==1);}).setNegativeButton("Закрыть",null).show());LinearLayout.LayoutParams moreParams=new LinearLayout.LayoutParams(0,-2,1);moreParams.setMargins(dp(8),0,0,0);actions.addView(more,moreParams);content.addView(actions);
+        List<Portfolio.BalanceOperation> operations=new ArrayList<>();for(Portfolio.BalanceOperation operation:balanceOperations)if(operation.coin.equals(id))operations.add(operation);operations.sort((a,b)->{int order=b.date.compareTo(a.date);return order!=0?order:a.id.compareTo(b.id);});if(!operations.isEmpty()){addText(content,"Комиссии и корректировки",18,INK,true);for(Portfolio.BalanceOperation operation:operations){LinearLayout row=referencePanel(content,14,8);addText(row,operationTitle(operation)+" · "+Portfolio.displayDate(operation.date),12,INK,true);addText(row,signedQuantity(operation.quantity)+" "+definition.symbol,15,INK,true);if(operation.isSale())addText(row,"По "+unitPrice(operation.price)+" · получено "+money(operation.proceeds),13,MUTED,false);if(!operation.note.isEmpty())addText(row,balancesHidden?PRIVATE_VALUE:operation.note,12,MUTED,false);row.setFocusable(true);row.setOnClickListener(v->balanceOperationActions(operation));row.setContentDescription("Операция "+Portfolio.displayDate(operation.date)+". Изменить или удалить");}}
     }
     private View assetHeroEmblem(Portfolio.Asset definition){
         if("ethereum".equals(definition.id)){ImageView emblem=new ImageView(this);emblem.setImageResource(R.drawable.aurora_eth_emblem);emblem.setScaleType(ImageView.ScaleType.FIT_CENTER);emblem.setContentDescription("Эмблема Ethereum");return emblem;}
@@ -1826,7 +1826,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         accountDialogBuilder().setTitle("Удалить покупку?").setMessage("Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{if(sameSession(uid,generation)&&requireLedgerReady())try{validateBalances(changedPurchases(null,p.id),balanceOperations);requestedBackupEdits.put(p.id,null);operation(done->repository.delete(p.id,done));}catch(IllegalArgumentException ex){toast(ex.getMessage());}}).show();
     }
     private void balanceOperationActions(Portfolio.BalanceOperation o){
-        if(!requireRevealed())return;String uid=activeUid;long generation=accountGeneration;accountDialogBuilder().setTitle(("fee".equals(o.type)?"Комиссия":"Корректировка")+" · "+Portfolio.displayDate(o.date)).setItems(new String[]{"Изменить операцию","Удалить операцию"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)showBalanceOperation(o,o.coin,"fee".equals(o.type));else confirmDeleteBalanceOperation(o);}).setNegativeButton("Закрыть",null).show();
+        if(!requireRevealed())return;String uid=activeUid;long generation=accountGeneration;accountDialogBuilder().setTitle(operationTitle(o)+" · "+Portfolio.displayDate(o.date)).setItems(new String[]{"Изменить операцию","Удалить операцию"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0){if(o.isSale())showSale(o,o.coin);else showBalanceOperation(o,o.coin,"fee".equals(o.type));}else confirmDeleteBalanceOperation(o);}).setNegativeButton("Закрыть",null).show();
     }
     private void confirmDeleteBalanceOperation(Portfolio.BalanceOperation o){
         if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
@@ -1855,6 +1855,58 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Укажите корректное количество монет.":ex.getMessage());}
         }));showFormDialog(dialog);
     }
+    private static String operationTitle(Portfolio.BalanceOperation o){
+        return o.isSale()?"Продажа":"fee".equals(o.type)?"Комиссия":"Корректировка";
+    }
+
+    /** Sale form: quantity, price, USD actually received (after the exchange fee), date and note. */
+    private void showSale(Portfolio.BalanceOperation existing,String coinId){
+        if(!requireRevealed()||repository==null||!requireLedgerReady())return;
+        String uid=activeUid;long generation=accountGeneration;Portfolio.Asset definition=asset(coinId);
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));addAssetTitle(box,definition,17);
+        EditText date=input(box,"Дата, ДД-ММ-ГГГГ",Portfolio.displayDate(existing==null?LocalDate.now().toString():existing.date),InputType.TYPE_CLASS_TEXT);
+        box.addView(button("Выбрать дату",()->{LocalDate selected=LocalDate.now();try{selected=LocalDate.parse(Portfolio.parseDisplayDate(date.getText().toString().trim()));}catch(IllegalArgumentException ignored){}DatePickerDialog picker=new DatePickerDialog(this,(view,y,m,day)->date.setText(String.format(Locale.ROOT,"%02d-%02d-%04d",day,m+1,y)),selected.getYear(),selected.getMonthValue()-1,selected.getDayOfMonth());picker.getDatePicker().setMaxDate(System.currentTimeMillis());showAccountDialog(picker);}));
+        int decimal=InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        Double quote=quotes.get(coinId);
+        EditText amount=input(box,"Продано, "+definition.symbol,existing==null?"":Double.toString(existing.soldQuantity()),decimal);
+        EditText price=input(box,"Цена за 1 "+definition.symbol+", USD",existing!=null?Double.toString(existing.price):quote!=null?Double.toString(quote):"",decimal);
+        EditText received=input(box,"Получено на счёт, USD (после комиссии биржи)",existing==null?"":Double.toString(existing.proceeds),decimal);
+        EditText note=input(box,"Комментарий",existing==null?"":existing.note,InputType.TYPE_CLASS_TEXT);
+        TextView preview=text("",13,INK,true);box.addView(preview);TextView error=text("",12,0xffc84d62,false);box.addView(error);
+        boolean[] receivedEdited={existing!=null};
+        boolean[] filling={false};
+        Runnable updatePreview=()->{
+            try{
+                double sold=number(amount),unit=number(price);
+                if(!receivedEdited[0]&&Double.isFinite(sold*unit)){filling[0]=true;received.setText(Formats.getRounded()?String.format(Locale.ROOT,"%.0f",sold*unit):String.format(Locale.ROOT,"%.2f",sold*unit));filling[0]=false;}
+                double proceeds=number(received);
+                Portfolio.Holding before=holding(coinId);
+                double held=before==null?0:before.quantity+(existing==null?0:existing.soldQuantity());
+                double basis=before==null?0:before.cost;
+                if(existing!=null&&held>0){/* editing: approximate the basis before this sale */basis=before.cost+existing.soldQuantity()*(before.quantity>0?before.cost/before.quantity:0);}
+                double cost=held>0?basis*Math.min(1,sold/held):0;
+                preview.setText("Остаток: "+quantity(held)+" → "+quantity(held-sold)+" "+definition.symbol
+                        +"\nСебестоимость проданного: "+money(cost)+" (по средней цене)"
+                        +"\nПрибыль по сделке: "+signedMoney(proceeds-cost));
+            }catch(IllegalArgumentException ex){preview.setText("Укажите количество, цену и полученную сумму.");}
+        };
+        amount.addTextChangedListener(watch(updatePreview));price.addTextChangedListener(watch(updatePreview));
+        received.addTextChangedListener(watch(()->{if(!filling[0])receivedEdited[0]=true;updatePreview.run();}));
+        updatePreview.run();
+        ScrollView container=new ScrollView(this);container.addView(box);
+        AlertDialog dialog=accountDialogBuilder().setTitle(existing==null?"Продажа "+definition.symbol:"Изменить продажу").setView(container).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(!sameSession(uid,generation)){dialog.dismiss();return;}if(!requireLedgerReady())return;
+            try{
+                double sold=number(amount),unit=number(price),proceeds=number(received);
+                if(!(sold>0))throw new IllegalArgumentException("Количество проданных монет должно быть больше нуля.");
+                Portfolio.BalanceOperation o=Portfolio.BalanceOperation.sale(existing==null?UUID.randomUUID().toString():existing.id,coinId,sold,unit,proceeds,Portfolio.parseDisplayDate(date.getText().toString().trim()),note.getText().toString().trim());
+                Portfolio.validate(o);validateBalances(purchases,changedOperations(o,null));
+                operation(done->repository.upsertBalanceOperation(o,done));dialog.dismiss();
+            }catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Проверьте числа: количество, цену и сумму.":ex.getMessage());}
+        }));showFormDialog(dialog);
+    }
+
     private void signOut(){
         if(pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0){accountDialogBuilder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
         accountDialogBuilder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{googleClient().signOut();auth.signOut();}).show();

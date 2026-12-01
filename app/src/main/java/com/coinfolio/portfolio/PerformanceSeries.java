@@ -56,6 +56,8 @@ final class PerformanceSeries {
         final Double value;
         /** Cost basis of the same valued holdings. */
         final double invested;
+        /** All money ever put into the valued coins, including the part already sold. */
+        final double grossInvested;
         /** Realised profit to date. Always 0 until sales are recorded in the ledger. */
         final double realized;
         /** Growth factor of the time-weighted return since the first point. */
@@ -68,10 +70,11 @@ final class PerformanceSeries {
         final List<String> estimated;
         final boolean live;
 
-        Point(long at, Double value, double invested, double realized, double growth, Double price,
-              Double average, Double quantity, Double cost, List<String> excluded, List<String> estimated,
-              boolean live) {
-            this.at = at; this.value = value; this.invested = invested; this.realized = realized;
+        Point(long at, Double value, double invested, double grossInvested, double realized, double growth,
+              Double price, Double average, Double quantity, Double cost, List<String> excluded,
+              List<String> estimated, boolean live) {
+            this.at = at; this.value = value; this.invested = invested; this.grossInvested = grossInvested;
+            this.realized = realized;
             this.growth = growth; this.price = price; this.average = average; this.quantity = quantity;
             this.cost = cost;
             this.excluded = excluded; this.estimated = estimated; this.live = live;
@@ -87,10 +90,10 @@ final class PerformanceSeries {
         /** Total profit: unrealised (value - invested) plus realised. */
         Double profit() { return value == null ? null : value - invested + realized; }
 
-        /** Profit relative to the money in the valued holdings, in percent. */
+        /** Total profit relative to all money put into the valued coins, in percent. */
         Double roi() {
             Double profit = profit();
-            return profit == null || !(invested > 0) ? null : 100 * profit / invested;
+            return profit == null || !(grossInvested > 0) ? null : 100 * profit / grossInvested;
         }
     }
 
@@ -205,7 +208,10 @@ final class PerformanceSeries {
         for (Portfolio.Purchase p : purchases) if (coin == null || coin.equals(p.coin)) buys.add(p);
         for (Portfolio.BalanceOperation o : operations) if (coin == null || coin.equals(o.coin)) changes.add(o);
         buys.sort((a, b) -> a.date.compareTo(b.date));
-        changes.sort((a, b) -> a.date.compareTo(b.date));
+        changes.sort((a, b) -> {
+            int order = a.date.compareTo(b.date);
+            return order != 0 ? order : Boolean.compare(a.isSale(), b.isSale());
+        });
         List<Trade> trades = new ArrayList<>();
         for (Portfolio.Purchase p : buys) trades.add(new Trade(p));
         LocalDate today = LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS));
@@ -333,9 +339,14 @@ final class PerformanceSeries {
         final Map<String, Double> bought = new HashMap<>();
         final Map<String, Double> tradeValue = new HashMap<>();
 
-        /** Quantity-weighted purchase price of today's buys, or null. */
+        final Map<String, Double> sold = new HashMap<>();
+        final Map<String, Double> saleValue = new HashMap<>();
+
+        /** Quantity-weighted price of today's buys, else of today's sales, or null. */
         Double tradePrice(String coin) {
             Double quantity = bought.get(coin), value = tradeValue.get(coin);
+            if (quantity != null && quantity > 0 && value != null && value > 0) return value / quantity;
+            quantity = sold.get(coin); value = saleValue.get(coin);
             return quantity == null || !(quantity > 0) || value == null || !(value > 0) ? null : value / quantity;
         }
     }
@@ -347,29 +358,44 @@ final class PerformanceSeries {
         private final Map<String, Portfolio.Totals> totals = new LinkedHashMap<>();
         private final Map<String, Portfolio.Holding> holdings = new LinkedHashMap<>();
         private int nextBuy, nextChange;
-        /** Realised profit; stays 0 until the ledger records sales. */
-        double realized;
+        /** Realised profit of all coins so far, from sales at average cost. */
+        double realized() {
+            double sum = 0;
+            for (Portfolio.Holding h : holdings.values()) sum += h.realized;
+            return sum;
+        }
 
         Ledger(List<Portfolio.Purchase> buys, List<Portfolio.BalanceOperation> changes) {
             this.buys = buys; this.changes = changes;
         }
 
-        /** Applies every event dated on or before {@code date}. */
+        /** Applies every event dated on or before {@code date}, in date order. */
         Flows advanceThrough(String date) {
             Flows flows = new Flows();
             java.util.Set<String> changed = new java.util.HashSet<>();
-            while (nextBuy < buys.size() && buys.get(nextBuy).date.compareTo(date) <= 0) {
-                Portfolio.Purchase p = buys.get(nextBuy++);
-                totals.computeIfAbsent(p.coin, k -> new Portfolio.Totals()).add(p);
-                flows.cash.merge(p.coin, p.invested, Double::sum);
-                flows.bought.merge(p.coin, p.quantity, Double::sum);
-                flows.tradeValue.merge(p.coin, p.quantity * p.price, Double::sum);
-                changed.add(p.coin);
-            }
-            while (nextChange < changes.size() && changes.get(nextChange).date.compareTo(date) <= 0) {
-                Portfolio.BalanceOperation o = changes.get(nextChange++);
-                totals.computeIfAbsent(o.coin, k -> new Portfolio.Totals()).add(o);
-                changed.add(o.coin);
+            while (true) {
+                Portfolio.Purchase p = nextBuy < buys.size() && buys.get(nextBuy).date.compareTo(date) <= 0
+                        ? buys.get(nextBuy) : null;
+                Portfolio.BalanceOperation o = nextChange < changes.size()
+                        && changes.get(nextChange).date.compareTo(date) <= 0 ? changes.get(nextChange) : null;
+                if (p == null && o == null) break;
+                if (p != null && (o == null || p.date.compareTo(o.date) <= 0)) {   // buys first on a date
+                    nextBuy++;
+                    totals.computeIfAbsent(p.coin, k -> new Portfolio.Totals()).add(p);
+                    flows.cash.merge(p.coin, p.invested, Double::sum);
+                    flows.bought.merge(p.coin, p.quantity, Double::sum);
+                    flows.tradeValue.merge(p.coin, p.quantity * p.price, Double::sum);
+                    changed.add(p.coin);
+                } else {
+                    nextChange++;
+                    totals.computeIfAbsent(o.coin, k -> new Portfolio.Totals()).add(o);
+                    if (o.isSale()) {
+                        flows.cash.merge(o.coin, -o.proceeds, Double::sum);
+                        flows.sold.merge(o.coin, o.soldQuantity(), Double::sum);
+                        flows.saleValue.merge(o.coin, o.soldQuantity() * o.price, Double::sum);
+                    }
+                    changed.add(o.coin);
+                }
             }
             for (String c : changed) holdings.put(c, totals.get(c).holding(c));
             return flows;
@@ -391,7 +417,7 @@ final class PerformanceSeries {
         private final Map<String, Double> previousQuantity = new HashMap<>();
 
         Point point(long at, Ledger ledger, Map<String, Quote> quotes, Flows flows, String scope, boolean live) {
-            double value = 0, invested = 0, v0 = 0, v1 = 0, middle = 0, in = 0;
+            double value = 0, invested = 0, gross = 0, v0 = 0, v1 = 0, middle = 0, flow = 0;
             boolean anyHeld = false, anyValued = false;
             TreeSet<String> excluded = new TreeSet<>(), estimated = new TreeSet<>();
             Map<String, Double> values = new HashMap<>(), quantities = new HashMap<>();
@@ -417,25 +443,29 @@ final class PerformanceSeries {
                 if (q != null && q.estimated && h.quantity != 0) estimated.add(c);
                 value += coinValue;
                 invested += h.cost;
+                gross += h.grossCost;
                 values.put(c, coinValue);
 
                 Double before = previousValue.get(c), heldBefore = previousQuantity.get(c);
                 boolean wasHeld = heldBefore != null && heldBefore != 0;
                 if (before == null && wasHeld) continue;      // just became valued: not a return
                 double start = before == null ? 0 : before;
-                double paid = flows.cash.getOrDefault(c, 0.0);
+                boolean traded = flows.cash.containsKey(c);
+                double net = flows.cash.getOrDefault(c, 0.0);           // buys in, sale proceeds out
                 Double tradePrice = flows.tradePrice(c);
                 v0 += start;
                 v1 += coinValue;
-                in += paid;
-                if (!wasHeld) continue;                                  // nothing held before the buy
-                if (paid > 0) middle += tradePrice != null ? heldBefore * tradePrice : start;
+                flow += net;
+                if (!wasHeld) continue;                                  // nothing held before the trade
+                if (traded) middle += tradePrice != null ? heldBefore * tradePrice : start;
                 else middle += (start + coinValue) / 2;
             }
             double r;
-            if (in > 0) {
+            if (flow != 0) {
+                // Split at the trade: holdings move to the trade price, then the new money
+                // (or what is left after a sale) earns only what follows.
                 double before = v0 > 0 ? middle / v0 : 1;
-                double after = middle + in > 0 ? v1 / (middle + in) : 1;
+                double after = middle + flow > 0 ? v1 / (middle + flow) : 1;
                 r = before * after - 1;
             } else {
                 r = v0 > 0 ? v1 / v0 - 1 : 0;
@@ -445,7 +475,7 @@ final class PerformanceSeries {
             previousQuantity.clear(); previousQuantity.putAll(quantities);
             Double shown = anyHeld && !anyValued ? null : Double.valueOf(value);
             if (scope != null && quantity != null && quantity > 0 && price == null) shown = null;
-            return new Point(at, shown, invested, ledger.realized, growth, price, average, quantity, cost,
+            return new Point(at, shown, invested, gross, ledger.realized(), growth, price, average, quantity, cost,
                     Collections.unmodifiableList(new ArrayList<>(excluded)),
                     Collections.unmodifiableList(new ArrayList<>(estimated)), live);
         }

@@ -113,9 +113,10 @@ public final class PortfolioAnalytics {
                     if (value == null) complete = false;
                 }
             }
-            final Double profit = value == null ? null : finite(value - holding.cost);
-            final Double profitPercent = profit == null || !(holding.cost > 0)
-                ? null : finite((profit / holding.cost) * 100);
+            // Total profit includes what sales already realised; its base is all money put in.
+            final Double profit = value == null ? null : finite(value - holding.cost + holding.realized);
+            final Double profitPercent = profit == null || !(holding.grossCost > 0)
+                ? null : finite((profit / holding.grossCost) * 100);
             if (value != null) valueSum.add(value);
             if (value != null && profit == null) complete = false;
             knownRows.add(new Row(holding, validCost ? holding.cost : null, value, profit,
@@ -126,7 +127,9 @@ public final class PortfolioAnalytics {
         final double total = valueSum.value();
         if (!Double.isFinite(invested) || !Double.isFinite(total)) complete = false;
         final Double totalValue = complete ? total : null;
-        final Double totalProfit = complete ? finite(total - invested) : null;
+        double realizedTotal = 0;
+        for (Portfolio.Holding holding : holdings) realizedTotal += holding.realized;
+        final Double totalProfit = complete ? finite(total - invested + realizedTotal) : null;
         if (complete && totalProfit == null) complete = false;
         final boolean allocationAvailable = complete && total > 0;
         // Cash investment is known even when quotes or net balances are unavailable.

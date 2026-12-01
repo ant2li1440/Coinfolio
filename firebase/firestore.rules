@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Coinfolio 2.1 — publish in Firebase console: Firestore Database → Rules → Publish.
+// Each user reads and writes only users/{their uid}/…; every document is validated.
+// New in 2.1: balance operations of type "sale" with price and proceeds.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function isDate(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function isCoin(value) {
+      return value is string && value.matches('^[a-z0-9][a-z0-9._-]{0,127}$');
+    }
+    function isId(value) {
+      return value.matches('^[A-Za-z0-9_-]{1,128}$');
+    }
+    function amount(value, max) {
+      return value is number && value >= 0 && value <= max;
+    }
+    function stamped() {
+      return request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{uid}/purchases/{id} {
+      allow read, delete: if signedIn(uid);
+      allow create, update: if signedIn(uid) && isId(id) && stamped()
+        && request.resource.data.keys().hasOnly(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
+        && isCoin(request.resource.data.coin)
+        && request.resource.data.quantity is number
+        && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1e15
+        && amount(request.resource.data.price, 1e15)
+        && amount(request.resource.data.invested, 1e30)
+        && isDate(request.resource.data.date);
+    }
+
+    match /users/{uid}/assets/{id} {
+      allow read, delete: if signedIn(uid);
+      allow create, update: if signedIn(uid) && isCoin(id) && stamped()
+        && request.resource.data.keys().hasOnly(['name', 'symbol', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'symbol', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.symbol is string
+        && request.resource.data.symbol.size() > 0 && request.resource.data.symbol.size() <= 24;
+    }
+
+    match /users/{uid}/balanceOperations/{id} {
+      function base(d) {
+        return isCoin(d.coin) && isDate(d.date)
+          && d.quantity is number && d.quantity != 0 && d.quantity >= -1e15 && d.quantity <= 1e15
+          && d.note is string && d.note.size() <= 500;
+      }
+      function feeOrAdjustment(d) {
+        return d.keys().hasOnly(['coin', 'type', 'quantity', 'date', 'note', 'updatedAt'])
+          && d.keys().hasAll(['coin', 'type', 'quantity', 'date', 'note', 'updatedAt'])
+          && (d.type == 'adjustment' || (d.type == 'fee' && d.quantity < 0));
+      }
+      function sale(d) {
+        return d.keys().hasOnly(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
+          && d.keys().hasAll(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
+          && d.type == 'sale' && d.quantity < 0
+          && amount(d.price, 1e15) && amount(d.proceeds, 1e30);
+      }
+      allow read, delete: if signedIn(uid);
+      allow create, update: if signedIn(uid) && isId(id) && stamped()
+        && base(request.resource.data)
+        && (feeOrAdjustment(request.resource.data) || sale(request.resource.data));
+    }
+  }
+}

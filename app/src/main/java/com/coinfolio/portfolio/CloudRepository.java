@@ -515,6 +515,10 @@ public final class CloudRepository {
         result.put("quantity", operation.quantity);
         result.put("date", operation.date);
         result.put("note", operation.note);
+        if (operation.isSale()) {
+            result.put("price", operation.price);
+            result.put("proceeds", operation.proceeds);
+        }
         result.put("updatedAt", FieldValue.serverTimestamp());
         return result;
     }
@@ -530,9 +534,17 @@ public final class CloudRepository {
                 || !(note instanceof String)) {
             throw new IllegalArgumentException("Некорректная операция с балансом.");
         }
+        double price = Double.NaN, proceeds = Double.NaN;
+        if (Portfolio.SALE.equals(type)) {
+            Object rawPrice = document.get("price"), rawProceeds = document.get("proceeds");
+            if (!(rawPrice instanceof Number) || !(rawProceeds instanceof Number))
+                throw new IllegalArgumentException("Некорректная продажа.");
+            price = ((Number) rawPrice).doubleValue();
+            proceeds = ((Number) rawProceeds).doubleValue();
+        }
         Portfolio.BalanceOperation operation = new Portfolio.BalanceOperation(document.getId(),
                 (String) coin, (String) type, ((Number) quantity).doubleValue(),
-                (String) date, (String) note);
+                (String) date, (String) note, price, proceeds);
         validate(operation);
         return operation;
     }
