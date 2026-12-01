@@ -257,6 +257,29 @@ public final class CoinGeckoClient {
         return result;
     }
 
+    /**
+     * USD price and 24-hour price change in percent ({price, change}; change is NaN when
+     * CoinGecko has none). Used by the daily summary and the home-screen widget.
+     */
+    public static Map<String, double[]> pricesWithChange(Collection<String> ids) throws IOException {
+        Map<String, double[]> result = new LinkedHashMap<>();
+        List<String> ordered = new ArrayList<>(validatedIds(ids));
+        for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
+            List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
+            JSONObject data = json(get("/simple/price?ids=" + encode(String.join(",", batch))
+                    + "&vs_currencies=usd&include_24hr_change=true"));
+            for (String id : batch) {
+                JSONObject quote = data.optJSONObject(id);
+                if (quote == null || !(quote.opt("usd") instanceof Number)) continue;
+                double usd = ((Number) quote.opt("usd")).doubleValue();
+                Object rawChange = quote.opt("usd_24h_change");
+                double change = rawChange instanceof Number ? ((Number) rawChange).doubleValue() : Double.NaN;
+                if (Double.isFinite(usd) && usd > 0) result.put(id, new double[]{usd, Double.isFinite(change) ? change : Double.NaN});
+            }
+        }
+        return result;
+    }
+
     private static JSONObject json(String raw) throws IOException {
         try {
             JSONObject result = new JSONObject(raw);

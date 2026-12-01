@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Coinfolio Aurora</string>
+    <string name="widget_description">Стоимость портфеля и изменение за 24 часа</string>
 </resources>

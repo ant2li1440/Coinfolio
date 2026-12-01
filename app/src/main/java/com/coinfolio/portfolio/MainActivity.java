@@ -309,6 +309,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         loadDisplayPreferences();
         authListener=a->switchAccount(a.getCurrentUser());
         auth.addAuthStateListener(authListener);
+        DailySummary.schedule(this,false);
     }
     private GoogleSignInClient googleClient() {
         if (google == null) google = GoogleSignIn.getClient(this,
@@ -328,6 +329,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
         if(Objects.equals(uid,activeUid)&&content!=null)return;
+        if(uid==null||(activeUid!=null&&!uid.equals(activeUid)))DailySummary.clear(this);
         motion.settle();
         if(!restoreUiPending||uid==null||!uid.equals(restoredUiUid))tabPositions.clear();
         renderedTabReady=false;
@@ -1067,12 +1069,27 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 data.complete?data.totalProfit:null,twr,returns,drawdown);
     }
 
+    /** Snapshot for the widget and the daily summary, kept only on this phone. */
+    private void publishSummary(PortfolioAnalytics.Snapshot data,List<Insights.Coin> coins){
+        if(activeUid==null||!data.complete||!data.invalidBalances.isEmpty())return;
+        List<DailySummary.Coin> held=new ArrayList<>();
+        java.util.Map<String,Double> changes=new HashMap<>();
+        for(PortfolioAnalytics.Row row:data.rows){
+            if(row.holding==null)continue;
+            held.add(new DailySummary.Coin(row.coin,asset(row.coin).symbol,row.holding.quantity,row.holding.cost,row.holding.realized,quotes.get(row.coin)));
+        }
+        for(Insights.Coin c:coins)if(c.getChangeTodayPercent()!=null)changes.put(c.getId(),c.getChangeTodayPercent());
+        DailySummary.save(this,activeUid,held,changes,balancesHidden,quoteTime>0?quoteTime:System.currentTimeMillis());
+    }
+
     /** Home: «Что произошло сегодня» card and the entry to «Анализ портфеля». */
     private void addTodaySection(){
         PortfolioAnalytics.Snapshot data;
         try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){return;}
         if(data.rows.isEmpty())return;
-        Insights.Today today=Insights.today(insightCoins(data));
+        List<Insights.Coin> coins=insightCoins(data);
+        publishSummary(data,coins);
+        Insights.Today today=Insights.today(coins);
         FrameLayout card=new FrameLayout(this);
         card.setBackground(lightSurface(palette.card,LINE,1,14));
         LivingArt.Art art=LivingArt.pick(this,"today",null,palette.dark);
@@ -1579,6 +1596,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 : "dark".equals(appearance) ? "Тёмная" : "Авто · системная тема";
         settingsRow("sun", "Внешний вид", themeLabel, this::showAppearanceSettings);
         settingsRow("coins", "Данные и источники", "Текущие котировки, история", this::showPriceSettings);
+        settingsRow("bell", "Уведомления", DailySummary.enabled(this)&&DailySummary.permitted(this)
+                ? "Ежедневная сводка в "+DailySummary.time(this) : "Выключены", this::showNotificationSettings);
         settingsRow("cloud", "Резервная копия", "Автокопии и JSON", this::showBackupSettings);
         cloudStatus = settingsRow("check", "Аккаунт и синхронизация", "", this::showAccountSettings);
         updateCloudStatus();
@@ -1588,6 +1607,42 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                         .setMessage("Версия " + version + "\nЛичный криптопортфель · USD")
                         .setPositiveButton("Закрыть", null).show());
         addMountainFooter();
+    }
+
+    private static final int NOTIFICATIONS=4107;
+
+    /** «Уведомления»: only the daily summary, at a time the user chooses. */
+    private void showNotificationSettings(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(6),dp(20),dp(6));
+        Switch daily=new Switch(this);daily.setText("Ежедневная сводка");daily.setTextColor(INK);daily.setMinHeight(dp(48));
+        daily.setChecked(DailySummary.enabled(this)&&DailySummary.permitted(this));
+        box.addView(daily,new LinearLayout.LayoutParams(-1,-2));
+        addText(box,"Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
+                +"Если суммы скрыты, в уведомлении будут только проценты.",12,MUTED,false);
+        Button time=button("Время: "+DailySummary.time(this),null);
+        time.setOnClickListener(v->new android.app.TimePickerDialog(this,(picker,h,m)->{
+            DailySummary.setTime(this,h,m);time.setText("Время: "+DailySummary.time(this));render();
+        },DailySummary.time(this).getHour(),DailySummary.time(this).getMinute(),true).show());
+        box.addView(time);
+        daily.setOnCheckedChangeListener((b,on)->{
+            if(on&&android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTIFICATIONS);
+            }
+            DailySummary.setEnabled(this,on);render();
+        });
+        accountDialogBuilder().setTitle("Уведомления").setView(box).setPositiveButton("Готово",null).show();
+    }
+
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request!=NOTIFICATIONS)return;
+        if(!DailySummary.permitted(this)){
+            DailySummary.setEnabled(this,false);
+            accountDialogBuilder().setTitle("Уведомления выключены")
+                    .setMessage("Android не разрешил приложению показывать уведомления. Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.")
+                    .setPositiveButton("Понятно",null).show();
+        }
+        render();
     }
 
     private AuroraIconView settingsGlyph(String name, int color) {

@@ -135,6 +135,16 @@ public final class AuroraIconView extends View {
             case "history":
                 canvas.drawArc(new RectF(3, 3, 21, 21), -135, 300, false, paint);
                 arrow(canvas, 2, 3, 2, 9, 8, 9); line(canvas, 12, 7, 12, 12); line(canvas, 12, 12, 16, 14); break;
+            case "bell": {
+                Path bell = new Path(); bell.moveTo(6, 16); bell.lineTo(6, 11); bell.cubicTo(6, 7.5f, 8.5f, 5, 12, 5);
+                bell.cubicTo(15.5f, 5, 18, 7.5f, 18, 11); bell.lineTo(18, 16); bell.lineTo(19.5f, 17.5f); bell.lineTo(4.5f, 17.5f); bell.close();
+                canvas.drawPath(bell, paint); line(canvas, 12, 3, 12, 5); canvas.drawArc(new RectF(10, 17.5f, 14, 21.5f), 0, 180, false, paint); break;
+            }
+            case "globe":
+                canvas.drawCircle(12, 12, 9, paint); canvas.drawOval(new RectF(8, 3, 16, 21), paint); line(canvas, 3, 12, 21, 12); break;
+            case "exchange":
+                line(canvas, 4, 8, 19, 8); arrow(canvas, 15, 4, 19, 8, 15, 12);
+                line(canvas, 20, 16, 5, 16); arrow(canvas, 9, 12, 5, 16, 9, 20); break;
             default:
                 paint.setStyle(Paint.Style.FILL);
                 canvas.drawCircle(5, 12, 1.6f, paint); canvas.drawCircle(12, 12, 1.6f, paint);
@@ -168,6 +178,9 @@ public final class AuroraIconView extends View {
             case "fee": return "Комиссия";
             case "coins": return "Активы";
             case "history": return "История";
+            case "bell": return "Уведомления";
+            case "globe": return "Язык";
+            case "exchange": return "Биржи";
             default: return "Ещё";
         }
     }

@@ -1,0 +1,311 @@
+package com.coinfolio.portfolio
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.view.View
+import android.widget.RemoteViews
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
+import androidx.work.Data
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
+import androidx.work.PeriodicWorkRequest
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.time.Duration
+import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
+
+/**
+ * Daily summary notification and the home-screen widget. Both work from a small snapshot of
+ * the holdings kept only on this phone (quantities, cost basis, realised profit) and fresh
+ * prices; nothing is sent anywhere except the list of coin ids asked from CoinGecko.
+ */
+object DailySummary {
+    private const val PREFS = "coinfolio_summary_v1"
+    private const val CHANNEL = "daily_summary"
+    private const val WORK_DAILY = "daily-summary"
+    private const val WORK_REFRESH = "widget-refresh"
+    private const val NOTIFICATION_ID = 3001
+
+    class Coin(val id: String, val symbol: String, val quantity: Double, val cost: Double, val realized: Double, val price: Double?)
+
+    class State(val value: Double?, val profit: Double?, val today: Insights.Today?)
+
+    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // ---- settings
+
+    @JvmStatic fun enabled(c: Context) = prefs(c).getBoolean("enabled", false)
+    @JvmStatic fun time(c: Context): LocalTime = LocalTime.of(prefs(c).getInt("hour", 9), prefs(c).getInt("minute", 0))
+    @JvmStatic fun setEnabled(c: Context, on: Boolean) { prefs(c).edit().putBoolean("enabled", on).apply(); schedule(c, true) }
+    @JvmStatic fun setTime(c: Context, hour: Int, minute: Int) {
+        prefs(c).edit().putInt("hour", hour).putInt("minute", minute).apply(); schedule(c, true)
+    }
+
+    /** Android 13+ asks the user before an app may post notifications. */
+    @JvmStatic fun permitted(c: Context) = (Build.VERSION.SDK_INT < 33 ||
+        c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+        NotificationManagerCompat.from(c).areNotificationsEnabled()
+
+    // ---- snapshot
+
+    /** Called by the app whenever the portfolio is fully valued; cheap when nothing changed. */
+    @JvmStatic fun save(c: Context, uid: String, coins: List<Coin>, changes: Map<String, Double>, hidden: Boolean, updatedAt: Long) {
+        val json = JSONObject().put("uid", uid).put("hidden", hidden).put("currency", Formats.currency)
+            .put("rounded", Formats.rounded).put("rates", JSONObject(Formats.rates as Map<*, *>))
+        json.put("coins", JSONArray().apply {
+            for (coin in coins) put(JSONObject().put("id", coin.id).put("symbol", coin.symbol).put("quantity", coin.quantity)
+                .put("cost", coin.cost).put("realized", coin.realized).put("price", coin.price ?: JSONObject.NULL))
+        })
+        val text = json.toString()
+        val moves = JSONObject(changes as Map<*, *>).toString()
+        val p = prefs(c)
+        if (text == p.getString("snapshot", null) && moves == p.getString("changes", null)) return
+        p.edit().putString("snapshot", text).putString("changes", moves).putLong("pricedAt", updatedAt).apply()
+        PortfolioWidget.updateAll(c)
+    }
+
+    /** Sign-out: forget the holdings and show the signed-out widget. */
+    @JvmStatic fun clear(c: Context) {
+        val p = prefs(c)
+        if (!p.contains("snapshot")) return
+        p.edit().remove("snapshot").remove("pricedAt").remove("changes").apply()
+        PortfolioWidget.updateAll(c)
+    }
+
+    private class Snapshot(val json: JSONObject) {
+        val hidden = json.optBoolean("hidden")
+        val coins: List<Coin> = json.optJSONArray("coins")?.let { a ->
+            (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i)
+                Coin(o.getString("id"), o.getString("symbol"), o.getDouble("quantity"), o.getDouble("cost"),
+                    o.optDouble("realized", 0.0), if (o.isNull("price")) null else o.getDouble("price"))
+            }
+        } ?: emptyList()
+
+        /** Apply the display currency and rounding the user chose in the app. */
+        fun applyFormats() {
+            Formats.currency = json.optString("currency", "USD")
+            Formats.rounded = json.optBoolean("rounded")
+            val r = json.optJSONObject("rates")
+            if (r != null && Formats.rates.isEmpty()) Formats.rates = r.keys().asSequence().associateWith { r.getDouble(it) }
+        }
+    }
+
+    private fun load(c: Context): Snapshot? = prefs(c).getString("snapshot", null)?.let {
+        try { Snapshot(JSONObject(it)) } catch (e: org.json.JSONException) { null }
+    }
+
+    /**
+     * Value, total result and the 24-hour move on the coins held now. [changes] are 24-hour
+     * price changes in percent; a coin without one simply does not take part in the move.
+     */
+    @JvmStatic fun evaluate(coins: List<Coin>, changes: Map<String, Double>): State {
+        var value = 0.0; var profit = 0.0; var complete = true
+        val moved = ArrayList<Insights.Coin>()
+        for (coin in coins) {
+            val price = coin.price
+            if (price == null) { if (coin.quantity > 0) complete = false; continue }
+            val worth = coin.quantity * price
+            value += worth; profit += worth - coin.cost + coin.realized
+            val pc = changes[coin.id]
+            val change = if (pc != null && pc.isFinite() && pc > -100) worth * (1 - 1 / (1 + pc / 100)) else null
+            if (coin.quantity > 0) moved += Insights.Coin(coin.id, coin.symbol, worth, coin.cost, worth - coin.cost + coin.realized,
+                change, if (change != null) pc else null)
+        }
+        return State(if (complete) value else null, if (complete) profit else null, Insights.today(moved))
+    }
+
+    /** Fresh prices into the snapshot; returns the new state (stored prices when offline). */
+    private fun refresh(c: Context, snap: Snapshot, fresh: Map<String, DoubleArray>?): State {
+        val coins = snap.coins.map { coin -> fresh?.get(coin.id)?.let { Coin(coin.id, coin.symbol, coin.quantity, coin.cost, coin.realized, it[0]) } ?: coin }
+        val changes = HashMap<String, Double>()
+        if (fresh != null) {
+            for ((id, q) in fresh) if (!q[1].isNaN()) changes[id] = q[1]
+            val json = snap.json
+            json.put("coins", JSONArray().apply {
+                for (coin in coins) put(JSONObject().put("id", coin.id).put("symbol", coin.symbol).put("quantity", coin.quantity)
+                    .put("cost", coin.cost).put("realized", coin.realized).put("price", coin.price ?: JSONObject.NULL))
+            })
+            prefs(c).edit().putString("snapshot", json.toString()).putLong("pricedAt", System.currentTimeMillis())
+                .putString("changes", JSONObject(changes as Map<*, *>).toString()).apply()
+        } else {
+            prefs(c).getString("changes", null)?.let { raw ->
+                try { val o = JSONObject(raw); for (k in o.keys()) changes[k] = o.getDouble(k) } catch (ignored: org.json.JSONException) {}
+            }
+        }
+        return evaluate(coins, changes)
+    }
+
+    private fun current(c: Context): Pair<Snapshot, State>? {
+        val snap = load(c) ?: return null
+        snap.applyFormats()
+        val changes = HashMap<String, Double>()
+        prefs(c).getString("changes", null)?.let { raw ->
+            try { val o = JSONObject(raw); for (k in o.keys()) changes[k] = o.getDouble(k) } catch (ignored: org.json.JSONException) {}
+        }
+        return snap to evaluate(snap.coins, changes)
+    }
+
+    // ---- notification
+
+    /** "Портфель +$50,00 (+2,5%) · больше всего BTC +10%", or percentages only in hidden mode. */
+    @JvmStatic fun headline(t: Insights.Today, hidden: Boolean): String =
+        if (!hidden) Insights.todayLine(t)
+        else "Портфель " + (t.percent?.let { Formats.signedPercent(it) } ?: "") + " за сутки" +
+            (t.movers.firstOrNull()?.changeTodayPercent?.let { " · больше всего ${t.movers.first().symbol} ${Formats.signedPercent(it)}" } ?: "")
+
+    private fun notify(c: Context, snap: Snapshot, state: State) {
+        val today = state.today ?: return
+        if (!permitted(c)) return
+        val manager = c.getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(CHANNEL) == null)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Ежедневная сводка", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Раз в день: как изменился портфель и какие монеты повлияли сильнее всего" })
+        val head = headline(today, snap.hidden)
+        val details = StringBuilder(head).append('\n')
+        if (!snap.hidden && state.value != null) {
+            details.append("Стоимость ").append(Formats.money(state.value))
+            state.profit?.let { details.append(" · результат ").append(Formats.signedMoney(it)) }
+            details.append('\n')
+        }
+        details.append(Insights.todayStory(today))
+        val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val lockScreen = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_coinfolio)
+            .setContentTitle("Coinfolio").setContentText("Ежедневная сводка готова").build()
+        val n = NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_coinfolio)
+            .setColor(VogueTheme.LIGHT.primary)
+            .setContentTitle("Сводка за сутки")
+            .setContentText(head)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(details.toString().trim()))
+            .setContentIntent(open).setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(lockScreen)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+        try { NotificationManagerCompat.from(c).notify(NOTIFICATION_ID, n) } catch (denied: SecurityException) {}
+        prefs(c).edit().putLong("notifiedAt", System.currentTimeMillis()).apply()
+    }
+
+    // ---- scheduling
+
+    /** [reset]: settings changed, so the next run moves to the new time. */
+    @JvmStatic fun schedule(c: Context, reset: Boolean) {
+        val work = WorkManager.getInstance(c.applicationContext)
+        if (!enabled(c)) { work.cancelUniqueWork(WORK_DAILY); return }
+        val now = ZonedDateTime.now()
+        var next = now.with(time(c)).withSecond(0).withNano(0)
+        if (!next.isAfter(now)) next = next.plusDays(1)
+        val request = PeriodicWorkRequest.Builder(SummaryWorker::class.java, 1, TimeUnit.DAYS)
+            .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(Data.Builder().putBoolean("notify", true).build())
+            .build()
+        work.enqueueUniquePeriodicWork(WORK_DAILY,
+            if (reset) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    /** Widget asked for fresh numbers. */
+    @JvmStatic fun refreshSoon(c: Context) {
+        if (load(c) == null) return
+        val request = OneTimeWorkRequest.Builder(SummaryWorker::class.java)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        WorkManager.getInstance(c.applicationContext).enqueueUniqueWork(WORK_REFRESH, ExistingWorkPolicy.KEEP, request)
+    }
+
+    class SummaryWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+        override fun doWork(): Result {
+            val c = applicationContext
+            val snap = load(c) ?: return Result.success()
+            snap.applyFormats()
+            val fresh = try { CoinGeckoClient.pricesWithChange(snap.coins.map { it.id }) } catch (e: IOException) {
+                if (runAttemptCount < 2) return Result.retry() else null
+            }
+            val state = refresh(c, snap, fresh)
+            PortfolioWidget.updateAll(c)
+            // A periodic run that is late or repeated must not post twice in one day.
+            val last = prefs(c).getLong("notifiedAt", 0)
+            if (inputData.getBoolean("notify", false) && enabled(c) && System.currentTimeMillis() - last > 18 * 3_600_000L)
+                notify(c, snap, state)
+            return Result.success()
+        }
+    }
+
+    // ---- widget
+
+    @JvmStatic fun widgetViews(c: Context): RemoteViews {
+        val dark = AuroraTheme.isDark(c)
+        val t = if (dark) VogueTheme.DARK else VogueTheme.LIGHT
+        val v = RemoteViews(c.packageName, R.layout.widget_portfolio)
+        v.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_background_dark else R.drawable.widget_background_light)
+        v.setTextColor(R.id.widget_brand, t.textPrimary)
+        v.setTextColor(R.id.widget_label, t.textSecondary)
+        v.setTextColor(R.id.widget_value, t.textPrimary)
+        v.setTextColor(R.id.widget_updated, t.textSecondary)
+        v.setInt(R.id.widget_rule, "setBackgroundColor", t.gold)
+        val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        v.setOnClickPendingIntent(R.id.widget_root, open)
+        val pair = current(c)
+        if (pair == null) {
+            v.setTextViewText(R.id.widget_label, "ПОРТФЕЛЬ")
+            v.setTextViewText(R.id.widget_value, "—")
+            v.setTextViewText(R.id.widget_change, "Откройте Coinfolio и войдите")
+            v.setTextColor(R.id.widget_change, t.textSecondary)
+            v.setViewVisibility(R.id.widget_updated, View.GONE)
+            return v
+        }
+        val (snap, state) = pair
+        v.setTextViewText(R.id.widget_label, "СТОИМОСТЬ ПОРТФЕЛЯ")
+        v.setTextViewText(R.id.widget_value, if (snap.hidden) "••••••" else state.value?.let { Formats.money(it) } ?: "нет оценки")
+        val today = state.today
+        if (today == null) {
+            v.setTextViewText(R.id.widget_change, "за 24 ч — нет данных")
+            v.setTextColor(R.id.widget_change, t.textSecondary)
+        } else {
+            val amount = if (snap.hidden) "" else Formats.signedMoney(today.change) + "  "
+            v.setTextViewText(R.id.widget_change, amount + (today.percent?.let { Formats.signedPercent(it) } ?: "") + "  за 24 ч")
+            v.setTextColor(R.id.widget_change, if (today.change < 0) t.danger else t.success)
+        }
+        val at = prefs(c).getLong("pricedAt", 0)
+        v.setViewVisibility(R.id.widget_updated, if (at > 0) View.VISIBLE else View.GONE)
+        if (at > 0) v.setTextViewText(R.id.widget_updated, "обновлено " +
+            DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())))
+        return v
+    }
+}
+
+/** Home-screen widget: portfolio value and its 24-hour move, from the on-device snapshot. */
+class PortfolioWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        manager.updateAppWidget(ids, DailySummary.widgetViews(context))
+        DailySummary.refreshSoon(context)
+    }
+
+    companion object {
+        @JvmStatic fun updateAll(c: Context) {
+            val manager = AppWidgetManager.getInstance(c) ?: return
+            val ids = manager.getAppWidgetIds(ComponentName(c, PortfolioWidget::class.java))
+            if (ids.isNotEmpty()) manager.updateAppWidget(ids, DailySummary.widgetViews(c))
+        }
+    }
+}

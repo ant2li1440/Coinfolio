@@ -56,6 +56,12 @@ public class ScreensVisualTest {
                 invoke("render");
                 capture(out + "/" + theme + "-" + section + ".png");
             }
+            // Home-screen widget, from the snapshot the portfolio screen just published.
+            android.widget.FrameLayout host = new android.widget.FrameLayout(activity);
+            View widget = DailySummary.widgetViews(activity).apply(activity, host);
+            host.setPadding(0, 0, (int) (32 * activity.getResources().getDisplayMetrics().density), (int) (32 * activity.getResources().getDisplayMetrics().density));
+            host.addView(widget, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            captureView(host, out + "/" + theme + "-widget.png");
             invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
             capture(out + "/" + theme + "-coin.png");
             set("assetTab", "operations");
@@ -63,6 +69,19 @@ public class ScreensVisualTest {
             capture(out + "/" + theme + "-coinops.png");
             controller.pause().stop().destroy();
         }
+    }
+
+    private void captureView(View view, String path) throws Exception {
+        float d = activity.getResources().getDisplayMetrics().density;
+        int w = (int) (282 * d), h = (int) (162 * d);
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, w, h);
+        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(AuroraTheme.palette(activity).dark ? 0xff3a3d44 : 0xffc9d3dc);  // a plain wallpaper
+        canvas.translate(16 * d, 16 * d);
+        view.draw(canvas);
+        try (FileOutputStream f = new FileOutputStream(path)) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, f); }
     }
 
     private void capture(String path) throws Exception {
