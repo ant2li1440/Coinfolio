@@ -2433,9 +2433,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             facts.append("\nСредняя цена покупки ").append(unitPrice(point.average))
                  .append(" · Безубыточность ").append(unitPrice(point.breakEven()));
         }
-        if(!point.estimated.isEmpty())facts.append("\nПо последней известной цене: ").append(symbols(point.estimated));
-        if(!point.excluded.isEmpty())facts.append("\nБез учёта (нет котировок): ").append(symbols(point.excluded));
+        if(!point.estimated.isEmpty())facts.append("\nПо последней известной цене: ").append(shortSymbols(point.estimated));
+        if(!point.excluded.isEmpty())facts.append("\nБез учёта (нет котировок): ").append(shortSymbols(point.excluded));
         return facts.toString();
+    }
+
+    /** At most five tickers, then "и ещё N". */
+    private String shortSymbols(List<String> ids){
+        if(ids.size()<=5)return symbols(ids);
+        return symbols(ids.subList(0,5))+" и ещё "+(ids.size()-5);
     }
 
     private String barTitle(PerformanceSeries.Bar bar){

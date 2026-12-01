@@ -181,7 +181,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
                     Box(Modifier.align(Alignment.CenterEnd).width(2.dp).fillMaxHeight().background(Color(p.text)))
                 }
             }
-            Text("Осталось ${Formats.percent(ratio * 100)} от вложенного · черта = 100%", color = Color(p.muted),
+            Text("Портфель стоит ${Formats.percent(ratio * 100)} от вложенного · черта = 100%", color = Color(p.muted),
                 fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
