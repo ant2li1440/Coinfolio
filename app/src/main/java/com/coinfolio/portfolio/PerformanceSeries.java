@@ -324,6 +324,17 @@ final class PerformanceSeries {
         return null;
     }
 
+    /**
+     * Market price of [coin] at [at]: the hourly close at or just before it, else the close of
+     * the previous UTC day. Null when neither is known.
+     */
+    static Double priceAt(Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly, String coin, long at) {
+        Quote hour = hourlyQuote(hourly == null ? null : hourly.get(coin), Math.floorDiv(at, HOUR_MS) * HOUR_MS / 1000);
+        if (hour != null) return hour.price;
+        Quote day = dailyQuote(daily == null ? null : daily.get(coin), LocalDate.ofEpochDay(Math.floorDiv(at, DAY_MS)).minusDays(1));
+        return day == null ? null : day.price;
+    }
+
     private static Quote hourlyQuote(Map<Long, Double> series, long closeSecond) {
         if (series == null) return null;
         for (int back = 0; back <= MAX_CARRY_HOURS; back++) {

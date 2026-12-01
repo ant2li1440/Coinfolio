@@ -50,7 +50,7 @@ public class ScreensVisualTest {
             ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
             activity = controller.get();
             seed();
-            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings"}) {
+            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings", "today", "insights"}) {
                 set("selectedSection", section);
                 set("selectedCoinId", null);
                 invoke("render");
@@ -143,6 +143,11 @@ public class ScreensVisualTest {
                 p *= 1 + random.nextGaussian() * 0.025 + 0.0006;
                 series.put(d.toString(), p);
             }
+            // End the walk next to today's quote, so the 24-hour move is realistic.
+            java.time.LocalDate yesterday = java.time.LocalDate.now().minusDays(1);
+            double[] moves = {-.012, .021, .064, -.038, .009};
+            double scale = quotes.get(ids[c]) / (1 + moves[c]) / series.get(yesterday.toString());
+            for (Map.Entry<String, Double> e : series.entrySet()) e.setValue(e.getValue() * scale);
             daily.put(ids[c], series);
         }
         set("dailyHistory", daily);

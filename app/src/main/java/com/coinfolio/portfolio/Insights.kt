@@ -1,0 +1,177 @@
+package com.coinfolio.portfolio
+
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * "Анализ портфеля": every number is computed here from the ledger and quotes; templates
+ * only turn them into sentences. Describes structure and risk, never gives buy/sell advice.
+ */
+object Insights {
+    data class Coin(
+        val id: String, val symbol: String, val value: Double?, val invested: Double, val profit: Double?,
+        /** USD change since yesterday's close, and the coin's price change in percent. */
+        val changeToday: Double? = null, val changeTodayPercent: Double? = null,
+    )
+
+    data class Facts(
+        val coins: List<Coin>, val value: Double?, val invested: Double, val profit: Double?,
+        /** Time-weighted return since the first purchase, percent. */
+        val portfolioReturn: Double? = null,
+        /** Recent daily portfolio returns, percent (time-weighted, top-ups excluded). */
+        val dailyReturns: List<Double> = emptyList(),
+        /** Largest fall from a peak of the time-weighted index, percent (positive number). */
+        val maxDrawdown: Double? = null,
+    )
+
+    data class Paragraph(val title: String, val text: String, val tone: Int = 0)
+    data class Report(val score: Int, val level: String, val balanced: Boolean, val paragraphs: List<Paragraph>)
+
+    private val STABLE = setOf("tether", "usd-coin", "dai", "first-digital-usd", "true-usd", "paypal-usd", "ethena-usde")
+    private val MEME = setOf("dogecoin", "shiba-inu", "pepe", "bonk", "dogwifcoin", "floki", "official-trump", "notcoin")
+    private val MAJOR = setOf("bitcoin", "ethereum", "wrapped-bitcoin")
+
+    /** Prose percentages: whole numbers from 10%, one decimal below ("70%", "2,5%"). */
+    private fun pct(v: Double): String {
+        val a = abs(v)
+        val s = String.format(java.util.Locale.ROOT, if (a >= 9.95) "%.0f" else "%.1f", a)
+        return s.removeSuffix(".0").replace('.', ',') + "%"
+    }
+    private fun spct(v: Double) = (if (pct(v) == "0%") "" else if (v < 0) "\u2212" else "+") + pct(v)
+
+    @JvmStatic fun analyze(f: Facts): Report {
+        val valued = f.coins.filter { (it.value ?: 0.0) > 0 }
+        val total = valued.sumOf { it.value!! }
+        if (total <= 0) return Report(0, "нет данных", true, listOf(Paragraph("Нет оценки",
+            "Для анализа нужны котировки всех монет. Обновите цены и попробуйте снова.")))
+        fun share(ids: Set<String>) = 100 * valued.filter { it.id in ids }.sumOf { it.value!! } / total
+        val major = share(MAJOR); val stable = share(STABLE); val meme = share(MEME)
+        val alt = max(0.0, 100 - major - stable - meme)
+        val ranked = valued.sortedByDescending { it.value }
+        val top = ranked.first(); val topShare = 100 * top.value!! / total
+        val top3 = 100 * ranked.take(3).sumOf { it.value!! } / total
+        val meaningful = valued.count { 100 * it.value!! / total >= 1 }
+        val daily = f.dailyReturns.takeLast(90)
+        val std = if (daily.size >= 10) { val m = daily.average(); sqrt(daily.sumOf { (it - m) * (it - m) } / (daily.size - 1)) } else null
+        val annual = std?.let { it * sqrt(365.0) }
+
+        var score = 0.0
+        // A large bitcoin or ether position is less fragile than the same share in one altcoin.
+        val topMajor = top.id in MAJOR
+        val limit = if (topMajor) 60.0 else 40.0
+        score += if (topMajor) when { topShare > 80 -> 20.0; topShare > 60 -> 10.0; else -> 0.0 }
+                 else when { topShare > 60 -> 30.0; topShare > 40 -> 20.0; topShare > 25 -> 10.0; else -> 0.0 }
+        score += minOf(40.0, alt * 0.4) + minOf(20.0, meme * 0.6)
+        score += when { annual == null -> 0.0; annual > 100 -> 20.0; annual > 70 -> 12.0; annual > 40 -> 6.0; else -> 0.0 }
+        score -= stable * 0.3
+        if (meaningful <= 2) score += 5
+        val s = score.coerceIn(0.0, 100.0).roundToInt()
+        val level = when { s < 30 -> "консервативный"; s < 60 -> "умеренный"; else -> "агрессивный" }
+        val balanced = topShare <= limit && alt <= 50 && meme <= 10
+
+        val out = mutableListOf<Paragraph>()
+        val reasons = buildList {
+            if (topShare > limit) add("одна монета — ${pct(topShare)} портфеля")
+            if (alt > 50) add("альткоины — ${pct(alt)}")
+            if (meme > 5) add("мемкоины — ${pct(meme)}")
+            if (annual != null && annual > 70) add("сильные колебания")
+            if (stable > 20) add("стейблкоины смягчают риск (${pct(stable)})")
+        }
+        out += Paragraph("Что влияет на риск",
+            if (reasons.isEmpty()) "Заметных перекосов нет." else reasons.joinToString(", ").replaceFirstChar { it.uppercase() } + ".",
+            if (s >= 60) -1 else if (s < 30) 1 else 0)
+        out += Paragraph("Структура",
+            "BTC и ETH — ${pct(major)}, альткоины — ${pct(alt)}, стейблкоины — ${pct(stable)}, мемкоины — ${pct(meme)}. " +
+                "Заметных позиций (от 1%): $meaningful.")
+        out += Paragraph("Концентрация",
+            "Крупнейшая позиция — ${top.symbol} (${pct(topShare)}), три крупнейшие — ${pct(top3)}." +
+                if (topShare > 50) " Одна монета определяет большую часть результата." else "",
+            if (topShare > limit) -1 else 0)
+        if (f.profit != null && f.invested > 0) {
+            val roi = 100 * f.profit / f.invested
+            var text = "Вложено ${Formats.money(f.invested)}, сейчас ${f.value?.let { Formats.money(it) } ?: "—"}: " +
+                "${Formats.signedMoney(f.profit)} (${Formats.signedPercent(roi)}) — доходность ваших денег."
+            f.portfolioReturn?.let { twr ->
+                text += " Доходность самого портфеля без учёта докупок — ${Formats.signedPercent(twr)}."
+                text += when {
+                    roi > twr + 5 -> " Докупки на просадках помогли: ваши деньги заработали больше, чем сами монеты."
+                    twr > roi + 5 -> " Монеты отработали лучше вложений: крупные покупки пришлись на более высокие цены."
+                    else -> ""
+                }
+            }
+            out += Paragraph("Результат", text, if (f.profit < 0) -1 else 1)
+        }
+        val withProfit = f.coins.filter { it.profit != null }
+        if (withProfit.size >= 2) {
+            val worst = withProfit.minBy { it.profit!! }; val best = withProfit.maxBy { it.profit!! }
+            val totalLoss = withProfit.filter { it.profit!! < 0 }.sumOf { it.profit!! }
+            var text = "Больше всего принесла ${best.symbol} (${Formats.signedMoney(best.profit!!)}), " +
+                "больше всего потеряла ${worst.symbol} (${Formats.signedMoney(worst.profit!!)})."
+            if (totalLoss < 0 && worst.profit!! / totalLoss > .5)
+                text += " На ${worst.symbol} приходится больше половины всех убытков."
+            out += Paragraph("Главные факторы", text)
+        }
+        if (std != null) {
+            out += Paragraph("Колебания",
+                "Обычное дневное движение портфеля — около ±${pct(std)}" +
+                    (f.maxDrawdown?.let { ", самая глубокая просадка — \u2212${pct(it)}" } ?: "") + ".",
+                if ((annual ?: 0.0) > 70) -1 else 0)
+        }
+        out += Paragraph(if (balanced) "Портфель сбалансирован" else "Портфель не сбалансирован",
+            if (balanced) "Нет доминирующей монеты, доля рискованных активов умеренная."
+            else "Перекос: " + buildList {
+                if (topShare > limit) add("крупнейшая позиция больше ${pct(limit)}")
+                if (alt > 50) add("альткоины больше половины")
+                if (meme > 10) add("мемкоины больше 10%")
+            }.joinToString(", ") + ".",
+            if (balanced) 1 else -1)
+        out += Paragraph("", "Это описание структуры и рисков портфеля, а не инвестиционная рекомендация.")
+        return Report(s, level, balanced, out)
+    }
+
+    /** Daily returns (percent) and the deepest drawdown (positive percent) of a growth index. */
+    @JvmStatic fun returnsOf(growth: List<Double>): Pair<List<Double>, Double?> {
+        val clean = growth.filter { it > 0 && it.isFinite() }
+        if (clean.size < 2) return emptyList<Double>() to null
+        val returns = clean.zipWithNext { a, b -> 100 * (b / a - 1) }
+        var peak = clean.first(); var deepest = 0.0
+        for (g in clean) { peak = max(peak, g); deepest = max(deepest, 100 * (1 - g / peak)) }
+        return returns to deepest
+    }
+
+    data class Today(val change: Double, val percent: Double?, val movers: List<Coin>)
+
+    /** Today's change of the portfolio (coins with yesterday's close) and the coins that moved it most. */
+    @JvmStatic fun today(coins: List<Coin>): Today? {
+        val moved = coins.filter { it.changeToday != null && it.value != null }
+        if (moved.isEmpty()) return null
+        val change = moved.sumOf { it.changeToday!! }
+        val before = moved.sumOf { it.value!! - it.changeToday!! }
+        return Today(change, if (before > 0) 100 * change / before else null,
+            moved.sortedByDescending { abs(it.changeToday!!) })
+    }
+
+    /** A short narrative of what moved the portfolio, without repeating the figures. */
+    @JvmStatic fun todayStory(t: Today): String {
+        val up = t.movers.filter { it.changeToday!! > 0 }.map { it.symbol }
+        val down = t.movers.filter { it.changeToday!! < 0 }.map { it.symbol }
+        fun names(list: List<String>) = if (list.size == 1) list[0] else list.take(2).joinToString(" и ")
+        val rising = t.change >= 0
+        val main = if (rising) up else down
+        val against = if (rising) down else up
+        if (main.isEmpty()) return "Цены почти не изменились."
+        var text = (if (rising) "Портфель вырос" else "Портфель снизился") + ": сильнее всего повлияли " + names(main) + "."
+        if (main.size == 1) text = text.replace("повлияли", "повлияла")
+        if (against.isNotEmpty()) text += " В другую сторону — " + names(against) + "."
+        return text
+    }
+
+    /** One line for the home card and the notification. */
+    @JvmStatic fun todayLine(t: Today): String {
+        val lead = t.movers.firstOrNull()
+        return "Портфель ${Formats.signedMoney(t.change)}" + (t.percent?.let { " (${spct(it)})" } ?: "") +
+            (lead?.let { " · больше всего ${it.symbol} ${it.changeTodayPercent?.let { p -> spct(p) } ?: ""}".trimEnd() } ?: "")
+    }
+}
