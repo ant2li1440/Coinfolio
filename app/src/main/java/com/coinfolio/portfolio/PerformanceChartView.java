@@ -293,9 +293,11 @@ final class PerformanceChartView extends View {
     }
 
     private void drawReturn(Canvas canvas) {
-        stroke(canvas, path(this::twr, false), palette.blue, 1.8f, true);
+        // Light blue is too faint on white; the dark ink keeps the dashed line readable.
+        int twrColor = palette.dark ? palette.blue : palette.text;
+        stroke(canvas, path(this::twr, false), twrColor, 1.8f, true);
         stroke(canvas, path(this::roi, false), palette.accent, 2f, false);
-        legend(canvas, new String[]{"Ваших денег", "Портфеля (TWR)"}, new int[]{palette.accent, palette.blue},
+        legend(canvas, new String[]{"Ваших денег", "Портфеля (TWR)"}, new int[]{palette.accent, twrColor},
                 new boolean[]{false, true});
     }
 
