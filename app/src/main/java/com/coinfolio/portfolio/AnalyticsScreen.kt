@@ -343,6 +343,9 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
         }
     }
 
+    /** Views of one logo slot and the coin they currently show. */
+    private class LogoSlot(val image: ImageView, val fallback: TextView) { var coin: String? = null }
+
     @Composable
     private fun Logo(c: AnalyticsCoin, p: AuroraTheme.Palette) {
         AndroidView(
@@ -353,17 +356,15 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
                     val fallback = TextView(context).apply { gravity = Gravity.CENTER; textSize = 15f }
                     addView(image, FrameLayout.LayoutParams(-1, -1))
                     addView(fallback, FrameLayout.LayoutParams(-1, -1))
-                    tag = arrayOf(image, fallback, null)
+                    tag = LogoSlot(image, fallback)
                 }
             },
             update = { frame ->
-                @Suppress("UNCHECKED_CAST")
-                val parts = frame.tag as Array<Any?>
-                val fallback = parts[1] as TextView
-                fallback.setTextColor(p.accent)
-                if (parts[2] != c.id) {
-                    parts[2] = c.id
-                    actions.bindLogo(parts[0] as ImageView, fallback, c.id, c.glyph)
+                val slot = frame.tag as LogoSlot
+                slot.fallback.setTextColor(p.accent)
+                if (slot.coin != c.id) {
+                    slot.coin = c.id
+                    actions.bindLogo(slot.image, slot.fallback, c.id, c.glyph)
                 }
             },
         )
