@@ -7,18 +7,22 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,20 +51,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.max
 
 /** One coin on the analytics screen. Amounts are USD; null means no valuation. */
@@ -83,13 +97,29 @@ data class AnalyticsState(
     val profit: Double?,
     val coins: List<AnalyticsCoin>,
     val missing: List<String>,
+    /** Time-weighted return since the first purchase: how the holdings did, top-ups excluded. */
+    val portfolioReturn: Double? = null,
 ) {
+    /** Profit relative to the money put in: what the user's own money earned. */
     val profitPercent: Double? get() = if (profit == null || invested <= 0) null else 100 * profit / invested
 }
 
 interface AnalyticsActions {
     fun openCoin(id: String)
     fun bindLogo(image: ImageView, fallback: TextView, id: String, glyph: String)
+}
+
+/** Vogue typography for Compose screens. */
+object VogueType {
+    val display = FontFamily(Font(R.font.cormorant_medium, FontWeight.Medium), Font(R.font.cormorant_semibold, FontWeight.SemiBold))
+    val body = FontFamily(Font(R.font.manrope_regular, FontWeight.Normal), Font(R.font.manrope_medium, FontWeight.Medium),
+        Font(R.font.manrope_semibold, FontWeight.SemiBold), Font(R.font.manrope_bold, FontWeight.Bold))
+
+    fun figure(size: TextUnit, weight: FontWeight = FontWeight.Medium) =
+        TextStyle(fontFamily = display, fontWeight = weight, fontSize = size, fontFeatureSettings = "lnum")
+    fun text(size: TextUnit, weight: FontWeight = FontWeight.Normal) =
+        TextStyle(fontFamily = body, fontWeight = weight, fontSize = size, fontFeatureSettings = "tnum")
+    fun overline() = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 1.6.sp)
 }
 
 /**
@@ -100,6 +130,9 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
     private val state = mutableStateOf<AnalyticsState?>(null)
     private val palette = mutableStateOf(AuroraTheme.light())
     private var sort by mutableIntStateOf(0)
+    private var investedMode by mutableStateOf(false)
+    private var selectedSlice by mutableStateOf<String?>(null)
+    private var othersOpen by mutableStateOf(false)
 
     val summary: ComposeView = host(context) { s, p -> Summary(s, p) }
     val details: ComposeView = host(context) { s, p -> Details(s, p) }
@@ -123,79 +156,172 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
 
     val isShowing: Boolean get() = summary.isAttachedToWindow
 
-    // ------------------------------------------------------------------ sections
+    // ------------------------------------------------------------------ summary
 
     @Composable
     private fun Summary(s: AnalyticsState, p: AuroraTheme.Palette) {
-        val loss = (s.profit ?: 0.0) < 0
-        val resultColor = if (s.profit == null || s.hidden) Color(p.muted) else if (loss) Color(p.negativeText) else Color(p.positiveText)
-        val animatedProfit by animateFloatAsState((s.profit ?: 0.0).toFloat(), tween(700, easing = FastOutSlowInEasing), label = "profit")
-        Card(p, Modifier.padding(top = 12.dp)) {
-            Label("Результат портфеля", p)
+        val resultColor = tone(s.profit, s.hidden, p)
+        val animatedProfit by animateFloatAsState((s.profit ?: 0.0).toFloat(), tween(320, easing = FastOutSlowInEasing), label = "profit")
+        Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+            Overline("Результат портфеля", p)
             Text(
-                if (s.hidden) "••••" else if (s.profit == null) "Нет полной оценки" else
-                    Formats.signedMoney(animatedProfit.toDouble()),
-                color = resultColor, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 4.dp),
+                if (s.hidden) "••••" else if (s.profit == null) "Нет полной оценки" else Formats.signedMoney(animatedProfit.toDouble()),
+                style = VogueType.figure(44.sp), color = resultColor, modifier = Modifier.padding(top = 2.dp),
             )
-            if (!s.hidden && s.profitPercent != null)
-                Text(Formats.signedPercent(s.profitPercent!!) + " к вложенному", color = resultColor, fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth()) {
-                Metric("Вложено", hide(s, Formats.money(s.invested)), p, Modifier.weight(1f))
-                Metric("Сейчас", hide(s, s.value?.let { Formats.money(it) } ?: "—"), p, Modifier.weight(1f))
+            Spacer(Modifier.height(14.dp))
+            Rule(p)
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                Figure("Вложено", hide(s, Formats.money(s.invested)), p, Modifier.weight(1f))
+                VRule(p)
+                Figure("Сейчас", hide(s, s.value?.let { Formats.money(it) } ?: "—"), p, Modifier.weight(1f))
             }
-            if (!s.hidden && s.value != null && s.invested > 0) {
-                Spacer(Modifier.height(10.dp))
-                ValueBar(s.value / s.invested, p)
+            Rule(p)
+            // Honest profit: what the user's money earned and how the holdings themselves did.
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                Figure("Доходность ваших денег", hide(s, s.profitPercent?.let { Formats.signedPercent(it) } ?: "—"), p,
+                    Modifier.weight(1f), tone(s.profitPercent, s.hidden, p), "прибыль ÷ вложено")
+                VRule(p)
+                Figure("Доходность портфеля", hide(s, s.portfolioReturn?.let { Formats.signedPercent(it) } ?: "—"), p,
+                    Modifier.weight(1f), tone(s.portfolioReturn, s.hidden, p), "без учёта докупок")
             }
+            Rule(p)
             val ranked = s.coins.filter { it.profitPercent != null && it.invested > 0 }
             if (!s.hidden && ranked.size >= 2) {
                 val best = ranked.maxBy { it.profitPercent!! }
                 val worst = ranked.minBy { it.profitPercent!! }
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Metric("Лучшая", "${best.symbol} ${Formats.signedPercent(best.profitPercent!!)}", p, Modifier.weight(1f),
-                        valueColor = Color(if (best.profitPercent!! < 0) p.negativeText else p.positiveText))
-                    Metric("Худшая", "${worst.symbol} ${Formats.signedPercent(worst.profitPercent!!)}", p, Modifier.weight(1f),
-                        valueColor = Color(if (worst.profitPercent!! < 0) p.negativeText else p.positiveText))
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                    Figure("Лучшая", "${best.symbol} ${Formats.signedPercent(best.profitPercent!!)}", p, Modifier.weight(1f),
+                        tone(best.profitPercent, false, p))
+                    VRule(p)
+                    Figure("Худшая", "${worst.symbol} ${Formats.signedPercent(worst.profitPercent!!)}", p, Modifier.weight(1f),
+                        tone(worst.profitPercent, false, p))
                 }
+                Rule(p)
             }
             if (s.missing.isNotEmpty())
-                Text("Нет котировок: " + s.missing.joinToString(", "), color = Color(p.muted), fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 8.dp))
+                Text("Нет котировок: " + s.missing.take(5).joinToString(", ") + if (s.missing.size > 5) " и ещё ${s.missing.size - 5}" else "",
+                    style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 8.dp))
         }
     }
 
-    /** How much of the invested money is still there: a bar that fills to value ÷ invested. */
-    @Composable
-    private fun ValueBar(ratio: Double, p: AuroraTheme.Palette) {
-        val target = ratio.coerceIn(0.0, 2.0).toFloat() / 2f
-        val fraction = appear(target, 0)
-        Column {
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(p.raised))) {
-                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(4.dp))
-                    .background(Color(if (ratio < 1) p.negative else p.positive)))
-                Box(Modifier.fillMaxWidth(0.5f).fillMaxHeight()) {
-                    Box(Modifier.align(Alignment.CenterEnd).width(2.dp).fillMaxHeight().background(Color(p.text)))
-                }
-            }
-            Text("Портфель стоит ${Formats.percent(ratio * 100)} от вложенного · черта = 100%", color = Color(p.muted),
-                fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-        }
-    }
+    // ------------------------------------------------------------------ details
 
     @Composable
     private fun Details(s: AnalyticsState, p: AuroraTheme.Palette) {
-        Column {
+        Column(Modifier.fillMaxWidth()) {
             if (s.hidden) {
-                Card(p, Modifier.padding(top = 12.dp)) { Label("Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.", p) }
+                Text("Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.", style = VogueType.text(14.sp),
+                    color = Color(p.muted), modifier = Modifier.padding(top = 24.dp))
                 return@Column
             }
-            Contribution(s, p)
             Allocation(s, p)
+            Contribution(s, p)
             CoinTable(s, p)
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    private class Slice(val id: String, val label: String, val color: Color, val target: Float, val coins: List<AnalyticsCoin>)
+
+    /** One donut, value or invested; every coin keeps its colour in both modes. */
+    @Composable
+    private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette) {
+        val byInvested = s.coins.filter { it.invested > 0 || (it.value ?: 0.0) > 0 }.sortedByDescending { it.invested }
+        if (byInvested.isEmpty()) return
+        val hues = if (p.dark) VogueTheme.DARK_SERIES else VogueTheme.LIGHT_SERIES
+        val top = byInvested.take(hues.size)
+        val rest = byInvested.drop(hues.size)
+        val othersColor = Color(p.muted).copy(alpha = .45f)
+        fun share(c: AnalyticsCoin) = ((if (investedMode) c.investedShare else c.share) ?: 0.0).toFloat()
+        val slices = top.mapIndexed { i, c -> Slice(c.id, c.symbol, Color(hues[i]), share(c), listOf(c)) } +
+            (if (rest.isEmpty()) emptyList() else listOf(Slice("others", "Прочие (${rest.size})", othersColor, rest.sumOf { share(it).toDouble() }.toFloat(), rest)))
+        val total = if (investedMode) s.invested else s.value
+        Section("Распределение", p)
+        Segmented(listOf("Стоимость", "Вложено"), if (investedMode) 1 else 0, p) { investedMode = it == 1; selectedSlice = null }
+        Spacer(Modifier.height(16.dp))
+        val animated = slices.map { slice -> key(slice.id) { animateFloatAsState(slice.target, tween(340, easing = FastOutSlowInEasing), label = "slice").value } }
+        val sum = animated.sum().takeIf { it > 0f } ?: 1f
+        val selected = slices.firstOrNull { it.id == selectedSlice }
+        Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
+            Canvas(
+                Modifier.size(210.dp).pointerInput(slices.map { it.id }, animated) {
+                    detectTapGestures { tap ->
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val r = hypot(tap.x - c.x, tap.y - c.y)
+                        if (r < size.width * .28f || r > size.width / 2f) { selectedSlice = null; return@detectTapGestures }
+                        var angle = Math.toDegrees(atan2((tap.y - c.y).toDouble(), (tap.x - c.x).toDouble())).toFloat() + 90f
+                        if (angle < 0) angle += 360f
+                        var start = 0f
+                        for (i in slices.indices) {
+                            val sweep = animated[i] / sum * 360f
+                            if (angle >= start && angle < start + sweep) {
+                                selectedSlice = if (selectedSlice == slices[i].id) null else slices[i].id
+                                if (slices[i].id == "others") othersOpen = true
+                                break
+                            }
+                            start += sweep
+                        }
+                    }
+                }.semantics { contentDescription = "Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету." },
+            ) {
+                val ring = size.minDimension * .13f
+                val arc = Size(size.minDimension - ring, size.minDimension - ring)
+                val origin = Offset(ring / 2f, ring / 2f)
+                var start = -90f
+                for (i in slices.indices) {
+                    val sweep = animated[i] / sum * 360f
+                    if (sweep <= 0.05f) continue
+                    val gap = if (slices.size > 1) .9f else 0f
+                    val emphasis = selectedSlice == null || selectedSlice == slices[i].id
+                    drawArc(slices[i].color.copy(alpha = if (emphasis) 1f else .35f), start + gap / 2, max(0f, sweep - gap), false,
+                        origin, arc, style = Stroke(width = if (selectedSlice == slices[i].id) ring * 1.18f else ring))
+                    start += sweep
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (selected == null) {
+                    Text(total?.let { Formats.money(it) } ?: "—", style = VogueType.figure(24.sp, FontWeight.SemiBold), color = Color(p.text))
+                    Text(if (investedMode) "ВЛОЖЕНО" else "СТОИМОСТЬ", style = VogueType.overline(), color = Color(p.muted))
+                } else {
+                    val amount = selected.coins.sumOf { (if (investedMode) it.invested else it.value ?: 0.0) }
+                    val profit = selected.coins.mapNotNull { it.profit }.sum()
+                    Text(selected.label, style = VogueType.text(13.sp, FontWeight.SemiBold), color = Color(p.text))
+                    Text(Formats.money(amount), style = VogueType.figure(22.sp, FontWeight.SemiBold), color = Color(p.text))
+                    Text(Formats.percent(selected.target.toDouble()) + " · " + Formats.signedMoney(profit),
+                        style = VogueType.text(12.sp), color = tone(profit, false, p))
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        slices.forEach { slice ->
+            val profit = slice.coins.mapNotNull { it.profit }.takeIf { it.isNotEmpty() }?.sum()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable {
+                    if (slice.id == "others") othersOpen = !othersOpen
+                    else selectedSlice = if (selectedSlice == slice.id) null else slice.id
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(slice.color))
+                Text(slice.label, style = VogueType.text(14.sp, FontWeight.SemiBold), color = Color(p.text),
+                    modifier = Modifier.padding(start = 10.dp).weight(1f), maxLines = 1)
+                Text(Formats.percent(slice.target.toDouble()), style = VogueType.text(13.sp), color = Color(p.muted))
+                Text(profit?.let { Formats.signedMoney(it) } ?: "—", style = VogueType.text(13.sp, FontWeight.SemiBold),
+                    color = tone(profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(96.dp))
+            }
+            if (slice.id == "others") AnimatedVisibility(othersOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column(Modifier.padding(start = 19.dp)) {
+                    slice.coins.forEach { c ->
+                        Row(Modifier.fillMaxWidth().height(32.dp).clickable { actions.openCoin(c.id) }, verticalAlignment = Alignment.CenterVertically) {
+                            Text(c.symbol, style = VogueType.text(13.sp), color = Color(p.text), modifier = Modifier.weight(1f))
+                            Text(Formats.percent(share(c).toDouble()), style = VogueType.text(12.sp), color = Color(p.muted))
+                            Text(c.profit?.let { Formats.signedMoney(it) } ?: "—", style = VogueType.text(12.sp),
+                                color = tone(c.profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(96.dp))
+                        }
+                    }
+                }
+            }
+            Rule(p)
         }
     }
 
@@ -210,135 +336,69 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
         val maxGain = max(0.0, valued.maxOf { it.profit!! })
         val span = (maxLoss + maxGain).takeIf { it > 0 } ?: 1.0
         val zero = (maxLoss / span).toFloat()
-        Card(p, Modifier.padding(top = 12.dp)) {
-            Title("Вклад в результат", p)
-            Label("Сколько каждая монета заработала или потеряла", p)
-            Spacer(Modifier.height(10.dp))
-            shown.forEachIndexed { index, coin ->
-                val profit = coin.profit!!
-                val width = appear((abs(profit) / span).toFloat(), index)
-                Row(
-                    Modifier.fillMaxWidth().height(30.dp).semantics {
-                        contentDescription = "${coin.name}: ${Formats.signedMoney(profit)}"
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(coin.symbol, color = Color(p.text), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(58.dp))
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                        val full = maxWidth
-                        Box(Modifier.offset(x = full * zero).width(1.dp).fillMaxHeight().background(Color(p.muted)))
-                        val bar = full * width
-                        val start = if (profit < 0) full * zero - bar else full * zero
-                        Box(Modifier.offset(x = start).align(Alignment.CenterStart).width(bar).height(14.dp)
-                            .clip(RoundedCornerShape(4.dp)).background(Color(if (profit < 0) p.negative else p.positive)))
-                    }
-                    Text(Formats.signedMoney(profit), color = Color(if (profit < 0) p.negativeText else p.positiveText),
-                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End,
-                        modifier = Modifier.width(86.dp))
+        Section("Вклад в результат", p)
+        Text("Сколько каждая монета заработала или потеряла", style = VogueType.text(12.sp), color = Color(p.muted))
+        Spacer(Modifier.height(10.dp))
+        shown.forEachIndexed { index, coin ->
+            val profit = coin.profit!!
+            val width = appear((abs(profit) / span).toFloat(), index)
+            Row(
+                Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = "${coin.name}: ${Formats.signedMoney(profit)}" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(coin.symbol, style = VogueType.text(13.sp, FontWeight.SemiBold), color = Color(p.text),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(58.dp))
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                    val full = maxWidth
+                    Box(Modifier.offset(x = full * zero).width(1.dp).fillMaxHeight().background(Color(p.border)))
+                    val bar = full * width
+                    val start = if (profit < 0) full * zero - bar else full * zero
+                    Box(Modifier.offset(x = start).align(Alignment.CenterStart).width(bar).height(10.dp)
+                        .clip(RoundedCornerShape(3.dp)).background(Color(if (profit < 0) p.negative else p.positive).copy(alpha = .85f)))
                 }
-            }
-            if (rest.isNotEmpty())
-                Label("Ещё ${rest.size} монет вместе: ${Formats.signedMoney(rest.sumOf { it.profit!! })}", p)
-        }
-    }
-
-    /** Where the money went versus what it is worth now, with one fixed colour per coin. */
-    @Composable
-    private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette) {
-        val byInvested = s.coins.filter { it.invested > 0 }.sortedByDescending { it.invested }
-        if (byInvested.isEmpty()) return
-        val hues = if (p.dark) DARK_HUES else LIGHT_HUES
-        val top = byInvested.take(hues.size)
-        val others = Color(p.muted).copy(alpha = .55f)
-        fun color(id: String): Color = top.indexOfFirst { it.id == id }.let { if (it < 0) others else Color(hues[it]) }
-        Card(p, Modifier.padding(top = 12.dp)) {
-            Title("Распределение", p)
-            Label("Куда вложены деньги и сколько это стоит сейчас", p)
-            Spacer(Modifier.height(10.dp))
-            StackRow("Вложено", byInvested.map { it.id to (it.investedShare ?: 0.0) }, ::color, p, 0)
-            Spacer(Modifier.height(8.dp))
-            StackRow("Сейчас", byInvested.map { it.id to (it.share ?: 0.0) }, ::color, p, 1)
-            Spacer(Modifier.height(10.dp))
-            top.forEach { coin ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(color(coin.id)))
-                    Text(coin.symbol, color = Color(p.text), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 8.dp).width(64.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${coin.investedShare?.let { Formats.percent(it) } ?: "—"} → ${coin.share?.let { Formats.percent(it) } ?: "—"}",
-                        color = Color(p.muted), fontSize = 13.sp)
-                }
-            }
-            if (byInvested.size > top.size) {
-                val rest = byInvested.drop(top.size)
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(others))
-                    Text("Прочие (${rest.size})", color = Color(p.text), fontSize = 13.sp,
-                        modifier = Modifier.padding(start = 8.dp).width(96.dp))
-                    Text("${Formats.percent(rest.sumOf { it.investedShare ?: 0.0 })} → ${Formats.percent(rest.sumOf { it.share ?: 0.0 })}",
-                        color = Color(p.muted), fontSize = 13.sp)
-                }
+                Text(Formats.signedMoney(profit), style = VogueType.text(12.sp, FontWeight.SemiBold),
+                    color = tone(profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(90.dp))
             }
         }
-    }
-
-    @Composable
-    private fun StackRow(label: String, parts: List<Pair<String, Double>>, color: (String) -> Color,
-                         p: AuroraTheme.Palette, row: Int) {
-        val total = parts.sumOf { it.second }.takeIf { it > 0 } ?: return
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = Color(p.muted), fontSize = 12.sp, modifier = Modifier.width(64.dp))
-            Row(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(5.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                parts.filter { it.second > 0 }.forEachIndexed { i, (id, share) ->
-                    val weight = appear((share / total).toFloat(), i + row * 4)
-                    if (weight > 0.0005f) Box(Modifier.weight(weight).fillMaxHeight().background(color(id)))
-                }
-            }
-        }
+        if (rest.isNotEmpty())
+            Text("Ещё ${rest.size} монет вместе: ${Formats.signedMoney(rest.sumOf { it.profit!! })}",
+                style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 4.dp))
     }
 
     /** Compact table with a sliding sort selector. */
     @Composable
     private fun CoinTable(s: AnalyticsState, p: AuroraTheme.Palette) {
         val options = listOf("Результат", "Доходность", "Стоимость", "Вложено")
-        Card(p, Modifier.padding(top = 12.dp)) {
-            Title("Монеты", p)
-            Spacer(Modifier.height(8.dp))
-            Segmented(options, sort, p) { sort = it }
-            Spacer(Modifier.height(6.dp))
-            AnimatedContent(targetState = sort, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
-                label = "sort") { order ->
-                val rows = when (order) {
-                    0 -> s.coins.sortedWith(compareBy(nullsLast()) { it.profit })
-                    1 -> s.coins.sortedWith(compareBy(nullsLast()) { it.profitPercent })
-                    2 -> s.coins.sortedWith(compareByDescending(nullsFirst()) { it.value })
-                    else -> s.coins.sortedByDescending { it.invested }
-                }
-                Column { rows.forEach { CoinRow(it, p) } }
+        Section("Монеты", p)
+        Segmented(options, sort, p) { sort = it }
+        Spacer(Modifier.height(6.dp))
+        AnimatedContent(targetState = sort, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "sort") { order ->
+            val rows = when (order) {
+                0 -> s.coins.sortedWith(compareBy(nullsLast()) { it.profit })
+                1 -> s.coins.sortedWith(compareBy(nullsLast()) { it.profitPercent })
+                2 -> s.coins.sortedWith(compareByDescending(nullsFirst()) { it.value })
+                else -> s.coins.sortedByDescending { it.invested }
             }
+            Column { rows.forEach { CoinRow(it, p); Rule(p) } }
         }
     }
 
     @Composable
     private fun CoinRow(c: AnalyticsCoin, p: AuroraTheme.Palette) {
-        val profitColor = Color(if (c.profit == null) p.muted else if (c.profit < 0) p.negativeText else p.positiveText)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
-                .clickable { actions.openCoin(c.id) }.padding(vertical = 6.dp, horizontal = 4.dp),
+            Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable { actions.openCoin(c.id) }.padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Logo(c, p)
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(c.symbol, color = Color(p.text), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("${c.name} · доля ${c.share?.let { Formats.percent(it) } ?: "—"}", color = Color(p.muted),
-                    fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(c.symbol, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.text), maxLines = 1)
+                Text("${c.name} · доля ${c.share?.let { Formats.percent(it) } ?: "—"}", style = VogueType.text(12.sp),
+                    color = Color(p.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(c.value?.let { Formats.money(it) } ?: "—", color = Color(p.text), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    (c.profit?.let { Formats.signedMoney(it) } ?: "—") + (c.profitPercent?.let { " · " + Formats.signedPercent(it) } ?: ""),
-                    color = profitColor, fontSize = 12.sp,
-                )
+                Text(c.value?.let { Formats.money(it) } ?: "—", style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.text))
+                Text((c.profit?.let { Formats.signedMoney(it) } ?: "—") + (c.profitPercent?.let { " · " + Formats.signedPercent(it) } ?: ""),
+                    style = VogueType.text(12.sp), color = tone(c.profit, false, p))
             }
         }
     }
@@ -374,22 +434,19 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
 
     @Composable
     private fun Segmented(options: List<String>, current: Int, p: AuroraTheme.Palette, onSelect: (Int) -> Unit) {
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(Color(p.raised))
-        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(p.raised))) {
             val cell = maxWidth / options.size
-            val x by animateDpAsState(cell * current, spring(dampingRatio = .82f, stiffness = 520f), label = "segment")
-            Box(Modifier.offset(x = x).width(cell).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(17.dp))
-                .background(Color(p.card)).border(1.dp, Color(p.accent).copy(alpha = .45f), RoundedCornerShape(17.dp)))
+            val x by animateDpAsState(cell * current, spring(dampingRatio = .85f, stiffness = 600f), label = "segment")
+            Box(Modifier.offset(x = x).width(cell).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(10.dp)).background(Color(p.accent)))
             Row(Modifier.fillMaxWidth().fillMaxHeight()) {
                 options.forEachIndexed { i, label ->
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) }
-                            .semantics { selected = i == current; contentDescription = "Сортировка: $label" },
+                            .semantics { selected = i == current; contentDescription = label },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(label, color = Color(if (i == current) p.accent else p.muted), fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(label, style = VogueType.text(12.sp, if (i == current) FontWeight.SemiBold else FontWeight.Medium),
+                            color = Color(if (i == current) p.primaryText else p.muted), maxLines = 1)
                     }
                 }
             }
@@ -397,30 +454,34 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
     }
 
     @Composable
-    private fun Card(p: AuroraTheme.Palette, modifier: Modifier = Modifier, body: @Composable () -> Unit) {
-        Column(
-            modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(p.card))
-                .border(1.dp, Color(p.border), RoundedCornerShape(20.dp)).padding(16.dp)
-        ) { body() }
+    private fun Section(title: String, p: AuroraTheme.Palette) {
+        Text(title, style = VogueType.figure(26.sp, FontWeight.SemiBold), color = Color(p.text),
+            modifier = Modifier.padding(top = 28.dp, bottom = 8.dp))
     }
 
     @Composable
-    private fun Title(text: String, p: AuroraTheme.Palette) =
-        Text(text, color = Color(p.text), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    private fun Overline(text: String, p: AuroraTheme.Palette) =
+        Text(text.uppercase(), style = VogueType.overline(), color = Color(p.muted))
 
     @Composable
-    private fun Label(text: String, p: AuroraTheme.Palette) =
-        Text(text, color = Color(p.muted), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+    private fun Rule(p: AuroraTheme.Palette) = Box(Modifier.fillMaxWidth().height(0.75.dp).background(Color(p.border)))
 
     @Composable
-    private fun Metric(label: String, value: String, p: AuroraTheme.Palette, modifier: Modifier,
-                       valueColor: Color = Color(p.text)) {
+    private fun VRule(p: AuroraTheme.Palette) = Box(Modifier.padding(horizontal = 10.dp).width(0.75.dp).height(38.dp).background(Color(p.border)))
+
+    @Composable
+    private fun Figure(label: String, value: String, p: AuroraTheme.Palette, modifier: Modifier,
+                       valueColor: Color = Color(p.text), hint: String? = null) {
         Column(modifier) {
-            Text(label, color = Color(p.muted), fontSize = 12.sp)
-            Text(value, color = valueColor, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+            Overline(label, p)
+            Text(value, style = VogueType.text(17.sp, FontWeight.SemiBold), color = valueColor, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            if (hint != null) Text(hint, style = VogueType.text(11.sp), color = Color(p.muted))
         }
     }
+
+    private fun tone(value: Double?, hidden: Boolean, p: AuroraTheme.Palette): Color =
+        Color(if (value == null || hidden) p.muted else if (value < 0) p.negativeText else p.positiveText)
 
     private fun hide(s: AnalyticsState, text: String) = if (s.hidden) "••••" else text
 
@@ -429,16 +490,8 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
     private fun appear(target: Float, index: Int): Float {
         val anim = remember { Animatable(0f) }
         LaunchedEffect(target) {
-            anim.animateTo(target, tween(650, delayMillis = if (anim.value == 0f) index * 35 else 0, easing = FastOutSlowInEasing))
+            anim.animateTo(target, tween(340, delayMillis = if (anim.value == 0f) index * 25 else 0, easing = FastOutSlowInEasing))
         }
         return anim.value
-    }
-
-    companion object {
-        // Categorical hues without green and red, which mean profit and loss in this app.
-        private val LIGHT_HUES = intArrayOf(0xff257de0.toInt(), 0xfff47230.toInt(), 0xff00b894.toInt(),
-            0xfff2a600.toInt(), 0xffee7fac.toInt(), 0xff6a4ce2.toInt())
-        private val DARK_HUES = intArrayOf(0xff338ced.toInt(), 0xffe76624.toInt(), 0xff00a888.toInt(),
-            0xffd28e05.toInt(), 0xffe24d8b.toInt(), 0xff9887ef.toInt())
     }
 }

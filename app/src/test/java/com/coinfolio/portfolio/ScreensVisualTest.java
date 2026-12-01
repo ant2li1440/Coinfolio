@@ -73,6 +73,19 @@ public class ScreensVisualTest {
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(bitmap));
         try (FileOutputStream f = new FileOutputStream(path)) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, f); }
+        // The whole scrolling page, not only the viewport.
+        View page = (View) get("content");
+        if (page != null && page.getWidth() > 0) {
+            page.measure(View.MeasureSpec.makeMeasureSpec(page.getWidth(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int full = Math.min(page.getMeasuredHeight(), 12000);
+            page.layout(page.getLeft(), page.getTop(), page.getLeft() + page.getWidth(), page.getTop() + full);
+            Bitmap tall = Bitmap.createBitmap(page.getWidth(), full, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(tall);
+            canvas.drawColor(AuroraTheme.palette(activity).background);
+            page.draw(canvas);
+            try (FileOutputStream f = new FileOutputStream(path.replace(".png", "-full.png"))) { tall.compress(Bitmap.CompressFormat.PNG, 100, f); }
+        }
     }
 
     @SuppressWarnings("unchecked")

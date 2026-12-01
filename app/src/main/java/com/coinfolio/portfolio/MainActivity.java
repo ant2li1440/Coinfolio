@@ -1564,8 +1564,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         host.detach();
         host.update(analyticsState(analyticsSnapshot()),palette);
         content.addView(host.getSummary(),new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout history=referencePanel(content,12,10);
-        addText(history,"История портфеля",16,INK,true);
+        LinearLayout history=new LinearLayout(this);history.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(22);
+        content.addView(history,hp);
+        addText(history,"История портфеля",21,INK,true);
         addAutomaticChart(history,null);
         content.addView(host.getDetails(),new LinearLayout.LayoutParams(-1,-2));
     }
@@ -1587,8 +1589,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         List<String> missing=new ArrayList<>();
         for(String coin:data.missingQuotes)missing.add(asset(coin).symbol);
+        // Time-weighted return since the first purchase, from the prepared all-time portfolio chart.
+        Double portfolioReturn=null;
+        PreparedChart chart=readyCharts.get("portfolio");
+        PerformanceSeries.Frame all=chart==null?null:chart.frames.get(PerformanceSeries.H_ALL);
+        if(all!=null)portfolioReturn=all.twr(all.lastValued());
         return new AnalyticsState(balancesHidden,data.invested,data.complete?data.totalValue:null,
-                data.complete?data.totalProfit:null,coins,missing);
+                data.complete?data.totalProfit:null,coins,missing,portfolioReturn);
     }
 
     /** New quotes on the analytics tab update the Compose state in place, without a rebuild. */
