@@ -1202,6 +1202,20 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         showFormDialog(dialog);
     }
 
+    /**
+     * A frame whose height is its text content alone: an artwork laid under it with MATCH_PARENT
+     * height must never stretch it (a short page would otherwise push everything below off screen).
+     */
+    private final class ArtFrame extends FrameLayout {
+        private final View sizing;
+        ArtFrame(View sizing){super(MainActivity.this);this.sizing=sizing;}
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            sizing.measure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthSpec),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+            int h=sizing.getMeasuredHeight()+getPaddingTop()+getPaddingBottom();
+            super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY));
+        }
+    }
+
     /** Coins with their 24-hour move on the quantity held now (top-ups never count as a move). */
     private List<Insights.Coin> insightCoins(PortfolioAnalytics.Snapshot data){
         long dayAgo=chartClock.getAsLong()-PerformanceSeries.DAY_MS;
@@ -1254,11 +1268,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         List<Insights.Coin> coins=insightCoins(data);
         publishSummary(data,coins);
         Insights.Today today=Insights.today(coins);
-        FrameLayout card=new FrameLayout(this);
+        LinearLayout body=new LinearLayout(this);
+        FrameLayout card=new ArtFrame(body);
         card.setBackground(lightSurface(palette.card,LINE,1,14));
         LivingArt.Art art=LivingArt.pick(this,"today",null,palette.dark);
         if(art!=null)card.addView(new LivingArtView(this,art,true),new FrameLayout.LayoutParams(Math.round(getResources().getDisplayMetrics().widthPixels*.42f),-1,Gravity.END));
-        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(14),dp(16),dp(14));
+        body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(14),dp(16),dp(14));
         card.addView(body,new FrameLayout.LayoutParams(-1,-2));
         body.addView(overline("За 24 часа"));
         TextView title=text("Что произошло сегодня",20,INK,false);title.setPadding(0,dp(2),0,dp(6));body.addView(title);
@@ -2243,7 +2258,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         LinearLayout heroBlock=new LinearLayout(this);heroBlock.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,-2);heroParams.topMargin=dp(6);
         heroBlock.addView(hero,heroParams);
-        FrameLayout heroFrame=new FrameLayout(this);
+        FrameLayout heroFrame=new ArtFrame(heroBlock);
         LivingArt.Art coinArt=LivingArt.pick(this,"coin",id,palette.dark);
         if(coinArt!=null)heroFrame.addView(new LivingArtView(this,coinArt,true),new FrameLayout.LayoutParams(Math.round(getResources().getDisplayMetrics().widthPixels*.55f),-1,Gravity.END|Gravity.TOP));
         heroFrame.addView(heroBlock,new FrameLayout.LayoutParams(-1,-2));
