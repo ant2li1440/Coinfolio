@@ -95,9 +95,9 @@ public class AuroraScreenshotTest {
                 awaitHistoricalChart();
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
-                    requireView(root,v -> v instanceof AllocationDonutView);
+                    requireView(root,v -> v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
                     requireView(root,v -> hasText(v,"История портфеля"));
-                    requireView(root,v -> hasText(v,"Сравнение активов"));
+                    assertNotNull(get("analyticsHost"));
                 });
                 capture(mode+"-08-analytics");
                 onMain(() -> click(v -> description(v).equals("Портфель")));
@@ -193,7 +193,7 @@ public class AuroraScreenshotTest {
                 capture(mode+"-11-large-portfolio");
                 onMain(()->click(v->description(v).equals("Аналитика")));
                 awaitHistoricalChart();
-                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof AllocationDonutView && description(v).contains("Остальные")));
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0));
                 capture(mode+"-12-large-analytics");
             } finally {
                 onMain(() -> { dismissDialogs(); activity.finish(); });
@@ -254,10 +254,9 @@ public class AuroraScreenshotTest {
                 instrumentation.waitForIdleSync();
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
-                    View ring=requireView(root,v->v instanceof AllocationDonutView);
+                    View panel=requireView(root,v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
                     assertTrue(activity.getResources().getConfiguration().screenWidthDp<=345);
-                    assertTrue(ring.getWidth()<=root.getWidth());
-                    requireView(root,v->hasText(v,"Сравнение активов"));
+                    assertTrue(panel.getWidth()<=root.getWidth());
                 });
                 awaitHistoricalChart();
                 capture(mode+"-analytics-narrow");

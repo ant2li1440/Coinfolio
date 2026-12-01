@@ -47,11 +47,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean searchVisible=false,assetDetailsExpanded=false,purchasesNewestFirst=true;
     private LinearLayout portfolioRows;
     private ListView rowsList;
-    private int comparisonOrder,preparedOrder;
-    private PortfolioAnalytics.Snapshot preparedAnalytics;
-    private List<PortfolioAnalytics.Row> comparisonRows=Collections.emptyList();
-    private double comparisonMax;
-    private boolean investedMix;
+    private AnalyticsHost analyticsHost;
 
     private void showRows(int count, java.util.function.IntFunction<View> makeRow) {
         if (rowsList == null) {
@@ -326,7 +322,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
         lastPortfolioAmount=null;firstHomeAmount=true;firstHomeRows=true;
         final long generation=++accountGeneration;
-        preparedAnalytics=null;comparisonRows=Collections.emptyList();
+        analyticsHost=null;
         cancelHistoryDownload();
         invalidateHistoricalLedger();
         dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();
@@ -1521,90 +1517,52 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void selectBarUnit(boolean percent){if(percent==analyticsPercent)return;analyticsPercent=percent;getPreferences(MODE_PRIVATE).edit().putBoolean("analyticsPercent",percent).apply();render();}
     private String symbols(List<String> ids){List<String> names=new ArrayList<>();for(String id:ids)names.add(asset(id).symbol);return String.join(", ",names);}
-    private String allocationUnavailable(PortfolioAnalytics.Snapshot snapshot){
-        if(!snapshot.invalidBalances.isEmpty())return "Отрицательный остаток: "+symbols(snapshot.invalidBalances);
-        if(!snapshot.missingQuotes.isEmpty())return "Нет котировок: "+symbols(snapshot.missingQuotes);
-        if(snapshot.rows.isEmpty())return "Нет активов";
-        if(snapshot.complete&&snapshot.totalValue!=null&&snapshot.totalValue==0)return "Текущая стоимость = 0";
-        return "Нет полной оценки";
-    }
     private void renderAnalytics() {
         LinearLayout title=horizontal();
         title.addView(text("Аналитика",23,INK,true),new LinearLayout.LayoutParams(0,-2,1));
         title.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));
         content.addView(title);
         if(!ledgerReady()){addText(content,"Загружаем портфель…",14,MUTED,false);return;}
-        PortfolioAnalytics.Snapshot data=analyticsSnapshot();
-        LinearLayout summary=horizontal();
-        content.addView(summary);
-        metric(summary,"Стоимость",data.complete?money(data.totalValue):"—",INK);
-        metric(summary,"Вложения",money(data.invested),INK);
-        Double change=data.totalProfit==null||data.invested<=0?null:100*(data.totalProfit/data.invested);
-        metric(summary,"Результат",signedMoney(data.totalProfit)+"\n"+signedPercent(change),
-                data.totalProfit==null?MUTED:data.totalProfit<0?NEGATIVE:POSITIVE);
+        AnalyticsHost host=analyticsHost();
+        host.detach();
+        host.update(analyticsState(analyticsSnapshot()),palette);
+        content.addView(host.getSummary(),new LinearLayout.LayoutParams(-1,-2));
         LinearLayout history=referencePanel(content,12,10);
         addText(history,"История портфеля",16,INK,true);
         addAutomaticChart(history,null);
-        LinearLayout mix=referencePanel(content,10,4);
-        referenceTabs(mix,new String[]{"Стоимость","Инвестиции"},investedMix?1:0,index->{investedMix=index==1;render();});
-        if(balancesHidden) addText(mix,"Распределение скрыто",14,MUTED,false);
-        else if(investedMix?data.investedAllocationAvailable:data.allocationAvailable) addMix(mix,data);
-        else addText(mix,investedMix?"Нет данных о вложениях":allocationUnavailable(data),14,MUTED,false);
-        LinearLayout header=horizontal();
-        header.addView(text("Сравнение активов",17,INK,true),new LinearLayout.LayoutParams(0,-2,1));
-        String[] labels={"По стоимости","По доле","По прибыли, USD","По доходности, %"};
-        addIcon(header,"filter","Сортировка: "+labels[comparisonOrder],()->accountDialogBuilder().setTitle("Сортировка")
-                .setSingleChoiceItems(labels,comparisonOrder,(dialog,index)->{dialog.dismiss();comparisonOrder=index;render();}).show());
-        content.addView(header);
-        if (preparedAnalytics != data || preparedOrder != comparisonOrder) {
-            preparedAnalytics=data;preparedOrder=comparisonOrder;
-            comparisonRows=AnalyticsBreakdown.order(data,comparisonOrder);
-            comparisonMax=AnalyticsBreakdown.scale(comparisonRows);
-        }
-        List<PortfolioAnalytics.Row> rows=comparisonRows;
-        double limit=comparisonMax;
-        showRows(rows.size(),i->comparisonRow(rows.get(i),limit));
+        content.addView(host.getDetails(),new LinearLayout.LayoutParams(-1,-2));
     }
 
-    private void addMix(LinearLayout box,PortfolioAnalytics.Snapshot snapshot) {
-        List<AnalyticsBreakdown.Part> parts=AnalyticsBreakdown.parts(snapshot,investedMix);
-        double[] shares=new double[parts.size()]; int[] colors=new int[parts.size()];
-        String[] tickers=new String[parts.size()];
-        int[] tones={0xff8855ed,0xff3284e4,0xff16ada1,0xffedaa35,0xffdc628c,0xff78859e};
-        LinearLayout pair=horizontal(), legend=new LinearLayout(this);
-        boolean stack=getResources().getConfiguration().screenWidthDp<320||getResources().getConfiguration().fontScale>1.25f;
-        if(stack) pair.setOrientation(LinearLayout.VERTICAL);
-        legend.setOrientation(LinearLayout.VERTICAL);
-        for(int i=0;i<parts.size();i++) {
-            AnalyticsBreakdown.Part part=parts.get(i);
-            shares[i]=part.share; colors[i]=part.coin==null?tones[5]:tones[i];
-            tickers[i]=part.coin==null?"Остальные":asset(part.coin).symbol;
-            TextView item=text("● "+(part.coin==null?"Остальные":asset(part.coin).name)+"\n   "+money(part.value)+" · "+percent(part.share),12,INK,false);
-            android.text.SpannableString styled=new android.text.SpannableString(item.getText());
-            styled.setSpan(new android.text.style.ForegroundColorSpan(colors[i]),0,1,0);
-            item.setText(styled);item.setPadding(dp(2),dp(2),0,dp(2));legend.addView(item);
-        }
-        View donut=new AllocationDonutView(this,shares,colors,money(investedMix?snapshot.invested:snapshot.totalValue),investedMix?"вложено":"портфель",tickers);
-        pair.addView(donut,stack?new LinearLayout.LayoutParams(-1,dp(156)):new LinearLayout.LayoutParams(0,dp(170),1));
-        pair.addView(legend,stack?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
-        box.addView(pair);
+    private AnalyticsHost analyticsHost(){
+        if(analyticsHost==null)analyticsHost=new AnalyticsHost(this,new AnalyticsActions(){
+            @Override public void openCoin(String id){if(Portfolio.validCoinId(id))openAsset(id);}
+            @Override public void bindLogo(ImageView image,TextView fallback,String id,String glyph){logos.bind(image,fallback,id,glyph);}
+        });
+        return analyticsHost;
     }
 
-    private View comparisonRow(PortfolioAnalytics.Row row,double limit) {
-        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(referenceSurface(14));panel.setPadding(dp(9),dp(6),dp(9),dp(6));
-        LinearLayout heading=horizontal();Portfolio.Asset coin=asset(row.coin);
-        heading.addView(coinIcon(coin,23));TextView name=text(coin.symbol+" · "+coin.name,13,INK,true);
-        name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        heading.addView(text(percent(row.sharePercent),12,MUTED,false));panel.addView(heading);
-        addValueBar(panel,"Вложено",row.invested,limit,palette.blue);
-        addValueBar(panel,"Стоимость",row.value,limit,PURPLE);
-        TextView result=text(signedMoney(row.profit)+" ("+signedPercent(row.profitPercent)+")",13,
-                row.profit==null?MUTED:row.profit<0?NEGATIVE:POSITIVE,true);
-        result.setGravity(Gravity.RIGHT);panel.addView(result);
-        panel.setOnClickListener(v->openAsset(row.coin));panel.setFocusable(true);return panel;
+    private AnalyticsState analyticsState(PortfolioAnalytics.Snapshot data){
+        List<AnalyticsCoin> coins=new ArrayList<>();
+        for(PortfolioAnalytics.Row row:data.rows){
+            Portfolio.Asset a=asset(row.coin);
+            coins.add(new AnalyticsCoin(row.coin,a.symbol,a.name,a.glyph,row.invested==null?0:row.invested,
+                    row.value,row.profit,row.profitPercent,row.sharePercent,row.investedSharePercent));
+        }
+        List<String> missing=new ArrayList<>();
+        for(String coin:data.missingQuotes)missing.add(asset(coin).symbol);
+        return new AnalyticsState(balancesHidden,data.invested,data.complete?data.totalValue:null,
+                data.complete?data.totalProfit:null,coins,missing);
     }
+
+    /** New quotes on the analytics tab update the Compose state in place, without a rebuild. */
+    private boolean refreshAnalyticsInPlace(){
+        if(!"analytics".equals(selectedSection)||selectedCoinId!=null||assetHistoryCoin!=null)return false;
+        if(analyticsHost==null||!analyticsHost.isShowing()||!ledgerReady())return false;
+        analyticsHost.update(analyticsState(analyticsSnapshot()),palette);
+        return true;
+    }
+
+
 
     private void addValueBar(LinearLayout panel,String label,Double value,double scale,int color) {
         LinearLayout line=horizontal();line.addView(text(label,12,MUTED,false),new LinearLayout.LayoutParams(dp(70),-2));
@@ -2040,7 +1998,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                     if(problem==null){saveFreshHistory(loaded.prices,ids,quoteTime);}}
                 updatePriceStatus();
                 if(priceButton!=null)priceButton.setEnabled(true);
-                if(changed&&displaysValuation())render();});
+                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())render();});
         });
     }
     private void addHistoricalHorizons(LinearLayout panel) {
