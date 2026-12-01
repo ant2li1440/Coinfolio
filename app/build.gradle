@@ -1,6 +1,8 @@
 plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 def ciDebugKeystore = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PATH')
@@ -37,6 +39,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    kotlinOptions { jvmTarget = '17' }
+    buildFeatures { compose true }
     testOptions { unitTests.returnDefaultValues = true }
 }
 
@@ -49,6 +53,14 @@ dependencies {
     implementation 'com.google.guava:guava:33.3.1-android'
     implementation 'androidx.documentfile:documentfile:1.0.1'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    // New screens are written in Kotlin with Jetpack Compose and embedded one by one.
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.animation:animation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
     testImplementation 'junit:junit:4.13.2'
     // Real org.json for JVM unit tests; android.jar only ships stubs.
     testImplementation 'org.json:json:20240303'

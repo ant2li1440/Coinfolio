@@ -180,20 +180,20 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         android.os.SystemClock.sleep(100);
         awaitNextLayout();
         onMain(() -> {
-            assertEquals("$2,800.00", metricValue("Средняя цена покупки"));
+            assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
             assertNull(metricValue("Безубыточность"));
             assertNotNull(metricValue("Прибыль / убыток"));
         });
         capturePolishedScreen(theme + "-asset-equal");
         setAdjustment(-.025);
         onMain(() -> {
-            assertEquals("$2,800.00", metricValue("Средняя цена покупки"));
-            assertEquals("$3,111.11", metricValue("Безубыточность"));
+            assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
+            assertEquals("$3\u202F111,11", metricValue("Безубыточность"));
         });
         capturePolishedScreen(theme + "-asset-different");
         setAdjustment(-.25);
         onMain(() -> {
-            assertEquals("$2,800.00", metricValue("Средняя цена покупки"));
+            assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
             assertNull(metricValue("Безубыточность"));
         });
     }

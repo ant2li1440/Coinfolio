@@ -72,7 +72,7 @@ public class AuroraScreenshotTest {
                     assertNull(findView(root, v -> description(v).equals("История портфеля")));
                     assertNull(findView(root, v -> description(v).equals("Действия портфеля")));
                     assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
-                    requireView(root, v -> description(v).startsWith("Цена одной ETH: $3,140.00"));
+                    requireView(root, v -> description(v).startsWith("Цена одной ETH: $3\u202F140,00"));
                     View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
                     View eye = requireView(root, v -> description(v).equals("Скрыть все суммы"));
                     assertSame(balance.getParent(), eye.getParent());

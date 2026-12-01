@@ -39,7 +39,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /** Native Android screen. Firestore owns the persistent, account-scoped cache. */
-public class MainActivity extends Activity {
+public class MainActivity extends androidx.activity.ComponentActivity {
     private static final int LOGIN=10, EXPORT=11, IMPORT=12, BACKUP_FOLDER=14;
     private AuroraTheme.Palette palette;
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
@@ -555,15 +555,11 @@ public class MainActivity extends Activity {
         return balancesHidden ? PRIVATE_VALUE : formatMoney(value);
     }
 
-    private static String formatMoney(double value) {
-        if (!Double.isFinite(value)) return "—";
-        String pattern = Math.abs(value) > 0 && Math.abs(value) < .01 ? "$%.8f" : "$%,.2f";
-        return String.format(Locale.US, pattern, value);
-    }
+    private static String formatMoney(double value) { return Formats.money(value); }
     private String unitPrice(Double quote) {
         if (balancesHidden) return PRIVATE_VALUE;
         if (quote == null || !Double.isFinite(quote) || quote <= 0) return "—";
-        if (quote >= .01) return money(quote);
+        if (quote >= .01) return Formats.price(quote);
         java.math.BigDecimal precise = java.math.BigDecimal.valueOf(quote)
                 .round(new java.math.MathContext(4)).stripTrailingZeros();
         String value = precise.toPlainString();
@@ -1343,6 +1339,19 @@ public class MainActivity extends Activity {
         toggle.setOnCheckedChangeListener((button,checked)->motion.setEnabled(checked));
         appearance.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
         addText(appearance,"Плавные переходы и эффекты",12,MUTED,false);
+        Switch rounding=new Switch(this);
+        rounding.setText("Округлять суммы");
+        rounding.setTextColor(INK);
+        rounding.setMinHeight(dp(48));
+        rounding.setChecked(Formats.getRounded());
+        rounding.setOnCheckedChangeListener((button,checked)->{
+            Formats.setRounded(checked);
+            getPreferences(MODE_PRIVATE).edit().putBoolean("roundAmounts",checked).apply();
+            calculatedAnalytics=null;
+            render();
+        });
+        appearance.addView(rounding,new LinearLayout.LayoutParams(-1,-2));
+        addText(appearance,"$12 836 вместо $12 835,50 и −60% вместо −59,98%",12,MUTED,false);
         AlertDialog dialog=accountDialogBuilder().setTitle("Внешний вид").setView(appearance)
                 .setNegativeButton("Закрыть",null).create();
         themes.setOnCheckedChangeListener((choices,id)->{
@@ -1468,16 +1477,16 @@ public class MainActivity extends Activity {
             return "";
         }
     }
-    private void loadDisplayPreferences(){String saved=getPreferences(MODE_PRIVATE).getString("portfolioSort",PortfolioAnalytics.SORT_SHARE);portfolioSort=PortfolioAnalytics.SORT_RANK.equals(saved)?PortfolioAnalytics.SORT_RANK:PortfolioAnalytics.SORT_SHARE;analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);portfolioChart=savedChart("chartPortfolio",PORTFOLIO_CHARTS,PerformanceChartView.Type.VALUE);coinChart=savedChart("chartCoin",COIN_CHARTS,PerformanceChartView.Type.PRICE);}
+    private void loadDisplayPreferences(){String saved=getPreferences(MODE_PRIVATE).getString("portfolioSort",PortfolioAnalytics.SORT_SHARE);portfolioSort=PortfolioAnalytics.SORT_RANK.equals(saved)?PortfolioAnalytics.SORT_RANK:PortfolioAnalytics.SORT_SHARE;analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);Formats.setRounded(getPreferences(MODE_PRIVATE).getBoolean("roundAmounts",false));portfolioChart=savedChart("chartPortfolio",PORTFOLIO_CHARTS,PerformanceChartView.Type.VALUE);coinChart=savedChart("chartCoin",COIN_CHARTS,PerformanceChartView.Type.PRICE);}
     private PerformanceChartView.Type savedChart(String key,PerformanceChartView.Type[] allowed,PerformanceChartView.Type fallback){
         String saved=getPreferences(MODE_PRIVATE).getString(key,fallback.name());
         for(PerformanceChartView.Type type:allowed)if(type.name().equals(saved))return type;
         return fallback;
     }
     private PortfolioAnalytics.Snapshot analyticsSnapshot(){if(calculatedAnalytics==null)calculatedAnalytics=PortfolioAnalytics.calculate(currentHoldings(),quotes,marketRanks);return calculatedAnalytics;}
-    private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null||!Double.isFinite(value)?"—":String.format(Locale.getDefault(),Math.abs(value)>0&&Math.abs(value)<.01?"%.4f%%":"%.2f%%",value);}
-    private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":(value>0?"+":"")+money(value);}
-    private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":(value>0?"+":"")+percent(value);}
+    private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.percent(value);}
+    private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
+    private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
     private void openAsset(String coin){assetHistoryCoin=null;selectedSection="portfolio";if(!Objects.equals(selectedCoinId,coin)){assetTab="overview";assetDetailsExpanded=false;}selectedCoinId=coin;render();}
     private List<View> visibleAssetRows(){
         List<View> result=new ArrayList<>();
