@@ -102,11 +102,12 @@ public class AuroraHistoryTest {
         assertTrue(denied.fill(starts,NOW,false,()->{},token));
         assertEquals(NOW+8*60_000L,rate.pauseUntil(AutomaticHistory.COINBASE));
         assertEquals(NOW+8*60_000L,rate.pauseUntil(AutomaticHistory.GECKO));
+        assertEquals(NOW+8*60_000L,rate.pauseUntil(AutomaticHistory.BINANCE));
     }
 
     private static final class MemoryStore implements AutomaticHistory.Store {
         final Map<Long,Double> prices=new HashMap<>();
-        final long[] pause=new long[2];
+        final long[] pause=new long[3];
         public Map<Long,Double> quotes(String coin,boolean hourly,long from,long to) {return prices;}
         public boolean attempted(String coin,boolean hourly,int source,long point,long now){return false;}
         public void save(AutomaticHistory.Page page,Map<Long,Double> points,long retryAt){points.forEach(prices::putIfAbsent);}

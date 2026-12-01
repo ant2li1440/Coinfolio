@@ -81,14 +81,26 @@ public final class HistoryCoverageTest {
         List<Integer> sources=new ArrayList<>();
         var loader=new AutomaticHistory(store,page->{
             sources.add(page.source);
-            if(page.source==AutomaticHistory.COINBASE)throw new HistoryRateLimit(NOW+80_000L);
+            if(page.source==AutomaticHistory.BINANCE)throw new HistoryRateLimit(NOW+80_000L);
             return values(page);
         });
         assertTrue(loader.fill(starts,NOW,false,()->{},new HistoricalPriceClient.Cancellation()));
-        assertEquals(List.of(0,1),sources);
-        assertEquals(NOW+80_000,store.pauseUntil(0));
+        assertEquals(List.of(AutomaticHistory.BINANCE,AutomaticHistory.COINBASE),sources);
+        assertEquals(NOW+80_000,store.pauseUntil(AutomaticHistory.BINANCE));
         assertFalse(loader.fill(starts,NOW+1000,false,()->{},new HistoricalPriceClient.Cancellation()));
-        assertEquals(List.of(0,1),sources);
+        assertEquals(List.of(AutomaticHistory.BINANCE,AutomaticHistory.COINBASE),sources);
+    }
+
+    @Test public void olderThanAYearComesFromBinanceThenCoinbase() throws IOException {
+        long day=LocalDate.parse("2026-11-25").toEpochDay()*DAY;
+        var starts=Map.of("bitcoin",day-1200*DAY);
+        var store=new MemoryStore();
+        List<AutomaticHistory.Page> pages=new ArrayList<>();
+        var loader=new AutomaticHistory(store,page->{pages.add(page);return values(page);});
+        assertFalse(loader.fill(starts,NOW,false,()->{},new HistoricalPriceClient.Cancellation()));
+        assertTrue(pages.stream().allMatch(p->p.source==AutomaticHistory.BINANCE));
+        assertTrue(store.prices.containsKey(day-1200*DAY));
+        assertTrue(store.prices.containsKey(day-DAY));
     }
 
     @Test public void retriesRateLimitedRangeOnlyAfterCooldown() throws IOException {
@@ -116,7 +128,7 @@ public final class HistoryCoverageTest {
 
     private static final class MemoryStore implements AutomaticHistory.Store {
         final Map<Long,Double> prices=new HashMap<>();
-        final long[] cooldowns=new long[2];
+        final long[] cooldowns=new long[3];
         public Map<Long,Double> quotes(String coin,boolean hourly,long from,long to){return prices;}
         public boolean attempted(String coin,boolean hourly,int source,long point,long now){return false;}
         public void save(AutomaticHistory.Page page,Map<Long,Double> points,long retryAt){points.forEach(prices::putIfAbsent);}

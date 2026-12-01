@@ -11,7 +11,8 @@ import java.util.Map;
 
 /** Plans bounded, cancellable requests for gaps in an already loaded price book. */
 final class AutomaticHistory {
-    static final int COINBASE = 0, GECKO = 1;
+    static final int COINBASE = 0, GECKO = 1, BINANCE = 2;
+    private static final int SOURCES = 3;
     static final long HOUR = 3600;
     private static final long DAY = 86400;
     private static final long DAY_MS = DAY * 1000;
@@ -73,6 +74,13 @@ final class AutomaticHistory {
     static Gateway providers(HistoricalPriceClient.Cancellation cancel) {
         CoinbaseHistoricalPriceClient.HistorySession coinbase = new CoinbaseHistoricalPriceClient.HistorySession(cancel);
         return page -> {
+            if (page.source == BINANCE) {
+                if (page.hourly) return BinanceHistoryClient.hourly(page.coin, page.from, page.through, cancel);
+                Map<Long, Double> points = new LinkedHashMap<>();
+                BinanceHistoryClient.daily(page.coin, page.firstDate(), page.lastDate(), cancel)
+                        .forEach((date, price) -> points.put(midnight(date), price));
+                return points;
+            }
             if (page.hourly) return page.source == COINBASE
                     ? coinbase.hourly(page.coin, page.from, page.through)
                     : HistoricalPriceClient.fetchHourlyPage(page.coin, page.from, page.through,cancel);
@@ -123,7 +131,8 @@ final class AutomaticHistory {
                  HistoricalPriceClient.Cancellation cancel) throws IOException {
         Run run=new Run(now,cancel,changed);
         run.stage(starts,hourly,hourly?0:day(now)-365*DAY,hourly?now/1000/HOUR*HOUR:day(now)-DAY);
-        if(!hourly)run.stage(starts,false,0,day(now)-366*DAY,COINBASE);
+        // Older than a year: CoinGecko's free API stops there, Binance and Coinbase do not.
+        if(!hourly)run.stage(starts,false,0,day(now)-366*DAY,BINANCE,COINBASE);
         return run.outcome.status!=Status.DONE;
     }
 
@@ -135,16 +144,16 @@ final class AutomaticHistory {
         run.stage(starts,false,today-RECENT_DAYS*DAY,today-DAY);
         if(!hourlyFirst)run.stage(starts,true,0,latestHour);
         run.stage(starts,false,today-365*DAY,today-(RECENT_DAYS+1)*DAY);
-        run.stage(starts,false,0,today-366*DAY,COINBASE);
+        run.stage(starts,false,0,today-366*DAY,BINANCE,COINBASE);
         return run.outcome;
     }
 
     private final class Run {
         final Outcome outcome=new Outcome();
         final long now,deadline=System.nanoTime()+MAX_SESSION_MILLIS*1_000_000L;
-        final long[] nextRequest=new long[2];
-        final int[] failures=new int[2];
-        final boolean[] suspended=new boolean[2];
+        final long[] nextRequest=new long[SOURCES];
+        final int[] failures=new int[SOURCES];
+        final boolean[] suspended=new boolean[SOURCES];
         final java.util.Set<String> absentAssets=new java.util.HashSet<>();
         final HistoricalPriceClient.Cancellation cancel;
         final Runnable changed;
@@ -153,7 +162,7 @@ final class AutomaticHistory {
         }
 
         void stage(Map<String,Long> starts,boolean hourly,long floor,long ceiling,int... providers) throws IOException {
-            for(int source:providers.length==0?new int[]{COINBASE,GECKO}:providers){
+            for(int source:providers.length==0?new int[]{BINANCE,COINBASE,GECKO}:providers){
                 if(suspended[source])continue;
                 long paused=store.pauseUntil(source);
                 List<Page> pending=plan(starts,now,hourly,source,floor,ceiling);
@@ -205,7 +214,7 @@ final class AutomaticHistory {
             for(int attempt=0;;attempt++){
                 long wait=nextRequest[source]-System.nanoTime()/1_000_000;
                 if(wait>0)cancel.pause(wait);
-                nextRequest[source]=System.nanoTime()/1_000_000+(source==GECKO?2500:450);
+                nextRequest[source]=System.nanoTime()/1_000_000+(source==GECKO?2500:source==BINANCE?250:450);
                 try{return gateway.fetch(page);}
                 catch(HistoryRateLimit limit){throw limit;}
                 catch(IOException temporary){
@@ -225,6 +234,7 @@ final class AutomaticHistory {
         for (Map.Entry<String, Long> entry : starts.entrySet()) {
             String coin = entry.getKey();
             if (source == COINBASE && !CoinbaseHistoricalPriceClient.hasMapping(coin)) continue;
+            if (source == BINANCE && !BinanceHistoryClient.hasMapping(coin)) continue;
             long minimum = hourly ? Math.max(end - 23*HOUR,entry.getValue()+HOUR) : Math.max(0, entry.getValue());
             minimum=Math.max(minimum,floor);
             if(minimum>end)continue;
@@ -240,7 +250,8 @@ final class AutomaticHistory {
             }
         }
         Comparator<Page> recent=Comparator.comparingLong((Page p) -> p.through).reversed();
-        if (source==GECKO) recent=Comparator.comparing((Page p)->CoinbaseHistoricalPriceClient.hasMapping(p.coin)).thenComparing(recent);
+        if (source==GECKO) recent=Comparator.comparing((Page p)->CoinbaseHistoricalPriceClient.hasMapping(p.coin)
+                || BinanceHistoryClient.hasMapping(p.coin)).thenComparing(recent);
         pages.sort(recent);
         return pages;
     }
