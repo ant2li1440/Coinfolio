@@ -205,6 +205,22 @@ public class PerformanceSeriesTest {
         assertEquals(100, none.frame(PerformanceSeries.H_WEEK).lastValued().value, EPS);
     }
 
+    @Test public void aStaleLiveQuoteDoesNotOverrideANewerHourlyClose() {
+        long lastClose = NOW / 3_600_000L * 3_600_000L;
+        Map<Long, Double> hours = new HashMap<>();
+        for (long c = lastClose - 30 * 3_600_000L; c <= lastClose; c += 3_600_000L) hours.put(c / 1000, 100.0);
+        PerformanceSeries s = PerformanceSeries.build(
+                Collections.singletonList(buy("a", "bitcoin", 1, 100, "2025-01-01")), Collections.emptyList(),
+                Collections.singletonMap("bitcoin", prices("2025-01-01", 100)),
+                Collections.singletonMap("bitcoin", hours), Collections.singletonMap("bitcoin", 140.0),
+                NOW - 3 * 86_400_000L, NOW + 600_000, null);
+        PerformanceSeries.Point live = s.frame(PerformanceSeries.H_DAY).lastValued();
+        assertTrue(live.live);
+        assertEquals(100, live.value, EPS);
+        assertTrue(live.estimated.isEmpty());
+        assertEquals(100, s.frame(PerformanceSeries.H_WEEK).lastValued().value, EPS);
+    }
+
     @Test public void hourlyFrameCoversTheLastDay() {
         Map<Long, Double> hours = new HashMap<>();
         long lastClose = NOW / 3_600_000L * 3_600_000L;

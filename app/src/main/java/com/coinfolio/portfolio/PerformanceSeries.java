@@ -234,11 +234,22 @@ final class PerformanceSeries {
         Flows todayCash = todayLedger.advanceThrough(today.toString());
         Map<String, Quote> todayQuotes = new HashMap<>();
         boolean freshLive = quoteTime > 0 && now - quoteTime <= LIVE_FRESH_MS;
+        long latestHour = Math.floorDiv(now, HOUR_MS) * HOUR_MS;
         for (String c : todayLedger.coins()) {
             Double price = livePrices.get(c);
-            Quote q = price != null && price > 0 && Double.isFinite(price) ? new Quote(price, !freshLive)
-                    : dailyQuote(dailyPrices.get(c), today);
-            if (q != null && price == null) q = new Quote(q.price, true);
+            boolean usable = price != null && price > 0 && Double.isFinite(price);
+            Quote q;
+            if (usable && freshLive) q = new Quote(price, false);
+            else {
+                // A stale live quote must not override a newer market close.
+                Quote hour = hourlyQuote(hourlyPrices.get(c), latestHour / 1000);
+                if (hour != null && (!usable || quoteTime < latestHour - MAX_CARRY_HOURS * HOUR_MS)) q = hour;
+                else if (usable) q = new Quote(price, true);
+                else {
+                    Quote day = dailyQuote(dailyPrices.get(c), today);
+                    q = day == null ? null : new Quote(day.price, true);
+                }
+            }
             todayQuotes.put(c, q);
         }
         days.add(chain.point(now, todayLedger, todayQuotes, todayCash, coin, true));

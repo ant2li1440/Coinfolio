@@ -2283,7 +2283,7 @@ public class MainActivity extends Activity {
         switch(type){
             case PROFIT:return "Прибыль";
             case RETURN:return "Доходность";
-            case BARS:return "По периодам";
+            case BARS:return "Периоды";
             case PRICE:return "Цена";
             default:return "Стоимость";
         }
