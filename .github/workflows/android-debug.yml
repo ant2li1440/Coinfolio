@@ -176,7 +176,7 @@ jobs:
             adb shell settings put global window_animation_scale 1
             adb shell settings put global transition_animation_scale 1
             adb shell settings put global animator_duration_scale 1
-            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraMotionAndroidTest#visualEffectsUseExactValuesAndStopImmediately,com.coinfolio.portfolio.AuroraMotionAndroidTest#frameMetricsForNavigationAndLongLists,com.coinfolio.portfolio.AuroraMotionAndroidTest#pressFeedbackTracksOnlyTheTouch com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/motion.txt
+            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraMotionAndroidTest#visualEffectsUseExactValuesAndStopImmediately,com.coinfolio.portfolio.AuroraMotionAndroidTest#frameMetricsForNavigationAndLongLists,com.coinfolio.portfolio.AuroraMotionAndroidTest#pressFeedbackTracksOnlyTheTouch com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/motion.txt
             adb logcat -d -s AuroraMotionTest:I AndroidRuntime:E > native-visual-results/motion-frames.txt
             adb shell dumpsys window windows > native-visual-results/motion-window.txt
             adb shell settings put global window_animation_scale 0
@@ -186,35 +186,35 @@ jobs:
             adb shell wm size reset
             adb shell wm density reset
             adb logcat -c
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#capturesNativeScreensInLightAndDark com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/instrumentation.txt
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#offlineRefreshRetainsPersistedQuoteAndTimestamp com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/quotes.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#capturesNativeScreensInLightAndDark com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/instrumentation.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#offlineRefreshRetainsPersistedQuoteAndTimestamp com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/quotes.txt
             grep -q 'OK (1 test)' native-visual-results/quotes.txt
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.ArchiveRestoreTest com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/restore.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.ArchiveRestoreTest com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/restore.txt
             grep -q 'OK (2 tests)' native-visual-results/restore.txt
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.Upgrade204Test#reloadDailyQuotes com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/daily-cache.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.Upgrade204Test#reloadDailyQuotes com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/daily-cache.txt
             grep -q 'OK (1 test)' native-visual-results/daily-cache.txt
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AutomaticHistoryAndroidTest#automaticChartsPersistAcrossReopening com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/automatic-history.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AutomaticHistoryAndroidTest#automaticChartsPersistAcrossReopening com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/automatic-history.txt
             grep -q 'OK (1 test)' native-visual-results/automatic-history.txt
             adb shell am force-stop com.google.android.apps.nexuslauncher
-            timeout 150s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraPolishTest#compactPortfolioAndPriceMetricsInBothThemes com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/cosmetic.txt
+            timeout 150s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraPolishTest#compactPortfolioAndPriceMetricsInBothThemes com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/cosmetic.txt
             adb logcat -d -s AuroraPolish:I AndroidRuntime:E > native-visual-results/cosmetic-device.txt
             grep -q 'OK (1 test)' native-visual-results/cosmetic.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-polish | tar -xf - -C native-visual-results
             test "$(find native-visual-results/aurora-polish -name '*.png' | wc -l)" -eq 6
             adb shell am force-stop com.google.android.apps.nexuslauncher
-            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.HistoryCoverageAndroidTest#sixPeriodsWithPublicQuotesInBothThemes,com.coinfolio.portfolio.HistoryCoverageAndroidTest#retainsRealIntradaySnapshotsInStorageAcrossOpen com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/history-208.txt
+            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.HistoryCoverageAndroidTest#sixPeriodsWithPublicQuotesInBothThemes,com.coinfolio.portfolio.HistoryCoverageAndroidTest#retainsRealIntradaySnapshotsInStorageAcrossOpen com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/history-208.txt
             grep -q 'OK (2 tests)' native-visual-results/history-208.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-history-208 | tar -xf - -C native-visual-results
             test "$(find native-visual-results/aurora-history-208 -name '*.png' | wc -l)" -eq 14
             adb shell wm size 680x1280
             adb shell wm density 320
-            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/narrow.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/narrow.txt
             grep -q 'OK (1 test)' native-visual-results/narrow.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-narrow | tar -xf - -C native-visual-results
             adb shell wm size reset
             adb shell wm density reset
             adb shell am force-stop com.google.android.apps.nexuslauncher
-            timeout 240s adb shell am instrument -w -r -e class com.coinfolio.portfolio.BottomNavigationAndroidTest#fourTabsKeepTheSameBarAndOpenPurchasesInBothThemes,com.coinfolio.portfolio.BottomNavigationAndroidTest#landscapeKeepsTheBarOutsideScrollableContent com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/bottom-navigation.txt
+            timeout 240s adb shell am instrument -w -r -e class com.coinfolio.portfolio.BottomNavigationAndroidTest#fourTabsKeepTheSameBarAndOpenPurchasesInBothThemes,com.coinfolio.portfolio.BottomNavigationAndroidTest#landscapeKeepsTheBarOutsideScrollableContent com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/bottom-navigation.txt
             if adb shell run-as com.coinfolio.portfolio ls files/aurora-navigation > /dev/null; then adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-navigation | tar -xf - -C native-visual-results; fi
             grep -q 'OK (2 tests)' native-visual-results/bottom-navigation.txt
             test "$(find native-visual-results/aurora-navigation -name '*.png' | wc -l)" -eq 8

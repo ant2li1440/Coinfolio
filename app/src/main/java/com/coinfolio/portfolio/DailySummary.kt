@@ -171,32 +171,32 @@ object DailySummary {
     /** "Портфель +$50,00 (+2,5%) · больше всего BTC +10%", or percentages only in hidden mode. */
     @JvmStatic fun headline(t: Insights.Today, hidden: Boolean): String =
         if (!hidden) Insights.todayLine(t)
-        else "Портфель " + (t.percent?.let { Formats.signedPercent(it) } ?: "") + " за сутки" +
-            (t.movers.firstOrNull()?.changeTodayPercent?.let { " · больше всего ${t.movers.first().symbol} ${Formats.signedPercent(it)}" } ?: "")
+        else I18n.t("Портфель ", "Portfolio ") + (t.percent?.let { Formats.signedPercent(it) } ?: "") + I18n.t(" за сутки", " in 24 hours") +
+            (t.movers.firstOrNull()?.changeTodayPercent?.let { I18n.t(" · больше всего ", " · most: ") + "${t.movers.first().symbol} ${Formats.signedPercent(it)}" } ?: "")
 
     private fun notify(c: Context, snap: Snapshot, state: State) {
         val today = state.today ?: return
         if (!permitted(c)) return
         val manager = c.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL) == null)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Ежедневная сводка", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "Раз в день: как изменился портфель и какие монеты повлияли сильнее всего" })
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, I18n.tr("Ежедневная сводка"), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = I18n.tr("Раз в день: как изменился портфель и какие монеты повлияли сильнее всего") })
         val head = headline(today, snap.hidden)
         val details = StringBuilder(head).append('\n')
         if (!snap.hidden && state.value != null) {
-            details.append("Стоимость ").append(Formats.money(state.value))
-            state.profit?.let { details.append(" · результат ").append(Formats.signedMoney(it)) }
+            details.append(I18n.t("Стоимость ", "Value ")).append(Formats.money(state.value))
+            state.profit?.let { details.append(I18n.t(" · результат ", " · result ")).append(Formats.signedMoney(it)) }
             details.append('\n')
         }
         details.append(Insights.todayStory(today))
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val lockScreen = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_coinfolio)
-            .setContentTitle("Coinfolio").setContentText("Ежедневная сводка готова").build()
+            .setContentTitle("Coinfolio").setContentText(I18n.tr("Ежедневная сводка готова")).build()
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_coinfolio)
             .setColor(VogueTheme.LIGHT.primary)
-            .setContentTitle("Сводка за сутки")
+            .setContentTitle(I18n.tr("Сводка за сутки"))
             .setContentText(head)
             .setStyle(NotificationCompat.BigTextStyle().bigText(details.toString().trim()))
             .setContentIntent(open).setAutoCancel(true)
@@ -267,28 +267,28 @@ object DailySummary {
         v.setOnClickPendingIntent(R.id.widget_root, open)
         val pair = current(c)
         if (pair == null) {
-            v.setTextViewText(R.id.widget_label, "ПОРТФЕЛЬ")
+            v.setTextViewText(R.id.widget_label, I18n.tr("ПОРТФЕЛЬ"))
             v.setTextViewText(R.id.widget_value, "—")
-            v.setTextViewText(R.id.widget_change, "Откройте Coinfolio и войдите")
+            v.setTextViewText(R.id.widget_change, I18n.tr("Откройте Coinfolio и войдите"))
             v.setTextColor(R.id.widget_change, t.textSecondary)
             v.setViewVisibility(R.id.widget_updated, View.GONE)
             return v
         }
         val (snap, state) = pair
-        v.setTextViewText(R.id.widget_label, "СТОИМОСТЬ ПОРТФЕЛЯ")
-        v.setTextViewText(R.id.widget_value, if (snap.hidden) "••••••" else state.value?.let { Formats.money(it) } ?: "нет оценки")
+        v.setTextViewText(R.id.widget_label, I18n.tr("СТОИМОСТЬ ПОРТФЕЛЯ"))
+        v.setTextViewText(R.id.widget_value, if (snap.hidden) "••••••" else state.value?.let { Formats.money(it) } ?: I18n.tr("нет оценки"))
         val today = state.today
         if (today == null) {
-            v.setTextViewText(R.id.widget_change, "за 24 ч — нет данных")
+            v.setTextViewText(R.id.widget_change, I18n.tr("за 24 ч — нет данных"))
             v.setTextColor(R.id.widget_change, t.textSecondary)
         } else {
             val amount = if (snap.hidden) "" else Formats.signedMoney(today.change) + "  "
-            v.setTextViewText(R.id.widget_change, amount + (today.percent?.let { Formats.signedPercent(it) } ?: "") + "  за 24 ч")
+            v.setTextViewText(R.id.widget_change, amount + (today.percent?.let { Formats.signedPercent(it) } ?: "") + I18n.tr("  за 24 ч"))
             v.setTextColor(R.id.widget_change, if (today.change < 0) t.danger else t.success)
         }
         val at = prefs(c).getLong("pricedAt", 0)
         v.setViewVisibility(R.id.widget_updated, if (at > 0) View.VISIBLE else View.GONE)
-        if (at > 0) v.setTextViewText(R.id.widget_updated, "обновлено " +
+        if (at > 0) v.setTextViewText(R.id.widget_updated, I18n.tr("обновлено ") +
             DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())))
         return v
     }

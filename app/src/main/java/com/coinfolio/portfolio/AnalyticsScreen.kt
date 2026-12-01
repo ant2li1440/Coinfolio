@@ -165,7 +165,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
         Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
             Overline("Результат портфеля", p)
             Text(
-                if (s.hidden) "••••" else if (s.profit == null) "Нет полной оценки" else Formats.signedMoney(animatedProfit.toDouble()),
+                if (s.hidden) "••••" else if (s.profit == null) I18n.tr("Нет полной оценки")!! else Formats.signedMoney(animatedProfit.toDouble()),
                 style = VogueType.figure(44.sp), color = resultColor, modifier = Modifier.padding(top = 2.dp),
             )
             Spacer(Modifier.height(14.dp))
@@ -199,7 +199,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
                 Rule(p)
             }
             if (s.missing.isNotEmpty())
-                Text("Нет котировок: " + s.missing.take(5).joinToString(", ") + if (s.missing.size > 5) " и ещё ${s.missing.size - 5}" else "",
+                Text(I18n.t("Нет котировок: ", "No quotes: ") + s.missing.take(5).joinToString(", ") + if (s.missing.size > 5) I18n.t(" и ещё ${s.missing.size - 5}", " and ${s.missing.size - 5} more") else "",
                     style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 8.dp))
         }
     }
@@ -210,7 +210,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
     private fun Details(s: AnalyticsState, p: AuroraTheme.Palette) {
         Column(Modifier.fillMaxWidth()) {
             if (s.hidden) {
-                Text("Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.", style = VogueType.text(14.sp),
+                Text(I18n.tr("Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.")!!, style = VogueType.text(14.sp),
                     color = Color(p.muted), modifier = Modifier.padding(top = 24.dp))
                 return@Column
             }
@@ -234,7 +234,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
         val othersColor = Color(p.muted).copy(alpha = .45f)
         fun share(c: AnalyticsCoin) = ((if (investedMode) c.investedShare else c.share) ?: 0.0).toFloat()
         val slices = top.mapIndexed { i, c -> Slice(c.id, c.symbol, Color(hues[i]), share(c), listOf(c)) } +
-            (if (rest.isEmpty()) emptyList() else listOf(Slice("others", "Прочие (${rest.size})", othersColor, rest.sumOf { share(it).toDouble() }.toFloat(), rest)))
+            (if (rest.isEmpty()) emptyList() else listOf(Slice("others", I18n.t("Прочие", "Others") + " (${rest.size})", othersColor, rest.sumOf { share(it).toDouble() }.toFloat(), rest)))
         val total = if (investedMode) s.invested else s.value
         Section("Распределение", p)
         Segmented(listOf("Стоимость", "Вложено"), if (investedMode) 1 else 0, p) { investedMode = it == 1; selectedSlice = null }
@@ -262,7 +262,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
                             start += sweep
                         }
                     }
-                }.semantics { contentDescription = "Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету." },
+                }.semantics { contentDescription = I18n.tr("Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету.")!! },
             ) {
                 val ring = size.minDimension * .13f
                 val arc = Size(size.minDimension - ring, size.minDimension - ring)
@@ -281,7 +281,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (selected == null) {
                     Text(total?.let { Formats.money(it) } ?: "—", style = VogueType.figure(24.sp, FontWeight.SemiBold), color = Color(p.text))
-                    Text(if (investedMode) "ВЛОЖЕНО" else "СТОИМОСТЬ", style = VogueType.overline(), color = Color(p.muted))
+                    Text(I18n.tr(if (investedMode) "ВЛОЖЕНО" else "СТОИМОСТЬ")!!, style = VogueType.overline(), color = Color(p.muted))
                 } else {
                     val amount = selected.coins.sumOf { (if (investedMode) it.invested else it.value ?: 0.0) }
                     val profit = selected.coins.mapNotNull { it.profit }.sum()
@@ -337,7 +337,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
         val span = (maxLoss + maxGain).takeIf { it > 0 } ?: 1.0
         val zero = (maxLoss / span).toFloat()
         Section("Вклад в результат", p)
-        Text("Сколько каждая монета заработала или потеряла", style = VogueType.text(12.sp), color = Color(p.muted))
+        Text(I18n.tr("Сколько каждая монета заработала или потеряла")!!, style = VogueType.text(12.sp), color = Color(p.muted))
         Spacer(Modifier.height(10.dp))
         shown.forEachIndexed { index, coin ->
             val profit = coin.profit!!
@@ -361,7 +361,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             }
         }
         if (rest.isNotEmpty())
-            Text("Ещё ${rest.size} монет вместе: ${Formats.signedMoney(rest.sumOf { it.profit!! })}",
+            Text(I18n.t("Ещё ${rest.size} монет вместе: ", "${rest.size} more coins together: ") + Formats.signedMoney(rest.sumOf { it.profit!! }),
                 style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 4.dp))
     }
 
@@ -392,7 +392,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             Logo(c, p)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(c.symbol, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.text), maxLines = 1)
-                Text("${c.name} · доля ${c.share?.let { Formats.percent(it) } ?: "—"}", style = VogueType.text(12.sp),
+                Text("${c.name} · " + I18n.t("доля ", "share ") + (c.share?.let { Formats.percent(it) } ?: "—"), style = VogueType.text(12.sp),
                     color = Color(p.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -439,7 +439,8 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             val x by animateDpAsState(cell * current, spring(dampingRatio = .85f, stiffness = 600f), label = "segment")
             Box(Modifier.offset(x = x).width(cell).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(10.dp)).background(Color(p.accent)))
             Row(Modifier.fillMaxWidth().fillMaxHeight()) {
-                options.forEachIndexed { i, label ->
+                options.forEachIndexed { i, source ->
+                    val label = I18n.tr(source)!!
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) }
                             .semantics { selected = i == current; contentDescription = label },
@@ -455,13 +456,13 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
 
     @Composable
     private fun Section(title: String, p: AuroraTheme.Palette) {
-        Text(title, style = VogueType.figure(26.sp, FontWeight.SemiBold), color = Color(p.text),
+        Text(I18n.tr(title)!!, style = VogueType.figure(26.sp, FontWeight.SemiBold), color = Color(p.text),
             modifier = Modifier.padding(top = 28.dp, bottom = 8.dp))
     }
 
     @Composable
     private fun Overline(text: String, p: AuroraTheme.Palette) =
-        Text(text.uppercase(), style = VogueType.overline(), color = Color(p.muted))
+        Text(I18n.tr(text)!!.uppercase(), style = VogueType.overline(), color = Color(p.muted))
 
     @Composable
     private fun Rule(p: AuroraTheme.Palette) = Box(Modifier.fillMaxWidth().height(0.75.dp).background(Color(p.border)))
@@ -476,7 +477,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             Overline(label, p)
             Text(value, style = VogueType.text(17.sp, FontWeight.SemiBold), color = valueColor, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-            if (hint != null) Text(hint, style = VogueType.text(11.sp), color = Color(p.muted))
+            if (hint != null) Text(I18n.tr(hint)!!, style = VogueType.text(11.sp), color = Color(p.muted))
         }
     }
 

@@ -65,13 +65,15 @@ final class PerformanceChartView extends View {
         this.bars = type == Type.BARS ? frame.bars() : new ArrayList<>();
         density = getResources().getDisplayMetrics().density;
         dash = new DashPathEffect(new float[]{5 * density, 4 * density}, 0);
-        dateFormat = DateTimeFormatter.ofPattern(frame.hourly ? "HH:mm" : "dd.MM.yy", Locale.ROOT).withZone(ZoneOffset.UTC);
+        dateFormat = (frame.hourly ? DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+                : I18n.getEnglish() ? DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH) : DateTimeFormatter.ofPattern("dd.MM.yy", Locale.ROOT))
+                .withZone(ZoneOffset.UTC);
         label.setTextSize(10 * getResources().getDisplayMetrics().scaledDensity);
         label.setColor(palette.muted);
         computeRange();
         setFocusable(true);
         setClickable(true);
-        setContentDescription(description());
+        setContentDescription(I18n.tr(description()));
         int initial;
         if (type == Type.BARS) initial = bars.size() - 1;
         else if (selectedAt != 0 && !points.isEmpty()) initial = frame.nearest(selectedAt);
@@ -229,8 +231,9 @@ final class PerformanceChartView extends View {
             canvas.drawLine(lx, ly - 3 * density, lx + 14 * density, ly - 3 * density, paint);
             paint.setPathEffect(null);
             lx += 18 * density;
-            canvas.drawText(names[i], lx, ly, label);
-            lx += label.measureText(names[i]) + 12 * density;
+            String name = I18n.tr(names[i]);
+            canvas.drawText(name, lx, ly, label);
+            lx += label.measureText(name) + 12 * density;
         }
     }
 
@@ -409,7 +412,7 @@ final class PerformanceChartView extends View {
         label.setTextAlign(Paint.Align.LEFT);
         canvas.drawText(dateLabel(frame.start), left, baseline, label);
         label.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText(frame.hourly ? "сейчас" : dateLabel(frame.end), right, baseline, label);
+        canvas.drawText(frame.hourly ? I18n.tr("сейчас") : dateLabel(frame.end), right, baseline, label);
         if (right - left > 220 * density) {
             label.setTextAlign(Paint.Align.CENTER);
             canvas.drawText(dateLabel(frame.start + (frame.end - frame.start) / 2), (left + right) / 2, baseline, label);

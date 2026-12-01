@@ -45,7 +45,9 @@ public class ScreensVisualTest {
         new File(out).mkdirs();
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
-        for (String theme : new String[]{"light", "dark"}) {
+        for (String run : new String[]{"light", "dark", "en-light", "en-dark"}) {
+            String theme = run.replace("en-", "");
+            I18n.use(run.startsWith("en-"));
             AuroraTheme.setMode(RuntimeEnvironment.getApplication(), theme);
             ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
             activity = controller.get();
@@ -54,21 +56,22 @@ public class ScreensVisualTest {
                 set("selectedSection", section);
                 set("selectedCoinId", null);
                 invoke("render");
-                capture(out + "/" + theme + "-" + section + ".png");
+                capture(out + "/" + run + "-" + section + ".png");
             }
             // Home-screen widget, from the snapshot the portfolio screen just published.
             android.widget.FrameLayout host = new android.widget.FrameLayout(activity);
             View widget = DailySummary.widgetViews(activity).apply(activity, host);
             host.setPadding(0, 0, (int) (32 * activity.getResources().getDisplayMetrics().density), (int) (32 * activity.getResources().getDisplayMetrics().density));
             host.addView(widget, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            captureView(host, out + "/" + theme + "-widget.png");
+            captureView(host, out + "/" + run + "-widget.png");
             invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
-            capture(out + "/" + theme + "-coin.png");
+            capture(out + "/" + run + "-coin.png");
             set("assetTab", "operations");
             invoke("render");
-            capture(out + "/" + theme + "-coinops.png");
+            capture(out + "/" + run + "-coinops.png");
             controller.pause().stop().destroy();
         }
+        I18n.use(false);
     }
 
     private void captureView(View view, String path) throws Exception {

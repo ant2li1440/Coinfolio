@@ -32,7 +32,7 @@ final class AuroraBottomNavigation extends LinearLayout {
             LinearLayout item=new LinearLayout(context);
             item.setOrientation(VERTICAL);
             item.setGravity(Gravity.CENTER);
-            item.setContentDescription(LABELS[i]);
+            item.setContentDescription(I18n.tr(LABELS[i]));
             item.setFocusable(true);
             item.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             motion.press(item);
@@ -52,7 +52,7 @@ final class AuroraBottomNavigation extends LinearLayout {
                 label.setSingleLine(true);
                 label.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                label.setText(LABELS[i]);
+                label.setText(I18n.tr(LABELS[i]));
                 item.addView(label,new LayoutParams(-1,-2));
                 labels[i]=label;
             }

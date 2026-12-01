@@ -415,6 +415,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private AlertDialog.Builder accountDialogBuilder(){
         return new AlertDialog.Builder(this){
+            @Override public AlertDialog.Builder setTitle(CharSequence title){return super.setTitle(I18n.tr(title));}
+            @Override public AlertDialog.Builder setMessage(CharSequence message){return super.setMessage(I18n.tr(message));}
+            @Override public AlertDialog.Builder setPositiveButton(CharSequence label,android.content.DialogInterface.OnClickListener l){return super.setPositiveButton(I18n.tr(label),l);}
+            @Override public AlertDialog.Builder setNegativeButton(CharSequence label,android.content.DialogInterface.OnClickListener l){return super.setNegativeButton(I18n.tr(label),l);}
+            @Override public AlertDialog.Builder setNeutralButton(CharSequence label,android.content.DialogInterface.OnClickListener l){return super.setNeutralButton(I18n.tr(label),l);}
+            @Override public AlertDialog.Builder setItems(CharSequence[] items,android.content.DialogInterface.OnClickListener l){return super.setItems(I18n.tr(items),l);}
+            @Override public AlertDialog.Builder setSingleChoiceItems(CharSequence[] items,int checked,android.content.DialogInterface.OnClickListener l){return super.setSingleChoiceItems(I18n.tr(items),checked,l);}
+            @Override public AlertDialog.Builder setMultiChoiceItems(CharSequence[] items,boolean[] checked,android.content.DialogInterface.OnMultiChoiceClickListener l){return super.setMultiChoiceItems(I18n.tr(items),checked,l);}
+            @Override public AlertDialog.Builder setView(View view){I18n.translateTree(view);return super.setView(view);}
             @Override public AlertDialog create(){accountDialogs.removeIf(dialog -> !dialog.isShowing());AlertDialog dialog=super.create();accountDialogs.add(dialog);return dialog;}
             @Override public AlertDialog show(){AlertDialog dialog=create();showAccountDialog(dialog);return dialog;}
         };
@@ -440,7 +449,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void showAccountDialog(android.app.Dialog dialog){motion.configure(dialog.getWindow());dialog.show();accountDialogs.removeIf(previous -> !previous.isShowing());if(!accountDialogs.contains(dialog))accountDialogs.add(dialog);styleDialog(dialog);}
     private void showFormDialog(AlertDialog dialog){showAccountDialog(dialog);Window window=dialog.getWindow();if(window!=null){window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}}
     private void styleDialog(android.app.Dialog dialog){
-        Window window=dialog.getWindow();if(window==null)return;window.setBackgroundDrawable(new ColorDrawable(palette.card));window.setStatusBarColor(PAGE);window.setNavigationBarColor(palette.card);int lightFlags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;int flags=window.getDecorView().getSystemUiVisibility();window.getDecorView().setSystemUiVisibility(palette.dark?flags&~lightFlags:flags|lightFlags);styleDialogView(window.getDecorView());
+        Window window=dialog.getWindow();if(window==null)return;I18n.translateTree(window.getDecorView());window.setBackgroundDrawable(new ColorDrawable(palette.card));window.setStatusBarColor(PAGE);window.setNavigationBarColor(palette.card);int lightFlags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;int flags=window.getDecorView().getSystemUiVisibility();window.getDecorView().setSystemUiVisibility(palette.dark?flags&~lightFlags:flags|lightFlags);styleDialogView(window.getDecorView());
         if(dialog instanceof AlertDialog){AlertDialog alert=(AlertDialog)dialog;for(int id:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){Button b=alert.getButton(id);if(b!=null){motion.press(b);b.setTextColor(PURPLE);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));}}}
     }
     private void styleDialogView(View view){
@@ -456,7 +465,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable background(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));return d;}
-    private TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setIncludeFontPadding(false);int resolved=color==0xffc84d62?NEGATIVE:color==0xff258665?POSITIVE:color;v.setTextColor(balancesHidden&&(resolved==POSITIVE||resolved==NEGATIVE)?MUTED:resolved);v.setTag(resolved==POSITIVE?"aurora.positive":resolved==NEGATIVE?"aurora.negative":resolved==MUTED?"aurora.muted":resolved==PURPLE?"aurora.accent":"aurora.text");applyType(v,size,bold);return v;}
+    private TextView text(String value,int size,int color,boolean bold){TextView v=new LocalizedTextView(this);v.setText(value);v.setTextSize(size);v.setIncludeFontPadding(false);int resolved=color==0xffc84d62?NEGATIVE:color==0xff258665?POSITIVE:color;v.setTextColor(balancesHidden&&(resolved==POSITIVE||resolved==NEGATIVE)?MUTED:resolved);v.setTag(resolved==POSITIVE?"aurora.positive":resolved==NEGATIVE?"aurora.negative":resolved==MUTED?"aurora.muted":resolved==PURPLE?"aurora.accent":"aurora.text");applyType(v,size,bold);return v;}
     /** Vogue typography: Cormorant Garamond for headings and large figures, Manrope for the interface. */
     private void applyType(TextView v,float size,boolean bold){
         if(size>=20){v.setFontFeatureSettings("lnum");v.setTypeface(VogueTheme.weighted(VogueTheme.display(this),bold?600:500));v.setTextSize(Math.round(size*1.25f));v.setLetterSpacing(-0.01f);}
@@ -731,7 +740,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         addHistoryRefresh(panel);
     }
-    private String historyTime(long at){java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm 'UTC'",Locale.ROOT);format.setTimeZone(TimeZone.getTimeZone("UTC"));return format.format(new Date(at));}
+    private String historyTime(long at){java.text.SimpleDateFormat format=I18n.getEnglish()?new java.text.SimpleDateFormat("d MMM yyyy HH:mm 'UTC'",Locale.ENGLISH):new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm 'UTC'",Locale.ROOT);format.setTimeZone(TimeZone.getTimeZone("UTC"));return format.format(new Date(at));}
     private void confirmClearHistory(){
         final String uid=activeUid;final long generation=accountGeneration;final BalanceHistoryStore store=historyStore;if(store==null)return;
         accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||store!=historyStore)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(null,store,null,null)));}).show();
@@ -987,6 +996,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
+        I18n.translateTree(screenRoot);
         if(pageMotion)motion.navigate(rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
         backwardMotion=false;
         outgoingChart=null;outgoingChartKey=null;
@@ -1241,7 +1251,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     /** Small spaced capitals used for editorial labels ("СТОИМОСТЬ ПОРТФЕЛЯ"). */
     private TextView overline(String value) {
-        TextView label = text(value.toUpperCase(new Locale("ru")), 10, MUTED, true);
+        TextView label = text(I18n.tr(value).toUpperCase(new Locale("ru")), 10, MUTED, true);
         label.setLetterSpacing(0.16f);
         return label;
     }
@@ -1564,6 +1574,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private static String plural(int n, String one, String few, String many) {
+        if (I18n.getEnglish()) return n == 1 ? one : many;
         int mod10 = n % 10, mod100 = n % 100;
         if (mod10 == 1 && mod100 != 11) return one;
         if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
@@ -1596,6 +1607,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 : "dark".equals(appearance) ? "Тёмная" : "Авто · системная тема";
         settingsRow("sun", "Внешний вид", themeLabel, this::showAppearanceSettings);
         settingsRow("coins", "Данные и источники", "Текущие котировки, история", this::showPriceSettings);
+        String language=I18n.mode(this);
+        settingsRow("globe", "Язык", I18n.EN.equals(language)?"English":I18n.RU.equals(language)?"Русский":"Как в системе", this::showLanguageSettings);
         settingsRow("bell", "Уведомления", DailySummary.enabled(this)&&DailySummary.permitted(this)
                 ? "Ежедневная сводка в "+DailySummary.time(this) : "Выключены", this::showNotificationSettings);
         settingsRow("cloud", "Резервная копия", "Автокопии и JSON", this::showBackupSettings);
@@ -1603,10 +1616,29 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updateCloudStatus();
         String version = currentVersionName();
         settingsRow("info", "О приложении", "Coinfolio " + version, () ->
-                accountDialogBuilder().setTitle("Coinfolio Aurora")
-                        .setMessage("Версия " + version + "\nЛичный криптопортфель · USD")
+                accountDialogBuilder().setTitle("Coinfolio")
+                        .setMessage("Coinfolio 3.0 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + version + "\n\n"
+                                + I18n.t("Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
+                                         "A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.")
+                                + "\n\nFinance meets Art.")
                         .setPositiveButton("Закрыть", null).show());
         addMountainFooter();
+    }
+
+    /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
+    private void showLanguageSettings(){
+        String[] modes={I18n.RU,I18n.EN,I18n.SYSTEM};
+        // Language names stay in their own language, so they can be found in either.
+        CharSequence[] labels={"Русский","English",I18n.getEnglish()?"As on the phone":"Как в системе"};
+        int selected=java.util.Arrays.asList(modes).indexOf(I18n.mode(this));
+        new AlertDialog.Builder(this).setTitle(I18n.getEnglish()?"Interface language":"Язык интерфейса")
+                .setSingleChoiceItems(labels,selected,(d,index)->{
+                    d.dismiss();
+                    if(index==selected)return;
+                    I18n.setMode(this,modes[index]);
+                    PortfolioWidget.updateAll(this);
+                    recreate();
+                }).setNegativeButton(I18n.getEnglish()?"Cancel":"Отмена",null).show();
     }
 
     private static final int NOTIFICATIONS=4107;
@@ -1789,12 +1821,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         auto.setChecked(priceAuto);
         auto.setMinHeight(dp(48));
         box.addView(auto);
-        Button interval = button("Каждые " + priceMinutes + " мин", () -> {});
+        Button interval = button(I18n.t("Каждые " + priceMinutes + " мин", "Every " + priceMinutes + " min"), () -> {});
         interval.setOnClickListener(v -> accountDialogBuilder().setTitle("Интервал обновления")
                 .setItems(new String[]{"5 минут","15 минут","30 минут","60 минут"}, (dialog,index) -> {
                     priceMinutes = new int[]{5,15,30,60}[index];
                     getPreferences(MODE_PRIVATE).edit().putInt("priceMinutes",priceMinutes).apply();
-                    interval.setText("Каждые " + priceMinutes + " мин");
+                    interval.setText(I18n.t("Каждые " + priceMinutes + " мин", "Every " + priceMinutes + " min"));
                     loadQuotes();
                 }).show());
         interval.setEnabled(priceAuto);
@@ -2164,13 +2196,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 boolean swap=p.id.startsWith("swap_");
                 String from=swap?swapSource(p.id):null;
                 ledgerRow(swap?"Обмен":"Покупка",Portfolio.displayDate(p.date),"+"+quantity(p.quantity)+" "+definition.symbol,
-                        swap?(from==null?"":"из "+from+" · ")+"сделка "+money(p.invested):"по "+unitPrice(p.price)+" · вложено "+money(p.invested),
+                        swap?(from==null?"":I18n.t("из ","from ")+from+" · ")+I18n.t("сделка ","trade ")+money(p.invested):I18n.t("по ","at ")+unitPrice(p.price)+I18n.t(" · вложено "," · invested ")+money(p.invested),
                         INK,()->purchaseActions(p));
             }else{
                 Portfolio.BalanceOperation o=(Portfolio.BalanceOperation)row;
                 String detail=o.id.startsWith("swap_")?(o.note.isEmpty()?"":o.note)+" · сделка "+money(o.proceeds)
-                        :o.isSale()?"по "+unitPrice(o.price)+" · получено "+money(o.proceeds)
-                        :o.isIncome()?"по "+unitPrice(o.price)+" · доход "+money(o.proceeds)
+                        :o.isSale()?I18n.t("по ","at ")+unitPrice(o.price)+I18n.t(" · получено "," · received ")+money(o.proceeds)
+                        :o.isIncome()?I18n.t("по ","at ")+unitPrice(o.price)+I18n.t(" · доход "," · income ")+money(o.proceeds)
                         :(o.note.isEmpty()?"":balancesHidden?PRIVATE_VALUE:o.note);
                 ledgerRow(operationTitle(o),Portfolio.displayDate(o.date),signedQuantity(o.quantity)+" "+definition.symbol,detail,
                         o.quantity<0?MUTED:INK,()->balanceOperationActions(o));
@@ -2397,7 +2429,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         row.addView(field, new LinearLayout.LayoutParams(0, -2, 1));
         return field;
     }
-    private double number(EditText field){return Double.parseDouble(field.getText().toString().trim().replace(" ","").replace("\u00a0","").replace(',','.'));}
+    private double number(EditText field){String raw=field.getText().toString().trim().replace(" ","").replace("\u00a0","").replace("\u202f","");if(raw.indexOf('.')>=0&&raw.indexOf(',')>=0)raw=raw.replace(",","");return Double.parseDouble(raw.replace(',','.'));}
     private TextWatcher watch(Runnable after){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int afterCount){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){after.run();}};}
     private void confirmDelete(Portfolio.Purchase p){
         if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
@@ -2706,7 +2738,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
         });
     }
-    private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;String when=quoteTime>0?new java.text.SimpleDateFormat("dd.MM HH:mm",Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?(QuoteRefreshPolicy.remaining(System.currentTimeMillis(),quoteTime,priceMinutes)==0?"Цены устарели · ":"Цены: ")+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
+    private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;String when=quoteTime>0?new java.text.SimpleDateFormat(I18n.getEnglish()?"d MMM HH:mm":"dd.MM HH:mm",I18n.getEnglish()?Locale.ENGLISH:Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?(QuoteRefreshPolicy.remaining(System.currentTimeMillis(),quoteTime,priceMinutes)==0?"Цены устарели · ":"Цены: ")+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
     private Set<String> quoteIds(){Set<String> ids=new LinkedHashSet<>();for(Portfolio.Purchase p:purchases)ids.add(p.coin);for(Portfolio.BalanceOperation o:balanceOperations)ids.add(o.coin);return ids;}
     private void loadQuotes(){ refreshQuotes(false); }
     private void refreshQuotes(boolean manual){
@@ -2848,8 +2880,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             if(!p.estimated.isEmpty()){estimatedPoints++;estimated.addAll(p.estimated);}
             if(!p.excluded.isEmpty()){excludedPoints++;excluded.addAll(p.excluded);}
         }
-        if(excludedPoints>0)addText(panel,"Нет котировок для "+symbols(new ArrayList<>(excluded))+" в "+excludedPoints
-                +" "+(hourly?"ч.":"дн.")+" — эти дни посчитаны без них (и стоимость, и вложения).",12,MUTED,false);
+        if(excludedPoints>0)addText(panel,I18n.t("Нет котировок для "+symbols(new ArrayList<>(excluded))+" в "+excludedPoints
+                +" "+(hourly?"ч.":"дн.")+" — эти дни посчитаны без них (и стоимость, и вложения).",
+                "No quotes for "+symbols(new ArrayList<>(excluded))+" in "+excludedPoints+" "+(hourly?"h":"d")
+                +" — those days are counted without them (both value and invested)."),12,MUTED,false);
         else if(estimatedPoints>0)addText(panel,"Пропуски котировок до 7 дней заполнены последней известной ценой ("
                 +symbols(new ArrayList<>(estimated))+").",11,MUTED,false);
         if(!hourly&&first!=null)addText(panel,"Источники: Binance, Coinbase, CoinGecko · дни по UTC",11,MUTED,false);
@@ -2877,7 +2911,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private String historyAxisTime(long at,boolean hourly) {
-        java.text.SimpleDateFormat format=new java.text.SimpleDateFormat(hourly?"dd.MM HH:mm":"dd.MM.yyyy",Locale.ROOT);
+        java.text.SimpleDateFormat format=I18n.getEnglish()?new java.text.SimpleDateFormat(hourly?"d MMM HH:mm":"d MMM yyyy",Locale.ENGLISH):new java.text.SimpleDateFormat(hourly?"dd.MM HH:mm":"dd.MM.yyyy",Locale.ROOT);
         format.setTimeZone(TimeZone.getTimeZone("UTC"));
         return format.format(new Date(at));
     }
@@ -3117,7 +3151,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         switch(bar.unit){
             case "day":return "Прибыль за "+Portfolio.displayDate(d.toString());
             case "week":return "Прибыль за неделю с "+Portfolio.displayDate(d.toString());
-            case "quarter":return "Прибыль за "+((d.getMonthValue()-1)/3+1)+" кв. "+d.getYear();
+            case "quarter":return I18n.t("Прибыль за "+((d.getMonthValue()-1)/3+1)+" кв. "+d.getYear(),"Profit for Q"+((d.getMonthValue()-1)/3+1)+" "+d.getYear());
             default:return "Прибыль за "+d.getMonth().getDisplayName(java.time.format.TextStyle.FULL_STANDALONE,new Locale("ru"))+" "+d.getYear();
         }
     }
@@ -3136,5 +3170,5 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return java.time.Instant.ofEpochMilli(at).atOffset(java.time.ZoneOffset.UTC).toLocalDate()
                 .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
-    private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
+    private void toast(String value){Toast.makeText(this,I18n.tr(value),Toast.LENGTH_LONG).show();}
 }

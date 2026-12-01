@@ -2,7 +2,7 @@
 set -euo pipefail
 
 pkg=com.coinfolio.portfolio
-runner=com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner
+runner=com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner
 result_dir=native-visual-results
 upgrade=com.coinfolio.portfolio.Upgrade210Test
 regression=com.coinfolio.portfolio.AnalyticsScrollRegressionTest

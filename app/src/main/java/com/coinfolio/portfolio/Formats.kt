@@ -43,12 +43,18 @@ object Formats {
     var rounded: Boolean = false
 
     const val MINUS = '−'
-    private const val GROUP = ' ' // narrow no-break space: never wraps inside a number
+
+    /** English interface: `$12,835.50`; Russian: `$12 835,50` (narrow no-break space never wraps). */
+    @JvmStatic
+    @Volatile
+    var english: Boolean = false
+    private val GROUP get() = if (english) ',' else '\u202F'
+    private val DECIMAL get() = if (english) '.' else ','
 
     private fun pattern(decimals: Int): DecimalFormat {
         val symbols = DecimalFormatSymbols().apply {
             groupingSeparator = GROUP
-            decimalSeparator = ','
+            decimalSeparator = DECIMAL
             minusSign = '-'
         }
         val fraction = if (decimals > 0) "." + "0".repeat(decimals) else ""
@@ -133,13 +139,13 @@ object Formats {
     fun quantity(value: Double): String {
         if (!value.isFinite()) return "—"
         if (value != 0.0 && abs(value) < 1e-12)
-            return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', ',')
-        val symbols = DecimalFormatSymbols().apply { groupingSeparator = GROUP; decimalSeparator = ','; minusSign = MINUS }
+            return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', DECIMAL)
+        val symbols = DecimalFormatSymbols().apply { groupingSeparator = GROUP; decimalSeparator = DECIMAL; minusSign = MINUS }
         return DecimalFormat("#,##0.############", symbols).apply { isGroupingUsed = true }.format(value)
     }
 
     /** One decimal, dropped when it is zero: 75 → "75", 12.8 → "12,8". */
-    private fun short(value: Double): String = digits(value, 1).removeSuffix(",0")
+    private fun short(value: Double): String = digits(value, 1).removeSuffix(DECIMAL + "0")
 
     /** Short axis-style amount: `$12,8K`, `$1,2M`. */
     @JvmStatic
