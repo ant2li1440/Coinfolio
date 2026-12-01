@@ -157,7 +157,95 @@ final class AuroraMotion {
     void switchTheme(ViewGroup host, View old) {
         if (enabled() && old != null && old.getWidth() > 0) theme.show(host, old, 420);
     }
-    void finishTheme() { theme.clear(); }
+    void finishTheme() { theme.clear(); revealing.finish(); }
+
+    /** A snapshot of the screen before a theme change and the point the new theme grows from. */
+    static final class Reveal {
+        private android.graphics.Bitmap snapshot;
+        final float x, y;
+        Reveal(android.graphics.Bitmap snapshot, float x, float y) { this.snapshot = snapshot; this.x = x; this.y = y; }
+        android.graphics.Bitmap take() { android.graphics.Bitmap b = snapshot; snapshot = null; return b; }
+        void release() { if (snapshot != null) { snapshot.recycle(); snapshot = null; } }
+    }
+
+    /** Captures the current screen; null when motion is off or the screen is not laid out yet. */
+    Reveal captureTheme(ViewGroup host, View origin) {
+        if (!enabled() || host.getWidth() == 0 || host.getHeight() == 0) return null;
+        try {
+            android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(host.getWidth(), host.getHeight(),
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            host.draw(new android.graphics.Canvas(shot));
+            float x = host.getWidth() / 2f, y = 0;
+            if (origin != null && origin.isAttachedToWindow()) {
+                int[] at = new int[2], base = new int[2];
+                origin.getLocationInWindow(at);
+                host.getLocationInWindow(base);
+                x = at[0] - base[0] + origin.getWidth() / 2f;
+                y = at[1] - base[1] + origin.getHeight() / 2f;
+            }
+            return new Reveal(shot, x, y);
+        } catch (OutOfMemoryError tooLarge) {
+            return null;
+        }
+    }
+
+    /** Draws the old screen with a growing circular hole: the new theme spreads from the button. */
+    void revealTheme(ViewGroup host, Reveal reveal) {
+        android.graphics.Bitmap shot = reveal.take();
+        if (shot == null) return;
+        theme.clear();
+        revealing.start(host, shot, reveal.x, reveal.y);
+    }
+
+    private final Hole revealing = new Hole();
+
+    private final class Hole {
+        private ViewGroup host;
+        private View layer;
+        private android.animation.ValueAnimator animator;
+
+        void start(ViewGroup destination, android.graphics.Bitmap shot, float x, float y) {
+            finish();
+            host = destination;
+            float w = destination.getWidth(), h = destination.getHeight();
+            float radius = (float) Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+            float[] current = {0};
+            android.graphics.Path circle = new android.graphics.Path();
+            layer = new View(activity) {
+                @Override protected void onDraw(android.graphics.Canvas canvas) {
+                    if (shot.isRecycled()) return;
+                    circle.reset();
+                    circle.addCircle(x, y, current[0], android.graphics.Path.Direction.CW);
+                    canvas.save();
+                    canvas.clipOutPath(circle);
+                    canvas.drawBitmap(shot, 0, 0, null);
+                    canvas.restore();
+                }
+            };
+            layer.setTag(shot);
+            layer.layout(0, 0, (int) w, (int) h);
+            destination.getOverlay().add(layer);
+            animator = android.animation.ValueAnimator.ofFloat(0, radius);
+            animator.setDuration(520);
+            animator.setInterpolator(EASE);
+            animator.addUpdateListener(a -> { current[0] = (float) a.getAnimatedValue(); layer.invalidate(); });
+            animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator a) { finish(); }
+            });
+            animator.start();
+        }
+
+        void finish() {
+            if (animator != null) { android.animation.ValueAnimator a = animator; animator = null; a.cancel(); }
+            if (layer != null && host != null) {
+                host.getOverlay().remove(layer);
+                Object shot = layer.getTag();
+                if (shot instanceof android.graphics.Bitmap) ((android.graphics.Bitmap) shot).recycle();
+            }
+            layer = null;
+            host = null;
+        }
+    }
 
     private void reveal(View view, float alpha, int y, long millis, long delay) {
         if (!enabled()) return;
@@ -195,6 +283,7 @@ final class AuroraMotion {
     void settle() {
         beforeReplace();
         theme.clear();
+        revealing.finish();
     }
 
     static void beforeDraw(View view, Runnable action) {

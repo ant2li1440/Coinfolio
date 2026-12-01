@@ -68,4 +68,10 @@
     </style>
     <!-- Preserve the existing manifest name. Explicit appearance resolves before onCreate. -->
     <style name="AppTheme" parent="AuroraLight" />
+    <!-- Android 12+ style splash (backported): shown only while the first screen is prepared. -->
+    <style name="AppTheme.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#F7F8FF</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
 </resources>

@@ -54,6 +54,7 @@ final class BinanceHistoryClient {
             "axie-infinity", "AXS", "gala", "GALA", "immutable-x", "IMX", "flow", "FLOW", "chiliz", "CHZ",
             "1inch", "1INCH", "pancakeswap-token", "CAKE", "trust-wallet-token", "TWT", "notcoin", "NOT",
             "bittensor", "TAO", "wrapped-bitcoin", "WBTC", "official-trump", "TRUMP", "hyperliquid", "HYPE",
+            "starknet", "STRK", "layerzero", "ZRO", "linea", "LINEA",
         };
         Map<String, String> out = new LinkedHashMap<>();
         for (int i = 0; i < pairs.length; i += 2) out.put(pairs[i], pairs[i + 1]);

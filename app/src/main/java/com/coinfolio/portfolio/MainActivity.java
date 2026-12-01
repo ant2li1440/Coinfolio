@@ -110,6 +110,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private ListView pendingListRestore;
     private int[] pendingTabPosition;
     private ScrollView pendingScrollRestore;
+    private View themeToggle;
+    private String displayedChartSignature;
     private PerformanceChartView displayedChart;
     private String displayedChartKey;
     private PerformanceChartView outgoingChart;
@@ -284,6 +286,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     @Override public void onCreate(Bundle state){
+        // System splash while auth and cached data prepare the first screen; never longer than 1.2 s.
+        long splashStarted=android.os.SystemClock.uptimeMillis();
+        androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
+                .setKeepOnScreenCondition(()->content==null&&android.os.SystemClock.uptimeMillis()-splashStarted<1200);
         AuroraTheme.applyThemeResource(this);
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
@@ -409,13 +415,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void applyAppearance(boolean animate){
         motion.settle();
         View previous=screenRoot;
+        // The new theme spreads from the sun/moon button over a snapshot of the old screen.
+        AuroraMotion.Reveal reveal=animate&&appShell!=null?motion.captureTheme(appShell,themeToggle):null;
         boolean oldDark=palette!=null&&palette.dark;
         AuroraTheme.applyThemeResource(this);updatePalette();AuroraTheme.applyWindow(this);
         if(auth!=null&&content!=null)render();
         for(android.app.Dialog dialog:new ArrayList<>(accountDialogs))if(dialog.isShowing())styleDialog(dialog);
         if(animate&&oldDark!=palette.dark&&previous!=screenRoot){
-            if(appShell!=null)motion.switchTheme(appShell,previous);
+            if(reveal!=null)motion.revealTheme(appShell,reveal);
+            else if(appShell!=null)motion.switchTheme(appShell,previous);
         }
+        if(reveal!=null)reveal.release();
     }
     private void setAppearance(String mode){AuroraTheme.setMode(this,mode);applyAppearance(true);}
     private void showAccountDialog(android.app.Dialog dialog){motion.configure(dialog.getWindow());dialog.show();accountDialogs.removeIf(previous -> !previous.isShowing());if(!accountDialogs.contains(dialog))accountDialogs.add(dialog);styleDialog(dialog);}
@@ -485,7 +495,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean isPortfolioHome(){return selectedCoinId==null&&assetHistoryCoin==null&&"portfolio".equals(selectedSection);}
     private void addBrand(){
         LinearLayout brand=horizontal();if(isPortfolioHome()||auth==null||auth.getCurrentUser()==null){ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_coinfolio);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("Логотип Coinfolio");logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(32),dp(32));logoParams.setMargins(0,0,dp(8),0);brand.addView(logo,logoParams);}TextView title=text("coinfolio",23,INK,true);brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        addIcon(brand,palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});
+        AuroraIconView toggle=icon(palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});brand.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));themeToggle=toggle;
         if(auth!=null&&auth.getCurrentUser()!=null){addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;searchVisible=!searchVisible;render();if(searchVisible&&portfolioSearch!=null)portfolioSearch.requestFocus();});addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
     private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportFile();else if(index==3)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
@@ -2397,9 +2407,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             return false;
         });
         addText(panel,chartExplanation(type),11,MUTED,false);
+        String signature=selectionKey+"/"+type;
+        boolean newContent=!signature.equals(displayedChartSignature);
+        displayedChartSignature=signature;
         displayedChart=chart;displayedChartKey=selectionKey;
         String scope=selectionKey.substring(0,selectionKey.lastIndexOf('/'));
-        if(outgoingChart==null)motion.showChart(panel,chart,null);
+        if(newContent&&motion.enabled()){chart.animateIn(650);motion.showChart(panel,chart,null);}
+        else if(outgoingChart==null)motion.showChart(panel,chart,null);
         else if(!selectionKey.equals(outgoingChartKey)){
             boolean sameChart=outgoingChartKey.startsWith(scope+"/")&&outgoingChartKey.lastIndexOf('/')==scope.length();
             motion.showChart(panel,chart,sameChart?outgoingChart:null);

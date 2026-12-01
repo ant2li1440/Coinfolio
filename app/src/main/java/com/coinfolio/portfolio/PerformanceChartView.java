@@ -52,6 +52,9 @@ final class PerformanceChartView extends View {
     private double low, high, step;
     private int selected = -1;
     private boolean drawn, horizontal;
+    /** Share of the plot already drawn; below 1 while the draw-in animation runs. */
+    private float progress = 1f;
+    private android.animation.ValueAnimator drawIn;
     private float downX, downY;
 
     PerformanceChartView(Context context, PerformanceSeries.Frame frame, Type type, AuroraTheme.Palette palette,
@@ -77,6 +80,23 @@ final class PerformanceChartView extends View {
     }
 
     boolean hasDrawn() { return drawn; }
+
+    /** Draws the series from left to right once, the first time this chart is shown. */
+    void animateIn(long millis) {
+        if (drawIn != null) drawIn.cancel();
+        progress = 0f;
+        drawIn = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        drawIn.setDuration(millis);
+        drawIn.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+        drawIn.addUpdateListener(a -> { progress = (float) a.getAnimatedValue(); invalidate(); });
+        drawIn.start();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (drawIn != null) { drawIn.cancel(); drawIn = null; }
+        progress = 1f;
+        super.onDetachedFromWindow();
+    }
 
     // ------------------------------------------------------------------ data
 
@@ -169,6 +189,8 @@ final class PerformanceChartView extends View {
         drawn = true;
         if (bottom <= top || right <= left) return;
         grid(canvas);
+        canvas.save();
+        if (progress < 1f) canvas.clipRect(0, 0, left + (right - left) * progress, getHeight());
         switch (type) {
             case VALUE: drawValue(canvas); break;
             case PROFIT: drawProfit(canvas); break;
@@ -176,7 +198,8 @@ final class PerformanceChartView extends View {
             case BARS: drawBars(canvas); break;
             case PRICE: drawPrice(canvas); break;
         }
-        crosshair(canvas);
+        canvas.restore();
+        if (progress >= 1f) crosshair(canvas);
         dates(canvas);
     }
 
