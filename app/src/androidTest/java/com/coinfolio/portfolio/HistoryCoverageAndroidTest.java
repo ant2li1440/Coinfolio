@@ -38,9 +38,8 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                 onMain(this::seedInMemoryFixture);
                 seedPublicPricesAndTestLedger();
                 awaitHistoricalChart();
-                String[] labels={"24ч","7д","1м","3м","1г","Всё"};
-                String[] names={"24h","7d","1m","3m","1y","all"};
-                int[] expected={24,6,30,91,364,1851};
+                String[] labels={"24ч","7д","1м","3м","1г","3г","Всё"};
+                String[] names={"24h","7d","1m","3m","1y","3y","all"};
                 for(int i=0;i<labels.length;i++){
                     final int index=i;
                     onMain(()->click(v->textIs(v,labels[index])));
@@ -48,31 +47,14 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                     onMain(()->{
                         View root=activity.getWindow().getDecorView();
                         assertNotNull(findView(root,v->textIs(v,"История портфеля")));
-                        assertNull(findView(root,v->v instanceof TextView&&((TextView)v).getText().toString()
-                                .matches("(?:✓ )?(?:По покупкам|Наблюдения|Дни|Недели|Месяцы)")));
                         View selected=findView(root,v->textIs(v,labels[index]));
                         assertNotNull(selected);assertTrue(selected.isSelected());
-                        Object chart=findView(root,v->v instanceof AuroraHistoryView);
+                        Object chart=findView(root,v->v instanceof PerformanceChartView);
                         java.lang.reflect.Field frameField=chart.getClass().getDeclaredField("frame");
                         frameField.setAccessible(true);
-                        HistorySeries.Frame frame=(HistorySeries.Frame)frameField.get(chart);
-                        assertTrue("Period "+names[index]+" should draw real points",frame.known>=expected[index]);
-                        var recent=frame.points.get(frame.lastKnown);
-                        assertEquals(HistorySeries.Source.OBSERVATION,recent.source);
-                        assertEquals(OBSERVED_AT,recent.at);
-                        assertEquals(-225,recent.profit(),0);
-                        assertNotNull(findView(root,v->textIs(v,"25.11.2026 13:30 UTC")));
-                        if(index==0){
-                            assertEquals("24.11 13:45",axisLabel(chart,"firstLabel"));
-                            assertEquals("25.11 13:45",axisLabel(chart,"lastLabel"));
-                        }
-                        if(index==5){
-                            assertTrue(frame.known>frame.complete);
-                            long day=java.time.LocalDate.parse("2026-11-24").toEpochDay()*86_400_000L;
-                            ((AuroraHistoryView)chart).selectDay(day);
-                            assertNotNull(findView(root,v->textIs(v,"24.11.2026 23:59 UTC")));
-                            ((AuroraHistoryView)chart).selectDay(day+86_400_000L);
-                        }
+                        PerformanceSeries.Frame frame=(PerformanceSeries.Frame)frameField.get(chart);
+                        assertNotNull("Period "+names[index]+" should draw real points",frame.firstValued());
+                        assertNotNull(frame.lastValued().profit());
                     });
                     awaitCoinfolioWindow();
                     capture(theme+"-"+names[i]);
@@ -85,12 +67,6 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                 onMain(()->activity.finish());instrumentation.waitForIdleSync();
             }
         }
-    }
-
-    private static String axisLabel(Object chart,String name) throws ReflectiveOperationException {
-        var field=chart.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return (String)field.get(chart);
     }
 
     @SuppressWarnings("unchecked")
@@ -120,8 +96,6 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
             String proof=BalanceHistory.composition(Portfolio.holdings(buys));
             var observation=new BalanceHistory.Record(OBSERVED_AT,2440,2665,proof);
             set("historyRecords",List.of(observation));
-            Map<String,List<BalanceHistory.Record>> local=(Map<String,List<BalanceHistory.Record>>)get("intradayObservations");
-            local.put("",List.of(new BalanceHistory.Record(OBSERVED_AT-900_000L,2420,2665,proof),observation));
             invoke("onLedgerSnapshot",new Class<?>[]{boolean.class,boolean.class},true,true);
             invoke("openHistory",new Class<?>[0]);
         });

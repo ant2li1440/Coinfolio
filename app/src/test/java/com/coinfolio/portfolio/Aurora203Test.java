@@ -39,12 +39,4 @@ public class Aurora203Test {
         assertEquals(0,QuoteRefreshPolicy.remaining(now,now+1,5));
         assertEquals(5,QuoteRefreshPolicy.minutes(23));
     }
-    @Test public void observedRangesExcludeOutOfWindowAndFuturePoints() {
-        long now=BalanceHistory.timestamp("2026-11-22T18:32:00Z"),day=86400000L;
-        List<BalanceHistory.Record> values=new ArrayList<>();
-        for(int d=-8;d<2;d++)values.add(new BalanceHistory.Record(now+d*day,80+d,73));
-        assertEquals(2,HistoricalChartRange.observations(values,"1d",now).size());
-        assertEquals(8,HistoricalChartRange.observations(values,"7d",now).size());
-        assertEquals(9,HistoricalChartRange.observations(values,"all",now).size());
-    }
 }

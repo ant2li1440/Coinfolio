@@ -196,7 +196,7 @@ jobs:
             timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.HistoryCoverageAndroidTest#sixPeriodsWithPublicQuotesInBothThemes,com.coinfolio.portfolio.HistoryCoverageAndroidTest#retainsRealIntradaySnapshotsInStorageAcrossOpen com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/history-208.txt
             grep -q 'OK (2 tests)' native-visual-results/history-208.txt
             adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-history-208 | tar -xf - -C native-visual-results
-            test "$(find native-visual-results/aurora-history-208 -name '*.png' | wc -l)" -eq 12
+            test "$(find native-visual-results/aurora-history-208 -name '*.png' | wc -l)" -eq 14
             adb shell wm size 680x1280
             adb shell wm density 320
             adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/androidx.test.runner.AndroidJUnitRunner | tee native-visual-results/narrow.txt

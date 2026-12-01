@@ -98,7 +98,7 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
             onMain(()->{
                 View root=activity.getWindow().getDecorView();
                 finished.set(get("downloadedHistoryKey")!=null && get("historyDownload")==null
-                        && findView(root,v->v instanceof AuroraHistoryView)!=null);
+                        && findView(root,v->v instanceof PerformanceChartView)!=null);
             });
             if(!finished.get())SystemClock.sleep(75);
         }

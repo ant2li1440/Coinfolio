@@ -138,7 +138,7 @@ final class AuroraMotion {
         animate(view, 235, 0);
     }
 
-    void showChart(ViewGroup host,AuroraHistoryView fresh,AuroraHistoryView previous) {
+    void showChart(ViewGroup host,PerformanceChartView fresh,PerformanceChartView previous) {
         chart.clear();
         int revision=++chartRevision;
         if (!enabled()) return;

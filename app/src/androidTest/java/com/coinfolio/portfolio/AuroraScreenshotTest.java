@@ -104,15 +104,15 @@ public class AuroraScreenshotTest {
 
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
-                    for(String range:new String[]{"24ч","7д","1м","3м","1г","Всё"})
+                    for(String range:new String[]{"24ч","7д","1м","3м","1г","3г","Всё"})
                         click(v->hasText(v,range));
                 });
                 instrumentation.waitForIdleSync();
                 onMain(() -> {
-                    View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("AuroraHistoryView"));
+                    View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("PerformanceChartView"));
                     chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
                     chart.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,new android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
-                    assertTrue(description(chart).contains("Выберите дату"));
+                    assertTrue(description(chart).contains("выбрать дату"));
                 });
                 capture(mode+"-09-history");
                 onMain(() -> {
@@ -216,7 +216,7 @@ public class AuroraScreenshotTest {
         while(SystemClock.elapsedRealtime()<deadline){
             onMain(()->{
                 ready.set(findView(activity.getWindow().getDecorView(),
-                        v->v instanceof AuroraHistoryView&&v.getHeight()>0)!=null);
+                        v->v instanceof PerformanceChartView&&v.getHeight()>0)!=null);
                 var preparation=(java.util.concurrent.Future<?>)get("chartCalculation");
                 if(!ready.get()&&preparation!=null&&preparation.isDone()&&!preparation.isCancelled())
                     preparation.get();
@@ -227,7 +227,7 @@ public class AuroraScreenshotTest {
         AtomicReference<String> state=new AtomicReference<>();
         onMain(()->{
             View header=(View)get("content");
-            View chart=findView(header,v->v instanceof AuroraHistoryView);
+            View chart=findView(header,v->v instanceof PerformanceChartView);
             Object list=get("rowsList");
             state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
                     +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getHeight())

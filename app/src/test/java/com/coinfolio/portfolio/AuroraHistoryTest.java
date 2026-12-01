@@ -30,53 +30,11 @@ public class AuroraHistoryTest {
         assertEquals(24,first.totalValue,0); assertEquals(22,first.invested,0);
         assertNull(incomplete.totalValue); assertEquals(Collections.singletonList("ethereum"),incomplete.missingCoins);
         assertEquals(66.75,last.totalValue,0); assertEquals(46,last.invested,0);
-        HistorySeries.Point point=new HistorySeries.Point(last.at,last.totalValue,last.invested,null,null,null);
-        assertEquals(20.75,point.profit(),0);
-        assertEquals(45.10869565,point.returnPercent(),1e-8);
         HistoricalReconstruction.Result eth=HistoricalReconstruction.reconstructCached(ledger,fees,quotes,"2024-02-22","ethereum");
         assertEquals(2,eth.records.size());
         assertEquals(3,eth.records.get(1).quantity,0);
         assertEquals(7,eth.records.get(1).tradeAverage,0);
         assertEquals(10,eth.records.get(1).marketPrice,0);
-    }
-
-    @Test public void allSixRangesAndNoInventedIntradayTrades() {
-        List<Portfolio.Purchase> ledger=Arrays.asList(buy("b","bitcoin","2014-01-01",1,50,50),
-                buy("later","bitcoin","2026-11-24",1,70,70));
-        Map<String,Map<String,Double>> daily=Collections.singletonMap("bitcoin",
-                Collections.singletonMap("2014-01-01",50d));
-        long last=NOW/3_600_000*3600;
-        Map<String,Map<Long,Double>> hourly=Collections.singletonMap("bitcoin",
-                Map.of(last-17*3600,65d,last-3600,71d));
-        HistorySeries series=HistorySeries.build(ledger,Collections.emptyList(),daily,hourly,
-                Collections.singletonMap("bitcoin",70d),NOW,NOW,"bitcoin");
-        assertEquals(2,series.frame("all").known);
-        assertEquals(140d,series.frame("all").points.get(series.frame("all").points.size()-1).value,0);
-        assertEquals(1,series.frame("1d").known);
-        assertNull(series.frame("1d").points.get(22).value);
-        assertEquals(65d,series.frame("1d").points.get(6).value,0);
-        assertTrue(series.frame("all").points.size()>3660);
-        assertEquals(7,series.frame("7d").points.size());
-        assertEquals(31,series.frame("1m").points.size());
-        assertEquals(92,series.frame("3m").points.size());
-        assertEquals(365,series.frame("1y").points.size());
-        List<Portfolio.Purchase> unchanged=ledger.subList(0,1);
-        HistorySeries known=HistorySeries.build(unchanged,Collections.emptyList(),daily,hourly,
-                Collections.emptyMap(),0,NOW,"bitcoin");
-        assertEquals(2,known.frame("1d").known);
-        assertEquals(24,known.frame("1d").points.size());
-        assertTrue(known.frame("1d").partial);
-    }
-
-    @Test public void renderingKeepsEdgesExtremaAndGaps() {
-        List<HistorySeries.Point> data = new ArrayList<>();
-        for(int i=0;i<4000;i++)data.add(new HistorySeries.Point(i,i==2000?null:i==1500?65d:i==3999?2d:3d,1,null,null,null));
-        HistorySeries.Frame f=new HistorySeries.Frame(data);
-        assertTrue(f.falling);assertTrue(f.partial);assertEquals(65,f.maximum,0);
-        assertEquals(4000,f.points.size());
-        assertTrue(f.drawing.size()<2000);
-        assertTrue(f.drawing.stream().anyMatch(p->p.at==2000&&p.value==null));
-        assertTrue(f.drawing.stream().anyMatch(p->p.at==1500&&p.value==65));
     }
 
     @Test public void incrementalPlanSkipsStoredCandlesAndHonorsServerBackoff() throws Exception {

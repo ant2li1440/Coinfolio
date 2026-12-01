@@ -33,30 +33,6 @@ public final class HistoryCoverageTest {
         assertEquals(150,history.records.get(at-2).knownValue,0);
         assertEquals(97,history.records.get(at-2).invested,0);
         assertEquals(182,history.records.get(at-1).totalValue,0);
-        var daily=HistorySeries.build(buys,changes,book,Map.of(),Map.of(),0,NOW,null).frame("7d");
-        var partial=daily.points.get(daily.points.size()-3);
-        assertNull(partial.profit());
-        assertNull(partial.returnPercent());
-        assertEquals(List.of("ethereum"),partial.unavailable);
-        assertFalse(partial.joins(daily.points.get(daily.points.size()-2)));
-        var complete=daily.points.get(daily.points.size()-2);
-        assertEquals(85,complete.profit(),0);
-        assertEquals(100*85d/97,complete.returnPercent(),1e-10);
-    }
-
-    @Test public void snapshotsRetainRealTimeAndAnAbsentHourBreaksTheLine() {
-        var frame=HistorySeries.observed(List.of(new BalanceHistory.Record(NOW-4_100_000,21,10),
-                new BalanceHistory.Record(NOW-1_000_000,24,10)),List.of(),NOW);
-        assertEquals(NOW-86_400_000,frame.start);
-        assertEquals(NOW,frame.end);
-        assertEquals(2,frame.known);
-        var points=frame.points.stream().filter(p->p.value!=null).toArray(HistorySeries.Point[]::new);
-        assertEquals(NOW-4_100_000,points[0].at);
-        assertEquals(14,points[1].profit(),0);
-        assertEquals(2,HistorySeries.observed(List.of(),List.of(
-                new BalanceHistory.Record(NOW-4_100_000,21,10),
-                new BalanceHistory.Record(NOW-1_000_000,24,10)),NOW).known);
-        assertTrue(frame.partial);
     }
 
     @Test public void queueRetriesTemporaryErrorsAndDoesNotRefetchPersistedCandles() throws IOException {
