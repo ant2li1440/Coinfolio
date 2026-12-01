@@ -147,6 +147,8 @@ object I18nDictionary {
         m["Coinbase Exchange временно недоступен (HTTP "] = "Coinbase Exchange is temporarily unavailable (HTTP "
         m["Ответ Coinbase Exchange слишком велик."] = "Coinbase Exchange response is too large."
         m["Coinbase Exchange не ответил вовремя. Повторите загрузку позже."] = "Coinbase Exchange did not respond in time. Try again later."
+    }
+    private fun part2(m: HashMap<String, String>) {
         m["Не удалось соединиться с Coinbase Exchange. Проверьте интернет и повторите."] = "Could not connect to Coinbase Exchange. Check the internet connection and try again."
         m["Котировки требуют корректную дату ГГГГ-ММ-ДД не раньше 1970 года."] = "Quotes need a valid YYYY-MM-DD date not earlier than 1970."
         m["Некорректная дата котировки."] = "Invalid quote date."
@@ -155,8 +157,6 @@ object I18nDictionary {
         m["Ежедневная сводка"] = "Daily summary"
         m["Раз в день: как изменился портфель и какие монеты повлияли сильнее всего"] = "Once a day: how the portfolio changed and which coins moved it most"
         m["Стоимость "] = "Value "
-    }
-    private fun part2(m: HashMap<String, String>) {
         m[" · результат "] = " · result "
         m["Ежедневная сводка готова"] = "Your daily summary is ready"
         m["Сводка за сутки"] = "Daily summary"
@@ -291,6 +291,8 @@ object I18nDictionary {
         m["Найти в портфеле"] = "Find in portfolio"
         m["Название или тикер"] = "Name or ticker"
         m["Поиск по названию или тикеру актива"] = "Search by asset name or ticker"
+    }
+    private fun part3(m: HashMap<String, String>) {
         m["За 24 часа"] = "Last 24 hours"
         m["Ждём вчерашние котировки — сводка появится, как только загрузится история цен."] = "Waiting for yesterday's quotes — the summary appears once price history loads."
         m[". Открыть подробности"] = ". Open details"
@@ -307,8 +309,6 @@ object I18nDictionary {
         m[" Без вчерашней цены: "] = " Without yesterday's price: "
         m["монета"] = "coin"
         m["монеты"] = "coins"
-    }
-    private fun part3(m: HashMap<String, String>) {
         m["монет"] = "coins"
         m["Суммы скрыты. Откройте их, чтобы увидеть анализ."] = "Amounts are hidden. Show them to see the analysis."
         m["Составлено по вашим данным"] = "Built from your data"
@@ -435,6 +435,8 @@ object I18nDictionary {
         m["Списать комиссию"] = "Deduct a fee"
         m["Указать фактический остаток"] = "Set the actual balance"
         m["Куплено"] = "Bought"
+    }
+    private fun part4(m: HashMap<String, String>) {
         m["Продано"] = "Sold"
         m["Комиссии"] = "Fees"
         m["Корректировки"] = "Adjustments"
@@ -459,8 +461,6 @@ object I18nDictionary {
         m["Найти"] = "Find"
         m["Ввести вручную"] = "Enter manually"
         m["Введите название или тикер."] = "Enter a name or ticker."
-    }
-    private fun part4(m: HashMap<String, String>) {
         m["Ищем монеты…"] = "Searching coins…"
         m["Монеты не найдены"] = "No coins found"
         m["Выбрать "] = "Choose "
@@ -579,6 +579,8 @@ object I18nDictionary {
         m["Ошибка входа: "] = "Sign-in error: "
         m["Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите google-services.json."] = "Google sign-in setup is incomplete: check the SHA-1 in Firebase and update google-services.json."
         m["Не удалось войти через Google (код "] = "Could not sign in with Google (code "
+    }
+    private fun part5(m: HashMap<String, String>) {
         m["Запрос файла не восстановлен. Повторите импорт или экспорт."] = "The file request was not restored. Repeat the import or export."
         m["Аккаунт изменился. Войдите в тот же аккаунт и повторите импорт или экспорт."] = "The account changed. Sign in to the same account and repeat the import or export."
         m["Данные загружены с ошибкой. После исправления повторите импорт или экспорт."] = "Data loaded with an error. After fixing it, repeat the import or export."
@@ -611,8 +613,6 @@ object I18nDictionary {
         m["дн."] = "d"
         m[" — эти дни посчитаны без них (и стоимость, и вложения)."] = " — those days are counted without them (both value and invested)."
         m["Пропуски котировок до 7 дней заполнены последней известной ценой ("] = "Quote gaps of up to 7 days are filled with the last known price ("
-    }
-    private fun part5(m: HashMap<String, String>) {
         m["Источники: Binance, Coinbase, CoinGecko · дни по UTC"] = "Sources: Binance, Coinbase, CoinGecko · days in UTC"
         m["Без сети · сохранённая история"] = "Offline · saved history"
         m["Лимит API. Следующая попытка после "] = "API limit. Next attempt after "
@@ -707,5 +707,21 @@ object I18nDictionary {
         m["Как в системе"] = "As on the phone"
         m["Русский"] = "Русский"
         m["Уведомления и сводка"] = "Notifications and summary"
+        m["Binance, OKX · только чтение"] = "Binance, OKX · read-only"
+        m["Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: купленные там монеты уже учитываются вашими покупками."] = "Exchange balances are shown for checking and are not added to the portfolio value: coins bought there are already counted by your purchases."
+        m["Загружаем балансы…"] = "Loading balances…"
+        m["Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи."] = "The key will be removed from this phone. The key itself stays on the exchange — you can delete it in the exchange's API settings."
+        m["Ключ с правом торговли или вывода Coinfolio не примет."] = "Coinfolio will not accept a key that can trade or withdraw."
+        m["Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии."] = "Keys are stored encrypted only on this phone — not in the cloud and not in backups."
+        m["На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading)."] = "On Binance: Profile → API Management → Create API (system-generated). Leave only “Enable Reading” turned on."
+        m["На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». Задайте фразу-пароль (passphrase) и сохраните ключ."] = "On OKX: Profile → API → Create API key. Permissions: only “Read”. Set a passphrase and save the key."
+        m["Не подключена"] = "Not connected"
+        m["Обновить"] = "Refresh"
+        m["Отключить"] = "Disconnect"
+        m["Подключена · только чтение"] = "Connected · read-only"
+        m["Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить средства. "] = "Read-only connection: Coinfolio sees balances but cannot trade, transfer or withdraw funds. "
+        m["Подключить"] = "Connect"
+        m["Подключить "] = "Connect "
+        m["Проверяем ключ…"] = "Checking the key…"
     }
 }

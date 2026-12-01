@@ -52,7 +52,7 @@ public class ScreensVisualTest {
             ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
             activity = controller.get();
             seed();
-            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings", "today", "insights"}) {
+            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings", "today", "insights", "exchanges"}) {
                 set("selectedSection", section);
                 set("selectedCoinId", null);
                 invoke("render");
@@ -175,6 +175,13 @@ public class ScreensVisualTest {
         set("dailyHistory", daily);
         set("historyGatewayOverride", null);  // no network loader: keep the seeded daily prices
         set("calculatedAnalytics", null);
+        // A connected Binance with fresh balances (no key material, no network in the harness).
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("coinfolio_exchange_keys_v1", 0).edit().putString("binance", "fixture").commit();
+        app.getSharedPreferences("coinfolio_exchanges_v1", 0).edit().putString("snapshot/binance",
+                "{\"at\":" + System.currentTimeMillis() + ",\"balances\":[{\"asset\":\"BTC\",\"quantity\":0.31,\"price\":68400},"
+                + "{\"asset\":\"SOL\",\"quantity\":45,\"price\":152},{\"asset\":\"USDT\",\"quantity\":1250.4,\"price\":1},"
+                + "{\"asset\":\"BNB\",\"quantity\":1.2,\"price\":612.5},{\"asset\":\"NEWT\",\"quantity\":300,\"price\":null}]}").commit();
     }
 
     private Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
