@@ -58,6 +58,9 @@ public class ScreensVisualTest {
             }
             invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
             capture(out + "/" + theme + "-coin.png");
+            set("assetTab", "operations");
+            invoke("render");
+            capture(out + "/" + theme + "-coinops.png");
             controller.pause().stop().destroy();
         }
     }
@@ -116,6 +119,10 @@ public class ScreensVisualTest {
         buys.add(new Portfolio.Purchase("v4", "solana", 45, 130, "2026-01-11", 5880));
         buys.add(new Portfolio.Purchase("v5", "the-open-network", 540, 5.4, "2025-12-15", 2930));
         buys.add(new Portfolio.Purchase("v6", "chainlink", 150, 17, "2026-02-18", 2560));
+        List<Portfolio.BalanceOperation> ops = (List<Portfolio.BalanceOperation>) get("balanceOperations");
+        ops.clear();
+        ops.add(Portfolio.BalanceOperation.sale("s1", "bitcoin", .05, 71000, 3540, "2026-05-20", ""));
+        ops.add(new Portfolio.BalanceOperation("f1", "bitcoin", "fee", -.0004, "2026-06-02", "вывод на Ledger"));
         Map<String, Double> quotes = (Map<String, Double>) get("quotes");
         quotes.clear(); quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
         quotes.put("solana", 152.0); quotes.put("the-open-network", 4.85); quotes.put("chainlink", 18.7);

@@ -92,6 +92,16 @@ object Formats {
         return "$" + digits(value, decimals)
     }
 
+    /** Coin quantities keep every significant digit (up to 12 decimals), with a comma. */
+    @JvmStatic
+    fun quantity(value: Double): String {
+        if (!value.isFinite()) return "—"
+        if (value != 0.0 && abs(value) < 1e-12)
+            return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', ',')
+        val symbols = DecimalFormatSymbols().apply { groupingSeparator = GROUP; decimalSeparator = ','; minusSign = MINUS }
+        return DecimalFormat("#,##0.############", symbols).apply { isGroupingUsed = true }.format(value)
+    }
+
     /** Short axis-style amount: `$12,8K`, `$1,2M`. */
     @JvmStatic
     fun compact(value: Double): String {
