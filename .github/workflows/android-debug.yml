@@ -139,8 +139,9 @@ jobs:
       - name: Free disk space for the emulator
         run: |
           df -h /
+          # Keep $AGENT_TOOLSDIRECTORY: setup-java installed the JDK that sdkmanager needs there.
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
-            /usr/local/lib/android/sdk/ndk "$AGENT_TOOLSDIRECTORY"
+            /usr/local/lib/android/sdk/ndk
           df -h /
 
       - name: Enable emulator hardware acceleration
