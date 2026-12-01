@@ -68,28 +68,27 @@ final class AuroraBottomNavigation extends LinearLayout {
     void update(AuroraTheme.Palette theme,String active) {
         if(palette!=theme){
             palette=theme;
-            GradientDrawable surface=gradient(theme.dark?theme.card:0xfffdfdff,theme.dark?0xff0b202e:0xfff5f4ff);
-            surface.setCornerRadius(dp(23));
-            surface.setStroke(dp(1),theme.border);
+            GradientDrawable surface=gradient(theme.card,theme.card);
+            surface.setCornerRadius(dp(16));
+            surface.setStroke(Math.max(1,dp(1)*3/4),theme.border);
             setBackground(surface);
-            setElevation(dp(theme.dark?0:3));
+            setElevation(0);
 
-            GradientDrawable plus=gradient(theme.dark?theme.primaryStart:0xff9c48ef,
-                    theme.dark?theme.primaryEnd:0xff6d35df);
+            GradientDrawable plus=gradient(theme.primaryStart,theme.primaryEnd);
             plus.setShape(GradientDrawable.OVAL);
             icons[ADD].setBackground(plus);
-            icons[ADD].setElevation(dp(2));
+            icons[ADD].setElevation(0);
             icons[ADD].setIconColor(theme.primaryText);
         }
-        int accent=theme.dark?AuroraTheme.light().accentSoft:0xff6d35df;
+        int accent=theme.accent;
         for(int i=0;i<items.length;i++) {
             if(i==ADD)continue;
             boolean selected=ROUTES[i].equals(active);
-            int color=selected?accent:theme.text;
+            int color=selected?accent:theme.muted;
             items[i].setSelected(selected);
             icons[i].setIconColor(color);
             labels[i].setTextColor(color);
-            labels[i].setTypeface(selected?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
+            labels[i].setTypeface(VogueTheme.weighted(VogueTheme.body(getContext()),selected?600:500));
         }
     }
 

@@ -18,35 +18,29 @@ public final class AuroraTheme {
         public final int background, background2, card, raised, text, muted, accent, accentSoft,
                 soft, blue, border, positive, negative, positiveText, negativeText,
                 primaryStart, primaryEnd, primaryText, shadow, chartLine, chartInvested, chartGrid;
+        /** Vogue additions: brand gold, soft gold, state backgrounds, warning and disabled. */
+        public final int gold, goldSoft, successBackground, dangerBackground, warning, disabled, primaryPressed;
 
-        private Palette(boolean dark, int background, int background2, int card, int raised,
-                int text, int muted, int accent, int accentSoft, int soft, int blue, int border,
-                int positive, int negative, int positiveText, int negativeText,
-                int primaryStart, int primaryEnd, int primaryText, int shadow,
-                int chartLine, int chartInvested, int chartGrid) {
-            this.dark = dark; this.background = background; this.background2 = background2;
-            this.card = card; this.raised = raised; this.text = text; this.muted = muted;
-            this.accent = accent; this.accentSoft = accentSoft; this.soft = soft; this.blue = blue;
-            this.border = border; this.positive = positive; this.negative = negative;
-            this.positiveText = positiveText; this.negativeText = negativeText;
-            this.primaryStart = primaryStart; this.primaryEnd = primaryEnd;
-            this.primaryText = primaryText; this.shadow = shadow; this.chartLine = chartLine;
-            this.chartInvested = chartInvested; this.chartGrid = chartGrid;
+        private Palette(boolean dark, VogueTheme.Tokens t) {
+            this.dark = dark;
+            background = t.getBackground(); background2 = t.getSurface();
+            card = t.getSurface(); raised = t.getSurfaceSecondary();
+            text = t.getTextPrimary(); muted = t.getTextSecondary();
+            accent = t.getPrimary(); accentSoft = t.getGoldSoft(); soft = t.getSurfaceSecondary();
+            blue = t.getChartSecondary(); border = t.getDivider();
+            positive = t.getSuccess(); negative = t.getDanger();
+            positiveText = t.getSuccess(); negativeText = t.getDanger();
+            primaryStart = t.getPrimary(); primaryEnd = t.getPrimary(); primaryText = t.getOnPrimary();
+            shadow = dark ? 0x40000000 : 0x10191713;
+            chartLine = t.getChartPrimary(); chartInvested = t.getTextSecondary(); chartGrid = t.getChartGrid();
+            gold = t.getGold(); goldSoft = t.getGoldSoft();
+            successBackground = t.getSuccessBackground(); dangerBackground = t.getDangerBackground();
+            warning = t.getWarning(); disabled = t.getDisabled(); primaryPressed = t.getPrimaryPressed();
         }
     }
 
-    private static final Palette LIGHT = new Palette(false,
-            0xfff7f8ff, 0xffffffff, 0xffffffff, 0xfff0f2fc,
-            0xff18213b, 0xff69738e, 0xff854bfa, 0xffb99aff,
-            0xffede6ff, 0xff91c7ff, 0xffe5e7f5, 0xff079b70, 0xffe54860,
-            0xff057857, 0xffbb3b4e, 0xffa64dff, 0xff7339ed, 0xffffffff,
-            0x14242b65, 0xff854bfa, 0xff057857, 0xffe5e7f5);
-    private static final Palette DARK = new Palette(true,
-            0xff061521, 0xff091e2b, 0xff102637, 0xff173044,
-            0xfff5f8ff, 0xffa5b6c9, 0xfff2bc58, 0xffad77ff,
-            0xffffda85, 0xff26c9bd, 0xff294052, 0xff29d9a0, 0xffff617c,
-            0xff29d9a0, 0xffff617c, 0xffffe18b, 0xffe7a83f, 0xff061521,
-            0x66010a12, 0xffad77ff, 0xff26c9bd, 0xff294052);
+    private static final Palette LIGHT = new Palette(false, VogueTheme.LIGHT);
+    private static final Palette DARK = new Palette(true, VogueTheme.DARK);
 
     public static Palette light() { return LIGHT; }
     public static Palette dark() { return DARK; }

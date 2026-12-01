@@ -1,0 +1,133 @@
+package com.coinfolio.portfolio;
+
+import static org.mockito.Mockito.*;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.*;
+
+import org.junit.Assume;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+/**
+ * Renders the real screens with a fixed in-memory ledger to PNG files (no network, no account).
+ * Runs only when SCREENS_OUT is set, so the normal test task stays fast.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33, qualifiers = "w393dp-h852dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ScreensVisualTest {
+    private MainActivity activity;
+
+    @Test public void renderScreens() throws Exception {
+        String out = System.getenv("SCREENS_OUT");
+        Assume.assumeTrue(out != null && !out.isEmpty());
+        new File(out).mkdirs();
+        if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
+            FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
+        for (String theme : new String[]{"light", "dark"}) {
+            AuroraTheme.setMode(RuntimeEnvironment.getApplication(), theme);
+            ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+            activity = controller.get();
+            seed();
+            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings"}) {
+                set("selectedSection", section);
+                set("selectedCoinId", null);
+                invoke("render");
+                capture(out + "/" + theme + "-" + section + ".png");
+            }
+            invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
+            capture(out + "/" + theme + "-coin.png");
+            controller.pause().stop().destroy();
+        }
+    }
+
+    private void capture(String path) throws Exception {
+        // Charts are prepared on a background executor; give it time, then let the UI rebuild.
+        for (int i = 0; i < 40; i++) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(50); }
+        View root = activity.getWindow().getDecorView();
+        int w = root.getWidth() > 0 ? root.getWidth() : 1179, h = root.getHeight() > 0 ? root.getHeight() : 2556;
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, w, h);
+        shadowOf(Looper.getMainLooper()).idle();
+        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(bitmap));
+        try (FileOutputStream f = new FileOutputStream(path)) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, f); }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void seed() throws Exception {
+        FirebaseAuth real = (FirebaseAuth) get("auth");
+        FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
+        if (listener != null) real.removeAuthStateListener(listener);
+        set("authListener", null);
+        ((Handler) get("handler")).removeCallbacksAndMessages(null);
+        FirebaseUser user = mock(FirebaseUser.class);
+        when(user.getUid()).thenReturn("visual-fixture");
+        when(user.getEmail()).thenReturn("visual@example.invalid");
+        FirebaseAuth auth = mock(FirebaseAuth.class);
+        when(auth.getCurrentUser()).thenReturn(user);
+        set("auth", auth);
+        set("activeUid", "visual-fixture");
+        set("repository", new CloudRepository("visual-fixture"));   // constructor only: no listeners, no writes
+        set("accountGeneration", 100L);
+        for (String f : new String[]{"purchasesLoaded", "assetsLoaded", "operationsLoaded"}) set(f, true);
+        for (String f : new String[]{"fromCache", "assetsFromCache", "operationsFromCache", "pendingWrites",
+                "assetsPendingWrites", "operationsPendingWrites", "priceBusy", "balancesHidden"}) set(f, false);
+        set("quoteTime", System.currentTimeMillis() - 60_000);
+        List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>) get("purchases");
+        buys.clear();
+        buys.add(new Portfolio.Purchase("v1", "bitcoin", .42, 58000, "2025-10-01", 24400));
+        buys.add(new Portfolio.Purchase("v2", "bitcoin", .08, 62500, "2026-04-01", 5020));
+        buys.add(new Portfolio.Purchase("v3", "ethereum", 4.5, 2800, "2025-10-07", 12620));
+        buys.add(new Portfolio.Purchase("v4", "solana", 45, 130, "2026-01-11", 5880));
+        buys.add(new Portfolio.Purchase("v5", "the-open-network", 540, 5.4, "2025-12-15", 2930));
+        buys.add(new Portfolio.Purchase("v6", "chainlink", 150, 17, "2026-02-18", 2560));
+        Map<String, Double> quotes = (Map<String, Double>) get("quotes");
+        quotes.clear(); quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
+        quotes.put("solana", 152.0); quotes.put("the-open-network", 4.85); quotes.put("chainlink", 18.7);
+        Map<String, Map<String, Double>> daily = new HashMap<>();
+        Random random = new Random(7);
+        double[] base = {58000, 2800, 130, 5.4, 17};
+        String[] ids = {"bitcoin", "ethereum", "solana", "the-open-network", "chainlink"};
+        for (int c = 0; c < ids.length; c++) {
+            Map<String, Double> series = new HashMap<>();
+            double p = base[c];
+            for (java.time.LocalDate d = java.time.LocalDate.parse("2025-10-01"); d.isBefore(java.time.LocalDate.now()); d = d.plusDays(1)) {
+                p *= 1 + random.nextGaussian() * 0.025 + 0.0006;
+                series.put(d.toString(), p);
+            }
+            daily.put(ids[c], series);
+        }
+        set("dailyHistory", daily);
+        set("historyGatewayOverride", null);  // no network loader: keep the seeded daily prices
+        set("calculatedAnalytics", null);
+    }
+
+    private Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
+    private void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
+    private Object invoke(String name) throws Exception { return invoke(name, new Class<?>[0]); }
+    private Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
+        Method m = MainActivity.class.getDeclaredMethod(name, types); m.setAccessible(true); return m.invoke(activity, args);
+    }
+}

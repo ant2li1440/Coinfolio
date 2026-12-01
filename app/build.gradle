@@ -41,7 +41,19 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
     buildFeatures { compose true }
-    testOptions { unitTests.returnDefaultValues = true }
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.includeAndroidResources = true
+        // Optional local copy of Robolectric's Android jars (set ROBOLECTRIC_DEPS_DIR); CI downloads them.
+        unitTests.all { test ->
+            def deps = System.getenv('ROBOLECTRIC_DEPS_DIR')
+            if (deps) {
+                test.systemProperty 'robolectric.offline', 'true'
+                test.systemProperty 'robolectric.dependency.dir', deps
+            }
+            test.environment 'SCREENS_OUT', System.getenv('SCREENS_OUT') ?: ''
+        }
+    }
 }
 
 dependencies {
@@ -64,6 +76,10 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     // Real org.json for JVM unit tests; android.jar only ships stubs.
     testImplementation 'org.json:json:20240303'
+    // JVM rendering of real screens (Robolectric native graphics) for fast visual checks.
+    testImplementation 'org.robolectric:robolectric:4.13'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'androidx.test:core:1.6.1'
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'org.mockito:mockito-android:5.14.2'

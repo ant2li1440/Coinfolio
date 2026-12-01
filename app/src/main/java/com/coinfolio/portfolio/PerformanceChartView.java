@@ -128,7 +128,7 @@ final class PerformanceChartView extends View {
         switch (type) {
             case VALUE: series.add(this::value); series.add(this::invested); min = 0; break;
             case PROFIT: series.add(this::profit); min = 0; max = 0; break;
-            case RETURN: series.add(this::roi); series.add(this::twr); min = 0; max = 0; break;
+            case RETURN: series.add(this::roi); min = 0; max = 0; break;
             case PRICE: series.add(this::price); series.add(this::breakEven); break;
             case BARS: min = 0; max = 0; for (PerformanceSeries.Bar b : bars) { min = Math.min(min, b.profit); max = Math.max(max, b.profit); } break;
         }
@@ -283,7 +283,7 @@ final class PerformanceChartView extends View {
         paint.setColor(alpha(palette.positive, 0x33)); canvas.drawPath(gain, paint);
         paint.setColor(alpha(palette.negative, 0x33)); canvas.drawPath(loss, paint);
         stroke(canvas, path(this::invested, true), palette.muted, 1.4f, true);
-        stroke(canvas, path(this::value, false), palette.accent, 2f, false);
+        stroke(canvas, path(this::value, false), palette.chartLine, 1.6f, false);
         legend(canvas, new String[]{"Стоимость", "Вложено"}, new int[]{palette.accent, palette.muted}, new boolean[]{false, true});
     }
 
@@ -311,17 +311,34 @@ final class PerformanceChartView extends View {
         canvas.save(); canvas.clipRect(left, zero, right, bottom);
         paint.setColor(alpha(palette.negative, 0x55)); canvas.drawPath(area, paint);
         canvas.restore();
-        stroke(canvas, path(this::profit, false), palette.text, 1.4f, false);
+        stroke(canvas, path(this::profit, false), palette.chartLine, 1.4f, false);
         legend(canvas, new String[]{"Прибыль / убыток, $"}, new int[]{palette.text}, new boolean[]{false});
     }
 
     private void drawReturn(Canvas canvas) {
-        // Light blue is too faint on white; the dark ink keeps the dashed line readable.
-        int twrColor = palette.dark ? palette.blue : palette.text;
-        stroke(canvas, path(this::twr, false), twrColor, 1.8f, true);
-        stroke(canvas, path(this::roi, false), palette.accent, 2f, false);
-        legend(canvas, new String[]{"Ваших денег", "Портфеля (TWR)"}, new int[]{palette.accent, twrColor},
-                new boolean[]{false, true});
+        // Return on the money put in, as a percent area around zero (same look as the dollar profit).
+        Path area = new Path();
+        float zero = y(0);
+        boolean open = false;
+        float lastX = 0;
+        for (PerformanceSeries.Point p : points) {
+            Double v = roi(p);
+            if (v == null) { if (open) { area.lineTo(lastX, zero); area.close(); open = false; } continue; }
+            float px = x(p.at);
+            if (!open) { area.moveTo(px, zero); open = true; }
+            area.lineTo(px, y(v));
+            lastX = px;
+        }
+        if (open) { area.lineTo(lastX, zero); area.close(); }
+        paint.setStyle(Paint.Style.FILL);
+        canvas.save(); canvas.clipRect(left, top, right, zero);
+        paint.setColor(alpha(palette.positive, 0x40)); canvas.drawPath(area, paint);
+        canvas.restore();
+        canvas.save(); canvas.clipRect(left, zero, right, bottom);
+        paint.setColor(alpha(palette.negative, 0x40)); canvas.drawPath(area, paint);
+        canvas.restore();
+        stroke(canvas, path(this::roi, false), palette.chartLine, 1.6f, false);
+        legend(canvas, new String[]{"Прибыль, % от вложенного"}, new int[]{palette.chartLine}, new boolean[]{false});
     }
 
     private void drawBars(Canvas canvas) {

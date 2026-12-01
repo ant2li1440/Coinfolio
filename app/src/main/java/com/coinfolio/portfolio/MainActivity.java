@@ -157,14 +157,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private static final String PRIVATE_VALUE="••••";
     private boolean balancesHidden=false;
     private String historicalHorizon=PerformanceSeries.H_ALL;
-    private static final String[] HISTORY_HORIZONS=PerformanceSeries.HORIZONS;
-    private static final String[] HISTORY_LABELS={"24ч","7д","1м","3м","1г","3г","Всё"};
+    private static final String[] HISTORY_HORIZONS={"1d","7d","1m","1y","all"};
+    private static final String[] HISTORY_LABELS={"24ч","7д","1м","1г","Всё"};
     /** Chart styles the user can choose; the choice is remembered separately for portfolio and coins. */
     private static final PerformanceChartView.Type[] PORTFOLIO_CHARTS={PerformanceChartView.Type.VALUE,
-            PerformanceChartView.Type.PROFIT,PerformanceChartView.Type.RETURN,PerformanceChartView.Type.BARS};
+            PerformanceChartView.Type.PROFIT};
     private static final PerformanceChartView.Type[] COIN_CHARTS={PerformanceChartView.Type.PRICE,
-            PerformanceChartView.Type.VALUE,PerformanceChartView.Type.PROFIT,PerformanceChartView.Type.RETURN,
-            PerformanceChartView.Type.BARS};
+            PerformanceChartView.Type.VALUE,PerformanceChartView.Type.PROFIT};
+    /** Profit chart in percent of the money put in instead of dollars. */
+    private boolean profitPercent;
+    /** Home shows a compact chart: periods and the line, no chart-type chips or detail text. */
+    private boolean compactChart;
     private PerformanceChartView.Type portfolioChart=PerformanceChartView.Type.VALUE,coinChart=PerformanceChartView.Type.PRICE;
     private HistoricalPriceClient.Cancellation historyDownload;
     private String downloadedHistoryKey, runningHistoryKey;
@@ -296,7 +299,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         priceAuto = getPreferences(MODE_PRIVATE).getBoolean("autoMarketPrices", true);
         priceMinutes = QuoteRefreshPolicy.minutes(getPreferences(MODE_PRIVATE).getInt("priceMinutes", 5));
         updatePalette();AuroraTheme.applyWindow(this);
-        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);purchasesNewestFirst=state.getBoolean("purchasesNewestFirst",true);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);purchasesNewestFirst=state.getBoolean("purchasesNewestFirst",true);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
 
         auth=FirebaseAuth.getInstance();
@@ -448,7 +451,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable background(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));return d;}
-    private TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setIncludeFontPadding(false);int resolved=color==0xffc84d62?NEGATIVE:color==0xff258665?POSITIVE:color;v.setTextColor(balancesHidden&&(resolved==POSITIVE||resolved==NEGATIVE)?MUTED:resolved);v.setTag(resolved==POSITIVE?"aurora.positive":resolved==NEGATIVE?"aurora.negative":resolved==MUTED?"aurora.muted":resolved==PURPLE?"aurora.accent":"aurora.text");if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
+    private TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setIncludeFontPadding(false);int resolved=color==0xffc84d62?NEGATIVE:color==0xff258665?POSITIVE:color;v.setTextColor(balancesHidden&&(resolved==POSITIVE||resolved==NEGATIVE)?MUTED:resolved);v.setTag(resolved==POSITIVE?"aurora.positive":resolved==NEGATIVE?"aurora.negative":resolved==MUTED?"aurora.muted":resolved==PURPLE?"aurora.accent":"aurora.text");applyType(v,size,bold);return v;}
+    /** Vogue typography: Cormorant Garamond for headings and large figures, Manrope for the interface. */
+    private void applyType(TextView v,float size,boolean bold){
+        if(size>=20){v.setFontFeatureSettings("lnum");v.setTypeface(VogueTheme.weighted(VogueTheme.display(this),bold?600:500));v.setTextSize(Math.round(size*1.25f));v.setLetterSpacing(-0.01f);}
+        else{v.setFontFeatureSettings(VogueTheme.TABULAR);v.setTypeface(VogueTheme.weighted(VogueTheme.body(this),bold?600:400));}
+    }
     private void addText(LinearLayout parent,String value,int size,int color,boolean bold){TextView t=text(value,size,color,bold);t.setPadding(0,dp(5),0,dp(5));parent.addView(t);}
     private FrameLayout coinIcon(Portfolio.Asset asset,int size){
         FrameLayout badge=new FrameLayout(this);badge.setBackground(background(palette.raised));
@@ -466,26 +474,26 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(12),0,0,0);row.addView(title,lp);return row;
     }
     private void addAssetTitle(LinearLayout parent,Portfolio.Asset asset,int size){parent.addView(assetRow(asset,size,false));}
-    private GradientDrawable lightSurface(int from,int to,int stroke,int radius){GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{from,to});shape.setCornerRadius(dp(radius));if(stroke!=0)shape.setStroke(dp(1),stroke);return shape;}
+    private GradientDrawable lightSurface(int from,int to,int stroke,int radius){GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{from,to});shape.setCornerRadius(dp(Math.min(radius,14)));if(stroke!=0)shape.setStroke(Math.max(1,Math.round(getResources().getDisplayMetrics().density*.75f)),stroke);return shape;}
     private StateListDrawable interactiveSurface(int from,int to,int stroke){
         StateListDrawable states=new StateListDrawable();states.addState(new int[]{-android.R.attr.state_enabled},lightSurface(palette.raised,palette.raised,LINE,16));states.addState(new int[]{android.R.attr.state_pressed},lightSurface(palette.raised,palette.raised,PURPLE,16));states.addState(new int[]{android.R.attr.state_focused},lightSurface(from,to,PURPLE,16));states.addState(new int[]{},lightSurface(from,to,stroke,16));return states;
     }
     // A 6% black overlay on the exact light primary gradient keeps small white labels above 4.5:1.
-    private int primaryFill(int color){if(palette.dark)return color;return Color.rgb(Math.round(Color.red(color)*.94f),Math.round(Color.green(color)*.94f),Math.round(Color.blue(color)*.94f));}
-    private StateListDrawable primarySurface(){StateListDrawable states=new StateListDrawable();states.addState(new int[]{-android.R.attr.state_enabled},lightSurface(palette.raised,palette.raised,LINE,16));states.addState(new int[]{android.R.attr.state_pressed},lightSurface(primaryFill(palette.primaryEnd),primaryFill(palette.primaryStart),0,16));states.addState(new int[]{android.R.attr.state_focused},lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),PURPLE,16));states.addState(new int[]{},lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),0,16));return states;}
+    private int primaryFill(int color){return color;}
+    private StateListDrawable primarySurface(){StateListDrawable states=new StateListDrawable();states.addState(new int[]{-android.R.attr.state_enabled},lightSurface(palette.raised,palette.raised,LINE,16));states.addState(new int[]{android.R.attr.state_pressed},lightSurface(palette.primaryPressed,palette.primaryPressed,0,14));states.addState(new int[]{android.R.attr.state_focused},lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),PURPLE,16));states.addState(new int[]{},lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),0,16));return states;}
     private Button styledButton(String title,Runnable action,int kind,boolean active){
-        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextSize(14);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(14),dp(10),dp(14),dp(10));b.setBackgroundTintList(null);
+        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextSize(14);b.setTypeface(VogueTheme.weighted(VogueTheme.body(this),600));b.setLetterSpacing(0.02f);b.setStateListAnimator(null);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(14),dp(10),dp(14),dp(10));b.setBackgroundTintList(null);
         boolean filled=kind==1||active;int fill=palette.card;b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{MUTED,filled?palette.primaryText:INK}));
-        b.setTag(filled?"aurora.primary":"aurora.button");b.setBackground(filled?primarySurface():interactiveSurface(fill,fill,LINE));b.setElevation(filled?dp(2):0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(4),0,dp(4));b.setLayoutParams(lp);motion.press(b);b.setOnClickListener(v->action.run());return b;
+        b.setTag(filled?"aurora.primary":"aurora.button");b.setBackground(filled?primarySurface():kind==2?interactiveSurface(palette.goldSoft,palette.goldSoft,0):interactiveSurface(palette.background,palette.background,LINE));b.setElevation(0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(4),0,dp(4));b.setLayoutParams(lp);motion.press(b);b.setOnClickListener(v->action.run());return b;
     }
     private Button button(String title,Runnable action){return styledButton(title,action,0,false);}
     private Button primaryButton(String title,Runnable action){return styledButton(title,action,1,false);}
     private Button tealButton(String title,Runnable action){return styledButton(title,action,2,false);}
     private Button selectionButton(String title,boolean active,Runnable action){return styledButton(title,action,0,active);}
     private LinearLayout card(){return card(content);}
-    private LinearLayout card(LinearLayout parent){LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(16),dp(16),dp(16),dp(16));box.setBackground(lightSurface(palette.card,palette.card,LINE,20));box.setElevation(dp(1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(12),0,0);parent.addView(box,lp);return box;}
+    private LinearLayout card(LinearLayout parent){LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(16),dp(16),dp(16),dp(16));box.setBackground(lightSurface(palette.card,palette.card,LINE,12));box.setElevation(0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(12),0,0);parent.addView(box,lp);return box;}
     private StateListDrawable tableRowSurface(int normal){return interactiveSurface(normal,normal,0);}
-    private AuroraIconView icon(String name,String description,Runnable action){AuroraIconView v=new AuroraIconView(this,name,PURPLE);v.setContentDescription(description);v.setBackground(interactiveSurface(palette.card,palette.card,0));motion.press(v);v.setOnClickListener(view->action.run());return v;}
+    private AuroraIconView icon(String name,String description,Runnable action){AuroraIconView v=new AuroraIconView(this,name,PURPLE);v.setContentDescription(description);StateListDrawable iconStates=new StateListDrawable();iconStates.addState(new int[]{android.R.attr.state_pressed},lightSurface(palette.raised,palette.raised,0,24));iconStates.addState(new int[]{},new ColorDrawable(0));v.setBackground(iconStates);motion.press(v);v.setOnClickListener(view->action.run());return v;}
     private void addIcon(LinearLayout parent,String name,String description,Runnable action){parent.addView(icon(name,description,action),new LinearLayout.LayoutParams(dp(48),dp(48)));}
     private void divider(LinearLayout parent){View line=new View(this);line.setBackgroundColor(LINE);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(6),0,dp(6));parent.addView(line,lp);}
     private LinearLayout horizontal(){LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);return row;}
@@ -494,7 +502,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean sparklineAvailable(List<BalanceHistory.Record> records){if(balancesHidden||records==null||records.size()<2)return false;long first=records.get(0).at/86400000L;for(BalanceHistory.Record record:records)if(record.at/86400000L!=first)return true;return false;}
     private boolean isPortfolioHome(){return selectedCoinId==null&&assetHistoryCoin==null&&"portfolio".equals(selectedSection);}
     private void addBrand(){
-        LinearLayout brand=horizontal();if(isPortfolioHome()||auth==null||auth.getCurrentUser()==null){ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_coinfolio);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("Логотип Coinfolio");logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(32),dp(32));logoParams.setMargins(0,0,dp(8),0);brand.addView(logo,logoParams);}TextView title=text("coinfolio",23,INK,true);brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout brand=horizontal();if(false){ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_coinfolio);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("Логотип Coinfolio");logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(32),dp(32));logoParams.setMargins(0,0,dp(8),0);brand.addView(logo,logoParams);}TextView title=text("Coinfolio",23,INK,false);title.setTypeface(VogueTheme.logo(this));title.setTextSize(27);title.setLetterSpacing(0f);brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         AuroraIconView toggle=icon(palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});brand.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));themeToggle=toggle;
         if(auth!=null&&auth.getCurrentUser()!=null){addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;searchVisible=!searchVisible;render();if(searchVisible&&portfolioSearch!=null)portfolioSearch.requestFocus();});addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
@@ -514,8 +522,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private GradientDrawable referenceSurface(int radius) {
-        return lightSurface(palette.dark ? palette.card : 0xfffdfdff,
-                palette.dark ? 0xff0b202e : 0xfff5f4ff, LINE, radius);
+        return lightSurface(palette.card, palette.card, LINE, 12);
     }
 
     private LinearLayout referencePanel(LinearLayout parent, int padding, int marginTop) {
@@ -523,7 +530,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(padding), dp(padding), dp(padding), dp(padding));
         panel.setBackground(referenceSurface(17));
-        panel.setElevation(dp(palette.dark ? 0 : 2));
+        panel.setElevation(0);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(marginTop);
         parent.addView(panel, params);
@@ -610,22 +617,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         String amount = balancesHidden ? PRIVATE_VALUE : snapshot == null ? "Загрузка…"
                 : snapshot.complete ? money(snapshot.totalValue) : "Нет полной оценки";
 
-        LinearLayout balancePanel = referencePanel(hero, 12, 0);
-        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                palette.dark ? new int[]{0x00061521, 0x65091e2b, 0xcf061521}
-                        : new int[]{0x00ffffff, 0x64ffffff, 0xcff7f8ff});
-        glass.setCornerRadius(0);
-        
+        LinearLayout balancePanel = referencePanel(hero, 0, 0);
+        balancePanel.setPadding(0, dp(4), 0, dp(4));
         balancePanel.setElevation(0);
-        balancePanel.setBackground(glass);
+        balancePanel.setBackground(null);
         LinearLayout balanceRow = horizontal();
         LinearLayout values = new LinearLayout(this);
         values.setOrientation(LinearLayout.VERTICAL);
         LinearLayout label = horizontal();
-        label.addView(text("Стоимость портфеля", 13, INK, false));
+        label.addView(overline("Стоимость портфеля"));
         values.addView(label);
-        TextView balance = text(amount, snapshot != null && !snapshot.complete && !balancesHidden ? 19 : 34, INK, true);
-        balance.setMinHeight(dp(48));
+        TextView balance = text(amount, snapshot != null && !snapshot.complete && !balancesHidden ? 19 : 37, INK, false);
+        balance.setMinHeight(dp(60));
         balance.setGravity(Gravity.CENTER_VERTICAL);
         balance.setFocusable(true);
         balance.setContentDescription(balancesHidden ? "Стоимость портфеля скрыта. Открыть историю стоимости"
@@ -644,16 +647,23 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             lastPortfolioAmount=amount;
         }else lastPortfolioAmount=null;
         LinearLayout amountLine = horizontal();
-        balance.setAutoSizeTextTypeUniformWithConfiguration(16, 34, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        balance.setAutoSizeTextTypeUniformWithConfiguration(20, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         balance.setSingleLine(true);
-        amountLine.addView(balance, new LinearLayout.LayoutParams(0, dp(48), 1));
+        amountLine.addView(balance, new LinearLayout.LayoutParams(0, dp(62), 1));
         amountLine.addView(new EyeControlView(true), new LinearLayout.LayoutParams(dp(48), dp(48)));
         values.addView(amountLine);
-        TextView result = text(signedMoney(pnl) + " (" + signedPercent(change) + ")", 14, resultColor, true);
-        values.addView(result);
+        LinearLayout resultLine = horizontal();
+        TextView pill = text((pnl == null ? "" : pnl < 0 ? "↘ " : "↗ ") + signedPercent(change), 13, resultColor, true);
+        pill.setPadding(dp(10), dp(4), dp(10), dp(4));
+        if (pnl != null && !balancesHidden) pill.setBackground(lightSurface(pnl < 0 ? palette.dangerBackground : palette.successBackground,
+                pnl < 0 ? palette.dangerBackground : palette.successBackground, 0, 14));
+        resultLine.addView(pill);
+        TextView absolute = text(signedMoney(pnl) + " за всё время", 13, MUTED, false);
+        absolute.setPadding(dp(10), 0, 0, 0);
+        resultLine.addView(absolute);
+        values.addView(resultLine);
         balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));
-        if (sparklineAvailable(historyRecords) && getResources().getConfiguration().screenWidthDp >= 350
-                && getResources().getConfiguration().fontScale <= 1.15f) {
+        if (false) {
             int lineColor = palette.dark && pnl != null && pnl < 0 ? palette.negative : palette.chartLine;
             AuroraSparklineView chart = new AuroraSparklineView(this, historyRecords, lineColor, true);
             LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(dp(100), dp(70));
@@ -669,37 +679,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         metrics.setBaselineAligned(false);
         metrics.setGravity(Gravity.FILL_VERTICAL);
         addPortfolioMetric(metrics, "coins", "Инвестировано", snapshot == null ? "—" : money(snapshot.invested), INK);
-        addPortfolioMetric(metrics, "chart", "Прибыль / убыток", signedMoney(pnl), resultColor);
+        addPortfolioMetric(metrics, "chart", "Результат", signedMoney(pnl), resultColor);
         addPortfolioMetric(metrics, "fee", "Доходность", signedPercent(change), resultColor);
         LinearLayout.LayoutParams metricsParams = new LinearLayout.LayoutParams(-1, -2);
-        metricsParams.topMargin = dp(6);
+        metricsParams.topMargin = dp(14);
+        hairline(content);
         content.addView(metrics, metricsParams);
+        hairline(content);
     }
 
-    private void addPortfolioMetric(LinearLayout metrics, String glyph, String label, String value, int color) {
-        LinearLayout cell = new LinearLayout(this);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setGravity(Gravity.CENTER);
-        cell.setPadding(dp(4), dp(7), dp(4), dp(7));
-        cell.setMinimumHeight(dp(78));
-        cell.setBackground(referenceSurface(15));
-        cell.setElevation(dp(palette.dark ? 0 : 1));
-        AuroraIconView image = new AuroraIconView(this, glyph, PURPLE);
-        image.setClickable(false);
-        image.setFocusable(false);
-        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        cell.addView(image, new LinearLayout.LayoutParams(dp(24), dp(23)));
-        TextView caption = text(label, 11, MUTED, false);
-        caption.setGravity(Gravity.CENTER);
-        cell.addView(caption);
-        TextView number = text(value, 14, color, true);
-        number.setGravity(Gravity.CENTER);
-        number.setPadding(0, dp(2), 0, 0);
-        cell.addView(number);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
-        if (metrics.getChildCount() > 0) params.leftMargin = dp(6);
-        metrics.addView(cell, params);
-    }
     private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
     private AssetHistoryState historyForAsset(String coin){
         if(activeUid==null||!Portfolio.validCoinId(coin))return null;
@@ -1001,14 +989,20 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(contentHeight,MeasureSpec.EXACTLY));
             }
         };
-        hero.addView(new AuroraMountainView(this), new FrameLayout.LayoutParams(-1, -1));
         hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
         content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
         addPortfolioBrand(foreground);
-        foreground.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(26)));
+        foreground.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(14)));
         addBalanceControl(foreground);
+        if(ledgerReady()&&(!purchases.isEmpty()||!balanceOperations.isEmpty())){
+            LinearLayout chartBlock=new LinearLayout(this);chartBlock.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams cb=new LinearLayout.LayoutParams(-1,-2);cb.topMargin=dp(16);
+            content.addView(chartBlock,cb);
+            compactChart=true;
+            try{addAutomaticChart(chartBlock,null);}finally{compactChart=false;}
+        }
         LinearLayout heading=horizontal();
-        TextView label=text("Активы",18,INK,true);
+        TextView label=text("Активы",19,INK,false);
         heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         addIcon(heading, "search", "Поиск в портфеле", this::togglePortfolioSearch);
         LinearLayout.LayoutParams filterSize=new LinearLayout.LayoutParams(dp(48),dp(48));
@@ -1023,6 +1017,43 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(searchVisible||!portfolioQuery.isEmpty()){portfolioSearch=input(content,"Найти в портфеле",portfolioQuery,InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioQuery=portfolioSearch.getText().toString();populatePortfolioRows();}));}
         portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();
     }
+    /** One figure of the home summary: small-caps label over the value, thin rules between figures. */
+    private void addPortfolioMetric(LinearLayout metrics, String glyph, String label, String value, int color) {
+        if (metrics.getChildCount() > 0) {
+            View rule = new View(this);
+            rule.setBackgroundColor(LINE);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(Math.max(1, dp(1) * 3 / 4), dp(34));
+            rp.gravity = Gravity.CENTER_VERTICAL;
+            metrics.addView(rule, rp);
+        }
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(dp(4), dp(10), dp(4), dp(10));
+        TextView caption = overline(label);
+        caption.setGravity(Gravity.CENTER);
+        cell.addView(caption);
+        TextView number = text(value, 15, color, true);
+        number.setGravity(Gravity.CENTER);
+        number.setPadding(0, dp(4), 0, 0);
+        cell.addView(number);
+        metrics.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
+    }
+
+    /** Small spaced capitals used for editorial labels ("СТОИМОСТЬ ПОРТФЕЛЯ"). */
+    private TextView overline(String value) {
+        TextView label = text(value.toUpperCase(new Locale("ru")), 10, MUTED, true);
+        label.setLetterSpacing(0.16f);
+        return label;
+    }
+
+    /** A thin full-width rule. */
+    private void hairline(LinearLayout parent) {
+        View line = new View(this);
+        line.setBackgroundColor(LINE);
+        parent.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
+    }
+
     private void togglePortfolioSearch() {
         searchVisible = !searchVisible && portfolioQuery.isEmpty();
         if (!searchVisible) portfolioQuery = "";
@@ -1033,13 +1064,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void addPortfolioBrand(LinearLayout hero) {
         LinearLayout toolbar = horizontal();
         toolbar.setPadding(0, dp(2), 0, dp(2));
-        ImageView mark = new ImageView(this);
-        mark.setImageResource(palette.dark ? R.drawable.aurora_brand_dark : R.drawable.aurora_brand_light);
-        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(40), dp(40));
-        markParams.rightMargin = dp(8);
-        toolbar.addView(mark, markParams);
-        TextView title = text("Coinfolio", 27, INK, true);
+        TextView title = text("Coinfolio", 27, INK, false);
+        title.setTypeface(VogueTheme.logo(this));
+        title.setTextSize(28);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         addIcon(toolbar, palette.dark ? "sun" : "moon",
                 palette.dark ? "Включить светлую тему" : "Включить тёмную тему", () -> {
@@ -2063,33 +2090,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())render();});
         });
     }
-    private void addHistoricalHorizons(LinearLayout panel) {
-        HorizontalScrollView strip=new HorizontalScrollView(this);
-        strip.setHorizontalScrollBarEnabled(false);
-        strip.setFillViewport(true);
-        LinearLayout row=horizontal();
-        for(int i=0;i<HISTORY_HORIZONS.length;i++){
-            String horizon=HISTORY_HORIZONS[i];
-            boolean selected=horizon.equals(historicalHorizon);
-            TextView option=text(HISTORY_LABELS[i],12,selected?palette.primaryText:INK,true);
-            option.setGravity(Gravity.CENTER);option.setPadding(dp(4),0,dp(4),0);
-            option.setMinimumWidth(dp(44));option.setMinimumHeight(dp(48));
-            option.setFocusable(true);option.setSelected(selected);
-            option.setBackground(selected?lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),0,16)
-                    :interactiveSurface(palette.raised,palette.raised,LINE));
-            motion.press(option);
-            option.setOnClickListener(view->{
-                if(historicalHorizon.equals(horizon))return;
-                historicalHorizon=horizon;
-                render();
-            });
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(44),-2,1);
-            if(i>0)lp.leftMargin=dp(2);
-            row.addView(option,lp);
-        }
-        strip.addView(row,new HorizontalScrollView.LayoutParams(-2,-2));
-        panel.addView(strip,new LinearLayout.LayoutParams(-1,-2));
-    }
 
     private void updateHistoryInputs() {
         if(historicalInputsDirty){
@@ -2289,7 +2289,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private void addAutomaticChart(LinearLayout panel,String coin) {
         addHistoricalHorizons(panel);
-        addChartTypes(panel,coin);
+        if(!compactChart)addChartTypes(panel,coin);
         if(balancesHidden){addText(panel,"История скрыта",13,MUTED,false);return;}
         if(!ledgerReady()){addText(panel,"Загружаем портфель…",13,MUTED,false);return;}
         String scope=coin==null?"portfolio":"asset/"+coin;
@@ -2302,10 +2302,58 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         PerformanceSeries.Frame frame=ready.frames.get(historicalHorizon);
         if(frame==null){addText(panel,"Не удалось рассчитать историю",13,NEGATIVE,false);return;}
-        PerformanceChartView.Type type=coin==null?portfolioChart:coinChart;
-        if(frame.hourly&&type==PerformanceChartView.Type.BARS)type=PerformanceChartView.Type.PROFIT;
+        PerformanceChartView.Type type=compactChart?PerformanceChartView.Type.VALUE:coin==null?portfolioChart:coinChart;
+        if(type==PerformanceChartView.Type.PROFIT&&profitPercent&&!compactChart)type=PerformanceChartView.Type.RETURN;
         if(frame.firstValued()!=null)renderHistoryFrame(panel,frame,coin,scope+"/"+historicalHorizon,type);
-        showHistoryStatus(panel,frame,frame.hourly);
+        if(!compactChart)showHistoryStatus(panel,frame,frame.hourly);
+    }
+
+    /** A full-width segmented control: equal cells, the selected one filled with the primary colour. */
+    private LinearLayout segmented(String[] labels,int selected,String descriptionPrefix,java.util.function.IntConsumer onSelect){
+        LinearLayout row=horizontal();
+        row.setBackground(lightSurface(palette.raised,palette.raised,0,12));
+        row.setPadding(dp(3),dp(3),dp(3),dp(3));
+        for(int i=0;i<labels.length;i++){
+            int index=i;boolean on=i==selected;
+            TextView option=text(labels[i],12,on?palette.primaryText:MUTED,on);
+            option.setGravity(Gravity.CENTER);option.setMinimumHeight(dp(40));option.setSelected(on);option.setFocusable(true);
+            option.setContentDescription(descriptionPrefix+labels[i]+(on?", выбрано":""));
+            option.setBackground(on?lightSurface(palette.accent,palette.accent,0,10):null);
+            motion.press(option);
+            option.setOnClickListener(v->{if(index!=selected){v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);onSelect.accept(index);}});
+            row.addView(option,new LinearLayout.LayoutParams(0,dp(40),1));
+        }
+        return row;
+    }
+
+    private void addHistoricalHorizons(LinearLayout panel) {
+        int selected=Math.max(0,java.util.Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
+        LinearLayout row=segmented(HISTORY_LABELS,selected,"Период: ",index->{historicalHorizon=HISTORY_HORIZONS[index];render();});
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);
+        panel.addView(row,lp);
+    }
+
+    private void addChartTypes(LinearLayout panel,String coin) {
+        PerformanceChartView.Type[] types=coin==null?PORTFOLIO_CHARTS:COIN_CHARTS;
+        PerformanceChartView.Type current=coin==null?portfolioChart:coinChart;
+        String[] labels=new String[types.length];int selected=0;
+        for(int i=0;i<types.length;i++){labels[i]=chartTitle(types[i]);if(types[i]==current)selected=i;}
+        LinearLayout line=horizontal();
+        LinearLayout row=segmented(labels,selected,"График: ",index->{
+            PerformanceChartView.Type type=types[index];
+            if(coin==null){portfolioChart=type;getPreferences(MODE_PRIVATE).edit().putString("chartPortfolio",type.name()).apply();}
+            else{coinChart=type;getPreferences(MODE_PRIVATE).edit().putString("chartCoin",type.name()).apply();}
+            render();
+        });
+        line.addView(row,new LinearLayout.LayoutParams(0,-2,1));
+        if(current==PerformanceChartView.Type.PROFIT){
+            LinearLayout units=segmented(new String[]{"$","%"},profitPercent?1:0,"Единицы прибыли: ",index->{
+                profitPercent=index==1;getPreferences(MODE_PRIVATE).edit().putBoolean("profitPercent",profitPercent).apply();render();});
+            LinearLayout.LayoutParams up=new LinearLayout.LayoutParams(dp(96),-2);up.leftMargin=dp(8);
+            line.addView(units,up);
+        }
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);
+        panel.addView(line,lp);
     }
 
     private static String chartTitle(PerformanceChartView.Type type){
@@ -2318,36 +2366,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
     }
 
-    private void addChartTypes(LinearLayout panel,String coin) {
-        PerformanceChartView.Type[] types=coin==null?PORTFOLIO_CHARTS:COIN_CHARTS;
-        PerformanceChartView.Type current=coin==null?portfolioChart:coinChart;
-        HorizontalScrollView strip=new HorizontalScrollView(this);
-        strip.setHorizontalScrollBarEnabled(false);
-        LinearLayout row=horizontal();
-        for(int i=0;i<types.length;i++){
-            PerformanceChartView.Type type=types[i];
-            boolean selected=type==current;
-            TextView option=text(chartTitle(type),12,selected?PURPLE:MUTED,true);
-            option.setGravity(Gravity.CENTER);option.setPadding(dp(12),0,dp(12),0);
-            option.setMinimumHeight(dp(44));option.setFocusable(true);option.setSelected(selected);
-            option.setContentDescription("График: "+chartTitle(type)+(selected?", выбран":""));
-            option.setBackground(selected?lightSurface(palette.accentSoft&0x33ffffff,palette.accentSoft&0x33ffffff,PURPLE,16)
-                    :interactiveSurface(palette.card,palette.card,0));
-            motion.press(option);
-            option.setOnClickListener(view->{
-                if(coin==null){if(portfolioChart==type)return;portfolioChart=type;getPreferences(MODE_PRIVATE).edit().putString("chartPortfolio",type.name()).apply();}
-                else{if(coinChart==type)return;coinChart=type;getPreferences(MODE_PRIVATE).edit().putString("chartCoin",type.name()).apply();}
-                render();
-            });
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
-            if(i>0)lp.leftMargin=dp(4);
-            row.addView(option,lp);
-        }
-        strip.addView(row);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-        lp.topMargin=dp(6);
-        panel.addView(strip,lp);
-    }
 
     private void renderHistoryFrame(LinearLayout panel,PerformanceSeries.Frame frame,String coin,
                                     String selectionKey,PerformanceChartView.Type type){
@@ -2358,10 +2376,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         View dayPicker=icon("calendar","Выбрать дату",()->{});
         headings.addView(dayPicker,new LinearLayout.LayoutParams(dp(48),dp(48)));
         dayPicker.setVisibility(frame.hourly||type==PerformanceChartView.Type.BARS?View.GONE:View.VISIBLE);
-        panel.addView(headings);
         TextView value=text("",20,INK,true),detail=text("",12,MUTED,false);
         detail.setLineSpacing(0,1.15f);
-        panel.addView(value);panel.addView(detail);
+        if(!compactChart){panel.addView(headings);panel.addView(value);panel.addView(detail);}
         long selected=chartDates.getOrDefault(selectionKey,0L);
         String symbol=coin==null?"":" "+asset(coin).symbol;
         PerformanceChartView chart=new PerformanceChartView(this,frame,type,palette,selected,(point,bar)->{
@@ -2406,7 +2423,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN)motion.finishChart(chart);
             return false;
         });
-        addText(panel,chartExplanation(type),11,MUTED,false);
+        if(!compactChart)addText(panel,chartExplanation(type),11,MUTED,false);
         String signature=selectionKey+"/"+type;
         boolean newContent=!signature.equals(displayedChartSignature);
         displayedChartSignature=signature;
@@ -2457,7 +2474,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private static String chartExplanation(PerformanceChartView.Type type){
         switch(type){
             case PROFIT:return "Прибыль = стоимость − вложено. Докупки не дают скачков.";
-            case RETURN:return "Ваших денег — прибыль ÷ вложено. Портфеля (TWR) — как отработали монеты с начала периода, без влияния докупок.";
+            case RETURN:return "Прибыль в процентах от вложенных денег. Докупки не дают скачков.";
             case BARS:return "Сколько портфель заработал или потерял в каждом периоде.";
             case PRICE:return "Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе.";
             default:return "Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток.";
