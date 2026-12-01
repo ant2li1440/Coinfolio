@@ -137,7 +137,7 @@ public final class Portfolio {
         }
     }
 
-    public static final String FEE = "fee", ADJUSTMENT = "adjustment", SALE = "sale";
+    public static final String FEE = "fee", ADJUSTMENT = "adjustment", SALE = "sale", INCOME = "income";
 
     /**
      * Balance changes. Fees are negative, adjustments may have either sign; both are
@@ -172,6 +172,17 @@ public final class Portfolio {
         }
 
         public boolean isSale() { return SALE.equals(type); }
+
+        /** Staking, earn, airdrops: coins received; their market value at receipt is income. */
+        public boolean isIncome() { return INCOME.equals(type); }
+
+        /** Price and USD amount are recorded for sales and income. */
+        public boolean isPriced() { return isSale() || isIncome(); }
+
+        public static BalanceOperation income(String id, String coin, double quantity, double price,
+                                              double value, String date, String note) {
+            return new BalanceOperation(id, coin, INCOME, quantity, date, note, price, value);
+        }
 
         /** Coins sold, as a positive number; 0 for other operations. */
         public double soldQuantity() { return isSale() ? -quantity : 0; }
@@ -312,22 +323,25 @@ public final class Portfolio {
         if (operation == null) throw new IllegalArgumentException("Операция с балансом не указана.");
         if (!validCoinId(operation.coin))
             throw new IllegalArgumentException("Укажите корректный идентификатор CoinGecko.");
-        if (!FEE.equals(operation.type) && !ADJUSTMENT.equals(operation.type) && !SALE.equals(operation.type))
-            throw new IllegalArgumentException("Укажите тип операции: комиссия, корректировка или продажа.");
+        if (!FEE.equals(operation.type) && !ADJUSTMENT.equals(operation.type) && !SALE.equals(operation.type)
+                && !INCOME.equals(operation.type))
+            throw new IllegalArgumentException("Укажите тип операции: комиссия, корректировка, продажа или начисление.");
         if (!Double.isFinite(operation.quantity) || operation.quantity == 0
                 || Math.abs(operation.quantity) > MAX_INPUT)
             throw new IllegalArgumentException("Количество операции должно быть ненулевым и не превышать 10¹⁵ по модулю.");
         if (FEE.equals(operation.type) && operation.quantity >= 0)
             throw new IllegalArgumentException("Количество списанной комиссии должно быть отрицательным.");
-        if (operation.isSale()) {
-            if (operation.quantity >= 0)
+        if (operation.isIncome() && operation.quantity <= 0)
+            throw new IllegalArgumentException("Количество начисленных монет должно быть больше нуля.");
+        if (operation.isPriced()) {
+            if (operation.isSale() && operation.quantity >= 0)
                 throw new IllegalArgumentException("Количество проданных монет должно быть больше нуля.");
             if (!Double.isFinite(operation.price) || operation.price < 0 || operation.price > MAX_INPUT)
                 throw new IllegalArgumentException("Цена продажи должна быть неотрицательной и не превышать 10¹⁵ USD.");
             if (!Double.isFinite(operation.proceeds) || operation.proceeds < 0 || operation.proceeds > MAX_INVESTED)
                 throw new IllegalArgumentException("Полученная сумма должна быть неотрицательной.");
         } else if (!Double.isNaN(operation.price) || !Double.isNaN(operation.proceeds)) {
-            throw new IllegalArgumentException("Цена и сумма указываются только для продажи.");
+            throw new IllegalArgumentException("Цена и сумма указываются только для продажи или начисления.");
         }
         if (operation.note == null || operation.note.length() > 500)
             throw new IllegalArgumentException("Примечание должно содержать не более 500 символов.");
@@ -384,7 +398,8 @@ public final class Portfolio {
 
     private static int eventRank(Object event) {
         if (event instanceof Purchase) return 0;
-        return ((BalanceOperation) event).isSale() ? 2 : 1;
+        BalanceOperation operation = (BalanceOperation) event;
+        return operation.isSale() ? 2 : operation.isIncome() ? 0 : 1;
     }
 
     /** Throws for real overdraw; callers may use it before saving a proposed edit. */
@@ -431,6 +446,7 @@ public final class Portfolio {
         final Sum fees = new Sum();
         final Sum adjustments = new Sum();
         final Sum sold = new Sum();
+        final Sum received = new Sum();
         final Sum realized = new Sum();
         BigDecimal net = BigDecimal.ZERO;
 
@@ -452,6 +468,11 @@ public final class Portfolio {
                 cost.add(-removed);
                 realized.add(operation.proceeds - removed);
                 sold.add(sell);
+            } else if (operation.isIncome()) {
+                // Received coins: their value at receipt is both their cost basis and income.
+                cost.add(operation.proceeds);
+                realized.add(operation.proceeds);
+                received.add(operation.quantity);
             } else if (FEE.equals(operation.type)) {
                 fees.add(-operation.quantity);
             } else {

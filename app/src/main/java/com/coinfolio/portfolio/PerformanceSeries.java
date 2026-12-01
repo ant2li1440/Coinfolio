@@ -210,7 +210,7 @@ final class PerformanceSeries {
         buys.sort((a, b) -> a.date.compareTo(b.date));
         changes.sort((a, b) -> {
             int order = a.date.compareTo(b.date);
-            return order != 0 ? order : Boolean.compare(a.isSale(), b.isSale());
+            return order != 0 ? order : Integer.compare(a.isIncome() ? 0 : a.isSale() ? 2 : 1, b.isIncome() ? 0 : b.isSale() ? 2 : 1);
         });
         List<Trade> trades = new ArrayList<>();
         for (Portfolio.Purchase p : buys) trades.add(new Trade(p));

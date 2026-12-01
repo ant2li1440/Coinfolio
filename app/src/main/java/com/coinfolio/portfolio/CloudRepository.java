@@ -515,7 +515,7 @@ public final class CloudRepository {
         result.put("quantity", operation.quantity);
         result.put("date", operation.date);
         result.put("note", operation.note);
-        if (operation.isSale()) {
+        if (operation.isPriced()) {
             result.put("price", operation.price);
             result.put("proceeds", operation.proceeds);
         }
@@ -535,7 +535,7 @@ public final class CloudRepository {
             throw new IllegalArgumentException("Некорректная операция с балансом.");
         }
         double price = Double.NaN, proceeds = Double.NaN;
-        if (Portfolio.SALE.equals(type)) {
+        if (Portfolio.SALE.equals(type) || Portfolio.INCOME.equals(type)) {
             Object rawPrice = document.get("price"), rawProceeds = document.get("proceeds");
             if (!(rawPrice instanceof Number) || !(rawProceeds instanceof Number))
                 throw new IllegalArgumentException("Некорректная продажа.");

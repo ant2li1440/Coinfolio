@@ -117,4 +117,36 @@ public class SalesTest {
         assertEquals(21, all.twr(all.points.get(3)), 1e-9);  // +10% then +10%
         assertEquals(31, all.points.get(3).profit(), EPS);   // 10 realised + 21 on the coin kept
     }
+
+    @Test public void incomeIsProfitAndBecomesTheCostOfTheCoinsReceived() {
+        Portfolio.Holding h = btc(Collections.singletonList(buy("a", 1, 100, "2025-01-01")),
+                Collections.singletonList(Portfolio.BalanceOperation.income("i", "bitcoin", 0.1, 120, 12, "2025-01-05", "staking")));
+        assertEquals(1.1, h.quantity, EPS);
+        assertEquals(112, h.cost, EPS);              // 100 paid + 12 received as income
+        assertEquals(12, h.realized, EPS);           // the income itself is profit
+        assertEquals(100, h.grossCost, EPS);         // no money was put in
+        assertEquals(1.1 * 120 - 112 + 12, h.totalProfit(1.1 * 120), EPS);
+    }
+
+    @Test public void aSwapRealisesTheGivenCoinAndCarriesTheValueIntoTheNewOne() {
+        List<Portfolio.Purchase> buys = Arrays.asList(buy("a", 1, 100, "2025-01-01"),
+                new Portfolio.Purchase("swap_x", "ethereum", 10, 15, "2025-01-03", 150));
+        List<Portfolio.BalanceOperation> ops = Collections.singletonList(
+                Portfolio.BalanceOperation.sale("swap_x", "bitcoin", 1, 150, 150, "2025-01-03", "на ETH"));
+        Map<String, Portfolio.Holding> byCoin = new HashMap<>();
+        for (Portfolio.Holding h : Portfolio.holdings(buys, ops)) byCoin.put(h.coin, h);
+        assertEquals(50, byCoin.get("bitcoin").realized, EPS);   // BTC bought at 100, swapped at 150
+        assertEquals(0, byCoin.get("bitcoin").quantity, 0);
+        assertEquals(150, byCoin.get("ethereum").cost, EPS);     // ETH carries the swap value
+        PortfolioAnalytics.Snapshot s = PortfolioAnalytics.calculate(Portfolio.holdings(buys, ops),
+                Collections.singletonMap("ethereum", 15.0), Collections.emptyMap());
+        assertEquals(50, s.totalProfit, EPS);                    // nothing lost or created by the swap
+    }
+
+    @Test public void incomeNeedsAPositiveQuantityAndPrice() {
+        try {
+            Portfolio.validate(Portfolio.BalanceOperation.income("x", "bitcoin", -1, 10, 10, "2025-01-01", ""));
+            fail("negative income");
+        } catch (IllegalArgumentException expected) { /* rejected */ }
+    }
 }

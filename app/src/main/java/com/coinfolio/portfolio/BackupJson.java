@@ -51,7 +51,7 @@ final class BackupJson {
             row.put("quantity", operation.quantity);
             row.put("date", operation.date);
             row.put("note", operation.note);
-            if (operation.isSale()) {
+            if (operation.isPriced()) {
                 row.put("price", operation.price);
                 row.put("proceeds", operation.proceeds);
             }
@@ -68,7 +68,7 @@ final class BackupJson {
             for(int i=0;i<records.length();i++){JSONObject r=records.getJSONObject(i);String id=importId(r,fileIdentity,"purchase",i);if(!ids.add(id))throw new IOException("В файле повторяются идентификаторы покупок");double q=jsonNumber(r,"quantity"),price=jsonNumber(r,"price");if(version>=2&&!r.has("invested"))throw new IOException("В новой копии отсутствует вложенная сумма");Portfolio.Purchase purchase=new Portfolio.Purchase(id,jsonString(r,"coin"),q,price,jsonDate(r),r.has("invested")?jsonNumber(r,"invested"):q*price);Portfolio.validate(purchase);imported.add(purchase);}
             LinkedHashMap<String,Portfolio.Asset> defs=new LinkedHashMap<>();JSONArray assets=version>=2||root.has("assets")?root.getJSONArray("assets"):null;if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject r=assets.getJSONObject(i);Portfolio.Asset a=new Portfolio.Asset(jsonString(r,"id"),jsonString(r,"symbol"),jsonString(r,"name"),"◈");Portfolio.validateAsset(a);if(defs.put(a.id,a)!=null)throw new IOException("В файле повторяются монеты");}
             List<Portfolio.Asset> importedAssets=new ArrayList<>(defs.values());List<Portfolio.BalanceOperation> importedOperations=new ArrayList<>();Set<String> operationIds=new HashSet<>();JSONArray operations=version>=3?root.getJSONArray("balanceOperations"):null;
-            if(operations!=null)for(int i=0;i<operations.length();i++){JSONObject r=operations.getJSONObject(i);String id=importId(r,fileIdentity,"balance",i);if(!operationIds.add(id))throw new IOException("В файле повторяются идентификаторы комиссий и корректировок");String type=jsonString(r,"type");if(Portfolio.SALE.equals(type)&&version<4)throw new IOException("Копия с продажами должна иметь версию 4");boolean sale=Portfolio.SALE.equals(type);Portfolio.BalanceOperation o=new Portfolio.BalanceOperation(id,jsonString(r,"coin"),type,jsonNumber(r,"quantity"),jsonDate(r),jsonString(r,"note"),sale?jsonNumber(r,"price"):Double.NaN,sale?jsonNumber(r,"proceeds"):Double.NaN);Portfolio.validate(o);importedOperations.add(o);}
+            if(operations!=null)for(int i=0;i<operations.length();i++){JSONObject r=operations.getJSONObject(i);String id=importId(r,fileIdentity,"balance",i);if(!operationIds.add(id))throw new IOException("В файле повторяются идентификаторы комиссий и корректировок");String type=jsonString(r,"type");if((Portfolio.SALE.equals(type)||Portfolio.INCOME.equals(type))&&version<4)throw new IOException("Копия с продажами должна иметь версию 4");boolean sale=Portfolio.SALE.equals(type)||Portfolio.INCOME.equals(type);Portfolio.BalanceOperation o=new Portfolio.BalanceOperation(id,jsonString(r,"coin"),type,jsonNumber(r,"quantity"),jsonDate(r),jsonString(r,"note"),sale?jsonNumber(r,"price"):Double.NaN,sale?jsonNumber(r,"proceeds"):Double.NaN);Portfolio.validate(o);importedOperations.add(o);}
         return new BackupJson(imported, importedAssets, importedOperations);
     }
     private static String jsonString(JSONObject row,String key)throws JSONException{Object value=row.get(key);if(!(value instanceof String))throw new JSONException("Поле "+key+" должно быть строкой");return (String)value;}

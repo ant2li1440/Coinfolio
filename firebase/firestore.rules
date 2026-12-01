@@ -60,16 +60,16 @@ service cloud.firestore {
           && d.keys().hasAll(['coin', 'type', 'quantity', 'date', 'note', 'updatedAt'])
           && (d.type == 'adjustment' || (d.type == 'fee' && d.quantity < 0));
       }
-      function sale(d) {
+      function priced(d) {
         return d.keys().hasOnly(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
           && d.keys().hasAll(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
-          && d.type == 'sale' && d.quantity < 0
+          && ((d.type == 'sale' && d.quantity < 0) || (d.type == 'income' && d.quantity > 0))
           && amount(d.price, 1e15) && amount(d.proceeds, 1e30);
       }
       allow read, delete: if signedIn(uid);
       allow create, update: if signedIn(uid) && isId(id) && stamped()
         && base(request.resource.data)
-        && (feeOrAdjustment(request.resource.data) || sale(request.resource.data));
+        && (feeOrAdjustment(request.resource.data) || priced(request.resource.data));
     }
   }
 }
