@@ -420,16 +420,9 @@ final class PerformanceChartView extends View {
 
     private String axis(double v) {
         if (type == Type.RETURN) return String.format(Locale.US, step < 1 ? "%+.1f%%" : "%+.0f%%", v);
-        double a = Math.abs(v);
-        String sign = v < 0 ? "-" : type == Type.PROFIT || type == Type.BARS ? (v > 0 ? "+" : "") : "";
-        if (a == 0) return "$0";
-        if (a >= 1e9) return sign + String.format(Locale.US, "$%.1fB", a / 1e9);
-        if (a >= 1e6) return sign + String.format(Locale.US, "$%.1fM", a / 1e6);
-        if (a >= 1e4) return sign + String.format(Locale.US, "$%.0fK", a / 1e3);
-        if (a >= 1e3) return sign + String.format(Locale.US, "$%.1fK", a / 1e3);
-        if (a >= 1 || step >= 1) return sign + String.format(Locale.US, "$%.0f", a);
-        int decimals = (int) Math.min(8, Math.max(2, Math.ceil(-Math.log10(step)) + 1));
-        return sign + String.format(Locale.US, "$%." + decimals + "f", a);
+        if (v == 0) return Formats.compact(0);
+        String text = Formats.compact(v);
+        return (type == Type.PROFIT || type == Type.BARS) && v > 0 ? "+" + text : text;
     }
 
     private String description() {

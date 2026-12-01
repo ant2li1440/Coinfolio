@@ -125,6 +125,26 @@ public final class CoinGeckoClient {
         return result;
     }
 
+    /**
+     * Units of EUR, RUB and BTC per one US dollar, from CoinGecko's USDT and BTC prices
+     * (USDT tracks the dollar closely). Missing currencies are left out.
+     */
+    public static Map<String, Double> fiatRates() throws IOException {
+        JSONObject root = json(get("/simple/price?ids=tether,bitcoin&vs_currencies=usd,eur,rub"));
+        Map<String, Double> rates = new LinkedHashMap<>();
+        JSONObject usdt = root.optJSONObject("tether"), btc = root.optJSONObject("bitcoin");
+        double usd = usdt == null ? Double.NaN : usdt.optDouble("usd", Double.NaN);
+        if (usd > 0) {
+            for (String code : new String[]{"eur", "rub"}) {
+                double v = usdt.optDouble(code, Double.NaN);
+                if (v > 0 && Double.isFinite(v / usd)) rates.put(code.toUpperCase(Locale.ROOT), v / usd);
+            }
+        }
+        double btcUsd = btc == null ? Double.NaN : btc.optDouble("usd", Double.NaN);
+        if (btcUsd > 0) rates.put("BTC", 1 / btcUsd);
+        return rates;
+    }
+
     /** One coherent refresh of USD prices and CoinGecko's global market-cap ranks. */
     public static final class MarketSnapshot {
         public final Map<String, Double> prices;

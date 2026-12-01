@@ -123,6 +123,12 @@ public class ScreensVisualTest {
         ops.clear();
         ops.add(Portfolio.BalanceOperation.sale("s1", "bitcoin", .05, 71000, 3540, "2026-05-20", ""));
         ops.add(new Portfolio.BalanceOperation("f1", "bitcoin", "fee", -.0004, "2026-06-02", "вывод на Ledger"));
+        List<Portfolio.OtherAsset> others = (List<Portfolio.OtherAsset>) get("otherAssets");
+        others.clear();
+        others.add(new Portfolio.OtherAsset("o1", "Вклад в банке", 850000, "RUB"));
+        others.add(new Portfolio.OtherAsset("o2", "Золото", 4200, "USD"));
+        Map<String, Double> fx = new HashMap<>(); fx.put("RUB", 92.5); fx.put("EUR", 0.93); fx.put("BTC", 1 / 68400.0);
+        Formats.setRates(fx);
         Map<String, Double> quotes = (Map<String, Double>) get("quotes");
         quotes.clear(); quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
         quotes.put("solana", 152.0); quotes.put("the-open-network", 4.85); quotes.put("chainlink", 18.7);

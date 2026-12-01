@@ -49,6 +49,17 @@ service cloud.firestore {
         && request.resource.data.symbol.size() > 0 && request.resource.data.symbol.size() <= 24;
     }
 
+    match /users/{uid}/otherAssets/{id} {
+      allow read, delete: if signedIn(uid);
+      allow create, update: if signedIn(uid) && isId(id) && stamped()
+        && request.resource.data.keys().hasOnly(['name', 'value', 'currency', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'value', 'currency', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && amount(request.resource.data.value, 1e30)
+        && request.resource.data.currency in ['USD', 'EUR', 'RUB'];
+    }
+
     match /users/{uid}/balanceOperations/{id} {
       function base(d) {
         return isCoin(d.coin) && isDate(d.date)

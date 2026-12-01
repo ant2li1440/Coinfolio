@@ -193,6 +193,29 @@ public final class Portfolio {
         }
     }
 
+    /** Something outside crypto (cash, deposit, gold, property): a name, a value and its currency. */
+    public static final class OtherAsset {
+        public final String id;
+        public final String name;
+        public final double value;
+        public final String currency;
+
+        public OtherAsset(String id, String name, double value, String currency) {
+            this.id = id; this.name = name; this.value = value; this.currency = currency;
+        }
+    }
+
+    public static void validate(OtherAsset asset) {
+        if (asset == null || asset.id == null || !asset.id.matches("[A-Za-z0-9_-]{1,128}"))
+            throw new IllegalArgumentException("Некорректный идентификатор актива.");
+        if (asset.name == null || asset.name.trim().isEmpty() || asset.name.trim().length() > 100)
+            throw new IllegalArgumentException("Название должно содержать от 1 до 100 символов.");
+        if (!Double.isFinite(asset.value) || asset.value < 0 || asset.value > MAX_INVESTED)
+            throw new IllegalArgumentException("Стоимость должна быть неотрицательным числом.");
+        if (!"USD".equals(asset.currency) && !"EUR".equals(asset.currency) && !"RUB".equals(asset.currency))
+            throw new IllegalArgumentException("Валюта: USD, EUR или RUB.");
+    }
+
     public static final class Holding {
         public final String coin;
         /** Quantity originally received in purchase records, before balance operations. */

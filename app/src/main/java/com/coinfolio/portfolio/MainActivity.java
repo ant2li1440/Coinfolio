@@ -206,6 +206,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private final Map<String,AssetHistoryState> assetHistories=new HashMap<>();
     /** UID alone cannot distinguish A → B → A callbacks from an earlier session. */
     private volatile long accountGeneration=0;
+    private final List<Portfolio.OtherAsset> otherAssets=new ArrayList<>();
     private final Map<String,Portfolio.Asset> customAssets=new LinkedHashMap<>();
     private String selectedCoinId=null, lastRenderedCoin=null;
     private boolean assetsFromCache=true, assetsPendingWrites=false;
@@ -331,7 +332,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
         lastPortfolioAmount=null;firstHomeAmount=true;firstHomeRows=true;
         final long generation=++accountGeneration;
-        analyticsHost=null;
+        analyticsHost=null;otherAssets.clear();
         cancelHistoryDownload();
         invalidateHistoricalLedger();
         dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();
@@ -403,6 +404,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                     operationsFromCache=cached;operationsPendingWrites=pending;operationsLoaded=true;balanceError=null;onLedgerSnapshot(changed,changed);
                 }
                 @Override public void onBalanceOperationsError(String message){if(sameSession(uid,generation)){balanceError=message;render();}}
+                @Override public void onOtherAssets(List<Portfolio.OtherAsset> records,boolean cached,boolean pending){if(!sameSession(uid,generation))return;otherAssets.clear();otherAssets.addAll(records);render();}
                 @Override public void onError(String message){if(sameSession(uid,generation)){purchasesError=message;render();}}
             });
         }
@@ -620,6 +622,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         values.setOrientation(LinearLayout.VERTICAL);
         LinearLayout label = horizontal();
         label.addView(overline("Стоимость портфеля"));
+        TextView unit = overline(Formats.getCurrency() + " ▾");
+        unit.setTextColor(PURPLE);
+        unit.setPadding(dp(10), dp(6), dp(10), dp(6));
+        unit.setContentDescription("Валюта отображения: " + Formats.getCurrency() + ". Сменить");
+        unit.setFocusable(true);
+        motion.press(unit);
+        unit.setOnClickListener(v -> {
+            int next = (java.util.Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency()) + 1) % Formats.CURRENCIES.length;
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            setDisplayCurrency(Formats.CURRENCIES[next]);
+        });
+        label.addView(unit);
         values.addView(label);
         TextView balance = text(amount, snapshot != null && !snapshot.complete && !balancesHidden ? 19 : 37, INK, false);
         balance.setMinHeight(dp(60));
@@ -1014,7 +1028,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         headingSize.topMargin=dp(12);
         content.addView(heading,headingSize);
         if(searchVisible||!portfolioQuery.isEmpty()){portfolioSearch=input(content,"Найти в портфеле",portfolioQuery,InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioQuery=portfolioSearch.getText().toString();populatePortfolioRows();}));}
-        portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();
+        portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();addOtherAssetsSection();
     }
     /** One figure of the home summary: small-caps label over the value, thin rules between figures. */
     private void addPortfolioMetric(LinearLayout metrics, String glyph, String label, String value, int color) {
@@ -1051,6 +1065,74 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         View line = new View(this);
         line.setBackgroundColor(LINE);
         parent.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
+    }
+
+    /** USD value of the manual assets with a known rate; null when one has no rate yet. */
+    private Double otherAssetsUsd(){
+        double sum=0;
+        for(Portfolio.OtherAsset a:otherAssets){Double usd=Formats.toUsd(a.value,a.currency);if(usd==null)return null;sum+=usd;}
+        return sum;
+    }
+
+    /** "Другие активы": cash, deposits, gold, property. Part of total capital, kept out of crypto analytics. */
+    private void addOtherAssetsSection(){
+        if(!ledgerReady())return;
+        LinearLayout heading=horizontal();
+        heading.addView(text("Другие активы",19,INK,false),new LinearLayout.LayoutParams(0,-2,1));
+        addIcon(heading,"add","Добавить другой актив",()->showOtherAsset(null));
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(22);
+        content.addView(heading,hp);
+        if(otherAssets.isEmpty()){
+            addText(content,"Наличные, вклады, золото, недвижимость — добавьте, чтобы видеть общий капитал.",13,MUTED,false);
+            return;
+        }
+        Double total=otherAssetsUsd();
+        for(Portfolio.OtherAsset a:otherAssets){
+            Double usd=Formats.toUsd(a.value,a.currency);
+            String converted="USD".equals(a.currency)&&"USD".equals(Formats.getCurrency())?"":usd==null?"курс не загружен":money(usd);
+            ledgerRow(a.name,a.currency,balancesHidden?PRIVATE_VALUE:Formats.moneyIn(a.value,a.currency),converted,INK,()->showOtherAsset(a));
+        }
+        PortfolioAnalytics.Snapshot snapshot=null;
+        try{snapshot=analyticsSnapshot();}catch(IllegalArgumentException ignored){}
+        if(total!=null&&snapshot!=null&&snapshot.complete){
+            LinearLayout row=horizontal();row.setPadding(0,dp(12),0,dp(4));
+            row.addView(overline("Общий капитал"),new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(text(money(snapshot.totalValue+total),17,INK,true));
+            content.addView(row);
+        }
+    }
+
+    private void showOtherAsset(Portfolio.OtherAsset existing){
+        if(!requireRevealed()||repository==null||!requireLedgerReady())return;
+        String uid=activeUid;long generation=accountGeneration;
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));
+        EditText name=input(box,"Название (например, «Вклад в банке»)",existing==null?"":existing.name,InputType.TYPE_CLASS_TEXT);
+        EditText value=input(box,"Стоимость",existing==null?"":Double.toString(existing.value),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        String[] codes={"USD","RUB","EUR"};
+        String[] currency={existing==null?("RUB".equals(Formats.getCurrency())||"EUR".equals(Formats.getCurrency())?Formats.getCurrency():"USD"):existing.currency};
+        LinearLayout[] holder=new LinearLayout[1];
+        Runnable[] draw=new Runnable[1];
+        draw[0]=()->{
+            if(holder[0]!=null)box.removeView(holder[0]);
+            holder[0]=segmented(codes,java.util.Arrays.asList(codes).indexOf(currency[0]),"Валюта: ",i->{currency[0]=codes[i];draw[0].run();});
+            box.addView(holder[0],3);
+        };
+        draw[0].run();
+        TextView error=text("",12,0xffc84d62,false);box.addView(error);
+        ScrollView container=new ScrollView(this);container.addView(box);
+        AlertDialog.Builder builder=accountDialogBuilder().setTitle(existing==null?"Другой актив":"Изменить актив").setView(container)
+                .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null);
+        if(existing!=null)builder.setNeutralButton("Удалить",(d,w)->{if(sameSession(uid,generation))operation(done->repository.deleteOtherAsset(existing.id,done));});
+        AlertDialog dialog=builder.create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(!sameSession(uid,generation)){dialog.dismiss();return;}
+            try{
+                Portfolio.OtherAsset asset=new Portfolio.OtherAsset(existing==null?UUID.randomUUID().toString():existing.id,
+                        name.getText().toString().trim(),number(value),currency[0]);
+                Portfolio.validate(asset);
+                operation(done->repository.upsertOtherAsset(asset,done));dialog.dismiss();
+            }catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Укажите стоимость числом.":ex.getMessage());}
+        }));showFormDialog(dialog);
     }
 
     private void togglePortfolioSearch() {
@@ -1456,6 +1538,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         });
         appearance.addView(rounding,new LinearLayout.LayoutParams(-1,-2));
         addText(appearance,"$12 836 вместо $12 835,50 и −60% вместо −59,98%",12,MUTED,false);
+        addText(appearance,"Валюта отображения",12,MUTED,true);
+        appearance.addView(segmented(Formats.CURRENCIES,java.util.Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency()),"Валюта: ",
+                index->setDisplayCurrency(Formats.CURRENCIES[index])),new LinearLayout.LayoutParams(-1,-2));
+        addText(appearance,"Суммы вводятся в USD и пересчитываются по текущему курсу.",12,MUTED,false);
         addLivingArtSettings(appearance);
         AlertDialog dialog=accountDialogBuilder().setTitle("Внешний вид").setView(appearance)
                 .setNegativeButton("Закрыть",null).create();
@@ -1582,7 +1668,31 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             return "";
         }
     }
-    private void loadDisplayPreferences(){String saved=getPreferences(MODE_PRIVATE).getString("portfolioSort",PortfolioAnalytics.SORT_SHARE);portfolioSort=PortfolioAnalytics.SORT_RANK.equals(saved)?PortfolioAnalytics.SORT_RANK:PortfolioAnalytics.SORT_SHARE;analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);Formats.setRounded(getPreferences(MODE_PRIVATE).getBoolean("roundAmounts",false));portfolioChart=savedChart("chartPortfolio",PORTFOLIO_CHARTS,PerformanceChartView.Type.VALUE);coinChart=savedChart("chartCoin",COIN_CHARTS,PerformanceChartView.Type.PRICE);}
+    private void loadDisplayPreferences(){String saved=getPreferences(MODE_PRIVATE).getString("portfolioSort",PortfolioAnalytics.SORT_SHARE);portfolioSort=PortfolioAnalytics.SORT_RANK.equals(saved)?PortfolioAnalytics.SORT_RANK:PortfolioAnalytics.SORT_SHARE;analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);Formats.setRounded(getPreferences(MODE_PRIVATE).getBoolean("roundAmounts",false));Formats.setCurrency(getPreferences(MODE_PRIVATE).getString("displayCurrency","USD"));loadFiatRates();portfolioChart=savedChart("chartPortfolio",PORTFOLIO_CHARTS,PerformanceChartView.Type.VALUE);coinChart=savedChart("chartCoin",COIN_CHARTS,PerformanceChartView.Type.PRICE);}
+    private void loadFiatRates(){
+        try{
+            String raw=getPreferences(MODE_PRIVATE).getString("fiatRates",null);if(raw==null)return;
+            JSONObject json=new JSONObject(raw);Map<String,Double> rates=new HashMap<>();
+            for(java.util.Iterator<String> it=json.keys();it.hasNext();){String k=it.next();double v=json.optDouble(k,Double.NaN);if(v>0)rates.put(k,v);}
+            Formats.setRates(rates);
+        }catch(JSONException ignored){}
+    }
+
+    private void saveFiatRates(Map<String,Double> rates){
+        boolean changed=!rates.equals(Formats.getRates());
+        Formats.setRates(new HashMap<>(rates));
+        getPreferences(MODE_PRIVATE).edit().putString("fiatRates",new JSONObject(rates).toString()).apply();
+        if(changed&&!"USD".equals(Formats.getCurrency())&&displaysValuation()&&!refreshAnalyticsInPlace())render();
+    }
+
+    private void setDisplayCurrency(String code){
+        Formats.setCurrency(code);
+        getPreferences(MODE_PRIVATE).edit().putString("displayCurrency",code).apply();
+        calculatedAnalytics=null;
+        if(Formats.rate()==null)toast("Курс "+code+" ещё не загружен — суммы пока в USD.");
+        render();
+    }
+
     private PerformanceChartView.Type savedChart(String key,PerformanceChartView.Type[] allowed,PerformanceChartView.Type fallback){
         String saved=getPreferences(MODE_PRIVATE).getString(key,fallback.name());
         for(PerformanceChartView.Type type:allowed)if(type.name().equals(saved))return type;
@@ -2390,6 +2500,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         lastQuoteIds = ids;
         String requestUid=activeUid;long generation=accountGeneration;priceBusy=true;updatePriceStatus();if(priceButton!=null)priceButton.setEnabled(false);
         io.execute(()->{CoinGeckoClient.MarketSnapshot fresh=null;String failure=null;try{fresh=CoinGeckoClient.markets(ids);}catch(IOException ex){failure=ex.getMessage();}
+            // Display-currency rates ride along with the quotes; a failure keeps the cached ones.
+            try{Map<String,Double> fiat=CoinGeckoClient.fiatRates();if(!fiat.isEmpty())handler.post(()->saveFiatRates(fiat));}catch(IOException ignored){}
             final CoinGeckoClient.MarketSnapshot loaded=fresh;final String problem=failure;
             handler.post(()->{if(!sameSession(requestUid,generation))return;priceBusy=false;Set<String> currentIds=quoteIds();
                 if(!ids.equals(currentIds)){loadQuotes();return;}

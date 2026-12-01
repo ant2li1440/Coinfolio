@@ -35,6 +35,7 @@ public final class CloudRepository {
         default void onAssetsError(String message) { onError(message); }
         default void onBalanceOperations(List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
         default void onBalanceOperationsError(String message) { onError(message); }
+        default void onOtherAssets(List<Portfolio.OtherAsset> assets, boolean fromCache, boolean pendingWrites) {}
     }
 
     public interface Completion {
@@ -51,6 +52,8 @@ public final class CloudRepository {
     private ListenerRegistration registration;
     private ListenerRegistration assetsRegistration;
     private ListenerRegistration balanceOperationsRegistration;
+    private ListenerRegistration otherAssetsRegistration;
+    private final CollectionReference otherAssets;
     private FirebaseAuth.AuthStateListener authListener;
     private int generation;
 
@@ -68,6 +71,7 @@ public final class CloudRepository {
         purchases = database.collection("users").document(uid).collection("purchases");
         assets = database.collection("users").document(uid).collection("assets");
         balanceOperations = database.collection("users").document(uid).collection("balanceOperations");
+        otherAssets = database.collection("users").document(uid).collection("otherAssets");
     }
 
     private static final class ParsedSnapshot<T> {
@@ -137,6 +141,20 @@ public final class CloudRepository {
             }
         });
         ParsedSnapshot<Portfolio.Asset> parsedAssets = new ParsedSnapshot<>();
+        otherAssetsRegistration = otherAssets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+            if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
+            List<Portfolio.OtherAsset> result = new ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                Object name = document.get("name"), value = document.get("value"), currency = document.get("currency");
+                if (!(name instanceof String) || !(value instanceof Number) || !(currency instanceof String)) continue;
+                Portfolio.OtherAsset asset = new Portfolio.OtherAsset(document.getId(), (String) name,
+                        ((Number) value).doubleValue(), (String) currency);
+                try { Portfolio.validate(asset); result.add(asset); } catch (IllegalArgumentException skipped) { /* left out */ }
+            }
+            result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+            observer.onOtherAssets(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache(),
+                    snapshot.getMetadata().hasPendingWrites());
+        });
         assetsRegistration = assets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
             if (!isSignedIn()) {
@@ -232,6 +250,10 @@ public final class CloudRepository {
             assetsRegistration.remove();
             assetsRegistration = null;
         }
+        if (otherAssetsRegistration != null) {
+            otherAssetsRegistration.remove();
+            otherAssetsRegistration = null;
+        }
         if (balanceOperationsRegistration != null) {
             balanceOperationsRegistration.remove();
             balanceOperationsRegistration = null;
@@ -270,6 +292,27 @@ public final class CloudRepository {
         } catch (RuntimeException invalid) {
             done(completion, validationMessage(invalid));
         }
+    }
+
+    public void upsertOtherAsset(Portfolio.OtherAsset asset, Completion completion) {
+        if (!authorize(completion)) return;
+        try {
+            Portfolio.validate(asset);
+            Map<String, Object> fields = new HashMap<>();
+            fields.put("name", asset.name.trim());
+            fields.put("value", asset.value);
+            fields.put("currency", asset.currency);
+            fields.put("updatedAt", FieldValue.serverTimestamp());
+            finish(otherAssets.document(asset.id).set(fields), completion);
+        } catch (RuntimeException invalid) {
+            done(completion, validationMessage(invalid));
+        }
+    }
+
+    public void deleteOtherAsset(String id, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) { done(completion, "Некорректный идентификатор актива."); return; }
+        finish(otherAssets.document(id).delete(), completion);
     }
 
     public void deleteBalanceOperation(String id, Completion completion) {

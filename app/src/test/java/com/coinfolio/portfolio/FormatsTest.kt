@@ -35,4 +35,20 @@ class FormatsTest {
         assertEquals("−$1,6K", Formats.compact(-1600.0))
         assertEquals("$950", Formats.compact(950.0))
     }
+
+    @Test fun displayCurrenciesConvertFromUsd() {
+        Formats.rates = mapOf("RUB" to 90.0, "EUR" to 0.9, "BTC" to 1 / 50000.0)
+        try {
+            Formats.currency = "RUB"
+            assertEquals("9\u202F000,00 ₽", Formats.money(100.0))
+            Formats.currency = "EUR"
+            assertEquals("€90,00", Formats.money(100.0))
+            Formats.currency = "BTC"
+            assertEquals("₿0,002000", Formats.money(100.0))
+            assertEquals(100.0, Formats.toUsd(9000.0, "RUB")!!, 1e-9)
+            Formats.rates = emptyMap()
+            Formats.currency = "RUB"
+            assertEquals("$100,00", Formats.money(100.0))       // no rate yet: stays in USD
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+    }
 }
