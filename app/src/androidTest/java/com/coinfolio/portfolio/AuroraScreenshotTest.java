@@ -59,13 +59,13 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
                     requireView(root, v -> hasText(v, "Войти через Google"));
-                    requireView(root, v -> v instanceof AuroraMountainView);
+                    requireView(root, v -> v instanceof LivingArtView);
                 });
                 onMain(this::seedInMemoryFixture);
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
                     requireView(root, v -> hasText(v, "Активы"));
-                    requireView(root, v -> v instanceof AuroraMountainView);
+                    requireView(root, v -> v instanceof LivingArtView);
                 });
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
@@ -88,7 +88,7 @@ public class AuroraScreenshotTest {
                     android.graphics.Rect visible=new android.graphics.Rect();
                     int min=(int)(48*activity.getResources().getDisplayMetrics().density);
                     assertTrue("First asset is tappable in the initial viewport",first.getGlobalVisibleRect(visible) && visible.height()>=min-1);
-                    assertTrue("The landscape fits the balance header",requireView(root,v->v instanceof AuroraMountainView).getHeight() < root.getHeight()/2);
+                    assertTrue("The artwork fits the balance header",requireView(root,v->v instanceof LivingArtView).getHeight() < root.getHeight()/2);
                 });
                 capture(mode + "-01-portfolio");
                 onMain(() -> click(v -> description(v).equals("Аналитика")));

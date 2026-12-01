@@ -229,7 +229,7 @@ final class AuroraMotion {
             layer.layout(0, 0, (int) w, (int) h);
             destination.getOverlay().add(layer);
             animator = android.animation.ValueAnimator.ofFloat(0, radius);
-            animator.setDuration(520);
+            animator.setDuration(380);
             animator.setInterpolator(EASE);
             animator.addUpdateListener(a -> { current[0] = (float) a.getAnimatedValue(); layer.invalidate(); });
             animator.addListener(new android.animation.AnimatorListenerAdapter() {

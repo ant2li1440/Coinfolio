@@ -443,7 +443,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if("aurora.purchasePage".equals(role))view.setBackgroundColor(PAGE);
         if("aurora.purchaseRow".equals(role))view.setBackground(referenceSurface(16));
         if("aurora.purchaseGlyph".equals(role) && view instanceof AuroraIconView)((AuroraIconView)view).setIconColor(PURPLE);
-        if(view instanceof AuroraMountainView)((AuroraMountainView)view).refreshTheme();
         if(view instanceof EditText){EditText field=(EditText)view;field.setTextColor(INK);field.setHintTextColor(MUTED);if(!"aurora.purchaseField".equals(role))field.setBackground(interactiveSurface(palette.raised,palette.raised,LINE));}
         else if(view instanceof Button){Button button=(Button)view;boolean primary="aurora.primary".equals(role);button.setTextColor(primary?palette.primaryText:INK);if(primary)button.setBackground(primarySurface());else if("aurora.button".equals(role))button.setBackground(interactiveSurface(palette.card,palette.card,LINE));}
         else if(view instanceof TextView){TextView label=(TextView)view;int old=label.getCurrentTextColor();if("aurora.negative".equals(role)||old==0xffc84d62)label.setTextColor(balancesHidden?MUTED:NEGATIVE);else if("aurora.positive".equals(role)||old==0xff258665)label.setTextColor(balancesHidden?MUTED:POSITIVE);else if("aurora.muted".equals(role))label.setTextColor(MUTED);else if("aurora.accent".equals(role))label.setTextColor(PURPLE);else label.setTextColor(INK);}
@@ -507,12 +506,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(auth!=null&&auth.getCurrentUser()!=null){addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;searchVisible=!searchVisible;render();if(searchVisible&&portfolioSearch!=null)portfolioSearch.requestFocus();});addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
     private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportFile();else if(index==3)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
-    private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);AuroraMountainView mountain=new AuroraMountainView(this);mountain.setPalette(palette);mountain.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);frame.addView(mountain,new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
-    private AuroraMountainView makeMountainFooterArtwork() {
-        AuroraMountainView scenery = new AuroraMountainView(this);
-        scenery.setFooter(true);
-        return scenery;
-    }
+    private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
 
     private void addMountainFooter() {
         // Fill the unused lower screen when the list is short, then blend into page color.
@@ -989,6 +983,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(contentHeight,MeasureSpec.EXACTLY));
             }
         };
+        LivingArt.Art heroArt = LivingArt.pick(this, "home", null, palette.dark);
+        if (heroArt != null) {
+            int artWidth = Math.round(getResources().getDisplayMetrics().widthPixels * .62f);
+            hero.addView(new LivingArtView(this, heroArt, true), new FrameLayout.LayoutParams(artWidth, -1, Gravity.END | Gravity.TOP));
+        }
         hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
         content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
         addPortfolioBrand(foreground);
@@ -1372,6 +1371,52 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return description;
     }
 
+    /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
+    private void addLivingArtSettings(LinearLayout box){
+        addText(box,"Художественные изображения",19,INK,false);
+        Switch enabled=new Switch(this);enabled.setText("Показывать изображения");enabled.setTextColor(INK);enabled.setMinHeight(dp(48));
+        enabled.setChecked(LivingArt.enabled(this));
+        enabled.setOnCheckedChangeListener((b,on)->{LivingArt.setEnabled(this,on);render();});
+        box.addView(enabled,new LinearLayout.LayoutParams(-1,-2));
+        String[] modes={LivingArt.MODE_LAUNCH,LivingArt.MODE_CARD,LivingArt.MODE_DAILY,LivingArt.MODE_FIXED};
+        String[] labels={"Смена при запуске","Смена при открытии карточек","Смена раз в день","Постоянное изображение"};
+        RadioGroup when=new RadioGroup(this);
+        for(int i=0;i<modes.length;i++){
+            RadioButton option=new RadioButton(this);option.setId(View.generateViewId());option.setText(labels[i]);option.setTextColor(INK);option.setMinHeight(dp(44));
+            when.addView(option);
+            if(modes[i].equals(LivingArt.mode(this)))when.check(option.getId());
+            String mode=modes[i];
+            option.setOnClickListener(v->{LivingArt.setMode(this,mode);if(LivingArt.MODE_FIXED.equals(mode))chooseFixedArt();else render();});
+        }
+        box.addView(when);
+        addText(box,"Категории",12,MUTED,true);
+        java.util.Set<String> chosen=new java.util.HashSet<>(LivingArt.categories(this));
+        for(java.util.Map.Entry<String,String> category:LivingArt.CATEGORIES.entrySet()){
+            CheckBox check=new CheckBox(this);check.setText(category.getValue());check.setTextColor(INK);check.setMinHeight(dp(44));
+            check.setChecked(chosen.contains(category.getKey()));
+            check.setOnCheckedChangeListener((b,on)->{if(on)chosen.add(category.getKey());else chosen.remove(category.getKey());
+                LivingArt.setCategories(this,new java.util.HashSet<>(chosen));render();});
+            box.addView(check);
+        }
+        addText(box,"Интенсивность",12,MUTED,true);
+        SeekBar strength=new SeekBar(this);strength.setMax(70);strength.setProgress(LivingArt.intensity(this)-10);
+        strength.setContentDescription("Интенсивность изображений");
+        strength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int value,boolean user){if(user)LivingArt.setIntensity(MainActivity.this,value+10);}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){render();}
+        });
+        box.addView(strength,new LinearLayout.LayoutParams(-1,dp(48)));
+    }
+
+    private void chooseFixedArt(){
+        List<LivingArt.Art> arts=LivingArt.all();
+        String[] names=new String[arts.size()];
+        for(int i=0;i<arts.size();i++)names[i]=LivingArt.CATEGORIES.get(arts.get(i).getCategory())+" · "+(i+1);
+        accountDialogBuilder().setTitle("Постоянное изображение").setItems(names,(d,index)->{
+            LivingArt.setFixed(this,arts.get(index).getName());render();}).setNegativeButton("Закрыть",null).show();
+    }
+
     private void showAppearanceSettings() {
         String[] modes={"light","dark","system"};
         LinearLayout appearance=new LinearLayout(this);
@@ -1411,6 +1456,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         });
         appearance.addView(rounding,new LinearLayout.LayoutParams(-1,-2));
         addText(appearance,"$12 836 вместо $12 835,50 и −60% вместо −59,98%",12,MUTED,false);
+        addLivingArtSettings(appearance);
         AlertDialog dialog=accountDialogBuilder().setTitle("Внешний вид").setView(appearance)
                 .setNegativeButton("Закрыть",null).create();
         themes.setOnCheckedChangeListener((choices,id)->{
@@ -1673,17 +1719,23 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         names.addView(about);
         hero.addView(names,new LinearLayout.LayoutParams(0,-2,1));
         hero.addView(coinIcon(definition,64));
+        LinearLayout heroBlock=new LinearLayout(this);heroBlock.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,-2);heroParams.topMargin=dp(6);
-        content.addView(hero,heroParams);
+        heroBlock.addView(hero,heroParams);
+        FrameLayout heroFrame=new FrameLayout(this);
+        LivingArt.Art coinArt=LivingArt.pick(this,"coin",id,palette.dark);
+        if(coinArt!=null)heroFrame.addView(new LivingArtView(this,coinArt,true),new FrameLayout.LayoutParams(Math.round(getResources().getDisplayMetrics().widthPixels*.55f),-1,Gravity.END|Gravity.TOP));
+        heroFrame.addView(heroBlock,new FrameLayout.LayoutParams(-1,-2));
+        content.addView(heroFrame);
         View accent=new View(this);accent.setBackgroundColor(palette.gold);
         LinearLayout.LayoutParams accentParams=new LinearLayout.LayoutParams(dp(36),dp(2));accentParams.setMargins(0,dp(12),0,dp(12));
-        content.addView(accent,accentParams);
+        heroBlock.addView(accent,accentParams);
 
-        content.addView(overline("Стоимость позиции"));
+        heroBlock.addView(overline("Стоимость позиции"));
         String displayed=!ledgerReady()?"Загрузка…":money(value==null&&h==null?0:value==null?Double.NaN:value);
         TextView amount=text(displayed,36,INK,false);amount.setSingleLine(true);
         amount.setAutoSizeTextTypeUniformWithConfiguration(20,46,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        content.addView(amount,new LinearLayout.LayoutParams(-1,dp(60)));
+        heroBlock.addView(amount,new LinearLayout.LayoutParams(-1,dp(60)));
         LinearLayout resultLine=horizontal();
         TextView pill=text((profit==null?"":profit<0?"↘ ":"↗ ")+signedPercent(change),13,tone,true);
         pill.setPadding(dp(10),dp(4),dp(10),dp(4));
@@ -1691,7 +1743,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         resultLine.addView(pill);
         TextView absolute=text(signedMoney(profit)+" за всё время",13,MUTED,false);absolute.setPadding(dp(10),0,0,0);
         resultLine.addView(absolute);
-        content.addView(resultLine);
+        heroBlock.addView(resultLine);
 
         LinearLayout tabs=segmented(new String[]{"Обзор","Операции"},"operations".equals(assetTab)?1:0,"Вкладка: ",index->{assetTab=index==1?"operations":"overview";render();});
         LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(-1,-2);tabParams.topMargin=dp(20);
@@ -2577,7 +2629,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         displayedChartSignature=signature;
         displayedChart=chart;displayedChartKey=selectionKey;
         String scope=selectionKey.substring(0,selectionKey.lastIndexOf('/'));
-        if(newContent&&motion.enabled()){chart.animateIn(650);motion.showChart(panel,chart,null);}
+        if(newContent&&motion.enabled()){chart.animateIn(350);motion.showChart(panel,chart,null);}
         else if(outgoingChart==null)motion.showChart(panel,chart,null);
         else if(!selectionKey.equals(outgoingChartKey)){
             boolean sameChart=outgoingChartKey.startsWith(scope+"/")&&outgoingChartKey.lastIndexOf('/')==scope.length();
