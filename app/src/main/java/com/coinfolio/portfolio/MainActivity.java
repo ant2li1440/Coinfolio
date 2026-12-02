@@ -1036,7 +1036,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(contentHeight,MeasureSpec.EXACTLY));
             }
         };
-        LivingArt.Art heroArt = LivingArt.pick(this, "home", null, palette.dark);
+        // No artwork behind the balance: in this short header the fades left only a blur.
+        LivingArt.Art heroArt = null;
         if (heroArt != null) {
             int artWidth = Math.round(getResources().getDisplayMetrics().widthPixels * .62f);
             hero.addView(new LivingArtView(this, heroArt, true), new FrameLayout.LayoutParams(artWidth, -1, Gravity.END | Gravity.TOP));
@@ -1437,6 +1438,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         cell.setPadding(dp(4), dp(10), dp(4), dp(10));
         TextView caption = overline(label);
         caption.setGravity(Gravity.CENTER);
+        // One line on narrow phones: shrink the small caps instead of breaking a word.
+        caption.setMaxLines(1);
+        caption.setAutoSizeTextTypeUniformWithConfiguration(7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         cell.addView(caption);
         TextView number = text(value, 15, color, true);
         number.setGravity(Gravity.CENTER);
