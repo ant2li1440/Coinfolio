@@ -2,7 +2,7 @@ package com.coinfolio.portfolio
 
 /** Russian → English interface texts. Generated from a reviewed list; keys match the code exactly. */
 object I18nDictionary {
-    @JvmField val EN: Map<String, String> = HashMap<String, String>(1024).apply { part1(this); part2(this); part3(this); part4(this); part5(this) }
+    @JvmField val EN: Map<String, String> = HashMap<String, String>(1024).apply { part1(this); part2(this); part3(this); part4(this); part5(this); part6(this) }
 
     private fun part1(m: HashMap<String, String>) {
         m["Результат портфеля"] = "Portfolio result"
@@ -132,6 +132,8 @@ object I18nDictionary {
         m["Coinbase Exchange вернул некорректные исторические котировки."] = "Coinbase Exchange returned invalid historical quotes."
         m["Coinbase Exchange: идентичность монеты или пары USD не подтверждена; котировки не загружены."] = "Coinbase Exchange: the coin or its USD pair could not be confirmed; quotes were not loaded."
         m["Выберите завершённые дни в пределах 10 лет."] = "Choose completed days within 10 years."
+    }
+    private fun part2(m: HashMap<String, String>) {
         m["Некорректный список монет."] = "Invalid coin list."
         m["Coinbase Exchange: для этой монеты нет проверенного соответствия паре USD; выберите другой источник."] = "Coinbase Exchange: no verified USD pair for this coin; choose another source."
         m["Достигнут предел 200 000 точек котировок. Сократите период или список монет."] = "The limit of 200,000 quote points was reached. Shorten the period or the coin list."
@@ -147,8 +149,6 @@ object I18nDictionary {
         m["Coinbase Exchange временно недоступен (HTTP "] = "Coinbase Exchange is temporarily unavailable (HTTP "
         m["Ответ Coinbase Exchange слишком велик."] = "Coinbase Exchange response is too large."
         m["Coinbase Exchange не ответил вовремя. Повторите загрузку позже."] = "Coinbase Exchange did not respond in time. Try again later."
-    }
-    private fun part2(m: HashMap<String, String>) {
         m["Не удалось соединиться с Coinbase Exchange. Проверьте интернет и повторите."] = "Could not connect to Coinbase Exchange. Check the internet connection and try again."
         m["Котировки требуют корректную дату ГГГГ-ММ-ДД не раньше 1970 года."] = "Quotes need a valid YYYY-MM-DD date not earlier than 1970."
         m["Некорректная дата котировки."] = "Invalid quote date."
@@ -261,6 +261,8 @@ object I18nDictionary {
         m["Стоимость портфеля"] = "Portfolio value"
         m["Валюта отображения: "] = "Display currency: "
         m[". Сменить"] = ". Change"
+    }
+    private fun part3(m: HashMap<String, String>) {
         m["Стоимость портфеля скрыта. Открыть историю стоимости"] = "Portfolio value hidden. Open value history"
         m[". Открыть историю стоимости"] = ". Open value history"
         m[" за всё время"] = " all time"
@@ -291,8 +293,6 @@ object I18nDictionary {
         m["Найти в портфеле"] = "Find in portfolio"
         m["Название или тикер"] = "Name or ticker"
         m["Поиск по названию или тикеру актива"] = "Search by asset name or ticker"
-    }
-    private fun part3(m: HashMap<String, String>) {
         m["За 24 часа"] = "Last 24 hours"
         m["Ждём вчерашние котировки — сводка появится, как только загрузится история цен."] = "Waiting for yesterday's quotes — the summary appears once price history loads."
         m[". Открыть подробности"] = ". Open details"
@@ -390,6 +390,8 @@ object I18nDictionary {
         m["Анимация интерфейса"] = "Interface animation"
         m["Плавные переходы и эффекты"] = "Smooth transitions and effects"
         m["Валюта отображения"] = "Display currency"
+    }
+    private fun part4(m: HashMap<String, String>) {
         m["Суммы вводятся в USD и пересчитываются по текущему курсу."] = "Amounts are entered in USD and converted at the current rate."
         m["Текущие котировки · CoinGecko"] = "Current quotes · CoinGecko"
         m["Автоматическое обновление"] = "Automatic refresh"
@@ -435,8 +437,6 @@ object I18nDictionary {
         m["Списать комиссию"] = "Deduct a fee"
         m["Указать фактический остаток"] = "Set the actual balance"
         m["Куплено"] = "Bought"
-    }
-    private fun part4(m: HashMap<String, String>) {
         m["Продано"] = "Sold"
         m["Комиссии"] = "Fees"
         m["Корректировки"] = "Adjustments"
@@ -519,6 +519,8 @@ object I18nDictionary {
         m["\nЗапишем изменение: "] = "\nChange to record: "
         m["\nВложенная сумма останется прежней."] = "\nThe invested amount stays the same."
         m["Применить"] = "Apply"
+    }
+    private fun part5(m: HashMap<String, String>) {
         m["Остаток изменился. Проверьте разницу ещё раз."] = "The balance changed. Check the difference again."
         m["Укажите корректное количество монет."] = "Enter a valid number of coins."
         m["Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. Чтобы изменить его, удалите и запишите заново."] = "A swap is stored as a sale of one coin and a purchase of another for the same amount. To change it, delete it and record it again."
@@ -579,8 +581,6 @@ object I18nDictionary {
         m["Ошибка входа: "] = "Sign-in error: "
         m["Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите google-services.json."] = "Google sign-in setup is incomplete: check the SHA-1 in Firebase and update google-services.json."
         m["Не удалось войти через Google (код "] = "Could not sign in with Google (code "
-    }
-    private fun part5(m: HashMap<String, String>) {
         m["Запрос файла не восстановлен. Повторите импорт или экспорт."] = "The file request was not restored. Repeat the import or export."
         m["Аккаунт изменился. Войдите в тот же аккаунт и повторите импорт или экспорт."] = "The account changed. Sign in to the same account and repeat the import or export."
         m["Данные загружены с ошибкой. После исправления повторите импорт или экспорт."] = "Data loaded with an error. After fixing it, repeat the import or export."
@@ -648,6 +648,8 @@ object I18nDictionary {
         m[" и ещё "] = " and "
         m["Прибыль за "] = "Profit for "
         m["Прибыль за неделю с "] = "Profit for the week from "
+    }
+    private fun part6(m: HashMap<String, String>) {
         m[" кв. "] = " Q"
         m["Прибыль = стоимость − вложено. Докупки не дают скачков."] = "Profit = value − invested. Top-ups do not cause jumps."
         m["Прибыль в процентах от вложенных денег. Докупки не дают скачков."] = "Profit as a percentage of invested money. Top-ups do not cause jumps."
@@ -723,5 +725,54 @@ object I18nDictionary {
         m["Подключить"] = "Connect"
         m["Подключить "] = "Connect "
         m["Проверяем ключ…"] = "Checking the key…"
+        m["В деньгах"] = "In money"
+        m["В процентах"] = "In percent"
+        m["В чём разница? Нажмите, чтобы узнать"] = "What's the difference? Tap to find out"
+        m["Доходность ваших денег — сколько заработали все вложенные вами деньги: прибыль, делённая на всё, что вы вложили. "] = "Return on your money is what all the money you put in has earned: profit divided by everything you invested. "
+        m["Она зависит от того, когда вы докупали: крупная покупка на пике снижает её, покупка на просадке — повышает.\n\n"] = "It depends on when you topped up: a large purchase at a peak lowers it, a purchase in a dip raises it.\n\n"
+        m["Доходность портфеля — как выросли сами монеты, без влияния ваших докупок: как если бы вы вложили всё в первый день "] = "Portfolio return is how the coins themselves grew, without the effect of your top-ups: as if you had invested everything on the first day "
+        m["и больше ничего не добавляли. Так считают доходность фондов (метод TWR).\n\n"] = "and never added more. This is how fund returns are measured (TWR method).\n\n"
+        m["Если доходность портфеля выше — монеты росли хорошо, но крупные покупки пришлись на высокие цены. "] = "If the portfolio return is higher, the coins did well but large purchases came at high prices. "
+        m["Если ниже — докупки на просадках помогли."] = "If it is lower, buying the dips helped."
+        m["Лучшая · в деньгах"] = "Best · in money"
+        m["Лучшая · в процентах"] = "Best · in percent"
+        m["Худшая · в деньгах"] = "Worst · in money"
+        m["Худшая · в процентах"] = "Worst · in percent"
+        m["Лучшая и худшая монета. Нажмите, чтобы переключить проценты и деньги"] = "Best and worst coin. Tap to switch between percent and money"
+        m["По возрастанию"] = "Ascending"
+        m["По убыванию"] = "Descending"
+        m["Скрыть пояснение"] = "Hide the explanation"
+        m["от большего к меньшему"] = "from largest to smallest"
+        m["от меньшего к большему"] = "from smallest to largest"
+        m["Название портфеля: от 1 до 60 символов."] = "Portfolio name: 1 to 60 characters."
+        m["Некорректный портфель."] = "Invalid portfolio."
+        m["+  Добавить актив"] = "+  Add asset"
+        m["Excel (.xlsx) — таблицы для просмотра"] = "Excel (.xlsx) — spreadsheets to view"
+        m["JSON — резервная копия для импорта"] = "JSON — a backup to import"
+        m["Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Основной портфель не изменится."] = "All purchases, operations and other assets of this portfolio will be deleted from the phone and the cloud. The main portfolio stays unchanged."
+        m["Валюта"] = "Currency"
+        m["Вид"] = "Kind"
+        m["Вложено, USD"] = "Invested, USD"
+        m["Доходность, %"] = "Return, %"
+        m["Изменить текущий"] = "Edit current"
+        m["Название портфеля"] = "Portfolio name"
+        m["Наличные, вклады, золото, недвижимость. Входят в общий капитал, но не в криптоаналитику."] = "Cash, deposits, gold, property. Part of total capital, but not of crypto analytics."
+        m["Новый портфель"] = "New portfolio"
+        m["Отдельный портфель со своими покупками, операциями и другими активами. Переключаться можно в шапке главного экрана."] = "A separate portfolio with its own purchases, operations and other assets. Switch between them at the top of the home screen."
+        m["Позиции"] = "Positions"
+        m["Портфели"] = "Portfolios"
+        m["Прибыль, USD"] = "Profit, USD"
+        m["Реализовано, USD"] = "Realised, USD"
+        m["Статус"] = "Status"
+        m["Стоимость, USD"] = "Value, USD"
+        m["Сумма, USD"] = "Amount, USD"
+        m["Тип"] = "Type"
+        m["Экспорт в Excel"] = "Export to Excel"
+        m["актив"] = "asset"
+        m["актива"] = "assets"
+        m["активов"] = "assets"
+        m["обмен"] = "swap"
+        m["продана"] = "sold"
+        m["Проданные монеты"] = "Sold coins"
     }
 }

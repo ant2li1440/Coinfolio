@@ -48,6 +48,9 @@ public final class CoinGeckoClient {
     /** Public derived metadata only: no account identifiers or portfolio records. */
     public static String cachedLogoUrl(String id) { return LOGOS.get(id); }
 
+    /** 24-hour price change in percent from the latest market refresh (coin id → percent). */
+    public static final Map<String, Double> CHANGE_24H = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static boolean validLogoUrl(String value) {
         if (value == null || value.length() > 4096 || !value.equals(value.trim())
                 || hasControlCharacters(value)) return false;
@@ -207,6 +210,9 @@ public final class CoinGeckoClient {
                 if (Double.isFinite(rank) && rank > 0 && rank <= Integer.MAX_VALUE
                         && rank == Math.rint(rank)) ranks.put(id, (int) rank);
             }
+            Object rawChange = row.opt("price_change_percentage_24h");
+            if (rawChange instanceof Number && Double.isFinite(((Number) rawChange).doubleValue()))
+                CHANGE_24H.put(id, ((Number) rawChange).doubleValue());
             Object rawImage = row.opt("image");
             if (rawImage instanceof String && validLogoUrl((String) rawImage)) {
                 logos.put(id, (String) rawImage);

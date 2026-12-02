@@ -111,13 +111,13 @@ object LivingArt {
 
 /**
  * Draws one artwork that fades into the page towards [fadeToStart] and the bottom, at the
- * user's intensity, and appears with a soft fade the first time it is attached.
+ * user's intensity. The faded image is composed once per size and cached, so redrawing the
+ * screen costs one bitmap draw; it fades in only the first time this artwork is shown.
  */
 class LivingArtView(context: Context, private val art: LivingArt.Art?, private val fadeToStart: Boolean = true) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-    private val bitmap: Bitmap? = art?.let { LivingArt.bitmap(context, it) }
-    private val strength = LivingArt.intensity(context) / 100f
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val strength = LivingArt.intensity(context)
+    private var composed: Bitmap? = null
     private var shown = 1f
 
     init {
@@ -125,9 +125,41 @@ class LivingArtView(context: Context, private val art: LivingArt.Art?, private v
         isClickable = false
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        composed = if (art == null || w <= 0 || h <= 0) null else compose(w, h)
+    }
+
+    private fun compose(w: Int, h: Int): Bitmap? {
+        val key = "${art!!.res}/$w/$h/$fadeToStart/$strength"
+        cache.get(key)?.let { return it }
+        val image = LivingArt.bitmap(context, art) ?: return null
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        // Centre-crop the artwork into the view.
+        val scale = maxOf(w / image.width.toFloat(), h / image.height.toFloat())
+        val sw = (w / scale).toInt(); val sh = (h / scale).toInt()
+        val src = Rect((image.width - sw) / 2, (image.height - sh) / 4, (image.width + sw) / 2, (image.height - sh) / 4 + sh)
+        val draw = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = (255 * strength / 100f).toInt().coerceIn(0, 255) }
+        canvas.drawBitmap(image, src, RectF(0f, 0f, w.toFloat(), h.toFloat()), draw)
+        val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+        fun fade(shader: Shader) { mask.shader = shader; canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), mask) }
+        // Dissolve into the page: towards the content, the bottom, the far edge and the top.
+        fade(if (fadeToStart) LinearGradient(0f, 0f, w * .85f, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
+             else LinearGradient(w.toFloat(), 0f, w * .15f, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
+        fade(LinearGradient(0f, h.toFloat(), 0f, h * .35f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
+        val edge = w * .12f
+        fade(if (fadeToStart) LinearGradient(w.toFloat(), 0f, w - edge, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
+             else LinearGradient(0f, 0f, edge, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
+        fade(LinearGradient(0f, 0f, 0f, h * .18f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
+        cache.put(key, out)
+        return out
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (bitmap == null || !ValueAnimator.areAnimatorsEnabled()) return
+        // Screens are rebuilt often (quotes, sync); only a newly chosen artwork fades in.
+        if (art == null || !revealed.add(art.name + "/" + fadeToStart) || !ValueAnimator.areAnimatorsEnabled()) return
         shown = 0f
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 320
@@ -138,29 +170,15 @@ class LivingArtView(context: Context, private val art: LivingArt.Art?, private v
     }
 
     override fun onDraw(canvas: Canvas) {
-        val image = bitmap ?: return
-        if (width == 0 || height == 0) return
-        val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-        // Centre-crop the artwork into the view.
-        val scale = maxOf(width / image.width.toFloat(), height / image.height.toFloat())
-        val w = (width / scale).toInt(); val h = (height / scale).toInt()
-        val src = Rect((image.width - w) / 2, (image.height - h) / 4, (image.width + w) / 2, (image.height - h) / 4 + h)
-        paint.alpha = (255 * strength * shown).toInt().coerceIn(0, 255)
-        canvas.drawBitmap(image, src, RectF(0f, 0f, width.toFloat(), height.toFloat()), paint)
-        // Dissolve into the page: horizontally towards the content, and towards the bottom.
-        val fx = if (fadeToStart) LinearGradient(0f, 0f, width * .85f, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-                 else LinearGradient(width.toFloat(), 0f, width * .15f, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-        mask.shader = fx
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
-        mask.shader = LinearGradient(0f, height.toFloat(), 0f, height * .35f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
-        // A short fade on the far edge too, so the artwork never ends on a hard line.
-        val edge = width * .12f
-        mask.shader = if (fadeToStart) LinearGradient(width.toFloat(), 0f, width - edge, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-                      else LinearGradient(0f, 0f, edge, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
-        mask.shader = LinearGradient(0f, 0f, 0f, height * .18f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
-        canvas.restoreToCount(layer)
+        val image = composed ?: return
+        paint.alpha = (255 * shown).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(image, 0f, 0f, paint)
+    }
+
+    companion object {
+        private val revealed = HashSet<String>()
+        private val cache = object : android.util.LruCache<String, Bitmap>(16 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+        }
     }
 }

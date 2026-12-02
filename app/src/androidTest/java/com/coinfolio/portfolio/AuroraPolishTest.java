@@ -184,9 +184,9 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         android.os.SystemClock.sleep(100);
         awaitNextLayout();
         onMain(() -> {
-            // 3.0 figure grid: break-even is always shown; without fees it equals the average.
+            // Break-even equal to the average buy price is not repeated as a second figure.
             assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
-            assertEquals("$2\u202F800,00", metricValue("Безубыточность"));
+            assertNull(metricValue("Безубыточность"));
             assertNotNull(metricValue("Прибыль / убыток"));  // no sales yet: the cell shows profit / loss
         });
         capturePolishedScreen(theme + "-asset-equal");
@@ -199,7 +199,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         setAdjustment(-.25);
         onMain(() -> {
             assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
-            assertEquals("—", metricValue("Безубыточность"));  // nothing left to break even on
+            assertNull(metricValue("Безубыточность"));  // nothing left to break even on
         });
     }
 

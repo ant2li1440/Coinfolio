@@ -36,6 +36,14 @@ public final class CloudRepository {
         default void onBalanceOperations(List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
         default void onBalanceOperationsError(String message) { onError(message); }
         default void onOtherAssets(List<Portfolio.OtherAsset> assets, boolean fromCache, boolean pendingWrites) {}
+        /** The user's extra portfolios (the main one is implicit and not listed). */
+        default void onBooks(List<Book> books, boolean fromCache) {}
+    }
+
+    /** An extra portfolio: its records live under users/{uid}/portfolios/{id}/…. */
+    public static final class Book {
+        public final String id, name;
+        public Book(String id, String name) { this.id = id; this.name = name; }
     }
 
     public interface Completion {
@@ -58,20 +66,64 @@ public final class CloudRepository {
     private int generation;
 
     public CloudRepository(String uid) {
-        this(uid, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
+        this(uid, null, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
     }
 
-    CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) {
+    /** [book] null is the main portfolio (the original paths, so existing data stays where it is). */
+    public CloudRepository(String uid, String book) {
+        this(uid, book, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
+    }
+
+    CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) { this(uid, null, auth, database); }
+
+    CloudRepository(String uid, String book, FirebaseAuth auth, FirebaseFirestore database) {
         if (uid == null || uid.isEmpty() || uid.contains("/")) {
             throw new IllegalArgumentException("Некорректный аккаунт.");
         }
         this.uid = uid;
         this.auth = auth;
         this.database = database;
-        purchases = database.collection("users").document(uid).collection("purchases");
-        assets = database.collection("users").document(uid).collection("assets");
-        balanceOperations = database.collection("users").document(uid).collection("balanceOperations");
-        otherAssets = database.collection("users").document(uid).collection("otherAssets");
+        if (book != null && !validId(book)) throw new IllegalArgumentException("Некорректный портфель.");
+        com.google.firebase.firestore.DocumentReference user = database.collection("users").document(uid);
+        books = user.collection("portfolios");
+        com.google.firebase.firestore.DocumentReference base = book == null ? user : books.document(book);
+        purchases = base.collection("purchases");
+        assets = base.collection("assets");
+        balanceOperations = base.collection("balanceOperations");
+        otherAssets = base.collection("otherAssets");
+    }
+
+    private final CollectionReference books;
+    private ListenerRegistration booksRegistration;
+
+    public void upsertBook(String id, String name, Completion completion) {
+        if (!authorize(completion)) return;
+        String clean = name == null ? "" : name.trim();
+        if (!validId(id) || clean.isEmpty() || clean.length() > 60) { done(completion, "Название портфеля: от 1 до 60 символов."); return; }
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("name", clean);
+        fields.put("updatedAt", FieldValue.serverTimestamp());
+        finish(books.document(id).set(fields), completion);
+    }
+
+    /** Deletes an extra portfolio with every record in it (ids of the loaded records). */
+    public void deleteBook(String id, List<String> purchaseIds, List<String> operationIds, List<String> assetIds,
+                           List<String> otherIds, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
+        com.google.firebase.firestore.DocumentReference base = books.document(id);
+        List<Task<Void>> queued = new ArrayList<>();
+        WriteBatch batch = database.batch(); int size = 0;
+        String[] names = {"purchases", "balanceOperations", "assets", "otherAssets"};
+        List<List<String>> all = java.util.Arrays.asList(purchaseIds, operationIds, assetIds, otherIds);
+        for (int i = 0; i < names.length; i++) for (String doc : all.get(i)) {
+            if (!validId(doc)) continue;
+            batch.delete(base.collection(names[i]).document(doc));
+            if (++size == 450) { queued.add(batch.commit()); batch = database.batch(); size = 0; }
+        }
+        batch.delete(base);
+        queued.add(batch.commit());
+        finish(Tasks.whenAll(queued), completion);
     }
 
     private static final class ParsedSnapshot<T> {
@@ -141,6 +193,16 @@ public final class CloudRepository {
             }
         });
         ParsedSnapshot<Portfolio.Asset> parsedAssets = new ParsedSnapshot<>();
+        booksRegistration = books.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+            if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
+            List<Book> result = new ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                Object name = document.get("name");
+                if (name instanceof String && validId(document.getId())) result.add(new Book(document.getId(), (String) name));
+            }
+            result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+            observer.onBooks(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache());
+        });
         otherAssetsRegistration = otherAssets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
             List<Portfolio.OtherAsset> result = new ArrayList<>();
@@ -257,6 +319,10 @@ public final class CloudRepository {
         if (balanceOperationsRegistration != null) {
             balanceOperationsRegistration.remove();
             balanceOperationsRegistration = null;
+        }
+        if (booksRegistration != null) {
+            booksRegistration.remove();
+            booksRegistration = null;
         }
         if (authListener != null) {
             auth.removeAuthStateListener(authListener);

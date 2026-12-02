@@ -133,6 +133,11 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
     private var investedMode by mutableStateOf(false)
     private var selectedSlice by mutableStateOf<String?>(null)
     private var othersOpen by mutableStateOf(false)
+    private var sortAscending by mutableStateOf(false)
+    private var extremesInMoney by mutableStateOf(false)
+    private var returnsExplained by mutableStateOf(false)
+    private var contributionOpen by mutableStateOf(false)
+    private var contributionPercent by mutableStateOf(false)
 
     val summary: ComposeView = host(context) { s, p -> Summary(s, p) }
     val details: ComposeView = host(context) { s, p -> Details(s, p) }
@@ -177,24 +182,40 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             }
             Rule(p)
             // Honest profit: what the user's money earned and how the holdings themselves did.
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { returnsExplained = !returnsExplained }.padding(vertical = 12.dp)) {
                 Figure("Доходность ваших денег", hide(s, s.profitPercent?.let { Formats.signedPercent(it) } ?: "—"), p,
                     Modifier.weight(1f), tone(s.profitPercent, s.hidden, p), "прибыль ÷ вложено")
                 VRule(p)
                 Figure("Доходность портфеля", hide(s, s.portfolioReturn?.let { Formats.signedPercent(it) } ?: "—"), p,
                     Modifier.weight(1f), tone(s.portfolioReturn, s.hidden, p), "без учёта докупок")
             }
+            Text(I18n.tr(if (returnsExplained) "Скрыть пояснение" else "В чём разница? Нажмите, чтобы узнать")!!,
+                style = VogueType.text(12.sp, FontWeight.SemiBold), color = Color(p.accent),
+                modifier = Modifier.clickable { returnsExplained = !returnsExplained }.padding(bottom = 10.dp))
+            AnimatedVisibility(returnsExplained, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Text(I18n.tr("Доходность ваших денег — сколько заработали все вложенные вами деньги: прибыль, делённая на всё, что вы вложили. " +
+                        "Она зависит от того, когда вы докупали: крупная покупка на пике снижает её, покупка на просадке — повышает.\n\n" +
+                        "Доходность портфеля — как выросли сами монеты, без влияния ваших докупок: как если бы вы вложили всё в первый день " +
+                        "и больше ничего не добавляли. Так считают доходность фондов (метод TWR).\n\n" +
+                        "Если доходность портфеля выше — монеты росли хорошо, но крупные покупки пришлись на высокие цены. " +
+                        "Если ниже — докупки на просадках помогли.")!!,
+                    style = VogueType.text(13.sp), color = Color(p.text), modifier = Modifier.padding(bottom = 12.dp))
+            }
             Rule(p)
             val ranked = s.coins.filter { it.profitPercent != null && it.invested > 0 }
             if (!s.hidden && ranked.size >= 2) {
-                val best = ranked.maxBy { it.profitPercent!! }
-                val worst = ranked.minBy { it.profitPercent!! }
-                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                    Figure("Лучшая", "${best.symbol} ${Formats.signedPercent(best.profitPercent!!)}", p, Modifier.weight(1f),
-                        tone(best.profitPercent, false, p))
+                // Tap toggles between the best/worst by percent and by money (they can be different coins).
+                val best = if (extremesInMoney) ranked.maxBy { it.profit!! } else ranked.maxBy { it.profitPercent!! }
+                val worst = if (extremesInMoney) ranked.minBy { it.profit!! } else ranked.minBy { it.profitPercent!! }
+                fun shown(c: AnalyticsCoin) = c.symbol + " " + if (extremesInMoney) Formats.signedMoney(c.profit!!) else Formats.signedPercent(c.profitPercent!!)
+                Row(Modifier.fillMaxWidth().clickable { extremesInMoney = !extremesInMoney }
+                    .semantics { contentDescription = I18n.tr("Лучшая и худшая монета. Нажмите, чтобы переключить проценты и деньги")!! }
+                    .padding(vertical = 12.dp)) {
+                    Figure(if (extremesInMoney) "Лучшая · в деньгах" else "Лучшая · в процентах", shown(best), p, Modifier.weight(1f),
+                        tone(if (extremesInMoney) best.profit else best.profitPercent, false, p))
                     VRule(p)
-                    Figure("Худшая", "${worst.symbol} ${Formats.signedPercent(worst.profitPercent!!)}", p, Modifier.weight(1f),
-                        tone(worst.profitPercent, false, p))
+                    Figure(if (extremesInMoney) "Худшая · в деньгах" else "Худшая · в процентах", shown(worst), p, Modifier.weight(1f),
+                        tone(if (extremesInMoney) worst.profit else worst.profitPercent, false, p))
                 }
                 Rule(p)
             }
@@ -328,22 +349,28 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
     /** Diverging bars: what each coin earned or lost, worst first. */
     @Composable
     private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette) {
-        val valued = s.coins.filter { it.profit != null }.sortedBy { it.profit }
+        val percent = contributionPercent
+        fun amount(c: AnalyticsCoin): Double? = if (percent) c.profitPercent else c.profit
+        val valued = s.coins.filter { amount(it) != null }.sortedBy { amount(it) }
         if (valued.isEmpty()) return
-        val shown = if (valued.size <= 10) valued else valued.take(7) + valued.takeLast(3)
+        // Compact by default (the biggest losers and winners), every coin after «Показать все».
+        val shown = if (contributionOpen || valued.size <= 6) valued else valued.take(3) + valued.takeLast(3)
         val rest = valued - shown.toSet()
-        val maxLoss = max(0.0, -(valued.minOf { it.profit!! }))
-        val maxGain = max(0.0, valued.maxOf { it.profit!! })
+        val maxLoss = max(0.0, -(valued.minOf { amount(it)!! }))
+        val maxGain = max(0.0, valued.maxOf { amount(it)!! })
         val span = (maxLoss + maxGain).takeIf { it > 0 } ?: 1.0
         val zero = (maxLoss / span).toFloat()
         Section("Вклад в результат", p)
         Text(I18n.tr("Сколько каждая монета заработала или потеряла")!!, style = VogueType.text(12.sp), color = Color(p.muted))
+        Spacer(Modifier.height(8.dp))
+        Segmented(listOf("В деньгах", "В процентах"), if (percent) 1 else 0, p) { contributionPercent = it == 1 }
         Spacer(Modifier.height(10.dp))
         shown.forEachIndexed { index, coin ->
-            val profit = coin.profit!!
+            val profit = amount(coin)!!
+            val label = if (percent) Formats.signedPercent(profit) else Formats.signedMoney(profit)
             val width = appear((abs(profit) / span).toFloat(), index)
             Row(
-                Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = "${coin.name}: ${Formats.signedMoney(profit)}" },
+                Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = "${coin.name}: $label" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(coin.symbol, style = VogueType.text(13.sp, FontWeight.SemiBold), color = Color(p.text),
@@ -356,13 +383,15 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
                     Box(Modifier.offset(x = start).align(Alignment.CenterStart).width(bar).height(10.dp)
                         .clip(RoundedCornerShape(3.dp)).background(Color(if (profit < 0) p.negative else p.positive).copy(alpha = .85f)))
                 }
-                Text(Formats.signedMoney(profit), style = VogueType.text(12.sp, FontWeight.SemiBold),
+                Text(label, style = VogueType.text(12.sp, FontWeight.SemiBold),
                     color = tone(profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(90.dp))
             }
         }
-        if (rest.isNotEmpty())
-            Text(I18n.t("Ещё ${rest.size} монет вместе: ", "${rest.size} more coins together: ") + Formats.signedMoney(rest.sumOf { it.profit!! }),
-                style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 4.dp))
+        if (valued.size > 6)
+            Text(if (contributionOpen) I18n.t("Свернуть", "Collapse") else I18n.t("Показать все · ${valued.size}", "Show all · ${valued.size}") +
+                    if (rest.isNotEmpty() && !percent) I18n.t(" (ещё ${rest.size}: ", " (${rest.size} more: ") + Formats.signedMoney(rest.sumOf { it.profit!! }) + ")" else "",
+                style = VogueType.text(12.sp, FontWeight.SemiBold), color = Color(p.accent),
+                modifier = Modifier.clickable { contributionOpen = !contributionOpen }.padding(top = 8.dp, bottom = 4.dp))
     }
 
     /** Compact table with a sliding sort selector. */
@@ -370,15 +399,31 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
     private fun CoinTable(s: AnalyticsState, p: AuroraTheme.Palette) {
         val options = listOf("Результат", "Доходность", "Стоимость", "Вложено")
         Section("Монеты", p)
-        Segmented(options, sort, p) { sort = it }
-        Spacer(Modifier.height(6.dp))
-        AnimatedContent(targetState = sort, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "sort") { order ->
-            val rows = when (order) {
-                0 -> s.coins.sortedWith(compareBy(nullsLast()) { it.profit })
-                1 -> s.coins.sortedWith(compareBy(nullsLast()) { it.profitPercent })
-                2 -> s.coins.sortedWith(compareByDescending(nullsFirst()) { it.value })
-                else -> s.coins.sortedByDescending { it.invested }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                // Tapping the selected option again flips the order too.
+                Segmented(options, sort, p) { if (it == sort) sortAscending = !sortAscending else sort = it }
             }
+            val arrow = I18n.tr(if (sortAscending) "По возрастанию" else "По убыванию")!!
+            Box(Modifier.padding(start = 8.dp).size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(p.raised))
+                .clickable { sortAscending = !sortAscending }.semantics { contentDescription = arrow },
+                contentAlignment = Alignment.Center) {
+                Text(if (sortAscending) "↑" else "↓", style = VogueType.text(18.sp, FontWeight.SemiBold), color = Color(p.accent))
+            }
+        }
+        Text(I18n.tr(if (sortAscending) "от меньшего к большему" else "от большего к меньшему")!!, style = VogueType.text(11.sp),
+            color = Color(p.muted), modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(4.dp))
+        AnimatedContent(targetState = sort to sortAscending, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "sort") { (order, ascending) ->
+            val key: (AnalyticsCoin) -> Double? = when (order) {
+                0 -> { c -> c.profit }
+                1 -> { c -> c.profitPercent }
+                2 -> { c -> c.value }
+                else -> { c -> c.invested }
+            }
+            // Coins without a figure always go last.
+            val known = s.coins.filter { key(it) != null }.sortedBy { key(it)!! }
+            val rows = (if (ascending) known else known.reversed()) + s.coins.filter { key(it) == null }
             Column { rows.forEach { CoinRow(it, p); Rule(p) } }
         }
     }

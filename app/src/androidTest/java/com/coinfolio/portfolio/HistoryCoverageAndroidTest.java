@@ -37,6 +37,8 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
             try {
                 onMain(this::seedInMemoryFixture);
                 seedPublicPricesAndTestLedger();
+                // 3.1: the value chart lives in Аналитика only.
+                onMain(()->click(v->description(v).equals("Аналитика")));
                 awaitHistoricalChart();
                 String[] labels={"24ч","7д","1м","1г","Всё"};
                 String[] names={"24h","7d","1m","1y","all"};

@@ -52,7 +52,7 @@ public class ScreensVisualTest {
             ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
             activity = controller.get();
             seed();
-            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings", "today", "insights", "exchanges"}) {
+            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings", "today", "insights", "exchanges", "other"}) {
                 set("selectedSection", section);
                 set("selectedCoinId", null);
                 invoke("render");
@@ -141,9 +141,11 @@ public class ScreensVisualTest {
         buys.add(new Portfolio.Purchase("v4", "solana", 45, 130, "2026-01-11", 5880));
         buys.add(new Portfolio.Purchase("v5", "the-open-network", 540, 5.4, "2025-12-15", 2930));
         buys.add(new Portfolio.Purchase("v6", "chainlink", 150, 17, "2026-02-18", 2560));
+        buys.add(new Portfolio.Purchase("v7", "dogecoin", 12000, .085, "2025-11-03", 1020));
         List<Portfolio.BalanceOperation> ops = (List<Portfolio.BalanceOperation>) get("balanceOperations");
         ops.clear();
         ops.add(Portfolio.BalanceOperation.sale("s1", "bitcoin", .05, 71000, 3540, "2026-05-20", ""));
+        ops.add(Portfolio.BalanceOperation.sale("s2", "dogecoin", 12000, .12, 1440, "2026-03-02", ""));  // sold out
         ops.add(new Portfolio.BalanceOperation("f1", "bitcoin", "fee", -.0004, "2026-06-02", "вывод на Ledger"));
         List<Portfolio.OtherAsset> others = (List<Portfolio.OtherAsset>) get("otherAssets");
         others.clear();
@@ -175,6 +177,7 @@ public class ScreensVisualTest {
         set("dailyHistory", daily);
         set("historyGatewayOverride", null);  // no network loader: keep the seeded daily prices
         set("calculatedAnalytics", null);
+        set("closedExpanded", true);
         // A connected Binance with fresh balances (no key material, no network in the harness).
         android.content.Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("coinfolio_exchange_keys_v1", 0).edit().putString("binance", "fixture").commit();
