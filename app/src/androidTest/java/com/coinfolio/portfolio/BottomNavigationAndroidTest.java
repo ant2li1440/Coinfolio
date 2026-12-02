@@ -87,7 +87,8 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     assertEquals("The last asset stays visible after rapid tab changes",
                             list.getCount()-1,list.getLastVisiblePosition());
                     assertNavigation(bar,0,baseline);
-                    var row=(ViewGroup)list.getChildAt(list.getChildCount()-1);
+                    // The last list item is the footer (other assets, exchanges); the last asset is before it.
+                    var row=(ViewGroup)list.getChildAt(list.getChildCount()-2);
                     assertTrue(row.getChildAt(0).performClick());
                     assertNotNull(get("selectedCoinId"));
                     assertEquals(View.GONE,bar.getVisibility());
