@@ -184,9 +184,10 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         android.os.SystemClock.sleep(100);
         awaitNextLayout();
         onMain(() -> {
+            // 3.0 figure grid: break-even is always shown; without fees it equals the average.
             assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
-            assertNull(metricValue("Безубыточность"));
-            assertNotNull(metricValue("Прибыль / убыток"));
+            assertEquals("$2\u202F800,00", metricValue("Безубыточность"));
+            assertNotNull(metricValue("Реализовано продажами"));
         });
         capturePolishedScreen(theme + "-asset-equal");
         setAdjustment(-.025);
@@ -198,7 +199,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         setAdjustment(-.25);
         onMain(() -> {
             assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
-            assertNull(metricValue("Безубыточность"));
+            assertEquals("—", metricValue("Безубыточность"));  // nothing left to break even on
         });
     }
 
@@ -219,7 +220,8 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
     }
 
     private String metricValue(String label) {
-        View title = findView(root(), v -> textIs(v, label));
+        // 3.0 figures carry small-caps labels ("СРЕДНЯЯ ЦЕНА ПОКУПКИ").
+        View title = findView(root(), v -> v instanceof TextView && label.equalsIgnoreCase(((TextView) v).getText().toString()));
         if (title == null) return null;
         return ((TextView)((ViewGroup)title.getParent()).getChildAt(1)).getText().toString();
     }

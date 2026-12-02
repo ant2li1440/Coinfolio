@@ -127,8 +127,9 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     click(v -> description(v).equals("К портфелю"));
                     click(v -> description(v).equals("Покупки"));
+                    // 3.0 ledger: a small-caps count line above the table.
                     requireView(activity.getWindow().getDecorView(),
-                            v -> hasText(v, "Покупки · 6"));
+                            v -> v instanceof TextView && "6 покупок".equalsIgnoreCase(((TextView) v).getText().toString()));
                 });
                 capture(mode + "-03-purchases");
                 onMain(() -> {
