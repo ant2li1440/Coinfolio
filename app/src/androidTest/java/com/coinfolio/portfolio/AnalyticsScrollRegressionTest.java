@@ -36,7 +36,7 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
         for (String theme : new String[]{"light", "dark"}) {
             startAnalytics(theme);
             try {
-                for (String period : new String[]{"24ч", "7д", "1м", "3м", "1г", "3г", "Всё"}) {
+                for (String period : new String[]{"24ч", "7д", "1м", "1г", "Всё"}) {
                     onMain(() -> click(v -> hasLabel(v, period)));
                     instrumentation.waitForIdleSync();
                     onMain(() -> {

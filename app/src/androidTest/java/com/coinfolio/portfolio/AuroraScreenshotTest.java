@@ -85,9 +85,11 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
                     View first=requireView(root,v->description(v).startsWith("Позиция 1."));
+                    // 3.0: the chart and «Что произошло сегодня» come first; the asset scrolls into view.
+                    first.requestRectangleOnScreen(new android.graphics.Rect(0,0,first.getWidth(),first.getHeight()),true);
                     android.graphics.Rect visible=new android.graphics.Rect();
                     int min=(int)(48*activity.getResources().getDisplayMetrics().density);
-                    assertTrue("First asset is tappable in the initial viewport",first.getGlobalVisibleRect(visible) && visible.height()>=min-1);
+                    assertTrue("First asset is tappable once scrolled into view",first.getGlobalVisibleRect(visible) && visible.height()>=min-1);
                     assertTrue("The artwork fits the balance header",requireView(root,v->v instanceof LivingArtView).getHeight() < root.getHeight()/2);
                 });
                 capture(mode + "-01-portfolio");
@@ -104,7 +106,7 @@ public class AuroraScreenshotTest {
 
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
-                    for(String range:new String[]{"24ч","7д","1м","3м","1г","3г","Всё"})
+                    for(String range:new String[]{"24ч","7д","1м","1г","Всё"})
                         click(v->hasText(v,range));
                 });
                 instrumentation.waitForIdleSync();

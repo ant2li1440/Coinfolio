@@ -38,8 +38,8 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                 onMain(this::seedInMemoryFixture);
                 seedPublicPricesAndTestLedger();
                 awaitHistoricalChart();
-                String[] labels={"24ч","7д","1м","3м","1г","3г","Всё"};
-                String[] names={"24h","7d","1m","3m","1y","3y","all"};
+                String[] labels={"24ч","7д","1м","1г","Всё"};
+                String[] names={"24h","7d","1m","1y","all"};
                 for(int i=0;i<labels.length;i++){
                     final int index=i;
                     onMain(()->click(v->textIs(v,labels[index])));

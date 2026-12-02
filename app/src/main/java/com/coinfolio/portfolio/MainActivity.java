@@ -96,6 +96,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                     slot.setPadding(dp(12),0,dp(12),rowGap);
                 }
                 slot.addView(makeRow.apply(position));
+                I18n.translateTree(slot);
                 return slot;
             }
         });
@@ -998,6 +999,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
         I18n.translateTree(screenRoot);
+        if(rowsList!=null)I18n.translateTree(content);  // the list header is not attached yet
         if(pageMotion)motion.navigate(rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
         backwardMotion=false;
         outgoingChart=null;outgoingChartKey=null;
@@ -1047,7 +1049,16 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         headingSize.topMargin=dp(12);
         content.addView(heading,headingSize);
         if(searchVisible||!portfolioQuery.isEmpty()){portfolioSearch=input(content,"Найти в портфеле",portfolioQuery,InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioQuery=portfolioSearch.getText().toString();populatePortfolioRows();}));}
-        portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();addOtherAssetsSection();addExchangesSection();
+        portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();
+        // Sections after the assets: below the rows, also when a long portfolio uses a ListView.
+        LinearLayout footer=new LinearLayout(this);footer.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout header=content;content=footer;
+        try{addOtherAssetsSection();addExchangesSection();}finally{content=header;}
+        if(rowsList!=null){
+            footer.setPadding(header.getPaddingLeft(),0,header.getPaddingRight(),dp(12));
+            I18n.translateTree(footer);
+            rowsList.addFooterView(footer,null,false);
+        }else content.addView(footer);
     }
     // ---- Exchanges (read-only)
 
