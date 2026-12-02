@@ -49,6 +49,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                     awaitNextLayout();
                 }
                 assertEquals(theme, AuroraTheme.getMode(context));
+                revealRows();
                 onMain(this::verifyPortfolio);
                 capturePolishedScreen(theme + "-portfolio");
                 android.util.Log.i("AuroraPolish", theme + " search and sort");
@@ -91,7 +92,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         assertNotNull(findView(root(), v -> textIs(v, "Активы")));
         assertNull(findView(root(), v -> v instanceof TextView && (((TextView)v).getText().toString().startsWith("Цены: ")
                 || ((TextView)v).getText().toString().startsWith("Ваши активы"))));
-        assertEquals(41, list().getCount());
+        assertEquals(42, list().getCount());  // 40 assets, header, footer
         ViewGroup bitcoin = (ViewGroup) row("Bitcoin, BTC");
         assertNotNull(bitcoin);
         Rect visible = new Rect();
@@ -123,6 +124,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             fail("Missing sort dialog");
         });
         awaitNextLayout();
+        revealRows();
         onMain(() -> {
             assertEquals(PortfolioAnalytics.SORT_RANK, get("portfolioSort"));
             assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
@@ -137,21 +139,23 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             field.setText("sOL");
         });
         awaitNextLayout();
+        revealRows();
         onMain(() -> {
-            assertEquals(2, list().getCount());
+            assertEquals(3, list().getCount());
             assertNotNull(row("Solana, SOL"));
             assertNull(row("Bitcoin, BTC"));
             EditText field = (EditText) get("portfolioSearch");
             field.setText("bitcoin");
         });
         awaitNextLayout();
+        revealRows();
         onMain(() -> {
-            assertEquals(2, list().getCount());
+            assertEquals(3, list().getCount());
             assertNotNull(row("Bitcoin, BTC"));
             click(v -> description(v).equals("Поиск в портфеле"));
         });
         awaitNextLayout();
-        onMain(() -> assertEquals(41, list().getCount()));
+        onMain(() -> assertEquals(42, list().getCount()));
     }
 
     private void checkEndOfList() throws Exception {
@@ -161,7 +165,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 rows.scrollListBy(Math.max(1, rows.getHeight()*3/4));
             assertFalse(rows.canScrollVertically(1));
             assertEquals(rows.getCount()-1, rows.getLastVisiblePosition());
-            View last = rows.getChildAt(rows.getChildCount()-1);
+            View last = rows.getChildAt(rows.getChildCount()-2);  // the last child is the footer
             click(v -> findView(last, candidate -> candidate == v) != null && description(v).endsWith("Открыть актив"));
             assertNotNull(get("selectedCoinId"));
             invoke("openAsset", new Class<?>[]{String.class}, "ethereum");

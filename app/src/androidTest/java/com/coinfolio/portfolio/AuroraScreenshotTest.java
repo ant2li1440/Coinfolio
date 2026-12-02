@@ -120,8 +120,8 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     click(v -> description(v).equals("Назад"));
                     openEthereum();
-                    requireView(activity.getWindow().getDecorView(),
-                            v -> description(v).equals("Эмблема Ethereum"));
+                    // 3.0 editorial header: coin name overline and the ticker set large.
+                    requireView(activity.getWindow().getDecorView(), v -> hasText(v, "ETH"));
                 });
                 capture(mode + "-02-asset");
                 onMain(() -> {
@@ -159,7 +159,7 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     click(v -> description(v).equals("К портфелю"));
                     openEthereum();
-                    click(v -> hasText(v, "Добавить покупку"));
+                    click(v -> hasText(v, "Купить"));
                     Dialog dialog = latestDialog();
                     List<EditText> inputs = new ArrayList<>();
                     collectInputs(dialog.getWindow().getDecorView(), inputs);
@@ -185,10 +185,12 @@ public class AuroraScreenshotTest {
                     populateLargeLedger();
                 });
                 instrumentation.waitForIdleSync();
+                revealRows();
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
                     requireView(root,v->hasText(v,"Активы"));
-                    assertEquals(41, ((android.widget.ListView)get("rowsList")).getCount());
+                    // 40 assets, the page header and the footer (other assets, exchanges).
+                    assertEquals(42, ((android.widget.ListView)get("rowsList")).getCount());
                     View first=requireView(root,v->description(v).startsWith("Позиция 1."));
                     assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
                 });
@@ -264,6 +266,22 @@ public class AuroraScreenshotTest {
                 capture(mode+"-analytics-narrow");
             } finally {onMain(()->activity.finish());instrumentation.waitForIdleSync();}
         }
+    }
+
+    /**
+     * 3.0: a long portfolio's list header (balance, chart, today card) is taller than the
+     * screen, so the first asset rows exist only once the list is scrolled to them. Keeps the
+     * bottom third of the header (the «Активы» heading with search and sort) on screen.
+     */
+    void revealRows() throws Exception {
+        onMain(() -> {
+            Object list = get("rowsList");
+            if (list instanceof android.widget.ListView) {
+                android.widget.ListView rows = (android.widget.ListView) list;
+                rows.setSelectionFromTop(1, rows.getHeight() / 3);
+            }
+        });
+        instrumentation.waitForIdleSync();
     }
 
     void assertAssetHeadingSpacing() {

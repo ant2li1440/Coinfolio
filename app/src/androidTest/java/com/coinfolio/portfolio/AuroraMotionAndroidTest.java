@@ -96,11 +96,13 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitHistoricalChart();
             capture("dark-history");
             onMain(()->activity.onBackPressed());
+            instrumentation.waitForIdleSync();
+            revealRows();
             await(()->findView(root(),v->description(v).startsWith("Позиция 1."))!=null);
             onMain(()->{
                 click(v->description(v).startsWith("Позиция 1."));
                 assertNotNull(get("selectedCoinId"));
-                click(v->hasText("Добавить покупку",v));
+                click(v->hasText("Купить",v));
                 assertEquals(R.style.AuroraMotionWindow,activeDialog().getWindow().getAttributes().windowAnimations);
             });
             capture("dark-purchase");
