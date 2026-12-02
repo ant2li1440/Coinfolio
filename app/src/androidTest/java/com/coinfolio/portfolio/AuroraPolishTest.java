@@ -187,7 +187,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             // 3.0 figure grid: break-even is always shown; without fees it equals the average.
             assertEquals("$2\u202F800,00", metricValue("Средняя цена покупки"));
             assertEquals("$2\u202F800,00", metricValue("Безубыточность"));
-            assertNotNull(metricValue("Реализовано продажами"));
+            assertNotNull(metricValue("Прибыль / убыток"));  // no sales yet: the cell shows profit / loss
         });
         capturePolishedScreen(theme + "-asset-equal");
         setAdjustment(-.025);
