@@ -43,7 +43,10 @@ public final class CloudRepository {
     /** An extra portfolio: its records live under users/{uid}/portfolios/{id}/…. */
     public static final class Book {
         public final String id, name;
-        public Book(String id, String name) { this.id = id; this.name = name; }
+        /** Archived portfolios keep all records and can be restored; only the archive deletes for good. */
+        public final boolean archived;
+        public Book(String id, String name) { this(id, name, false); }
+        public Book(String id, String name, boolean archived) { this.id = id; this.name = name; this.archived = archived; }
     }
 
     public interface Completion {
@@ -103,28 +106,43 @@ public final class CloudRepository {
         Map<String, Object> fields = new HashMap<>();
         fields.put("name", clean);
         fields.put("updatedAt", FieldValue.serverTimestamp());
-        finish(books.document(id).set(fields), completion);
+        finish(books.document(id).set(fields, com.google.firebase.firestore.SetOptions.merge()), completion);
     }
 
-    /** Deletes an extra portfolio with every record in it (ids of the loaded records). */
-    public void deleteBook(String id, List<String> purchaseIds, List<String> operationIds, List<String> assetIds,
-                           List<String> otherIds, Completion completion) {
+    /** Moves a portfolio to the archive or back; nothing inside it is touched. */
+    public void archiveBook(String id, boolean archived, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("archived", archived);
+        fields.put("updatedAt", FieldValue.serverTimestamp());
+        finish(books.document(id).set(fields, com.google.firebase.firestore.SetOptions.merge()), completion);
+    }
+
+    /** Deletes an archived portfolio for good: every record in it, then the portfolio itself. */
+    public void deleteBookForever(String id, Completion completion) {
         if (!authorize(completion)) return;
         if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
         com.google.firebase.firestore.DocumentReference base = books.document(id);
-        List<Task<Void>> queued = new ArrayList<>();
-        WriteBatch batch = database.batch(); int size = 0;
         String[] names = {"purchases", "balanceOperations", "assets", "otherAssets"};
-        List<List<String>> all = java.util.Arrays.asList(purchaseIds, operationIds, assetIds, otherIds);
-        for (int i = 0; i < names.length; i++) for (String doc : all.get(i)) {
-            if (!validId(doc)) continue;
-            batch.delete(base.collection(names[i]).document(doc));
-            if (++size == 450) { queued.add(batch.commit()); batch = database.batch(); size = 0; }
-        }
-        batch.delete(base);
-        queued.add(batch.commit());
-        finish(Tasks.whenAll(queued), completion);
+        List<Task<com.google.firebase.firestore.QuerySnapshot>> reads = new ArrayList<>();
+        for (String n : names) reads.add(base.collection(n).get());
+        Tasks.whenAllComplete(reads).addOnCompleteListener(all -> {
+            List<Task<Void>> queued = new ArrayList<>();
+            WriteBatch batch = database.batch(); int size = 0;
+            for (Task<com.google.firebase.firestore.QuerySnapshot> read : reads) {
+                if (!read.isSuccessful() || read.getResult() == null) { done(completion, "Не удалось прочитать портфель. Проверьте подключение."); return; }
+                for (DocumentSnapshot doc : read.getResult().getDocuments()) {
+                    batch.delete(doc.getReference());
+                    if (++size == 450) { queued.add(batch.commit()); batch = database.batch(); size = 0; }
+                }
+            }
+            batch.delete(base);
+            queued.add(batch.commit());
+            finish(Tasks.whenAll(queued), completion);
+        });
     }
+
 
     private static final class ParsedSnapshot<T> {
         List<T> rows;
@@ -198,7 +216,8 @@ public final class CloudRepository {
             List<Book> result = new ArrayList<>();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
                 Object name = document.get("name");
-                if (name instanceof String && validId(document.getId())) result.add(new Book(document.getId(), (String) name));
+                if (name instanceof String && validId(document.getId()))
+                    result.add(new Book(document.getId(), (String) name, Boolean.TRUE.equals(document.get("archived"))));
             }
             result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
             observer.onBooks(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache());

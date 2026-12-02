@@ -182,3 +182,113 @@ class LivingArtView(context: Context, private val art: LivingArt.Art?, private v
         }
     }
 }
+
+/** Full-width artworks for the top of the home screen: five for the light theme, five for the dark. */
+object HeroArt {
+    class Hero(val name: String, val res: Int, /** Where the subject is, 0 = left edge, 1 = right edge. */ val focus: Float)
+
+    private val focus = mapOf(
+        "hero_light_1" to .78f, "hero_light_2" to .32f, "hero_light_3" to .30f, "hero_light_4" to .38f, "hero_light_5" to .66f,
+        "hero_dark_1" to .36f, "hero_dark_2" to .70f, "hero_dark_3" to .50f, "hero_dark_4" to .50f, "hero_dark_5" to .62f,
+    )
+
+    private val catalog: List<Hero> by lazy {
+        R.drawable::class.java.fields.mapNotNull { f ->
+            if (!f.name.startsWith("hero_")) null else Hero(f.name, f.getInt(null), focus[f.name] ?: .5f)
+        }.sortedBy { it.name }
+    }
+    private var chosen: Pair<String, Hero>? = null
+
+    /** The artwork for this theme, following the Living Art settings (off, per launch, daily, fixed). */
+    @JvmStatic fun pick(c: Context, dark: Boolean): Hero? {
+        if (!LivingArt.enabled(c)) return null
+        val pool = catalog.filter { it.name.startsWith(if (dark) "hero_dark_" else "hero_light_") }
+        if (pool.isEmpty()) return null
+        val mode = LivingArt.mode(c)
+        val key = (if (dark) "d" else "l") + "/" + mode + "/" + (if (mode == LivingArt.MODE_DAILY) LocalDate.now().toEpochDay() else 0)
+        chosen?.let { (k, hero) -> if (k == key) return hero }
+        val prefs = c.applicationContext.getSharedPreferences("coinfolio_living_art_v1", Context.MODE_PRIVATE)
+        val hero = when (mode) {
+            LivingArt.MODE_FIXED -> pool.first()
+            LivingArt.MODE_DAILY -> pool[Math.floorMod(LocalDate.now().toEpochDay().toInt(), pool.size)]
+            else -> {
+                // A different picture at each launch, never the one shown last time.
+                val last = prefs.getString("hero_last_" + (if (dark) "d" else "l"), null)
+                val fresh = pool.filter { it.name != last }.ifEmpty { pool }
+                fresh[Random.nextInt(fresh.size)].also { prefs.edit().putString("hero_last_" + (if (dark) "d" else "l"), it.name).apply() }
+            }
+        }
+        chosen = key to hero
+        return hero
+    }
+}
+
+/**
+ * The home header picture: centre-cropped around its subject, with a gradient from the page
+ * colour that is strongest at the bottom (the picture flows into the page) and light at the top.
+ * Composed once per size and cached.
+ */
+class HeroArtView(context: Context, private val hero: HeroArt.Hero, private val page: Int) : View(context) {
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private var composed: Bitmap? = null
+    private var shown = 1f
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        composed = if (w <= 0 || h <= 0) null else compose(w, h)
+    }
+
+    private fun compose(w: Int, h: Int): Bitmap? {
+        val key = "${hero.res}/$w/$h/$page"
+        cache.get(key)?.let { return it }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(resources, hero.res, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= w && bounds.outHeight / (sample * 2) >= h) sample *= 2
+        val image = BitmapFactory.decodeResource(resources, hero.res, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val scale = maxOf(w / image.width.toFloat(), h / image.height.toFloat())
+        val sw = (w / scale).toInt(); val sh = (h / scale).toInt()
+        val left = ((image.width - sw) * hero.focus).toInt().coerceIn(0, image.width - sw)
+        val top = ((image.height - sh) * .35f).toInt().coerceIn(0, image.height - sh)
+        canvas.drawBitmap(image, Rect(left, top, left + sw, top + sh), RectF(0f, 0f, w.toFloat(), h.toFloat()),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        image.recycle()
+        // Page-coloured veil: light at the top, stronger lower down, solid at the very bottom.
+        fun tone(alpha: Float) = (Math.round(alpha * 255) shl 24) or (page and 0x00FFFFFF)
+        val veil = Paint().apply {
+            shader = LinearGradient(0f, 0f, 0f, h.toFloat(),
+                intArrayOf(tone(.22f), tone(.38f), tone(.72f), tone(1f)), floatArrayOf(0f, .45f, .8f, 1f), Shader.TileMode.CLAMP)
+        }
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), veil)
+        cache.put(key, out)
+        return out
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!revealed.add(hero.name) || !ValueAnimator.areAnimatorsEnabled()) return
+        shown = 0f
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 420; interpolator = DecelerateInterpolator()
+            addUpdateListener { shown = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val image = composed ?: return
+        paint.alpha = (255 * shown).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(image, 0f, 0f, paint)
+    }
+
+    companion object {
+        private val revealed = HashSet<String>()
+        private val cache = object : android.util.LruCache<String, Bitmap>(12 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+        }
+    }
+}

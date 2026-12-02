@@ -132,7 +132,34 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private List<Portfolio.Holding> calculatedHoldings;
     private PortfolioAnalytics.Snapshot calculatedAnalytics;
     private boolean historicalInputsDirty = true;
-    private final Runnable ledgerChanged = () -> { render(); loadQuotes(); };
+    private final Runnable ledgerChanged = () -> { requestRender(); loadQuotes(); };
+
+    /** A finger is on the screen: rebuilding now would swap the button under it and lose the tap. */
+    private boolean touching;
+    private final Runnable deferredRender = () -> { if (touching) { pendingDeferred = true; return; } render(); };
+
+    /**
+     * Background updates (sync, quotes, history) rebuild the screen through here: bursts are
+     * merged into one rebuild, and none happens while the user is touching the screen.
+     */
+    private void requestRender() {
+        handler.removeCallbacks(deferredRender);
+        if (touching) pendingDeferred = true;
+        else handler.postDelayed(deferredRender, 48);
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN) touching = true;
+        boolean handled = super.dispatchTouchEvent(event);
+        if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+            touching = false;
+            // A rebuild that waited for the finger runs after the click has been delivered.
+            if (pendingDeferred) { pendingDeferred = false; handler.removeCallbacks(deferredRender); handler.postDelayed(deferredRender, 120); }
+        }
+        return handled;
+    }
+    private boolean pendingDeferred;
     private void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
         if (anyChange) backupRevision++;
         if (ledgerContents) {
@@ -141,6 +168,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             historicalInputsDirty = true;
         }
         queueLedgerBackup();
+        if (!anyChange) {
+            // Only sync metadata changed (from cache, pending writes): update the status line.
+            if (cloudStatus != null) updateCloudStatus(); else if (!ledgerReady() || pendingWrites || assetsPendingWrites || operationsPendingWrites) requestRender();
+            return;
+        }
         handler.removeCallbacks(ledgerChanged);
         handler.postDelayed(ledgerChanged,16);
     }
@@ -390,12 +422,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             repository.start(new CloudRepository.Observer(){
                 @Override public void onBooks(List<CloudRepository.Book> list,boolean cached){
                     if(!sameSession(uid,generation))return;
+                    boolean sameBooks=books.size()==list.size();
+                    for(int i=0;sameBooks&&i<list.size();i++)sameBooks=books.get(i).id.equals(list.get(i).id)&&books.get(i).name.equals(list.get(i).name);
                     books.clear();books.addAll(list);
                     boolean known=activeBook==null;
-                    for(CloudRepository.Book b:list)if(b.id.equals(activeBook))known=true;
+                    for(CloudRepository.Book b:list)if(b.id.equals(activeBook)&&!b.archived)known=true;
                     // The open portfolio was deleted on another device: return to the main one.
                     if(!known&&!cached){openBook(null);return;}
-                    if(isPortfolioHome())render();
+                    if(isPortfolioHome()&&!sameBooks)requestRender();
                 }
                 private List<Portfolio.Purchase> previousPurchases;
                 private List<Portfolio.Asset> previousAssets;
@@ -425,7 +459,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                     operationsFromCache=cached;operationsPendingWrites=pending;operationsLoaded=true;balanceError=null;onLedgerSnapshot(changed,changed);
                 }
                 @Override public void onBalanceOperationsError(String message){if(sameSession(uid,generation)){balanceError=message;render();}}
-                @Override public void onOtherAssets(List<Portfolio.OtherAsset> records,boolean cached,boolean pending){if(!sameSession(uid,generation))return;otherAssets.clear();otherAssets.addAll(records);render();}
+                private String previousOthers;
+                @Override public void onOtherAssets(List<Portfolio.OtherAsset> records,boolean cached,boolean pending){
+                    if(!sameSession(uid,generation))return;
+                    StringBuilder key=new StringBuilder();for(Portfolio.OtherAsset a:records)key.append(a.id).append('|').append(a.name).append('|').append(a.value).append(a.currency).append(';');
+                    if(key.toString().equals(previousOthers))return;  // metadata only
+                    previousOthers=key.toString();
+                    otherAssets.clear();otherAssets.addAll(records);requestRender();}
                 @Override public void onError(String message){if(sameSession(uid,generation)){purchasesError=message;render();}}
             });
         }
@@ -797,7 +837,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         accountDialogBuilder().setTitle("Начать историю актива заново?").setMessage("История "+definition.name+" ("+definition.symbol+") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||assetHistories.get(coin)!=saved)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(saved,saved.store,null,coin)));}).show();
     }
     private boolean historyLedgerConfirmed(){return ledgerReady()&&!fromCache&&!assetsFromCache&&!operationsFromCache&&!pendingWrites&&!assetsPendingWrites&&!operationsPendingWrites&&outstanding==0&&cloudError==null;}
-    private final Runnable historyUi = this::render;
+    private final Runnable historyUi = this::requestRender;
     private boolean displaysValuation() {
         return !"settings".equals(selectedSection) && !"purchases".equals(selectedSection);
     }
@@ -1036,11 +1076,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(contentHeight,MeasureSpec.EXACTLY));
             }
         };
-        // No artwork behind the balance: in this short header the fades left only a blur.
-        LivingArt.Art heroArt = null;
+        // A full-width picture behind the header (the user's artworks, one set per theme).
+        HeroArt.Hero heroArt = HeroArt.pick(this, palette.dark);
         if (heroArt != null) {
-            int artWidth = Math.round(getResources().getDisplayMetrics().widthPixels * .62f);
-            hero.addView(new LivingArtView(this, heroArt, true), new FrameLayout.LayoutParams(artWidth, -1, Gravity.END | Gravity.TOP));
+            HeroArtView picture = new HeroArtView(this, heroArt, PAGE);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
+            // Edge to edge: undo the page's side padding.
+            lp.leftMargin = -content.getPaddingLeft(); lp.rightMargin = -content.getPaddingRight(); lp.topMargin = -content.getPaddingTop();
+            hero.addView(picture, lp);
+            hero.setClipChildren(false);
+            content.setClipChildren(false);
+            content.setClipToPadding(false);
         }
         hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
         content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
@@ -1182,7 +1228,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 exchangeBusy.remove(exchange);
                 if(generation!=accountGeneration)return;
                 if(message!=null)exchangeErrors.put(exchange,message);
-                if("exchanges".equals(selectedSection)||isPortfolioHome())render();
+                if("exchanges".equals(selectedSection)||isPortfolioHome())requestRender();
             });
         });
         if("exchanges".equals(selectedSection))handler.post(this::render);
@@ -1626,10 +1672,16 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(repository==null)return;
         List<String> labels=new ArrayList<>();List<String> ids=new ArrayList<>();
         labels.add(bookName(null));ids.add(null);
-        for(CloudRepository.Book b:books){labels.add(b.name);ids.add(b.id);}
+        List<CloudRepository.Book> archived=new ArrayList<>();
+        for(CloudRepository.Book b:books){if(b.archived){archived.add(b);continue;}labels.add(b.name);ids.add(b.id);}
+        if(!archived.isEmpty()){labels.add(I18n.t("Архив · ","Archive · ")+archived.size());ids.add("~archive");}
         int checked=Math.max(0,ids.indexOf(activeBook));
         AlertDialog.Builder builder=accountDialogBuilder().setTitle("Портфели")
-                .setSingleChoiceItems(labels.toArray(new String[0]),checked,(d,index)->{d.dismiss();if(index!=checked)openBook(ids.get(index));})
+                .setSingleChoiceItems(labels.toArray(new String[0]),checked,(d,index)->{
+                    d.dismiss();
+                    if("~archive".equals(ids.get(index)))showArchive(archived);
+                    else if(index!=checked)openBook(ids.get(index));
+                })
                 .setPositiveButton("Новый портфель",(d,w)->editBook(null));
         if(activeBook!=null)builder.setNeutralButton("Изменить текущий",(d,w)->editBook(activeBook));
         builder.show();
@@ -1649,26 +1701,45 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                     String title=name.getText().toString();
                     operation(done->repository.upsertBook(book,title,error->{done.done(error);if(error==null&&id==null)handler.post(()->openBook(book));}));
                 });
-        if(id!=null)builder.setNeutralButton("Удалить",(d,w)->confirmDeleteBook(id));
+        if(id!=null)builder.setNeutralButton("В архив",(d,w)->confirmArchiveBook(id));
         builder.show();
     }
 
-    private void confirmDeleteBook(String id){
+    /** «Удалить» moves a portfolio to the archive: an accidental tap loses nothing. */
+    private void confirmArchiveBook(String id){
         if(!id.equals(activeBook))return;
         String uid=activeUid;long generation=accountGeneration;
-        accountDialogBuilder().setTitle(I18n.t("Удалить портфель «","Delete portfolio “")+bookName(id)+I18n.t("»?","”?"))
-                .setMessage("Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Основной портфель не изменится.")
+        accountDialogBuilder().setTitle(I18n.t("Убрать портфель «","Archive portfolio “")+bookName(id)+I18n.t("» в архив?","”?"))
+                .setMessage("Портфель исчезнет из списка, но все покупки и операции сохранятся. Вернуть его можно в «Портфели → Архив». Основной портфель не изменится.")
                 .setNegativeButton("Отмена",null)
-                .setPositiveButton("Удалить",(d,w)->{
+                .setPositiveButton("В архив",(d,w)->{
                     if(!sameSession(uid,generation))return;
-                    List<String> p=new ArrayList<>(),o=new ArrayList<>(),a=new ArrayList<>(),x=new ArrayList<>();
-                    for(Portfolio.Purchase r:purchases)p.add(r.id);
-                    for(Portfolio.BalanceOperation r:balanceOperations)o.add(r.id);
-                    a.addAll(customAssets.keySet());
-                    for(Portfolio.OtherAsset r:otherAssets)x.add(r.id);
                     CloudRepository repo=repository;
                     openBook(null);
-                    repo.deleteBook(id,p,o,a,x,error->handler.post(()->{if(error!=null)toast(error);}));
+                    repo.archiveBook(id,true,error->handler.post(()->{if(error!=null)toast(error);}));
+                }).show();
+    }
+
+    private void showArchive(List<CloudRepository.Book> archived){
+        String[] names=new String[archived.size()];
+        for(int i=0;i<names.length;i++)names[i]=archived.get(i).name;
+        accountDialogBuilder().setTitle("Архив портфелей").setItems(names,(d,index)->{
+            CloudRepository.Book b=archived.get(index);
+            accountDialogBuilder().setTitle(b.name)
+                    .setItems(new String[]{"Восстановить","Удалить навсегда"},(dd,which)->{
+                        if(which==0){CloudRepository repo=repository;if(repo!=null)repo.archiveBook(b.id,false,error->handler.post(()->{if(error!=null)toast(error);else openBook(b.id);}));}
+                        else confirmDeleteForever(b);
+                    }).setNegativeButton("Закрыть",null).show();
+        }).setNegativeButton("Закрыть",null).show();
+    }
+
+    private void confirmDeleteForever(CloudRepository.Book b){
+        accountDialogBuilder().setTitle(I18n.t("Удалить «","Delete “")+b.name+I18n.t("» навсегда?","” forever?"))
+                .setMessage("Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Это нельзя отменить.")
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Удалить навсегда",(d,w)->{
+                    CloudRepository repo=repository;
+                    if(repo!=null)repo.deleteBookForever(b.id,error->handler.post(()->toast(error!=null?error:I18n.t("Портфель удалён","Portfolio deleted"))));
                 }).show();
     }
 
@@ -1937,7 +2008,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         String version = currentVersionName();
         settingsRow("info", "О приложении", "Coinfolio " + version, () ->
                 accountDialogBuilder().setTitle("Coinfolio")
-                        .setMessage("Coinfolio 3.1 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + version + "\n\n"
+                        .setMessage("Coinfolio 3.2 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + version + "\n\n"
                                 + I18n.t("Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
                                          "A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.")
                                 + "\n\nFinance meets Art.")
@@ -2448,9 +2519,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             String resultValue=h.realized!=0?signedMoney(h.realized):signedMoney(profit);
             int resultColor=h.realized!=0?(h.realized<0?NEGATIVE:POSITIVE):tone;
             // Break-even differs from the average buy price only through fees and adjustments;
-            // when they are within 0.5% of each other one figure says it all.
+            // under a 10% difference one figure (the average buy price) says it all.
             boolean same=!Double.isFinite(h.average)||!Double.isFinite(h.tradeAverage)||h.tradeAverage<=0
-                    ||Math.abs(h.average-h.tradeAverage)<=h.tradeAverage*0.005;
+                    ||Math.abs(h.average-h.tradeAverage)<h.tradeAverage*0.10;
             if(same){
                 figureRow(grid,"Вложено",money(h.cost),INK,"Средняя цена покупки",unitPrice(h.tradeAverage),INK);
                 figureRow(grid,result,resultValue,resultColor,h.realized!=0?"Прибыль / убыток":"Доходность",
@@ -3182,7 +3253,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                     if(problem==null){saveFreshHistory(loaded.prices,ids,quoteTime);}}
                 updatePriceStatus();
                 if(priceButton!=null)priceButton.setEnabled(true);
-                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())render();});
+                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();});
         });
     }
 
@@ -3238,7 +3309,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             downloadedHistoryKey=key;
             historyStatus=AutomaticHistory.Status.CONTINUE;
             historyRetryAt=0;
-            if(scopeInView!=null)render();
+            if(scopeInView!=null)requestRender();
         },AutomaticHistory.MAX_SESSION_MILLIS+22_000);
         historicalExecutor.execute(()->{
             AutomaticHistory.Outcome outcome=new AutomaticHistory.Outcome();
@@ -3273,7 +3344,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 historyDownload=null;runningHistoryKey=null;
                 downloadedHistoryKey=key;
                 historyStatus=completed.status;historyRetryAt=completed.retryAt;
-                if(scopeInView!=null)render();
+                if(scopeInView!=null)requestRender();
             });
         });
     }
@@ -3346,7 +3417,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         handler.post(()->{
             if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
             dailyHistory=daily;hourlyHistory=hourly;pricesRevision++;
-            if(scopeInView!=null)render();
+            if(scopeInView!=null)requestRender();
         });
     }
 
@@ -3378,7 +3449,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 if(!sameSession(uid,generation)||version!=historicalRevision||!key.equals(pendingChart))return;
                 pendingChart=null;
                 readyCharts.put(scope,new PreparedChart(key,frames));
-                if(scope.equals(scopeInView))render();
+                if(scope.equals(scopeInView))requestRender();
             });
         });
         return previous;

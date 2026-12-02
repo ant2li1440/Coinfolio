@@ -87,8 +87,9 @@ service cloud.firestore {
     match /users/{uid}/portfolios/{pid} {
       allow read, delete: if signedIn(uid);
       allow create, update: if signedIn(uid) && isId(pid) && stamped()
-        && request.resource.data.keys().hasOnly(['name', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'archived', 'updatedAt'])
         && request.resource.data.keys().hasAll(['name', 'updatedAt'])
+        && (!('archived' in request.resource.data) || request.resource.data.archived is bool)
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60;
     }

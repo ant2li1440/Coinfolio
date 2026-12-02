@@ -411,9 +411,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
                 Text(if (sortAscending) "↑" else "↓", style = VogueType.text(18.sp, FontWeight.SemiBold), color = Color(p.accent))
             }
         }
-        Text(I18n.tr(if (sortAscending) "от меньшего к большему" else "от большего к меньшему")!!, style = VogueType.text(11.sp),
-            color = Color(p.muted), modifier = Modifier.padding(top = 4.dp))
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         AnimatedContent(targetState = sort to sortAscending, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "sort") { (order, ascending) ->
             val key: (AnalyticsCoin) -> Double? = when (order) {
                 0 -> { c -> c.profit }

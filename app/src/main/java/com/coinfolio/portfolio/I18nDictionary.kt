@@ -132,9 +132,9 @@ object I18nDictionary {
         m["Coinbase Exchange вернул некорректные исторические котировки."] = "Coinbase Exchange returned invalid historical quotes."
         m["Coinbase Exchange: идентичность монеты или пары USD не подтверждена; котировки не загружены."] = "Coinbase Exchange: the coin or its USD pair could not be confirmed; quotes were not loaded."
         m["Выберите завершённые дни в пределах 10 лет."] = "Choose completed days within 10 years."
+        m["Некорректный список монет."] = "Invalid coin list."
     }
     private fun part2(m: HashMap<String, String>) {
-        m["Некорректный список монет."] = "Invalid coin list."
         m["Coinbase Exchange: для этой монеты нет проверенного соответствия паре USD; выберите другой источник."] = "Coinbase Exchange: no verified USD pair for this coin; choose another source."
         m["Достигнут предел 200 000 точек котировок. Сократите период или список монет."] = "The limit of 200,000 quote points was reached. Shorten the period or the coin list."
         m["Лимит запросов Coinbase Exchange исчерпан. Повторите загрузку позже."] = "Coinbase Exchange request limit reached. Try again later."
@@ -261,10 +261,10 @@ object I18nDictionary {
         m["Стоимость портфеля"] = "Portfolio value"
         m["Валюта отображения: "] = "Display currency: "
         m[". Сменить"] = ". Change"
-    }
-    private fun part3(m: HashMap<String, String>) {
         m["Стоимость портфеля скрыта. Открыть историю стоимости"] = "Portfolio value hidden. Open value history"
         m[". Открыть историю стоимости"] = ". Open value history"
+    }
+    private fun part3(m: HashMap<String, String>) {
         m[" за всё время"] = " all time"
         m["Отрицательный остаток. Проверьте операции."] = "Negative balance. Check the operations."
         m["Инвестировано"] = "Invested"
@@ -390,11 +390,11 @@ object I18nDictionary {
         m["Анимация интерфейса"] = "Interface animation"
         m["Плавные переходы и эффекты"] = "Smooth transitions and effects"
         m["Валюта отображения"] = "Display currency"
-    }
-    private fun part4(m: HashMap<String, String>) {
         m["Суммы вводятся в USD и пересчитываются по текущему курсу."] = "Amounts are entered in USD and converted at the current rate."
         m["Текущие котировки · CoinGecko"] = "Current quotes · CoinGecko"
         m["Автоматическое обновление"] = "Automatic refresh"
+    }
+    private fun part4(m: HashMap<String, String>) {
         m["Каждые "] = "Every "
         m[" мин"] = " min"
         m["Интервал обновления"] = "Refresh interval"
@@ -519,12 +519,12 @@ object I18nDictionary {
         m["\nЗапишем изменение: "] = "\nChange to record: "
         m["\nВложенная сумма останется прежней."] = "\nThe invested amount stays the same."
         m["Применить"] = "Apply"
-    }
-    private fun part5(m: HashMap<String, String>) {
         m["Остаток изменился. Проверьте разницу ещё раз."] = "The balance changed. Check the difference again."
         m["Укажите корректное количество монет."] = "Enter a valid number of coins."
         m["Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. Чтобы изменить его, удалите и запишите заново."] = "A swap is stored as a sale of one coin and a purchase of another for the same amount. To change it, delete it and record it again."
         m["Удалить обмен"] = "Delete swap"
+    }
+    private fun part5(m: HashMap<String, String>) {
         m["Отдаёте "] = "You give "
         m["Отдано, "] = "Given, "
         m["Выбрать монету, которую получаете"] = "Choose the coin you receive"
@@ -648,13 +648,13 @@ object I18nDictionary {
         m[" и ещё "] = " and "
         m["Прибыль за "] = "Profit for "
         m["Прибыль за неделю с "] = "Profit for the week from "
-    }
-    private fun part6(m: HashMap<String, String>) {
         m[" кв. "] = " Q"
         m["Прибыль = стоимость − вложено. Докупки не дают скачков."] = "Profit = value − invested. Top-ups do not cause jumps."
         m["Прибыль в процентах от вложенных денег. Докупки не дают скачков."] = "Profit as a percentage of invested money. Top-ups do not cause jumps."
         m["Сколько портфель заработал или потерял в каждом периоде."] = "How much the portfolio earned or lost in each period."
         m["Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе."] = "Dots are your purchases. Price above the break-even line means the position is in profit."
+    }
+    private fun part6(m: HashMap<String, String>) {
         m["Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток."] = "Dashed line — invested amount. Green area — profit, red — loss."
         m["Прибыль / убыток, \$"] = "Profit / loss, \$"
         m["Прибыль, % от вложенного"] = "Profit, % of invested"
@@ -774,5 +774,12 @@ object I18nDictionary {
         m["обмен"] = "swap"
         m["продана"] = "sold"
         m["Проданные монеты"] = "Sold coins"
+        m["Не удалось прочитать портфель. Проверьте подключение."] = "Could not read the portfolio. Check the connection."
+        m["Архив портфелей"] = "Portfolio archive"
+        m["Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Это нельзя отменить."] = "All purchases, operations and other assets of this portfolio will be deleted from the phone and the cloud. This cannot be undone."
+        m["В архив"] = "Archive"
+        m["Восстановить"] = "Restore"
+        m["Портфель исчезнет из списка, но все покупки и операции сохранятся. Вернуть его можно в «Портфели → Архив». Основной портфель не изменится."] = "The portfolio leaves the list, but all purchases and operations are kept. You can bring it back in “Portfolios → Archive”. The main portfolio stays unchanged."
+        m["Удалить навсегда"] = "Delete forever"
     }
 }
