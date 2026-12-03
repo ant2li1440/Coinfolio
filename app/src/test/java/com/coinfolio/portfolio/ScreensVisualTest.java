@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode;
 @Config(sdk = 33, qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ScreensVisualTest {
-    private MainActivity activity;
+    MainActivity activity;
 
     @Test public void renderScreens() throws Exception {
         String out = System.getenv("SCREENS_OUT");
@@ -114,7 +114,7 @@ public class ScreensVisualTest {
     }
 
     @SuppressWarnings("unchecked")
-    private void seed() throws Exception {
+    void seed() throws Exception {
         FirebaseAuth real = (FirebaseAuth) get("auth");
         FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
         if (listener != null) real.removeAuthStateListener(listener);
@@ -187,10 +187,10 @@ public class ScreensVisualTest {
                 + "{\"asset\":\"BNB\",\"quantity\":1.2,\"price\":612.5},{\"asset\":\"NEWT\",\"quantity\":300,\"price\":null}]}").commit();
     }
 
-    private Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
-    private void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
-    private Object invoke(String name) throws Exception { return invoke(name, new Class<?>[0]); }
-    private Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
+    Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
+    void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
+    Object invoke(String name) throws Exception { return invoke(name, new Class<?>[0]); }
+    Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
         Method m = MainActivity.class.getDeclaredMethod(name, types); m.setAccessible(true); return m.invoke(activity, args);
     }
 }
