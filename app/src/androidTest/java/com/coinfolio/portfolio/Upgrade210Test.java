@@ -51,8 +51,9 @@ public final class Upgrade210Test {
         assertTrue((Boolean) field(appended, "success"));
         AutoCloseable cache = (AutoCloseable) make("HistoryQuoteStore", context, field(backups, "account"));
         try {
-            Class<?> history = appClass("AutomaticHistory");
-            Object coinbase = history.getField("COINBASE").get(null);
+            java.lang.reflect.Field source = appClass("AutomaticHistory").getDeclaredField("COINBASE");
+            source.setAccessible(true);  // package-private in 2.0.9
+            Object coinbase = source.get(null);
             Object page = make("AutomaticHistory$Page", "bitcoin", false, coinbase, QUOTE_DAY, QUOTE_DAY);
             call(cache, "save", page, Collections.singletonMap(QUOTE_DAY, 62470.5), 0L);
             call(cache, "saveObservation", null, record);
