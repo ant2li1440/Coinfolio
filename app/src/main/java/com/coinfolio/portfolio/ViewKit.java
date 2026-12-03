@@ -1,0 +1,275 @@
+package com.coinfolio.portfolio;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.coinfolio.portfolio.domain.Portfolio;
+
+import java.util.function.BooleanSupplier;
+
+/**
+ * The View building blocks every screen of the app uses: text in the Vogue type, buttons, cards,
+ * fields and coin rows, coloured from the current palette. Moved out of MainActivity unchanged so
+ * the screens can leave it one by one.
+ */
+final class ViewKit {
+    // The two literal colours older code passes for "negative" and "positive"; they follow the palette.
+    static final int LEGACY_NEGATIVE = 0xffc84d62;
+    static final int LEGACY_POSITIVE = 0xff258665;
+
+    private final Context context;
+    private final AuroraMotion motion;
+    private final CoinLogoLoader logos;
+    private final BooleanSupplier amountsHidden;
+
+    AuroraTheme.Palette palette;
+    int ink, muted, accent, page, line, positive, negative;
+
+    ViewKit(Context context, AuroraMotion motion, CoinLogoLoader logos, BooleanSupplier amountsHidden) {
+        this.context = context;
+        this.motion = motion;
+        this.logos = logos;
+        this.amountsHidden = amountsHidden;
+    }
+
+    /** Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces. */
+    void setPalette(AuroraTheme.Palette p) {
+        palette = p;
+        ink = p.text;
+        muted = p.dark ? p.muted : 0xff5f6880;
+        accent = p.accent;
+        page = p.background;
+        line = p.border;
+        positive = p.positiveText;
+        negative = p.negativeText;
+    }
+
+    int dp(int n) {
+        return Math.round(n * context.getResources().getDisplayMetrics().density);
+    }
+
+    GradientDrawable background(int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(14));
+        return d;
+    }
+
+    TextView text(String value, int size, int color, boolean bold) {
+        TextView v = new LocalizedTextView(context);
+        v.setText(value);
+        v.setTextSize(size);
+        v.setIncludeFontPadding(false);
+        int resolved = color == LEGACY_NEGATIVE ? negative : color == LEGACY_POSITIVE ? positive : color;
+        boolean signed = resolved == positive || resolved == negative;
+        v.setTextColor(amountsHidden.getAsBoolean() && signed ? muted : resolved);
+        v.setTag(resolved == positive ? "aurora.positive" : resolved == negative ? "aurora.negative"
+                : resolved == muted ? "aurora.muted" : resolved == accent ? "aurora.accent" : "aurora.text");
+        applyType(v, size, bold);
+        return v;
+    }
+
+    /** Vogue typography: Cormorant Garamond for headings and large figures, Manrope for the interface. */
+    void applyType(TextView v, float size, boolean bold) {
+        if (size >= 20) {
+            v.setFontFeatureSettings("lnum");
+            v.setTypeface(VogueTheme.weighted(VogueTheme.display(context), bold ? 600 : 500));
+            v.setTextSize(Math.round(size * 1.25f));
+            v.setLetterSpacing(-0.01f);
+        } else {
+            v.setFontFeatureSettings(VogueTheme.TABULAR);
+            v.setTypeface(VogueTheme.weighted(VogueTheme.body(context), bold ? 600 : 400));
+        }
+    }
+
+    void addText(LinearLayout parent, String value, int size, int color, boolean bold) {
+        TextView t = text(value, size, color, bold);
+        t.setPadding(0, dp(5), 0, dp(5));
+        parent.addView(t);
+    }
+
+    FrameLayout coinIcon(Portfolio.Asset asset, int size) {
+        FrameLayout badge = new FrameLayout(context);
+        GradientDrawable disc = new GradientDrawable();
+        disc.setShape(GradientDrawable.OVAL);
+        disc.setColor(palette.raised);
+        badge.setBackground(disc);
+        badge.setClipToOutline(true);
+        badge.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
+        ImageView image = new ImageView(context);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setContentDescription("Логотип " + asset.name);
+        TextView fallback = text(asset.glyph, Math.max(16, size / 2), accent, true);
+        fallback.setGravity(Gravity.CENTER);
+        fallback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        badge.addView(image, new FrameLayout.LayoutParams(-1, -1));
+        badge.addView(fallback, new FrameLayout.LayoutParams(-1, -1));
+        logos.bind(image, fallback, asset.id, asset.glyph);
+        return badge;
+    }
+
+    LinearLayout assetRow(Portfolio.Asset asset, int size, boolean showId, int position) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(6), 0, dp(6));
+        row.addView(coinIcon(asset, size >= 22 ? 44 : 36));
+        TextView title = text((position > 0 ? position + ". " : "") + asset.name + " · " + asset.symbol
+                + (showId ? "\nID: " + asset.id : ""), size, ink, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMargins(dp(12), 0, 0, 0);
+        row.addView(title, lp);
+        return row;
+    }
+
+    GradientDrawable lightSurface(int from, int to, int stroke, int radius) {
+        GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{from, to});
+        shape.setCornerRadius(dp(Math.min(radius, 14)));
+        if (stroke != 0)
+            shape.setStroke(Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * .75f)), stroke);
+        return shape;
+    }
+
+    StateListDrawable interactiveSurface(int from, int to, int stroke) {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{-android.R.attr.state_enabled},
+                lightSurface(palette.raised, palette.raised, line, 16));
+        states.addState(new int[]{android.R.attr.state_pressed},
+                lightSurface(palette.raised, palette.raised, accent, 16));
+        states.addState(new int[]{android.R.attr.state_focused}, lightSurface(from, to, accent, 16));
+        states.addState(new int[]{}, lightSurface(from, to, stroke, 16));
+        return states;
+    }
+
+    StateListDrawable primarySurface() {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{-android.R.attr.state_enabled},
+                lightSurface(palette.raised, palette.raised, line, 16));
+        states.addState(new int[]{android.R.attr.state_pressed},
+                lightSurface(palette.primaryPressed, palette.primaryPressed, 0, 14));
+        states.addState(new int[]{android.R.attr.state_focused},
+                lightSurface(palette.primaryStart, palette.primaryEnd, accent, 16));
+        states.addState(new int[]{}, lightSurface(palette.primaryStart, palette.primaryEnd, 0, 16));
+        return states;
+    }
+
+    /** [kind]: 0 outlined, 1 filled primary, 2 gold; [active] fills an outlined button. */
+    Button styledButton(String title, Runnable action, int kind, boolean active) {
+        Button b = new Button(context);
+        b.setText(title);
+        b.setAllCaps(false);
+        b.setTextSize(14);
+        b.setTypeface(VogueTheme.weighted(VogueTheme.body(context), 600));
+        b.setLetterSpacing(0.02f);
+        b.setStateListAnimator(null);
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(dp(14), dp(10), dp(14), dp(10));
+        b.setBackgroundTintList(null);
+        boolean filled = kind == 1 || active;
+        b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                new int[]{muted, filled ? palette.primaryText : ink}));
+        b.setTag(filled ? "aurora.primary" : "aurora.button");
+        b.setBackground(filled ? primarySurface() : kind == 2
+                ? interactiveSurface(palette.goldSoft, palette.goldSoft, 0)
+                : interactiveSurface(palette.background, palette.background, line));
+        b.setElevation(0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(4), 0, dp(4));
+        b.setLayoutParams(lp);
+        motion.press(b);
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+
+    LinearLayout card(LinearLayout parent) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(16), dp(16), dp(16));
+        box.setBackground(lightSurface(palette.card, palette.card, line, 12));
+        box.setElevation(0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(12), 0, 0);
+        parent.addView(box, lp);
+        return box;
+    }
+
+    AuroraIconView icon(String name, String description, Runnable action) {
+        AuroraIconView v = new AuroraIconView(context, name, accent);
+        v.setContentDescription(description);
+        StateListDrawable iconStates = new StateListDrawable();
+        iconStates.addState(new int[]{android.R.attr.state_pressed},
+                lightSurface(palette.raised, palette.raised, 0, 24));
+        iconStates.addState(new int[]{}, new ColorDrawable(0));
+        v.setBackground(iconStates);
+        motion.press(v);
+        v.setOnClickListener(view -> action.run());
+        return v;
+    }
+
+    void addIcon(LinearLayout parent, String name, String description, Runnable action) {
+        parent.addView(icon(name, description, action), new LinearLayout.LayoutParams(dp(48), dp(48)));
+    }
+
+    void divider(LinearLayout parent) {
+        View rule = new View(context);
+        rule.setBackgroundColor(line);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
+        lp.setMargins(0, dp(6), 0, dp(6));
+        parent.addView(rule, lp);
+    }
+
+    /** A thin full-width rule. */
+    void hairline(LinearLayout parent) {
+        View rule = new View(context);
+        rule.setBackgroundColor(line);
+        parent.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
+    }
+
+    LinearLayout horizontal() {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        return row;
+    }
+
+    void metric(LinearLayout parent, String label, String value, int color) {
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(dp(5), dp(6), dp(5), dp(6));
+        addText(column, label, 11, muted, false);
+        addText(column, value, 15, color, true);
+        parent.addView(column, new LinearLayout.LayoutParams(0, -2, 1));
+    }
+
+    EditText input(LinearLayout box, String label, String value, int type) {
+        addText(box, label, 13, muted, false);
+        EditText field = new NumberField(context);
+        field.setSingleLine();
+        field.setInputType(type);
+        field.setTextColor(ink);
+        field.setHintTextColor(muted);
+        field.setMinHeight(dp(52));
+        field.setMinimumHeight(dp(52));
+        field.setPadding(dp(12), dp(10), dp(12), dp(10));
+        field.setBackground(interactiveSurface(palette.raised, palette.raised, line));
+        field.setText(value);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(3), 0, dp(10));
+        box.addView(field, lp);
+        return field;
+    }
+}
