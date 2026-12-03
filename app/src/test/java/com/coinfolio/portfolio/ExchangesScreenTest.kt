@@ -1,0 +1,100 @@
+package com.coinfolio.portfolio
+
+import android.app.AlertDialog
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The «Биржи» page on its own: what it shows for connected and unconnected exchanges. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class ExchangesScreenTest {
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private var hidden = false
+    private val kit = ViewKit(activity, AuroraMotion(activity, activity.getSharedPreferences("m", 0)),
+        CoinLogoLoader(activity)) { hidden }.apply { setPalette(AuroraTheme.palette(activity)) }
+    private val host = object : ExchangesScreen.Host {
+        override fun amountsHidden() = hidden
+        override fun recordedByTicker() = mapOf("BTC" to 0.5)
+        override fun dialog() = AlertDialog.Builder(activity)
+        override fun showForm(dialog: AlertDialog) = dialog.show()
+        override fun generation() = 1L
+        override fun showingExchanges() = true
+        override fun showingHome() = false
+        override fun render() {}
+        override fun requestRender() {}
+        override fun post(action: Runnable) {}
+    }
+
+    @Before fun russian() = I18n.use(false)
+
+    private fun page(): LinearLayout = LinearLayout(activity).also { ExchangesScreen(activity, kit, host).render(it) }
+
+    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
+        if (v is TextView) out += v.text.toString()
+        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
+        return out
+    }
+
+    /** Connected as far as the page can tell: a stored key and a fresh balance snapshot. */
+    private fun connectBinance(at: Long = System.currentTimeMillis()) {
+        activity.getSharedPreferences("coinfolio_exchange_keys_v1", Context.MODE_PRIVATE).edit()
+            .putString("binance", "sealed").commit()
+        val balances = JSONArray()
+            .put(JSONObject().put("asset", "BTC").put("quantity", 0.25).put("price", 60000.0))
+            .put(JSONObject().put("asset", "USDT").put("quantity", 100.0).put("price", 1.0))
+        activity.getSharedPreferences("coinfolio_exchanges_v1", Context.MODE_PRIVATE).edit()
+            .putString("snapshot/binance", JSONObject().put("at", at).put("balances", balances).toString()).commit()
+    }
+
+    @Test fun unconnectedExchangesOfferOnlyTheConnectButton() {
+        val shown = texts(page())
+        assertTrue(shown.contains("Подключить Binance"))
+        assertTrue(shown.contains("Подключить OKX"))
+        assertEquals(2, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
+        assertTrue(shown.first().startsWith("Подключение только для чтения"))
+        assertTrue(shown.last().startsWith("Балансы бирж показаны для сверки"))
+    }
+
+    @Test fun balancesSitNextToWhatThePortfolioRecords() {
+        connectBinance()
+        val root = page()
+        val shown = texts(root)
+        assertTrue(shown.contains("ПОДКЛЮЧЕНА · ТОЛЬКО ЧТЕНИЕ"))
+        assertTrue(shown.contains(Formats.money(15100.0)))
+        assertTrue(shown.contains("в портфеле " + Formats.quantity(0.5)))
+        assertTrue(shown.contains("нет в портфеле"))
+        // A fresh snapshot is not reloaded: the refresh button stays enabled.
+        val buttons = mutableListOf<Button>()
+        fun collect(v: View) {
+            if (v is Button) buttons += v
+            if (v is ViewGroup) for (i in 0 until v.childCount) collect(v.getChildAt(i))
+        }
+        collect(root)
+        assertTrue(buttons.first { it.text == "Обновить" }.isEnabled)
+    }
+
+    @Test fun hiddenAmountsHideBalancesAndPortfolioQuantities() {
+        connectBinance()
+        hidden = true
+        val shown = texts(page())
+        assertFalse(shown.contains(Formats.money(15100.0)))
+        assertFalse(shown.any { it.startsWith("в портфеле") })
+        assertTrue(shown.count { it == ExchangesScreen.PRIVATE_VALUE } >= 3)
+    }
+}
