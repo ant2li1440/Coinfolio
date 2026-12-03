@@ -38,6 +38,24 @@ public class ScreensTest {
     private ActivityController<MainActivity> controller;
     private final ScreensVisualTest fixture = new ScreensVisualTest();
 
+    /** If a test hangs, print every thread's stack after a minute so the CI log shows where. */
+    private Thread watchdog;
+
+    @Before public void armWatchdog() {
+        watchdog = new Thread(() -> {
+            try { Thread.sleep(60_000); } catch (InterruptedException done) { return; }
+            System.out.println("=== ScreensTest is still running after 60 s; thread dump:");
+            for (java.util.Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
+                System.out.println("--- " + e.getKey().getName() + " (" + e.getKey().getState() + ")");
+                for (StackTraceElement f : e.getValue()) System.out.println("    at " + f);
+            }
+        }, "screens-watchdog");
+        watchdog.setDaemon(true);
+        watchdog.start();
+    }
+
+    @After public void disarmWatchdog() { watchdog.interrupt(); }
+
     @Before public void start() {
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
