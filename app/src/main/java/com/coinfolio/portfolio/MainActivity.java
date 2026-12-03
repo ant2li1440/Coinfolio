@@ -134,11 +134,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private int[] pendingTabPosition;
     private ScrollView pendingScrollRestore;
     private View themeToggle;
-    private String displayedChartSignature;
-    private PerformanceChartView displayedChart;
-    private String displayedChartKey;
-    private PerformanceChartView outgoingChart;
-    private String outgoingChartKey;
     private boolean firstHomeRows = true;
     private boolean firstHomeAmount = true;
     private boolean backwardMotion;
@@ -268,7 +263,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean historyOffline;
     private Map<String,Map<String,Double>> dailyHistory=Collections.emptyMap();
     private Map<String,Map<Long,Double>> hourlyHistory=Collections.emptyMap();
-    private final Map<String,Long> chartDates=new HashMap<>();
     private String scopeInView;
     private kotlinx.coroutines.Job chartCalculation;
     private String pendingChart;
@@ -451,7 +445,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         invalidateHistoricalLedger();
         dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();
         downloadedHistoryKey=null;historyStatus=AutomaticHistory.Status.DONE;
-        historyOffline=false;historyRetryAt=0;chartDates.clear();
+        historyOffline=false;historyRetryAt=0;chart().clearDates();
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
         if(activeUid!=null&&!Objects.equals(activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
         if(ledgerJob!=null){ledgerJob.cancel(null);ledgerJob=null;}
@@ -841,7 +835,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         addHistoryRefresh(panel);
     }
-    private String historyTime(long at){java.text.SimpleDateFormat format=I18n.getEnglish()?new java.text.SimpleDateFormat("d MMM yyyy HH:mm 'UTC'",Locale.ENGLISH):new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm 'UTC'",Locale.ROOT);format.setTimeZone(TimeZone.getTimeZone("UTC"));return format.format(new Date(at));}
+    private String historyTime(long at){return ChartPanel.historyTime(at);}
     private void confirmClearHistory(){
         final String uid=activeUid;final long generation=accountGeneration;final BalanceHistoryStore store=historyStore;if(store==null)return;
         accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||store!=historyStore)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(null,store,null,null)));}).show();
@@ -1034,8 +1028,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void render(){
         if(isFinishing()||isDestroyed())return;
         motion.beforeReplace();
-        outgoingChart=displayedChart;outgoingChartKey=displayedChartKey;
-        displayedChart=null;displayedChartKey=null;
+        chart().beforeRedraw();
         updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
         rememberTabPosition();
@@ -1081,7 +1074,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         renderedTabReady=user!=null&&mainTab&&("settings".equals(selectedSection)||ledgerReady());
         if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
         handler.post(this::resumeFileRequest);
-        if(user==null){addMountainHeader("","");loginHost().attach(content,palette);outgoingChart=null;outgoingChartKey=null;return;}
+        if(user==null){addMountainHeader("","");loginHost().attach(content,palette);chart().forgetOutgoing();return;}
         if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);renderAssetHistory(assetHistoryCoin);}
         else if(selectedCoinId!=null){renderAsset(selectedCoinId);}
         else if("analytics".equals(selectedSection)){renderAnalytics();}
@@ -1104,7 +1097,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(rowsList!=null||composePage!=null)I18n.translateTree(content);  // the list header is not attached yet
         if(pageMotion)motion.navigate(composePage!=null?composePage:rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
         backwardMotion=false;
-        outgoingChart=null;outgoingChartKey=null;
+        chart().forgetOutgoing();
         if(composePage==null)restorePosition(position);  // a Compose page keeps its own position
     }
     private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
@@ -2616,12 +2609,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }));
     }
 
-    private String historyAxisTime(long at,boolean hourly) {
-        java.text.SimpleDateFormat format=I18n.getEnglish()?new java.text.SimpleDateFormat(hourly?"d MMM HH:mm":"d MMM yyyy",Locale.ENGLISH):new java.text.SimpleDateFormat(hourly?"dd.MM HH:mm":"dd.MM.yyyy",Locale.ROOT);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format.format(new Date(at));
-    }
-
     private static final class QuoteBook {
         Map<String,Map<String,Double>> days;
         Map<String,Map<Long,Double>> hours;
@@ -2694,7 +2681,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(frame==null){addText(panel,"Не удалось рассчитать историю",13,NEGATIVE,false);return;}
         PerformanceChartView.Type type=compactChart?PerformanceChartView.Type.VALUE:coin==null?portfolioChart:coinChart;
         if(type==PerformanceChartView.Type.PROFIT&&profitPercent&&!compactChart)type=PerformanceChartView.Type.RETURN;
-        if(frame.firstValued()!=null)renderHistoryFrame(panel,frame,coin,scope+"/"+historicalHorizon,type);
+        if(frame.firstValued()!=null)chart().render(panel,frame,coin,scope+"/"+historicalHorizon,type,compactChart);
         if(!compactChart)showHistoryStatus(panel,frame,frame.hourly);
     }
 
@@ -2714,7 +2701,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         PerformanceChartView.Type[] types=coin==null?PORTFOLIO_CHARTS:COIN_CHARTS;
         PerformanceChartView.Type current=coin==null?portfolioChart:coinChart;
         String[] labels=new String[types.length];int selected=0;
-        for(int i=0;i<types.length;i++){labels[i]=chartTitle(types[i]);if(types[i]==current)selected=i;}
+        for(int i=0;i<types.length;i++){labels[i]=ChartPanel.title(types[i]);if(types[i]==current)selected=i;}
         LinearLayout line=horizontal();
         LinearLayout row=segmented(labels,selected,"График: ",index->{
             PerformanceChartView.Type type=types[index];
@@ -2733,134 +2720,19 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         panel.addView(line,lp);
     }
 
-    private static String chartTitle(PerformanceChartView.Type type){
-        switch(type){
-            case PROFIT:return "Прибыль";
-            case RETURN:return "Доходность";
-            case BARS:return "Периоды";
-            case PRICE:return "Цена";
-            default:return "Стоимость";
-        }
-    }
+    /** The value history's frame on screen; created with the activity. */
+    private ChartPanel chartPanel;
 
-
-    private void renderHistoryFrame(LinearLayout panel,PerformanceSeries.Frame frame,String coin,
-                                    String selectionKey,PerformanceChartView.Type type){
-        LinearLayout headings=horizontal();
-        TextView stamp=text("",12,MUTED,true);
-        stamp.setGravity(Gravity.CENTER_VERTICAL);
-        headings.addView(stamp,new LinearLayout.LayoutParams(0,dp(48),1));
-        View dayPicker=icon("calendar","Выбрать дату",()->{});
-        headings.addView(dayPicker,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        dayPicker.setVisibility(frame.hourly||type==PerformanceChartView.Type.BARS?View.GONE:View.VISIBLE);
-        TextView value=text("",20,INK,true),detail=text("",12,MUTED,false);
-        detail.setLineSpacing(0,1.15f);
-        if(!compactChart){panel.addView(headings);panel.addView(value);panel.addView(detail);}
-        long selected=chartDates.getOrDefault(selectionKey,0L);
-        String symbol=coin==null?"":" "+asset(coin).symbol;
-        PerformanceChartView chart=new PerformanceChartView(this,frame,type,palette,selected,(point,bar)->{
-            if(point!=null)stamp.setTag(point.at);
-            if(bar!=null){
-                stamp.setText(barTitle(bar));
-                value.setText(signedMoney(bar.profit));
-                value.setTextColor(bar.profit<0?NEGATIVE:POSITIVE);
-                detail.setText(point==null?"":"На конец периода: "+pointFacts(point,frame,coin,symbol));
-                return;
-            }
-            if(point==null)return;
-            stamp.setText(point.live?"Сейчас · "+historyTime(point.at):historyAxisTime(point.at,frame.hourly));
-            Double profit=point.profit();
-            switch(type){
-                case PROFIT:value.setText(profit==null?"Нет оценки":signedMoney(profit));
-                    value.setTextColor(profit==null?MUTED:profit<0?NEGATIVE:POSITIVE);break;
-                case RETURN:value.setText(point.roi()==null?"Нет оценки":signedPercent(point.roi()));
-                    value.setTextColor(point.roi()==null?MUTED:point.roi()<0?NEGATIVE:POSITIVE);break;
-                case PRICE:value.setText(point.price==null?"Нет цены":unitPrice(point.price));value.setTextColor(INK);break;
-                default:value.setText(point.value==null?"Нет оценки":money(point.value));value.setTextColor(INK);
-            }
-            detail.setText(pointFacts(point,frame,coin,symbol));
+    private ChartPanel chart(){
+        if(chartPanel==null)chartPanel=new ChartPanel(this,kit,motion,new ChartPanel.Host(){
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public String symbols(List<String> ids){return MainActivity.this.symbols(ids);}
+            @Override public String symbol(String coin){return asset(coin).symbol;}
+            @Override public void render(){MainActivity.this.render();}
+            @Override public void show(android.app.Dialog dialog){showAccountDialog(dialog);}
         });
-        chart.setOnClickListener(view->{if(stamp.getTag()!=null)chartDates.put(selectionKey,(long)stamp.getTag());});
-        dayPicker.setOnClickListener(view->{
-            if(stamp.getTag()==null)return;
-            java.time.LocalDate date=java.time.Instant.ofEpochMilli((long)stamp.getTag()).atOffset(java.time.ZoneOffset.UTC).toLocalDate();
-            DatePickerDialog picker=new DatePickerDialog(this,(dp,y,m,d)->{
-                long at=(java.time.LocalDate.of(y,m+1,d).toEpochDay()+1)*86_400_000L-1;
-                chartDates.put(selectionKey,at);
-                render();
-            },date.getYear(),date.getMonthValue()-1,date.getDayOfMonth());
-            picker.getDatePicker().setMinDate(localCalendarDate(frame.points.get(0).at));
-            picker.getDatePicker().setMaxDate(localCalendarDate(frame.points.get(frame.points.size()-1).at));
-            showAccountDialog(picker);
-        });
-        LinearLayout.LayoutParams chartParams=new LinearLayout.LayoutParams(-1,dp(220));
-        chartParams.topMargin=dp(6);
-        panel.addView(chart,chartParams);
-        chart.setOnTouchListener((view,event)->{
-            if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN)motion.finishChart(chart);
-            return false;
-        });
-        if(!compactChart)addText(panel,chartExplanation(type),11,MUTED,false);
-        String signature=selectionKey+"/"+type;
-        boolean newContent=!signature.equals(displayedChartSignature);
-        displayedChartSignature=signature;
-        displayedChart=chart;displayedChartKey=selectionKey;
-        String scope=selectionKey.substring(0,selectionKey.lastIndexOf('/'));
-        if(newContent&&motion.enabled()){chart.animateIn(350);motion.showChart(panel,chart,null);}
-        else if(outgoingChart==null)motion.showChart(panel,chart,null);
-        else if(!selectionKey.equals(outgoingChartKey)){
-            boolean sameChart=outgoingChartKey.startsWith(scope+"/")&&outgoingChartKey.lastIndexOf('/')==scope.length();
-            motion.showChart(panel,chart,sameChart?outgoingChart:null);
-        }
+        return chartPanel;
     }
 
-    private String pointFacts(PerformanceSeries.Point point,PerformanceSeries.Frame frame,String coin,String symbol){
-        StringBuilder facts=new StringBuilder();
-        facts.append("Стоимость ").append(point.value==null?"—":money(point.value))
-             .append(" · Вложено ").append(point.valued()?money(point.invested):"—");
-        facts.append("\nПрибыль ").append(signedMoney(point.profit())).append(" (").append(signedPercent(point.roi())).append(")");
-        Double twr=frame.twr(point);
-        if(twr!=null)facts.append(" · Доходность портфеля за период ").append(signedPercent(twr));
-        if(coin!=null){
-            facts.append("\nОстаток ").append(point.quantity==null?"—":quantity(point.quantity)+symbol)
-                 .append(" · Цена ").append(unitPrice(point.price));
-            facts.append("\nСредняя цена покупки ").append(unitPrice(point.average))
-                 .append(" · Безубыточность ").append(unitPrice(point.breakEven()));
-        }
-        if(!point.estimated.isEmpty())facts.append("\nПо последней известной цене: ").append(shortSymbols(point.estimated));
-        if(!point.excluded.isEmpty())facts.append("\nБез учёта (нет котировок): ").append(shortSymbols(point.excluded));
-        return facts.toString();
-    }
-
-    /** At most five tickers, then "и ещё N". */
-    private String shortSymbols(List<String> ids){
-        if(ids.size()<=5)return symbols(ids);
-        return symbols(ids.subList(0,5))+" и ещё "+(ids.size()-5);
-    }
-
-    private String barTitle(PerformanceSeries.Bar bar){
-        java.time.LocalDate d=bar.start;
-        switch(bar.unit){
-            case "day":return "Прибыль за "+Portfolio.displayDate(d.toString());
-            case "week":return "Прибыль за неделю с "+Portfolio.displayDate(d.toString());
-            case "quarter":return I18n.t("Прибыль за "+((d.getMonthValue()-1)/3+1)+" кв. "+d.getYear(),"Profit for Q"+((d.getMonthValue()-1)/3+1)+" "+d.getYear());
-            default:return "Прибыль за "+d.getMonth().getDisplayName(java.time.format.TextStyle.FULL_STANDALONE,new Locale("ru"))+" "+d.getYear();
-        }
-    }
-
-    private static String chartExplanation(PerformanceChartView.Type type){
-        switch(type){
-            case PROFIT:return "Прибыль = стоимость − вложено. Докупки не дают скачков.";
-            case RETURN:return "Прибыль в процентах от вложенных денег. Докупки не дают скачков.";
-            case BARS:return "Сколько портфель заработал или потерял в каждом периоде.";
-            case PRICE:return "Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе.";
-            default:return "Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток.";
-        }
-    }
-
-    private long localCalendarDate(long at) {
-        return java.time.Instant.ofEpochMilli(at).atOffset(java.time.ZoneOffset.UTC).toLocalDate()
-                .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
-    }
     private void toast(String value){Toast.makeText(this,I18n.tr(value),Toast.LENGTH_LONG).show();}
 }
