@@ -131,10 +131,10 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     click(v -> description(v).equals("К портфелю"));
                     click(v -> description(v).equals("Покупки"));
-                    // 3.0 ledger: a small-caps count line above the table.
-                    requireView(activity.getWindow().getDecorView(),
-                            v -> v instanceof TextView && "6 покупок".equalsIgnoreCase(((TextView) v).getText().toString()));
                 });
+                // 3.0 ledger: a small-caps count line above the table. The page is a Compose list
+                // that takes the header in its next frame, so wait for it.
+                awaitView(v -> v instanceof TextView && "6 покупок".equalsIgnoreCase(((TextView) v).getText().toString()));
                 capture(mode + "-03-purchases");
                 onMain(() -> {
                     click(v -> description(v).equals("К портфелю"));
@@ -655,6 +655,21 @@ public class AuroraScreenshotTest {
     private static void write(File file, String content) throws Exception {
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
     }
+    /** Waits up to five seconds for a view to appear (Compose places hosted views a frame later). */
+    private void awaitView(Predicate<View> selector) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 5_000;
+        AtomicReference<View> found = new AtomicReference<>();
+        while (true) {
+            onMain(() -> found.set(findView(activity.getWindow().getDecorView(), selector)));
+            if (found.get() != null) return;
+            if (SystemClock.uptimeMillis() > deadline) {
+                onMain(() -> requireView(activity.getWindow().getDecorView(), selector));
+                return;
+            }
+            SystemClock.sleep(50);
+        }
+    }
+
     interface Checked { void run() throws Exception; }
     void onMain(Checked action) throws Exception {
         AtomicReference<Throwable> failure = new AtomicReference<>();
