@@ -60,17 +60,30 @@ android {
         unitTests.includeAndroidResources = true
         // Optional local copy of Robolectric's Android jars (set ROBOLECTRIC_DEPS_DIR); CI downloads them.
         unitTests.all { test ->
+            // Robolectric's own downloader has no timeouts and can hang a CI run forever, so
+            // Gradle fetches the Android image (with its retries and cache) and Robolectric
+            // runs offline from it. ROBOLECTRIC_DEPS_DIR still overrides with a local copy.
             def deps = System.getenv('ROBOLECTRIC_DEPS_DIR')
-            if (deps) {
-                test.systemProperty 'robolectric.offline', 'true'
-                test.systemProperty 'robolectric.dependency.dir', deps
+            if (!deps) {
+                test.dependsOn 'prepareRobolectricRuntime'
+                deps = layout.buildDirectory.dir('robolectric-deps').get().asFile.path
             }
+            test.systemProperty 'robolectric.offline', 'true'
+            test.systemProperty 'robolectric.dependency.dir', deps
             test.environment 'SCREENS_OUT', System.getenv('SCREENS_OUT') ?: ''
         }
     }
 }
 
+configurations { robolectricRuntime { transitive = false } }
+tasks.register('prepareRobolectricRuntime', Sync) {
+    from configurations.robolectricRuntime
+    into layout.buildDirectory.dir('robolectric-deps')
+}
+
 dependencies {
+    // Android 13 image for the Robolectric screen tests (@Config(sdk = 33)).
+    robolectricRuntime 'org.robolectric:android-all-instrumented:13-robolectric-9030017-i6'
     implementation platform('com.google.firebase:firebase-bom:33.7.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
