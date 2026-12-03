@@ -47,6 +47,9 @@ public final class BalanceHistorySmoke {
             Collections.singletonMap("bitcoin", value), Collections.emptyMap());
     }
 
+    /** Runs every check below as one JUnit test (these checks were written as a main program). */
+    @org.junit.Test public void allChecks() throws Exception { main(new String[0]); }
+
     public static void main(String[] args) {
         constantsAndStrictInstants();
         normalizationAndIsolation();

@@ -3104,9 +3104,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
         if(requestUid==null||requestKind!=request){toast("Запрос файла не восстановлен. Повторите импорт или экспорт.");return;}
         Uri uri=data.getData();int permissionFlags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        try{getContentResolver().takePersistableUriPermission(uri,permissionFlags);}catch(SecurityException ignored){}
+        try{takeUriPermission(uri,permissionFlags);}catch(SecurityException ignored){}
         deferredFileUid=requestUid;deferredFileKind=request;deferredFileUri=uri;resumeFileRequest();
     }
+    /** The flags come from the result Intent, masked to the read/write grants it actually carries. */
+    @android.annotation.SuppressLint("WrongConstant")
+    private void takeUriPermission(Uri uri,int readWriteFlags){getContentResolver().takePersistableUriPermission(uri,readWriteFlags);}
     /** SAF can return after recreation, before Firebase listeners have delivered a full snapshot. */
     private void resumeFileRequest(){
         if(deferredFileUri==null||auth==null||isFinishing()||isDestroyed())return;

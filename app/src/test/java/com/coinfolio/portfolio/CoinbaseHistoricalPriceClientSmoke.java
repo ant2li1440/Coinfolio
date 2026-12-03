@@ -106,15 +106,16 @@ public final class CoinbaseHistoricalPriceClientSmoke {
         return CoinbaseHistoricalPriceClient.fetchHistory(ids, start, end, null, null);
     }
 
+    /** Runs every check below as one JUnit test (these checks were written as a main program). */
+    @org.junit.Test public void allChecks() throws Exception { main(new String[0]); }
+
     public static void main(String[] args) throws Exception {
         parser();
-        URL.setURLStreamHandlerFactory(protocol -> "https".equals(protocol) ? new URLStreamHandler() {
-            @Override protected URLConnection openConnection(URL url) {
-                FakeConnection connection = new FakeConnection(url, responder.get(url));
-                connections.add(connection);
-                return connection;
-            }
-        } : null);
+        FakeHttps.use(url -> {
+            FakeConnection connection = new FakeConnection(url, responder.get(url));
+            connections.add(connection);
+            return connection;
+        });
         validation(); identities(); oldHistoryAndPagination(); gaps(); transport(); cancellation();
         System.out.println("PASS: " + checks + " Coinbase Exchange offline checks (real JSON, identity, old-history pagination, UTC candle closes, safe transport, cancellation)");
     }

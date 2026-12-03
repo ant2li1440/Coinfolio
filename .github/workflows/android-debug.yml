@@ -82,6 +82,16 @@ jobs:
           path: app/build/test-results/testDebugUnitTest/
           if-no-files-found: warn
 
+      - name: Upload lint and model coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coinfolio-quality-reports
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/jacoco/jacocoModelReport/
+          if-no-files-found: warn
+
   native-screenshots:
     needs: build
     runs-on: ubuntu-24.04

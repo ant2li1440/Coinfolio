@@ -3,6 +3,7 @@ plugins {
     id 'com.google.gms.google-services'
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'jacoco'
 }
 
 def ciDebugKeystore = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PATH')
@@ -39,6 +40,9 @@ android {
         // The build people install: not debuggable, so Android compiles the app and Compose
         // ahead of time (library baseline profiles). Same signing key as debug, so it updates
         // an installed debug build in place. No code shrinking: resources are found by name.
+        debug {
+            enableUnitTestCoverage true
+        }
         release {
             minifyEnabled false
             if (ciDebugKeystore) signingConfig signingConfigs.debug
@@ -56,17 +60,33 @@ android {
         unitTests.includeAndroidResources = true
         // Optional local copy of Robolectric's Android jars (set ROBOLECTRIC_DEPS_DIR); CI downloads them.
         unitTests.all { test ->
+            // Robolectric's own downloader has no timeouts and can hang a CI run forever, so
+            // Gradle fetches the Android image (with its retries and cache) and Robolectric
+            // runs offline from it. ROBOLECTRIC_DEPS_DIR still overrides with a local copy.
             def deps = System.getenv('ROBOLECTRIC_DEPS_DIR')
-            if (deps) {
-                test.systemProperty 'robolectric.offline', 'true'
-                test.systemProperty 'robolectric.dependency.dir', deps
+            if (!deps) {
+                test.dependsOn 'prepareRobolectricRuntime'
+                deps = layout.buildDirectory.dir('robolectric-deps').get().asFile.path
             }
+            test.systemProperty 'robolectric.offline', 'true'
+            test.systemProperty 'robolectric.dependency.dir', deps
             test.environment 'SCREENS_OUT', System.getenv('SCREENS_OUT') ?: ''
         }
     }
 }
 
+// Two versions of one artifact: separate configurations, or Gradle keeps only the newer one.
+configurations { robolectricSdk33 { transitive = false }; robolectricSdk34 { transitive = false } }
+tasks.register('prepareRobolectricRuntime', Sync) {
+    from configurations.robolectricSdk33, configurations.robolectricSdk34
+    into layout.buildDirectory.dir('robolectric-deps')
+}
+
 dependencies {
+    // Android images for Robolectric: 13 for the screen tests (@Config(sdk = 33)); 14, the
+    // newest it supports, is checked at start-up as well.
+    robolectricSdk33 'org.robolectric:android-all-instrumented:13-robolectric-9030017-i6'
+    robolectricSdk34 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i6'
     implementation platform('com.google.firebase:firebase-bom:33.7.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
@@ -93,4 +113,39 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'org.mockito:mockito-android:5.14.2'
+}
+
+// Coverage of the money models (pure Java/Kotlin, no Android) by the unit tests.
+// ./gradlew jacocoModelReport  → app/build/reports/jacoco/jacocoModelReport/html/index.html
+// ./gradlew jacocoModelVerification fails below 80 % of lines.
+tasks.withType(Test).configureEach {
+    // Only the app's own classes: instrumenting the whole Android framework that Robolectric
+    // loads makes the screen tests crawl on CI runners.
+    jacoco.includes = ['com.coinfolio.*']
+    jacoco.includeNoLocationClasses = true
+    jacoco.excludes = ['jdk.internal.*']
+    // Name every test in the log, and never let a stuck test hold CI for its whole budget.
+    testLogging { events 'started', 'passed', 'failed', 'skipped', 'standard_out'; exceptionFormat 'full' }
+    timeout = java.time.Duration.ofMinutes(12)
+}
+def modelClasses = ['Portfolio', 'PortfolioAnalytics', 'PerformanceSeries', 'HistoricalReconstruction',
+                    'BalanceHistory', 'BackupJson', 'Formats', 'Insights', 'XlsxExport']
+def modelPatterns = modelClasses.collectMany { ["com/coinfolio/portfolio/${it}.class", "com/coinfolio/portfolio/${it}\$*.class"] }
+def modelClassFiles = files(
+    fileTree(layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')) { include modelPatterns },
+    fileTree(layout.buildDirectory.dir('tmp/kotlin-classes/debug')) { include modelPatterns })
+def unitTestCoverage = layout.buildDirectory.file('outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec')
+tasks.register('jacocoModelReport', JacocoReport) {
+    dependsOn 'testDebugUnitTest'
+    executionData.from(unitTestCoverage)
+    classDirectories.from(modelClassFiles)
+    sourceDirectories.from('src/main/java')
+    reports { xml.required = true; html.required = true; csv.required = true }
+}
+tasks.register('jacocoModelVerification', JacocoCoverageVerification) {
+    dependsOn 'jacocoModelReport'
+    executionData.from(unitTestCoverage)
+    classDirectories.from(modelClassFiles)
+    sourceDirectories.from('src/main/java')
+    violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.80 } } }
 }

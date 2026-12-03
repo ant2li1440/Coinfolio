@@ -44,6 +44,9 @@ public final class PortfolioAnalyticsSmoke {
         for (PortfolioAnalytics.Row row : rows) result.add(row.coin);
         return result;
     }
+    /** Runs every check below as one JUnit test (these checks were written as a main program). */
+    @org.junit.Test public void allChecks() throws Exception { main(new String[0]); }
+
     public static void main(String[] args) {
         sampleAndGrowth();
         feesAndCorrections();
