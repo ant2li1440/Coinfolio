@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.Context;

@@ -1,4 +1,4 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.domain;
 
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -40,13 +40,13 @@ public final class BalanceHistory {
         /** Actual investment at this SAME observation, not a later cost amount. */
         public final double invested;
         /** Local proof of the asset quantities at capture time; absent in older records. */
-        final String composition;
+        public final String composition;
 
         public Record(long at, double totalValue, double invested) {
             this(at,totalValue,invested,null);
         }
 
-        Record(long at,double totalValue,double invested,String composition) {
+        public Record(long at,double totalValue,double invested,String composition) {
             validateTime(at);
             if (!money(totalValue) || !money(invested))
                 throw new IllegalArgumentException("История требует полной неотрицательной стоимости и суммы инвестиций.");
@@ -59,7 +59,7 @@ public final class BalanceHistory {
         }
     }
 
-    static String composition(Iterable<Portfolio.Holding> holdings) {
+    public static String composition(Iterable<Portfolio.Holding> holdings) {
         Map<String,Double> balances=new TreeMap<>();
         for(Portfolio.Holding holding:holdings){
             if(!holding.balanceValid || !money(holding.quantity))return null;

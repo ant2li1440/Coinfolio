@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;

@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;

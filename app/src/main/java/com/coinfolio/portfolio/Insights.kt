@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio
 
+import com.coinfolio.portfolio.domain.*
+
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt

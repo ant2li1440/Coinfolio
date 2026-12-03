@@ -1,4 +1,4 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.domain;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -205,7 +205,7 @@ public final class PortfolioAnalytics {
         private double correction;
         private boolean invalid;
 
-        void add(double value) {
+        public void add(double value) {
             if (invalid) return;
             if (!Double.isFinite(value)) { invalid = true; return; }
             final double next = sum + value;
@@ -216,7 +216,7 @@ public final class PortfolioAnalytics {
             sum = next;
         }
 
-        double value() {
+        public double value() {
             if (invalid) return Double.NaN;
             final double value = sum + correction;
             return Double.isFinite(value) ? value : Double.NaN;

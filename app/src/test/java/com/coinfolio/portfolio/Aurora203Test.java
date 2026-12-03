@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import java.util.*;
 import org.junit.Test;
 import static org.junit.Assert.*;

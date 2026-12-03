@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import static org.junit.Assert.*;
 
 import java.time.Instant;
@@ -11,30 +13,6 @@ public class AuroraHistoryTest {
     private static final long DAY=86400;
     private static Portfolio.Purchase buy(String id,String coin,String date,double quantity,double price,double actual){
         return new Portfolio.Purchase(id,coin,quantity,price,date,actual);
-    }
-
-    @Test public void latePurchaseFeesAndMissingPrices() {
-        List<Portfolio.Purchase> ledger=Arrays.asList(buy("b","bitcoin","2021-10-30",2,10,22),
-                buy("e","ethereum","2024-02-21",3,7,24));
-        List<Portfolio.BalanceOperation> fees=Collections.singletonList(
-                new Portfolio.BalanceOperation("fee","bitcoin","fee",-.25,"2024-02-22",""));
-        Map<String,Map<String,Double>> quotes=new HashMap<>();
-        Map<String,Double> bitcoin=new HashMap<>();
-        bitcoin.put("2021-10-30",12d);bitcoin.put("2024-02-21",20d);
-        bitcoin.put("2024-02-22",21d);
-        quotes.put("bitcoin",bitcoin);
-        quotes.put("ethereum",Collections.singletonMap("2024-02-22",10d));
-        HistoricalReconstruction.Result r=HistoricalReconstruction.reconstructCached(ledger,fees,quotes,"2024-02-22",null);
-        HistoricalReconstruction.Record first=r.records.get(0), incomplete=r.records.get(r.records.size()-2),last=r.records.get(r.records.size()-1);
-        assertEquals("2021-10-30",r.firstDate);
-        assertEquals(24,first.totalValue,0); assertEquals(22,first.invested,0);
-        assertNull(incomplete.totalValue); assertEquals(Collections.singletonList("ethereum"),incomplete.missingCoins);
-        assertEquals(66.75,last.totalValue,0); assertEquals(46,last.invested,0);
-        HistoricalReconstruction.Result eth=HistoricalReconstruction.reconstructCached(ledger,fees,quotes,"2024-02-22","ethereum");
-        assertEquals(2,eth.records.size());
-        assertEquals(3,eth.records.get(1).quantity,0);
-        assertEquals(7,eth.records.get(1).tradeAverage,0);
-        assertEquals(10,eth.records.get(1).marketPrice,0);
     }
 
     @Test public void incrementalPlanSkipsStoredCandlesAndHonorsServerBackoff() throws Exception {

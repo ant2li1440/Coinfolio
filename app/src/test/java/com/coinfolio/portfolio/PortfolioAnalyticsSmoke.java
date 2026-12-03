@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

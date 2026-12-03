@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;

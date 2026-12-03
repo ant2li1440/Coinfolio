@@ -1,4 +1,4 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.domain;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -20,57 +20,57 @@ import java.util.TreeSet;
  * coin is reported as estimated. Beyond that the coin is excluded from value AND invested
  * on that day, so a missing quote never shows up as a fake crash or a fake profit.
  */
-final class PerformanceSeries {
-    static final long DAY_MS = 86_400_000L;
-    static final long HOUR_MS = 3_600_000L;
-    static final int MAX_CARRY_DAYS = 7;
-    static final int MAX_CARRY_HOURS = 3;
+public final class PerformanceSeries {
+    public static final long DAY_MS = 86_400_000L;
+    public static final long HOUR_MS = 3_600_000L;
+    public static final int MAX_CARRY_DAYS = 7;
+    public static final int MAX_CARRY_HOURS = 3;
     /** Live quotes older than this still value today, but are reported as estimated. */
-    static final long LIVE_FRESH_MS = 6 * HOUR_MS;
+    public static final long LIVE_FRESH_MS = 6 * HOUR_MS;
 
-    static final String H_DAY = "1d", H_WEEK = "7d", H_MONTH = "1m", H_QUARTER = "3m",
+    public static final String H_DAY = "1d", H_WEEK = "7d", H_MONTH = "1m", H_QUARTER = "3m",
             H_YEAR = "1y", H_3Y = "3y", H_ALL = "all";
-    static final String[] HORIZONS = {H_DAY, H_WEEK, H_MONTH, H_QUARTER, H_YEAR, H_3Y, H_ALL};
+    public static final String[] HORIZONS = {H_DAY, H_WEEK, H_MONTH, H_QUARTER, H_YEAR, H_3Y, H_ALL};
 
-    static boolean supported(String horizon) {
+    public static boolean supported(String horizon) {
         for (String h : HORIZONS) if (h.equals(horizon)) return true;
         return false;
     }
 
     /** A purchase shown as a marker on the chart. */
-    static final class Trade {
-        final String coin, date;
-        final long at;
-        final double quantity, price, invested;
+    public static final class Trade {
+        public final String coin, date;
+        public final long at;
+        public final double quantity, price, invested;
 
-        Trade(Portfolio.Purchase p) {
+        public Trade(Portfolio.Purchase p) {
             coin = p.coin; date = p.date; quantity = p.quantity; price = p.price; invested = p.invested;
             at = LocalDate.parse(p.date).toEpochDay() * DAY_MS + DAY_MS / 2;
         }
     }
 
-    static final class Point {
+    public static final class Point {
         /** Valuation instant: end of a UTC day, an hourly close, or now for the live point. */
-        final long at;
+        public final long at;
         /** Market value of the valued holdings; null when nothing held could be valued. */
-        final Double value;
+        public final Double value;
         /** Cost basis of the same valued holdings. */
-        final double invested;
+        public final double invested;
         /** All money ever put into the valued coins, including the part already sold. */
-        final double grossInvested;
+        public final double grossInvested;
         /** Realised profit to date. Always 0 until sales are recorded in the ledger. */
-        final double realized;
+        public final double realized;
         /** Growth factor of the time-weighted return since the first point. */
-        final double growth;
+        public final double growth;
         /** Coin scope only: market price used, recorded trade average, net quantity, cost basis. */
-        final Double price, average, quantity, cost;
+        public final Double price, average, quantity, cost;
         /** Held coins left out of this point because no recent quote exists. */
-        final List<String> excluded;
+        public final List<String> excluded;
         /** Held coins valued with a carried-forward (or stale live) quote. */
-        final List<String> estimated;
-        final boolean live;
+        public final List<String> estimated;
+        public final boolean live;
 
-        Point(long at, Double value, double invested, double grossInvested, double realized, double growth,
+        public Point(long at, Double value, double invested, double grossInvested, double realized, double growth,
               Double price, Double average, Double quantity, Double cost, List<String> excluded,
               List<String> estimated, boolean live) {
             this.at = at; this.value = value; this.invested = invested; this.grossInvested = grossInvested;
@@ -80,32 +80,32 @@ final class PerformanceSeries {
             this.excluded = excluded; this.estimated = estimated; this.live = live;
         }
 
-        boolean valued() { return value != null; }
+        public boolean valued() { return value != null; }
 
         /** Coin scope: price at which the position breaks even, fees included. */
-        Double breakEven() {
+        public Double breakEven() {
             return quantity == null || !(quantity > 0) || cost == null || !(cost > 0) ? null : cost / quantity;
         }
 
         /** Total profit: unrealised (value - invested) plus realised. */
-        Double profit() { return value == null ? null : value - invested + realized; }
+        public Double profit() { return value == null ? null : value - invested + realized; }
 
         /** Total profit relative to all money put into the valued coins, in percent. */
-        Double roi() {
+        public Double roi() {
             Double profit = profit();
             return profit == null || !(grossInvested > 0) ? null : 100 * profit / grossInvested;
         }
     }
 
     /** The points of one horizon, plus helpers that rebase period-relative figures. */
-    static final class Frame {
-        final List<Point> points;
-        final List<Trade> trades;
-        final long start, end;
-        final boolean hourly;
+    public static final class Frame {
+        public final List<Point> points;
+        public final List<Trade> trades;
+        public final long start, end;
+        public final boolean hourly;
         private final double baseGrowth;
 
-        Frame(List<Point> points, List<Trade> trades, long start, long end, boolean hourly) {
+        public Frame(List<Point> points, List<Trade> trades, long start, long end, boolean hourly) {
             this.points = Collections.unmodifiableList(points);
             this.trades = Collections.unmodifiableList(trades);
             this.start = start; this.end = end; this.hourly = hourly;
@@ -113,23 +113,23 @@ final class PerformanceSeries {
             baseGrowth = first == null ? 1 : first.growth;
         }
 
-        Point firstValued() { for (Point p : points) if (p.valued()) return p; return null; }
+        public Point firstValued() { for (Point p : points) if (p.valued()) return p; return null; }
 
-        Point lastValued() {
+        public Point lastValued() {
             for (int i = points.size() - 1; i >= 0; i--) if (points.get(i).valued()) return points.get(i);
             return null;
         }
 
         /** Time-weighted return since the start of this frame, in percent. */
-        Double twr(Point p) { return p == null || !p.valued() ? null : 100 * (p.growth / baseGrowth - 1); }
+        public Double twr(Point p) { return p == null || !p.valued() ? null : 100 * (p.growth / baseGrowth - 1); }
 
         /** Change in total profit since the start of this frame. */
-        Double profitChange(Point p) {
+        public Double profitChange(Point p) {
             Point first = firstValued();
             return p == null || first == null || !p.valued() ? null : p.profit() - first.profit();
         }
 
-        int nearest(long at) {
+        public int nearest(long at) {
             if (points.isEmpty()) return -1;
             int low = 0, high = points.size() - 1;
             while (low < high) {
@@ -140,7 +140,7 @@ final class PerformanceSeries {
         }
 
         /** Profit earned inside each calendar bucket (day, week or month) of this frame. */
-        List<Bar> bars() {
+        public List<Bar> bars() {
             String unit = hourly ? null : (end - start <= 35 * DAY_MS ? "day"
                     : end - start <= 120 * DAY_MS ? "week" : end - start <= 6 * 366 * DAY_MS ? "month" : "quarter");
             List<Bar> out = new ArrayList<>();
@@ -176,12 +176,12 @@ final class PerformanceSeries {
         }
     }
 
-    static final class Bar {
-        final LocalDate start;
-        final long at;
-        final double profit;
-        final String unit;
-        Bar(LocalDate start, long at, double profit, String unit) {
+    public static final class Bar {
+        public final LocalDate start;
+        public final long at;
+        public final double profit;
+        public final String unit;
+        public Bar(LocalDate start, long at, double profit, String unit) {
             this.start = start; this.at = at; this.profit = profit; this.unit = unit;
         }
     }
@@ -200,7 +200,7 @@ final class PerformanceSeries {
      * @param live   coin -> latest USD quote, taken at {@code quoteTime}
      * @param coin   null for the whole portfolio, or one CoinGecko id
      */
-    static PerformanceSeries build(List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations,
+    public static PerformanceSeries build(List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations,
                                    Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly,
                                    Map<String, Double> live, long quoteTime, long now, String coin) {
         List<Portfolio.Purchase> buys = new ArrayList<>();
@@ -280,9 +280,9 @@ final class PerformanceSeries {
                 Collections.unmodifiableList(trades), now);
     }
 
-    boolean isEmpty() { return days.isEmpty(); }
+    public boolean isEmpty() { return days.isEmpty(); }
 
-    Frame frame(String horizon) {
+    public Frame frame(String horizon) {
         if (H_DAY.equals(horizon)) return new Frame(hours, tradesBetween(now - DAY_MS, now), now - DAY_MS, now, true);
         LocalDate today = LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS));
         LocalDate start;
@@ -310,9 +310,9 @@ final class PerformanceSeries {
     // ------------------------------------------------------------------ internals
 
     private static final class Quote {
-        final double price;
-        final boolean estimated;
-        Quote(double price, boolean estimated) { this.price = price; this.estimated = estimated; }
+        public final double price;
+        public final boolean estimated;
+        public Quote(double price, boolean estimated) { this.price = price; this.estimated = estimated; }
     }
 
     private static Quote dailyQuote(Map<String, Double> series, LocalDate day) {
@@ -328,7 +328,7 @@ final class PerformanceSeries {
      * Market price of [coin] at [at]: the hourly close at or just before it, else the close of
      * the previous UTC day. Null when neither is known.
      */
-    static Double priceAt(Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly, String coin, long at) {
+    public static Double priceAt(Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly, String coin, long at) {
         Quote hour = hourlyQuote(hourly == null ? null : hourly.get(coin), Math.floorDiv(at, HOUR_MS) * HOUR_MS / 1000);
         if (hour != null) return hour.price;
         Quote day = dailyQuote(daily == null ? null : daily.get(coin), LocalDate.ofEpochDay(Math.floorDiv(at, DAY_MS)).minusDays(1));
@@ -346,15 +346,15 @@ final class PerformanceSeries {
 
     /** Cash and trades of the events applied in one step, per coin. */
     private static final class Flows {
-        final Map<String, Double> cash = new HashMap<>();
-        final Map<String, Double> bought = new HashMap<>();
-        final Map<String, Double> tradeValue = new HashMap<>();
+        public final Map<String, Double> cash = new HashMap<>();
+        public final Map<String, Double> bought = new HashMap<>();
+        public final Map<String, Double> tradeValue = new HashMap<>();
 
-        final Map<String, Double> sold = new HashMap<>();
-        final Map<String, Double> saleValue = new HashMap<>();
+        public final Map<String, Double> sold = new HashMap<>();
+        public final Map<String, Double> saleValue = new HashMap<>();
 
         /** Quantity-weighted price of today's buys, else of today's sales, or null. */
-        Double tradePrice(String coin) {
+        public Double tradePrice(String coin) {
             Double quantity = bought.get(coin), value = tradeValue.get(coin);
             if (quantity != null && quantity > 0 && value != null && value > 0) return value / quantity;
             quantity = sold.get(coin); value = saleValue.get(coin);
@@ -370,18 +370,18 @@ final class PerformanceSeries {
         private final Map<String, Portfolio.Holding> holdings = new LinkedHashMap<>();
         private int nextBuy, nextChange;
         /** Realised profit of all coins so far, from sales at average cost. */
-        double realized() {
+        public double realized() {
             double sum = 0;
             for (Portfolio.Holding h : holdings.values()) sum += h.realized;
             return sum;
         }
 
-        Ledger(List<Portfolio.Purchase> buys, List<Portfolio.BalanceOperation> changes) {
+        public Ledger(List<Portfolio.Purchase> buys, List<Portfolio.BalanceOperation> changes) {
             this.buys = buys; this.changes = changes;
         }
 
         /** Applies every event dated on or before {@code date}, in date order. */
-        Flows advanceThrough(String date) {
+        public Flows advanceThrough(String date) {
             Flows flows = new Flows();
             java.util.Set<String> changed = new java.util.HashSet<>();
             while (true) {
@@ -412,8 +412,8 @@ final class PerformanceSeries {
             return flows;
         }
 
-        Iterable<String> coins() { return holdings.keySet(); }
-        Portfolio.Holding holding(String coin) { return holdings.get(coin); }
+        public Iterable<String> coins() { return holdings.keySet(); }
+        public Portfolio.Holding holding(String coin) { return holdings.get(coin); }
     }
 
     /**
@@ -427,7 +427,7 @@ final class PerformanceSeries {
         private final Map<String, Double> previousValue = new HashMap<>();
         private final Map<String, Double> previousQuantity = new HashMap<>();
 
-        Point point(long at, Ledger ledger, Map<String, Quote> quotes, Flows flows, String scope, boolean live) {
+        public Point point(long at, Ledger ledger, Map<String, Quote> quotes, Flows flows, String scope, boolean live) {
             double value = 0, invested = 0, gross = 0, v0 = 0, v1 = 0, middle = 0, flow = 0;
             boolean anyHeld = false, anyValued = false;
             TreeSet<String> excluded = new TreeSet<>(), estimated = new TreeSet<>();

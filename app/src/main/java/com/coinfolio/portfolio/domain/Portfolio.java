@@ -1,4 +1,4 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.domain;
 
 import java.time.LocalDate;
 import java.math.BigDecimal;
@@ -440,7 +440,7 @@ public final class Portfolio {
         private double sum;
         private double correction;
 
-        void add(double value) {
+        public void add(double value) {
             final double next = sum + value;
             if (!Double.isFinite(next))
                 throw new IllegalArgumentException("Суммарный размер портфеля слишком велик.");
@@ -452,7 +452,7 @@ public final class Portfolio {
             sum = next;
         }
 
-        double value() {
+        public double value() {
             final double result = sum + correction;
             if (!Double.isFinite(result))
                 throw new IllegalArgumentException("Суммарный размер портфеля слишком велик.");
@@ -461,19 +461,19 @@ public final class Portfolio {
     }
 
     /** Running totals of one coin; events must arrive in date order (see holdings). */
-    static final class Totals {
-        final Sum purchased = new Sum();
-        final Sum cost = new Sum();
-        final Sum grossCost = new Sum();
-        final Sum tradeCost = new Sum();
-        final Sum fees = new Sum();
-        final Sum adjustments = new Sum();
-        final Sum sold = new Sum();
-        final Sum received = new Sum();
-        final Sum realized = new Sum();
-        BigDecimal net = BigDecimal.ZERO;
+    public static final class Totals {
+        public final Sum purchased = new Sum();
+        public final Sum cost = new Sum();
+        public final Sum grossCost = new Sum();
+        public final Sum tradeCost = new Sum();
+        public final Sum fees = new Sum();
+        public final Sum adjustments = new Sum();
+        public final Sum sold = new Sum();
+        public final Sum received = new Sum();
+        public final Sum realized = new Sum();
+        public BigDecimal net = BigDecimal.ZERO;
 
-        void add(Purchase purchase) {
+        public void add(Purchase purchase) {
             purchased.add(purchase.quantity);
             net = net.add(BigDecimal.valueOf(purchase.quantity));
             cost.add(purchase.invested);
@@ -481,7 +481,7 @@ public final class Portfolio {
             tradeCost.add(purchase.quantity * purchase.price);
         }
 
-        void add(BalanceOperation operation) {
+        public void add(BalanceOperation operation) {
             if (operation.isSale()) {
                 // Average cost: the coins sold take their proportional share of the cost basis.
                 final double held = net.doubleValue();
@@ -504,7 +504,7 @@ public final class Portfolio {
             net = net.add(BigDecimal.valueOf(operation.quantity));
         }
 
-        Holding holding(String coin) {
+        public Holding holding(String coin) {
             double basis = cost.value();
             if (basis < 0 && basis > -1e-6) basis = 0;   // rounding left by removing the whole basis
             return new Holding(coin, purchased.value(), basis, tradeCost.value(),

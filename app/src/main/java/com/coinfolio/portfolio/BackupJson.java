@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import org.json.*;
 import java.util.*;
 import java.nio.charset.StandardCharsets;
