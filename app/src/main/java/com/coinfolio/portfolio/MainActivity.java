@@ -15,6 +15,8 @@ import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
+import com.coinfolio.portfolio.ui.login.LoginHost;
+import com.coinfolio.portfolio.ui.login.LoginViewModel;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
@@ -402,6 +404,19 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         auth.addAuthStateListener(authListener);
         DailySummary.schedule(this,false);
     }
+    private LoginViewModel loginModel() {
+        return new ViewModelProvider(this, LoginViewModel.factory(AppContainer.of(this).getAuth())).get(LoginViewModel.class);
+    }
+
+    private LoginHost loginHost;
+
+    private LoginHost loginHost() {
+        if (loginHost == null) loginHost = new LoginHost(this, loginModel(),
+                () -> { startActivityForResult(googleClient().getSignInIntent(), LOGIN); return kotlin.Unit.INSTANCE; },
+                message -> { toast(message); return kotlin.Unit.INSTANCE; });
+        return loginHost;
+    }
+
     private GoogleSignInClient googleClient() {
         if (google == null) google = GoogleSignIn.getClient(this,
                 new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -1096,7 +1111,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         renderedTabReady=user!=null&&mainTab&&("settings".equals(selectedSection)||ledgerReady());
         if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
         handler.post(this::resumeFileRequest);
-        if(user==null){addMountainHeader("","");LinearLayout intro=card();addText(intro,"Все ваши активы в одном месте",23,INK,true);addText(intro,"Войдите, чтобы открыть личный портфель, покупки и историю стоимости.",14,MUTED,false);intro.addView(primaryButton("Войти через Google",()->startActivityForResult(googleClient().getSignInIntent(),LOGIN)));outgoingChart=null;outgoingChartKey=null;return;}
+        if(user==null){addMountainHeader("","");loginHost().attach(content,palette);outgoingChart=null;outgoingChartKey=null;return;}
         if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);renderAssetHistory(assetHistoryCoin);}
         else if(selectedCoinId!=null){renderAsset(selectedCoinId);}
         else if("analytics".equals(selectedSection)){renderAnalytics();}
@@ -3048,7 +3063,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             } catch (SecurityException denied) { toast("Для автокопий нужен постоянный доступ к папке."); }
             return;
         }
-        if(request==LOGIN){if(data==null)return;try{GoogleSignInAccount account=GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class);String token=account.getIdToken();if(token==null){toast("Google не вернул токен входа.");return;}auth.signInWithCredential(GoogleAuthProvider.getCredential(token,null)).addOnFailureListener(e->toast("Ошибка входа: "+e.getLocalizedMessage()));}catch(ApiException e){toast(e.getStatusCode()==10?"Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите google-services.json.":"Не удалось войти через Google (код "+e.getStatusCode()+").");}return;}
+        if(request==LOGIN){if(data==null)return;try{loginModel().onGoogleAccount(GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class).getIdToken());}catch(ApiException e){loginModel().onGoogleFailure(e.getStatusCode());}return;}
         if(request!=EXPORT&&request!=IMPORT&&request!=EXCEL)return;
         String requestUid=fileRequestUid;int requestKind=fileRequestKind;fileRequestUid=null;fileRequestKind=0;
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
