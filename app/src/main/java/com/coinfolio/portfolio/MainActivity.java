@@ -1,6 +1,8 @@
 package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.data.*;
+import com.coinfolio.portfolio.data.LedgerSection;
+import com.coinfolio.portfolio.data.LedgerState;
 import com.coinfolio.portfolio.ui.settings.SettingsHost;
 import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
@@ -426,6 +428,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         historyOffline=false;historyRetryAt=0;chartDates.clear();
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
         if(activeUid!=null&&!Objects.equals(activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
+        if(ledgerJob!=null){ledgerJob.cancel(null);ledgerJob=null;}
+        if(ledger!=null){ledger.stop();ledger=null;}
         if(repository!=null){repository.stop();repository=null;}
         if(activeUid!=null||uid==null)selectedSection="portfolio";
         handler.removeCallbacks(ledgerChanged);
@@ -441,7 +445,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         backups = uid == null ? null : new LocalBackups(this, storeKey(uid));
         if (backups != null) backups.start();
         quoteCachePending=false;lastQuoteAttempt=-1;lastQuoteIds=Collections.emptySet();
-        activeUid=uid;purchases.clear();balanceOperations.clear();customAssets.clear();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();purchasesLoaded=false;assetsLoaded=false;operationsLoaded=false;operationsFromCache=true;operationsPendingWrites=false;balanceError=null;purchasesError=null;pendingWrites=false;fromCache=true;assetsFromCache=true;assetsPendingWrites=false;assetsError=null;outstanding=0;cloudError=null;priceBusy=false;priceError=null;
+        activeUid=uid;previousOthers=null;purchases.clear();balanceOperations.clear();customAssets.clear();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();purchasesLoaded=false;assetsLoaded=false;operationsLoaded=false;operationsFromCache=true;operationsPendingWrites=false;balanceError=null;purchasesError=null;pendingWrites=false;fromCache=true;assetsFromCache=true;assetsPendingWrites=false;assetsError=null;outstanding=0;cloudError=null;priceBusy=false;priceError=null;
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
         else{if(restoreUiPending)selectedSection="portfolio";portfolioQuery="";searchVisible=false;assetTab="overview";assetDetailsExpanded=false;purchasesNewestFirst=true;}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
@@ -463,57 +467,63 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         render();
         if(user!=null){
             repository=new CloudRepository(uid,activeBook);
-            repository.start(new CloudRepository.Observer(){
-                @Override public void onBooks(List<CloudRepository.Book> list,boolean cached){
-                    if(!sameSession(uid,generation))return;
-                    boolean sameBooks=books.size()==list.size();
-                    for(int i=0;sameBooks&&i<list.size();i++)sameBooks=books.get(i).id.equals(list.get(i).id)&&books.get(i).name.equals(list.get(i).name);
-                    books.clear();books.addAll(list);
-                    boolean known=activeBook==null;
-                    for(CloudRepository.Book b:list)if(b.id.equals(activeBook)&&!b.archived)known=true;
-                    // The open portfolio was deleted on another device: return to the main one.
-                    if(!known&&!cached){openBook(null);return;}
-                    if(isPortfolioHome()&&!sameBooks)requestRender();
-                }
-                private List<Portfolio.Purchase> previousPurchases;
-                private List<Portfolio.Asset> previousAssets;
-                private List<Portfolio.BalanceOperation> previousOperations;
-                @Override public void onData(List<Portfolio.Purchase> records,boolean cached,boolean pending){
-                    if(!sameSession(uid,generation))return;
-                    boolean changed = previousPurchases != records;
-                    if (changed) { purchases.clear(); purchases.addAll(records); previousPurchases = records; }
-                    fromCache=cached;pendingWrites=pending;purchasesLoaded=true;
-                    purchasesError=null;onLedgerSnapshot(changed,changed);
-                }
-                @Override public void onAssets(List<Portfolio.Asset> assets,boolean cached,boolean pending){
-                    if(!sameSession(uid,generation))return;
-                    boolean changed = previousAssets != assets;
-                    if (changed) {
-                        customAssets.clear();
-                        for (Portfolio.Asset a:assets) customAssets.put(a.id,a);
-                        previousAssets = assets;
-                    }
-                    assetsFromCache=cached;assetsPendingWrites=pending;assetsLoaded=true;assetsError=null;onLedgerSnapshot(false,changed);
-                }
-                @Override public void onAssetsError(String message){if(sameSession(uid,generation)){assetsError=message;render();}}
-                @Override public void onBalanceOperations(List<Portfolio.BalanceOperation> records,boolean cached,boolean pending){
-                    if(!sameSession(uid,generation))return;
-                    boolean changed = previousOperations != records;
-                    if (changed) { balanceOperations.clear(); balanceOperations.addAll(records); previousOperations = records; }
-                    operationsFromCache=cached;operationsPendingWrites=pending;operationsLoaded=true;balanceError=null;onLedgerSnapshot(changed,changed);
-                }
-                @Override public void onBalanceOperationsError(String message){if(sameSession(uid,generation)){balanceError=message;render();}}
-                private String previousOthers;
-                @Override public void onOtherAssets(List<Portfolio.OtherAsset> records,boolean cached,boolean pending){
-                    if(!sameSession(uid,generation))return;
-                    StringBuilder key=new StringBuilder();for(Portfolio.OtherAsset a:records)key.append(a.id).append('|').append(a.name).append('|').append(a.value).append(a.currency).append(';');
-                    if(key.toString().equals(previousOthers))return;  // metadata only
-                    previousOthers=key.toString();
-                    otherAssets.clear();otherAssets.addAll(records);requestRender();}
-                @Override public void onError(String message){if(sameSession(uid,generation)){purchasesError=message;render();}}
-            });
+            ledger=new LedgerRepository(uid,activeBook,repository);
+            ledgerJob=ledger.observe(this,(was,now)->{if(sameSession(uid,generation))applyLedger(was,now);});
+            ledger.start();
         }
     }
+    /** The open portfolio's ledger as observable state; writes still go to [repository]. */
+    private LedgerRepository ledger;
+    private kotlinx.coroutines.Job ledgerJob;
+
+    /** Applies a new ledger state the way the cloud callbacks used to, one section at a time. */
+    private void applyLedger(LedgerState was,LedgerState now){
+        if(now.getBooks()!=null&&now.getBooks()!=was.getBooks()){
+            List<CloudRepository.Book> list=now.getBooks();boolean cached=now.getBooksFromCache();
+            boolean sameBooks=books.size()==list.size();
+            for(int i=0;sameBooks&&i<list.size();i++)sameBooks=books.get(i).id.equals(list.get(i).id)&&books.get(i).name.equals(list.get(i).name);
+            books.clear();books.addAll(list);
+            boolean known=activeBook==null;
+            for(CloudRepository.Book b:list)if(b.id.equals(activeBook)&&!b.archived)known=true;
+            // The open portfolio was deleted on another device: return to the main one.
+            if(!known&&!cached){openBook(null);return;}
+            if(isPortfolioHome()&&!sameBooks)requestRender();
+        }
+        boolean contents=false,anyChange=false,snapshot=false,errors=false;
+        LedgerSection<Portfolio.Purchase> p=now.getPurchases(),wp=was.getPurchases();
+        if(p.getRevision()!=wp.getRevision()){
+            boolean changed=p.getRows()!=wp.getRows();
+            if(changed){purchases.clear();purchases.addAll(p.getRows());}
+            fromCache=p.getFromCache();pendingWrites=p.getPendingWrites();purchasesLoaded=true;purchasesError=null;
+            snapshot=true;contents|=changed;anyChange|=changed;
+        }else if(p.getError()!=null&&!p.getError().equals(wp.getError())){purchasesError=p.getError();errors=true;}
+        LedgerSection<Portfolio.Asset> a=now.getAssets(),wa=was.getAssets();
+        if(a.getRevision()!=wa.getRevision()){
+            boolean changed=a.getRows()!=wa.getRows();
+            if(changed){customAssets.clear();for(Portfolio.Asset asset:a.getRows())customAssets.put(asset.id,asset);}
+            assetsFromCache=a.getFromCache();assetsPendingWrites=a.getPendingWrites();assetsLoaded=true;assetsError=null;
+            snapshot=true;anyChange|=changed;
+        }else if(a.getError()!=null&&!a.getError().equals(wa.getError())){assetsError=a.getError();errors=true;}
+        LedgerSection<Portfolio.BalanceOperation> o=now.getOperations(),wo=was.getOperations();
+        if(o.getRevision()!=wo.getRevision()){
+            boolean changed=o.getRows()!=wo.getRows();
+            if(changed){balanceOperations.clear();balanceOperations.addAll(o.getRows());}
+            operationsFromCache=o.getFromCache();operationsPendingWrites=o.getPendingWrites();operationsLoaded=true;balanceError=null;
+            snapshot=true;contents|=changed;anyChange|=changed;
+        }else if(o.getError()!=null&&!o.getError().equals(wo.getError())){balanceError=o.getError();errors=true;}
+        if(now.getOtherAssets()!=was.getOtherAssets()){
+            StringBuilder key=new StringBuilder();
+            for(Portfolio.OtherAsset other:now.getOtherAssets())key.append(other.id).append('|').append(other.name).append('|').append(other.value).append(other.currency).append(';');
+            if(!key.toString().equals(previousOthers)){  // otherwise metadata only
+                previousOthers=key.toString();
+                otherAssets.clear();otherAssets.addAll(now.getOtherAssets());requestRender();
+            }
+        }
+        if(snapshot)onLedgerSnapshot(contents,anyChange);
+        if(errors)render();
+    }
+    private String previousOthers;
+
     private AlertDialog.Builder accountDialogBuilder(){
         return new AlertDialog.Builder(this){
             @Override public AlertDialog.Builder setTitle(CharSequence title){return super.setTitle(I18n.tr(title));}
