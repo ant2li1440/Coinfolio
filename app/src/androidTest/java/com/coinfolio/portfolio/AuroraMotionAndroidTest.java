@@ -54,9 +54,9 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 click(v->description(v).equals("Настройки"));
                 assertEquals("settings",get("selectedSection"));
                 assertTrue(((View)get("scroll")).getTranslationY()>0f);
-                View label=findView(root(),v->hasText("Внешний вид",v));
-                assertNotNull(label);
-                assertTrue(((View)label.getParent().getParent()).performClick());
+                // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
+                assertNotNull(get("settingsHost"));
+                activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.APPEARANCE);
                 Dialog dialog=activeDialog();
                 assertEquals(R.style.AuroraMotionWindow,dialog.getWindow().getAttributes().windowAnimations);
                 Switch toggle=(Switch)findView(dialog.getWindow().getDecorView(),v->v instanceof Switch);

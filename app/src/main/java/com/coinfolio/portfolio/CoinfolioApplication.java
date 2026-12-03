@@ -5,6 +5,14 @@ import androidx.work.Configuration;
 
 /** Start the scheduler on first use by a signed-in portfolio or a scheduled worker. */
 public final class CoinfolioApplication extends Application implements Configuration.Provider {
+    private AppContainer container;
+
+    /** Shared repositories; created on first use. */
+    public synchronized AppContainer getContainer() {
+        if (container == null) container = new AppContainer(this);
+        return container;
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         I18n.init(this);  // before any screen, widget or worker builds text
