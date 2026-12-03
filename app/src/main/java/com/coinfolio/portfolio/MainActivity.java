@@ -1329,28 +1329,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         PortfolioAnalytics.Snapshot data;
         try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
         if(!purchases.isEmpty()||!balanceOperations.isEmpty())requestAutomaticHistory();
-        Insights.Today today=Insights.today(insightCoins(data));
-        if(today==null){addText(content,"Ждём вчерашние котировки. Потяните главный экран вниз, чтобы обновить цены.",14,MUTED,false);return;}
-        int color=today.getChange()<0?NEGATIVE:POSITIVE;
-        content.addView(overline("Изменение за 24 часа"));
-        TextView figure=text(balancesHidden?PRIVATE_VALUE:signedMoney(today.getChange()),38,color,false);
-        content.addView(figure);
-        if(today.getPercent()!=null)addText(content,signedPercent(today.getPercent())+" к стоимости сутки назад",13,MUTED,false);
-        addText(content,Insights.todayStory(today),14,INK,false);
-        LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,dp(14));content.addView(new View(this),gap);
-        hairline(content);
-        int index=0;
-        for(Insights.Coin c:today.getMovers()){
-            double pc=c.getChangeTodayPercent()==null?0:c.getChangeTodayPercent();
-            String coin=c.getId();
-            String amount=balancesHidden?PRIVATE_VALUE:signedMoney(c.getChangeToday());
-            ledgerRow(c.getSymbol(),asset(coin).name,amount,"цена "+signedPercent(pc),c.getChangeToday()<0?NEGATIVE:POSITIVE,()->openAsset(coin))
-                    .setContentDescription(asset(coin).name+": "+amount+", цена "+signedPercent(pc)+". Открыть монету");
-            index++;
-        }
-        int missing=data.rows.size()-index;
-        addText(content,"Считается движение цены на монеты, которые у вас есть сейчас: покупки и продажи за сутки не выдаются за рост или падение."
-                +(missing>0?" Без вчерашней цены: "+missing+" "+plural(missing,"монета","монеты","монет")+".":""),12,MUTED,false);
+        insights().renderToday(content,Insights.today(insightCoins(data)),data.rows.size());
     }
 
     private void renderInsights(){
@@ -1358,57 +1337,20 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(balancesHidden){addText(content,"Суммы скрыты. Откройте их, чтобы увидеть анализ.",14,MUTED,false);return;}
         PortfolioAnalytics.Snapshot data;
         try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
-        Insights.Report report=Insights.analyze(insightFacts(data));
         boolean compose=insightsFresh;insightsFresh=false;
-        content.addView(overline("Составлено по вашим данным"));
-        LinearLayout gauge=new LinearLayout(this);gauge.setOrientation(LinearLayout.VERTICAL);gauge.setPadding(0,dp(10),0,dp(6));
-        TextView score=text(report.getScore()+" / 100",34,INK,false);gauge.addView(score);
-        addText(gauge,"Профиль риска: "+report.getLevel(),13,MUTED,false);
-        RiskScaleView scale=new RiskScaleView(report.getScore());
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(18));sp.topMargin=dp(8);gauge.addView(scale,sp);
-        LinearLayout ends=horizontal();
-        ends.addView(text("консервативный",11,MUTED,false),new LinearLayout.LayoutParams(0,-2,1));
-        TextView high=text("агрессивный",11,MUTED,false);high.setGravity(Gravity.END);ends.addView(high,new LinearLayout.LayoutParams(0,-2,1));
-        gauge.addView(ends);
-        content.addView(gauge);
-        hairline(content);
-        int index=0;
-        for(Insights.Paragraph p:report.getParagraphs()){
-            LinearLayout block=new LinearLayout(this);block.setOrientation(LinearLayout.VERTICAL);block.setPadding(0,dp(14),0,dp(2));
-            if(!p.getTitle().isEmpty()){
-                LinearLayout head=horizontal();
-                View mark=new View(this);mark.setBackgroundColor(p.getTone()<0?NEGATIVE:p.getTone()>0?POSITIVE:palette.gold);
-                LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(14),Math.max(1,dp(1)));mp.rightMargin=dp(10);mp.gravity=Gravity.CENTER_VERTICAL;
-                head.addView(mark,mp);
-                head.addView(text(p.getTitle(),20,INK,false),new LinearLayout.LayoutParams(0,-2,1));
-                block.addView(head);
-            }
-            TextView body=text(p.getText(),p.getTitle().isEmpty()?12:14,p.getTitle().isEmpty()?MUTED:INK,false);
-            body.setLineSpacing(dp(3),1f);body.setPadding(0,dp(4),0,0);block.addView(body);
-            content.addView(block);
-            if(compose)motion.sequence(block,index);
-            index++;
-        }
+        insights().renderAnalysis(content,Insights.analyze(insightFacts(data)),compose);
     }
 
-    /** A thin three-zone scale with a marker at the risk score. */
-    private final class RiskScaleView extends View {
-        private final int score;
-        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        RiskScaleView(int score){super(MainActivity.this);this.score=score;setContentDescription("Риск "+score+" из 100");}
-        @Override protected void onDraw(Canvas canvas){
-            float h=getHeight(),w=getWidth(),y=h/2f,t=Math.max(2f,dp(3));
-            int[] zones={POSITIVE,palette.gold,NEGATIVE};
-            for(int i=0;i<3;i++){
-                paint.setColor(zones[i]);paint.setAlpha(palette.dark?110:90);
-                float from=w*(i==0?0:i==1?.3f:.6f)+(i==0?0:dp(2)),to=w*(i==0?.3f:i==1?.6f:1f);
-                canvas.drawRoundRect(from,y-t/2,to,y+t/2,t/2,t/2,paint);
-            }
-            float x=Math.max(dp(5),Math.min(w-dp(5),w*score/100f));
-            paint.setAlpha(255);paint.setColor(INK);
-            canvas.drawCircle(x,y,dp(5),paint);
-            paint.setColor(PAGE);canvas.drawCircle(x,y,dp(2),paint);
-        }
+    /** «Сегодня» and «Анализ портфеля»; created with the activity. */
+    private InsightsScreen insightsScreen;
+
+    private InsightsScreen insights(){
+        if(insightsScreen==null)insightsScreen=new InsightsScreen(this,kit,motion,new InsightsScreen.Host(){
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public String assetName(String coin){return asset(coin).name;}
+            @Override public void openAsset(String coin){MainActivity.this.openAsset(coin);}
+        });
+        return insightsScreen;
     }
 
     /** One figure of the home summary: small-caps label over the value, thin rules between figures. */
@@ -1888,13 +1830,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         row.addView(cell, new LinearLayout.LayoutParams(0, -2, weight));
     }
 
-    private static String plural(int n, String one, String few, String many) {
-        if (I18n.getEnglish()) return n == 1 ? one : many;
-        int mod10 = n % 10, mod100 = n % 100;
-        if (mod10 == 1 && mod100 != 11) return one;
-        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-        return many;
-    }
+    private static String plural(int n, String one, String few, String many) { return Formats.plural(n, one, few, many); }
 
     private void showPurchaseTableOrder() {
         String uid = activeUid;
@@ -2483,21 +2419,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     /** One ledger line: type and date on the left, amount and detail on the right, a thin rule below. */
-    private LinearLayout ledgerRow(String title,String date,String amount,String detail,int amountColor,Runnable open){
-        LinearLayout row=horizontal();row.setPadding(0,dp(10),0,dp(10));row.setMinimumHeight(dp(56));
-        LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
-        left.addView(text(title,14,INK,true));left.addView(text(date,12,MUTED,false));
-        row.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout right=new LinearLayout(this);right.setOrientation(LinearLayout.VERTICAL);right.setGravity(Gravity.END);
-        TextView sum=text(amount,14,amountColor,true);sum.setGravity(Gravity.END);right.addView(sum);
-        if(!detail.isEmpty()){TextView more=text(detail,12,MUTED,false);more.setGravity(Gravity.END);right.addView(more);}
-        row.addView(right,new LinearLayout.LayoutParams(-2,-2));
-        row.setFocusable(true);row.setBackground(tableRowSurface(0));motion.press(row);row.setOnClickListener(v->open.run());
-        row.setContentDescription(title+" "+date+". "+amount+". Изменить или удалить");
-        content.addView(row);
-        hairline(content);
-        return row;
-    }
+    private LinearLayout ledgerRow(String title,String date,String amount,String detail,int amountColor,Runnable open){return kit.ledgerRow(content,title,date,amount,detail,amountColor,open);}
 
     private View assetHeroEmblem(Portfolio.Asset definition){
         if("ethereum".equals(definition.id)){ImageView emblem=new ImageView(this);emblem.setImageResource(R.drawable.aurora_eth_emblem);emblem.setScaleType(ImageView.ScaleType.FIT_CENTER);emblem.setContentDescription("Эмблема Ethereum");return emblem;}

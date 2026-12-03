@@ -177,4 +177,14 @@ object Formats {
         }
         return (if (value < 0) "$MINUS" else "") + wrap(code, body)
     }
+
+    /** Russian plural form for [n] (1 монета, 2 монеты, 5 монет); in English, [one] or [many]. */
+    @JvmStatic fun plural(n: Int, one: String, few: String, many: String): String {
+        if (I18n.english) return if (n == 1) one else many
+        val mod10 = n % 10
+        val mod100 = n % 100
+        if (mod10 == 1 && mod100 != 11) return one
+        if (mod10 in 2..4 && (mod100 < 12 || mod100 > 14)) return few
+        return many
+    }
 }
