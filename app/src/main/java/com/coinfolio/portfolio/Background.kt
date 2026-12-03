@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -38,7 +39,14 @@ class SerialWork(base: CoroutineDispatcher) {
 
     /** [done] gets the result on the main thread, unless the task was cancelled or [owner] destroyed. */
     fun <T> submit(owner: LifecycleOwner, work: Callable<T>, done: Consumer<T>): Job =
-        owner.lifecycleScope.launch { done.accept(runInterruptible(lane) { work.call() }) }
+        submit(owner.lifecycleScope, work, done)
+
+    /**
+     * Same in [scope]; with the application's scope the task outlives the screen that asked for it.
+     * [scope] must dispatch to the main thread.
+     */
+    fun <T> submit(scope: CoroutineScope, work: Callable<T>, done: Consumer<T>): Job =
+        scope.launch { done.accept(runInterruptible(lane) { work.call() }) }
 
     companion object {
         /** Downloads and disk. */

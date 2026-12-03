@@ -2,6 +2,8 @@ package com.coinfolio.portfolio
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.BalanceHistoryStore
+import com.coinfolio.portfolio.domain.BalanceHistory
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,5 +73,31 @@ class SerialWorkTest {
         lane.submit(activity, { "next" }) { answers += it }
         idleUntil { answers.isNotEmpty() }
         assertEquals(listOf("next"), answers)
+    }
+
+    /** A history write started on a screen still lands on disk after the screen is gone. */
+    @Test fun historyWritesOutliveTheActivity() {
+        val app = AppContainer.of(activity)
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val store = BalanceHistoryStore(activity, "serial-work-test")
+        val release = CountDownLatch(1)
+        val saved = mutableListOf<Boolean>()
+        // The first task holds the queue until the activity has been destroyed.
+        app.historyDisk.submit(app.scope, { release.await(5, TimeUnit.SECONDS) }) { }
+        app.historyDisk.submit(app.scope, { store.append(BalanceHistory.Record(1_000L, 120.0, 100.0)) }) {
+            saved += it.success
+        }
+        // For contrast: the same queue in the screen's own scope is dropped with the screen.
+        val screenAnswers = mutableListOf<Int>()
+        app.historyDisk.submit(controller.get(), { 1 }) { screenAnswers += it }
+        controller.pause().stop().destroy()
+        release.countDown()
+        idleUntil { saved.isNotEmpty() }
+        assertEquals(listOf(true), saved)
+        assertEquals(emptyList<Int>(), screenAnswers)
+        val back = BalanceHistoryStore(activity, "serial-work-test").load().records
+        assertEquals(1, back.size)
+        assertEquals(120.0, back[0].totalValue, 0.0)
+        assertEquals(100.0, back[0].invested, 0.0)
     }
 }

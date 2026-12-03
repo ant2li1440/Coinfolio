@@ -150,7 +150,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String restoredCoin;
     private boolean restoreUiPending=false;
     private final List<android.app.Dialog> accountDialogs=new ArrayList<>();
-    private static final ExecutorService historyIo = Executors.newSingleThreadExecutor();
     private List<Portfolio.Holding> calculatedHoldings;
     private PortfolioAnalytics.Snapshot calculatedAnalytics;
     private boolean historicalInputsDirty = true;
@@ -478,14 +477,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             if (quoteTime == 0) loadQuoteCache();
             historyStore = new BalanceHistoryStore(getApplicationContext(), storeKey(uid));
             BalanceHistoryStore store = historyStore;
-            historyIo.execute(() -> {
-                BalanceHistoryStore.LoadResult saved = store.load();
-                handler.post(() -> {
-                    if (!sameSession(uid, generation) || historyStore != store) return;
-                    historyRecords = saved.records;
-                    historyWarning = saved.warning;
-                    if (!saved.records.isEmpty() || saved.warning != null) observationsChanged();
-                });
+            AppContainer app = AppContainer.of(this);
+            app.getHistoryDisk().submit(app.getScope(), store::load, saved -> {
+                if (!sameSession(uid, generation) || historyStore != store) return;
+                historyRecords = saved.records;
+                historyWarning = saved.warning;
+                if (!saved.records.isEmpty() || saved.warning != null) observationsChanged();
             });
         }
         render();
@@ -850,14 +847,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             final List<BalanceHistory.Record> initialRecords = state.records;
             String uid = activeUid;
             long generation = accountGeneration;
-            historyIo.execute(() -> {
-                BalanceHistoryStore.LoadResult loaded = state.store.load();
-                handler.post(() -> {
-                    if (!sameSession(uid,generation) || state != assetHistories.get(coin) || state.records != initialRecords) return;
-                    state.records = loaded.records;
-                    state.warning = loaded.warning;
-                    if (!loaded.records.isEmpty() || loaded.warning != null) observationsChanged();
-                });
+            AppContainer app = AppContainer.of(this);
+            app.getHistoryDisk().submit(app.getScope(), state.store::load, loaded -> {
+                if (!sameSession(uid,generation) || state != assetHistories.get(coin) || state.records != initialRecords) return;
+                state.records = loaded.records;
+                state.warning = loaded.warning;
+                if (!loaded.records.isEmpty() || loaded.warning != null) observationsChanged();
             });
         }
         return saved;
@@ -969,7 +964,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         String uid = activeUid;
         long generation = accountGeneration;
         String account=backups==null?null:backups.account;
-        historyIo.execute(() -> {
+        AppContainer app = AppContainer.of(this);
+        app.getHistoryDisk().submit(app.getScope(), () -> {
             for (HistoryWrite write : writes){
                 if(write.record!=null){
                     BalanceHistory.Record record=write.record;
@@ -986,20 +982,20 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }catch(RuntimeException failure){
                 android.util.Log.w("AuroraHistory","Local intraday recording unavailable",failure);
             }
-            handler.post(() -> {
-                if (!sameSession(uid,generation)) return;
-                for (HistoryWrite write : writes) {
-                    BalanceHistoryStore.SaveResult result = write.result;
-                    if (write.asset == null) {
-                        historyRecords = result.records;
-                        historySaveError = historyWarning = result.error;
-                    } else {
-                        write.asset.records = result.records;
-                        write.asset.saveError = write.asset.warning = result.error;
-                    }
+            return writes;
+        }, done -> {
+            if (!sameSession(uid,generation)) return;
+            for (HistoryWrite write : done) {
+                BalanceHistoryStore.SaveResult result = write.result;
+                if (write.asset == null) {
+                    historyRecords = result.records;
+                    historySaveError = historyWarning = result.error;
+                } else {
+                    write.asset.records = result.records;
+                    write.asset.saveError = write.asset.warning = result.error;
                 }
-                observationsChanged();
-            });
+            }
+            observationsChanged();
         });
     }
 
