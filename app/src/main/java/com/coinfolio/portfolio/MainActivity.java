@@ -8,6 +8,8 @@ import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import androidx.lifecycle.ViewModelProvider;
+import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
+import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -55,7 +57,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private AuroraTheme.Palette palette;
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
     private String portfolioQuery="",assetTab="overview";
-    private boolean searchVisible=false,assetDetailsExpanded=false,purchasesNewestFirst=true;
+    private boolean searchVisible=false,assetDetailsExpanded=false;
     private LinearLayout portfolioRows;
     private ListView rowsList;
     private AnalyticsHost analyticsHost;
@@ -384,7 +386,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         priceAuto = settings().autoPrices();
         priceMinutes = settings().priceMinutes();
         updatePalette();AuroraTheme.applyWindow(this);
-        profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);purchasesNewestFirst=state.getBoolean("purchasesNewestFirst",true);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
 
         auth=FirebaseAuth.getInstance();
@@ -402,7 +404,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onSaveInstanceState(Bundle state){
         rememberTabPosition();
         state.putBundle("tabPositions",new Bundle(tabPositions));
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putString("assetTab",assetTab);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putBoolean("purchasesNewestFirst",purchasesNewestFirst);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
+        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putString("assetTab",assetTab);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);if(scopeInView!=null)render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
@@ -447,7 +449,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         quoteCachePending=false;lastQuoteAttempt=-1;lastQuoteIds=Collections.emptySet();
         activeUid=uid;previousOthers=null;purchases.clear();balanceOperations.clear();customAssets.clear();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();purchasesLoaded=false;assetsLoaded=false;operationsLoaded=false;operationsFromCache=true;operationsPendingWrites=false;balanceError=null;purchasesError=null;pendingWrites=false;fromCache=true;assetsFromCache=true;assetsPendingWrites=false;assetsError=null;outstanding=0;cloudError=null;priceBusy=false;priceError=null;
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
-        else{if(restoreUiPending)selectedSection="portfolio";portfolioQuery="";searchVisible=false;assetTab="overview";assetDetailsExpanded=false;purchasesNewestFirst=true;}
+        else{if(restoreUiPending)selectedSection="portfolio";portfolioQuery="";searchVisible=false;assetTab="overview";assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);if(purchasesHost!=null)purchasesHost.reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
         historyStore=null;historyRecords=Collections.emptyList();historyWarning=null;historySaveError=null;
         if (uid != null) {
@@ -1011,7 +1013,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private void rememberTabPosition() {
         if(!renderedTabReady||lastRenderedCoin!=null||lastRenderedAssetHistoryCoin!=null
-                ||!AuroraBottomNavigation.isTab(lastRenderedSection)||scroll==null)return;
+                ||!AuroraBottomNavigation.isTab(lastRenderedSection)||scroll==null||composePage!=null)return;
         if((rowsList!=null&&rowsList==pendingListRestore)||(rowsList==null&&scroll==pendingScrollRestore)){
             if(pendingTabPosition!=null)tabPositions.putIntArray(lastRenderedSection,pendingTabPosition);
             return;
@@ -1064,7 +1066,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         if(position==null)position=new int[3];
         View previous=screenRoot;
-        rowsList=null;
+        rowsList=null;composePage=null;
         lastRenderedCoin=selectedCoinId;lastRenderedSection=selectedSection;lastRenderedAssetHistoryCoin=assetHistoryCoin;
         screenRoot=new LinearLayout(this);screenRoot.setOrientation(LinearLayout.VERTICAL);screenRoot.setBackgroundColor(PAGE);backToolbar=null;backButton=null;
         FirebaseUser user = auth.getCurrentUser();
@@ -1112,11 +1114,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
         I18n.translateTree(screenRoot);
-        if(rowsList!=null)I18n.translateTree(content);  // the list header is not attached yet
-        if(pageMotion)motion.navigate(rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
+        if(rowsList!=null||composePage!=null)I18n.translateTree(content);  // the list header is not attached yet
+        if(pageMotion)motion.navigate(composePage!=null?composePage:rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
         backwardMotion=false;
         outgoingChart=null;outgoingChartKey=null;
-        restorePosition(position);
+        if(composePage==null)restorePosition(position);  // a Compose page keeps its own position
     }
     private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
     private void renderPortfolio(){
@@ -1918,8 +1920,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void addPurchaseFromNavigation(){
         if(accountDialogs.stream().noneMatch(android.app.Dialog::isShowing))showPurchase(null);
     }
-    private void sortDisplayedPurchases(List<Portfolio.Purchase> records){records.sort((a,b)->{int order=a.date.compareTo(b.date);if(purchasesNewestFirst)order=-order;return order!=0?order:a.id.compareTo(b.id);});}
-    private void addPurchaseSort(LinearLayout parent,int count){LinearLayout heading=horizontal();heading.addView(text("Покупки · "+count,18,INK,true),new LinearLayout.LayoutParams(0,-2,1));addIcon(heading,"filter","Порядок покупок: "+(purchasesNewestFirst?"сначала новые":"сначала старые"),()->{final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Порядок покупок").setSingleChoiceItems(new String[]{"Сначала новые","Сначала старые"},purchasesNewestFirst?0:1,(d,index)->{d.dismiss();if(!sameSession(uid,generation))return;purchasesNewestFirst=index==0;render();}).setNegativeButton("Закрыть",null).show();});parent.addView(heading);}
     private void renderPurchases() {
         LinearLayout header = horizontal();
         addIcon(header, "back", "К портфелю", this::returnToPreviousScreen);
@@ -1928,73 +1928,72 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         addIcon(header, "filter", "Порядок покупок", this::showPurchaseTableOrder);
         addIcon(header, "download", "Экспорт", this::chooseExport);
         content.addView(header);
+        Map<String, String> symbols = new HashMap<>();
+        for (Portfolio.Purchase p : purchases) symbols.put(p.coin, asset(p.coin).symbol);
+        purchasesModel().show(new ArrayList<>(purchases), symbols, balancesHidden, ledgerReady());
+        View button = null;
         if (!ledgerReady()) {
             addText(content, "Загружаем портфель…", 14, MUTED, false);
-            return;
-        }
-
-        List<Portfolio.Purchase> records = new ArrayList<>(purchases);
-        sortDisplayedPurchases(records);
-        LinearLayout table = new LinearLayout(this);
-        table.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams tableParams = new LinearLayout.LayoutParams(-1, -2);
-        tableParams.topMargin = dp(10);
-        content.addView(table, tableParams);
-        TextView count = overline(records.size() + " " + plural(records.size(), "покупка", "покупки", "покупок"));
-        count.setPadding(0, 0, 0, dp(8));
-        table.addView(count);
-        if (records.isEmpty()) {
-            addText(table, "Покупок пока нет", 14, MUTED, false);
         } else {
-            LinearLayout labels = purchaseTableLine(0);
-            purchaseTableCell(labels, "Дата", 1.1f, false, true);
-            purchaseTableCell(labels, "Цена, USD", 1f, true, true);
-            purchaseTableCell(labels, "Кол-во", 1f, true, true);
-            purchaseTableCell(labels, "Вложено", 1f, true, true);
-            table.addView(labels);
-            View rule = new View(this);
-            rule.setBackgroundColor(LINE);
-            table.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
-            if(records.size()>12) {
-                table.addView(primaryButton("+  Добавить покупку", () -> showPurchase(null)));
-                showRows(records.size(),i->purchaseRow(records.get(i),i));
-                return;
+            int count = purchases.size();
+            LinearLayout table = new LinearLayout(this);
+            table.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams tableParams = new LinearLayout.LayoutParams(-1, -2);
+            tableParams.topMargin = dp(10);
+            content.addView(table, tableParams);
+            TextView label = overline(count + " " + plural(count, "покупка", "покупки", "покупок"));
+            label.setPadding(0, 0, 0, dp(8));
+            table.addView(label);
+            if (count == 0) {
+                addText(table, "Покупок пока нет", 14, MUTED, false);
+            } else {
+                LinearLayout labels = purchaseTableLine(0);
+                purchaseTableCell(labels, "Дата", 1.1f, false, true);
+                purchaseTableCell(labels, "Цена, USD", 1f, true, true);
+                purchaseTableCell(labels, "Кол-во", 1f, true, true);
+                purchaseTableCell(labels, "Вложено", 1f, true, true);
+                table.addView(labels);
+                View rule = new View(this);
+                rule.setBackgroundColor(LINE);
+                table.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
             }
-            for (int i=0;i<records.size();i++) table.addView(purchaseRow(records.get(i),i));
+            // A long table keeps the button above the rows, a short one below them (as before).
+            if (count > 12) table.addView(primaryButton("+  Добавить покупку", () -> showPurchase(null)));
+            else {
+                button = primaryButton("+  Добавить покупку", () -> showPurchase(null));
+                I18n.translateTree(button);
+            }
         }
-        table.addView(primaryButton("+  Добавить покупку", () -> showPurchase(null)));
-        addMountainFooter();
+        showComposePage(purchasesHost().getView());
+        purchasesHost().attach(content, button, palette, 12);
     }
 
-    private View purchaseRow(Portfolio.Purchase purchase,int index) {
-                String symbol = asset(purchase.coin).symbol;
-                String date = Portfolio.displayDate(purchase.date);
-                String price = money(purchase.price);
-                String quantity = quantity(purchase.quantity);
-                String invested = money(purchase.invested);
-                LinearLayout row = purchaseTableLine(0);
-                row.setMinimumHeight(dp(56));
-                LinearLayout first = new LinearLayout(this);
-                first.setOrientation(LinearLayout.VERTICAL);
-                first.setPadding(dp(2), dp(6), dp(2), dp(6));
-                first.addView(text(symbol, 14, INK, true));
-                first.addView(text(date, 12, MUTED, false));
-                row.addView(first, new LinearLayout.LayoutParams(0, -2, 1.1f));
-                purchaseTableCell(row, price, 1f, true, false);
-                purchaseTableCell(row, quantity, 1f, true, false);
-                purchaseTableCell(row, invested, 1f, true, false);
-                row.setFocusable(true);
-                row.setContentDescription(symbol + ", " + date + ". Цена " + price
-                        + ". Количество " + quantity + ". Фактически инвестировано "
-                        + invested + ". Действия с покупкой");
-                row.setOnClickListener(v -> purchaseActions(purchase));
-                LinearLayout entry = new LinearLayout(this);
-                entry.setOrientation(LinearLayout.VERTICAL);
-                entry.addView(row);
-                View line = new View(this);
-                line.setBackgroundColor(LINE);
-                entry.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
-                return entry;
+    /** Purchases: order kept in SavedStateHandle, rows built lazily in Compose. */
+    private PurchasesViewModel purchasesModel() {
+        return new ViewModelProvider(this).get(PurchasesViewModel.class);
+    }
+
+    private PurchasesHost purchasesHost;
+
+    private PurchasesHost purchasesHost() {
+        if (purchasesHost == null) purchasesHost = new PurchasesHost(this, purchasesModel(),
+                purchase -> { purchaseActions(purchase); return kotlin.Unit.INSTANCE; });
+        return purchasesHost;
+    }
+
+    /** The page shown instead of the scrolling column; it scrolls by itself. Null for View pages. */
+    private View composePage;
+
+    /** Puts [page] where the page's ScrollView was; the content column becomes the page's first item. */
+    private void showComposePage(View page) {
+        ViewGroup parent = (ViewGroup) scroll.getParent();
+        int index = parent.indexOfChild(scroll);
+        ViewGroup.LayoutParams size = scroll.getLayoutParams();
+        parent.removeView(scroll);
+        scroll.removeView(content);
+        if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
+        parent.addView(page, index, size);
+        composePage = page;
     }
 
     private LinearLayout purchaseTableLine(int color) {
@@ -2025,10 +2024,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         long generation = accountGeneration;
         accountDialogBuilder().setTitle("Порядок покупок")
                 .setSingleChoiceItems(new String[]{"Сначала новые", "Сначала старые"},
-                        purchasesNewestFirst ? 0 : 1, (dialog, index) -> {
+                        purchasesModel().getNewestFirst() ? 0 : 1, (dialog, index) -> {
                             dialog.dismiss();
                             if (!sameSession(uid, generation)) return;
-                            purchasesNewestFirst = index == 0;
+                            purchasesModel().setNewestFirst(index == 0);
                             render();
                         }).setNegativeButton("Закрыть", null).show();
     }
