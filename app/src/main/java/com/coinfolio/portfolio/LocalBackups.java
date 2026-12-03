@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import android.content.Context;
 import android.net.Uri;
 import androidx.documentfile.provider.DocumentFile;

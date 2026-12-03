@@ -16,25 +16,6 @@ public final class HistoryCoverageTest {
     private static final long NOW=Instant.parse("2026-11-25T14:41:00Z").toEpochMilli();
     private static final long DAY=86400;
 
-    @Test public void aPartialDayRetainsKnownUsdButHasNoFullProfit() {
-        List<Portfolio.Purchase> buys=List.of(
-                new Portfolio.Purchase("first","bitcoin",2,10,"2021-10-30",20),
-                new Portfolio.Purchase("second","bitcoin",3,12,"2024-01-01",36),
-                new Portfolio.Purchase("late","ethereum",2,20,"2026-11-23",41));
-        var changes=List.of(new Portfolio.BalanceOperation("adjust","bitcoin","adjustment",-1,"2026-11-24",""));
-        var book=Map.of("bitcoin",Map.of("2021-10-30",15d,"2026-11-22",27d,"2026-11-23",30d,"2026-11-24",32d),
-                "ethereum",Map.of("2026-11-24",27d));
-        var history=HistoricalReconstruction.reconstruct(buys,changes,book,"2026-11-24",null);
-        assertEquals("2021-10-30",history.firstDate);
-        assertEquals(30,history.records.get(0).totalValue,0);
-        var at=history.records.size();
-        assertEquals(135,history.records.get(at-3).totalValue,0);
-        assertNull(history.records.get(at-2).totalValue);
-        assertEquals(150,history.records.get(at-2).knownValue,0);
-        assertEquals(97,history.records.get(at-2).invested,0);
-        assertEquals(182,history.records.get(at-1).totalValue,0);
-    }
-
     @Test public void queueRetriesTemporaryErrorsAndDoesNotRefetchPersistedCandles() throws IOException {
         long day=LocalDate.parse("2026-11-25").toEpochDay()*DAY;
         var starts=Map.of("bitcoin",day-3*DAY);

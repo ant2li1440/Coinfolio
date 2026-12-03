@@ -1,16 +1,16 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.domain;
 
-final class QuoteRefreshPolicy {
-    static int minutes(int preference) {
+public final class QuoteRefreshPolicy {
+    public static int minutes(int preference) {
         return preference == 15 || preference == 30 || preference == 60 ? preference : 5;
     }
 
-    static long remaining(long now, long lastSuccess, int preference) {
+    public static long remaining(long now, long lastSuccess, int preference) {
         if (lastSuccess <= 0 || lastSuccess > now) return 0;
         return Math.max(0, minutes(preference) * 60_000L - (now - lastSuccess));
     }
 
-    static boolean shouldFetch(boolean manual, boolean automatic, boolean covered,
+    public static boolean shouldFetch(boolean manual, boolean automatic, boolean covered,
                                long now, long lastSuccess, int interval, long sinceAttempt) {
         if (manual) return true;
         return automatic && sinceAttempt >= minutes(interval) * 60_000L

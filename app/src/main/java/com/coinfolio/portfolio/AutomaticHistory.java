@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;

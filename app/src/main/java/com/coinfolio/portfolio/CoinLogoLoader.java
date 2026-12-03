@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;

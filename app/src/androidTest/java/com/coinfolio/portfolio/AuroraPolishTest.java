@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;

@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import static org.mockito.Mockito.*;
 import static org.robolectric.Shadows.shadowOf;
 

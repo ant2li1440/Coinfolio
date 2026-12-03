@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio
 
+import com.coinfolio.portfolio.domain.*
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager

@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.*;
+
 import static org.junit.Assert.*;
 import android.content.Context;
 import androidx.test.platform.app.InstrumentationRegistry;
