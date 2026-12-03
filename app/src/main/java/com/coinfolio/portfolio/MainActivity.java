@@ -1743,66 +1743,41 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** A tap on a settings row. */
     void openSettingsItem(SettingsItem item) {
         switch (item) {
-            case APPEARANCE: showAppearanceSettings(); break;
+            case APPEARANCE: settingsDialogs().showAppearance(); break;
             case DATA: showPriceSettings(); break;
             case EXCHANGES: selectedSection = "exchanges"; render(); break;
-            case LANGUAGE: showLanguageSettings(); break;
-            case NOTIFICATIONS: showNotificationSettings(); break;
+            case LANGUAGE: settingsDialogs().showLanguage(); break;
+            case NOTIFICATIONS: settingsDialogs().showNotifications(); break;
             case BACKUP: showBackupSettings(); break;
             case ACCOUNT: showAccountSettings(); break;
-            case ABOUT: showAbout(); break;
+            case ABOUT: settingsDialogs().showAbout(); break;
         }
     }
 
-    private void showAbout() {
-        String version = currentVersionName();
-        accountDialogBuilder().setTitle("Coinfolio")
-                .setMessage("Coinfolio 3.2 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + version + "\n\n"
-                        + I18n.t("Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
-                                 "A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.")
-                        + "\n\nFinance meets Art.")
-                .setPositiveButton("Закрыть", null).show();
-    }
+    /** Appearance, language, notifications and «О приложении»; created with the activity. */
+    private SettingsDialogs settingsDialogs;
 
-    /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
-    private void showLanguageSettings(){
-        String[] modes={I18n.RU,I18n.EN,I18n.SYSTEM};
-        // Language names stay in their own language, so they can be found in either.
-        CharSequence[] labels={"Русский","English",I18n.getEnglish()?"As on the phone":"Как в системе"};
-        int selected=java.util.Arrays.asList(modes).indexOf(I18n.mode(this));
-        new AlertDialog.Builder(this).setTitle(I18n.getEnglish()?"Interface language":"Язык интерфейса")
-                .setSingleChoiceItems(labels,selected,(d,index)->{
-                    d.dismiss();
-                    if(index==selected)return;
-                    settings().setLanguage(modes[index]);
-                    PortfolioWidget.updateAll(this);
-                    recreate();
-                }).setNegativeButton(I18n.getEnglish()?"Cancel":"Отмена",null).show();
+    private SettingsDialogs settingsDialogs(){
+        if(settingsDialogs==null)settingsDialogs=new SettingsDialogs(this,kit,motion,new SettingsDialogs.Host(){
+            @Override public SettingsViewModel settings(){return MainActivity.this.settings();}
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void show(AlertDialog dialog){showAccountDialog(dialog);}
+            @Override public void render(){MainActivity.this.render();}
+            @Override public void recreate(){MainActivity.this.recreate();}
+            @Override public void requestNotifications(){
+                if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        !=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTIFICATIONS);
+            }
+            @Override public void setAppearance(String mode){MainActivity.this.setAppearance(mode);}
+            @Override public void setDisplayCurrency(String code){MainActivity.this.setDisplayCurrency(code);}
+            @Override public void formatChanged(){calculatedAnalytics=null;MainActivity.this.render();}
+            @Override public String versionName(){return currentVersionName();}
+        });
+        return settingsDialogs;
     }
 
     private static final int NOTIFICATIONS=4107;
-
-    /** «Уведомления»: only the daily summary, at a time the user chooses. */
-    private void showNotificationSettings(){
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(6),dp(20),dp(6));
-        Switch daily=new Switch(this);daily.setText("Ежедневная сводка");daily.setTextColor(INK);daily.setMinHeight(dp(48));
-        daily.setChecked(DailySummary.enabled(this)&&DailySummary.permitted(this));
-        box.addView(daily,new LinearLayout.LayoutParams(-1,-2));
-        addText(box,"Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
-                +"Если суммы скрыты, в уведомлении будут только проценты.",12,MUTED,false);
-        Button time=button("Время: "+DailySummary.time(this),null);
-        time.setOnClickListener(v->new android.app.TimePickerDialog(this,(picker,h,m)->{
-            settings().setDailySummaryTime(h,m);time.setText("Время: "+DailySummary.time(this));render();
-        },DailySummary.time(this).getHour(),DailySummary.time(this).getMinute(),true).show());
-        box.addView(time);
-        daily.setOnCheckedChangeListener((b,on)->{
-            if(on&&android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTIFICATIONS);
-            }
-            settings().setDailySummary(on);render();
-        });
-        accountDialogBuilder().setTitle("Уведомления").setView(box).setPositiveButton("Готово",null).show();
-    }
 
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
         super.onRequestPermissionsResult(request,permissions,results);
@@ -1817,110 +1792,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private AuroraIconView settingsGlyph(String name, int color) { return kit.glyph(name, color); }
-
-    /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
-    private void addLivingArtSettings(LinearLayout box){
-        addText(box,"Художественные изображения",19,INK,false);
-        Switch enabled=new Switch(this);enabled.setText("Показывать изображения");enabled.setTextColor(INK);enabled.setMinHeight(dp(48));
-        enabled.setChecked(LivingArt.enabled(this));
-        enabled.setOnCheckedChangeListener((b,on)->{LivingArt.setEnabled(this,on);render();});
-        box.addView(enabled,new LinearLayout.LayoutParams(-1,-2));
-        String[] modes={LivingArt.MODE_LAUNCH,LivingArt.MODE_CARD,LivingArt.MODE_DAILY,LivingArt.MODE_FIXED};
-        String[] labels={"Смена при запуске","Смена при открытии карточек","Смена раз в день","Постоянное изображение"};
-        RadioGroup when=new RadioGroup(this);
-        for(int i=0;i<modes.length;i++){
-            RadioButton option=new RadioButton(this);option.setId(View.generateViewId());option.setText(labels[i]);option.setTextColor(INK);option.setMinHeight(dp(44));
-            when.addView(option);
-            if(modes[i].equals(LivingArt.mode(this)))when.check(option.getId());
-            String mode=modes[i];
-            option.setOnClickListener(v->{LivingArt.setMode(this,mode);if(LivingArt.MODE_FIXED.equals(mode))chooseFixedArt();else render();});
-        }
-        box.addView(when);
-        addText(box,"Категории",12,MUTED,true);
-        java.util.Set<String> chosen=new java.util.HashSet<>(LivingArt.categories(this));
-        java.util.Set<String> available=new java.util.HashSet<>();
-        for(LivingArt.Art art:LivingArt.all())available.add(art.getCategory());
-        for(java.util.Map.Entry<String,String> category:LivingArt.CATEGORIES.entrySet()){
-            if(!available.contains(category.getKey()))continue;  // only categories with artworks in the app
-            CheckBox check=new CheckBox(this);check.setText(category.getValue());check.setTextColor(INK);check.setMinHeight(dp(44));
-            check.setChecked(chosen.contains(category.getKey()));
-            check.setOnCheckedChangeListener((b,on)->{if(on)chosen.add(category.getKey());else chosen.remove(category.getKey());
-                LivingArt.setCategories(this,new java.util.HashSet<>(chosen));render();});
-            box.addView(check);
-        }
-        addText(box,"Интенсивность",12,MUTED,true);
-        SeekBar strength=new SeekBar(this);strength.setMax(70);strength.setProgress(LivingArt.intensity(this)-10);
-        strength.setContentDescription("Интенсивность изображений");
-        strength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar bar,int value,boolean user){if(user)LivingArt.setIntensity(MainActivity.this,value+10);}
-            public void onStartTrackingTouch(SeekBar bar){}
-            public void onStopTrackingTouch(SeekBar bar){render();}
-        });
-        box.addView(strength,new LinearLayout.LayoutParams(-1,dp(48)));
-    }
-
-    private void chooseFixedArt(){
-        List<LivingArt.Art> arts=LivingArt.all();
-        String[] names=new String[arts.size()];
-        for(int i=0;i<arts.size();i++)names[i]=LivingArt.CATEGORIES.get(arts.get(i).getCategory())+" · "+(i+1);
-        accountDialogBuilder().setTitle("Постоянное изображение").setItems(names,(d,index)->{
-            LivingArt.setFixed(this,arts.get(index).getName());render();}).setNegativeButton("Закрыть",null).show();
-    }
-
-    private void showAppearanceSettings() {
-        String[] modes={"light","dark","system"};
-        LinearLayout appearance=new LinearLayout(this);
-        appearance.setOrientation(LinearLayout.VERTICAL);
-        appearance.setPadding(dp(20),dp(6),dp(20),dp(6));
-        RadioGroup themes=new RadioGroup(this);
-        themes.setOrientation(RadioGroup.VERTICAL);
-        String[] labels={"Светлая","Тёмная","Авто"};
-        for(int i=0;i<labels.length;i++){
-            RadioButton option=new RadioButton(this);
-            option.setId(View.generateViewId());
-            option.setMinimumHeight(dp(48));
-            option.setText(labels[i]);
-            option.setTextColor(INK);
-            themes.addView(option);
-            if(modes[i].equals(AuroraTheme.getMode(this)))themes.check(option.getId());
-        }
-        appearance.addView(themes);
-        Switch toggle=new Switch(this);
-        toggle.setText("Анимация интерфейса");
-        toggle.setTextColor(INK);
-        toggle.setMinHeight(dp(48));
-        toggle.setChecked(motion.preferenceEnabled());
-        toggle.setOnCheckedChangeListener((button,checked)->motion.setEnabled(checked));
-        appearance.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
-        addText(appearance,"Плавные переходы и эффекты",12,MUTED,false);
-        Switch rounding=new Switch(this);
-        rounding.setText("Округлять суммы");
-        rounding.setTextColor(INK);
-        rounding.setMinHeight(dp(48));
-        rounding.setChecked(Formats.getRounded());
-        rounding.setOnCheckedChangeListener((button,checked)->{
-            settings().setRounded(checked);
-            calculatedAnalytics=null;
-            render();
-        });
-        appearance.addView(rounding,new LinearLayout.LayoutParams(-1,-2));
-        addText(appearance,"$12 836 вместо $12 835,50 и −60% вместо −59,98%",12,MUTED,false);
-        addText(appearance,"Валюта отображения",12,MUTED,true);
-        appearance.addView(segmented(Formats.CURRENCIES,java.util.Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency()),"Валюта: ",
-                index->setDisplayCurrency(Formats.CURRENCIES[index])),new LinearLayout.LayoutParams(-1,-2));
-        addText(appearance,"Суммы вводятся в USD и пересчитываются по текущему курсу.",12,MUTED,false);
-        addLivingArtSettings(appearance);
-        AlertDialog dialog=accountDialogBuilder().setTitle("Внешний вид").setView(appearance)
-                .setNegativeButton("Закрыть",null).create();
-        themes.setOnCheckedChangeListener((choices,id)->{
-            for(int i=0;i<choices.getChildCount();i++)if(choices.getChildAt(i).getId()==id){
-                dialog.dismiss();
-                setAppearance(modes[i]);
-                return;
-            }
-        });
-        showAccountDialog(dialog);
-    }
 
     private void showPriceSettings() {
         LinearLayout box = new LinearLayout(this);
