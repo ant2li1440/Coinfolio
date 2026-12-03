@@ -12,6 +12,9 @@ import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * The app's shared objects, created once per process and handed to screens and workers.
@@ -21,6 +24,15 @@ class AppContainer(context: Context) {
     private val app = context.applicationContext
 
     val settings: SettingsRepository by lazy { SettingsRepository(app) }
+
+    /** Work that must finish even when the screen that started it is closed; answers on the main thread. */
+    val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * Local balance history (BalanceHistoryStore, HistoryQuoteStore): loads and writes in one queue,
+     * one at a time and in order, in [scope], so a write is never cut short by leaving a screen.
+     */
+    val historyDisk: SerialWork = SerialWork.io()
 
     /** The user's JSON and Excel copies, read and written off the main thread. */
     val files: BackupFiles by lazy { BackupFiles(app.contentResolver) }
