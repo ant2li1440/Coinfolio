@@ -1445,11 +1445,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         hero.addView(toolbar);
     }
 
-    private String bookName(String id){
-        if(id==null)return I18n.t("Основной","Main");
-        for(CloudRepository.Book b:books)if(b.id.equals(id))return b.name;
-        return I18n.t("Портфель","Portfolio");
-    }
+    private String bookName(String id){return BooksScreen.name(books,id);}
 
     /** Opens another portfolio: the whole app switches to its records, like a separate account. */
     private void openBook(String id){
@@ -1463,80 +1459,31 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         switchAccount(user);
     }
 
-    private void showBooks(){
-        if(repository==null)return;
-        List<String> labels=new ArrayList<>();List<String> ids=new ArrayList<>();
-        labels.add(bookName(null));ids.add(null);
-        List<CloudRepository.Book> archived=new ArrayList<>();
-        for(CloudRepository.Book b:books){if(b.archived){archived.add(b);continue;}labels.add(b.name);ids.add(b.id);}
-        if(!archived.isEmpty()){labels.add(I18n.t("Архив · ","Archive · ")+archived.size());ids.add("~archive");}
-        int checked=Math.max(0,ids.indexOf(activeBook));
-        AlertDialog.Builder builder=accountDialogBuilder().setTitle("Портфели")
-                .setSingleChoiceItems(labels.toArray(new String[0]),checked,(d,index)->{
-                    d.dismiss();
-                    if("~archive".equals(ids.get(index)))showArchive(archived);
-                    else if(index!=checked)openBook(ids.get(index));
-                })
-                .setPositiveButton("Новый портфель",(d,w)->editBook(null));
-        if(activeBook!=null)builder.setNeutralButton("Изменить текущий",(d,w)->editBook(activeBook));
-        builder.show();
+    /** The «Портфели» dialogs; created with the activity. */
+    private BooksScreen booksScreen;
+
+    private BooksScreen booksScreen(){
+        if(booksScreen==null)booksScreen=new BooksScreen(this,kit,new BooksScreen.Host(){
+            @Override public List<CloudRepository.Book> books(){return books;}
+            @Override public String activeBook(){return activeBook;}
+            @Override public CloudRepository repository(){return repository;}
+            @Override public boolean requireRevealed(){return MainActivity.this.requireRevealed();}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
+            }
+            @Override public void open(String id){openBook(id);}
+            @Override public void operation(java.util.function.Consumer<CloudRepository.Completion> action){
+                MainActivity.this.operation(action);
+            }
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void toast(String message){MainActivity.this.toast(message);}
+            @Override public void post(Runnable action){handler.post(action);}
+        });
+        return booksScreen;
     }
 
-    private void editBook(String id){
-        if(!requireRevealed()||repository==null)return;
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));
-        EditText name=input(box,"Название портфеля",id==null?"":bookName(id),InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        if(id==null)addText(box,"Отдельный портфель со своими покупками, операциями и другими активами. Переключаться можно в шапке главного экрана.",12,MUTED,false);
-        String uid=activeUid;long generation=accountGeneration;
-        AlertDialog.Builder builder=accountDialogBuilder().setTitle(id==null?"Новый портфель":"Портфель").setView(box)
-                .setNegativeButton("Отмена",null)
-                .setPositiveButton("Сохранить",(d,w)->{
-                    if(!sameSession(uid,generation))return;
-                    String book=id==null?UUID.randomUUID().toString().replace("-",""):id;
-                    String title=name.getText().toString();
-                    operation(done->repository.upsertBook(book,title,error->{done.done(error);if(error==null&&id==null)handler.post(()->openBook(book));}));
-                });
-        if(id!=null)builder.setNeutralButton("В архив",(d,w)->confirmArchiveBook(id));
-        builder.show();
-    }
-
-    /** «Удалить» moves a portfolio to the archive: an accidental tap loses nothing. */
-    private void confirmArchiveBook(String id){
-        if(!id.equals(activeBook))return;
-        String uid=activeUid;long generation=accountGeneration;
-        accountDialogBuilder().setTitle(I18n.t("Убрать портфель «","Archive portfolio “")+bookName(id)+I18n.t("» в архив?","”?"))
-                .setMessage("Портфель исчезнет из списка, но все покупки и операции сохранятся. Вернуть его можно в «Портфели → Архив». Основной портфель не изменится.")
-                .setNegativeButton("Отмена",null)
-                .setPositiveButton("В архив",(d,w)->{
-                    if(!sameSession(uid,generation))return;
-                    CloudRepository repo=repository;
-                    openBook(null);
-                    repo.archiveBook(id,true,error->handler.post(()->{if(error!=null)toast(error);}));
-                }).show();
-    }
-
-    private void showArchive(List<CloudRepository.Book> archived){
-        String[] names=new String[archived.size()];
-        for(int i=0;i<names.length;i++)names[i]=archived.get(i).name;
-        accountDialogBuilder().setTitle("Архив портфелей").setItems(names,(d,index)->{
-            CloudRepository.Book b=archived.get(index);
-            accountDialogBuilder().setTitle(b.name)
-                    .setItems(new String[]{"Восстановить","Удалить навсегда"},(dd,which)->{
-                        if(which==0){CloudRepository repo=repository;if(repo!=null)repo.archiveBook(b.id,false,error->handler.post(()->{if(error!=null)toast(error);else openBook(b.id);}));}
-                        else confirmDeleteForever(b);
-                    }).setNegativeButton("Закрыть",null).show();
-        }).setNegativeButton("Закрыть",null).show();
-    }
-
-    private void confirmDeleteForever(CloudRepository.Book b){
-        accountDialogBuilder().setTitle(I18n.t("Удалить «","Delete “")+b.name+I18n.t("» навсегда?","” forever?"))
-                .setMessage("Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Это нельзя отменить.")
-                .setNegativeButton("Отмена",null)
-                .setPositiveButton("Удалить навсегда",(d,w)->{
-                    CloudRepository repo=repository;
-                    if(repo!=null)repo.deleteBookForever(b.id,error->handler.post(()->toast(error!=null?error:I18n.t("Портфель удалён","Portfolio deleted"))));
-                }).show();
-    }
+    private void showBooks(){booksScreen().showList();}
 
     private void populatePortfolioRows(){
         if(portfolioRows==null)return;portfolioRows.removeAllViews();if(!ledgerReady()){addText(portfolioRows,"Загружаем портфель…",14,MUTED,false);return;}
