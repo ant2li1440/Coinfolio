@@ -8,6 +8,9 @@ import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import androidx.lifecycle.ViewModelProvider;
+import com.coinfolio.portfolio.ui.asset.AssetHost;
+import com.coinfolio.portfolio.ui.asset.AssetTab;
+import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 
@@ -56,7 +59,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private static final int LOGIN=10, EXPORT=11, IMPORT=12, BACKUP_FOLDER=14, EXCEL=15;
     private AuroraTheme.Palette palette;
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
-    private String portfolioQuery="",assetTab="overview";
+    private String portfolioQuery="";
     private boolean searchVisible=false,assetDetailsExpanded=false;
     private LinearLayout portfolioRows;
     private ListView rowsList;
@@ -386,7 +389,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         priceAuto = settings().autoPrices();
         priceMinutes = settings().priceMinutes();
         updatePalette();AuroraTheme.applyWindow(this);
-        profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
 
         auth=FirebaseAuth.getInstance();
@@ -404,7 +407,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onSaveInstanceState(Bundle state){
         rememberTabPosition();
         state.putBundle("tabPositions",new Bundle(tabPositions));
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putString("assetTab",assetTab);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
+        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putString("portfolioQuery",portfolioQuery);state.putBoolean("searchVisible",searchVisible);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);if(scopeInView!=null)render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
@@ -449,7 +452,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         quoteCachePending=false;lastQuoteAttempt=-1;lastQuoteIds=Collections.emptySet();
         activeUid=uid;previousOthers=null;purchases.clear();balanceOperations.clear();customAssets.clear();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();purchasesLoaded=false;assetsLoaded=false;operationsLoaded=false;operationsFromCache=true;operationsPendingWrites=false;balanceError=null;purchasesError=null;pendingWrites=false;fromCache=true;assetsFromCache=true;assetsPendingWrites=false;assetsError=null;outstanding=0;cloudError=null;priceBusy=false;priceError=null;
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
-        else{if(restoreUiPending)selectedSection="portfolio";portfolioQuery="";searchVisible=false;assetTab="overview";assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);if(purchasesHost!=null)purchasesHost.reset();}
+        else{if(restoreUiPending)selectedSection="portfolio";portfolioQuery="";searchVisible=false;assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);if(purchasesHost!=null)purchasesHost.reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
         historyStore=null;historyRecords=Collections.emptyList();historyWarning=null;historySaveError=null;
         if (uid != null) {
@@ -695,12 +698,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private static String formatMoney(double value) { return Formats.money(value); }
     private String unitPrice(Double quote) {
         if (balancesHidden) return PRIVATE_VALUE;
-        if (quote == null || !Double.isFinite(quote) || quote <= 0) return "—";
-        if (quote >= .01) return Formats.price(quote);
-        java.math.BigDecimal precise = java.math.BigDecimal.valueOf(quote)
-                .round(new java.math.MathContext(4)).stripTrailingZeros();
-        String value = precise.toPlainString();
-        return "$" + (value.length() <= 12 ? value : precise.toEngineeringString());
+        return Formats.unitPrice(quote);
     }
     private String quantity(double n){if(balancesHidden)return PRIVATE_VALUE;return Formats.quantity(n);}
     private String signedQuantity(double n){return balancesHidden?PRIVATE_VALUE:(n>0?"+":"")+quantity(n);}
@@ -1632,7 +1630,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         for(PortfolioAnalytics.Row row:closed){
             Portfolio.Asset a=asset(row.coin);String coin=row.coin;double r=row.holding.realized;
             ledgerRow(a.symbol,a.name,balancesHidden?PRIVATE_VALUE:signedMoney(r),I18n.t("продано ","sold ")+quantity(row.holding.soldQuantity),
-                    r<0?NEGATIVE:POSITIVE,()->{openAsset(coin);assetTab="operations";render();})
+                    r<0?NEGATIVE:POSITIVE,()->{openAsset(coin);assetModel().setTab(AssetTab.OPERATIONS);render();})
                     .setContentDescription(a.name+": "+I18n.t("продана, результат ","sold, result ")+(balancesHidden?PRIVATE_VALUE:signedMoney(r))+". "+I18n.t("Открыть операции","Open operations"));
         }
     }
@@ -2394,7 +2392,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.percent(value);}
     private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
     private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
-    private void openAsset(String coin){assetHistoryCoin=null;selectedSection="portfolio";if(!Objects.equals(selectedCoinId,coin)){assetTab="overview";assetDetailsExpanded=false;}selectedCoinId=coin;render();}
+    private void openAsset(String coin){assetHistoryCoin=null;selectedSection="portfolio";if(!Objects.equals(selectedCoinId,coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}selectedCoinId=coin;render();}
     private List<View> visibleAssetRows(){
         List<View> result=new ArrayList<>();
         ViewGroup list=rowsList==null?portfolioRows:rowsList;
@@ -2501,7 +2499,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** Coin screen: an editorial header, then «Обзор» (figures and one chart) or «Операции» (one ledger). */
     private void renderAsset(String id){
         Portfolio.Asset definition=asset(id);
-        if(!"overview".equals(assetTab)&&!"operations".equals(assetTab))assetTab="overview";
         LinearLayout heading=horizontal();addIcon(heading,"back","К портфелю",this::returnToPreviousScreen);
         heading.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
         heading.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(heading);
@@ -2549,34 +2546,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         resultLine.addView(absolute);
         heroBlock.addView(resultLine);
 
-        LinearLayout tabs=segmented(new String[]{"Обзор","Операции"},"operations".equals(assetTab)?1:0,"Вкладка: ",index->{assetTab=index==1?"operations":"overview";render();});
+        AssetViewModel model=assetModel();
+        model.show(id,h,q,value,purchases,balanceOperations,coin->asset(coin).symbol,balancesHidden,ledgerReady());
+        boolean operations=model.getTab()==AssetTab.OPERATIONS;
+        LinearLayout tabs=segmented(new String[]{"Обзор","Операции"},operations?1:0,"Вкладка: ",
+                index->{model.setTab(index==1?AssetTab.OPERATIONS:AssetTab.OVERVIEW);render();});
         LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(-1,-2);tabParams.topMargin=dp(20);
         content.addView(tabs,tabParams);
-        if("operations".equals(assetTab)){renderAssetOperations(id,definition,h);return;}
+        if(operations){renderAssetOperations(id);return;}
 
-        LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.topMargin=dp(14);
-        if(h!=null){
-            hairline(content);
-            LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);
-            figureRow(grid,"Количество",quantity(h.quantity),INK,"Текущая цена",unitPrice(q),INK);
-            String result=h.realized!=0?"Реализовано продажами":"Прибыль / убыток";
-            String resultValue=h.realized!=0?signedMoney(h.realized):signedMoney(profit);
-            int resultColor=h.realized!=0?(h.realized<0?NEGATIVE:POSITIVE):tone;
-            // Break-even differs from the average buy price only through fees and adjustments;
-            // under a 10% difference one figure (the average buy price) says it all.
-            boolean same=!Double.isFinite(h.average)||!Double.isFinite(h.tradeAverage)||h.tradeAverage<=0
-                    ||Math.abs(h.average-h.tradeAverage)<h.tradeAverage*0.10;
-            if(same){
-                figureRow(grid,"Вложено",money(h.cost),INK,"Средняя цена покупки",unitPrice(h.tradeAverage),INK);
-                figureRow(grid,result,resultValue,resultColor,h.realized!=0?"Прибыль / убыток":"Доходность",
-                        h.realized!=0?signedMoney(profit):signedPercent(change),tone);
-            }else{
-                figureRow(grid,"Вложено",money(h.cost),INK,"Средняя цена покупки",unitPrice(h.tradeAverage),INK);
-                figureRow(grid,"Безубыточность",unitPrice(h.average),INK,result,resultValue,resultColor);
-            }
-            content.addView(grid);
-            if(!h.balanceValid)addText(content,"Отрицательный остаток. Проверьте операции.",12,NEGATIVE,false);
-        } else addText(content,ledgerReady()?"Актив без покупок":"Загружаем портфель…",14,MUTED,false);
+        // Figures, the negative-balance warning or the "no purchases" note: Compose (AssetScreen.kt).
+        assetHost().attach(assetHost().getStatement(),content,new LinearLayout.LayoutParams(-1,-2),palette);
 
         LinearLayout chart=new LinearLayout(this);chart.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams chartParams=new LinearLayout.LayoutParams(-1,-2);chartParams.topMargin=dp(20);
@@ -2600,38 +2580,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 .setNegativeButton("Закрыть",null).show();
     }
 
-    /** Two figures side by side with a thin rule below: the coin's statement. */
-    private void figureRow(LinearLayout grid,String leftLabel,String left,int leftColor,String rightLabel,String right,int rightColor){
-        LinearLayout row=horizontal();
-        for(int i=0;i<2;i++){
-            LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);cell.setPadding(0,dp(10),dp(8),dp(10));
-            cell.addView(overline(i==0?leftLabel:rightLabel));
-            TextView number=text(i==0?left:right,15,i==0?leftColor:rightColor,true);number.setPadding(0,dp(4),0,0);
-            cell.addView(number);
-            row.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
-        }
-        grid.addView(row);
-        hairline(grid);
-    }
-
-    /** All operations of one coin in one ledger, newest first. */
-    private void renderAssetOperations(String id,Portfolio.Asset definition,Portfolio.Holding h){
+    /** All operations of one coin in one ledger, newest first: totals and lines are Compose (AssetScreen.kt). */
+    private void renderAssetOperations(String id){
         LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.topMargin=dp(16);
-        if(h!=null){
-            LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);
-            hairline(grid);
-            figureRow(grid,"Куплено",quantity(h.purchasedQuantity),INK,"Продано",quantity(h.soldQuantity),INK);
-            figureRow(grid,"Комиссии",quantity(h.feeQuantity),INK,"Корректировки",signedQuantity(h.adjustmentQuantity),INK);
-            content.addView(grid,gap);
-        }
-        List<Object> rows=new ArrayList<>();
-        for(Portfolio.Purchase p:purchases)if(p.coin.equals(id))rows.add(p);
-        for(Portfolio.BalanceOperation o:balanceOperations)if(o.coin.equals(id))rows.add(o);
-        rows.sort((a,b)->{
-            String da=a instanceof Portfolio.Purchase?((Portfolio.Purchase)a).date:((Portfolio.BalanceOperation)a).date;
-            String db=b instanceof Portfolio.Purchase?((Portfolio.Purchase)b).date:((Portfolio.BalanceOperation)b).date;
-            return db.compareTo(da);
-        });
+        assetHost().attach(assetHost().getStatement(),content,gap,palette);
         LinearLayout actions=horizontal();
         actions.addView(primaryButton("Купить",()->showPurchaseFor(null,id)),new LinearLayout.LayoutParams(0,-2,1));
         Button more=button("Операция",()->showOperationMenu(id));
@@ -2639,25 +2591,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         actions.addView(more,moreParams);
         LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-1,-2);actionParams.setMargins(0,dp(12),0,dp(6));
         content.addView(actions,actionParams);
-        if(rows.isEmpty()){addText(content,"Операций по этой монете пока нет.",14,MUTED,false);return;}
-        for(Object row:rows){
-            if(row instanceof Portfolio.Purchase){
-                Portfolio.Purchase p=(Portfolio.Purchase)row;
-                boolean swap=p.id.startsWith("swap_");
-                String from=swap?swapSource(p.id):null;
-                ledgerRow(swap?"Обмен":"Покупка",Portfolio.displayDate(p.date),"+"+quantity(p.quantity),
-                        swap?(from==null?"":I18n.t("из ","from ")+from+" · ")+I18n.t("сделка ","trade ")+money(p.invested):I18n.t("по ","at ")+unitPrice(p.price)+I18n.t(" · вложено "," · invested ")+money(p.invested),
-                        INK,()->purchaseActions(p));
-            }else{
-                Portfolio.BalanceOperation o=(Portfolio.BalanceOperation)row;
-                String detail=o.id.startsWith("swap_")?(o.note.isEmpty()?"":o.note)+" · сделка "+money(o.proceeds)
-                        :o.isSale()?I18n.t("по ","at ")+unitPrice(o.price)+I18n.t(" · получено "," · received ")+money(o.proceeds)
-                        :o.isIncome()?I18n.t("по ","at ")+unitPrice(o.price)+I18n.t(" · доход "," · income ")+money(o.proceeds)
-                        :(o.note.isEmpty()?"":balancesHidden?PRIVATE_VALUE:o.note);
-                ledgerRow(operationTitle(o),Portfolio.displayDate(o.date),signedQuantity(o.quantity),detail,
-                        o.quantity<0?MUTED:INK,()->balanceOperationActions(o));
-            }
-        }
+        assetHost().attach(assetHost().getLedger(),content,new LinearLayout.LayoutParams(-1,-2),palette);
+    }
+
+    private AssetViewModel assetModel(){return new ViewModelProvider(this).get(AssetViewModel.class);}
+
+    private AssetHost assetHost;
+
+    private AssetHost assetHost(){
+        if(assetHost==null)assetHost=new AssetHost(this,assetModel(),
+                p->{purchaseActions(p);return kotlin.Unit.INSTANCE;},
+                o->{balanceOperationActions(o);return kotlin.Unit.INSTANCE;});
+        return assetHost;
     }
 
     /** One ledger line: type and date on the left, amount and detail on the right, a thin rule below. */
@@ -2928,11 +2873,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Укажите корректное количество монет.":ex.getMessage());}
         }));showFormDialog(dialog);
     }
-    /** Ticker of the coin given away in the swap with this id, if known. */
-    private String swapSource(String id){
-        for(Portfolio.BalanceOperation o:balanceOperations)if(o.id.equals(id))return asset(o.coin).symbol;
-        return null;
-    }
 
     /** A swap is one sale and one purchase sharing an id: it is shown and deleted as one. */
     private void swapActions(String id){
@@ -3034,10 +2974,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }));showFormDialog(dialog);
     }
 
-    private static String operationTitle(Portfolio.BalanceOperation o){
-        if(o.id.startsWith("swap_"))return "Обмен";
-        return o.isSale()?"Продажа":o.isIncome()?"Начисление":"fee".equals(o.type)?"Комиссия":"Корректировка";
-    }
+    private static String operationTitle(Portfolio.BalanceOperation o){return AssetViewModel.title(o);}
 
     /** Sale form: quantity, price, USD actually received (after the exchange fee), date and note. */
     private void showSale(Portfolio.BalanceOperation existing,String coinId){

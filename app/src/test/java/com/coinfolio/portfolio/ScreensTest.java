@@ -4,7 +4,6 @@ import com.coinfolio.portfolio.domain.*;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Dialog;
@@ -134,10 +133,8 @@ public class ScreensTest {
         idle();
         assertNotNull(find(root(), text("BTC")));
         assertNotNull(find(root(), text("$30 752,64")));           // 0.4496 BTC · 68 400
-        assertNotNull(find(root(), text("0,4496")));                     // quantity without the ticker
-        // Average buy price and break-even differ by less than 10%: one figure.
-        assertNotNull(find(root(), v -> v instanceof TextView && "Средняя цена покупки".equalsIgnoreCase(((TextView) v).getText().toString())));
-        assertTrue(find(root(), v -> v instanceof TextView && "Безубыточность".equalsIgnoreCase(((TextView) v).getText().toString())) == null);
+        // The figures under the hero are Compose: AssetScreenTest checks them.
+        assertNotNull(fixture.get("assetHost"));
     }
 
     @Test public void analyticsBuildsTheComposeScreen() throws Exception {

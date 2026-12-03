@@ -221,10 +221,8 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         invoke("onLedgerSnapshot", new Class<?>[]{boolean.class,boolean.class}, true, true);
     }
 
+    /** The figures under the hero are Compose: read the value the page shows from its view model. */
     private String metricValue(String label) {
-        // 3.0 figures carry small-caps labels ("СРЕДНЯЯ ЦЕНА ПОКУПКИ").
-        View title = findView(root(), v -> v instanceof TextView && label.equalsIgnoreCase(((TextView) v).getText().toString()));
-        if (title == null) return null;
-        return ((TextView)((ViewGroup)title.getParent()).getChildAt(1)).getText().toString();
+        return AssetFigures.value(activity, label);
     }
 }

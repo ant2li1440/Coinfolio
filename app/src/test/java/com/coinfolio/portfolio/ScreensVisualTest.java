@@ -70,7 +70,9 @@ public class ScreensVisualTest {
             captureView(host, out + "/" + run + "-widget.png");
             invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
             capture(out + "/" + run + "-coin.png");
-            set("assetTab", "operations");
+            new androidx.lifecycle.ViewModelProvider(activity)
+                    .get(com.coinfolio.portfolio.ui.asset.AssetViewModel.class)
+                    .setTab(com.coinfolio.portfolio.ui.asset.AssetTab.OPERATIONS);
             invoke("render");
             capture(out + "/" + run + "-coinops.png");
             controller.pause().stop().destroy();
