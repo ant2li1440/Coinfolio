@@ -2450,7 +2450,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         };
         target.setOnClickListener(v->chooseAsset(picked->{to[0]=picked;target.setText("Получаете: "+picked.symbol);received.setHint("Получено, "+picked.symbol);update.run();}));
         given.addTextChangedListener(watch(update));received.addTextChangedListener(watch(update));
-        value.addTextChangedListener(watch(()->{if(!filling[0])valueEdited[0]=true;update.run();}));
+        // A value the form fills itself is not an edit, and re-running the preview from it would loop.
+        value.addTextChangedListener(watch(()->{if(filling[0])return;valueEdited[0]=true;update.run();}));
         update.run();
         ScrollView container=new ScrollView(this);container.addView(box);
         AlertDialog dialog=accountDialogBuilder().setTitle("Обмен "+from.symbol).setView(container).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
@@ -2539,7 +2540,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }catch(IllegalArgumentException ex){preview.setText("Укажите количество, цену и полученную сумму.");}
         };
         amount.addTextChangedListener(watch(updatePreview));price.addTextChangedListener(watch(updatePreview));
-        received.addTextChangedListener(watch(()->{if(!filling[0])receivedEdited[0]=true;updatePreview.run();}));
+        // A value the form fills itself is not an edit, and re-running the preview from it would loop.
+        received.addTextChangedListener(watch(()->{if(filling[0])return;receivedEdited[0]=true;updatePreview.run();}));
         updatePreview.run();
         ScrollView container=new ScrollView(this);container.addView(box);
         AlertDialog dialog=accountDialogBuilder().setTitle(existing==null?"Продажа "+definition.symbol:"Изменить продажу").setView(container).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
