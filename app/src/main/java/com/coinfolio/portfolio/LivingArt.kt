@@ -261,7 +261,7 @@ class HeroArtView(context: Context, private val hero: HeroArt.Hero, private val 
         fun tone(alpha: Float) = (Math.round(alpha * 255) shl 24) or (page and 0x00FFFFFF)
         val veil = Paint().apply {
             shader = LinearGradient(0f, 0f, 0f, h.toFloat(),
-                intArrayOf(tone(.22f), tone(.38f), tone(.72f), tone(1f)), floatArrayOf(0f, .45f, .8f, 1f), Shader.TileMode.CLAMP)
+                intArrayOf(tone(.52f), tone(.64f), tone(.86f), tone(1f)), floatArrayOf(0f, .45f, .8f, 1f), Shader.TileMode.CLAMP)
         }
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), veil)
         cache.put(key, out)

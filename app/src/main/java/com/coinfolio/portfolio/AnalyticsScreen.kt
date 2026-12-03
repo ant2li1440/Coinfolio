@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
@@ -107,6 +109,10 @@ data class AnalyticsState(
 interface AnalyticsActions {
     fun openCoin(id: String)
     fun bindLogo(image: ImageView, fallback: TextView, id: String, glyph: String)
+    /** A logo already loaded, or null. */
+    fun cachedLogo(id: String): android.graphics.Bitmap? = null
+    /** Loads a logo in the background; [done] runs on the main thread. */
+    fun loadLogo(id: String, done: (android.graphics.Bitmap) -> Unit) {}
 }
 
 /** Vogue typography for Compose screens. */
@@ -368,7 +374,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
         shown.forEachIndexed { index, coin ->
             val profit = amount(coin)!!
             val label = if (percent) Formats.signedPercent(profit) else Formats.signedMoney(profit)
-            val width = appear((abs(profit) / span).toFloat(), index)
+            val width = if (contributionOpen) (abs(profit) / span).toFloat() else appear((abs(profit) / span).toFloat(), index)
             Row(
                 Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = "${coin.name}: $label" },
                 verticalAlignment = Alignment.CenterVertically,
@@ -412,7 +418,8 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             }
         }
         Spacer(Modifier.height(6.dp))
-        AnimatedContent(targetState = sort to sortAscending, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "sort") { (order, ascending) ->
+        run {
+            val order = sort; val ascending = sortAscending
             val key: (AnalyticsCoin) -> Double? = when (order) {
                 0 -> { c -> c.profit }
                 1 -> { c -> c.profitPercent }
@@ -422,7 +429,7 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
             // Coins without a figure always go last.
             val known = s.coins.filter { key(it) != null }.sortedBy { key(it)!! }
             val rows = (if (ascending) known else known.reversed()) + s.coins.filter { key(it) == null }
-            Column { rows.forEach { CoinRow(it, p); Rule(p) } }
+            Column { rows.forEach { c -> androidx.compose.runtime.key(c.id) { CoinRow(c, p); Rule(p) } } }
         }
     }
 
@@ -446,31 +453,16 @@ class AnalyticsHost(context: Context, private val actions: AnalyticsActions) {
         }
     }
 
-    /** Views of one logo slot and the coin they currently show. */
-    private class LogoSlot(val image: ImageView, val fallback: TextView) { var coin: String? = null }
-
+    /** Coin logo drawn by Compose from the shared logo cache; the glyph until it arrives. */
     @Composable
     private fun Logo(c: AnalyticsCoin, p: AuroraTheme.Palette) {
-        AndroidView(
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(p.raised)),
-            factory = { context ->
-                FrameLayout(context).apply {
-                    val image = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-                    val fallback = TextView(context).apply { gravity = Gravity.CENTER; textSize = 15f }
-                    addView(image, FrameLayout.LayoutParams(-1, -1))
-                    addView(fallback, FrameLayout.LayoutParams(-1, -1))
-                    tag = LogoSlot(image, fallback)
-                }
-            },
-            update = { frame ->
-                val slot = frame.tag as LogoSlot
-                slot.fallback.setTextColor(p.accent)
-                if (slot.coin != c.id) {
-                    slot.coin = c.id
-                    actions.bindLogo(slot.image, slot.fallback, c.id, c.glyph)
-                }
-            },
-        )
+        var bitmap by remember(c.id) { mutableStateOf(actions.cachedLogo(c.id)) }
+        if (bitmap == null) LaunchedEffect(c.id) { actions.loadLogo(c.id) { bitmap = it } }
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Color(p.raised)), contentAlignment = Alignment.Center) {
+            val image = bitmap
+            if (image != null) androidx.compose.foundation.Image(remember(image) { image.asImageBitmap() }, null, Modifier.fillMaxSize())
+            else Text(c.glyph, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.accent))
+        }
     }
 
     // ------------------------------------------------------------------ building blocks

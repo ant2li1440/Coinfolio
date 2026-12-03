@@ -2408,6 +2408,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(analyticsHost==null)analyticsHost=new AnalyticsHost(this,new AnalyticsActions(){
             @Override public void openCoin(String id){if(Portfolio.validCoinId(id))openAsset(id);}
             @Override public void bindLogo(ImageView image,TextView fallback,String id,String glyph){logos.bind(image,fallback,id,glyph);}
+            @Override public android.graphics.Bitmap cachedLogo(String id){return logos.cached(id);}
+            @Override public void loadLogo(String id,kotlin.jvm.functions.Function1<? super android.graphics.Bitmap,kotlin.Unit> done){logos.load(id,b->done.invoke(b));}
         });
         return analyticsHost;
     }
