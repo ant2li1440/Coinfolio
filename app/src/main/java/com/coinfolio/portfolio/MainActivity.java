@@ -228,7 +228,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         handler.postDelayed(ledgerChanged,16);
     }
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private final ExecutorService io=Executors.newFixedThreadPool(2);
     // Backfills may wait on provider rate limits; never occupy current-price/export workers.
     private final ExecutorService historicalExecutor=Executors.newSingleThreadExecutor();
     private final ExecutorService reconstructionExecutor=Executors.newSingleThreadExecutor();
@@ -431,7 +430,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);if(scopeInView!=null)render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
     @Override protected void onPause(){foregroundActive=false;motion.stop();handler.removeCallbacks(ticker);cancelHistoryDownload();super.onPause();}
-    @Override protected void onDestroy(){motion.stop();cancelHistoryDownload();if(chartCalculation!=null)chartCalculation.cancel(true);historicalExecutor.shutdownNow();reconstructionExecutor.shutdownNow();if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);io.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){motion.stop();cancelHistoryDownload();if(chartCalculation!=null)chartCalculation.cancel(true);historicalExecutor.shutdownNow();reconstructionExecutor.shutdownNow();if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
         if(Objects.equals(uid,activeUid)&&content!=null)return;
@@ -1287,17 +1286,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(!exchangeBusy.add(exchange))return;
         exchangeErrors.remove(exchange);
         long generation=accountGeneration;
-        io.execute(()->{
-            String error=null;
-            try{Exchanges.refresh(getApplicationContext(),exchange);}
-            catch(Exception ex){error=ex instanceof Exchanges.ExchangeException?ex.getMessage():I18n.t("Не удалось прочитать ответ биржи.","Could not read the exchange response.");}
-            String message=error;
-            handler.post(()->{
-                exchangeBusy.remove(exchange);
-                if(generation!=accountGeneration)return;
-                if(message!=null)exchangeErrors.put(exchange,message);
-                if("exchanges".equals(selectedSection)||isPortfolioHome())requestRender();
-            });
+        AppContainer.of(this).getExchanges().refreshIn(this,exchange,message->{
+            exchangeBusy.remove(exchange);
+            if(generation!=accountGeneration)return;
+            if(message!=null)exchangeErrors.put(exchange,message);
+            if("exchanges".equals(selectedSection)||isPortfolioHome())requestRender();
         });
         if("exchanges".equals(selectedSection))handler.post(this::render);
     }
@@ -1327,16 +1320,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             Exchanges.Credentials credentials=new Exchanges.Credentials(key.getText().toString().trim(),secret.getText().toString().trim(),
                     pass==null?"":pass.getText().toString());
             v.setEnabled(false);status.setTextColor(MUTED);status.setText("Проверяем ключ…");
-            io.execute(()->{
-                String error=null;
-                try{Exchanges.connect(getApplicationContext(),exchange,credentials);}
-                catch(Exception ex){error=ex instanceof Exchanges.ExchangeException?ex.getMessage():I18n.t("Не удалось проверить или сохранить ключ.","Could not check or save the key.");}
-                String message=error;
-                handler.post(()->{
-                    if(generation!=accountGeneration){dialog.dismiss();return;}
-                    if(message==null){dialog.dismiss();exchangeErrors.remove(exchange);render();return;}
-                    v.setEnabled(true);status.setTextColor(NEGATIVE);status.setText(message);
-                });
+            AppContainer.of(this).getExchanges().connectIn(this,exchange,credentials,message->{
+                if(generation!=accountGeneration){dialog.dismiss();return;}
+                if(message==null){dialog.dismiss();exchangeErrors.remove(exchange);render();return;}
+                v.setEnabled(true);status.setTextColor(NEGATIVE);status.setText(message);
             });
         }));
         showFormDialog(dialog);
@@ -2310,9 +2297,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         LocalBackups store = backups;
         String uid = activeUid;
         long generation = accountGeneration;
-        io.execute(() -> {
-            File[] versions = store.versions();
-            handler.post(() -> {
+        Background.load(this, store::versions, versions -> {
                 if (!sameSession(uid, generation) || balancesHidden) return;
                 if (versions.length == 0) { toast("Локальных копий пока нет."); return; }
                 String[] dates = new String[versions.length];
@@ -2323,7 +2308,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                             if (!sameSession(uid, generation) || !requireRevealed()) return;
                             readImport(Uri.fromFile(versions[index]), store);
                         }).setNegativeButton("Отмена", null).show();
-            });
         });
     }
 
@@ -2663,7 +2647,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         Button search=button("Найти",()->{});box.addView(search);box.addView(results);ScrollView container=new ScrollView(this);container.addView(box);
         AlertDialog dialog=accountDialogBuilder().setTitle("Добавить монету").setView(container).setNegativeButton("Закрыть",null).setNeutralButton("Ввести вручную",(d,w)->{if(sameSession(uid,generation))confirmAsset(null,picked);}).create();
         search.setOnClickListener(v->{String term=query.getText().toString().trim();if(term.isEmpty()){status.setText("Введите название или тикер.");return;}search.setEnabled(false);results.removeAllViews();status.setText("Ищем монеты…");
-            io.execute(()->{try{List<Portfolio.Asset> found=CoinGeckoClient.search(term);handler.post(()->{if(!sameSession(uid,generation)||!dialog.isShowing())return;search.setEnabled(true);status.setText(found.isEmpty()?"Монеты не найдены":"");for(Portfolio.Asset a:found){LinearLayout result=assetRow(a,14,true);result.setPadding(dp(8),dp(10),dp(8),dp(10));result.setBackground(background(palette.raised));result.setClickable(true);result.setFocusable(true);result.setContentDescription("Выбрать "+a.name+", "+a.symbol+", ID "+a.id);result.setOnClickListener(v2->{if(sameSession(uid,generation)){dialog.dismiss();confirmAsset(a,picked);}});results.addView(result);}});}catch(IOException ex){handler.post(()->{if(!sameSession(uid,generation)||!dialog.isShowing())return;search.setEnabled(true);status.setText(ex.getMessage());});}});
+            AppContainer.of(this).getCoinSearch().searchIn(this,term,(found,problem)->{if(!sameSession(uid,generation)||!dialog.isShowing())return;search.setEnabled(true);if(found==null){status.setText(problem);return;}status.setText(found.isEmpty()?"Монеты не найдены":"");for(Portfolio.Asset a:found){LinearLayout result=assetRow(a,14,true);result.setPadding(dp(8),dp(10),dp(8),dp(10));result.setBackground(background(palette.raised));result.setClickable(true);result.setFocusable(true);result.setContentDescription("Выбрать "+a.name+", "+a.symbol+", ID "+a.id);result.setOnClickListener(v2->{if(sameSession(uid,generation)){dialog.dismiss();confirmAsset(a,picked);}});results.addView(result);}});
         });showAccountDialog(dialog);
     }
     private void confirmAsset(Portfolio.Asset proposed,java.util.function.Consumer<Portfolio.Asset> picked){

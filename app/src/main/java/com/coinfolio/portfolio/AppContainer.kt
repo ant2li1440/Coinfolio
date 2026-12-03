@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.BackupFiles
+import com.coinfolio.portfolio.data.CoinSearch
+import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
 import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.QuoteSources
@@ -22,6 +24,12 @@ class AppContainer(context: Context) {
 
     /** The user's JSON and Excel copies, read and written off the main thread. */
     val files: BackupFiles by lazy { BackupFiles(app.contentResolver) }
+
+    /** Binance and OKX keys and balances. */
+    val exchanges: ExchangeRepository by lazy { ExchangeRepository(app) }
+
+    /** Coin search of the add-coin dialog. */
+    val coinSearch: CoinSearch by lazy { CoinSearch() }
 
     private var quoteSources: QuoteSources = LiveQuoteSources
 
