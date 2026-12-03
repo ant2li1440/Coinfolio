@@ -35,6 +35,18 @@ public final class CloudRepository {
         default void onAssetsError(String message) { onError(message); }
         default void onBalanceOperations(List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
         default void onBalanceOperationsError(String message) { onError(message); }
+        default void onOtherAssets(List<Portfolio.OtherAsset> assets, boolean fromCache, boolean pendingWrites) {}
+        /** The user's extra portfolios (the main one is implicit and not listed). */
+        default void onBooks(List<Book> books, boolean fromCache) {}
+    }
+
+    /** An extra portfolio: its records live under users/{uid}/portfolios/{id}/…. */
+    public static final class Book {
+        public final String id, name;
+        /** Archived portfolios keep all records and can be restored; only the archive deletes for good. */
+        public final boolean archived;
+        public Book(String id, String name) { this(id, name, false); }
+        public Book(String id, String name, boolean archived) { this.id = id; this.name = name; this.archived = archived; }
     }
 
     public interface Completion {
@@ -51,19 +63,90 @@ public final class CloudRepository {
     private ListenerRegistration registration;
     private ListenerRegistration assetsRegistration;
     private ListenerRegistration balanceOperationsRegistration;
+    private ListenerRegistration otherAssetsRegistration;
+    private final CollectionReference otherAssets;
     private FirebaseAuth.AuthStateListener authListener;
     private int generation;
 
     public CloudRepository(String uid) {
+        this(uid, null, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
+    }
+
+    /** [book] null is the main portfolio (the original paths, so existing data stays where it is). */
+    public CloudRepository(String uid, String book) {
+        this(uid, book, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
+    }
+
+    CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) { this(uid, null, auth, database); }
+
+    CloudRepository(String uid, String book, FirebaseAuth auth, FirebaseFirestore database) {
         if (uid == null || uid.isEmpty() || uid.contains("/")) {
             throw new IllegalArgumentException("Некорректный аккаунт.");
         }
         this.uid = uid;
-        auth = FirebaseAuth.getInstance();
-        database = FirebaseFirestore.getInstance();
-        purchases = database.collection("users").document(uid).collection("purchases");
-        assets = database.collection("users").document(uid).collection("assets");
-        balanceOperations = database.collection("users").document(uid).collection("balanceOperations");
+        this.auth = auth;
+        this.database = database;
+        if (book != null && !validId(book)) throw new IllegalArgumentException("Некорректный портфель.");
+        com.google.firebase.firestore.DocumentReference user = database.collection("users").document(uid);
+        books = user.collection("portfolios");
+        com.google.firebase.firestore.DocumentReference base = book == null ? user : books.document(book);
+        purchases = base.collection("purchases");
+        assets = base.collection("assets");
+        balanceOperations = base.collection("balanceOperations");
+        otherAssets = base.collection("otherAssets");
+    }
+
+    private final CollectionReference books;
+    private ListenerRegistration booksRegistration;
+
+    public void upsertBook(String id, String name, Completion completion) {
+        if (!authorize(completion)) return;
+        String clean = name == null ? "" : name.trim();
+        if (!validId(id) || clean.isEmpty() || clean.length() > 60) { done(completion, "Название портфеля: от 1 до 60 символов."); return; }
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("name", clean);
+        fields.put("updatedAt", FieldValue.serverTimestamp());
+        finish(books.document(id).set(fields, com.google.firebase.firestore.SetOptions.merge()), completion);
+    }
+
+    /** Moves a portfolio to the archive or back; nothing inside it is touched. */
+    public void archiveBook(String id, boolean archived, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("archived", archived);
+        fields.put("updatedAt", FieldValue.serverTimestamp());
+        finish(books.document(id).set(fields, com.google.firebase.firestore.SetOptions.merge()), completion);
+    }
+
+    /** Deletes an archived portfolio for good: every record in it, then the portfolio itself. */
+    public void deleteBookForever(String id, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
+        com.google.firebase.firestore.DocumentReference base = books.document(id);
+        String[] names = {"purchases", "balanceOperations", "assets", "otherAssets"};
+        List<Task<com.google.firebase.firestore.QuerySnapshot>> reads = new ArrayList<>();
+        for (String n : names) reads.add(base.collection(n).get());
+        Tasks.whenAllComplete(reads).addOnCompleteListener(all -> {
+            List<Task<Void>> queued = new ArrayList<>();
+            WriteBatch batch = database.batch(); int size = 0;
+            for (Task<com.google.firebase.firestore.QuerySnapshot> read : reads) {
+                if (!read.isSuccessful() || read.getResult() == null) { done(completion, "Не удалось прочитать портфель. Проверьте подключение."); return; }
+                for (DocumentSnapshot doc : read.getResult().getDocuments()) {
+                    batch.delete(doc.getReference());
+                    if (++size == 450) { queued.add(batch.commit()); batch = database.batch(); size = 0; }
+                }
+            }
+            batch.delete(base);
+            queued.add(batch.commit());
+            finish(Tasks.whenAll(queued), completion);
+        });
+    }
+
+
+    private static final class ParsedSnapshot<T> {
+        List<T> rows;
+        int malformed;
     }
 
     public void start(Observer observer) {
@@ -85,6 +168,7 @@ public final class CloudRepository {
             }
         };
         auth.addAuthStateListener(authListener);
+        ParsedSnapshot<Portfolio.Purchase> parsedPurchases = new ParsedSnapshot<>();
         registration = purchases.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
             if (!isSignedIn()) {
@@ -100,26 +184,57 @@ public final class CloudRepository {
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.Purchase> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parse(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedPurchases.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.Purchase> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parse(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int dateOrder = b.date.compareTo(a.date);
+                    return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+                });
+                parsedPurchases.rows = Collections.unmodifiableList(result);
+                parsedPurchases.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int dateOrder = b.date.compareTo(a.date);
-                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
-            });
-            observer.onData(Collections.unmodifiableList(result),
+            int malformed = parsedPurchases.malformed;
+            observer.onData(parsedPurchases.rows,
                     snapshot.getMetadata().isFromCache(),
                     snapshot.getMetadata().hasPendingWrites());
             if (malformed > 0) {
                 observer.onError("Некорректных записей в базе: " + malformed
                         + ". Они не включены в расчёт; исходные записи не изменены.");
             }
+        });
+        ParsedSnapshot<Portfolio.Asset> parsedAssets = new ParsedSnapshot<>();
+        booksRegistration = books.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+            if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
+            List<Book> result = new ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                Object name = document.get("name");
+                if (name instanceof String && validId(document.getId()))
+                    result.add(new Book(document.getId(), (String) name, Boolean.TRUE.equals(document.get("archived"))));
+            }
+            result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+            observer.onBooks(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache());
+        });
+        otherAssetsRegistration = otherAssets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+            if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
+            List<Portfolio.OtherAsset> result = new ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                Object name = document.get("name"), value = document.get("value"), currency = document.get("currency");
+                if (!(name instanceof String) || !(value instanceof Number) || !(currency instanceof String)) continue;
+                Portfolio.OtherAsset asset = new Portfolio.OtherAsset(document.getId(), (String) name,
+                        ((Number) value).doubleValue(), (String) currency);
+                try { Portfolio.validate(asset); result.add(asset); } catch (IllegalArgumentException skipped) { /* left out */ }
+            }
+            result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+            observer.onOtherAssets(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache(),
+                    snapshot.getMetadata().hasPendingWrites());
         });
         assetsRegistration = assets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
@@ -136,20 +251,25 @@ public final class CloudRepository {
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.Asset> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parseAsset(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedAssets.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.Asset> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parseAsset(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
+                    return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
+                });
+                parsedAssets.rows = Collections.unmodifiableList(result);
+                parsedAssets.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
-                return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
-            });
-            observer.onAssets(Collections.unmodifiableList(result),
+            int malformed = parsedAssets.malformed;
+            observer.onAssets(parsedAssets.rows,
                     snapshot.getMetadata().isFromCache(),
                     snapshot.getMetadata().hasPendingWrites());
             if (malformed > 0) {
@@ -157,6 +277,7 @@ public final class CloudRepository {
                         + ". Их описания не загружены; исходные записи не изменены.");
             }
         });
+        ParsedSnapshot<Portfolio.BalanceOperation> parsedOperations = new ParsedSnapshot<>();
         balanceOperationsRegistration = balanceOperations.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
             if (!isSignedIn()) {
@@ -172,20 +293,25 @@ public final class CloudRepository {
                 return;
             }
             if (snapshot == null) return;
-            List<Portfolio.BalanceOperation> result = new ArrayList<>();
-            int malformed = 0;
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                try {
-                    result.add(parseBalanceOperation(document));
-                } catch (RuntimeException invalid) {
-                    malformed++;
+            if (parsedOperations.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
+                List<Portfolio.BalanceOperation> result = new ArrayList<>();
+                int malformed = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    try {
+                        result.add(parseBalanceOperation(document));
+                    } catch (RuntimeException invalid) {
+                        malformed++;
+                    }
                 }
+                result.sort((a, b) -> {
+                    int dateOrder = b.date.compareTo(a.date);
+                    return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
+                });
+                parsedOperations.rows = Collections.unmodifiableList(result);
+                parsedOperations.malformed = malformed;
             }
-            result.sort((a, b) -> {
-                int dateOrder = b.date.compareTo(a.date);
-                return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
-            });
-            observer.onBalanceOperations(Collections.unmodifiableList(result),
+            int malformed = parsedOperations.malformed;
+            observer.onBalanceOperations(parsedOperations.rows,
                     snapshot.getMetadata().isFromCache(),
                     snapshot.getMetadata().hasPendingWrites());
             if (malformed > 0) {
@@ -205,9 +331,17 @@ public final class CloudRepository {
             assetsRegistration.remove();
             assetsRegistration = null;
         }
+        if (otherAssetsRegistration != null) {
+            otherAssetsRegistration.remove();
+            otherAssetsRegistration = null;
+        }
         if (balanceOperationsRegistration != null) {
             balanceOperationsRegistration.remove();
             balanceOperationsRegistration = null;
+        }
+        if (booksRegistration != null) {
+            booksRegistration.remove();
+            booksRegistration = null;
         }
         if (authListener != null) {
             auth.removeAuthStateListener(authListener);
@@ -243,6 +377,27 @@ public final class CloudRepository {
         } catch (RuntimeException invalid) {
             done(completion, validationMessage(invalid));
         }
+    }
+
+    public void upsertOtherAsset(Portfolio.OtherAsset asset, Completion completion) {
+        if (!authorize(completion)) return;
+        try {
+            Portfolio.validate(asset);
+            Map<String, Object> fields = new HashMap<>();
+            fields.put("name", asset.name.trim());
+            fields.put("value", asset.value);
+            fields.put("currency", asset.currency);
+            fields.put("updatedAt", FieldValue.serverTimestamp());
+            finish(otherAssets.document(asset.id).set(fields), completion);
+        } catch (RuntimeException invalid) {
+            done(completion, validationMessage(invalid));
+        }
+    }
+
+    public void deleteOtherAsset(String id, Completion completion) {
+        if (!authorize(completion)) return;
+        if (!validId(id)) { done(completion, "Некорректный идентификатор актива."); return; }
+        finish(otherAssets.document(id).delete(), completion);
     }
 
     public void deleteBalanceOperation(String id, Completion completion) {
@@ -488,6 +643,10 @@ public final class CloudRepository {
         result.put("quantity", operation.quantity);
         result.put("date", operation.date);
         result.put("note", operation.note);
+        if (operation.isPriced()) {
+            result.put("price", operation.price);
+            result.put("proceeds", operation.proceeds);
+        }
         result.put("updatedAt", FieldValue.serverTimestamp());
         return result;
     }
@@ -503,9 +662,17 @@ public final class CloudRepository {
                 || !(note instanceof String)) {
             throw new IllegalArgumentException("Некорректная операция с балансом.");
         }
+        double price = Double.NaN, proceeds = Double.NaN;
+        if (Portfolio.SALE.equals(type) || Portfolio.INCOME.equals(type)) {
+            Object rawPrice = document.get("price"), rawProceeds = document.get("proceeds");
+            if (!(rawPrice instanceof Number) || !(rawProceeds instanceof Number))
+                throw new IllegalArgumentException("Некорректная продажа.");
+            price = ((Number) rawPrice).doubleValue();
+            proceeds = ((Number) rawProceeds).doubleValue();
+        }
         Portfolio.BalanceOperation operation = new Portfolio.BalanceOperation(document.getId(),
                 (String) coin, (String) type, ((Number) quantity).doubleValue(),
-                (String) date, (String) note);
+                (String) date, (String) note, price, proceeds);
         validate(operation);
         return operation;
     }

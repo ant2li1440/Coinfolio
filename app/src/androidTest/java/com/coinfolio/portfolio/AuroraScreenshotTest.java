@@ -1,0 +1,664 @@
+package com.coinfolio.portfolio;
+
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+
+import android.app.Dialog;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/**
+ * Real emulator captures of production MainActivity views, with test-only in-memory data.
+ * CI disables networking before this test. No sign-in, repository start, Save or backend write
+ * is performed. Reflection deliberately keeps the production APK free of fixture entry points.
+ */
+@RunWith(AndroidJUnit4.class)
+public class AuroraScreenshotTest {
+    static final String FIXTURE_UID = "ci-native-visual-fixture";
+    final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    MainActivity activity;
+    File directory;
+
+    @Test public void capturesNativeScreensInLightAndDark() throws Exception {
+        directory = new File(instrumentation.getTargetContext().getFilesDir(), "aurora-screenshots");
+        assertTrue(directory.isDirectory() || directory.mkdirs());
+        for (String mode : new String[]{"light", "dark"}) {
+            AuroraTheme.setMode(instrumentation.getTargetContext(), mode);
+            Intent launch = new Intent(instrumentation.getTargetContext(), MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            activity = (MainActivity) instrumentation.startActivitySync(launch);
+            instrumentation.waitForIdleSync();
+            try {
+                onMain(() -> {
+                    View root = activity.getWindow().getDecorView();
+                    requireView(root, v -> hasText(v, "Войти через Google"));
+                    requireView(root, v -> v instanceof LivingArtView);
+                });
+                onMain(this::seedInMemoryFixture);
+                onMain(() -> {
+                    View root = activity.getWindow().getDecorView();
+                    requireView(root, v -> hasText(v, "Активы"));
+                    requireView(root, v -> v instanceof LivingArtView);
+                });
+                onMain(() -> {
+                    View root = activity.getWindow().getDecorView();
+                    assertNull(findView(root, v -> description(v).equals("История портфеля")));
+                    assertNull(findView(root, v -> description(v).equals("Действия портфеля")));
+                    assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
+                    requireView(root, v -> description(v).startsWith("Цена одной ETH: $3\u202F140,00"));
+                    View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
+                    View eye = requireView(root, v -> description(v).equals("Скрыть все суммы"));
+                    assertSame(balance.getParent(), eye.getParent());
+                    click(v -> description(v).equals("Скрыть все суммы"));
+                    requireView(activity.getWindow().getDecorView(), v -> description(v).equals("Цена одной ETH: ••••"));
+                    click(v -> description(v).equals("Показать все суммы"));
+
+                });
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    View root=activity.getWindow().getDecorView();
+                    View first=requireView(root,v->description(v).startsWith("Позиция 1."));
+                    // 3.0: the chart and «Что произошло сегодня» come first; the asset scrolls into view.
+                    first.requestRectangleOnScreen(new android.graphics.Rect(0,0,first.getWidth(),first.getHeight()),true);
+                    android.graphics.Rect visible=new android.graphics.Rect();
+                    int min=(int)(48*activity.getResources().getDisplayMetrics().density);
+                    assertTrue("First asset is tappable once scrolled into view",first.getGlobalVisibleRect(visible) && visible.height()>=min-1);
+                    assertTrue("The artwork fits the balance header",requireView(root,v->v instanceof LivingArtView).getHeight() < root.getHeight()/2);
+                });
+                capture(mode + "-01-portfolio");
+                onMain(() -> click(v -> description(v).equals("Аналитика")));
+                awaitHistoricalChart();
+                onMain(() -> {
+                    View root=activity.getWindow().getDecorView();
+                    requireView(root,v -> v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
+                    requireView(root,v -> hasText(v,"История портфеля"));
+                    assertNotNull(get("analyticsHost"));
+                });
+                capture(mode+"-08-analytics");
+                onMain(() -> click(v -> description(v).equals("Портфель")));
+
+                onMain(() -> {
+                    click(v -> description(v).endsWith(". Открыть историю стоимости"));
+                    for(String range:new String[]{"24ч","7д","1м","1г","Всё"})
+                        click(v->hasText(v,range));
+                });
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("PerformanceChartView"));
+                    chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
+                    chart.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,new android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+                    assertTrue(description(chart).contains("выбрать дату"));
+                });
+                capture(mode+"-09-history");
+                onMain(() -> {
+                    click(v -> description(v).equals("Назад"));
+                    openEthereum();
+                    // 3.0 editorial header: coin name overline and the ticker set large.
+                    requireView(activity.getWindow().getDecorView(), v -> hasText(v, "ETH"));
+                });
+                capture(mode + "-02-asset");
+                onMain(() -> {
+                    click(v -> description(v).equals("К портфелю"));
+                    click(v -> description(v).equals("Покупки"));
+                    // 3.0 ledger: a small-caps count line above the table.
+                    requireView(activity.getWindow().getDecorView(),
+                            v -> v instanceof TextView && "6 покупок".equalsIgnoreCase(((TextView) v).getText().toString()));
+                });
+                capture(mode + "-03-purchases");
+                onMain(() -> {
+                    click(v -> description(v).equals("К портфелю"));
+                    click(v -> description(v).equals("Настройки"));
+                    View backup = requireView(activity.getWindow().getDecorView(),
+                            v -> hasText(v, "Резервная копия"));
+                    View row = (View) backup.getParent().getParent();
+                    assertTrue("Backup opens via the settings row", row.performClick());
+                });
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    View dialog = latestDialog().getWindow().getDecorView();
+                    requireView(dialog, v -> hasText(v, "Экспорт JSON"));
+                    requireView(dialog, v -> hasText(v, "Импорт JSON"));
+                    dismissDialogs();
+                });
+                capture(mode + "-04-settings");
+                onMain(() -> invoke("showPriceSettings",new Class<?>[0]));
+                onMain(() -> requireView(latestDialog().getWindow().getDecorView(),v->hasText(v,"Автоматическое обновление")));
+                capture(mode+"-10-prices");
+                onMain(this::dismissDialogs);
+                onMain(() -> {
+                    ScrollView scroll = (ScrollView) get("scroll");
+                    scroll.fullScroll(View.FOCUS_DOWN);
+                });
+                capture(mode + "-05-settings-bottom");
+                onMain(() -> {
+                    click(v -> description(v).equals("К портфелю"));
+                    openEthereum();
+                    click(v -> hasText(v, "Купить"));
+                    Dialog dialog = latestDialog();
+                    List<EditText> inputs = new ArrayList<>();
+                    collectInputs(dialog.getWindow().getDecorView(), inputs);
+                    assertEquals("The real purchase form keeps its four editable fields", 4, inputs.size());
+                    inputs.get(0).setText("01-11-2026");
+                    inputs.get(1).setText("3140");
+                    inputs.get(2).setText("0.1");
+                    inputs.get(3).setText("315");
+                    requireView(dialog.getWindow().getDecorView(),
+                            v -> v instanceof TextView && ((TextView) v).getText().toString()
+                                    .contains("Разница с вложенной суммой"));
+                    dialog.getWindow().getDecorView().clearFocus();
+                });
+                capture(mode + "-06-purchase-form");
+                onMain(() -> {
+                    dismissDialogs();
+                    invoke("showBalanceOperation", new Class<?>[]{Portfolio.BalanceOperation.class, String.class, boolean.class}, null, "bitcoin", true);
+                });
+                capture(mode + "-07-fee-form");
+                onMain(()->{
+                    dismissDialogs();
+                    invoke("navigate",new Class<?>[]{String.class},"portfolio");
+                    populateLargeLedger();
+                });
+                instrumentation.waitForIdleSync();
+                revealRows();
+                onMain(()->{
+                    View root=activity.getWindow().getDecorView();
+                    requireView(root,v->hasText(v,"Активы"));
+                    // 40 assets, the page header and the footer (other assets, exchanges).
+                    assertEquals(42, ((android.widget.ListView)get("rowsList")).getCount());
+                    View first=requireView(root,v->description(v).startsWith("Позиция 1."));
+                    assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
+                });
+                capture(mode+"-11-large-portfolio");
+                onMain(()->click(v->description(v).equals("Аналитика")));
+                awaitHistoricalChart();
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0));
+                capture(mode+"-12-large-analytics");
+            } finally {
+                onMain(() -> { dismissDialogs(); activity.finish(); });
+                instrumentation.waitForIdleSync();
+            }
+        }
+        write(new File(directory, "README.txt"),
+                "Native MainActivity, Android emulator API 34.\n"
+                + "Artificial deterministic androidTest-only ledger and quotes; auth/user doubles.\n"
+                + "No real account, sign-in, repository subscription, submitted form or backend write.\n"
+                + "Network disabled by CI; logo glyph fallbacks are intentional.\n"
+                + "PNG files are real UiAutomation screenshots, not HTML or Canvas mockups.\n");
+        assertEquals("Twelve native screens in each of two themes", 24,
+                directory.listFiles((dir, name) -> name.endsWith(".png")).length);
+    }
+
+    void awaitHistoricalChart() throws Exception {
+        long deadline=SystemClock.elapsedRealtime()+30_000;
+        AtomicReference<Boolean> ready=new AtomicReference<>(false);
+        while(SystemClock.elapsedRealtime()<deadline){
+            onMain(()->{
+                ready.set(findView(activity.getWindow().getDecorView(),
+                        v->v instanceof PerformanceChartView&&v.getHeight()>0)!=null);
+                var preparation=(java.util.concurrent.Future<?>)get("chartCalculation");
+                if(!ready.get()&&preparation!=null&&preparation.isDone()&&!preparation.isCancelled())
+                    preparation.get();
+            });
+            if(ready.get())return;
+            SystemClock.sleep(100);
+        }
+        AtomicReference<String> state=new AtomicReference<>();
+        onMain(()->{
+            View header=(View)get("content");
+            View chart=findView(header,v->v instanceof PerformanceChartView);
+            Object list=get("rowsList");
+            state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
+                    +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getHeight())
+                    +" headerAttached="+header.isAttachedToWindow()
+                    +(list instanceof android.widget.ListView? " index="+((android.widget.ListView)list).getFirstVisiblePosition():""));
+        });
+        fail("The historical graph did not finish rendering before the screenshot. "+state.get());
+    }
+
+    @Test public void narrowAnalytics() throws Exception {
+        Context context=instrumentation.getTargetContext();
+        directory=new File(context.getFilesDir(),"aurora-narrow");
+        assertTrue(directory.isDirectory()||directory.mkdirs());
+        for(String mode:new String[]{"light","dark"}) {
+            AuroraTheme.setMode(context,mode);
+            activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            instrumentation.waitForIdleSync();
+            try {
+                onMain(this::seedInMemoryFixture);
+                instrumentation.waitForIdleSync();
+                onMain(this::assertAssetHeadingSpacing);
+                onMain(()->click(v->description(v).equals("Аналитика")));
+                instrumentation.waitForIdleSync();
+                onMain(()->{
+                    View root=activity.getWindow().getDecorView();
+                    View panel=requireView(root,v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
+                    assertTrue(activity.getResources().getConfiguration().screenWidthDp<=345);
+                    assertTrue(panel.getWidth()<=root.getWidth());
+                });
+                awaitHistoricalChart();
+                capture(mode+"-analytics-narrow");
+            } finally {onMain(()->activity.finish());instrumentation.waitForIdleSync();}
+        }
+    }
+
+    /**
+     * 3.0: a long portfolio's list header (balance, chart, today card) is taller than the
+     * screen, so the first asset rows exist only once the list is scrolled to them. Keeps the
+     * bottom third of the header (the «Активы» heading with search and sort) on screen.
+     */
+    void revealRows() throws Exception {
+        onMain(() -> {
+            Object list = get("rowsList");
+            if (list instanceof android.widget.ListView) {
+                android.widget.ListView rows = (android.widget.ListView) list;
+                rows.setSelectionFromTop(1, rows.getHeight() / 3);
+            }
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    void assertAssetHeadingSpacing() {
+        View root=activity.getWindow().getDecorView();
+        View search=requireView(root,v->description(v).equals("Поиск в портфеле"));
+        View filter=requireView(root,v->description(v).equals("Сортировка активов"));
+        View heading=(View)search.getParent();
+        android.widget.LinearLayout header=(android.widget.LinearLayout)heading.getParent();
+        View above=header.getChildAt(header.indexOfChild(heading)-1);
+        float density=activity.getResources().getDisplayMetrics().density;
+        assertEquals(Math.round(8*density),filter.getLeft()-search.getRight());
+        assertEquals(Math.round(12*density),heading.getTop()-above.getBottom());
+        assertEquals(Math.round(48*density),search.getWidth());
+        assertEquals(search.getWidth(),filter.getWidth());
+        assertEquals(search.getHeight(),filter.getHeight());
+    }
+
+    @Test public void offlineRefreshRetainsPersistedQuoteAndTimestamp() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        android.content.SharedPreferences prefs = activity.getPreferences(Context.MODE_PRIVATE);
+        String previous = prefs.getString("quotes", null);
+        try {
+            prefs.edit().putString("quotes", "{\"time\":12345678,\"values\":{\"ethereum\":1.2e-15},\"ranks\":{\"ethereum\":2}}").commit();
+            onMain(this::seedInMemoryFixture);
+            onMain(() -> {
+                set("priceAuto",false);
+                set("quoteTime",0L);
+                invoke("loadQuoteCache", new Class<?>[0]);
+            });
+            long cacheDeadline = SystemClock.elapsedRealtime() + 5000;
+            java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean(false);
+            while (!ready.get() && SystemClock.elapsedRealtime() < cacheDeadline) {
+                SystemClock.sleep(40);
+                onMain(() -> ready.set((long)get("quoteTime") == 12345678L));
+            }
+            assertTrue("Shared cache loaded without a network connection", ready.get());
+            onMain(() -> {
+                assertEquals(12345678L, get("quoteTime"));
+                assertFalse((boolean)get("priceBusy"));
+                set("priceAuto",true);
+                invoke("loadQuotes", new Class<?>[0]);
+                assertTrue((boolean)get("priceBusy"));
+                invoke("loadQuotes", new Class<?>[0]);
+            });
+            long deadline = SystemClock.elapsedRealtime() + 30000;
+            java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean(true);
+            while (busy.get() && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(100);
+                onMain(() -> busy.set((boolean)get("priceBusy")));
+            }
+            onMain(() -> {
+                assertFalse(busy.get());
+                assertNotNull(get("priceError"));
+                assertEquals(12345678L, get("quoteTime"));
+                assertEquals(1.2e-15, (Double)((Map<?,?>)get("quotes")).get("ethereum"), 0);
+                assertEquals("$1.2E-15", invoke("unitPrice", new Class<?>[]{Double.class}, 1.2e-15));
+                invoke("loadQuotes", new Class<?>[0]);
+                assertFalse("Unchanged ledger notification must not start another request", (boolean)get("priceBusy"));
+            });
+        } finally {
+            prefs.edit().putString("quotes", previous).commit();
+            onMain(() -> activity.finish());
+            instrumentation.waitForIdleSync();
+        }
+    }
+
+    // startActivitySync targets a fresh Activity after finish() in the same instrumentation process.
+    // The registered frame-commit callback measures its first submitted frame.
+    private void warmActivityLaunches(Context context) throws Exception {
+        android.app.Application app=activity.getApplication();
+        final java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CountDownLatch> gate=new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicLong committed=new java.util.concurrent.atomic.AtomicLong();
+        android.app.Application.ActivityLifecycleCallbacks listener=new android.app.Application.ActivityLifecycleCallbacks() {
+            public void onActivityCreated(android.app.Activity a,android.os.Bundle b){}
+            public void onActivityStarted(android.app.Activity a){}
+            public void onActivityPaused(android.app.Activity a){}
+            public void onActivityStopped(android.app.Activity a){}
+            public void onActivitySaveInstanceState(android.app.Activity a,android.os.Bundle b){}
+            public void onActivityDestroyed(android.app.Activity a){}
+            public void onActivityResumed(android.app.Activity a){
+                java.util.concurrent.CountDownLatch latch=gate.get();
+                if(!(a instanceof MainActivity)||latch==null)return;
+                a.getWindow().getDecorView().getViewTreeObserver().registerFrameCommitCallback(()->{
+                    committed.set(SystemClock.elapsedRealtimeNanos());latch.countDown();
+                });
+            }
+        };
+        app.registerActivityLifecycleCallbacks(listener);
+        try{
+            for(int i=-1;i<5;i++){
+                MainActivity old=activity;
+                onMain(old::finish);
+                instrumentation.waitForIdleSync();
+                java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+                gate.set(latch);
+                long start=SystemClock.elapsedRealtimeNanos();
+                activity=(MainActivity)instrumentation.startActivitySync(new Intent(context,MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                assertNotSame(old,activity);
+                assertTrue(latch.await(15,java.util.concurrent.TimeUnit.SECONDS));
+                instrumentation.waitForIdleSync();
+                if(i>=0)android.util.Log.i("AuroraPerf","warm_activity_ms="+(committed.get()-start)/1000000);
+            }
+        }finally{app.unregisterActivityLifecycleCallbacks(listener);}
+    }
+
+    /** Independent of production hooks so the same instrumentation measures both installed APKs. */
+    @SuppressWarnings("unchecked")
+    @Test public void profileNavigation() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        AuroraTheme.setMode(context, "light");
+        activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        try {
+            warmActivityLaunches(context);
+            onMain(this::seedInMemoryFixture);
+            onMain(this::populateLargeLedger);
+            instrumentation.waitForIdleSync();
+            for (String route : new String[]{"portfolio", "analytics", "asset", "purchases", "settings"}) {
+                long[] elapsed = new long[7];
+                List<Long> frames = java.util.Collections.synchronizedList(new ArrayList<>());
+                android.view.Window.OnFrameMetricsAvailableListener observer = (window,metrics,dropped) ->
+                        frames.add(metrics.getMetric(android.view.FrameMetrics.TOTAL_DURATION)/1000);
+                onMain(() -> activity.getWindow().addOnFrameMetricsAvailableListener(observer,new Handler(android.os.Looper.getMainLooper())));
+                long[] ready = new long[7];
+                long[] busy = new long[7];
+                for (int iteration = -1; iteration < elapsed.length; iteration++) {
+                    onMain(() -> invoke("navigate", new Class<?>[]{String.class},
+                            route.equals("portfolio") ? "settings" : "portfolio"));
+                    instrumentation.waitForIdleSync();
+                    java.util.concurrent.CountDownLatch drawn = new java.util.concurrent.CountDownLatch(1);
+                    long[] start = new long[1], finish = new long[1], cpu = new long[1];
+                    onMain(() -> {
+                        View decor = activity.getWindow().getDecorView();
+                        start[0] = SystemClock.elapsedRealtimeNanos();
+                        long before = android.os.Debug.threadCpuTimeNanos();
+                        if (route.equals("asset")) invoke("openAsset",new Class<?>[]{String.class},"ethereum");
+                        else invoke("navigate", new Class<?>[]{String.class}, route);
+                        cpu[0] = android.os.Debug.threadCpuTimeNanos() - before;
+                        decor.getViewTreeObserver().registerFrameCommitCallback(() -> {
+                            finish[0] = SystemClock.elapsedRealtimeNanos();
+                            drawn.countDown();
+                        });
+                        decor.invalidate();
+                    });
+                    assertTrue("Frame commit timed out", drawn.await(20, java.util.concurrent.TimeUnit.SECONDS));
+                    instrumentation.waitForIdleSync();
+                    if (iteration >= 0) {
+                        ready[iteration]=(SystemClock.elapsedRealtimeNanos()-start[0])/1000;
+                        elapsed[iteration] = (finish[0] - start[0]) / 1000;
+                        busy[iteration] = cpu[0] / 1000;
+                    }
+                }
+                onMain(() -> activity.getWindow().removeOnFrameMetricsAvailableListener(observer));
+                java.util.Collections.sort(frames);
+                java.util.Arrays.sort(ready);
+                java.util.Arrays.sort(elapsed);
+                java.util.Arrays.sort(busy);
+                android.util.Log.i("AuroraPerf", route + " display_us=" + elapsed[3]
+                        + " main_cpu_us=" + busy[3] + " ready_us=" + ready[3] + " frame_p95_us="
+                        + (frames.isEmpty()?0:frames.get((frames.size()-1)*95/100))
+                        + " frozen=" + frames.stream().filter(t->t>700000).count()
+                        + " frames="+frames.size()+" pss_kb="+android.os.Debug.getPss()+" n=7");
+            }
+        } finally {
+            onMain(() -> activity.finish());
+            instrumentation.waitForIdleSync();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    void populateLargeLedger() throws Exception {
+        List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");
+        Map<String,Double> market = (Map<String,Double>)get("quotes");
+        for (int i=0;i<350;i++) {
+            String id = "bench-" + i%35;
+            String date=java.time.LocalDate.of(2021,10,30).plusDays(i*5L).toString();
+            ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,date,.41));
+            market.put(id,9.0);
+        }
+        set("calculatedHoldings",null);
+        set("calculatedAnalytics",null);
+        set("historicalInputsDirty",true);
+        invoke("render",new Class<?>[0]);
+    }
+
+    private void openEthereum() {
+        click(v -> description(v).contains("Ethereum, ETH")
+                && description(v).endsWith("Открыть актив"));
+    }
+
+    void click(Predicate<View> selector) {
+        View target = requireView(activity.getWindow().getDecorView(),
+                v -> v.isClickable() && selector.test(v));
+        assertTrue("The production navigation listener handled the click", target.performClick());
+    }
+
+    static String description(View view) {
+        return view.getContentDescription() == null ? "" : view.getContentDescription().toString();
+    }
+
+    private static boolean hasText(View view, String expected) {
+        return view instanceof TextView && expected.contentEquals(((TextView) view).getText());
+    }
+
+    private static View requireView(View root, Predicate<View> selector) {
+        View match = findView(root, selector);
+        assertNotNull("Expected control is present in the production view hierarchy", match);
+        return match;
+    }
+
+    static View findView(View root, Predicate<View> selector) {
+        if (root.getVisibility() != View.VISIBLE) return null;
+        if (selector.test(root)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findView(group.getChildAt(i), selector);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked") void seedInMemoryFixture() throws Exception {
+        FirebaseAuth realAuth = (FirebaseAuth) get("auth");
+        assertNull("Use only a fresh emulator with no signed-in Firebase user", realAuth.getCurrentUser());
+        FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
+        if (listener != null) realAuth.removeAuthStateListener(listener);
+        set("authListener", null);
+        ((Handler) get("handler")).removeCallbacksAndMessages(null);
+        ((CoinLogoLoader) get("logos")).close();
+
+        FirebaseUser user = mock(FirebaseUser.class);
+        when(user.getUid()).thenReturn(FIXTURE_UID);
+        when(user.getEmail()).thenReturn("visual-fixture@example.invalid");
+        FirebaseAuth auth = mock(FirebaseAuth.class);
+        when(auth.getCurrentUser()).thenReturn(user);
+        set("auth", auth);
+        set("activeUid", FIXTURE_UID);
+        // Constructor only: do not start listeners. Real auth stays signed out, so writes
+        // would also fail the repository's own account guard if accidentally attempted.
+        set("repository", new CloudRepository(FIXTURE_UID));
+        set("accountGeneration", 100L);
+        set("purchasesLoaded", true); set("assetsLoaded", true); set("operationsLoaded", true);
+        set("fromCache", false); set("assetsFromCache", false); set("operationsFromCache", false);
+        set("pendingWrites", false); set("assetsPendingWrites", false); set("operationsPendingWrites", false);
+        set("outstanding", 0); set("priceBusy", false); set("balancesHidden", false);
+        set("priceError", null); set("cloudError", null); set("purchasesError", null);
+        set("assetsError", null); set("balanceError", null);
+        set("quoteTime", 1795006800000L);
+        List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>) get("purchases");
+        buys.clear();
+        buys.add(new Portfolio.Purchase("visual-btc-1", "bitcoin", .42, 58000, "2026-10-01", 24400));
+        buys.add(new Portfolio.Purchase("visual-btc-2", "bitcoin", .08, 62500, "2026-11-01", 5020));
+        buys.add(new Portfolio.Purchase("visual-eth", "ethereum", 4.5, 2800, "2026-10-07", 12620));
+        buys.add(new Portfolio.Purchase("visual-sol", "solana", 45, 130, "2026-10-11", 5880));
+        buys.add(new Portfolio.Purchase("visual-ton", "the-open-network", 540, 5.4, "2026-10-15", 2930));
+        buys.add(new Portfolio.Purchase("visual-link", "chainlink", 150, 17, "2026-10-18", 2560));
+        ((Collection<Portfolio.BalanceOperation>) get("balanceOperations")).clear();
+        Map<String, Double> quotes = (Map<String, Double>) get("quotes");
+        quotes.clear(); quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
+        quotes.put("solana", 152.0); quotes.put("the-open-network", 4.85); quotes.put("chainlink", 18.7);
+        Map<String, Integer> ranks = (Map<String, Integer>) get("marketRanks");
+        ranks.clear(); ranks.put("bitcoin", 1); ranks.put("ethereum", 2); ranks.put("solana", 5);
+        ranks.put("the-open-network", 17); ranks.put("chainlink", 14);
+        List<BalanceHistory.Record> records = new ArrayList<>();
+        for (int day = 0; day < 12; day++) records.add(new BalanceHistory.Record(
+                1794000000000L + day * 86400000L, 54000 + day * 700 + (day % 3) * 600, 53410));
+        set("historyRecords", records);
+        Object ethHistory = invoke("historyForAsset", new Class<?>[]{String.class}, "ethereum");
+        List<BalanceHistory.Record> assetRecords = new ArrayList<>();
+        for (int day = 0; day < 12; day++) assetRecords.add(new BalanceHistory.Record(
+                1794000000000L + day * 86400000L, 12400 + day * 130 + (day % 3) * 160, 12620));
+        Field assetRecordsField = ethHistory.getClass().getDeclaredField("records");
+        assetRecordsField.setAccessible(true); assetRecordsField.set(ethHistory, assetRecords);
+        set("selectedSection", "portfolio"); set("selectedCoinId", null); set("assetHistoryCoin", null);
+        {
+            java.time.LocalDate first=java.time.LocalDate.of(2026,10,1);
+            java.util.Map<String,Map<String,Double>> diary=new java.util.LinkedHashMap<>();
+            quotes.forEach((id,usd)->{
+                Map<String,Double> series=new java.util.LinkedHashMap<>();
+                for(int day=0;day<60;day++)if(day!=30)
+                    series.put(first.plusDays(day).toString(),usd*(.78+day*.004+Math.sin(day/4.0)*.08));
+                diary.put(id,series);
+            });
+            set("dailyHistory",diary);
+        }
+        invoke("render", new Class<?>[0]);
+        assertNotNull(get("screenRoot"));
+        assertEquals(5, Portfolio.holdings(buys, new ArrayList<>()).size());
+    }
+
+    void awaitCoinfolioWindow() throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 12_000;
+        var automation = instrumentation.getUiAutomation();
+        AtomicReference<Boolean> focused = new AtomicReference<>(false);
+        CharSequence activePackage = null;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            var active = automation.getRootInActiveWindow();
+            activePackage = active == null ? null : active.getPackageName();
+            onMain(() -> focused.set(activity.hasWindowFocus()));
+            if (focused.get() && (activePackage == null || activity.getPackageName().contentEquals(activePackage))) return;
+            SystemClock.sleep(150);
+        }
+        fail("Coinfolio must own the focused window. Last accessibility package: " + activePackage);
+    }
+
+    void capture(String name) throws Exception {
+        instrumentation.waitForIdleSync();
+        onMain(() -> {
+            List<Dialog> showing = dialogs();
+            View root = showing.isEmpty() ? activity.getWindow().getDecorView()
+                    : showing.get(showing.size() - 1).getWindow().getDecorView();
+            InputMethodManager keyboard = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(root.getWindowToken(), 0);
+        });
+        SystemClock.sleep(350);
+        instrumentation.waitForIdleSync();
+        Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
+        assertNotNull("UiAutomation must return a real device image", screenshot);
+        File image = new File(directory, name + ".png");
+        try (FileOutputStream out = new FileOutputStream(image)) {
+            assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, out));
+        } finally { screenshot.recycle(); }
+        assertTrue("Native screenshot must contain more than an empty frame", image.length() > 10000);
+        AtomicReference<String> tree = new AtomicReference<>();
+        onMain(() -> {
+            List<Dialog> dialogs = dialogs();
+            View root = dialogs.isEmpty() ? activity.getWindow().getDecorView()
+                    : dialogs.get(dialogs.size() - 1).getWindow().getDecorView();
+            assertTrue("The real native screen is measured", root.getWidth() > 0 && root.getHeight() > 0);
+            StringBuilder text = new StringBuilder(); dump(root, text, ""); tree.set(text.toString());
+        });
+        write(new File(directory, name + ".txt"), tree.get());
+    }
+
+    Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
+    void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
+    Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
+        Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true);
+        return method.invoke(activity, arguments);
+    }
+    @SuppressWarnings("unchecked") private List<Dialog> dialogs() throws Exception {
+        List<Dialog> showing = new ArrayList<>();
+        for (Dialog dialog : (List<Dialog>) get("accountDialogs")) if (dialog.isShowing()) showing.add(dialog);
+        return showing;
+    }
+    private Dialog latestDialog() throws Exception { List<Dialog> showing = dialogs(); assertFalse("A real native dialog is showing", showing.isEmpty()); return showing.get(showing.size() - 1); }
+    private void dismissDialogs() throws Exception { for (Dialog dialog : dialogs()) dialog.dismiss(); }
+    private static void collectInputs(View view, List<EditText> inputs) {
+        if (view instanceof EditText) inputs.add((EditText) view);
+        if (view instanceof ViewGroup) { ViewGroup group = (ViewGroup) view; for (int i = 0; i < group.getChildCount(); i++) collectInputs(group.getChildAt(i), inputs); }
+    }
+    private static void dump(View view, StringBuilder out, String indent) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        out.append(indent).append(view.getClass().getSimpleName()).append(' ')
+                .append(view.getWidth()).append('x').append(view.getHeight());
+        if (view instanceof TextView) out.append(" text=").append(((TextView) view).getText());
+        if (view.getContentDescription() != null) out.append(" description=").append(view.getContentDescription());
+        out.append('\n');
+        if (view instanceof ViewGroup) { ViewGroup group = (ViewGroup) view; for (int i = 0; i < group.getChildCount(); i++) dump(group.getChildAt(i), out, indent + "  "); }
+    }
+    private static void write(File file, String content) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
+    }
+    interface Checked { void run() throws Exception; }
+    void onMain(Checked action) throws Exception {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> { try { action.run(); } catch (Throwable error) { failure.set(error); } });
+        Throwable error = failure.get();
+        if (error instanceof Exception) throw (Exception) error;
+        if (error != null) throw new AssertionError("Native screenshot setup failed", error);
+    }
+}

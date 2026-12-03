@@ -1,0 +1,167 @@
+package com.coinfolio.portfolio
+
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import kotlin.math.abs
+
+/**
+ * One number style for the whole app: `$12 835,50`, `−$838,53`, `+12,5%`.
+ * With [rounded] on, amounts from $10 drop their cents and percents from 10% their decimals.
+ */
+object Formats {
+    /** Display currency for amounts: USD, EUR, RUB or BTC. Amounts are stored in USD. */
+    @JvmStatic
+    @Volatile
+    var currency: String = "USD"
+
+    /** Units of a currency per one USD (EUR, RUB, BTC); USD is 1. */
+    @JvmStatic
+    @Volatile
+    var rates: Map<String, Double> = emptyMap()
+
+    @JvmField val CURRENCIES = arrayOf("USD", "RUB", "EUR", "BTC")
+
+    /** The rate in use, or null when the chosen currency has no rate yet (amounts stay in USD). */
+    @JvmStatic fun rate(): Double? = if (currency == "USD") 1.0 else rates[currency]
+
+    /** Converts an amount in [code] to USD; null without a rate. */
+    @JvmStatic fun toUsd(amount: Double, code: String): Double? =
+        if (code == "USD") amount else rates[code]?.takeIf { it > 0 }?.let { amount / it }
+
+    private fun active(): String = if (rate() == null) "USD" else currency
+
+    private fun wrap(code: String, body: String): String = when (code) {
+        "RUB" -> "$body ₽"
+        "EUR" -> "€$body"
+        "BTC" -> "₿$body"
+        else -> "$" + body
+    }
+
+    /** User setting "Округлять суммы"; read on the main thread when formatting. */
+    @JvmStatic
+    @Volatile
+    var rounded: Boolean = false
+
+    const val MINUS = '−'
+
+    /** English interface: `$12,835.50`; Russian: `$12 835,50` (narrow no-break space never wraps). */
+    @JvmStatic
+    @Volatile
+    var english: Boolean = false
+    private val GROUP get() = if (english) ',' else '\u202F'
+    private val DECIMAL get() = if (english) '.' else ','
+
+    private fun pattern(decimals: Int): DecimalFormat {
+        val symbols = DecimalFormatSymbols().apply {
+            groupingSeparator = GROUP
+            decimalSeparator = DECIMAL
+            minusSign = '-'
+        }
+        val fraction = if (decimals > 0) "." + "0".repeat(decimals) else ""
+        return DecimalFormat("#,##0$fraction", symbols).apply { isGroupingUsed = true }
+    }
+
+    private fun digits(value: Double, decimals: Int): String = pattern(decimals).format(abs(value))
+
+    private fun moneyDecimals(value: Double): Int = when {
+        value != 0.0 && abs(value) < 0.01 -> 8
+        rounded && abs(value) >= 10 -> 0
+        else -> 2
+    }
+
+    @JvmStatic
+    fun money(value: Double): String {
+        if (!value.isFinite()) return "—"
+        val code = active()
+        val shown = value * (rate() ?: 1.0)
+        val decimals = if (code == "BTC") (if (abs(shown) >= 1) 4 else 6) else moneyDecimals(shown)
+        val text = wrap(code, digits(shown, decimals))
+        return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
+    }
+
+    /** An amount already in [code] (other assets), shown in that currency. */
+    @JvmStatic
+    fun moneyIn(value: Double, code: String): String {
+        if (!value.isFinite()) return "—"
+        return wrap(code, digits(value, if (code == "BTC") 6 else moneyDecimals(value)))
+    }
+
+    @JvmStatic
+    fun signedMoney(value: Double): String {
+        if (!value.isFinite()) return "—"
+        val text = money(abs(value))
+        val visible = text.any { it in '1'..'9' }
+        return when {
+            value > 0 && visible -> "+$text"
+            value < 0 && visible -> "$MINUS$text"
+            else -> text
+        }
+    }
+
+    private fun percentDecimals(value: Double): Int = when {
+        value != 0.0 && abs(value) < 0.01 -> 4
+        rounded && abs(value) >= 10 -> 0
+        rounded -> 1
+        else -> 2
+    }
+
+    @JvmStatic
+    fun percent(value: Double): String {
+        if (!value.isFinite()) return "—"
+        val text = digits(value, percentDecimals(value)) + "%"
+        return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
+    }
+
+    @JvmStatic
+    fun signedPercent(value: Double): String {
+        if (!value.isFinite()) return "—"
+        val text = digits(value, percentDecimals(value)) + "%"
+        val visible = text.any { it in '1'..'9' }
+        return when {
+            value > 0 && visible -> "+$text"
+            value < 0 && visible -> "$MINUS$text"
+            else -> text
+        }
+    }
+
+    /** Coin prices keep their precision; rounding only drops cents from $1 000. */
+    @JvmStatic
+    fun price(value: Double): String {
+        if (!value.isFinite() || value <= 0) return "—"
+        val code = active()
+        val shown = value * (rate() ?: 1.0)
+        if (code == "BTC") return wrap(code, digits(shown, 8))
+        return wrap(code, digits(shown, if (shown >= 1000 && rounded) 0 else if (shown >= 1) 2 else 4))
+    }
+
+    /** Coin quantities keep every significant digit (up to 12 decimals), with a comma. */
+    @JvmStatic
+    fun quantity(value: Double): String {
+        if (!value.isFinite()) return "—"
+        if (value != 0.0 && abs(value) < 1e-12)
+            return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', DECIMAL)
+        val symbols = DecimalFormatSymbols().apply { groupingSeparator = GROUP; decimalSeparator = DECIMAL; minusSign = MINUS }
+        return DecimalFormat("#,##0.############", symbols).apply { isGroupingUsed = true }.format(value)
+    }
+
+    /** One decimal, dropped when it is zero: 75 → "75", 12.8 → "12,8". */
+    private fun short(value: Double): String = digits(value, 1).removeSuffix(DECIMAL + "0")
+
+    /** Short axis-style amount: `$12,8K`, `$1,2M`. */
+    @JvmStatic
+    fun compact(raw: Double): String {
+        if (!raw.isFinite()) return "—"
+        val code = active()
+        val value = raw * (rate() ?: 1.0)
+        if (code == "BTC") return (if (value < 0) "$MINUS" else "") + wrap(code, digits(abs(value), if (abs(value) >= 1) 2 else 4))
+        val a = abs(value)
+        val body = when {
+            a >= 1e9 -> short(a / 1e9) + "B"
+            a >= 1e6 -> short(a / 1e6) + "M"
+            a >= 1e5 -> digits(a / 1e3, 0) + "K"
+            a >= 1e3 -> short(a / 1e3) + "K"
+            else -> digits(a, 0)
+        }
+        return (if (value < 0) "$MINUS" else "") + wrap(code, body)
+    }
+}

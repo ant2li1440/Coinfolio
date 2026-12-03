@@ -92,6 +92,39 @@ public final class CoinLogoLoader implements AutoCloseable {
         main.post(() -> schedule(queued));
     }
 
+    /** A logo already in memory, or null. Main thread. */
+    public Bitmap cached(String id) { return Portfolio.validCoinId(id) ? memory.get(id) : null; }
+
+    private final java.util.Map<String, java.util.List<java.util.function.Consumer<Bitmap>>> waiting = new java.util.HashMap<>();
+
+    /**
+     * Loads a logo without any view (for Compose rows); [done] runs on the main thread with
+     * the bitmap, and is not called when the logo cannot be loaded.
+     */
+    public void load(String id, java.util.function.Consumer<Bitmap> done) {
+        if (closed || !Portfolio.validCoinId(id)) return;
+        Bitmap cached = memory.get(id);
+        if (cached != null) { done.accept(cached); return; }
+        Long retryAt = failedUntil.get(id);
+        if (retryAt != null && retryAt > SystemClock.elapsedRealtime()) return;
+        java.util.List<java.util.function.Consumer<Bitmap>> list = waiting.get(id);
+        if (list != null) { list.add(done); return; }
+        list = new java.util.ArrayList<>(); list.add(done); waiting.put(id, list);
+        try {
+            workers.execute(() -> {
+                Bitmap result = null;
+                try { if (!closed) result = load(id); } catch (IOException | RuntimeException ignored) { }
+                final Bitmap bitmap = result;
+                main.post(() -> {
+                    java.util.List<java.util.function.Consumer<Bitmap>> callbacks = waiting.remove(id);
+                    if (bitmap == null) { failedUntil.put(id, SystemClock.elapsedRealtime() + FAILURE_COOLDOWN); return; }
+                    memory.put(id, bitmap);
+                    if (callbacks != null && !closed) for (java.util.function.Consumer<Bitmap> c : callbacks) c.accept(bitmap);
+                });
+            });
+        } catch (RejectedExecutionException busy) { waiting.remove(id); }
+    }
+
     private boolean current(Request request) {
         return !closed && pending.get(request.id) == request;
     }

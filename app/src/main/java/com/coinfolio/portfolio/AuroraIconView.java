@@ -87,6 +87,24 @@ public final class AuroraIconView extends View {
             case "back":
                 path.moveTo(14, 4); path.lineTo(6, 12); path.lineTo(14, 20);
                 canvas.drawPath(path, paint); line(canvas, 6, 12, 21, 12); break;
+            case "chevron":
+                arrow(canvas, 9, 5, 16, 12, 9, 19); break;
+            case "info":
+                canvas.drawCircle(12, 12, 9, paint);
+                line(canvas, 12, 11, 12, 17);
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(12, 7.5f, 1, paint); break;
+            case "calendar":
+                canvas.drawRoundRect(new RectF(3, 5, 21, 21), 2, 2, paint);
+                line(canvas, 3, 10, 21, 10);
+                line(canvas, 8, 3, 8, 7); line(canvas, 16, 3, 16, 7);
+                line(canvas, 8, 14, 10, 14); line(canvas, 14, 14, 16, 14);
+                break;
+            case "currency":
+                path.moveTo(17, 6); path.cubicTo(14, 2, 6, 4, 6, 8);
+                path.cubicTo(6, 12, 18, 11, 18, 16);
+                path.cubicTo(18, 20, 9, 22, 6, 18);
+                canvas.drawPath(path, paint); line(canvas, 12, 2, 12, 22); break;
             case "cloud":
                 path.moveTo(7, 19); path.cubicTo(0, 19, 0, 10, 6, 9);
                 path.cubicTo(7, 1, 18, 1, 19, 10); path.cubicTo(25, 11, 24, 19, 18, 19);
@@ -117,6 +135,16 @@ public final class AuroraIconView extends View {
             case "history":
                 canvas.drawArc(new RectF(3, 3, 21, 21), -135, 300, false, paint);
                 arrow(canvas, 2, 3, 2, 9, 8, 9); line(canvas, 12, 7, 12, 12); line(canvas, 12, 12, 16, 14); break;
+            case "bell": {
+                Path bell = new Path(); bell.moveTo(6, 16); bell.lineTo(6, 11); bell.cubicTo(6, 7.5f, 8.5f, 5, 12, 5);
+                bell.cubicTo(15.5f, 5, 18, 7.5f, 18, 11); bell.lineTo(18, 16); bell.lineTo(19.5f, 17.5f); bell.lineTo(4.5f, 17.5f); bell.close();
+                canvas.drawPath(bell, paint); line(canvas, 12, 3, 12, 5); canvas.drawArc(new RectF(10, 17.5f, 14, 21.5f), 0, 180, false, paint); break;
+            }
+            case "globe":
+                canvas.drawCircle(12, 12, 9, paint); canvas.drawOval(new RectF(8, 3, 16, 21), paint); line(canvas, 3, 12, 21, 12); break;
+            case "exchange":
+                line(canvas, 4, 8, 19, 8); arrow(canvas, 15, 4, 19, 8, 15, 12);
+                line(canvas, 20, 16, 5, 16); arrow(canvas, 9, 12, 5, 16, 9, 20); break;
             default:
                 paint.setStyle(Paint.Style.FILL);
                 canvas.drawCircle(5, 12, 1.6f, paint); canvas.drawCircle(12, 12, 1.6f, paint);
@@ -150,6 +178,9 @@ public final class AuroraIconView extends View {
             case "fee": return "Комиссия";
             case "coins": return "Активы";
             case "history": return "История";
+            case "bell": return "Уведомления";
+            case "globe": return "Язык";
+            case "exchange": return "Биржи";
             default: return "Ещё";
         }
     }

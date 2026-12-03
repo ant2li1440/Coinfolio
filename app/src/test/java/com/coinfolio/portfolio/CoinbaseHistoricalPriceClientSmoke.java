@@ -169,7 +169,7 @@ public final class CoinbaseHistoricalPriceClientSmoke {
         for (String invalid : new String[]{"BTC", "../bitcoin", "bitcoin?key=x", ""})
             rejects(() -> fetch(List.of(invalid), "2024-02-29", "2024-02-29"), "unsafe ID");
         check(connections.isEmpty(), "all input validation before HTTP");
-        HistoricalPriceClient.Result unsupported = fetch(List.of("dydx-chain", "binancecoin", "tron", "the-open-network", "usd-coin"),
+        HistoricalPriceClient.Result unsupported = fetch(List.of("dydx-chain", "tron", "usd-coin", "invented-ton", "polygon-ecosystem-token"),
             "2022-01-01", "2022-01-01");
         check(connections.isEmpty() && unsupported.prices.isEmpty() && unsupported.failures.size() == 5,
             "no ticker guessing or unsupported USD substitution");

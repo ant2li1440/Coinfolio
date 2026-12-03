@@ -1,0 +1,246 @@
+package com.coinfolio.portfolio;
+
+import static org.junit.Assert.*;
+
+import java.time.LocalDate;
+import java.util.*;
+import org.junit.Test;
+
+public class PerformanceSeriesTest {
+    private static final long DAY = PerformanceSeries.DAY_MS;
+    private static final long NOW = LocalDate.parse("2025-03-01").toEpochDay() * DAY + 12 * 3_600_000L;
+    private static final double EPS = 1e-9;
+
+    private static Portfolio.Purchase buy(String id, String coin, double qty, double price, String date) {
+        return new Portfolio.Purchase(id, coin, qty, price, date, qty * price);
+    }
+
+    /** Constant price from {@code from} to the day before NOW, with optional overrides. */
+    private static Map<String, Double> prices(String from, double price, Object... overrides) {
+        Map<String, Double> out = new HashMap<>();
+        for (LocalDate d = LocalDate.parse(from); d.isBefore(LocalDate.parse("2025-03-01")); d = d.plusDays(1))
+            out.put(d.toString(), price);
+        for (int i = 0; i < overrides.length; i += 2) {
+            if (overrides[i + 1] == null) out.remove((String) overrides[i]);
+            else out.put((String) overrides[i], ((Number) overrides[i + 1]).doubleValue());
+        }
+        return out;
+    }
+
+    private static PerformanceSeries series(List<Portfolio.Purchase> buys, List<Portfolio.BalanceOperation> ops,
+                                            Map<String, Map<String, Double>> daily, Map<String, Double> live,
+                                            String coin) {
+        return PerformanceSeries.build(buys, ops, daily, Collections.emptyMap(), live, NOW - 60_000, NOW, coin);
+    }
+
+    private static PerformanceSeries.Point on(PerformanceSeries.Frame frame, String date) {
+        long end = (LocalDate.parse(date).toEpochDay() + 1) * DAY - 1;
+        for (PerformanceSeries.Point p : frame.points) if (p.at == end) return p;
+        throw new AssertionError("no point for " + date);
+    }
+
+    @Test public void aTopUpIsAFlowNotGrowth() {
+        List<Portfolio.Purchase> buys = Arrays.asList(
+                buy("a", "bitcoin", 1, 100, "2025-01-01"), buy("b", "bitcoin", 1, 100, "2025-01-10"));
+        PerformanceSeries s = series(buys, Collections.emptyList(),
+                Collections.singletonMap("bitcoin", prices("2024-12-01", 100)),
+                Collections.singletonMap("bitcoin", 100.0), null);
+        PerformanceSeries.Frame all = s.frame(PerformanceSeries.H_ALL);
+        assertEquals(100, on(all, "2025-01-09").value, EPS);
+        assertEquals(200, on(all, "2025-01-10").value, EPS);
+        assertEquals(200, on(all, "2025-01-10").invested, EPS);
+        for (PerformanceSeries.Point p : all.points) {
+            assertEquals(0, p.profit(), EPS);
+            assertEquals(0, all.twr(p), EPS);
+        }
+        assertTrue(all.points.get(all.points.size() - 1).live);
+    }
+
+    @Test public void priceMovesAreProfitAndReturn() {
+        PerformanceSeries s = series(Collections.singletonList(buy("a", "bitcoin", 1, 100, "2025-01-01")),
+                Collections.emptyList(),
+                Collections.singletonMap("bitcoin", prices("2025-01-01", 110, "2025-01-01", 100)),
+                Collections.singletonMap("bitcoin", 110.0), null);
+        PerformanceSeries.Frame all = s.frame(PerformanceSeries.H_ALL);
+        PerformanceSeries.Point p = on(all, "2025-01-02");
+        assertEquals(10, p.profit(), EPS);
+        assertEquals(10, p.roi(), EPS);
+        assertEquals(10, all.twr(p), 1e-9);
+    }
+
+    @Test public void buyingTheDipSeparatesMoneyReturnFromPortfolioReturn() {
+        List<Portfolio.Purchase> buys = Arrays.asList(
+                buy("a", "bitcoin", 1, 100, "2025-01-01"), buy("b", "bitcoin", 2, 50, "2025-01-02"));
+        PerformanceSeries s = series(buys, Collections.emptyList(),
+                Collections.singletonMap("bitcoin", prices("2025-01-01", 75, "2025-01-01", 100, "2025-01-02", 50)),
+                Collections.singletonMap("bitcoin", 75.0), null);
+        PerformanceSeries.Frame all = s.frame(PerformanceSeries.H_ALL);
+        PerformanceSeries.Point dip = on(all, "2025-01-02"), after = on(all, "2025-01-03");
+        assertEquals(-50, all.twr(dip), 1e-9);            // the original coin halved, new money bought at the low
+        assertEquals(225, after.value, EPS);
+        assertEquals(200, after.invested, EPS);
+        assertEquals(12.5, after.roi(), 1e-9);              // my money: +12.5%
+        assertEquals(-25, all.twr(after), 1e-9);            // the holding itself: -50% then +50%
+    }
+
+    @Test public void topUpAfterAGainDoesNotInflateTheReturn() {
+        // 100 held, deposit 10 000 at 100, close 101: both old and new money earned 1%.
+        List<Portfolio.Purchase> buys = Arrays.asList(
+                buy("a", "bitcoin", 1, 100, "2025-01-01"), buy("b", "bitcoin", 100, 100, "2025-01-02"));
+        PerformanceSeries s = series(buys, Collections.emptyList(),
+                Collections.singletonMap("bitcoin", prices("2025-01-01", 101, "2025-01-01", 100)),
+                Collections.singletonMap("bitcoin", 101.0), null);
+        PerformanceSeries.Frame all = s.frame(PerformanceSeries.H_ALL);
+        assertEquals(1, all.twr(on(all, "2025-01-02")), 1e-9);
+        assertEquals(101, on(all, "2025-01-02").profit(), 1e-6);
+    }
+
+    @Test public void shortGapsAreCarriedForwardAndMarkedEstimated() {
+        List<Portfolio.Purchase> buys = Arrays.asList(
+                buy("a", "bitcoin", 1, 100, "2025-01-01"), buy("b", "ethereum", 10, 10, "2025-01-01"));
+        Map<String, Map<String, Double>> daily = new HashMap<>();
+        daily.put("bitcoin", prices("2025-01-01", 100));
+        daily.put("ethereum", prices("2025-01-01", 10, "2025-01-05", null, "2025-01-06", null, "2025-01-07", null));
+        PerformanceSeries.Frame all = series(buys, Collections.emptyList(), daily,
+                Collections.emptyMap(), null).frame(PerformanceSeries.H_ALL);
+        PerformanceSeries.Point gap = on(all, "2025-01-06");
+        assertEquals(200, gap.value, EPS);                  // no fake crash
+        assertEquals(Collections.singletonList("ethereum"), gap.estimated);
+        assertTrue(gap.excluded.isEmpty());
+        assertTrue(on(all, "2025-01-08").estimated.isEmpty());
+    }
+
+    @Test public void longGapsExcludeTheCoinFromValueAndInvestedAlike() {
+        List<Portfolio.Purchase> buys = Arrays.asList(
+                buy("a", "bitcoin", 1, 100, "2025-01-01"), buy("b", "ethereum", 10, 10, "2025-01-01"));
+        Map<String, Map<String, Double>> daily = new HashMap<>();
+        daily.put("bitcoin", prices("2025-01-01", 100, "2025-01-20", 120, "2025-01-21", 120));
+        Object[] holes = new Object[24];
+        for (int i = 0; i < 12; i++) { holes[2 * i] = LocalDate.parse("2025-01-10").plusDays(i).toString(); holes[2 * i + 1] = null; }
+        daily.put("ethereum", prices("2025-01-01", 10, holes));
+        PerformanceSeries.Frame all = series(buys, Collections.emptyList(), daily,
+                Collections.emptyMap(), null).frame(PerformanceSeries.H_ALL);
+        PerformanceSeries.Point excluded = on(all, "2025-01-20");
+        assertEquals(Collections.singletonList("ethereum"), excluded.excluded);
+        assertEquals(120, excluded.value, EPS);
+        assertEquals(100, excluded.invested, EPS);
+        assertEquals(20, excluded.profit(), EPS);
+        assertEquals(20, all.twr(excluded), 1e-9);         // the gap itself is not a loss
+        PerformanceSeries.Point back = on(all, "2025-01-22");
+        assertTrue(back.excluded.isEmpty());
+        assertEquals(200, back.value, EPS);
+        assertEquals(0, all.twr(back), 1e-9);              // bitcoin back to 100, ethereum flat
+    }
+
+    @Test public void feesLowerTheReturnWithoutCashFlow() {
+        PerformanceSeries.Frame all = series(Collections.singletonList(buy("a", "bitcoin", 1, 100, "2025-01-01")),
+                Collections.singletonList(new Portfolio.BalanceOperation("f", "bitcoin", "fee", -0.1, "2025-01-03", "")),
+                Collections.singletonMap("bitcoin", prices("2025-01-01", 100)),
+                Collections.emptyMap(), null).frame(PerformanceSeries.H_ALL);
+        PerformanceSeries.Point p = on(all, "2025-01-03");
+        assertEquals(90, p.value, EPS);
+        assertEquals(100, p.invested, EPS);
+        assertEquals(-10, all.twr(p), 1e-9);
+    }
+
+    @Test public void coinScopeCarriesPriceAverageAndBreakEven() {
+        List<Portfolio.Purchase> buys = Arrays.asList(
+                new Portfolio.Purchase("a", "bitcoin", 1, 100, "2025-01-01", 101),
+                buy("b", "bitcoin", 1, 50, "2025-01-05"), buy("c", "ethereum", 1, 10, "2025-01-02"));
+        Map<String, Map<String, Double>> daily = new HashMap<>();
+        daily.put("bitcoin", prices("2025-01-01", 80));
+        daily.put("ethereum", prices("2025-01-01", 10));
+        PerformanceSeries.Frame all = series(buys, Collections.emptyList(), daily,
+                Collections.singletonMap("bitcoin", 80.0), "bitcoin").frame(PerformanceSeries.H_ALL);
+        PerformanceSeries.Point p = on(all, "2025-01-06");
+        assertEquals(80, p.price, EPS);
+        assertEquals(75, p.average, EPS);
+        assertEquals(75.5, p.breakEven(), EPS);
+        assertEquals(2, p.quantity, EPS);
+        assertEquals(2, all.trades.size());
+        for (PerformanceSeries.Trade t : all.trades) assertEquals("bitcoin", t.coin);
+    }
+
+    @Test public void historySpansSeveralYearsAndHorizonsCutIt() {
+        PerformanceSeries s = series(Collections.singletonList(buy("a", "bitcoin", 1, 100, "2021-06-01")),
+                Collections.emptyList(), Collections.singletonMap("bitcoin", prices("2021-06-01", 100)),
+                Collections.singletonMap("bitcoin", 100.0), null);
+        PerformanceSeries.Frame all = s.frame(PerformanceSeries.H_ALL), three = s.frame(PerformanceSeries.H_3Y),
+                year = s.frame(PerformanceSeries.H_YEAR);
+        assertTrue(all.points.size() > 1300);
+        assertEquals(LocalDate.parse("2021-06-01").toEpochDay() * DAY, all.start);
+        assertEquals(LocalDate.parse("2022-03-02").toEpochDay() * DAY, three.start);
+        assertTrue(year.points.size() <= 366);
+        for (PerformanceSeries.Point p : all.points) assertNotNull(p.value);
+    }
+
+    @Test public void barsAddUpToTheProfitChangeOfTheFrame() {
+        Map<String, Double> btc = new HashMap<>();
+        LocalDate d = LocalDate.parse("2024-06-01");
+        for (int i = 0; d.isBefore(LocalDate.parse("2025-03-01")); i++, d = d.plusDays(1))
+            btc.put(d.toString(), 100 + 30 * Math.sin(i / 17.0));
+        PerformanceSeries.Frame all = series(Collections.singletonList(buy("a", "bitcoin", 1, 100, "2024-06-01")),
+                Collections.emptyList(), Collections.singletonMap("bitcoin", btc),
+                Collections.singletonMap("bitcoin", 104.0), null).frame(PerformanceSeries.H_ALL);
+        List<PerformanceSeries.Bar> bars = all.bars();
+        assertEquals("month", bars.get(0).unit);
+        assertEquals(10, bars.size());
+        double sum = 0;
+        for (PerformanceSeries.Bar b : bars) sum += b.profit;
+        PerformanceSeries.Point last = all.lastValued();
+        assertEquals(all.profitChange(last), sum, 1e-6);
+    }
+
+    @Test public void staleLiveQuotesAreEstimatedAndMissingOnesFallBack() {
+        List<Portfolio.Purchase> buys = Collections.singletonList(buy("a", "bitcoin", 1, 100, "2025-01-01"));
+        Map<String, Map<String, Double>> daily = Collections.singletonMap("bitcoin", prices("2025-01-01", 100));
+        PerformanceSeries stale = PerformanceSeries.build(buys, Collections.emptyList(), daily, Collections.emptyMap(),
+                Collections.singletonMap("bitcoin", 120.0), NOW - 7 * 3_600_000L, NOW, null);
+        PerformanceSeries.Point live = stale.frame(PerformanceSeries.H_WEEK).lastValued();
+        assertTrue(live.live);
+        assertEquals(120, live.value, EPS);
+        assertEquals(Collections.singletonList("bitcoin"), live.estimated);
+        PerformanceSeries none = PerformanceSeries.build(buys, Collections.emptyList(), daily, Collections.emptyMap(),
+                Collections.emptyMap(), 0, NOW, null);
+        assertEquals(100, none.frame(PerformanceSeries.H_WEEK).lastValued().value, EPS);
+    }
+
+    @Test public void aStaleLiveQuoteDoesNotOverrideANewerHourlyClose() {
+        long lastClose = NOW / 3_600_000L * 3_600_000L;
+        Map<Long, Double> hours = new HashMap<>();
+        for (long c = lastClose - 30 * 3_600_000L; c <= lastClose; c += 3_600_000L) hours.put(c / 1000, 100.0);
+        PerformanceSeries s = PerformanceSeries.build(
+                Collections.singletonList(buy("a", "bitcoin", 1, 100, "2025-01-01")), Collections.emptyList(),
+                Collections.singletonMap("bitcoin", prices("2025-01-01", 100)),
+                Collections.singletonMap("bitcoin", hours), Collections.singletonMap("bitcoin", 140.0),
+                NOW - 3 * 86_400_000L, NOW + 600_000, null);
+        PerformanceSeries.Point live = s.frame(PerformanceSeries.H_DAY).lastValued();
+        assertTrue(live.live);
+        assertEquals(100, live.value, EPS);
+        assertTrue(live.estimated.isEmpty());
+        assertEquals(100, s.frame(PerformanceSeries.H_WEEK).lastValued().value, EPS);
+    }
+
+    @Test public void hourlyFrameCoversTheLastDay() {
+        Map<Long, Double> hours = new HashMap<>();
+        long lastClose = NOW / 3_600_000L * 3_600_000L;
+        for (long c = lastClose - 30 * 3_600_000L; c <= lastClose; c += 3_600_000L) hours.put(c / 1000, 100.0 + (c - lastClose) / 3_600_000.0);
+        PerformanceSeries s = PerformanceSeries.build(
+                Collections.singletonList(buy("a", "bitcoin", 1, 100, "2025-01-01")), Collections.emptyList(),
+                Collections.singletonMap("bitcoin", prices("2025-01-01", 100)),
+                Collections.singletonMap("bitcoin", hours), Collections.singletonMap("bitcoin", 100.5),
+                NOW + 1_740_000, NOW + 1_800_000, null);
+        PerformanceSeries.Frame day = s.frame(PerformanceSeries.H_DAY);
+        assertTrue(day.hourly);
+        assertEquals(25, day.points.size());
+        assertEquals(77, day.points.get(0).value, EPS);
+        assertEquals(100.5, day.lastValued().value, EPS);
+    }
+
+    @Test public void emptyLedgerHasNoPoints() {
+        PerformanceSeries s = series(Collections.emptyList(), Collections.emptyList(),
+                Collections.emptyMap(), Collections.emptyMap(), null);
+        assertTrue(s.isEmpty());
+        assertTrue(s.frame(PerformanceSeries.H_ALL).points.isEmpty());
+    }
+}

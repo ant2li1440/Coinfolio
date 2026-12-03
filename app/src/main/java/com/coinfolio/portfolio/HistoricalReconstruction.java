@@ -20,10 +20,10 @@ import java.util.TreeSet;
 public final class HistoricalReconstruction {
     private HistoricalReconstruction() {}
 
-    public static final int MAX_DAYS = 3660;
+    public static final int MAX_DAYS = 36_600;
     public static final int MAX_COINS = 500;
     public static final int MAX_LEDGER_EVENTS = 10000;
-    public static final int MAX_PRICE_POINTS = 200000;
+    public static final int MAX_PRICE_POINTS = 200_000;
     public static final String TIME_ZONE = "UTC";
     public static final String PERIOD_DAY = "day";
     public static final String PERIOD_WEEK = "week";
@@ -35,16 +35,24 @@ public final class HistoricalReconstruction {
         /** Last millisecond of this calendar day in UTC. */
         public final long at;
         /** Null when any held asset has an unknown or invalid value. */
-        public final Double totalValue;
+        public final Double totalValue, knownValue;
         /** Actual cash invested by this day, independent of market-price availability. */
         public final double invested;
         /** Only populated for a scoped asset; null for a negative historical balance. */
         public final Double quantity;
+        public final Double tradeAverage, marketPrice;
         public final List<String> missingCoins;
         public final List<String> invalidCoins;
+        final String composition;
 
         public Record(String date, long at, Double totalValue, double invested, Double quantity,
                       List<String> missingCoins, List<String> invalidCoins) {
+            this(date, at, totalValue, invested, quantity, null, null, missingCoins, invalidCoins,totalValue,null);
+        }
+
+        private Record(String date, long at, Double totalValue, double invested, Double quantity,
+                       Double tradeAverage, Double marketPrice, List<String> missingCoins, List<String> invalidCoins,
+                       Double knownValue,String composition) {
             if (at != dayEnd(parseDate(date)) || (totalValue != null && !money(totalValue))
                     || !money(invested) || (quantity != null && !money(quantity))) throw invalid();
             List<String> missing = coinList(missingCoins), bad = coinList(invalidCoins);
@@ -52,10 +60,14 @@ public final class HistoricalReconstruction {
             this.date = date;
             this.at = at;
             this.totalValue = totalValue;
+            this.knownValue = knownValue;
             this.invested = invested;
             this.quantity = quantity;
+            this.tradeAverage = tradeAverage;
+            this.marketPrice = marketPrice;
             this.missingCoins = missing;
             this.invalidCoins = bad;
+            this.composition = composition;
         }
 
         public Record(String date, Double totalValue, double invested, Double quantity,
@@ -122,6 +134,13 @@ public final class HistoricalReconstruction {
                                      List<Portfolio.BalanceOperation> operations,
                                      Map<String, Map<String, Double>> priceBook,
                                      String endDate, String coinId) {
+        return reconstructCached(purchases, operations, copyPrices(priceBook), endDate, coinId);
+    }
+
+    static Result reconstructCached(List<Portfolio.Purchase> purchases,
+                                    List<Portfolio.BalanceOperation> operations,
+                                    Map<String, Map<String, Double>> prices,
+                                    String endDate, String coinId) {
         LocalDate utcToday = LocalDate.now(ZoneOffset.UTC);
         LocalDate localToday = LocalDate.now();
         LocalDate yesterday = utcToday.minusDays(1);
@@ -139,7 +158,6 @@ public final class HistoricalReconstruction {
         List<Portfolio.BalanceOperation> changes = new ArrayList<>();
         Set<String> buyIds = new HashSet<>(), operationIds = new HashSet<>(), allCoins = new HashSet<>();
         TreeSet<String> coins = new TreeSet<>();
-        Set<String> changeDates = new HashSet<>();
         String first = null;
         String endISO = end.toString();
         for (Portfolio.Purchase source : purchases) {
@@ -151,7 +169,6 @@ public final class HistoricalReconstruction {
                 buys.add(new Portfolio.Purchase(source.id, source.coin, source.quantity, source.price,
                     source.date, source.invested));
                 coins.add(source.coin);
-                changeDates.add(source.date);
                 if (first == null || source.date.compareTo(first) < 0) first = source.date;
             }
         }
@@ -164,13 +181,11 @@ public final class HistoricalReconstruction {
                 changes.add(new Portfolio.BalanceOperation(source.id, source.coin, source.type,
                     source.quantity, source.date, source.note));
                 coins.add(source.coin);
-                changeDates.add(source.date);
                 if (coinId != null && (first == null || source.date.compareTo(first) < 0)) first = source.date;
             }
         }
         if (allCoins.size() > MAX_COINS)
             throw new IllegalArgumentException("В историческом расчёте слишком много монет.");
-        Map<String, Map<String, Double>> prices = copyPrices(priceBook);
         if (first == null)
             return new Result(Collections.emptyList(), null, endISO, Collections.emptyList(), 0, 0);
         LocalDate start = parseDate(first);
@@ -178,49 +193,65 @@ public final class HistoricalReconstruction {
         if (days > MAX_DAYS)
             throw new IllegalArgumentException("Исторический расчёт ограничен " + MAX_DAYS + " календарными днями.");
 
+        buys.sort(java.util.Comparator.comparing(p -> p.date));
+        changes.sort(java.util.Comparator.comparing(o -> o.date));
+        Map<String, Portfolio.Totals> ledger = new LinkedHashMap<>();
+        Map<String, Portfolio.Holding> holdings = new LinkedHashMap<>();
         List<Record> records = new ArrayList<>((int) days);
-        List<Portfolio.Holding> holdings = Collections.emptyList();
-        int completeDays = 0;
+        int nextBuy = 0, nextOperation = 0, completeDays = 0;
+        String composition=null;
         for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
+            if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
             String date = day.toString();
-            if (day.equals(start) || changeDates.contains(date)) {
-                // Preserve original order and canonical decimal balance / actual-cash sums.
-                List<Portfolio.Purchase> prefixBuys = new ArrayList<>();
-                List<Portfolio.BalanceOperation> prefixChanges = new ArrayList<>();
-                for (Portfolio.Purchase purchase : buys)
-                    if (purchase.date.compareTo(date) <= 0) prefixBuys.add(purchase);
-                for (Portfolio.BalanceOperation operation : changes)
-                    if (operation.date.compareTo(date) <= 0) prefixChanges.add(operation);
-                holdings = Portfolio.holdings(prefixBuys, prefixChanges);
+            Set<String> changed = new HashSet<>();
+            while (nextBuy < buys.size() && buys.get(nextBuy).date.compareTo(date) <= 0) {
+                Portfolio.Purchase purchase = buys.get(nextBuy++);
+                ledger.computeIfAbsent(purchase.coin, ignored -> new Portfolio.Totals()).add(purchase);
+                changed.add(purchase.coin);
             }
+            while (nextOperation < changes.size() && changes.get(nextOperation).date.compareTo(date) <= 0) {
+                Portfolio.BalanceOperation operation = changes.get(nextOperation++);
+                ledger.computeIfAbsent(operation.coin, ignored -> new Portfolio.Totals()).add(operation);
+                changed.add(operation.coin);
+            }
+            for (String coin : changed) holdings.put(coin, ledger.get(coin).holding(coin));
+            if(!changed.isEmpty())composition=BalanceHistory.composition(holdings.values());
             List<String> missing = new ArrayList<>(), bad = new ArrayList<>();
             List<Double> costs = new ArrayList<>(), values = new ArrayList<>();
             Double quantity = coinId == null ? null : 0.0;
-            for (Portfolio.Holding holding : holdings) {
+            Double average = null, market = null;
+            int pricedPositions = 0;
+            for (Portfolio.Holding holding : holdings.values()) {
                 costs.add(holding.cost);
                 if (!holding.balanceValid || !money(holding.quantity)) {
                     bad.add(holding.coin);
                     if (coinId != null) quantity = null;
                     continue;
                 }
-                if (coinId != null) quantity = holding.quantity;
-                if (holding.quantity == 0) { values.add(0.0); continue; }
                 Map<String, Double> coinPrices = prices.get(holding.coin);
                 Double quote = coinPrices == null ? null : coinPrices.get(date);
+                if (coinId != null) {
+                    quantity = holding.quantity;
+                    average = holding.purchasedQuantity > 0 ? holding.tradeAverage : null;
+                    market = quote;
+                }
+                if (holding.quantity == 0) { values.add(0.0); continue; }
                 if (quote == null) { missing.add(holding.coin); continue; }
                 double value = holding.quantity * quote;
                 if (!money(value)) bad.add(holding.coin);
-                else values.add(value);
+                else {values.add(value);pricedPositions++;}
             }
             Double invested = compensated(costs);
             if (invested == null || !money(invested))
                 throw new IllegalArgumentException("Сумма фактических вложений выходит за допустимый диапазон.");
-            Double total = missing.isEmpty() && bad.isEmpty() ? compensated(values) : null;
+            Double subtotal = compensated(values);
+            Double total = missing.isEmpty() && bad.isEmpty() ? subtotal : null;
+            Double known = total != null ? total : pricedPositions > 0 ? subtotal : null;
             if (total == null && missing.isEmpty() && bad.isEmpty())
-                for (Portfolio.Holding holding : holdings)
+                for (Portfolio.Holding holding : holdings.values())
                     if (holding.quantity > 0) bad.add(holding.coin);
             if (total != null) completeDays++;
-            records.add(new Record(date, dayEnd(day), total, invested, quantity, missing, bad));
+            records.add(new Record(date, dayEnd(day), total, invested,quantity,average,market,missing,bad,known,composition));
         }
         return new Result(records, first, endISO, new ArrayList<>(coins), completeDays, (int) days);
     }

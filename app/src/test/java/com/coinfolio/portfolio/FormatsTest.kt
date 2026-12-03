@@ -1,0 +1,54 @@
+package com.coinfolio.portfolio
+
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FormatsTest {
+    @After fun reset() { Formats.rounded = false }
+
+    @Test fun moneyUsesOneStyle() {
+        assertEquals("$12 835,50", Formats.money(12835.5))
+        assertEquals("−$838,53", Formats.money(-838.53))
+        assertEquals("+$32,40", Formats.signedMoney(32.4))
+        assertEquals("−$1 180,26", Formats.signedMoney(-1180.26))
+        assertEquals("$0,00", Formats.signedMoney(0.0))
+        assertEquals("$0,00001234", Formats.money(0.00001234))
+        assertEquals("−59,98%", Formats.signedPercent(-59.98))
+        assertEquals("+36,36%", Formats.signedPercent(36.36))
+        assertEquals("—", Formats.money(Double.NaN))
+    }
+
+    @Test fun roundingDropsCentsAndDecimalsOnlyWhereTheyDoNotMatter() {
+        Formats.rounded = true
+        assertEquals("$12 836", Formats.money(12835.5))
+        assertEquals("−$839", Formats.signedMoney(-838.53))
+        assertEquals("$9,99", Formats.money(9.99))
+        assertEquals("−60%", Formats.signedPercent(-59.98))
+        assertEquals("+4,2%", Formats.signedPercent(4.23))
+        assertEquals("$59 613", Formats.price(59612.76))
+        assertEquals("$0,0012", Formats.price(0.00123))
+    }
+
+    @Test fun compactAmounts() {
+        assertEquals("$12,8K", Formats.compact(12835.0))
+        assertEquals("−$1,6K", Formats.compact(-1600.0))
+        assertEquals("$950", Formats.compact(950.0))
+    }
+
+    @Test fun displayCurrenciesConvertFromUsd() {
+        Formats.rates = mapOf("RUB" to 90.0, "EUR" to 0.9, "BTC" to 1 / 50000.0)
+        try {
+            Formats.currency = "RUB"
+            assertEquals("9\u202F000,00 ₽", Formats.money(100.0))
+            Formats.currency = "EUR"
+            assertEquals("€90,00", Formats.money(100.0))
+            Formats.currency = "BTC"
+            assertEquals("₿0,002000", Formats.money(100.0))
+            assertEquals(100.0, Formats.toUsd(9000.0, "RUB")!!, 1e-9)
+            Formats.rates = emptyMap()
+            Formats.currency = "RUB"
+            assertEquals("$100,00", Formats.money(100.0))       // no rate yet: stays in USD
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+    }
+}

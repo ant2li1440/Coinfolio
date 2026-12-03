@@ -48,6 +48,9 @@ public final class CoinGeckoClient {
     /** Public derived metadata only: no account identifiers or portfolio records. */
     public static String cachedLogoUrl(String id) { return LOGOS.get(id); }
 
+    /** 24-hour price change in percent from the latest market refresh (coin id → percent). */
+    public static final Map<String, Double> CHANGE_24H = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static boolean validLogoUrl(String value) {
         if (value == null || value.length() > 4096 || !value.equals(value.trim())
                 || hasControlCharacters(value)) return false;
@@ -125,12 +128,32 @@ public final class CoinGeckoClient {
         return result;
     }
 
+    /**
+     * Units of EUR, RUB and BTC per one US dollar, from CoinGecko's USDT and BTC prices
+     * (USDT tracks the dollar closely). Missing currencies are left out.
+     */
+    public static Map<String, Double> fiatRates() throws IOException {
+        JSONObject root = json(get("/simple/price?ids=tether,bitcoin&vs_currencies=usd,eur,rub"));
+        Map<String, Double> rates = new LinkedHashMap<>();
+        JSONObject usdt = root.optJSONObject("tether"), btc = root.optJSONObject("bitcoin");
+        double usd = usdt == null ? Double.NaN : usdt.optDouble("usd", Double.NaN);
+        if (usd > 0) {
+            for (String code : new String[]{"eur", "rub"}) {
+                double v = usdt.optDouble(code, Double.NaN);
+                if (v > 0 && Double.isFinite(v / usd)) rates.put(code.toUpperCase(Locale.ROOT), v / usd);
+            }
+        }
+        double btcUsd = btc == null ? Double.NaN : btc.optDouble("usd", Double.NaN);
+        if (btcUsd > 0) rates.put("BTC", 1 / btcUsd);
+        return rates;
+    }
+
     /** One coherent refresh of USD prices and CoinGecko's global market-cap ranks. */
     public static final class MarketSnapshot {
         public final Map<String, Double> prices;
         public final Map<String, Integer> ranks;
 
-        private MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks) {
+        public MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks) {
             this.prices = Collections.unmodifiableMap(new LinkedHashMap<>(prices));
             this.ranks = Collections.unmodifiableMap(new LinkedHashMap<>(ranks));
         }
@@ -187,6 +210,9 @@ public final class CoinGeckoClient {
                 if (Double.isFinite(rank) && rank > 0 && rank <= Integer.MAX_VALUE
                         && rank == Math.rint(rank)) ranks.put(id, (int) rank);
             }
+            Object rawChange = row.opt("price_change_percentage_24h");
+            if (rawChange instanceof Number && Double.isFinite(((Number) rawChange).doubleValue()))
+                CHANGE_24H.put(id, ((Number) rawChange).doubleValue());
             Object rawImage = row.opt("image");
             if (rawImage instanceof String && validLogoUrl((String) rawImage)) {
                 logos.put(id, (String) rawImage);
@@ -237,6 +263,29 @@ public final class CoinGeckoClient {
         return result;
     }
 
+    /**
+     * USD price and 24-hour price change in percent ({price, change}; change is NaN when
+     * CoinGecko has none). Used by the daily summary and the home-screen widget.
+     */
+    public static Map<String, double[]> pricesWithChange(Collection<String> ids) throws IOException {
+        Map<String, double[]> result = new LinkedHashMap<>();
+        List<String> ordered = new ArrayList<>(validatedIds(ids));
+        for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
+            List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
+            JSONObject data = json(get("/simple/price?ids=" + encode(String.join(",", batch))
+                    + "&vs_currencies=usd&include_24hr_change=true"));
+            for (String id : batch) {
+                JSONObject quote = data.optJSONObject(id);
+                if (quote == null || !(quote.opt("usd") instanceof Number)) continue;
+                double usd = ((Number) quote.opt("usd")).doubleValue();
+                Object rawChange = quote.opt("usd_24h_change");
+                double change = rawChange instanceof Number ? ((Number) rawChange).doubleValue() : Double.NaN;
+                if (Double.isFinite(usd) && usd > 0) result.put(id, new double[]{usd, Double.isFinite(change) ? change : Double.NaN});
+            }
+        }
+        return result;
+    }
+
     private static JSONObject json(String raw) throws IOException {
         try {
             JSONObject result = new JSONObject(raw);
@@ -255,7 +304,7 @@ public final class CoinGeckoClient {
 
     private static String get(String path) throws IOException {
         if (System.currentTimeMillis() < retryAfter)
-            throw new ApiException("CoinGecko ограничил частоту запросов. Подождите минуту и повторите.");
+            throw new ApiException("CoinGecko ограничил частоту запросов. Повторите позже.");
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(API + path).openConnection();
@@ -272,8 +321,16 @@ public final class CoinGeckoClient {
                     // Do not display untrusted HTML/error bodies to the user.
                 }
                 if (status == 429) {
-                    retryAfter = System.currentTimeMillis() + 60_000;
-                    throw new ApiException("CoinGecko ограничил частоту запросов. Подождите минуту и повторите.");
+                    long now = System.currentTimeMillis();
+                    long delay = 60_000L;
+                    String hint = connection.getHeaderField("Retry-After");
+                    if (hint != null) try {
+                        delay = Math.max(delay, Math.multiplyExact(Long.parseLong(hint.trim()), 1000L));
+                    } catch (ArithmeticException | NumberFormatException invalidSeconds) {
+                        delay = Math.max(delay, connection.getHeaderFieldDate("Retry-After", now) - now);
+                    }
+                    retryAfter = now + Math.min(delay, Long.MAX_VALUE - now);
+                    throw new ApiException("CoinGecko ограничил частоту запросов. Повторите позже.");
                 }
                 if (status == 401 || status == 403)
                     throw new ApiException("CoinGecko отказал в доступе (HTTP " + status + "). Повторите позже.");

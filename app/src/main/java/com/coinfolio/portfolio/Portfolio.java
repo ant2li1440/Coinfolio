@@ -137,7 +137,13 @@ public final class Portfolio {
         }
     }
 
-    /** Quantity-only changes: fees are negative, adjustments may have either sign. */
+    public static final String FEE = "fee", ADJUSTMENT = "adjustment", SALE = "sale", INCOME = "income";
+
+    /**
+     * Balance changes. Fees are negative, adjustments may have either sign; both are
+     * quantity-only. A sale is negative too and also carries its price and the USD
+     * actually received (after the exchange fee); price and proceeds are NaN otherwise.
+     */
     public static final class BalanceOperation {
         public final String id;
         public final String coin;
@@ -145,16 +151,69 @@ public final class Portfolio {
         public final double quantity;
         public final String date;
         public final String note;
+        public final double price;
+        public final double proceeds;
 
         public BalanceOperation(String id, String coin, String type, double quantity,
                                 String date, String note) {
+            this(id, coin, type, quantity, date, note, Double.NaN, Double.NaN);
+        }
+
+        public BalanceOperation(String id, String coin, String type, double quantity,
+                                String date, String note, double price, double proceeds) {
             this.id = id;
             this.coin = coin;
             this.type = type;
             this.quantity = quantity;
             this.date = date;
             this.note = note;
+            this.price = price;
+            this.proceeds = proceeds;
         }
+
+        public boolean isSale() { return SALE.equals(type); }
+
+        /** Staking, earn, airdrops: coins received; their market value at receipt is income. */
+        public boolean isIncome() { return INCOME.equals(type); }
+
+        /** Price and USD amount are recorded for sales and income. */
+        public boolean isPriced() { return isSale() || isIncome(); }
+
+        public static BalanceOperation income(String id, String coin, double quantity, double price,
+                                              double value, String date, String note) {
+            return new BalanceOperation(id, coin, INCOME, quantity, date, note, price, value);
+        }
+
+        /** Coins sold, as a positive number; 0 for other operations. */
+        public double soldQuantity() { return isSale() ? -quantity : 0; }
+
+        public static BalanceOperation sale(String id, String coin, double quantity, double price,
+                                            double proceeds, String date, String note) {
+            return new BalanceOperation(id, coin, SALE, -quantity, date, note, price, proceeds);
+        }
+    }
+
+    /** Something outside crypto (cash, deposit, gold, property): a name, a value and its currency. */
+    public static final class OtherAsset {
+        public final String id;
+        public final String name;
+        public final double value;
+        public final String currency;
+
+        public OtherAsset(String id, String name, double value, String currency) {
+            this.id = id; this.name = name; this.value = value; this.currency = currency;
+        }
+    }
+
+    public static void validate(OtherAsset asset) {
+        if (asset == null || asset.id == null || !asset.id.matches("[A-Za-z0-9_-]{1,128}"))
+            throw new IllegalArgumentException("Некорректный идентификатор актива.");
+        if (asset.name == null || asset.name.trim().isEmpty() || asset.name.trim().length() > 100)
+            throw new IllegalArgumentException("Название должно содержать от 1 до 100 символов.");
+        if (!Double.isFinite(asset.value) || asset.value < 0 || asset.value > MAX_INVESTED)
+            throw new IllegalArgumentException("Стоимость должна быть неотрицательным числом.");
+        if (!"USD".equals(asset.currency) && !"EUR".equals(asset.currency) && !"RUB".equals(asset.currency))
+            throw new IllegalArgumentException("Валюта: USD, EUR или RUB.");
     }
 
     public static final class Holding {
@@ -173,6 +232,12 @@ public final class Portfolio {
         public final double average;
         /** Weighted recorded trade price, based on purchased quantity, not net quantity. */
         public final double tradeAverage;
+        /** Profit already taken by sales: proceeds minus the average cost of the coins sold. */
+        public final double realized;
+        /** Coins sold, as a positive number. */
+        public final double soldQuantity;
+        /** All money ever put into this coin by purchases; the base of its total return. */
+        public final double grossCost;
 
         public Holding(String coin, double quantity, double cost) {
             this(coin, quantity, cost, cost);
@@ -190,6 +255,13 @@ public final class Portfolio {
 
         private Holding(String coin, double purchasedQuantity, double cost, double tradeCost,
                         double feeQuantity, double adjustmentQuantity, BigDecimal exactNetQuantity) {
+            this(coin, purchasedQuantity, cost, tradeCost, feeQuantity, adjustmentQuantity, exactNetQuantity,
+                 0, 0, cost);
+        }
+
+        private Holding(String coin, double purchasedQuantity, double cost, double tradeCost,
+                        double feeQuantity, double adjustmentQuantity, BigDecimal exactNetQuantity,
+                        double realized, double soldQuantity, double grossCost) {
             if (!Double.isFinite(purchasedQuantity) || purchasedQuantity < 0
                     || !Double.isFinite(cost) || cost < 0
                     || !Double.isFinite(tradeCost) || tradeCost < 0
@@ -209,6 +281,19 @@ public final class Portfolio {
             this.cost = cost;
             this.average = finiteRatio(cost, this.quantity);
             this.tradeAverage = finiteRatio(tradeCost, purchasedQuantity);
+            if (!Double.isFinite(realized) || !Double.isFinite(soldQuantity) || soldQuantity < 0
+                    || !Double.isFinite(grossCost) || grossCost < 0)
+                throw new IllegalArgumentException("Суммарный размер портфеля слишком велик или некорректен.");
+            this.realized = realized;
+            this.soldQuantity = soldQuantity;
+            this.grossCost = grossCost;
+        }
+
+        /** Total profit: unrealised at {@code value} plus realised; null without a value. */
+        public Double totalProfit(Double value) {
+            if (value == null) return null;
+            double profit = value - cost + realized;
+            return Double.isFinite(profit) ? profit : null;
         }
     }
 
@@ -261,13 +346,26 @@ public final class Portfolio {
         if (operation == null) throw new IllegalArgumentException("Операция с балансом не указана.");
         if (!validCoinId(operation.coin))
             throw new IllegalArgumentException("Укажите корректный идентификатор CoinGecko.");
-        if (!"fee".equals(operation.type) && !"adjustment".equals(operation.type))
-            throw new IllegalArgumentException("Укажите тип операции: комиссия или корректировка.");
+        if (!FEE.equals(operation.type) && !ADJUSTMENT.equals(operation.type) && !SALE.equals(operation.type)
+                && !INCOME.equals(operation.type))
+            throw new IllegalArgumentException("Укажите тип операции: комиссия, корректировка, продажа или начисление.");
         if (!Double.isFinite(operation.quantity) || operation.quantity == 0
                 || Math.abs(operation.quantity) > MAX_INPUT)
             throw new IllegalArgumentException("Количество операции должно быть ненулевым и не превышать 10¹⁵ по модулю.");
-        if ("fee".equals(operation.type) && operation.quantity >= 0)
+        if (FEE.equals(operation.type) && operation.quantity >= 0)
             throw new IllegalArgumentException("Количество списанной комиссии должно быть отрицательным.");
+        if (operation.isIncome() && operation.quantity <= 0)
+            throw new IllegalArgumentException("Количество начисленных монет должно быть больше нуля.");
+        if (operation.isPriced()) {
+            if (operation.isSale() && operation.quantity >= 0)
+                throw new IllegalArgumentException("Количество проданных монет должно быть больше нуля.");
+            if (!Double.isFinite(operation.price) || operation.price < 0 || operation.price > MAX_INPUT)
+                throw new IllegalArgumentException("Цена продажи должна быть неотрицательной и не превышать 10¹⁵ USD.");
+            if (!Double.isFinite(operation.proceeds) || operation.proceeds < 0 || operation.proceeds > MAX_INVESTED)
+                throw new IllegalArgumentException("Полученная сумма должна быть неотрицательной.");
+        } else if (!Double.isNaN(operation.price) || !Double.isNaN(operation.proceeds)) {
+            throw new IllegalArgumentException("Цена и сумма указываются только для продажи или начисления.");
+        }
         if (operation.note == null || operation.note.length() > 500)
             throw new IllegalArgumentException("Примечание должно содержать не более 500 символов.");
         final LocalDate date = parseIsoDate(operation.date);
@@ -291,30 +389,40 @@ public final class Portfolio {
         final Map<String, Totals> totals = new LinkedHashMap<>();
         for (Purchase p : purchases) {
             validate(p);
-            final Totals total = totals.computeIfAbsent(p.coin, ignored -> new Totals());
-            total.purchased.add(p.quantity);
-            total.net = total.net.add(BigDecimal.valueOf(p.quantity));
-            total.cost.add(p.invested);
-            total.tradeCost.add(p.quantity * p.price);
+            totals.computeIfAbsent(p.coin, ignored -> new Totals());
         }
         for (BalanceOperation operation : operations) {
             validate(operation);
-            final Totals total = totals.computeIfAbsent(operation.coin, ignored -> new Totals());
-            total.net = total.net.add(BigDecimal.valueOf(operation.quantity));
-            if ("fee".equals(operation.type)) {
-                total.fees.add(-operation.quantity);
-            } else {
-                total.adjustments.add(operation.quantity);
-            }
+            totals.computeIfAbsent(operation.coin, ignored -> new Totals());
+        }
+        // Average cost depends on order: a sale removes cost at the average of that moment.
+        // Same date: purchases, then fees and adjustments, then sales.
+        final List<Object> events = new ArrayList<>(purchases);
+        events.addAll(operations);
+        events.sort((a, b) -> {
+            int order = eventDate(a).compareTo(eventDate(b));
+            return order != 0 ? order : Integer.compare(eventRank(a), eventRank(b));
+        });
+        for (Object event : events) {
+            if (event instanceof Purchase) totals.get(((Purchase) event).coin).add((Purchase) event);
+            else totals.get(((BalanceOperation) event).coin).add((BalanceOperation) event);
         }
         final List<Holding> result = new ArrayList<>();
         for (Map.Entry<String, Totals> entry : totals.entrySet()) {
             final Totals total = entry.getValue();
-            result.add(new Holding(entry.getKey(), total.purchased.value(), total.cost.value(),
-                total.tradeCost.value(), total.fees.value(), total.adjustments.value(),
-                total.net));
+            result.add(total.holding(entry.getKey()));
         }
         return result;
+    }
+
+    private static String eventDate(Object event) {
+        return event instanceof Purchase ? ((Purchase) event).date : ((BalanceOperation) event).date;
+    }
+
+    private static int eventRank(Object event) {
+        if (event instanceof Purchase) return 0;
+        BalanceOperation operation = (BalanceOperation) event;
+        return operation.isSale() ? 2 : operation.isIncome() ? 0 : 1;
     }
 
     /** Throws for real overdraw; callers may use it before saving a proposed edit. */
@@ -352,12 +460,55 @@ public final class Portfolio {
         }
     }
 
-    private static final class Totals {
+    /** Running totals of one coin; events must arrive in date order (see holdings). */
+    static final class Totals {
         final Sum purchased = new Sum();
         final Sum cost = new Sum();
+        final Sum grossCost = new Sum();
         final Sum tradeCost = new Sum();
         final Sum fees = new Sum();
         final Sum adjustments = new Sum();
+        final Sum sold = new Sum();
+        final Sum received = new Sum();
+        final Sum realized = new Sum();
         BigDecimal net = BigDecimal.ZERO;
+
+        void add(Purchase purchase) {
+            purchased.add(purchase.quantity);
+            net = net.add(BigDecimal.valueOf(purchase.quantity));
+            cost.add(purchase.invested);
+            grossCost.add(purchase.invested);
+            tradeCost.add(purchase.quantity * purchase.price);
+        }
+
+        void add(BalanceOperation operation) {
+            if (operation.isSale()) {
+                // Average cost: the coins sold take their proportional share of the cost basis.
+                final double held = net.doubleValue();
+                final double basis = Math.max(0, cost.value());
+                final double sell = operation.soldQuantity();
+                final double removed = held > 0 ? basis * Math.min(1, sell / held) : 0;
+                cost.add(-removed);
+                realized.add(operation.proceeds - removed);
+                sold.add(sell);
+            } else if (operation.isIncome()) {
+                // Received coins: their value at receipt is both their cost basis and income.
+                cost.add(operation.proceeds);
+                realized.add(operation.proceeds);
+                received.add(operation.quantity);
+            } else if (FEE.equals(operation.type)) {
+                fees.add(-operation.quantity);
+            } else {
+                adjustments.add(operation.quantity);
+            }
+            net = net.add(BigDecimal.valueOf(operation.quantity));
+        }
+
+        Holding holding(String coin) {
+            double basis = cost.value();
+            if (basis < 0 && basis > -1e-6) basis = 0;   // rounding left by removing the whole basis
+            return new Holding(coin, purchased.value(), basis, tradeCost.value(),
+                    fees.value(), adjustments.value(), net, realized.value(), sold.value(), grossCost.value());
+        }
     }
 }

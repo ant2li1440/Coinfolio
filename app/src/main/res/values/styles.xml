@@ -1,67 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AuroraLight" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#854BFA</item>
-        <item name="android:colorControlActivated">#854BFA</item>
-        <item name="android:colorControlHighlight">#24854BFA</item>
-        <item name="android:colorButtonNormal">#FFFFFF</item>
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:colorAccent">#781E2D</item>
+        <item name="android:colorControlActivated">#781E2D</item>
+        <item name="android:colorControlHighlight">#24781E2D</item>
+        <item name="android:colorButtonNormal">#FAF6EE</item>
         <item name="android:datePickerStyle">@style/AuroraDatePickerLight</item>
         <item name="android:datePickerDialogTheme">@style/AuroraDatePickerDialogLight</item>
-        <item name="android:textColorPrimary">#18213B</item>
-        <item name="android:textColorSecondary">#69738E</item>
-        <item name="android:textColorHint">#69738E</item>
-        <item name="android:colorBackground">#F7F8FF</item>
-        <item name="android:windowBackground">#F7F8FF</item>
-        <item name="android:statusBarColor">#F7F8FF</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:textColorPrimary">#191713</item>
+        <item name="android:textColorSecondary">#756D63</item>
+        <item name="android:textColorHint">#756D63</item>
+        <item name="android:colorBackground">#F5EFE5</item>
+        <item name="android:windowBackground">#F5EFE5</item>
+        <item name="android:statusBarColor">#F5EFE5</item>
+        <item name="android:navigationBarColor">#FAF6EE</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
     <style name="AuroraDark" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#F2BC58</item>
-        <item name="android:colorControlActivated">#F2BC58</item>
-        <item name="android:colorControlHighlight">#33F2BC58</item>
-        <item name="android:colorButtonNormal">#173044</item>
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:colorAccent">#D2B47C</item>
+        <item name="android:colorControlActivated">#D2B47C</item>
+        <item name="android:colorControlHighlight">#33D2B47C</item>
+        <item name="android:colorButtonNormal">#292620</item>
         <item name="android:datePickerStyle">@style/AuroraDatePickerDark</item>
         <item name="android:datePickerDialogTheme">@style/AuroraDatePickerDialogDark</item>
-        <item name="android:textColorPrimary">#F5F8FF</item>
-        <item name="android:textColorSecondary">#A5B6C9</item>
-        <item name="android:textColorHint">#A5B6C9</item>
-        <item name="android:colorBackground">#061521</item>
-        <item name="android:windowBackground">#061521</item>
-        <item name="android:statusBarColor">#061521</item>
-        <item name="android:navigationBarColor">#102637</item>
+        <item name="android:textColorPrimary">#F1E6D0</item>
+        <item name="android:textColorSecondary">#A59C8D</item>
+        <item name="android:textColorHint">#A59C8D</item>
+        <item name="android:colorBackground">#191815</item>
+        <item name="android:windowBackground">#191815</item>
+        <item name="android:statusBarColor">#191815</item>
+        <item name="android:navigationBarColor">#201F1B</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
     <style name="AuroraDatePickerLight" parent="android:style/Widget.Material.DatePicker">
-        <item name="android:headerBackground">#854BFA</item>
+        <item name="android:headerBackground">#781E2D</item>
     </style>
     <style name="AuroraDatePickerDark" parent="android:style/Widget.Material.DatePicker">
-        <item name="android:headerBackground">#F2BC58</item>
+        <item name="android:headerBackground">#D2B47C</item>
     </style>
     <style name="AuroraDatePickerDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:datePickerStyle">@style/AuroraDatePickerLight</item>
-        <item name="android:colorAccent">#854BFA</item>
-        <item name="android:colorBackground">#FFFFFF</item>
-        <item name="android:textColorPrimary">#18213B</item>
-        <item name="android:textColorSecondary">#69738E</item>
-        <item name="android:textColorPrimaryInverse">#FFFFFF</item>
+        <item name="android:colorAccent">#781E2D</item>
+        <item name="android:colorBackground">#FAF6EE</item>
+        <item name="android:textColorPrimary">#191713</item>
+        <item name="android:textColorSecondary">#756D63</item>
+        <item name="android:textColorPrimaryInverse">#FAF6EE</item>
     </style>
     <style name="AuroraDatePickerDialogDark" parent="android:style/Theme.Material.Dialog.Alert">
         <item name="android:datePickerStyle">@style/AuroraDatePickerDark</item>
-        <item name="android:colorAccent">#F2BC58</item>
-        <item name="android:colorBackground">#102637</item>
-        <item name="android:textColorPrimary">#F5F8FF</item>
-        <item name="android:textColorSecondary">#A5B6C9</item>
-        <item name="android:textColorPrimaryInverse">#061521</item>
+        <item name="android:colorAccent">#D2B47C</item>
+        <item name="android:colorBackground">#201F1B</item>
+        <item name="android:textColorPrimary">#F1E6D0</item>
+        <item name="android:textColorSecondary">#A59C8D</item>
+        <item name="android:textColorPrimaryInverse">#191815</item>
+    </style>
+    <style name="AuroraMotionWindow">
+        <item name="android:windowEnterAnimation">@anim/aurora_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/aurora_dialog_exit</item>
     </style>
     <!-- Preserve the existing manifest name. Explicit appearance resolves before onCreate. -->
     <style name="AppTheme" parent="AuroraLight" />
+    <!-- Android 12+ style splash (backported): shown only while the first screen is prepared. -->
+    <style name="AppTheme.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#F5EFE5</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
 </resources>

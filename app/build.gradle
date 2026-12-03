@@ -1,6 +1,15 @@
 plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+def ciDebugKeystore = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PATH')
+def ciDebugPassword = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PASSWORD')
+if ((System.getenv('GITHUB_ACTIONS') == 'true' || ciDebugKeystore || ciDebugPassword)
+        && (!ciDebugKeystore || !ciDebugPassword)) {
+    throw new GradleException('CI debug signing requires a keystore path and password.')
 }
 
 android {
@@ -11,14 +20,50 @@ android {
         applicationId 'com.coinfolio.portfolio'
         minSdk 26
         targetSdk 35
-        versionCode 13
-        versionName '2.0.0'
+        versionCode 35
+        versionName '3.2.2'
+        testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
     }
+    if (ciDebugKeystore) {
+        signingConfigs {
+            debug {
+                storeFile file(ciDebugKeystore)
+                storeType 'PKCS12'
+                storePassword ciDebugPassword
+                keyAlias 'androiddebugkey'
+                keyPassword ciDebugPassword
+            }
+        }
+    }
+    buildTypes {
+        // The build people install: not debuggable, so Android compiles the app and Compose
+        // ahead of time (library baseline profiles). Same signing key as debug, so it updates
+        // an installed debug build in place. No code shrinking: resources are found by name.
+        release {
+            minifyEnabled false
+            if (ciDebugKeystore) signingConfig signingConfigs.debug
+        }
+    }
+    lint { checkReleaseBuilds false }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    testOptions { unitTests.returnDefaultValues = true }
+    kotlinOptions { jvmTarget = '17' }
+    buildFeatures { compose true }
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.includeAndroidResources = true
+        // Optional local copy of Robolectric's Android jars (set ROBOLECTRIC_DEPS_DIR); CI downloads them.
+        unitTests.all { test ->
+            def deps = System.getenv('ROBOLECTRIC_DEPS_DIR')
+            if (deps) {
+                test.systemProperty 'robolectric.offline', 'true'
+                test.systemProperty 'robolectric.dependency.dir', deps
+            }
+            test.environment 'SCREENS_OUT', System.getenv('SCREENS_OUT') ?: ''
+        }
+    }
 }
 
 dependencies {
@@ -26,5 +71,26 @@ dependencies {
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
+    implementation 'androidx.work:work-runtime:2.9.1'
+    implementation 'com.google.guava:guava:33.3.1-android'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    // New screens are written in Kotlin with Jetpack Compose and embedded one by one.
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.animation:animation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
     testImplementation 'junit:junit:4.13.2'
+    // Real org.json for JVM unit tests; android.jar only ships stubs.
+    testImplementation 'org.json:json:20240303'
+    // JVM rendering of real screens (Robolectric native graphics) for fast visual checks.
+    testImplementation 'org.robolectric:robolectric:4.13'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'androidx.test:core:1.6.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'org.mockito:mockito-android:5.14.2'
 }

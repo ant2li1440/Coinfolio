@@ -2,11 +2,12 @@ name: Android debug APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/aurora-final, codex/aurora-2-0-2, codex/aurora-2-0-3, codex/aurora-2-0-4, codex/aurora-2-0-5, codex/aurora-2-0-6, codex/aurora-2-0-7, codex/aurora-2-0-8, codex/aurora-2-0-9, codex/aurora-2-0-10]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -18,14 +19,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check Firebase configuration secret
+      - name: Check Firebase and signing configuration
         env:
           COINFOLIO_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 }}
-        run: |
-          if [[ -z "$COINFOLIO_GOOGLE_SERVICES_JSON_BASE64" ]]; then
-            echo "::error::Add the COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 repository secret with the Base64-encoded google-services.json for the Firebase test project."
-            exit 1
-          fi
+          COINFOLIO_DEBUG_KEYSTORE_BASE64: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_BASE64 }}
+          COINFOLIO_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_PASSWORD }}
+          COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
+        run: bash .github/scripts/build-signed-debug.sh --check-config
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -44,33 +44,201 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/34.0.0/aapt2"
 
-      - name: Run unit tests and build debug APK with Gradle 8.10.2
+      - name: Run unit tests, sign debug APK and verify both fingerprints
         shell: bash
         env:
           COINFOLIO_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 }}
-        run: |
-          umask 077
-          config=app/src/debug/google-services.json
-          mkdir -p "$(dirname "$config")"
-          if [[ -e "$config" || -L "$config" ]]; then
-            echo "::error::Expected a clean checkout without app/src/debug/google-services.json."
-            exit 1
-          fi
-          trap 'rm -f -- "$config"' EXIT
-          if ! printf '%s' "$COINFOLIO_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > "$config" 2>/dev/null || [[ ! -s "$config" ]]; then
-            echo "::error::COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 must contain a non-empty Base64-encoded google-services.json."
-            exit 1
-          fi
-          unset COINFOLIO_GOOGLE_SERVICES_JSON_BASE64
-          if ! python3 -m json.tool "$config" > /dev/null 2>&1; then
-            echo "::error::COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 did not decode to valid JSON."
-            exit 1
-          fi
-          sh ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          COINFOLIO_DEBUG_KEYSTORE_BASE64: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_BASE64 }}
+          COINFOLIO_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_PASSWORD }}
+          COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
+        run: bash .github/scripts/build-signed-debug.sh --with-android-test
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: coinfolio-debug-apk
+          name: coinfolio-aurora-install
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Upload release APK (for installing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: coinfolio-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload native instrumentation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: coinfolio-native-test-apk
+          path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coinfolio-unit-test-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+
+  native-screenshots:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download the native app APK
+        uses: actions/download-artifact@v4
+        with:
+          name: coinfolio-aurora-install
+          path: native-apks/app
+
+      - name: Download the instrumentation APK
+        uses: actions/download-artifact@v4
+        with:
+          name: coinfolio-native-test-apk
+          path: native-apks/test
+
+      - name: Download installed-version baseline from PR 13
+        id: baseline
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 45796461567
+          name: coinfolio-aurora-install
+          path: native-apks/baseline
+
+      # GitHub expires artifacts. Rebuild the exact release source with the same signer when necessary.
+      - name: Check out pinned 2.0.9 if the install artifact has expired
+        if: steps.baseline.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: 79aabd8b2be3dadf4fd8a6f92fbbd1f04cd97bc9
+          path: baseline-src
+          persist-credentials: false
+
+      - name: Build the pinned upgrade baseline
+        if: steps.baseline.outcome == 'failure'
+        working-directory: baseline-src
+        env:
+          COINFOLIO_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 }}
+          COINFOLIO_DEBUG_KEYSTORE_BASE64: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_BASE64 }}
+          COINFOLIO_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_PASSWORD }}
+          COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+          bash .github/scripts/build-signed-debug.sh
+          mkdir -p ../native-apks/baseline
+          cp app/build/outputs/apk/debug/app-debug.apk ../native-apks/baseline/
+
+      # The emulator needs ~7.4 GB for userdata; hosted runners can be a few hundred MB short.
+      - name: Free disk space for the emulator
+        run: |
+          df -h /
+          # Keep $AGENT_TOOLSDIRECTORY: setup-java installed the JDK that sdkmanager needs there.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/lib/android/sdk/ndk
+          df -h /
+
+      - name: Enable emulator hardware acceleration
+        run: |
+          if [[ -e /dev/kvm ]]; then
+            sudo chmod 666 /dev/kvm
+          fi
+
+      - name: Capture real MainActivity screens with test-only data
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disk-size: 2048M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: |
+            mkdir -p native-visual-results
+            adb shell settings put system font_scale 1.0
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell settings put secure anr_show_background 0
+            bash .github/scripts/compare-installed.sh || echo "compare-installed" >> native-visual-results/failures.txt
+            adb install -r native-apks/test/app-debug-androidTest.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            adb shell wm size 720x1280
+            adb shell wm density 280
+            adb shell settings put global window_animation_scale 1
+            adb shell settings put global transition_animation_scale 1
+            adb shell settings put global animator_duration_scale 1
+            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraMotionAndroidTest#visualEffectsUseExactValuesAndStopImmediately,com.coinfolio.portfolio.AuroraMotionAndroidTest#frameMetricsForNavigationAndLongLists,com.coinfolio.portfolio.AuroraMotionAndroidTest#pressFeedbackTracksOnlyTheTouch com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/motion.txt
+            adb logcat -d -s AuroraMotionTest:I AndroidRuntime:E > native-visual-results/motion-frames.txt
+            adb shell dumpsys window windows > native-visual-results/motion-window.txt
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            if adb shell run-as com.coinfolio.portfolio ls files/aurora-motion > /dev/null; then adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-motion | tar -xf - -C native-visual-results; fi || true
+            adb shell wm size reset
+            adb shell wm density reset
+            adb logcat -c
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#capturesNativeScreensInLightAndDark com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/instrumentation.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#offlineRefreshRetainsPersistedQuoteAndTimestamp com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/quotes.txt
+            grep -q 'OK (1 test)' native-visual-results/quotes.txt || echo "check failed: grep -q OK (1 test) native-visual-results/quotes.txt" >> native-visual-results/failures.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.ArchiveRestoreTest com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/restore.txt
+            grep -q 'OK (2 tests)' native-visual-results/restore.txt || echo "check failed: grep -q OK (2 tests) native-visual-results/restore.txt" >> native-visual-results/failures.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.Upgrade204Test#reloadDailyQuotes com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/daily-cache.txt
+            grep -q 'OK (1 test)' native-visual-results/daily-cache.txt || echo "check failed: grep -q OK (1 test) native-visual-results/daily-cache.txt" >> native-visual-results/failures.txt
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AutomaticHistoryAndroidTest#automaticChartsPersistAcrossReopening com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/automatic-history.txt
+            grep -q 'OK (1 test)' native-visual-results/automatic-history.txt || echo "check failed: grep -q OK (1 test) native-visual-results/automatic-history.txt" >> native-visual-results/failures.txt
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            timeout 150s adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraPolishTest#compactPortfolioAndPriceMetricsInBothThemes com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/cosmetic.txt
+            adb logcat -d -s AuroraPolish:I AndroidRuntime:E > native-visual-results/cosmetic-device.txt
+            grep -q 'OK (1 test)' native-visual-results/cosmetic.txt || echo "check failed: grep -q OK (1 test) native-visual-results/cosmetic.txt" >> native-visual-results/failures.txt
+            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-polish | tar -xf - -C native-visual-results || true
+            test "$(find native-visual-results/aurora-polish -name '*.png' | wc -l)" -eq 6 || echo "check failed: test $(find native-visual-results/aurora-polish -name *.png | wc -l) -eq 6" >> native-visual-results/failures.txt
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            timeout 180s adb shell am instrument -w -r -e class com.coinfolio.portfolio.HistoryCoverageAndroidTest#sixPeriodsWithPublicQuotesInBothThemes,com.coinfolio.portfolio.HistoryCoverageAndroidTest#retainsRealIntradaySnapshotsInStorageAcrossOpen com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/history-208.txt
+            grep -q 'OK (2 tests)' native-visual-results/history-208.txt || echo "check failed: grep -q OK (2 tests) native-visual-results/history-208.txt" >> native-visual-results/failures.txt
+            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-history-208 | tar -xf - -C native-visual-results || true
+            test "$(find native-visual-results/aurora-history-208 -name '*.png' | wc -l)" -eq 10 || echo "check failed: test $(find native-visual-results/aurora-history-208 -name *.png | wc -l) -eq 14" >> native-visual-results/failures.txt
+            adb shell wm size 680x1280
+            adb shell wm density 320
+            adb shell am instrument -w -r -e class com.coinfolio.portfolio.AuroraScreenshotTest#narrowAnalytics com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/narrow.txt
+            grep -q 'OK (1 test)' native-visual-results/narrow.txt || echo "check failed: grep -q OK (1 test) native-visual-results/narrow.txt" >> native-visual-results/failures.txt
+            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-narrow | tar -xf - -C native-visual-results || true
+            adb shell wm size reset
+            adb shell wm density reset
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            timeout 240s adb shell am instrument -w -r -e class com.coinfolio.portfolio.BottomNavigationAndroidTest#fourTabsKeepTheSameBarAndOpenPurchasesInBothThemes,com.coinfolio.portfolio.BottomNavigationAndroidTest#landscapeKeepsTheBarOutsideScrollableContent com.coinfolio.portfolio.test/com.coinfolio.portfolio.RussianTestRunner | tee native-visual-results/bottom-navigation.txt
+            if adb shell run-as com.coinfolio.portfolio ls files/aurora-navigation > /dev/null; then adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-navigation | tar -xf - -C native-visual-results; fi || true
+            grep -q 'OK (2 tests)' native-visual-results/bottom-navigation.txt || echo "check failed: grep -q OK (2 tests) native-visual-results/bottom-navigation.txt" >> native-visual-results/failures.txt
+            test "$(find native-visual-results/aurora-navigation -name '*.png' | wc -l)" -eq 8 || echo "check failed: test $(find native-visual-results/aurora-navigation -name *.png | wc -l) -eq 8" >> native-visual-results/failures.txt
+            adb logcat -d > native-visual-results/logcat.txt
+            adb exec-out run-as com.coinfolio.portfolio tar -C files -cf - aurora-screenshots > native-visual-results/screenshots.tar || true
+            tar -xf native-visual-results/screenshots.tar -C native-visual-results || true
+            if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|Process crashed|shortMsg=' native-visual-results/instrumentation.txt; then echo "instrumentation failures" >> native-visual-results/failures.txt; fi
+            grep -Eq 'OK \([0-9]+ tests?\)' native-visual-results/instrumentation.txt || echo "check failed: grep -Eq OK \([0-9]+ tests?\) native-visual-results/instrumentation.txt" >> native-visual-results/failures.txt
+            grep -q 'OK (3 tests)' native-visual-results/motion.txt || echo "check failed: grep -q OK (3 tests) native-visual-results/motion.txt" >> native-visual-results/failures.txt
+            test "$(find native-visual-results/aurora-motion -name '*.png' | wc -l)" -eq 3 || echo "check failed: test $(find native-visual-results/aurora-motion -name *.png | wc -l) -eq 3" >> native-visual-results/failures.txt
+            test "$(find native-visual-results/aurora-screenshots -name '*.png' | wc -l)" -eq 24 || echo "check failed: test $(find native-visual-results/aurora-screenshots -name *.png | wc -l) -eq 24" >> native-visual-results/failures.txt
+            if [ -s native-visual-results/failures.txt ]; then cat native-visual-results/failures.txt; exit 1; fi
+
+      - name: Upload real emulator screenshots and native view trees
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coinfolio-native-screenshots
+          path: native-visual-results/
+          if-no-files-found: warn

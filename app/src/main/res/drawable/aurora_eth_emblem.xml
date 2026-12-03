@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Owned Aurora artwork. Transparent facets and glow; use only for Ethereum. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="224dp"
+    android:height="240dp"
+    android:viewportWidth="224"
+    android:viewportHeight="240">
+
+    <!-- Transparent atmospheric light keeps the silhouette clear on either theme. -->
+    <path android:pathData="M0,0H224V240H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="109" android:centerY="123"
+                android:gradientRadius="110">
+                <item android:offset="0" android:color="#508E75F3" />
+                <item android:offset="0.48" android:color="#1D9C82F3" />
+                <item android:offset="1" android:color="#009C82F3" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M4,0H224V240H4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="147" android:centerY="97"
+                android:gradientRadius="79">
+                <item android:offset="0" android:color="#24FFD99B" />
+                <item android:offset="1" android:color="#00FFD99B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#0D8063C3"
+        android:pathData="M53,225C53,219 79,214 112,214C145,214 171,219 171,225C171,231 145,236 112,236C79,236 53,231 53,225Z" />
+    <path android:fillColor="#118063C3"
+        android:pathData="M75,225C75,221 91,218 112,218C133,218 149,221 149,225C149,229 133,232 112,232C91,232 75,229 75,225Z" />
+
+    <!-- The top prism has four separate planes, with a warm reflected right edge. -->
+    <path android:pathData="M112,21L51,124L112,96Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="61" android:startY="117" android:endX="115" android:endY="30"
+                android:type="linear">
+                <item android:offset="0" android:color="#BFB4F4" />
+                <item android:offset="0.58" android:color="#E5DEFF" />
+                <item android:offset="1" android:color="#FCF3E7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M112,21L112,96L173,124Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="112" android:startY="53" android:endX="171" android:endY="123"
+                android:type="linear">
+                <item android:offset="0" android:color="#CFB9FA" />
+                <item android:offset="0.66" android:color="#9F83DA" />
+                <item android:offset="1" android:color="#E2BBD8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M51,124L112,96L112,158Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="53" android:startY="124" android:endX="111" android:endY="151"
+                android:type="linear">
+                <item android:offset="0" android:color="#C6BBF5" />
+                <item android:offset="0.55" android:color="#A18ADF" />
+                <item android:offset="1" android:color="#8A6ED0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M112,96L173,124L112,158Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="115" android:startY="103" android:endX="166" android:endY="143"
+                android:type="linear">
+                <item android:offset="0" android:color="#7C62B6" />
+                <item android:offset="0.58" android:color="#71559F" />
+                <item android:offset="1" android:color="#A482B6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- A narrow air gap separates the lower two facets in the Ethereum mark. -->
+    <path android:pathData="M51,138L112,173L112,220Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="61" android:startY="144" android:endX="112" android:endY="220"
+                android:type="linear">
+                <item android:offset="0" android:color="#D2C9FC" />
+                <item android:offset="0.6" android:color="#A994E2" />
+                <item android:offset="1" android:color="#C9B5F3" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M112,173L173,138L112,220Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="166" android:startY="145" android:endX="114" android:endY="218"
+                android:type="linear">
+                <item android:offset="0" android:color="#A58BCF" />
+                <item android:offset="0.57" android:color="#8064B6" />
+                <item android:offset="1" android:color="#624A97" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Fine reflected edges add depth without changing the familiar geometry. -->
+    <path android:pathData="M112,21L51,124L112,158"
+        android:fillColor="#00000000" android:strokeColor="#74F4ECFF"
+        android:strokeWidth="0.8" android:strokeLineJoin="round" />
+    <path android:pathData="M112,21L173,124"
+        android:fillColor="#00000000" android:strokeColor="#7CFFE5BE"
+        android:strokeWidth="1.1" android:strokeLineJoin="round" />
+    <path android:pathData="M112,23L112,96L173,124"
+        android:fillColor="#00000000" android:strokeColor="#3CF5DEFF"
+        android:strokeWidth="0.7" android:strokeLineJoin="round" />
+    <path android:pathData="M51,138L112,173L173,138"
+        android:fillColor="#00000000" android:strokeColor="#99DFD4FF"
+        android:strokeWidth="0.9" android:strokeLineJoin="round" />
+    <path android:pathData="M112,173L112,220"
+        android:fillColor="#00000000" android:strokeColor="#40EAD8FF"
+        android:strokeWidth="0.65" />
+</vector>
