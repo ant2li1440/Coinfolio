@@ -8,6 +8,10 @@ import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import androidx.lifecycle.ViewModelProvider;
+import com.coinfolio.portfolio.ui.analytics.AnalyticsActions;
+import com.coinfolio.portfolio.ui.analytics.AnalyticsHost;
+import com.coinfolio.portfolio.ui.analytics.AnalyticsState;
+import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
@@ -423,7 +427,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
         lastPortfolioAmount=null;firstHomeAmount=true;firstHomeRows=true;
         final long generation=++accountGeneration;
-        analyticsHost=null;analyticsWarm=false;handler.removeCallbacks(warmAnalytics);
+        analyticsHost=null;analyticsModel().reset();analyticsWarm=false;handler.removeCallbacks(warmAnalytics);
         if(warmHolder!=null){warmHolder.removeAllViews();if(warmHolder.getParent()!=null)((ViewGroup)warmHolder.getParent()).removeView(warmHolder);}
         otherAssets.clear();
         cancelHistoryDownload();
@@ -2445,7 +2449,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private AnalyticsHost analyticsHost(){
-        if(analyticsHost==null)analyticsHost=new AnalyticsHost(this,new AnalyticsActions(){
+        if(analyticsHost==null)analyticsHost=new AnalyticsHost(this,analyticsModel(),new AnalyticsActions(){
             @Override public void openCoin(String id){if(Portfolio.validCoinId(id))openAsset(id);}
             @Override public void bindLogo(ImageView image,TextView fallback,String id,String glyph){logos.bind(image,fallback,id,glyph);}
             @Override public android.graphics.Bitmap cachedLogo(String id){return logos.cached(id);}
@@ -2454,22 +2458,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return analyticsHost;
     }
 
+    private AnalyticsViewModel analyticsModel(){return new ViewModelProvider(this).get(AnalyticsViewModel.class);}
+
     private AnalyticsState analyticsState(PortfolioAnalytics.Snapshot data){
-        List<AnalyticsCoin> coins=new ArrayList<>();
-        for(PortfolioAnalytics.Row row:data.rows){
-            Portfolio.Asset a=asset(row.coin);
-            coins.add(new AnalyticsCoin(row.coin,a.symbol,a.name,a.glyph,row.invested==null?0:row.invested,
-                    row.value,row.profit,row.profitPercent,row.sharePercent,row.investedSharePercent));
-        }
-        List<String> missing=new ArrayList<>();
-        for(String coin:data.missingQuotes)missing.add(asset(coin).symbol);
         // Time-weighted return since the first purchase, from the prepared all-time portfolio chart.
         Double portfolioReturn=null;
         PreparedChart chart=readyCharts.get("portfolio");
         PerformanceSeries.Frame all=chart==null?null:chart.frames.get(PerformanceSeries.H_ALL);
         if(all!=null)portfolioReturn=all.twr(all.lastValued());
-        return new AnalyticsState(balancesHidden,data.invested,data.complete?data.totalValue:null,
-                data.complete?data.totalProfit:null,coins,missing,portfolioReturn);
+        return AnalyticsViewModel.state(data,this::asset,balancesHidden,portfolioReturn);
     }
 
     /** New quotes on the analytics tab update the Compose state in place, without a rebuild. */

@@ -1,0 +1,136 @@
+package com.coinfolio.portfolio.ui.analytics
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
+
+/** One coin on the analytics screen. Amounts are USD; null means no valuation. */
+data class AnalyticsCoin(
+    val id: String,
+    val symbol: String,
+    val name: String,
+    val glyph: String,
+    val invested: Double,
+    val value: Double?,
+    val profit: Double?,
+    val profitPercent: Double?,
+    val share: Double?,
+    val investedShare: Double?,
+)
+
+data class AnalyticsState(
+    val hidden: Boolean,
+    val invested: Double,
+    val value: Double?,
+    val profit: Double?,
+    val coins: List<AnalyticsCoin>,
+    val missing: List<String>,
+    /** Time-weighted return since the first purchase: how the holdings did, top-ups excluded. */
+    val portfolioReturn: Double? = null,
+) {
+    /** Profit relative to the money put in: what the user's own money earned. */
+    val profitPercent: Double? get() = if (profit == null || invested <= 0) null else 100 * profit / invested
+}
+
+/** A coin's name, ticker and glyph, as the activity knows them. */
+fun interface Assets { fun of(coin: String): Portfolio.Asset }
+
+/**
+ * The analytics tab: the figures it shows and every choice made on it (sort, modes, open
+ * sections). The choices are Compose state, so the screen follows them, and are kept in the
+ * saved state, so they survive rotation and process death.
+ */
+class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
+    /** Current figures; null until the ledger is loaded. Rebuilt from the ledger, never saved. */
+    var data by mutableStateOf<AnalyticsState?>(null)
+
+    /** Coin table order: 0 result, 1 return, 2 value, 3 invested. */
+    var sort by saved("sort", 0)
+    var sortAscending by saved("sortAscending", false)
+    /** The donut shows invested money instead of current value. */
+    var investedMode by saved("investedMode", false)
+    var selectedSlice by saved<String?>("selectedSlice", null)
+    var othersOpen by saved("othersOpen", false)
+    /** Best and worst coin by money instead of by percent. */
+    var extremesInMoney by saved("extremesInMoney", false)
+    var returnsExplained by saved("returnsExplained", false)
+    var contributionOpen by saved("contributionOpen", false)
+    var contributionPercent by saved("contributionPercent", false)
+
+    /** Back to the defaults, as after switching accounts. */
+    fun reset() {
+        data = null
+        sort = 0
+        sortAscending = false
+        investedMode = false
+        selectedSlice = null
+        othersOpen = false
+        extremesInMoney = false
+        returnsExplained = false
+        contributionOpen = false
+        contributionPercent = false
+    }
+
+    private fun <T> saved(key: String, initial: T) = object : ReadWriteProperty<Any?, T> {
+        private val state = mutableStateOf(saved.get<T>(PREFIX + key) ?: initial)
+        override fun getValue(thisRef: Any?, property: KProperty<*>): T = state.value
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
+            state.value = value
+            saved[PREFIX + key] = value
+        }
+    }
+
+    companion object {
+        private const val PREFIX = "analytics."
+        private const val COMPACT_CONTRIBUTION = 6
+
+        /** The screen's figures from the calculated snapshot; [portfolioReturn] comes from the all-time chart. */
+        @JvmStatic fun state(data: PortfolioAnalytics.Snapshot, assets: Assets, hidden: Boolean,
+                             portfolioReturn: Double?): AnalyticsState {
+            val coins = data.rows.map { row ->
+                val a = assets.of(row.coin)
+                AnalyticsCoin(row.coin, a.symbol, a.name, a.glyph, row.invested ?: 0.0, row.value, row.profit,
+                    row.profitPercent, row.sharePercent, row.investedSharePercent)
+            }
+            return AnalyticsState(hidden, data.invested, if (data.complete) data.totalValue else null,
+                if (data.complete) data.totalProfit else null, coins, data.missingQuotes.map { assets.of(it).symbol },
+                portfolioReturn)
+        }
+
+        /** Best and worst coin by percent or by money; null with fewer than two coins to compare. */
+        @JvmStatic fun extremes(coins: List<AnalyticsCoin>, inMoney: Boolean): Pair<AnalyticsCoin, AnalyticsCoin>? {
+            val ranked = coins.filter { it.profitPercent != null && it.invested > 0 }
+            if (ranked.size < 2) return null
+            val key: (AnalyticsCoin) -> Double = if (inMoney) { c -> c.profit!! } else { c -> c.profitPercent!! }
+            return ranked.maxBy(key) to ranked.minBy(key)
+        }
+
+        /** Coins with a result, worst first, by money or by percent. */
+        @JvmStatic fun byContribution(coins: List<AnalyticsCoin>, percent: Boolean): List<AnalyticsCoin> {
+            val amount: (AnalyticsCoin) -> Double? = if (percent) { c -> c.profitPercent } else { c -> c.profit }
+            return coins.filter { amount(it) != null }.sortedBy { amount(it) }
+        }
+
+        /** The three biggest losers and winners, or every coin once opened (or when there are few). */
+        @JvmStatic fun shownContribution(valued: List<AnalyticsCoin>, open: Boolean): List<AnalyticsCoin> =
+            if (open || valued.size <= COMPACT_CONTRIBUTION) valued else valued.take(3) + valued.takeLast(3)
+
+        /** Coin table rows in the chosen order; coins without that figure always go last. */
+        @JvmStatic fun sorted(coins: List<AnalyticsCoin>, order: Int, ascending: Boolean): List<AnalyticsCoin> {
+            val key: (AnalyticsCoin) -> Double? = when (order) {
+                0 -> { c -> c.profit }
+                1 -> { c -> c.profitPercent }
+                2 -> { c -> c.value }
+                else -> { c -> c.invested }
+            }
+            val known = coins.filter { key(it) != null }.sortedBy { key(it)!! }
+            return (if (ascending) known else known.reversed()) + coins.filter { key(it) == null }
+        }
+    }
+}
