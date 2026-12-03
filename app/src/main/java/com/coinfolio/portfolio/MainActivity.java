@@ -3142,20 +3142,19 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             rows.add(java.util.Arrays.asList(o.name,new XlsxExport.Money(o.value),o.currency,usd==null?null:new XlsxExport.Money(usd)));}
         if(!rows.isEmpty())sheets.add(new XlsxExport.Sheet(en?"Other assets":"Другие активы",en?java.util.Arrays.asList("Name","Value","Currency","Value, USD")
                 :java.util.Arrays.asList("Название","Стоимость","Валюта","Стоимость, USD"),new ArrayList<>(rows),java.util.Arrays.asList(26,16,10,16)));
-        io.execute(()->{
-            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
-                if(out==null)throw new IOException();
-                XlsxExport.write(out,new ArrayList<>(sheets));
-                handler.post(()->{if(sameSession(uid,generation))toast(I18n.t("Таблица Excel сохранена","Excel workbook saved"));});
-            }catch(Exception e){handler.post(()->{if(sameSession(uid,generation))toast("Не удалось записать копию. Выберите другой файл.");});}
+        AppContainer.of(this).getFiles().writeXlsxIn(this,uri,new ArrayList<>(sheets),error->{
+            if(!sameSession(uid,generation))return;
+            toast(error==null?I18n.t("Таблица Excel сохранена","Excel workbook saved"):"Не удалось записать копию. Выберите другой файл.");
         });
     }
     private void clearDeferredFileRequest(){deferredFileUid=null;deferredFileKind=0;deferredFileUri=null;}
     private void writeExport(Uri uri){
         String uid=activeUid;long generation=accountGeneration;List<Portfolio.Purchase> snapshot=new ArrayList<>(purchases);List<Portfolio.Asset> definitions=new ArrayList<>(customAssets.values());List<Portfolio.BalanceOperation> operationSnapshot=new ArrayList<>(balanceOperations);
-        io.execute(()->{try{JSONObject root=new BackupJson(snapshot,definitions,operationSnapshot).encode(java.time.Instant.now().toString());
-            if(!sameSession(uid,generation))return;try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(root.toString(2).getBytes(StandardCharsets.UTF_8));}handler.post(()->{if(sameSession(uid,generation))toast("JSON-копия с покупками и комиссиями сохранена");});
-        }catch(Exception e){handler.post(()->{if(sameSession(uid,generation))toast("Не удалось записать копию. Выберите другой файл.");});}});
+        BackupJson backup=new BackupJson(snapshot,definitions,operationSnapshot);
+        AppContainer.of(this).getFiles().writeJsonIn(this,uri,backup,java.time.Instant.now().toString(),()->sameSession(uid,generation),error->{
+            if(!sameSession(uid,generation))return;
+            toast(error==null?"JSON-копия с покупками и комиссиями сохранена":"Не удалось записать копию. Выберите другой файл.");
+        });
     }
     private void validateMergedImport(List<Portfolio.Purchase> imported,List<Portfolio.BalanceOperation> importedOperations){
         Map<String,Portfolio.Purchase> merged=new LinkedHashMap<>();for(Portfolio.Purchase p:purchases)merged.put(p.id,p);for(Portfolio.Purchase p:imported)merged.put(p.id,p);
@@ -3165,15 +3164,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void readImport(Uri uri){readImport(uri,null);}
     private void readImport(Uri uri, LocalBackups internal){
         if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
-        io.execute(()->{try{if(internal!=null)internal.verify(new File(uri.getPath()));String raw;try(InputStream stream=getContentResolver().openInputStream(uri)){if(stream==null)throw new IOException();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=stream.read(buffer))!=-1){if(out.size()+n>5_000_000)throw new IOException("Файл больше 5 МБ");out.write(buffer,0,n);}raw=out.toString("UTF-8");}
-            BackupJson decoded = BackupJson.decode(raw);
+        FileCheck check=internal==null?null:()->internal.verify(new File(uri.getPath()));
+        AppContainer.of(this).getFiles().readJsonIn(this,uri,check,(decoded,e)->{
+            if(e!=null){if(sameSession(uid,generation))toast(privateMessage("Импорт не выполнен: "+(e.getMessage()==null?"проверьте JSON-файл":e.getMessage())));return;}
             List<Portfolio.Purchase> imported = decoded.purchases;
             List<Portfolio.Asset> importedAssets = decoded.assets;
             List<Portfolio.BalanceOperation> importedOperations = decoded.operations;
-            handler.post(()->{if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;try{validateMergedImport(imported,importedOperations);}catch(IllegalArgumentException ex){toast(privateMessage("Импорт не выполнен: "+ex.getMessage()));return;}
+            if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;try{validateMergedImport(imported,importedOperations);}catch(IllegalArgumentException ex){toast(privateMessage("Импорт не выполнен: "+ex.getMessage()));return;}
                 accountDialogBuilder().setTitle("Импортировать портфель?").setMessage("Покупок: "+imported.size()+". Комиссий и корректировок: "+importedOperations.size()+".\nСовпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются.").setNegativeButton("Отмена",null).setPositiveButton("Импортировать",(d,w)->{if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;try{validateMergedImport(imported,importedOperations);operation(done->repository.importPortfolio(imported,importedAssets,importedOperations,done));}catch(IllegalArgumentException ex){toast(privateMessage("Импорт не выполнен: "+ex.getMessage()));}}).show();
-            });
-        }catch(Exception e){handler.post(()->{if(sameSession(uid,generation))toast(privateMessage("Импорт не выполнен: "+(e.getMessage()==null?"проверьте JSON-файл":e.getMessage())));});}});
+        });
     }
     private void loadQuoteCache() {
         quoteCachePending = true;

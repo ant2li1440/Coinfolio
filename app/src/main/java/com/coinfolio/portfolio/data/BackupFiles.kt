@@ -1,0 +1,112 @@
+package com.coinfolio.portfolio.data
+
+import android.content.ContentResolver
+import android.net.Uri
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import java.util.function.BiConsumer
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
+
+/** A check run on the file before it is read; it throws to refuse the file. */
+fun interface FileCheck {
+    @Throws(IOException::class)
+    fun run()
+}
+
+/**
+ * The user's copies on disk: the JSON backup (same format and versions as [BackupJson]) and the
+ * Excel workbook. Reading and writing happen on [io]; the `*In` variants run in an activity's
+ * scope, are cancelled with it, and report back on the main thread.
+ */
+class BackupFiles(private val resolver: ContentResolver, private val io: CoroutineDispatcher = Dispatchers.IO) {
+
+    /** Writes [backup] as indented UTF-8 JSON, replacing what [uri] held. */
+    suspend fun writeJson(uri: Uri, backup: BackupJson, savedAt: String) {
+        val text = withContext(io) { backup.encode(savedAt).toString(2) }
+        writeText(uri, text)
+    }
+
+    suspend fun writeXlsx(uri: Uri, sheets: List<XlsxExport.Sheet>) = withContext(io) {
+        open(uri).use { XlsxExport.write(it, sheets) }
+    }
+
+    /** Reads and decodes a backup of any supported version; [check] runs first when given. */
+    suspend fun readJson(uri: Uri, check: FileCheck? = null): BackupJson = withContext(io) {
+        check?.run()
+        BackupJson.decode(readText(uri))
+    }
+
+    /**
+     * Encodes [backup], then writes it only if [stillWanted] (asked on the main thread, as the
+     * account may change meanwhile). [done] gets null after a write, the error otherwise, and is
+     * not called when the write was dropped.
+     */
+    fun writeJsonIn(owner: LifecycleOwner, uri: Uri, backup: BackupJson, savedAt: String,
+                    stillWanted: BooleanSupplier, done: Consumer<Exception?>): Job =
+        owner.lifecycleScope.launch {
+            val error = attempt {
+                val text = withContext(io) { backup.encode(savedAt).toString(2) }
+                if (!stillWanted.asBoolean) return@launch
+                writeText(uri, text)
+            }
+            done.accept(error)
+        }
+
+    fun writeXlsxIn(owner: LifecycleOwner, uri: Uri, sheets: List<XlsxExport.Sheet>, done: Consumer<Exception?>): Job =
+        owner.lifecycleScope.launch { done.accept(attempt { writeXlsx(uri, sheets) }) }
+
+    /** [done] gets the decoded backup, or null and the reason it could not be read. */
+    fun readJsonIn(owner: LifecycleOwner, uri: Uri, check: FileCheck?,
+                   done: BiConsumer<BackupJson?, Exception?>): Job =
+        owner.lifecycleScope.launch {
+            var backup: BackupJson? = null
+            val error = attempt { backup = readJson(uri, check) }
+            done.accept(backup, error)
+        }
+
+    private suspend fun writeText(uri: Uri, text: String) = withContext(io) {
+        open(uri).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+    }
+
+    private fun open(uri: Uri): OutputStream = resolver.openOutputStream(uri, "wt") ?: throw IOException()
+
+    private fun readText(uri: Uri): String {
+        val stream = resolver.openInputStream(uri) ?: throw IOException()
+        stream.use {
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val n = it.read(buffer)
+                if (n == -1) break
+                if (out.size() + n > LIMIT) throw IOException("Файл больше 5 МБ")
+                out.write(buffer, 0, n)
+            }
+            return out.toString("UTF-8")
+        }
+    }
+
+    /** Runs [block]; any failure but cancellation comes back as the result. */
+    private inline fun attempt(block: () -> Unit): Exception? = try {
+        block()
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        e
+    }
+
+    companion object {
+        /** Larger files are refused before they are decoded. */
+        const val LIMIT = 5_000_000
+    }
+}
