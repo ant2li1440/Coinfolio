@@ -27,6 +27,9 @@ public final class PortfolioSmoke {
                                                 double price, double invested) {
         return new Portfolio.Purchase(id, coin, quantity, price, "2025-01-01", invested);
     }
+    /** Runs every check below as one JUnit test (these checks were written as a main program). */
+    @org.junit.Test public void allChecks() throws Exception { main(new String[0]); }
+
     public static void main(String[] args) {
         List<Portfolio.Holding> holdings = Portfolio.holdings(Arrays.asList(
             purchase("1", "bitcoin", 1, 100, 110),
