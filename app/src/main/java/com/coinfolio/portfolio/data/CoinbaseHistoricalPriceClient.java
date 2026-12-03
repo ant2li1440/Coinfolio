@@ -1,4 +1,6 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -46,15 +48,15 @@ public final class CoinbaseHistoricalPriceClient {
     private CoinbaseHistoricalPriceClient() {}
 
     private static final class Asset {
-        final String base;
-        final Set<String> names;
-        Asset(String base, String... names) {
+        public final String base;
+        public final Set<String> names;
+        public Asset(String base, String... names) {
             this.base = base;
             Set<String> allowed = new LinkedHashSet<>();
             for (String name : names) allowed.add(normalizeName(name));
             this.names = Collections.unmodifiableSet(allowed);
         }
-        String pair() { return base + "-USD"; }
+        public String pair() { return base + "-USD"; }
     }
 
     private static Map<String, Asset> assets() {
@@ -96,12 +98,12 @@ public final class CoinbaseHistoricalPriceClient {
         return Collections.unmodifiableMap(out);
     }
 
-    static boolean hasMapping(String id) { return ASSETS.containsKey(id); }
+    public static boolean hasMapping(String id) { return ASSETS.containsKey(id); }
 
-    static final class HistorySession {
+    public static final class HistorySession {
         private final Requests requests;
         private final Set<String> verified = new LinkedHashSet<>();
-        HistorySession(HistoricalPriceClient.Cancellation cancel) { requests = new Requests(cancel); }
+        public HistorySession(HistoricalPriceClient.Cancellation cancel) { requests = new Requests(cancel); }
         private Asset verify(String id) throws IOException {
             Asset asset = ASSETS.get(id);
             if (asset == null) throw new IOException(INVALID_IDENTITY);
@@ -112,13 +114,13 @@ public final class CoinbaseHistoricalPriceClient {
             }
             return asset;
         }
-        Map<String, Double> daily(String id, LocalDate from, LocalDate through) throws IOException {
+        public Map<String, Double> daily(String id, LocalDate from, LocalDate through) throws IOException {
             Asset asset = verify(id);
             String raw = requests.get("/products/" + asset.pair() + "/candles?granularity=86400"
                     + "&start=" + from + "T00:00:00Z&end=" + through.plusDays(1) + "T00:00:00Z");
             return parseCandles(raw, from.toString(), through.toString());
         }
-        Map<Long, Double> hourly(String id, long firstClose, long lastClose) throws IOException {
+        public Map<Long, Double> hourly(String id, long firstClose, long lastClose) throws IOException {
             Asset asset = verify(id);
             long start = firstClose-3600;
             String raw = requests.get("/products/" + asset.pair() + "/candles?granularity=3600"
@@ -214,7 +216,7 @@ public final class CoinbaseHistoricalPriceClient {
     }
 
     /** Real JSON fixtures use the same strict parser as network responses. */
-    static Map<String, Double> parseCandles(String raw, String startDate, String endDate) throws IOException {
+    public static Map<String, Double> parseCandles(String raw, String startDate, String endDate) throws IOException {
         long start = date(startDate) / 1000, end = date(endDate) / 1000;
         Map<String, Double> out = new LinkedHashMap<>();
         parseCloses(raw,start,end,DAY_SECONDS).forEach((time,price)->out.put(iso(time*1000),price));
@@ -299,11 +301,11 @@ public final class CoinbaseHistoricalPriceClient {
     }
 
     private static final class Requests {
-        final HistoricalPriceClient.Cancellation token;
-        boolean requested;
-        Requests(HistoricalPriceClient.Cancellation token) { this.token = token; }
+        public final HistoricalPriceClient.Cancellation token;
+        public boolean requested;
+        public Requests(HistoricalPriceClient.Cancellation token) { this.token = token; }
 
-        String get(String path) throws IOException {
+        public String get(String path) throws IOException {
             token.check();
             if (requested) token.pause(SPACING_MS);
             requested = true;
@@ -406,9 +408,9 @@ public final class CoinbaseHistoricalPriceClient {
     }
 
     private static final class ServiceException extends AutomaticHistory.ProviderFailure {
-        final boolean stopBatch;
-        ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
-        ServiceException(String message,boolean stopBatch,int status){
+        public final boolean stopBatch;
+        public ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
+        public ServiceException(String message,boolean stopBatch,int status){
             super(message,status);this.stopBatch=stopBatch;
         }
     }

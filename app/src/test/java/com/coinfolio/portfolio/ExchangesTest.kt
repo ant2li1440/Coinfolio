@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio
 
+import com.coinfolio.portfolio.data.*
+
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

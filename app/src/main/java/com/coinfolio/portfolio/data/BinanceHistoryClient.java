@@ -1,4 +1,7 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
+import com.coinfolio.portfolio.domain.*;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -25,7 +28,7 @@ import java.util.Map;
  * a ticker typed by the user, so a shared ticker can never pull another token's prices.
  * Call on a worker thread.
  */
-final class BinanceHistoryClient {
+public final class BinanceHistoryClient {
     private static final String API = "https://data-api.binance.vision/api/v3";
     private static final long DAY = 86_400_000L;
     private static final long HOUR = 3_600_000L;
@@ -61,15 +64,15 @@ final class BinanceHistoryClient {
         return Collections.unmodifiableMap(out);
     }
 
-    static boolean hasMapping(String coinId) { return BASES.containsKey(coinId); }
+    public static boolean hasMapping(String coinId) { return BASES.containsKey(coinId); }
 
-    static String symbol(String coinId) {
+    public static String symbol(String coinId) {
         String base = BASES.get(coinId);
         return base == null ? null : base + "USDT";
     }
 
     /** Daily closes for the inclusive UTC dates; a day's close is its last trade. */
-    static Map<String, Double> daily(String coinId, LocalDate from, LocalDate through,
+    public static Map<String, Double> daily(String coinId, LocalDate from, LocalDate through,
                                      HistoricalPriceClient.Cancellation cancel) throws IOException {
         Map<String, Double> out = new LinkedHashMap<>();
         for (Map.Entry<Long, Double> e : closes(coinId, "1d", from.toEpochDay() * DAY,
@@ -79,7 +82,7 @@ final class BinanceHistoryClient {
     }
 
     /** Hourly closes keyed by the epoch second at which each hour closes. */
-    static Map<Long, Double> hourly(String coinId, long firstCloseSecond, long lastCloseSecond,
+    public static Map<Long, Double> hourly(String coinId, long firstCloseSecond, long lastCloseSecond,
                                     HistoricalPriceClient.Cancellation cancel) throws IOException {
         Map<Long, Double> out = new LinkedHashMap<>();
         for (Map.Entry<Long, Double> e : closes(coinId, "1h", firstCloseSecond * 1000 - HOUR,
@@ -106,7 +109,7 @@ final class BinanceHistoryClient {
         return out;
     }
 
-    static Map<Long, Double> parse(String raw, long firstOpen, long lastOpen, long step) throws IOException {
+    public static Map<Long, Double> parse(String raw, long firstOpen, long lastOpen, long step) throws IOException {
         Map<Long, Double> out = new LinkedHashMap<>();
         try {
             JSONArray rows = new JSONArray(raw);

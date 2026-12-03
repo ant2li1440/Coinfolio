@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.data.*;
+
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 

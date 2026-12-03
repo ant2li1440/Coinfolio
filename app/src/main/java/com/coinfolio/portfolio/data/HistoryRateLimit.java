@@ -1,19 +1,22 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
+import com.coinfolio.portfolio.domain.*;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
-final class HistoryRateLimit extends IOException {
-    final long retryAt;
+public final class HistoryRateLimit extends IOException {
+    public final long retryAt;
 
-    HistoryRateLimit(long retryAt) {
+    public HistoryRateLimit(long retryAt) {
         super("HTTP 429");
         this.retryAt = retryAt;
     }
 
-    static HistoryRateLimit from(HttpURLConnection connection) {
+    public static HistoryRateLimit from(HttpURLConnection connection) {
         long now = System.currentTimeMillis();
         long at = now + 60_000;
         String header = connection.getHeaderField("Retry-After");

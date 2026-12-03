@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio
 
-import com.coinfolio.portfolio.domain.*
-
 /** Russian → English interface texts. Generated from a reviewed list; keys match the code exactly. */
 object I18nDictionary {
     @JvmField val EN: Map<String, String> = HashMap<String, String>(1024).apply { part1(this); part2(this); part3(this); part4(this); part5(this); part6(this) }
