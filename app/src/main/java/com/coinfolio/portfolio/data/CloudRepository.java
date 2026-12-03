@@ -31,7 +31,7 @@ import java.util.Set;
  * write, while the observer reports local changes and their pending status first.
  * No writes are submitted without the matching signed-in account.
  */
-public final class CloudRepository {
+public final class CloudRepository implements LedgerSource {
     public interface Observer {
         public void onData(List<Portfolio.Purchase> purchases, boolean fromCache, boolean pendingWrites);
         public void onError(String message);
@@ -153,7 +153,7 @@ public final class CloudRepository {
         public int malformed;
     }
 
-    public void start(Observer observer) {
+    @Override public void start(Observer observer) {
         if (observer == null) throw new IllegalArgumentException("Observer is required");
         stop();
         if (!isSignedIn()) {
@@ -325,7 +325,7 @@ public final class CloudRepository {
         });
     }
 
-    public void stop() {
+    @Override public void stop() {
         generation++;
         if (registration != null) {
             registration.remove();
