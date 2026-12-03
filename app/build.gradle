@@ -105,6 +105,9 @@ dependencies {
 tasks.withType(Test).configureEach {
     jacoco.includeNoLocationClasses = true
     jacoco.excludes = ['jdk.internal.*']
+    // Name every test in the log, and never let a stuck test hold CI for its whole budget.
+    testLogging { events 'started', 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
+    timeout = java.time.Duration.ofMinutes(12)
 }
 def modelClasses = ['Portfolio', 'PortfolioAnalytics', 'PerformanceSeries', 'HistoricalReconstruction',
                     'BalanceHistory', 'BackupJson', 'Formats', 'Insights', 'XlsxExport']
