@@ -227,9 +227,6 @@ public class AuroraScreenshotTest {
             onMain(()->{
                 ready.set(findView(activity.getWindow().getDecorView(),
                         v->v instanceof PerformanceChartView&&v.getHeight()>0)!=null);
-                var preparation=(java.util.concurrent.Future<?>)get("chartCalculation");
-                if(!ready.get()&&preparation!=null&&preparation.isDone()&&!preparation.isCancelled())
-                    preparation.get();
             });
             if(ready.get())return;
             SystemClock.sleep(100);

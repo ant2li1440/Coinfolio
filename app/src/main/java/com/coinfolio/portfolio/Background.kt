@@ -2,16 +2,49 @@ package com.coinfolio.portfolio
 
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Callable
 import java.util.function.Consumer
 
-/** Short disk work for Java screens: [work] runs on the IO pool, [done] on the main thread. */
+/** Coroutines for the Java screens: background work whose answer comes back on the main thread. */
 object Background {
-    /** Cancelled with [owner]; then [done] is not called. */
+    /** Short disk work on the IO pool. Cancelled with [owner]; then [done] is not called. */
     @JvmStatic fun <T> load(owner: LifecycleOwner, work: Callable<T>, done: Consumer<T>): Job =
         owner.lifecycleScope.launch { done.accept(withContext(Dispatchers.IO) { work.call() }) }
+
+    /** Runs [action] on the main thread while [owner] is alive; safe to call from any thread. */
+    @JvmStatic fun post(owner: LifecycleOwner, action: Runnable): Job =
+        owner.lifecycleScope.launch(Dispatchers.Main) { action.run() }
+
+    /** Stops [job] if there is one; its [done] is then never called. */
+    @JvmStatic fun cancel(job: Job?) {
+        job?.cancel(null)
+    }
+}
+
+/**
+ * One task at a time, in order, like a single-thread executor: cancelling a task interrupts its
+ * thread, and the next task starts only after it has returned.
+ */
+class SerialWork(base: CoroutineDispatcher) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val lane = base.limitedParallelism(1)
+
+    /** [done] gets the result on the main thread, unless the task was cancelled or [owner] destroyed. */
+    fun <T> submit(owner: LifecycleOwner, work: Callable<T>, done: Consumer<T>): Job =
+        owner.lifecycleScope.launch { done.accept(runInterruptible(lane) { work.call() }) }
+
+    companion object {
+        /** Downloads and disk. */
+        @JvmStatic fun io() = SerialWork(Dispatchers.IO)
+
+        /** Calculations. */
+        @JvmStatic fun cpu() = SerialWork(Dispatchers.Default)
+    }
 }
