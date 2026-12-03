@@ -27,3 +27,5 @@ aurora-ui-backup-*/
 !.env.example
 keystore.properties
 key.properties
+# Kotlin compiler daemon state
+.kotlin/
