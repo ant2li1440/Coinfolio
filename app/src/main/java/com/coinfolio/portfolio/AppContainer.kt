@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.data.AuthGateway
+import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
 import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.QuoteSources
@@ -18,6 +19,9 @@ class AppContainer(context: Context) {
     private val app = context.applicationContext
 
     val settings: SettingsRepository by lazy { SettingsRepository(app) }
+
+    /** The user's JSON and Excel copies, read and written off the main thread. */
+    val files: BackupFiles by lazy { BackupFiles(app.contentResolver) }
 
     private var quoteSources: QuoteSources = LiveQuoteSources
 
