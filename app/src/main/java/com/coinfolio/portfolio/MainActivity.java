@@ -306,6 +306,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private FirebaseAuth.AuthStateListener authListener;
     private GoogleSignInClient google;
     private CoinLogoLoader logos;
+    /** View building blocks shared by every screen. */
+    private ViewKit kit;
     private CloudRepository repository;
     private volatile String activeUid;
     private String fileRequestUid, deferredFileUid;
@@ -396,6 +398,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePalette();AuroraTheme.applyWindow(this);
         profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
+        kit=new ViewKit(this,motion,logos,()->balancesHidden);kit.setPalette(palette);
 
         auth=FirebaseAuth.getInstance();
         loadDisplayPreferences();
@@ -561,7 +564,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         };
     }
     // Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces.
-    private void updatePalette(){palette=AuroraTheme.palette(this);INK=palette.text;MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;PAGE=palette.background;LINE=palette.border;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
+    private void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);INK=palette.text;MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;PAGE=palette.background;LINE=palette.border;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
     private void applyAppearance(boolean animate){
         motion.settle();
         View previous=screenRoot;
@@ -595,55 +598,31 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if(view instanceof TextView){TextView label=(TextView)view;int old=label.getCurrentTextColor();if("aurora.negative".equals(role)||old==0xffc84d62)label.setTextColor(balancesHidden?MUTED:NEGATIVE);else if("aurora.positive".equals(role)||old==0xff258665)label.setTextColor(balancesHidden?MUTED:POSITIVE);else if("aurora.muted".equals(role))label.setTextColor(MUTED);else if("aurora.accent".equals(role))label.setTextColor(PURPLE);else label.setTextColor(INK);}
         if(view instanceof ViewGroup){ViewGroup parent=(ViewGroup)view;for(int i=0;i<parent.getChildCount();i++)styleDialogView(parent.getChildAt(i));}
     }
-    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    private GradientDrawable background(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));return d;}
-    private TextView text(String value,int size,int color,boolean bold){TextView v=new LocalizedTextView(this);v.setText(value);v.setTextSize(size);v.setIncludeFontPadding(false);int resolved=color==0xffc84d62?NEGATIVE:color==0xff258665?POSITIVE:color;v.setTextColor(balancesHidden&&(resolved==POSITIVE||resolved==NEGATIVE)?MUTED:resolved);v.setTag(resolved==POSITIVE?"aurora.positive":resolved==NEGATIVE?"aurora.negative":resolved==MUTED?"aurora.muted":resolved==PURPLE?"aurora.accent":"aurora.text");applyType(v,size,bold);return v;}
-    /** Vogue typography: Cormorant Garamond for headings and large figures, Manrope for the interface. */
-    private void applyType(TextView v,float size,boolean bold){
-        if(size>=20){v.setFontFeatureSettings("lnum");v.setTypeface(VogueTheme.weighted(VogueTheme.display(this),bold?600:500));v.setTextSize(Math.round(size*1.25f));v.setLetterSpacing(-0.01f);}
-        else{v.setFontFeatureSettings(VogueTheme.TABULAR);v.setTypeface(VogueTheme.weighted(VogueTheme.body(this),bold?600:400));}
-    }
-    private void addText(LinearLayout parent,String value,int size,int color,boolean bold){TextView t=text(value,size,color,bold);t.setPadding(0,dp(5),0,dp(5));parent.addView(t);}
-    private FrameLayout coinIcon(Portfolio.Asset asset,int size){
-        FrameLayout badge=new FrameLayout(this);GradientDrawable disc=new GradientDrawable();disc.setShape(GradientDrawable.OVAL);disc.setColor(palette.raised);badge.setBackground(disc);badge.setClipToOutline(true);
-        badge.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));
-        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setContentDescription("Логотип "+asset.name);
-        TextView fallback=text(asset.glyph,Math.max(16,size/2),PURPLE,true);fallback.setGravity(Gravity.CENTER);fallback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        badge.addView(image,new FrameLayout.LayoutParams(-1,-1));badge.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
-        logos.bind(image,fallback,asset.id,asset.glyph);return badge;
-    }
+    private int dp(int n){return kit.dp(n);}
+    private GradientDrawable background(int color){return kit.background(color);}
+    private TextView text(String value,int size,int color,boolean bold){return kit.text(value,size,color,bold);}
+    private void applyType(TextView v,float size,boolean bold){kit.applyType(v,size,bold);}
+    private void addText(LinearLayout parent,String value,int size,int color,boolean bold){kit.addText(parent,value,size,color,bold);}
+    private FrameLayout coinIcon(Portfolio.Asset asset,int size){return kit.coinIcon(asset,size);}
     private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId){return assetRow(asset,size,showId,0);}
-    private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId,int position){
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(6),0,dp(6));
-        row.addView(coinIcon(asset,size>=22?44:36));
-        TextView title=text((position>0?position+". ":"")+asset.name+" · "+asset.symbol+(showId?"\nID: "+asset.id:""),size,INK,true);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(12),0,0,0);row.addView(title,lp);return row;
-    }
+    private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId,int position){return kit.assetRow(asset,size,showId,position);}
     private void addAssetTitle(LinearLayout parent,Portfolio.Asset asset,int size){parent.addView(assetRow(asset,size,false));}
-    private GradientDrawable lightSurface(int from,int to,int stroke,int radius){GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{from,to});shape.setCornerRadius(dp(Math.min(radius,14)));if(stroke!=0)shape.setStroke(Math.max(1,Math.round(getResources().getDisplayMetrics().density*.75f)),stroke);return shape;}
-    private StateListDrawable interactiveSurface(int from,int to,int stroke){
-        StateListDrawable states=new StateListDrawable();states.addState(new int[]{-android.R.attr.state_enabled},lightSurface(palette.raised,palette.raised,LINE,16));states.addState(new int[]{android.R.attr.state_pressed},lightSurface(palette.raised,palette.raised,PURPLE,16));states.addState(new int[]{android.R.attr.state_focused},lightSurface(from,to,PURPLE,16));states.addState(new int[]{},lightSurface(from,to,stroke,16));return states;
-    }
-    // A 6% black overlay on the exact light primary gradient keeps small white labels above 4.5:1.
-    private int primaryFill(int color){return color;}
-    private StateListDrawable primarySurface(){StateListDrawable states=new StateListDrawable();states.addState(new int[]{-android.R.attr.state_enabled},lightSurface(palette.raised,palette.raised,LINE,16));states.addState(new int[]{android.R.attr.state_pressed},lightSurface(palette.primaryPressed,palette.primaryPressed,0,14));states.addState(new int[]{android.R.attr.state_focused},lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),PURPLE,16));states.addState(new int[]{},lightSurface(primaryFill(palette.primaryStart),primaryFill(palette.primaryEnd),0,16));return states;}
-    private Button styledButton(String title,Runnable action,int kind,boolean active){
-        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextSize(14);b.setTypeface(VogueTheme.weighted(VogueTheme.body(this),600));b.setLetterSpacing(0.02f);b.setStateListAnimator(null);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(14),dp(10),dp(14),dp(10));b.setBackgroundTintList(null);
-        boolean filled=kind==1||active;int fill=palette.card;b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{MUTED,filled?palette.primaryText:INK}));
-        b.setTag(filled?"aurora.primary":"aurora.button");b.setBackground(filled?primarySurface():kind==2?interactiveSurface(palette.goldSoft,palette.goldSoft,0):interactiveSurface(palette.background,palette.background,LINE));b.setElevation(0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(4),0,dp(4));b.setLayoutParams(lp);motion.press(b);b.setOnClickListener(v->action.run());return b;
-    }
+    private GradientDrawable lightSurface(int from,int to,int stroke,int radius){return kit.lightSurface(from,to,stroke,radius);}
+    private StateListDrawable interactiveSurface(int from,int to,int stroke){return kit.interactiveSurface(from,to,stroke);}
+    private StateListDrawable primarySurface(){return kit.primarySurface();}
+    private Button styledButton(String title,Runnable action,int kind,boolean active){return kit.styledButton(title,action,kind,active);}
     private Button button(String title,Runnable action){return styledButton(title,action,0,false);}
     private Button primaryButton(String title,Runnable action){return styledButton(title,action,1,false);}
     private Button tealButton(String title,Runnable action){return styledButton(title,action,2,false);}
     private Button selectionButton(String title,boolean active,Runnable action){return styledButton(title,action,0,active);}
     private LinearLayout card(){return card(content);}
-    private LinearLayout card(LinearLayout parent){LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(16),dp(16),dp(16),dp(16));box.setBackground(lightSurface(palette.card,palette.card,LINE,12));box.setElevation(0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(12),0,0);parent.addView(box,lp);return box;}
+    private LinearLayout card(LinearLayout parent){return kit.card(parent);}
     private StateListDrawable tableRowSurface(int normal){return interactiveSurface(normal,normal,0);}
-    private AuroraIconView icon(String name,String description,Runnable action){AuroraIconView v=new AuroraIconView(this,name,PURPLE);v.setContentDescription(description);StateListDrawable iconStates=new StateListDrawable();iconStates.addState(new int[]{android.R.attr.state_pressed},lightSurface(palette.raised,palette.raised,0,24));iconStates.addState(new int[]{},new ColorDrawable(0));v.setBackground(iconStates);motion.press(v);v.setOnClickListener(view->action.run());return v;}
-    private void addIcon(LinearLayout parent,String name,String description,Runnable action){parent.addView(icon(name,description,action),new LinearLayout.LayoutParams(dp(48),dp(48)));}
-    private void divider(LinearLayout parent){View line=new View(this);line.setBackgroundColor(LINE);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(6),0,dp(6));parent.addView(line,lp);}
-    private LinearLayout horizontal(){LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);return row;}
-    private void metric(LinearLayout parent,String label,String value,int color){LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);column.setPadding(dp(5),dp(6),dp(5),dp(6));addText(column,label,11,MUTED,false);addText(column,value,15,color,true);parent.addView(column,new LinearLayout.LayoutParams(0,-2,1));}
+    private AuroraIconView icon(String name,String description,Runnable action){return kit.icon(name,description,action);}
+    private void addIcon(LinearLayout parent,String name,String description,Runnable action){kit.addIcon(parent,name,description,action);}
+    private void divider(LinearLayout parent){kit.divider(parent);}
+    private LinearLayout horizontal(){return kit.horizontal();}
+    private void metric(LinearLayout parent,String label,String value,int color){kit.metric(parent,label,value,color);}
     private void metricPair(LinearLayout panel,String leftLabel,String left,String rightLabel,String right){LinearLayout row=horizontal();metric(row,leftLabel,left,INK);metric(row,rightLabel,right,INK);panel.addView(row);}
     private boolean sparklineAvailable(List<BalanceHistory.Record> records){if(balancesHidden||records==null||records.size()<2)return false;long first=records.get(0).at/86400000L;for(BalanceHistory.Record record:records)if(record.at/86400000L!=first)return true;return false;}
     private boolean isPortfolioHome(){return selectedCoinId==null&&assetHistoryCoin==null&&"portfolio".equals(selectedSection);}
@@ -693,8 +672,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(4), 0, dp(4), 0);
             if (active) {
-                tab.setBackground(lightSurface(primaryFill(palette.primaryStart),
-                        primaryFill(palette.primaryEnd), 0, 22));
+                tab.setBackground(lightSurface(palette.primaryStart,
+                        palette.primaryEnd, 0, 22));
                 tab.setElevation(dp(palette.dark ? 1 : 2));
             }
             tab.setSelected(active);
@@ -1554,12 +1533,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return label;
     }
 
-    /** A thin full-width rule. */
-    private void hairline(LinearLayout parent) {
-        View line = new View(this);
-        line.setBackgroundColor(LINE);
-        parent.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
-    }
+    private void hairline(LinearLayout parent){kit.hairline(parent);}
 
     /** USD value of the manual assets with a known rate; null when one has no rate yet. */
     private Double otherAssetsUsd(){
@@ -2694,7 +2668,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         try{action.accept(error->{if(!sameSession(uid,generation))return;outstanding=Math.max(0,outstanding-1);if(error!=null){cloudError=error;toast(privateMessage("Не удалось сохранить: "+error));}updateCloudStatus();queueLedgerBackup();});}
         catch(RuntimeException ex){outstanding=Math.max(0,outstanding-1);cloudError=ex.getMessage();updateCloudStatus();toast(privateMessage("Ошибка: "+ex.getMessage()));}
     }
-    private EditText input(LinearLayout box,String label,String value,int type){addText(box,label,13,MUTED,false);EditText field=new NumberField(this);field.setSingleLine();field.setInputType(type);field.setTextColor(INK);field.setHintTextColor(MUTED);field.setMinHeight(dp(52));field.setMinimumHeight(dp(52));field.setPadding(dp(12),dp(10),dp(12),dp(10));field.setBackground(interactiveSurface(palette.raised,palette.raised,LINE));field.setText(value);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(10));box.addView(field,lp);return field;}
+    private EditText input(LinearLayout box,String label,String value,int type){return kit.input(box,label,value,type);}
     private boolean sameAccount(String uid){FirebaseUser signed=auth==null?null:auth.getCurrentUser();return !isFinishing()&&!isDestroyed()&&repository!=null&&uid!=null&&signed!=null&&uid.equals(signed.getUid())&&uid.equals(activeUid);}
     private boolean sameSession(String uid,long generation){return generation==accountGeneration&&sameAccount(uid);}
     private void showPurchase(Portfolio.Purchase existing){
