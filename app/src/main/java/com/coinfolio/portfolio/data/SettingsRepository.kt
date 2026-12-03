@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.DailySummary
+import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
 
 /** What the settings list shows, read from the same stores the app has always used. */
 data class SettingsSnapshot(
@@ -20,8 +22,13 @@ data class SettingsSnapshot(
     val version: String,
 )
 
-/** Reads device settings. Storage keys and files are unchanged; this only gathers them. */
+/**
+ * Device settings: reads and writes them in the stores the app has always used, with the
+ * same file names and keys, so existing installs keep every choice.
+ */
 open class SettingsRepository(private val context: Context) {
+    private val device get() = context.getSharedPreferences(DEVICE_PREFS, Context.MODE_PRIVATE)
+
     open fun snapshot(): SettingsSnapshot = SettingsSnapshot(
         theme = AuroraTheme.getMode(context),
         language = I18n.mode(context),
@@ -31,9 +38,61 @@ open class SettingsRepository(private val context: Context) {
         version = versionName(),
     )
 
+    // ------------------------------------------------------------------ display
+
+    /** Applies the saved rounding and display currency to [Formats]; called once at start. */
+    open fun applyDisplayFormat() {
+        Formats.rounded = device.getBoolean(KEY_ROUND, false)
+        Formats.currency = device.getString(KEY_CURRENCY, "USD") ?: "USD"
+    }
+
+    open fun setRounded(on: Boolean) {
+        Formats.rounded = on
+        device.edit().putBoolean(KEY_ROUND, on).apply()
+    }
+
+    open fun setCurrency(code: String) {
+        Formats.currency = code
+        device.edit().putString(KEY_CURRENCY, code).apply()
+    }
+
+    /** "light", "dark" or "system"; the caller applies it to the open screen. */
+    open fun setTheme(mode: String) = AuroraTheme.setMode(context, mode)
+
+    open fun setLanguage(mode: String) = I18n.setMode(context, mode)
+
+    // ------------------------------------------------------------------ quotes
+
+    open fun autoPrices(): Boolean = device.getBoolean(KEY_AUTO_PRICES, true)
+
+    open fun setAutoPrices(on: Boolean) { device.edit().putBoolean(KEY_AUTO_PRICES, on).apply() }
+
+    /** Refresh interval in minutes, one of [QuoteRefreshPolicy]'s choices. */
+    open fun priceMinutes(): Int = QuoteRefreshPolicy.minutes(device.getInt(KEY_PRICE_MINUTES, 5))
+
+    open fun setPriceMinutes(minutes: Int) { device.edit().putInt(KEY_PRICE_MINUTES, minutes).apply() }
+
+    // ------------------------------------------------------------------ notifications
+
+    open fun setDailySummary(on: Boolean) = DailySummary.setEnabled(context, on)
+
+    open fun setDailySummaryTime(hour: Int, minute: Int) = DailySummary.setTime(context, hour, minute)
+
     private fun versionName(): String = try {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
     } catch (ignored: PackageManager.NameNotFoundException) {
         ""
+    }
+
+    companion object {
+        /**
+         * The preferences file of the first versions, created by Activity.getPreferences() in
+         * MainActivity. The name is fixed here so the activity can change without losing it.
+         */
+        const val DEVICE_PREFS = "MainActivity"
+        const val KEY_ROUND = "roundAmounts"
+        const val KEY_CURRENCY = "displayCurrency"
+        const val KEY_AUTO_PRICES = "autoMarketPrices"
+        const val KEY_PRICE_MINUTES = "priceMinutes"
     }
 }

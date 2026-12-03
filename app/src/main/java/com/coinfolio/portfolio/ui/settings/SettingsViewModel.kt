@@ -38,6 +38,18 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
 
     fun setCloudStatus(text: String, tone: Tone) { cloud.value = CloudStatus(text, tone) }
 
+    fun setTheme(mode: String) { repository.setTheme(mode); refresh() }
+    fun setLanguage(mode: String) { repository.setLanguage(mode); refresh() }
+    fun applyDisplayFormat() = repository.applyDisplayFormat()
+    fun setRounded(on: Boolean) = repository.setRounded(on)
+    fun setCurrency(code: String) = repository.setCurrency(code)
+    fun autoPrices(): Boolean = repository.autoPrices()
+    fun setAutoPrices(on: Boolean) = repository.setAutoPrices(on)
+    fun priceMinutes(): Int = repository.priceMinutes()
+    fun setPriceMinutes(minutes: Int) = repository.setPriceMinutes(minutes)
+    fun setDailySummary(on: Boolean) { repository.setDailySummary(on); refresh() }
+    fun setDailySummaryTime(hour: Int, minute: Int) { repository.setDailySummaryTime(hour, minute); refresh() }
+
     companion object {
         /** The list exactly as the View version built it. */
         @JvmStatic fun rows(s: SettingsSnapshot, cloud: CloudStatus): SettingsUiState {

@@ -379,8 +379,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         AuroraTheme.applyThemeResource(this);
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
-        priceAuto = getPreferences(MODE_PRIVATE).getBoolean("autoMarketPrices", true);
-        priceMinutes = QuoteRefreshPolicy.minutes(getPreferences(MODE_PRIVATE).getInt("priceMinutes", 5));
+        priceAuto = settings().autoPrices();
+        priceMinutes = settings().priceMinutes();
         updatePalette();AuroraTheme.applyWindow(this);
         profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");portfolioQuery=state.getString("portfolioQuery","");searchVisible=state.getBoolean("searchVisible",false);assetTab=state.getString("assetTab","overview");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);purchasesNewestFirst=state.getBoolean("purchasesNewestFirst",true);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
@@ -546,7 +546,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         if(reveal!=null)reveal.release();
     }
-    private void setAppearance(String mode){AuroraTheme.setMode(this,mode);applyAppearance(true);}
+    private void setAppearance(String mode){settings().setTheme(mode);applyAppearance(true);}
     private void showAccountDialog(android.app.Dialog dialog){motion.configure(dialog.getWindow());dialog.show();accountDialogs.removeIf(previous -> !previous.isShowing());if(!accountDialogs.contains(dialog))accountDialogs.add(dialog);styleDialog(dialog);}
     private void showFormDialog(AlertDialog dialog){showAccountDialog(dialog);Window window=dialog.getWindow();if(window!=null){window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}}
     private void styleDialog(android.app.Dialog dialog){
@@ -2037,12 +2037,16 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         addMountainFooter();
     }
 
+    /** Settings reads and writes; the same ViewModel the settings list uses. */
+    private SettingsViewModel settings() {
+        if (settingsModel == null) settingsModel = new ViewModelProvider(this,
+                SettingsViewModel.factory(AppContainer.of(this).getSettings())).get(SettingsViewModel.class);
+        return settingsModel;
+    }
+
     private SettingsHost settingsHost() {
         if (settingsHost == null) {
-            SettingsViewModel model = new ViewModelProvider(this,
-                    SettingsViewModel.factory(AppContainer.of(this).getSettings())).get(SettingsViewModel.class);
-            settingsHost = new SettingsHost(this, model, motion::enabled, item -> { openSettingsItem(item); return kotlin.Unit.INSTANCE; });
-            settingsModel = model;
+            settingsHost = new SettingsHost(this, settings(), motion::enabled, item -> { openSettingsItem(item); return kotlin.Unit.INSTANCE; });
         }
         return settingsHost;
     }
@@ -2081,7 +2085,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 .setSingleChoiceItems(labels,selected,(d,index)->{
                     d.dismiss();
                     if(index==selected)return;
-                    I18n.setMode(this,modes[index]);
+                    settings().setLanguage(modes[index]);
                     PortfolioWidget.updateAll(this);
                     recreate();
                 }).setNegativeButton(I18n.getEnglish()?"Cancel":"Отмена",null).show();
@@ -2099,14 +2103,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 +"Если суммы скрыты, в уведомлении будут только проценты.",12,MUTED,false);
         Button time=button("Время: "+DailySummary.time(this),null);
         time.setOnClickListener(v->new android.app.TimePickerDialog(this,(picker,h,m)->{
-            DailySummary.setTime(this,h,m);time.setText("Время: "+DailySummary.time(this));render();
+            settings().setDailySummaryTime(h,m);time.setText("Время: "+DailySummary.time(this));render();
         },DailySummary.time(this).getHour(),DailySummary.time(this).getMinute(),true).show());
         box.addView(time);
         daily.setOnCheckedChangeListener((b,on)->{
             if(on&&android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                 requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTIFICATIONS);
             }
-            DailySummary.setEnabled(this,on);render();
+            settings().setDailySummary(on);render();
         });
         accountDialogBuilder().setTitle("Уведомления").setView(box).setPositiveButton("Готово",null).show();
     }
@@ -2212,8 +2216,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         rounding.setMinHeight(dp(48));
         rounding.setChecked(Formats.getRounded());
         rounding.setOnCheckedChangeListener((button,checked)->{
-            Formats.setRounded(checked);
-            getPreferences(MODE_PRIVATE).edit().putBoolean("roundAmounts",checked).apply();
+            settings().setRounded(checked);
             calculatedAnalytics=null;
             render();
         });
@@ -2250,7 +2253,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         interval.setOnClickListener(v -> accountDialogBuilder().setTitle("Интервал обновления")
                 .setItems(new String[]{"5 минут","15 минут","30 минут","60 минут"}, (dialog,index) -> {
                     priceMinutes = new int[]{5,15,30,60}[index];
-                    getPreferences(MODE_PRIVATE).edit().putInt("priceMinutes",priceMinutes).apply();
+                    settings().setPriceMinutes(priceMinutes);
                     interval.setText(I18n.t("Каждые " + priceMinutes + " мин", "Every " + priceMinutes + " min"));
                     loadQuotes();
                 }).show());
@@ -2258,7 +2261,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         box.addView(interval);
         auto.setOnCheckedChangeListener((view,enabled) -> {
             priceAuto=enabled;
-            getPreferences(MODE_PRIVATE).edit().putBoolean("autoMarketPrices",enabled).apply();
+            settings().setAutoPrices(enabled);
             interval.setEnabled(enabled);
             handler.removeCallbacks(ticker);
             if(enabled)loadQuotes();
@@ -2349,7 +2352,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             return "";
         }
     }
-    private void loadDisplayPreferences(){String saved=getPreferences(MODE_PRIVATE).getString("portfolioSort",PortfolioAnalytics.SORT_SHARE);portfolioSort=PortfolioAnalytics.SORT_RANK.equals(saved)?PortfolioAnalytics.SORT_RANK:PortfolioAnalytics.SORT_SHARE;analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);Formats.setRounded(getPreferences(MODE_PRIVATE).getBoolean("roundAmounts",false));Formats.setCurrency(getPreferences(MODE_PRIVATE).getString("displayCurrency","USD"));loadFiatRates();portfolioChart=savedChart("chartPortfolio",PORTFOLIO_CHARTS,PerformanceChartView.Type.VALUE);coinChart=savedChart("chartCoin",COIN_CHARTS,PerformanceChartView.Type.PRICE);}
+    private void loadDisplayPreferences(){String saved=getPreferences(MODE_PRIVATE).getString("portfolioSort",PortfolioAnalytics.SORT_SHARE);portfolioSort=PortfolioAnalytics.SORT_RANK.equals(saved)?PortfolioAnalytics.SORT_RANK:PortfolioAnalytics.SORT_SHARE;analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);settings().applyDisplayFormat();loadFiatRates();portfolioChart=savedChart("chartPortfolio",PORTFOLIO_CHARTS,PerformanceChartView.Type.VALUE);coinChart=savedChart("chartCoin",COIN_CHARTS,PerformanceChartView.Type.PRICE);}
     private void loadFiatRates(){
         try{
             String raw=getPreferences(MODE_PRIVATE).getString("fiatRates",null);if(raw==null)return;
@@ -2367,8 +2370,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private void setDisplayCurrency(String code){
-        Formats.setCurrency(code);
-        getPreferences(MODE_PRIVATE).edit().putString("displayCurrency",code).apply();
+        settings().setCurrency(code);
         calculatedAnalytics=null;
         if(Formats.rate()==null)toast("Курс "+code+" ещё не загружен — суммы пока в USD.");
         render();
