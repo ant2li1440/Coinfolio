@@ -3,6 +3,7 @@ plugins {
     id 'com.google.gms.google-services'
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'jacoco'
 }
 
 def ciDebugKeystore = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PATH')
@@ -39,6 +40,9 @@ android {
         // The build people install: not debuggable, so Android compiles the app and Compose
         // ahead of time (library baseline profiles). Same signing key as debug, so it updates
         // an installed debug build in place. No code shrinking: resources are found by name.
+        debug {
+            enableUnitTestCoverage true
+        }
         release {
             minifyEnabled false
             if (ciDebugKeystore) signingConfig signingConfigs.debug
@@ -93,4 +97,33 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'org.mockito:mockito-android:5.14.2'
+}
+
+// Coverage of the money models (pure Java/Kotlin, no Android) by the unit tests.
+// ./gradlew jacocoModelReport  → app/build/reports/jacoco/jacocoModelReport/html/index.html
+// ./gradlew jacocoModelVerification fails below 80 % of lines.
+tasks.withType(Test).configureEach {
+    jacoco.includeNoLocationClasses = true
+    jacoco.excludes = ['jdk.internal.*']
+}
+def modelClasses = ['Portfolio', 'PortfolioAnalytics', 'PerformanceSeries', 'HistoricalReconstruction',
+                    'BalanceHistory', 'BackupJson', 'Formats', 'Insights', 'XlsxExport']
+def modelPatterns = modelClasses.collectMany { ["com/coinfolio/portfolio/${it}.class", "com/coinfolio/portfolio/${it}\$*.class"] }
+def modelClassFiles = files(
+    fileTree(layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')) { include modelPatterns },
+    fileTree(layout.buildDirectory.dir('tmp/kotlin-classes/debug')) { include modelPatterns })
+def unitTestCoverage = layout.buildDirectory.file('outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec')
+tasks.register('jacocoModelReport', JacocoReport) {
+    dependsOn 'testDebugUnitTest'
+    executionData.from(unitTestCoverage)
+    classDirectories.from(modelClassFiles)
+    sourceDirectories.from('src/main/java')
+    reports { xml.required = true; html.required = true; csv.required = true }
+}
+tasks.register('jacocoModelVerification', JacocoCoverageVerification) {
+    dependsOn 'jacocoModelReport'
+    executionData.from(unitTestCoverage)
+    classDirectories.from(modelClassFiles)
+    sourceDirectories.from('src/main/java')
+    violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.80 } } }
 }

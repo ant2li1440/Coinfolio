@@ -12,7 +12,7 @@ done
 pin=${COINFOLIO_DEBUG_CERT_SHA256:-}
 pin=${pin//:/}
 [[ "$pin" =~ ^[0-9a-fA-F]{64}$ ]] || fail 'Set the COINFOLIO_DEBUG_CERT_SHA256 repository variable to the signing certificate SHA-256.'
-tasks=(:app:testDebugUnitTest :app:assembleDebug :app:assembleRelease)
+tasks=(:app:testDebugUnitTest :app:jacocoModelVerification :app:lintDebug :app:assembleDebug :app:assembleRelease)
 case "${1:-}" in
     --check-config) exit 0 ;;
     --with-android-test) tasks+=(:app:assembleDebugAndroidTest) ;;
