@@ -103,6 +103,9 @@ dependencies {
 // ./gradlew jacocoModelReport  → app/build/reports/jacoco/jacocoModelReport/html/index.html
 // ./gradlew jacocoModelVerification fails below 80 % of lines.
 tasks.withType(Test).configureEach {
+    // Only the app's own classes: instrumenting the whole Android framework that Robolectric
+    // loads makes the screen tests crawl on CI runners.
+    jacoco.includes = ['com.coinfolio.*']
     jacoco.includeNoLocationClasses = true
     jacoco.excludes = ['jdk.internal.*']
     // Name every test in the log, and never let a stuck test hold CI for its whole budget.
