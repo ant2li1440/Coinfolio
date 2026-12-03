@@ -42,7 +42,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 onMain(() -> {
                     seedInMemoryFixture();
                     set("priceAuto", false);
-                    set("portfolioSort", PortfolioAnalytics.SORT_SHARE);
+                    portfolioModel().setSort(PortfolioAnalytics.SORT_SHARE);
                     populateLargeLedger();
                 });
                 awaitNextLayout();
@@ -128,7 +128,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         awaitNextLayout();
         revealRows();
         onMain(() -> {
-            assertEquals(PortfolioAnalytics.SORT_RANK, get("portfolioSort"));
+            assertEquals(PortfolioAnalytics.SORT_RANK, portfolioModel().getSort());
             assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
             click(v -> description(v).equals("Поиск в портфеле"));
         });
@@ -219,6 +219,13 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private void signalLedger() throws Exception {
         invoke("onLedgerSnapshot", new Class<?>[]{boolean.class,boolean.class}, true, true);
+    }
+
+    /** Sort and search of the home list live in the portfolio view model. */
+    private com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel portfolioModel() throws Exception {
+        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod("portfolioModel");
+        m.setAccessible(true);
+        return (com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel) m.invoke(activity);
     }
 
     /** The figures under the hero are Compose: read the value the page shows from its view model. */

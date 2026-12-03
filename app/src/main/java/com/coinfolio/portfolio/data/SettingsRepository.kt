@@ -6,6 +6,7 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.DailySummary
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
 
 /** What the settings list shows, read from the same stores the app has always used. */
@@ -72,6 +73,15 @@ open class SettingsRepository(private val context: Context) {
 
     open fun setPriceMinutes(minutes: Int) { device.edit().putInt(KEY_PRICE_MINUTES, minutes).apply() }
 
+    // ------------------------------------------------------------------ portfolio list
+
+    /** [PortfolioAnalytics.SORT_SHARE] (default) or [PortfolioAnalytics.SORT_RANK]. */
+    open fun portfolioSort(): String =
+        if (device.getString(KEY_PORTFOLIO_SORT, null) == PortfolioAnalytics.SORT_RANK) PortfolioAnalytics.SORT_RANK
+        else PortfolioAnalytics.SORT_SHARE
+
+    open fun setPortfolioSort(sort: String) { device.edit().putString(KEY_PORTFOLIO_SORT, sort).apply() }
+
     // ------------------------------------------------------------------ notifications
 
     open fun setDailySummary(on: Boolean) = DailySummary.setEnabled(context, on)
@@ -94,5 +104,6 @@ open class SettingsRepository(private val context: Context) {
         const val KEY_CURRENCY = "displayCurrency"
         const val KEY_AUTO_PRICES = "autoMarketPrices"
         const val KEY_PRICE_MINUTES = "priceMinutes"
+        const val KEY_PORTFOLIO_SORT = "portfolioSort"
     }
 }
