@@ -1,4 +1,6 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -48,7 +50,7 @@ public final class HistoricalPriceClient {
 
     public interface ProgressListener {
         /** Runs on the calling worker thread; UI callers must post to the main thread. */
-        void onProgress(int completed, int total, String coin, String message);
+        public void onProgress(int completed, int total, String coin, String message);
     }
 
     /** One-shot cancellation; wakes spacing waits and disconnects all active requests. */
@@ -71,18 +73,18 @@ public final class HistoricalPriceClient {
 
         public boolean isCancelled() { return cancelled; }
 
-        synchronized void attach(HttpURLConnection connection) throws InterruptedIOException {
+        public synchronized void attach(HttpURLConnection connection) throws InterruptedIOException {
             check();
             active.add(connection);
         }
 
-        synchronized void detach(HttpURLConnection connection) { active.remove(connection); }
+        public synchronized void detach(HttpURLConnection connection) { active.remove(connection); }
 
-        void check() throws InterruptedIOException {
+        public void check() throws InterruptedIOException {
             if (cancelled || Thread.currentThread().isInterrupted()) throw cancelled();
         }
 
-        synchronized void pause(long millis) throws InterruptedIOException {
+        public synchronized void pause(long millis) throws InterruptedIOException {
             long deadline = System.nanoTime() + millis * 1_000_000L;
             while (true) {
                 check();
@@ -107,7 +109,7 @@ public final class HistoricalPriceClient {
         public final int completed;
         public final int total;
 
-        Result(Map<String, Map<String, Double>> prices, String source, long fetchedAt,
+        public Result(Map<String, Map<String, Double>> prices, String source, long fetchedAt,
                 Map<String, String> failures, int completed, int total) {
             Map<String, Map<String, Double>> copy = new LinkedHashMap<>();
             for (Map.Entry<String, Map<String, Double>> entry : prices.entrySet())
@@ -236,7 +238,7 @@ public final class HistoricalPriceClient {
     }
 
     /** Package-visible parser for offline fixtures; no network or synthetic fallback. */
-    static Map<String, Double> fetchDailyPage(String id, LocalDate from, LocalDate through,
+    public static Map<String, Double> fetchDailyPage(String id, LocalDate from, LocalDate through,
                                                 Cancellation cancel) throws IOException {
         long beginning = Math.max(from.toEpochDay()*DAY, System.currentTimeMillis()-365*DAY+60_000);
         long end = Math.min(System.currentTimeMillis(), through.plusDays(1).toEpochDay()*DAY + 1000);
@@ -244,7 +246,7 @@ public final class HistoricalPriceClient {
                 from.toString(), through.toString());
     }
 
-    static Map<Long, Double> fetchHourlyPage(String id, long firstClose, long lastClose,
+    public static Map<Long, Double> fetchHourlyPage(String id, long firstClose, long lastClose,
                                               Cancellation cancel) throws IOException {
         // CoinGecko's raw series uses irregular timestamps. Take the last real quote within
         // each completed UTC hour, with a maximum age of 15 minutes at the hour boundary.
@@ -252,7 +254,7 @@ public final class HistoricalPriceClient {
         return parseHourly(raw, firstClose, lastClose);
     }
 
-    static Map<Long, Double> parseHourly(String raw, long firstClose, long lastClose) throws IOException {
+    public static Map<Long, Double> parseHourly(String raw, long firstClose, long lastClose) throws IOException {
         checkBodySize(raw, "Ответ CoinGecko слишком велик.");
         Object payload = object(raw, INVALID_RESPONSE).opt("prices");
         if (!(payload instanceof JSONArray) || ((JSONArray) payload).length() > 50_000)
@@ -283,7 +285,7 @@ public final class HistoricalPriceClient {
         return closes;
     }
 
-    static Map<String, Double> parseCoinGecko(String raw, String startDate, String endDate) throws IOException {
+    public static Map<String, Double> parseCoinGecko(String raw, String startDate, String endDate) throws IOException {
         long start = date(startDate), end = date(endDate);
         checkBodySize(raw, "Ответ CoinGecko слишком велик.");
         JSONObject payload = object(raw, INVALID_RESPONSE);
@@ -438,19 +440,19 @@ public final class HistoricalPriceClient {
     }
 
     private static final class ServiceException extends AutomaticHistory.ProviderFailure {
-        final boolean stopBatch;
-        ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
-        ServiceException(String message,boolean stopBatch,int status){
+        public final boolean stopBatch;
+        public ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
+        public ServiceException(String message,boolean stopBatch,int status){
             super(message,status);this.stopBatch=stopBatch;
         }
     }
 
     /** Small bounded JSON grammar check; values are still parsed by Android org.json. */
-    static final class JsonSyntax {
+    public static final class JsonSyntax {
         private final String text;
         private int at;
-        JsonSyntax(String text) { this.text = text; }
-        void validate() { space(); value(0); space(); if (at != text.length()) invalid(); }
+        public JsonSyntax(String text) { this.text = text; }
+        public void validate() { space(); value(0); space(); if (at != text.length()) invalid(); }
         private void value(int depth) {
             if (depth > 32 || at >= text.length()) invalid();
             char c = text.charAt(at);

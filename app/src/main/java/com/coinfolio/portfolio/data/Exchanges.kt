@@ -1,4 +1,7 @@
-package com.coinfolio.portfolio
+package com.coinfolio.portfolio.data
+
+import com.coinfolio.portfolio.*
+import com.coinfolio.portfolio.domain.*
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec

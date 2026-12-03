@@ -1,4 +1,6 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -182,7 +184,7 @@ public final class CoinGeckoClient {
     }
 
     /** Package-visible for offline parser fixtures; no network is performed here. */
-    static MarketSnapshot parseMarkets(String raw, Collection<String> ids) throws IOException {
+    public static MarketSnapshot parseMarkets(String raw, Collection<String> ids) throws IOException {
         Set<String> requested = validatedIds(ids);
         final JSONArray rows;
         try {
@@ -374,6 +376,6 @@ public final class CoinGeckoClient {
     }
 
     private static final class ApiException extends IOException {
-        ApiException(String message) { super(message); }
+        public ApiException(String message) { super(message); }
     }
 }

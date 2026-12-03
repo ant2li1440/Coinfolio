@@ -1,4 +1,7 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
+import com.coinfolio.portfolio.domain.*;
 
 import android.util.AtomicFile;
 import java.io.*;
@@ -8,18 +11,18 @@ import java.util.zip.CRC32;
 import org.json.JSONObject;
 
 /** Rebuildable daily USD quotes, private per account and source. Never part of a portfolio archive. */
-final class HistoricalQuoteCache {
+public final class HistoricalQuoteCache {
     private final AtomicFile file;
-    final String provider;
+    public final String provider;
 
-    HistoricalQuoteCache(File directory,String account,String provider) {
+    public HistoricalQuoteCache(File directory,String account,String provider) {
         if (!account.matches("[a-f0-9]{64}") || !("coingecko".equals(provider)||"coinbase".equals(provider)))
             throw new IllegalArgumentException("Некорректный кэш котировок");
         this.provider=provider;
         file=new AtomicFile(new File(directory,"daily-quotes-"+account+"-"+provider));
     }
 
-    HistoricalPriceClient.Result read() throws IOException {
+    public HistoricalPriceClient.Result read() throws IOException {
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(file.openRead()))) {
             if(in.readInt()!=1)throw new IOException("Версия кэша");
             long at=in.readLong(),checksum=in.readLong();
@@ -34,7 +37,7 @@ final class HistoricalQuoteCache {
         }
     }
 
-    void write(Map<String,Map<String,Double>> prices,long at) throws Exception {
+    public void write(Map<String,Map<String,Double>> prices,long at) throws Exception {
         if(prices.isEmpty()||at<=0)return;
         byte[] bytes=new JSONObject().put("version",1).put("currency","usd")
                 .put("convention","utc-next-midnight").put("prices",new JSONObject(prices))

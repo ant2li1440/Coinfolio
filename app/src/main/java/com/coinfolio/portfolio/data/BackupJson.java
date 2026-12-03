@@ -1,4 +1,6 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -8,18 +10,18 @@ import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 
 /** Existing v1–v3 import contract and v3 export, shared with automatic backups. */
-final class BackupJson {
-    final List<Portfolio.Purchase> purchases;
-    final List<Portfolio.Asset> assets;
-    final List<Portfolio.BalanceOperation> operations;
-    BackupJson(Collection<Portfolio.Purchase> purchases, Collection<Portfolio.Asset> assets,
+public final class BackupJson {
+    public final List<Portfolio.Purchase> purchases;
+    public final List<Portfolio.Asset> assets;
+    public final List<Portfolio.BalanceOperation> operations;
+    public BackupJson(Collection<Portfolio.Purchase> purchases, Collection<Portfolio.Asset> assets,
                Collection<Portfolio.BalanceOperation> operations) {
         this.purchases = new ArrayList<>(purchases);
         this.assets = new ArrayList<>(assets);
         this.operations = new ArrayList<>(operations);
     }
 
-    JSONObject encode(String savedAt) throws JSONException {
+    public JSONObject encode(String savedAt) throws JSONException {
         JSONObject root = new JSONObject();
         root.put("version", 4);
         root.put("savedAt", savedAt);
@@ -63,7 +65,7 @@ final class BackupJson {
         return root;
     }
 
-    static BackupJson decode(String raw) throws IOException, JSONException {
+    public static BackupJson decode(String raw) throws IOException, JSONException {
             JSONObject root=new JSONObject(raw);double versionNumber=jsonNumber(root,"version");if(versionNumber!=1&&versionNumber!=2&&versionNumber!=3&&versionNumber!=4)throw new IOException("Неподдерживаемая версия копии");int version=(int)versionNumber;
             if(version<3&&root.has("balanceOperations")&&root.getJSONArray("balanceOperations").length()>0)throw new IOException("Копия с комиссиями должна иметь версию 3");
             JSONArray records=root.getJSONArray("purchases");List<Portfolio.Purchase> imported=new ArrayList<>();Set<String> ids=new HashSet<>();String fileIdentity=UUID.nameUUIDFromBytes(raw.getBytes(StandardCharsets.UTF_8)).toString();

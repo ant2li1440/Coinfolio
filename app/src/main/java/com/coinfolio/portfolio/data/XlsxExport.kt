@@ -1,4 +1,7 @@
-package com.coinfolio.portfolio
+package com.coinfolio.portfolio.data
+
+import com.coinfolio.portfolio.*
+import com.coinfolio.portfolio.domain.*
 
 import java.io.OutputStream
 import java.time.LocalDate

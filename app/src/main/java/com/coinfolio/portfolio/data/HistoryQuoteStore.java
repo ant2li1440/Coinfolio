@@ -1,4 +1,6 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -14,12 +16,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Account-scoped cache of market prices. This database contains no ledger or authentication data. */
-final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHistory.Store {
+public final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHistory.Store {
     private final String account;
     private String attemptKey;
     private Map<Long, Long> attemptDates;
 
-    HistoryQuoteStore(Context context, String account) {
+    public HistoryQuoteStore(Context context, String account) {
         super(context, "aurora-history-quotes.db", null, 3);
         this.account = account;
     }
@@ -53,7 +55,7 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
                 + " at INTEGER NOT NULL, value REAL NOT NULL, invested REAL NOT NULL, PRIMARY KEY(account,scope,bucket))");
     }
 
-    void saveObservation(String coin, BalanceHistory.Record record) {
+    public void saveObservation(String coin, BalanceHistory.Record record) {
         String scope=coin==null?"":coin;
         SQLiteDatabase db=getWritableDatabase();
         long bucket=record.at/900_000L;
@@ -72,7 +74,7 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
         }finally{db.endTransaction();}
     }
 
-    List<BalanceHistory.Record> observations(String coin,long from) {
+    public List<BalanceHistory.Record> observations(String coin,long from) {
         List<BalanceHistory.Record> result=new ArrayList<>();
         try(Cursor c=getReadableDatabase().rawQuery(
                 "SELECT at,value,invested,composition FROM observation WHERE account=? AND scope=? AND at>=? ORDER BY at",
@@ -82,11 +84,11 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
         return result;
     }
 
-    void clearObservations(String coin) {
+    public void clearObservations(String coin) {
         getWritableDatabase().delete("observation","account=? AND scope=?",new String[]{account,coin==null?"":coin});
     }
 
-    void importPrevious(Context context) {
+    public void importPrevious(Context context) {
         SQLiteDatabase db = getWritableDatabase();
         try (Cursor c = db.rawQuery("SELECT 1 FROM migration WHERE account=?", new String[]{account})) {
             if (c.moveToFirst()) return;
@@ -169,7 +171,7 @@ final class HistoryQuoteStore extends SQLiteOpenHelper implements AutomaticHisto
         return row;
     }
 
-    void pruneHourly(long now) {
+    public void pruneHourly(long now) {
         String[] cutoff = {account, Long.toString(now / 1000 - 7*86400)};
         getWritableDatabase().delete("quote","account=? AND hourly=1 AND at<?",cutoff);
         getWritableDatabase().delete("attempt","account=? AND hourly=1 AND at<?",cutoff);

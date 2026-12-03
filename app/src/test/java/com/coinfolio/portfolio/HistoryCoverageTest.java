@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.data.*;
+
 import org.junit.Test;
 
 import java.io.IOException;

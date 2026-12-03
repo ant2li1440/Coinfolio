@@ -1,4 +1,6 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -31,15 +33,15 @@ import java.util.Set;
  */
 public final class CloudRepository {
     public interface Observer {
-        void onData(List<Portfolio.Purchase> purchases, boolean fromCache, boolean pendingWrites);
-        void onError(String message);
-        default void onAssets(List<Portfolio.Asset> assets, boolean fromCache, boolean pendingWrites) {}
-        default void onAssetsError(String message) { onError(message); }
-        default void onBalanceOperations(List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
-        default void onBalanceOperationsError(String message) { onError(message); }
-        default void onOtherAssets(List<Portfolio.OtherAsset> assets, boolean fromCache, boolean pendingWrites) {}
+        public void onData(List<Portfolio.Purchase> purchases, boolean fromCache, boolean pendingWrites);
+        public void onError(String message);
+        public default void onAssets(List<Portfolio.Asset> assets, boolean fromCache, boolean pendingWrites) {}
+        public default void onAssetsError(String message) { onError(message); }
+        public default void onBalanceOperations(List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
+        public default void onBalanceOperationsError(String message) { onError(message); }
+        public default void onOtherAssets(List<Portfolio.OtherAsset> assets, boolean fromCache, boolean pendingWrites) {}
         /** The user's extra portfolios (the main one is implicit and not listed). */
-        default void onBooks(List<Book> books, boolean fromCache) {}
+        public default void onBooks(List<Book> books, boolean fromCache) {}
     }
 
     /** An extra portfolio: its records live under users/{uid}/portfolios/{id}/…. */
@@ -53,7 +55,7 @@ public final class CloudRepository {
 
     public interface Completion {
         /** Null on success. For writes, success means server acknowledgement. */
-        void done(String error);
+        public void done(String error);
     }
 
     private final String uid;
@@ -79,9 +81,9 @@ public final class CloudRepository {
         this(uid, book, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
     }
 
-    CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) { this(uid, null, auth, database); }
+    public CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) { this(uid, null, auth, database); }
 
-    CloudRepository(String uid, String book, FirebaseAuth auth, FirebaseFirestore database) {
+    public CloudRepository(String uid, String book, FirebaseAuth auth, FirebaseFirestore database) {
         if (uid == null || uid.isEmpty() || uid.contains("/")) {
             throw new IllegalArgumentException("Некорректный аккаунт.");
         }
@@ -147,8 +149,8 @@ public final class CloudRepository {
 
 
     private static final class ParsedSnapshot<T> {
-        List<T> rows;
-        int malformed;
+        public List<T> rows;
+        public int malformed;
     }
 
     public void start(Observer observer) {

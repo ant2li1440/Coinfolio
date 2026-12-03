@@ -1,4 +1,6 @@
-package com.coinfolio.portfolio;
+package com.coinfolio.portfolio.data;
+
+import com.coinfolio.portfolio.*;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -53,8 +55,8 @@ public final class BalanceHistoryStore {
     private static final class AccountState {
         // commit(false) may still change SharedPreferences' in-memory map. Keep that map from
         // becoming a successful load through this or another store instance in this process.
-        boolean writeUncertain;
-        List<BalanceHistory.Record> verified = Collections.emptyList();
+        public boolean writeUncertain;
+        public List<BalanceHistory.Record> verified = Collections.emptyList();
     }
 
     public BalanceHistoryStore(Context context, String uid) {
@@ -195,12 +197,12 @@ public final class BalanceHistoryStore {
         private final String json;
         private int position;
 
-        StrictReader(String json) {
+        public StrictReader(String json) {
             if (json == null || json.length() > MAX_JSON_CHARS) throw invalid();
             this.json = json;
         }
 
-        List<BalanceHistory.Record> read() {
+        public List<BalanceHistory.Record> read() {
             expect('{');
             boolean versionSeen = false, recordsSeen = false;
             List<BalanceHistory.Record> records = null;
