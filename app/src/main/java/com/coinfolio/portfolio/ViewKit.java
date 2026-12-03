@@ -246,6 +246,39 @@ final class ViewKit {
         return label;
     }
 
+    /** A tappable two-line row (title and date left, amount and detail right) followed by a rule. */
+    LinearLayout ledgerRow(LinearLayout parent, String title, String date, String amount, String detail,
+                           int amountColor, Runnable open) {
+        LinearLayout row = horizontal();
+        row.setPadding(0, dp(10), 0, dp(10));
+        row.setMinimumHeight(dp(56));
+        LinearLayout left = new LinearLayout(context);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.addView(text(title, 14, ink, true));
+        left.addView(text(date, 12, muted, false));
+        row.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout right = new LinearLayout(context);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.END);
+        TextView sum = text(amount, 14, amountColor, true);
+        sum.setGravity(Gravity.END);
+        right.addView(sum);
+        if (!detail.isEmpty()) {
+            TextView more = text(detail, 12, muted, false);
+            more.setGravity(Gravity.END);
+            right.addView(more);
+        }
+        row.addView(right, new LinearLayout.LayoutParams(-2, -2));
+        row.setFocusable(true);
+        row.setBackground(interactiveSurface(0, 0, 0));
+        motion.press(row);
+        row.setOnClickListener(v -> open.run());
+        row.setContentDescription(title + " " + date + ". " + amount + ". Изменить или удалить");
+        parent.addView(row);
+        hairline(parent);
+        return row;
+    }
+
     LinearLayout horizontal() {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
