@@ -1,0 +1,116 @@
+package com.coinfolio.portfolio
+
+import android.app.Dialog
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import com.coinfolio.portfolio.domain.Portfolio
+import com.google.firebase.FirebaseApp
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+
+/** The purchases page in the real MainActivity: header from Views, rows from a lazy Compose list. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
+class PurchasesScreenTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private lateinit var controller: ActivityController<MainActivity>
+    private val fixture = ScreensVisualTest()
+
+    @Before fun start() {
+        val app = RuntimeEnvironment.getApplication()
+        if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
+        I18n.use(false)
+        AuroraTheme.setMode(app, "light")
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        fixture.activity = controller.get()
+        fixture.seed()
+    }
+
+    @After fun stop() { controller.pause().stop().destroy() }
+
+    private fun open() {
+        fixture.set("selectedSection", "purchases")
+        fixture.invoke("render")
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+    }
+
+    private fun findText(v: View, text: String): View? {
+        if (v is TextView && text.equals(v.text.toString(), ignoreCase = true)) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) findText(v.getChildAt(i), text)?.let { return it }
+        return null
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun purchases() = fixture.get("purchases") as MutableList<Portfolio.Purchase>
+
+    @Test fun headerAndEveryPurchaseAreShown() {
+        open()
+        // The count line and column labels are still Views (the emulator screenshot test reads them).
+        assertNotNull(findText(fixture.activity.window.decorView, "7 покупок"))
+        assertNotNull(findText(fixture.activity.window.decorView, "Дата"))
+        for (p in purchases()) compose.onNodeWithTag("purchase." + p.id).assertExists()
+        // Seven purchases: the add button follows the rows.
+        assertNotNull(findText(fixture.activity.window.decorView, "+  Добавить покупку"))
+    }
+
+    @Test fun newestFirstByDefaultAndOldestFirstOnRequest() {
+        open()
+        val model = fixture.activity.let {
+            androidx.lifecycle.ViewModelProvider(it)
+                .get(com.coinfolio.portfolio.ui.purchases.PurchasesViewModel::class.java)
+        }
+        assertEquals("v2", model.state.value.lines.first().purchase.id)   // 2026-04-01
+        model.setNewestFirst(false)
+        fixture.invoke("render")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("v1", model.state.value.lines.first().purchase.id)   // 2025-10-01
+    }
+
+    @Test fun tappingARowOpensItsActions() {
+        open()
+        compose.onNodeWithTag("purchase.v3").performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        @Suppress("UNCHECKED_CAST")
+        val dialogs = fixture.get("accountDialogs") as List<Dialog>
+        val shown = dialogs.lastOrNull { it.isShowing }
+        assertNotNull("purchase actions", shown)
+    }
+
+    @Test fun aLongTableBuildsRowsLazily() {
+        val many = purchases()
+        for (i in 0 until 120) many.add(Portfolio.Purchase("m$i", "bitcoin", .01, 50000.0 + i,
+            "2024-%02d-%02d".format(1 + i % 12, 1 + i % 28), 500.0))
+        open()
+        assertNotNull(findText(fixture.activity.window.decorView, "127 покупок"))
+        // Only the rows on screen exist; the oldest one is composed after scrolling to it.
+        val composed = compose.onAllNodes(hasTestTag("purchases.list").not().and(
+            androidx.compose.ui.test.SemanticsMatcher("purchase row") {
+                it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
+                    ?.startsWith("purchase.") == true
+            })).fetchSemanticsNodes().size
+        assertTrue("composed $composed of 127", composed in 1..40)
+        compose.onNodeWithTag("purchases.list").performScrollToNode(hasTestTag("purchase.v1"))
+        compose.onNodeWithTag("purchase.v1").assertExists()
+    }
+}
