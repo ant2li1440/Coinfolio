@@ -139,10 +139,8 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     click(v -> description(v).equals("К портфелю"));
                     click(v -> description(v).equals("Настройки"));
-                    View backup = requireView(activity.getWindow().getDecorView(),
-                            v -> hasText(v, "Резервная копия"));
-                    View row = (View) backup.getParent().getParent();
-                    assertTrue("Backup opens via the settings row", row.performClick());
+                    // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
+                    activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.BACKUP);
                 });
                 instrumentation.waitForIdleSync();
                 onMain(() -> {

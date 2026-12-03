@@ -1,6 +1,11 @@
 package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.data.*;
+import com.coinfolio.portfolio.ui.settings.SettingsHost;
+import com.coinfolio.portfolio.ui.settings.SettingsItem;
+import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
+import com.coinfolio.portfolio.ui.settings.Tone;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -203,7 +208,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         queueLedgerBackup();
         if (!anyChange) {
             // Only sync metadata changed (from cache, pending writes): update the status line.
-            if (cloudStatus != null) updateCloudStatus(); else if (!ledgerReady() || pendingWrites || assetsPendingWrites || operationsPendingWrites) requestRender();
+            if (cloudStatus != null || settingsShown) updateCloudStatus(); else if (!ledgerReady() || pendingWrites || assetsPendingWrites || operationsPendingWrites) requestRender();
             return;
         }
         handler.removeCallbacks(ledgerChanged);
@@ -300,6 +305,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private Button backButton;
     private ScrollView scroll;
     private TextView cloudStatus, priceStatus;
+    /** The settings list is on screen and shows the sync line. */
+    private boolean settingsShown;
+    private SettingsHost settingsHost;
+    private SettingsViewModel settingsModel;
     private Button priceButton;
     private TextView dialogPriceStatus;
     private boolean foregroundActive;
@@ -1031,7 +1040,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
         rememberTabPosition();
-        priceStatus=null;priceButton=null;cloudStatus=null;portfolioRows=null;portfolioSearch=null;scopeInView=null;historyProgressLabel=null;updateHistoryInputs();
+        priceStatus=null;priceButton=null;cloudStatus=null;settingsShown=false;portfolioRows=null;portfolioSearch=null;scopeInView=null;historyProgressLabel=null;updateHistoryInputs();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
         boolean pageMotion=!samePage&&screenRoot!=null&&auth.getCurrentUser()!=null;
@@ -1161,12 +1170,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private final java.util.Set<String> exchangeBusy=new java.util.HashSet<>();
     private final Map<String,String> exchangeErrors=new HashMap<>();
-
-    private String exchangesSubtitle(){
-        List<String> on=new ArrayList<>();
-        for(String e:Exchanges.ALL)if(Exchanges.connected(this,e))on.add(Exchanges.title(e));
-        return on.isEmpty()?"Binance, OKX · только чтение":I18n.t("Подключено: ","Connected: ")+String.join(", ",on);
-    }
 
     private String clock(long at){return new java.text.SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(at));}
 
@@ -2028,28 +2031,44 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         header.addView(new EyeControlView(), new LinearLayout.LayoutParams(dp(48), dp(48)));
         content.addView(header);
 
-        String appearance = AuroraTheme.getMode(this);
-        String themeLabel = "light".equals(appearance) ? "Светлая"
-                : "dark".equals(appearance) ? "Тёмная" : "Авто · системная тема";
-        settingsRow("sun", "Внешний вид", themeLabel, this::showAppearanceSettings);
-        settingsRow("coins", "Данные и источники", "Текущие котировки, история", this::showPriceSettings);
-        settingsRow("exchange", "Биржи", exchangesSubtitle(), ()->{selectedSection="exchanges";render();});
-        String language=I18n.mode(this);
-        settingsRow("globe", "Язык", I18n.EN.equals(language)?"English":I18n.RU.equals(language)?"Русский":"Как в системе", this::showLanguageSettings);
-        settingsRow("bell", "Уведомления", DailySummary.enabled(this)&&DailySummary.permitted(this)
-                ? "Ежедневная сводка в "+DailySummary.time(this) : "Выключены", this::showNotificationSettings);
-        settingsRow("cloud", "Резервная копия", "Автокопии и JSON", this::showBackupSettings);
-        cloudStatus = settingsRow("check", "Аккаунт и синхронизация", "", this::showAccountSettings);
+        settingsHost().attach(content, palette);
+        settingsShown = true;
         updateCloudStatus();
-        String version = currentVersionName();
-        settingsRow("info", "О приложении", "Coinfolio " + version, () ->
-                accountDialogBuilder().setTitle("Coinfolio")
-                        .setMessage("Coinfolio 3.2 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + version + "\n\n"
-                                + I18n.t("Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
-                                         "A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.")
-                                + "\n\nFinance meets Art.")
-                        .setPositiveButton("Закрыть", null).show());
         addMountainFooter();
+    }
+
+    private SettingsHost settingsHost() {
+        if (settingsHost == null) {
+            SettingsViewModel model = new ViewModelProvider(this,
+                    SettingsViewModel.factory(AppContainer.of(this).getSettings())).get(SettingsViewModel.class);
+            settingsHost = new SettingsHost(this, model, motion::enabled, item -> { openSettingsItem(item); return kotlin.Unit.INSTANCE; });
+            settingsModel = model;
+        }
+        return settingsHost;
+    }
+
+    /** A tap on a settings row. */
+    void openSettingsItem(SettingsItem item) {
+        switch (item) {
+            case APPEARANCE: showAppearanceSettings(); break;
+            case DATA: showPriceSettings(); break;
+            case EXCHANGES: selectedSection = "exchanges"; render(); break;
+            case LANGUAGE: showLanguageSettings(); break;
+            case NOTIFICATIONS: showNotificationSettings(); break;
+            case BACKUP: showBackupSettings(); break;
+            case ACCOUNT: showAccountSettings(); break;
+            case ABOUT: showAbout(); break;
+        }
+    }
+
+    private void showAbout() {
+        String version = currentVersionName();
+        accountDialogBuilder().setTitle("Coinfolio")
+                .setMessage("Coinfolio 3.2 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + version + "\n\n"
+                        + I18n.t("Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
+                                 "A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.")
+                        + "\n\nFinance meets Art.")
+                .setPositiveButton("Закрыть", null).show();
     }
 
     /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
@@ -2110,30 +2129,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         icon.setClickable(false);
         icon.setFocusable(false);
         return icon;
-    }
-
-    private TextView settingsRow(String glyph, String title, String subtitle, Runnable action) {
-        LinearLayout row = horizontal();
-        row.setMinimumHeight(dp(56));
-        row.setPadding(dp(10), dp(6), dp(11), dp(6));
-        row.setBackground(tableRowSurface(0));
-        row.setPadding(0, dp(10), 0, dp(10));
-        row.addView(settingsGlyph(glyph, PURPLE), new LinearLayout.LayoutParams(dp(30), dp(30)));
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.setPadding(dp(8), 0, dp(5), 0);
-        labels.addView(text(title, 15, INK, true));
-        TextView description = text(subtitle, 12, MUTED, false);
-        description.setPadding(0, dp(3), 0, 0);
-        labels.addView(description);
-        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(settingsGlyph("chevron", INK), new LinearLayout.LayoutParams(dp(20), dp(32)));
-        row.setFocusable(true);
-        row.setOnClickListener(v -> action.run());
-        motion.press(row);
-        content.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        hairline(content);
-        return description;
     }
 
     /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
@@ -2730,13 +2725,16 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }));showAccountDialog(dialog);
     }
     private void updateCloudStatus(){
-        if(cloudStatus==null)return;
+        if(cloudStatus==null&&(!settingsShown||settingsModel==null))return;
         String readError=purchasesError!=null?purchasesError:assetsError!=null?assetsError:balanceError;
-        if(readError!=null||cloudError!=null){cloudStatus.setText(balancesHidden?"Ошибка облака. Проверьте подключение и доступ к данным.":"Ошибка облака: "+(readError!=null?readError:cloudError));cloudStatus.setTextColor(NEGATIVE);}
-        else if(pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0){cloudStatus.setText("◷ Сохраняем…");cloudStatus.setTextColor(PURPLE);}
-        else if(!purchasesLoaded||!assetsLoaded||!operationsLoaded){cloudStatus.setText("◷ Загружаем портфель…");cloudStatus.setTextColor(MUTED);}
-        else if(fromCache||assetsFromCache||operationsFromCache){cloudStatus.setText("◷ Подключаемся…");cloudStatus.setTextColor(MUTED);}
-        else{cloudStatus.setText("✓ Синхронизировано");cloudStatus.setTextColor(POSITIVE);}
+        String line;Tone tone;
+        if(readError!=null||cloudError!=null){line=balancesHidden?"Ошибка облака. Проверьте подключение и доступ к данным.":"Ошибка облака: "+(readError!=null?readError:cloudError);tone=Tone.NEGATIVE;}
+        else if(pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0){line="◷ Сохраняем…";tone=Tone.ACCENT;}
+        else if(!purchasesLoaded||!assetsLoaded||!operationsLoaded){line="◷ Загружаем портфель…";tone=Tone.MUTED;}
+        else if(fromCache||assetsFromCache||operationsFromCache){line="◷ Подключаемся…";tone=Tone.MUTED;}
+        else{line="✓ Синхронизировано";tone=Tone.POSITIVE;}
+        if(cloudStatus!=null){cloudStatus.setText(line);cloudStatus.setTextColor(tone==Tone.NEGATIVE?NEGATIVE:tone==Tone.ACCENT?PURPLE:tone==Tone.POSITIVE?POSITIVE:MUTED);}
+        if(settingsShown&&settingsModel!=null)settingsModel.setCloudStatus(line,tone);
     }
     private void operation(java.util.function.Consumer<CloudRepository.Completion> action){
         if(repository==null)return;
