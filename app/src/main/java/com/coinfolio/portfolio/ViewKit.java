@@ -6,6 +6,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -17,6 +18,7 @@ import android.widget.TextView;
 import com.coinfolio.portfolio.domain.Portfolio;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 
 /**
  * The View building blocks every screen of the app uses: text in the Vogue type, buttons, cards,
@@ -311,5 +313,48 @@ final class ViewKit {
         lp.setMargins(0, dp(3), 0, dp(10));
         box.addView(field, lp);
         return field;
+    }
+
+    /** A row of options with one selected; [onSelect] gets the index of a newly chosen option. */
+    LinearLayout segmented(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
+        LinearLayout row = horizontal();
+        row.setBackground(lightSurface(palette.raised, palette.raised, 0, 12));
+        row.setPadding(dp(3), dp(3), dp(3), dp(3));
+        for (int i = 0; i < labels.length; i++) {
+            int index = i;
+            boolean on = i == selected;
+            TextView option = text(labels[i], 12, on ? palette.primaryText : muted, on);
+            option.setGravity(Gravity.CENTER);
+            option.setMinimumHeight(dp(40));
+            option.setSelected(on);
+            option.setFocusable(true);
+            option.setContentDescription(descriptionPrefix + labels[i] + (on ? ", выбрано" : ""));
+            option.setBackground(on ? lightSurface(palette.accent, palette.accent, 0, 10) : null);
+            motion.press(option);
+            option.setOnClickListener(v -> {
+                if (index != selected) {
+                    v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    onSelect.accept(index);
+                }
+            });
+            row.addView(option, new LinearLayout.LayoutParams(0, dp(40), 1));
+        }
+        return row;
+    }
+
+    /** A decorative icon that screen readers and touches pass over. */
+    AuroraIconView glyph(String name, int color) {
+        AuroraIconView icon = new AuroraIconView(context, name, color);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        icon.setClickable(false);
+        icon.setFocusable(false);
+        return icon;
+    }
+
+    /** The number typed in [field]: spaces dropped, a comma read as the decimal point. */
+    static double number(EditText field) {
+        String raw = field.getText().toString().trim().replace(" ", "").replace("\u00a0", "").replace("\u202f", "");
+        if (raw.indexOf('.') >= 0 && raw.indexOf(',') >= 0) raw = raw.replace(",", "");
+        return Double.parseDouble(raw.replace(',', '.'));
     }
 }
