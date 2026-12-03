@@ -134,6 +134,19 @@ object Formats {
         return wrap(code, digits(shown, if (shown >= 1000 && rounded) 0 else if (shown >= 1) 2 else 4))
     }
 
+    /**
+     * A coin's price as the asset screen shows it: [price] from one cent, four significant digits
+     * below it (`$0.0001234`), and a dash without a usable quote.
+     */
+    @JvmStatic
+    fun unitPrice(quote: Double?): String {
+        if (quote == null || !quote.isFinite() || quote <= 0) return "—"
+        if (quote >= .01) return price(quote)
+        val precise = java.math.BigDecimal.valueOf(quote).round(java.math.MathContext(4)).stripTrailingZeros()
+        val value = precise.toPlainString()
+        return "$" + (if (value.length <= 12) value else precise.toEngineeringString())
+    }
+
     /** Coin quantities keep every significant digit (up to 12 decimals), with a comma. */
     @JvmStatic
     fun quantity(value: Double): String {

@@ -67,8 +67,7 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                 }
                 onMain(()->invoke("openAssetHistory",new Class<?>[]{String.class},"the-open-network"));
                 awaitHistoricalChart();
-                onMain(()->assertNotNull(findView(activity.getWindow().getDecorView(),
-                        v->v instanceof TextView&&((TextView)v).getText().toString().contains("Средняя цена покупки"))));
+                onMain(()->assertNotNull(AssetFigures.value(activity,"Средняя цена покупки")));
             } finally{
                 onMain(()->activity.finish());instrumentation.waitForIdleSync();
             }
