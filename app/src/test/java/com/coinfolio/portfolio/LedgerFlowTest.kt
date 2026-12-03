@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.data.LedgerRepositoryTest
 import com.coinfolio.portfolio.data.LedgerState
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +16,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -28,6 +30,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
 class LedgerFlowTest {
+    /** The signed-out card is Compose; the rule keeps its clock and frames in step with the other screen tests. */
+    @get:Rule val compose = createEmptyComposeRule()
+
     private lateinit var controller: ActivityController<MainActivity>
     private val fixture = ScreensVisualTest()
     private val source = LedgerRepositoryTest.FakeSource()
@@ -40,6 +45,7 @@ class LedgerFlowTest {
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         I18n.use(false)
         AuroraTheme.setMode(app, "light")
+        OfflineQuotes.install(RuntimeEnvironment.getApplication())
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller.get()
         fixture.seed()

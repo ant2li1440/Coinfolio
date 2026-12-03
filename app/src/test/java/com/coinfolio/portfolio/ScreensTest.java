@@ -62,6 +62,7 @@ public class ScreensTest {
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
         I18n.use(false);
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
+        OfflineQuotes.install(RuntimeEnvironment.getApplication());
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         fixture.activity = controller.get();
     }
@@ -89,9 +90,10 @@ public class ScreensTest {
         return v -> v.getContentDescription() != null && v.getContentDescription().toString().startsWith(prefix);
     }
 
-    @Test public void signedOutShowsGoogleSignIn() {
+    @Test public void signedOutShowsGoogleSignIn() throws Exception {
         idle();
-        assertNotNull("sign-in button", find(root(), text("Войти через Google")));
+        // The sign-in card is Compose: LoginScreenTest checks its texts and button.
+        assertNotNull("sign-in card", fixture.get("loginHost"));
     }
 
     @Test public void portfolioShowsBalanceAndAssets() throws Exception {

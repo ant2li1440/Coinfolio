@@ -62,7 +62,10 @@ public class AuroraScreenshotTest {
             try {
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
-                    requireView(root, v -> hasText(v, "Войти через Google"));
+                    // The sign-in card is Compose (LoginScreenTest taps its button).
+                    Object login = get("loginHost");
+                    assertNotNull("sign-in card", login);
+                    requireView(root, v -> v == ((com.coinfolio.portfolio.ui.login.LoginHost) login).getView());
                     requireView(root, v -> v instanceof LivingArtView);
                 });
                 onMain(this::seedInMemoryFixture);
