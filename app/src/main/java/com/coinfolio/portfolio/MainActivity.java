@@ -229,8 +229,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private final Handler handler=new Handler(Looper.getMainLooper());
     // Backfills may wait on provider rate limits; never occupy current-price/export workers.
-    private final ExecutorService historicalExecutor=Executors.newSingleThreadExecutor();
-    private final ExecutorService reconstructionExecutor=Executors.newSingleThreadExecutor();
+    /** History downloads run one at a time, as do chart calculations; cancelling interrupts the thread. */
+    private final SerialWork historicalWork=SerialWork.io();
+    private final SerialWork reconstructionWork=SerialWork.cpu();
     private final List<Portfolio.Purchase> purchases=new ArrayList<>();
     private final List<Portfolio.BalanceOperation> balanceOperations=new ArrayList<>();
     private final Map<String,Double> quotes=new HashMap<>();
@@ -270,7 +271,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private Map<String,Map<Long,Double>> hourlyHistory=Collections.emptyMap();
     private final Map<String,Long> chartDates=new HashMap<>();
     private String scopeInView;
-    private Future<?> chartCalculation;
+    private kotlinx.coroutines.Job chartCalculation;
     private String pendingChart;
     private AutomaticHistory.Gateway historyGatewayOverride;
     private java.util.function.LongSupplier chartClock=System::currentTimeMillis;
@@ -430,7 +431,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);if(scopeInView!=null)render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
     @Override protected void onPause(){foregroundActive=false;motion.stop();handler.removeCallbacks(ticker);cancelHistoryDownload();super.onPause();}
-    @Override protected void onDestroy(){motion.stop();cancelHistoryDownload();if(chartCalculation!=null)chartCalculation.cancel(true);historicalExecutor.shutdownNow();reconstructionExecutor.shutdownNow();if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onDestroy(){motion.stop();cancelHistoryDownload();Background.cancel(chartCalculation);if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
         if(Objects.equals(uid,activeUid)&&content!=null)return;
@@ -1124,7 +1125,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else{renderPortfolio();}
         if (scopeInView==null) {
             cancelHistoryDownload();
-            if(chartCalculation!=null)chartCalculation.cancel(true);
+            Background.cancel(chartCalculation);
             pendingChart=null;
         }
         if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
@@ -3221,7 +3222,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private void invalidateHistoricalLedger() {
         historicalRevision++;
-        if(chartCalculation!=null)chartCalculation.cancel(true);
+        Background.cancel(chartCalculation);
         pendingChart=null;
         readyCharts.clear();
         cancelHistoryDownload();
@@ -3266,7 +3267,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             historyRetryAt=0;
             if(scopeInView!=null)requestRender();
         },AutomaticHistory.MAX_SESSION_MILLIS+22_000);
-        historicalExecutor.execute(()->{
+        historicalWork.submit(this,()->{
             AutomaticHistory.Outcome outcome=new AutomaticHistory.Outcome();
             try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(), account)){
                 token.check();
@@ -3283,7 +3284,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                         if(tick<nextPublish[0])return;
                         nextPublish[0]=tick+5000;
                         int loaded=pages[0];
-                        handler.post(()->{
+                        Background.post(this,()->{
                             if(token!=historyDownload||!sameSession(uid,generation))return;
                             historyPages=loaded;
                             if(historyProgressLabel!=null)historyProgressLabel.setText(historyProgress());
@@ -3293,14 +3294,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                     publishHistoryBook(loader,starts,now,uid,generation,token,published);
                 }
             }catch(IOException | RuntimeException failure){outcome.status=AutomaticHistory.Status.RETRY;}
-            AutomaticHistory.Outcome completed=outcome;
-            handler.post(()->{
-                if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
-                historyDownload=null;runningHistoryKey=null;
-                downloadedHistoryKey=key;
-                historyStatus=completed.status;historyRetryAt=completed.retryAt;
-                if(scopeInView!=null)requestRender();
-            });
+            return outcome;
+        },completed->{
+            if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
+            historyDownload=null;runningHistoryKey=null;
+            downloadedHistoryKey=key;
+            historyStatus=completed.status;historyRetryAt=completed.retryAt;
+            if(scopeInView!=null)requestRender();
         });
     }
 
@@ -3369,7 +3369,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         Map<String,Map<Long,Double>> hourly=loader.hourly(starts,now);
         if(daily.equals(published.days)&&hourly.equals(published.hours))return;
         published.days=daily;published.hours=hourly;
-        handler.post(()->{
+        Background.post(this,()->{
             if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
             dailyHistory=daily;hourlyHistory=hourly;pricesRevision++;
             if(scopeInView!=null)requestRender();
@@ -3381,7 +3381,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+now/3_600_000+"/"+quoteTime;
         PreparedChart previous=readyCharts.get(scope);
         if(previous!=null&&previous.key.equals(key) || key.equals(pendingChart))return previous;
-        if(chartCalculation!=null)chartCalculation.cancel(true);
+        Background.cancel(chartCalculation);
         pendingChart=key;
         List<Portfolio.Purchase> buys=new ArrayList<>(purchases);
         List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
@@ -3390,22 +3390,21 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         Map<String,Double> live=new HashMap<>(quotes);
         long at=quoteTime,version=historicalRevision,generation=accountGeneration;
         String uid=activeUid;
-        chartCalculation=reconstructionExecutor.submit(()->{
+        chartCalculation=reconstructionWork.submit(this,()->{
             Map<String,PerformanceSeries.Frame> frames=new HashMap<>();
             try{
                 PerformanceSeries series=PerformanceSeries.build(buys,operations,daily,hourly,live,at,now,coin);
                 for(String horizon:HISTORY_HORIZONS)frames.put(horizon,series.frame(horizon));
-            }catch(java.util.concurrent.CancellationException cancelled){return;}
-            catch(RuntimeException invalid){
+            }catch(RuntimeException invalid){
                 android.util.Log.w("AuroraHistory","Could not prepare chart",invalid);
                 frames.clear();
             }
-            handler.post(()->{
-                if(!sameSession(uid,generation)||version!=historicalRevision||!key.equals(pendingChart))return;
-                pendingChart=null;
-                readyCharts.put(scope,new PreparedChart(key,frames));
-                if(scope.equals(scopeInView))requestRender();
-            });
+            return frames;
+        },frames->{
+            if(!sameSession(uid,generation)||version!=historicalRevision||!key.equals(pendingChart))return;
+            pendingChart=null;
+            readyCharts.put(scope,new PreparedChart(key,frames));
+            if(scope.equals(scopeInView))requestRender();
         });
         return previous;
     }
