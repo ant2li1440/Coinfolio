@@ -239,6 +239,13 @@ final class ViewKit {
         parent.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
     }
 
+    /** Small spaced capitals above a section. */
+    TextView overline(String value) {
+        TextView label = text(I18n.tr(value).toUpperCase(new java.util.Locale("ru")), 10, muted, true);
+        label.setLetterSpacing(0.16f);
+        return label;
+    }
+
     LinearLayout horizontal() {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);

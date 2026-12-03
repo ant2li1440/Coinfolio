@@ -1093,7 +1093,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if("history".equals(selectedSection)){addBackHeader("История портфеля");renderHistory();}
         else if("today".equals(selectedSection)){addBackHeader("Что произошло сегодня");renderToday();}
         else if("insights".equals(selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
-        else if("exchanges".equals(selectedSection)){addBackHeader("Биржи");renderExchanges();}
+        else if("exchanges".equals(selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
         else if("other".equals(selectedSection)){addBackHeader("Другие активы");addOtherAssetsSection();}
         else if("purchases".equals(selectedSection)){renderPurchases();}
         else if("settings".equals(selectedSection)){renderSettings();}
@@ -1172,10 +1172,30 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     // ---- Exchanges (read-only)
 
-    private final java.util.Set<String> exchangeBusy=new java.util.HashSet<>();
-    private final Map<String,String> exchangeErrors=new HashMap<>();
+    /** The «Биржи» page; created with the activity. */
+    private ExchangesScreen exchangesScreen;
 
-    private String clock(long at){return new java.text.SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(at));}
+    private ExchangesScreen exchanges(){
+        if(exchangesScreen==null)exchangesScreen=new ExchangesScreen(this,kit,new ExchangesScreen.Host(){
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public Map<String,Double> recordedByTicker(){
+                Map<String,Double> recorded=new HashMap<>();
+                try{for(PortfolioAnalytics.Row row:analyticsSnapshot().rows)if(row.holding!=null)
+                    recorded.merge(asset(row.coin).symbol.toUpperCase(Locale.ROOT),row.holding.quantity,Double::sum);}
+                catch(IllegalArgumentException ignored){}
+                return recorded;
+            }
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void showForm(AlertDialog dialog){showFormDialog(dialog);}
+            @Override public long generation(){return accountGeneration;}
+            @Override public boolean showingExchanges(){return "exchanges".equals(selectedSection);}
+            @Override public boolean showingHome(){return isPortfolioHome();}
+            @Override public void render(){MainActivity.this.render();}
+            @Override public void requestRender(){MainActivity.this.requestRender();}
+            @Override public void post(Runnable action){handler.post(action);}
+        });
+        return exchangesScreen;
+    }
 
     /** Home: connected exchanges at a glance; never added to the portfolio total. */
     private void addExchangesSection(){
@@ -1190,119 +1210,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         for(String e:shown){
             Exchanges.Snapshot snap=Exchanges.last(this,e);
             String amount=snap==null?"—":balancesHidden?PRIVATE_VALUE:money(snap.getTotal());
-            String when=snap==null?I18n.t("ещё не загружено","not loaded yet"):I18n.t("обновлено ","updated ")+clock(snap.getAt());
+            String when=snap==null?I18n.t("ещё не загружено","not loaded yet"):I18n.t("обновлено ","updated ")+ExchangesScreen.clock(snap.getAt());
             ledgerRow(Exchanges.title(e),when,amount,"",INK,()->{selectedSection="exchanges";render();})
                     .setContentDescription(Exchanges.title(e)+": "+amount+". "+when);
         }
-    }
-
-    private void renderExchanges(){
-        addText(content,"Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить средства. "
-                +"Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.",13,MUTED,false);
-        for(String e:Exchanges.ALL){
-            LinearLayout block=new LinearLayout(this);block.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(18);
-            content.addView(block,bp);
-            hairline(block);
-            LinearLayout head=horizontal();head.setPadding(0,dp(12),0,0);
-            head.addView(text(Exchanges.title(e),24,INK,false),new LinearLayout.LayoutParams(0,-2,1));
-            boolean on=Exchanges.connected(this,e);
-            TextView state=overline(on?"Подключена · только чтение":"Не подключена");
-            if(on)state.setTextColor(POSITIVE);
-            head.addView(state);
-            block.addView(head);
-            String error=exchangeErrors.get(e);
-            if(error!=null)addText(block,error,12,NEGATIVE,false);
-            if(!on){
-                block.addView(button("Подключить "+Exchanges.title(e),()->showExchangeConnect(e)));
-                continue;
-            }
-            Exchanges.Snapshot snap=Exchanges.last(this,e);
-            boolean busy=exchangeBusy.contains(e);
-            if(snap==null&&!busy&&error==null){refreshExchange(e);busy=true;}
-            else if(snap!=null&&!busy&&System.currentTimeMillis()-snap.getAt()>5*60_000L&&error==null){refreshExchange(e);busy=true;}
-            if(snap!=null){
-                TextView total=text(balancesHidden?PRIVATE_VALUE:money(snap.getTotal()),30,INK,false);total.setPadding(0,dp(6),0,0);block.addView(total);
-                addText(block,(busy?I18n.t("Обновляем… · ","Refreshing… · "):"")+I18n.t("обновлено ","updated ")+clock(snap.getAt())
-                        +(snap.getUnpriced().isEmpty()?"":I18n.t(" · без цены: "," · no price: ")+String.join(", ",snap.getUnpriced())),12,MUTED,false);
-            }else if(busy)addText(block,"Загружаем балансы…",13,MUTED,false);
-            LinearLayout actions=horizontal();
-            Button refresh=button("Обновить",()->refreshExchange(e));refresh.setEnabled(!busy);
-            Button off=button("Отключить",()->confirmExchangeDisconnect(e));
-            LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-2,1);half.rightMargin=dp(8);
-            actions.addView(refresh,half);actions.addView(off,new LinearLayout.LayoutParams(0,-2,1));
-            block.addView(actions);
-            if(snap==null)continue;
-            // Each balance next to what the portfolio records for the same ticker, for a quick check.
-            Map<String,Double> recorded=new HashMap<>();
-            try{for(PortfolioAnalytics.Row row:analyticsSnapshot().rows)if(row.holding!=null)
-                recorded.merge(asset(row.coin).symbol.toUpperCase(Locale.ROOT),row.holding.quantity,Double::sum);}catch(IllegalArgumentException ignored){}
-            for(Exchanges.Balance b:snap.getBalances()){
-                Double mine=recorded.get(b.getAsset().toUpperCase(Locale.ROOT));
-                String detail=mine==null?I18n.t("нет в портфеле","not in portfolio"):I18n.t("в портфеле ","in portfolio ")+quantity(mine);
-                String value=balancesHidden?PRIVATE_VALUE:b.getValue()==null?I18n.t("нет цены","no price"):money(b.getValue());
-                LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setPadding(0,dp(9),0,dp(9));
-                LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
-                left.addView(text(b.getAsset(),14,INK,true));
-                left.addView(text(balancesHidden?PRIVATE_VALUE:quantity(b.getQuantity()),12,MUTED,false));
-                row.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-                LinearLayout right=new LinearLayout(this);right.setOrientation(LinearLayout.VERTICAL);right.setGravity(Gravity.END);
-                TextView v=text(value,14,INK,true);v.setGravity(Gravity.END);right.addView(v);
-                TextView d=text(balancesHidden?"":detail,12,MUTED,false);d.setGravity(Gravity.END);right.addView(d);
-                row.addView(right);
-                row.setFocusable(true);
-                row.setContentDescription(b.getAsset()+": "+(balancesHidden?PRIVATE_VALUE:quantity(b.getQuantity())+", "+value+", "+detail));
-                block.addView(row);hairline(block);
-            }
-        }
-        addText(content,"Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: купленные там монеты уже учитываются вашими покупками.",12,MUTED,false);
-    }
-
-    private void refreshExchange(String exchange){
-        if(!exchangeBusy.add(exchange))return;
-        exchangeErrors.remove(exchange);
-        long generation=accountGeneration;
-        AppContainer.of(this).getExchanges().refreshIn(this,exchange,message->{
-            exchangeBusy.remove(exchange);
-            if(generation!=accountGeneration)return;
-            if(message!=null)exchangeErrors.put(exchange,message);
-            if("exchanges".equals(selectedSection)||isPortfolioHome())requestRender();
-        });
-        if("exchanges".equals(selectedSection))handler.post(this::render);
-    }
-
-    private void confirmExchangeDisconnect(String exchange){
-        accountDialogBuilder().setTitle(I18n.t("Отключить ","Disconnect ")+Exchanges.title(exchange)+"?")
-                .setMessage("Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.")
-                .setNegativeButton("Отмена",null)
-                .setPositiveButton("Отключить",(d,w)->{Exchanges.disconnect(this,exchange);exchangeErrors.remove(exchange);render();}).show();
-    }
-
-    private void showExchangeConnect(String exchange){
-        boolean okx=Exchanges.OKX.equals(exchange);
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));
-        addText(box,okx?"На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». Задайте фразу-пароль (passphrase) и сохраните ключ."
-                :"На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).",13,INK,false);
-        addText(box,"Ключ с правом торговли или вывода Coinfolio не примет.",12,MUTED,false);
-        EditText key=input(box,"API Key","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        EditText secret=input(box,"Secret Key","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        EditText pass=okx?input(box,"Passphrase","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD):null;
-        TextView status=text("",12,NEGATIVE,false);box.addView(status);
-        ScrollView container=new ScrollView(this);container.addView(box);
-        AlertDialog dialog=accountDialogBuilder().setTitle(I18n.t("Подключить ","Connect ")+Exchanges.title(exchange)).setView(container)
-                .setNegativeButton("Отмена",null).setPositiveButton("Подключить",null).create();
-        long generation=accountGeneration;
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            Exchanges.Credentials credentials=new Exchanges.Credentials(key.getText().toString().trim(),secret.getText().toString().trim(),
-                    pass==null?"":pass.getText().toString());
-            v.setEnabled(false);status.setTextColor(MUTED);status.setText("Проверяем ключ…");
-            AppContainer.of(this).getExchanges().connectIn(this,exchange,credentials,message->{
-                if(generation!=accountGeneration){dialog.dismiss();return;}
-                if(message==null){dialog.dismiss();exchangeErrors.remove(exchange);render();return;}
-                v.setEnabled(true);status.setTextColor(NEGATIVE);status.setText(message);
-            });
-        }));
-        showFormDialog(dialog);
     }
 
     /**
@@ -1527,11 +1438,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     /** Small spaced capitals used for editorial labels ("СТОИМОСТЬ ПОРТФЕЛЯ"). */
-    private TextView overline(String value) {
-        TextView label = text(I18n.tr(value).toUpperCase(new Locale("ru")), 10, MUTED, true);
-        label.setLetterSpacing(0.16f);
-        return label;
-    }
+    private TextView overline(String value){return kit.overline(value);}
 
     private void hairline(LinearLayout parent){kit.hairline(parent);}
 
