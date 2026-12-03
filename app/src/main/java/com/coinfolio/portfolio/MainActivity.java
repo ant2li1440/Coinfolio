@@ -3179,42 +3179,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         quoteCachePending = true;
         String uid = activeUid;
         long generation = accountGeneration;
-        io.execute(() -> {
-            try {
-                JSONObject saved = new JSONObject(getPreferences(MODE_PRIVATE).getString("quotes", "{}"));
-                Map<String, Double> prices = new HashMap<>();
-                Map<String, Integer> ranks = new HashMap<>();
-                JSONObject values = saved.optJSONObject("values");
-                if (values != null) for (Iterator<String> it = values.keys(); it.hasNext();) {
-                    String id = it.next();
-                    Object source = values.get(id);
-                    if (!(source instanceof Number) || !Portfolio.validCoinId(id)) continue;
-                    double price = ((Number)source).doubleValue();
-                    if (Double.isFinite(price) && price > 0) prices.put(id,price);
-                }
-                JSONObject storedRanks = saved.optJSONObject("ranks");
-                if (storedRanks != null) for (Iterator<String> it = storedRanks.keys(); it.hasNext();) {
-                    String id = it.next();
-                    Object source = storedRanks.get(id);
-                    if (!(source instanceof Number) || !Portfolio.validCoinId(id)) continue;
-                    double rank = ((Number)source).doubleValue();
-                    if (rank > 0 && rank <= Integer.MAX_VALUE && rank == Math.rint(rank)) ranks.put(id,(int)rank);
-                }
-                long at = saved.optLong("time",0);
-                handler.post(() -> {
-                    if (!sameSession(uid,generation) || quoteTime > 0 || prices.isEmpty()) return;
-                    quotes.clear(); quotes.putAll(prices);
-                    marketRanks.clear(); marketRanks.putAll(ranks);
-                    quoteTime = at;
-                    calculatedAnalytics = null;
-                    render();
-                });
-            } catch (JSONException invalid) { /* The next response replaces a damaged cache. */ }
-            finally {
-                handler.post(() -> {
-                    if (sameSession(uid,generation)) { quoteCachePending=false; loadQuotes(); }
-                });
+        AppContainer.of(this).getQuotes().loadCacheIn(this, saved -> {
+            if (!sameSession(uid,generation)) return;
+            if (saved != null && quoteTime <= 0 && !saved.getPrices().isEmpty()) {
+                quotes.clear(); quotes.putAll(saved.getPrices());
+                marketRanks.clear(); marketRanks.putAll(saved.getRanks());
+                quoteTime = saved.getTime();
+                calculatedAnalytics = null;
+                render();
             }
+            quoteCachePending=false;
+            loadQuotes();
         });
     }
     private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;String when=quoteTime>0?new java.text.SimpleDateFormat(I18n.getEnglish()?"d MMM HH:mm":"dd.MM HH:mm",I18n.getEnglish()?Locale.ENGLISH:Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?(QuoteRefreshPolicy.remaining(System.currentTimeMillis(),quoteTime,priceMinutes)==0?"Цены устарели · ":"Цены: ")+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
@@ -3235,27 +3210,22 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         lastQuoteAttempt = now;
         lastQuoteIds = ids;
         String requestUid=activeUid;long generation=accountGeneration;priceBusy=true;updatePriceStatus();if(priceButton!=null)priceButton.setEnabled(false);
-        io.execute(()->{CoinGeckoClient.MarketSnapshot fresh=null;String failure=null;try{fresh=CoinGeckoClient.markets(ids);}catch(IOException ex){failure=ex.getMessage();}
-            // Coins CoinGecko did not price (or all of them, if it failed): public Binance/OKX tickers.
-            Set<String> unpriced=new HashSet<>(ids);if(fresh!=null)unpriced.removeAll(fresh.prices.keySet());
-            if(!unpriced.isEmpty()){Map<String,Double> extra=ExchangePrices.prices(unpriced);
-                if(!extra.isEmpty()){Map<String,Double> prices=new HashMap<>(fresh==null?Collections.emptyMap():fresh.prices);prices.putAll(extra);
-                    fresh=new CoinGeckoClient.MarketSnapshot(prices,fresh==null?Collections.emptyMap():fresh.ranks);if(failure!=null&&extra.keySet().containsAll(ids))failure=null;}}
-            // Display-currency rates ride along with the quotes; a failure keeps the cached ones.
-            try{Map<String,Double> fiat=CoinGeckoClient.fiatRates();if(!fiat.isEmpty())handler.post(()->saveFiatRates(fiat));}catch(IOException ignored){}
-            final CoinGeckoClient.MarketSnapshot loaded=fresh;final String problem=failure;
-            handler.post(()->{if(!sameSession(requestUid,generation))return;priceBusy=false;Set<String> currentIds=quoteIds();
+        AppContainer.of(this).getQuotes().fetchIn(this,ids,result->{
+            if(result.getFiat()!=null)saveFiatRates(result.getFiat());
+            final CoinGeckoClient.MarketSnapshot loaded=result.getSnapshot();final String problem=result.getFailure();
+            if(!sameSession(requestUid,generation))return;
+            {priceBusy=false;Set<String> currentIds=quoteIds();
                 if(!ids.equals(currentIds)){loadQuotes();return;}
                 priceError=problem;
                 if(loaded!=null&&loaded.prices.isEmpty())priceError="Нет свежих котировок";
                 boolean changed=loaded!=null&&!loaded.prices.isEmpty()&&(!quotes.equals(loaded.prices)||!marketRanks.equals(loaded.ranks));
                 if(loaded!=null&&!loaded.prices.isEmpty()){quotes.clear();quotes.putAll(loaded.prices);marketRanks.clear();marketRanks.putAll(loaded.ranks);if(changed)calculatedAnalytics=null;quoteTime=System.currentTimeMillis();List<String> missing=analyticsSnapshot().missingQuotes;if(!missing.isEmpty())priceError=I18n.t("Нет котировок: "+symbols(missing)+". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "+(missing.size()==1?"этой монеты":"этих монет")+" (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only: the English half follows
                         "No quotes: "+symbols(missing)+". Neither CoinGecko nor Binance nor OKX gives a price for "+(missing.size()==1?"this coin":"these coins")+" right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.");
-                    try{JSONObject cache=new JSONObject();cache.put("time",quoteTime);cache.put("values",new JSONObject(loaded.prices));cache.put("ranks",new JSONObject(loaded.ranks));getPreferences(MODE_PRIVATE).edit().putString("quotes",cache.toString()).apply();}catch(JSONException ignored){}
+                    AppContainer.of(this).getQuotes().saveCache(loaded.prices,loaded.ranks,quoteTime);
                     if(problem==null){saveFreshHistory(loaded.prices,ids,quoteTime);}}
                 updatePriceStatus();
                 if(priceButton!=null)priceButton.setEnabled(true);
-                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();});
+                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();}
         });
     }
 

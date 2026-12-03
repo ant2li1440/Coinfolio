@@ -49,6 +49,7 @@ class LoginScreenTest {
         I18n.use(false)
         AuroraTheme.setMode(app, "light")
         AppContainer.of(app).replaceAuth(gateway)
+        OfflineQuotes.install(RuntimeEnvironment.getApplication())
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         idle()
     }

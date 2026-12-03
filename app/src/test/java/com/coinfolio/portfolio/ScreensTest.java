@@ -62,6 +62,7 @@ public class ScreensTest {
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
         I18n.use(false);
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
+        OfflineQuotes.install(RuntimeEnvironment.getApplication());
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         fixture.activity = controller.get();
     }

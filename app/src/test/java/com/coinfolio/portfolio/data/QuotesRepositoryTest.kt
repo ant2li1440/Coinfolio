@@ -1,0 +1,90 @@
+package com.coinfolio.portfolio.data
+
+import android.content.Context
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.IOException
+
+/** Quote refresh (CoinGecko, then exchanges) and the device cache, with fake sources. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class QuotesRepositoryTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+
+    private class Fake(
+        val markets: Map<String, Double>? = null,
+        val ranks: Map<String, Int> = emptyMap(),
+        val exchanges: Map<String, Double> = emptyMap(),
+        val fiat: Map<String, Double>? = mapOf("EUR" to .92),
+    ) : QuoteSources {
+        val askedExchanges = mutableListOf<Set<String>>()
+        override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot {
+            val found = markets?.filterKeys { it in ids } ?: throw IOException("CoinGecko: 429")
+            return CoinGeckoClient.MarketSnapshot(found, ranks)
+        }
+        override fun exchangePrices(ids: Set<String>): Map<String, Double> {
+            askedExchanges += ids
+            return exchanges.filterKeys { it in ids }
+        }
+        override fun fiatRates() = fiat ?: throw IOException("no rates")
+    }
+
+    private val ids = setOf("bitcoin", "ethereum", "obscure-token")
+
+    @Test fun exchangesFillOnlyWhatCoinGeckoMissed() = runTest {
+        val fake = Fake(markets = mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0), ranks = mapOf("bitcoin" to 1),
+            exchanges = mapOf("obscure-token" to .05, "bitcoin" to 1.0))
+        val r = QuotesRepository(context, fake, StandardTestDispatcher(testScheduler)).fetch(ids)
+        assertEquals(listOf(setOf("obscure-token")), fake.askedExchanges)
+        assertEquals(mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0, "obscure-token" to .05), r.snapshot!!.prices)
+        assertEquals(mapOf("bitcoin" to 1), r.snapshot!!.ranks)
+        assertNull(r.failure)
+        assertEquals(mapOf("EUR" to .92), r.fiat)
+    }
+
+    @Test fun coinGeckoFailureIsForgivenOnlyWhenExchangesPriceEverything() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val sources = Fake(exchanges = mapOf("bitcoin" to 68000.0), fiat = null)
+        val partial = QuotesRepository(context, sources, io).fetch(ids)
+        assertEquals("CoinGecko: 429", partial.failure)
+        assertEquals(mapOf("bitcoin" to 68000.0), partial.snapshot!!.prices)
+        assertNull(partial.fiat)
+        val all = QuotesRepository(context, Fake(exchanges = ids.associateWith { 1.0 }), io).fetch(ids)
+        assertNull(all.failure)
+        val none = QuotesRepository(context, Fake(), io).fetch(ids)
+        assertNull(none.snapshot)
+        assertEquals("CoinGecko: 429", none.failure)
+    }
+
+    @Test fun cacheKeepsItsFileKeyAndFormat() = runTest {
+        val repository = QuotesRepository(context, Fake(), StandardTestDispatcher(testScheduler))
+        repository.saveCache(mapOf("bitcoin" to 68400.5), mapOf("bitcoin" to 1), 1770000000000L)
+        val raw = context.getSharedPreferences("MainActivity", Context.MODE_PRIVATE).getString("quotes", null)!!
+        val json = org.json.JSONObject(raw)
+        assertEquals(1770000000000L, json.getLong("time"))
+        assertEquals(68400.5, json.getJSONObject("values").getDouble("bitcoin"), 0.0)
+        assertEquals(1, json.getJSONObject("ranks").getInt("bitcoin"))
+        assertEquals(QuoteCache(mapOf("bitcoin" to 68400.5), mapOf("bitcoin" to 1), 1770000000000L),
+            repository.loadCache())
+    }
+
+    @Test fun cacheFromEarlierVersionsIsReadAndCleaned() {
+        // Written by 3.x MainActivity: invalid ids, prices and ranks are dropped, not fatal.
+        val cache = QuotesRepository.parseCache("""{"time":5,"values":{"bitcoin":68400,"BAD ID":1,"eth":-3,
+            "solana":"152"},"ranks":{"bitcoin":1,"ethereum":2.5,"solana":0}}""")!!
+        assertEquals(mapOf("bitcoin" to 68400.0), cache.prices)
+        assertEquals(mapOf("bitcoin" to 1), cache.ranks)
+        assertEquals(5L, cache.time)
+        assertNull(QuotesRepository.parseCache("not json"))
+        assertEquals(QuoteCache(emptyMap(), emptyMap(), 0), QuotesRepository.parseCache("{}"))
+    }
+}

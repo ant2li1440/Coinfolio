@@ -49,6 +49,7 @@ public class ScreensVisualTest {
         new File(out).mkdirs();
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
+        OfflineQuotes.install(RuntimeEnvironment.getApplication());
         for (String run : new String[]{"light", "dark", "en-light", "en-dark"}) {
             String theme = run.replace("en-", "");
             I18n.use(run.startsWith("en-"));

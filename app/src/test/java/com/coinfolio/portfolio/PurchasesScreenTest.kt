@@ -41,6 +41,7 @@ class PurchasesScreenTest {
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         I18n.use(false)
         AuroraTheme.setMode(app, "light")
+        OfflineQuotes.install(RuntimeEnvironment.getApplication())
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller.get()
         fixture.seed()

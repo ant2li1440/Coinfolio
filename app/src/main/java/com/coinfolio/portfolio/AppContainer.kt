@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
+import com.coinfolio.portfolio.data.LiveQuoteSources
+import com.coinfolio.portfolio.data.QuoteSources
+import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.google.firebase.auth.FirebaseAuth
 
@@ -15,6 +18,13 @@ class AppContainer(context: Context) {
     private val app = context.applicationContext
 
     val settings: SettingsRepository by lazy { SettingsRepository(app) }
+
+    private var quoteSources: QuoteSources = LiveQuoteSources
+
+    val quotes: QuotesRepository by lazy { QuotesRepository(app, quoteSources) }
+
+    /** Tests that must not reach CoinGecko or the exchanges put fakes here before the first refresh. */
+    @VisibleForTesting fun replaceQuoteSources(sources: QuoteSources) { quoteSources = sources }
 
     private val firebaseAuth: AuthGateway by lazy { FirebaseAuthGateway { FirebaseAuth.getInstance() } }
     private var authOverride: AuthGateway? = null
