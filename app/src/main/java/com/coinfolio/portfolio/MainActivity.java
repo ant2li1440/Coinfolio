@@ -1094,7 +1094,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if("today".equals(selectedSection)){addBackHeader("Что произошло сегодня");renderToday();}
         else if("insights".equals(selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
         else if("exchanges".equals(selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
-        else if("other".equals(selectedSection)){addBackHeader("Другие активы");addOtherAssetsSection();}
+        else if("other".equals(selectedSection)){addBackHeader("Другие активы");others().render(content);}
         else if("purchases".equals(selectedSection)){renderPurchases();}
         else if("settings".equals(selectedSection)){renderSettings();}
         else{renderPortfolio();}
@@ -1143,7 +1143,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         addBalanceControl(foreground);
         // The value chart lives in Аналитика; the home page stays light and quick.
         if(ledgerReady()&&(!purchases.isEmpty()||!balanceOperations.isEmpty()))addTodaySection();
-        addOtherAssetsEntry();
+        others().renderEntry(content);
         LinearLayout heading=horizontal();
         TextView label=text("Активы",19,INK,false);
         heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
@@ -1162,7 +1162,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         // Sections after the assets: below the rows, also when a long portfolio uses a ListView.
         LinearLayout footer=new LinearLayout(this);footer.setOrientation(LinearLayout.VERTICAL);
         LinearLayout header=content;content=footer;
-        try{addClosedSection();addExchangesSection();}finally{content=header;}
+        try{others().renderClosed(content);addExchangesSection();}finally{content=header;}
         if(!analyticsWarm){handler.removeCallbacks(warmAnalytics);handler.postDelayed(warmAnalytics,1200);}
         if(rowsList!=null){
             footer.setPadding(header.getPaddingLeft(),0,header.getPaddingRight(),dp(12));
@@ -1384,114 +1384,34 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private void hairline(LinearLayout parent){kit.hairline(parent);}
 
-    /** USD value of the manual assets with a known rate; null when one has no rate yet. */
-    private Double otherAssetsUsd(){
-        double sum=0;
-        for(Portfolio.OtherAsset a:otherAssets){Double usd=Formats.toUsd(a.value,a.currency);if(usd==null)return null;sum+=usd;}
-        return sum;
-    }
+    /** «Другие активы», their home row and the coins sold out; created with the activity. */
+    private OtherAssetsScreen otherAssetsScreen;
 
-    /** "Другие активы": cash, deposits, gold, property. Part of total capital, kept out of crypto analytics. */
-    private void addOtherAssetsSection(){
-        if(!ledgerReady())return;
-        addText(content,"Наличные, вклады, золото, недвижимость. Входят в общий капитал, но не в криптоаналитику.",13,MUTED,false);
-        content.addView(primaryButton("+  Добавить актив",()->showOtherAsset(null)));
-        if(otherAssets.isEmpty())return;
-        Double total=otherAssetsUsd();
-        for(Portfolio.OtherAsset a:otherAssets){
-            Double usd=Formats.toUsd(a.value,a.currency);
-            String converted="USD".equals(a.currency)&&"USD".equals(Formats.getCurrency())?"":usd==null?"курс не загружен":money(usd);
-            ledgerRow(a.name,a.currency,balancesHidden?PRIVATE_VALUE:Formats.moneyIn(a.value,a.currency),converted,INK,()->showOtherAsset(a));
-        }
-        PortfolioAnalytics.Snapshot snapshot=null;
-        try{snapshot=analyticsSnapshot();}catch(IllegalArgumentException ignored){}
-        if(total!=null&&snapshot!=null&&snapshot.complete){
-            LinearLayout row=horizontal();row.setPadding(0,dp(12),0,dp(4));
-            row.addView(overline("Общий капитал"),new LinearLayout.LayoutParams(0,-2,1));
-            row.addView(text(money(snapshot.totalValue+total),17,INK,true));
-            content.addView(row);
-        }
-    }
-
-    /** Home: one row with the other assets' total that opens their page; easy to find. */
-    private void addOtherAssetsEntry(){
-        if(!ledgerReady())return;
-        Double total=otherAssetsUsd();
-        String amount=otherAssets.isEmpty()?I18n.t("Добавить","Add"):balancesHidden?PRIVATE_VALUE:total==null?I18n.t("курс не загружен","rate not loaded"):money(total);
-        String detail=otherAssets.isEmpty()?I18n.t("наличные, вклады, золото","cash, deposits, gold")
-                :otherAssets.size()+" "+plural(otherAssets.size(),"актив","актива","активов");
-        LinearLayout row=horizontal();row.setPadding(dp(14),dp(12),dp(14),dp(12));
-        row.setBackground(lightSurface(palette.card,LINE,1,14));
-        LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
-        left.addView(text("Другие активы",15,INK,true));left.addView(text(detail,12,MUTED,false));
-        row.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(text(amount,15,otherAssets.isEmpty()?PURPLE:INK,true));
-        row.addView(settingsGlyph("chevron",INK),new LinearLayout.LayoutParams(dp(20),dp(28)));
-        row.setFocusable(true);motion.press(row);
-        row.setContentDescription(I18n.t("Другие активы: ","Other assets: ")+amount+". "+I18n.t("Открыть","Open"));
-        row.setOnClickListener(v->{selectedSection="other";render();});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);
-        content.addView(row,lp);
-    }
-
-    private boolean closedExpanded;
-
-    /** Coins sold out keep their history: realised result, and their operations one tap away. */
-    private void addClosedSection(){
-        if(!ledgerReady())return;
-        PortfolioAnalytics.Snapshot data;
-        try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){return;}
-        List<PortfolioAnalytics.Row> closed=new ArrayList<>();
-        for(PortfolioAnalytics.Row row:data.rows)if(row.holding!=null&&row.holding.balanceValid&&row.holding.quantity==0&&row.holding.purchasedQuantity>0)closed.add(row);
-        if(closed.isEmpty())return;
-        LinearLayout heading=horizontal();
-        heading.addView(text("Проданные монеты",19,INK,false),new LinearLayout.LayoutParams(0,-2,1));
-        TextView toggle=text(closedExpanded?I18n.t("Свернуть","Collapse"):I18n.t("Показать · ","Show · ")+closed.size(),13,PURPLE,true);
-        toggle.setPadding(dp(8),dp(10),0,dp(10));toggle.setFocusable(true);motion.press(toggle);
-        toggle.setOnClickListener(v->{closedExpanded=!closedExpanded;render();});
-        heading.addView(toggle);
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(22);
-        content.addView(heading,hp);
-        if(!closedExpanded)return;
-        for(PortfolioAnalytics.Row row:closed){
-            Portfolio.Asset a=asset(row.coin);String coin=row.coin;double r=row.holding.realized;
-            ledgerRow(a.symbol,a.name,balancesHidden?PRIVATE_VALUE:signedMoney(r),I18n.t("продано ","sold ")+quantity(row.holding.soldQuantity),
-                    r<0?NEGATIVE:POSITIVE,()->{openAsset(coin);assetModel().setTab(AssetTab.OPERATIONS);render();})
-                    .setContentDescription(a.name+": "+I18n.t("продана, результат ","sold, result ")+(balancesHidden?PRIVATE_VALUE:signedMoney(r))+". "+I18n.t("Открыть операции","Open operations"));
-        }
-    }
-
-    private void showOtherAsset(Portfolio.OtherAsset existing){
-        if(!requireRevealed()||repository==null||!requireLedgerReady())return;
-        String uid=activeUid;long generation=accountGeneration;
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));
-        EditText name=input(box,"Название (например, «Вклад в банке»)",existing==null?"":existing.name,InputType.TYPE_CLASS_TEXT);
-        EditText value=input(box,"Стоимость",existing==null?"":Double.toString(existing.value),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        String[] codes={"USD","RUB","EUR"};
-        String[] currency={existing==null?("RUB".equals(Formats.getCurrency())||"EUR".equals(Formats.getCurrency())?Formats.getCurrency():"USD"):existing.currency};
-        LinearLayout[] holder=new LinearLayout[1];
-        Runnable[] draw=new Runnable[1];
-        draw[0]=()->{
-            if(holder[0]!=null)box.removeView(holder[0]);
-            holder[0]=segmented(codes,java.util.Arrays.asList(codes).indexOf(currency[0]),"Валюта: ",i->{currency[0]=codes[i];draw[0].run();});
-            box.addView(holder[0],3);
-        };
-        draw[0].run();
-        TextView error=text("",12,0xffc84d62,false);box.addView(error);
-        ScrollView container=new ScrollView(this);container.addView(box);
-        AlertDialog.Builder builder=accountDialogBuilder().setTitle(existing==null?"Другой актив":"Изменить актив").setView(container)
-                .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null);
-        if(existing!=null)builder.setNeutralButton("Удалить",(d,w)->{if(sameSession(uid,generation))operation(done->repository.deleteOtherAsset(existing.id,done));});
-        AlertDialog dialog=builder.create();
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            if(!sameSession(uid,generation)){dialog.dismiss();return;}
-            try{
-                Portfolio.OtherAsset asset=new Portfolio.OtherAsset(existing==null?UUID.randomUUID().toString():existing.id,
-                        name.getText().toString().trim(),number(value),currency[0]);
-                Portfolio.validate(asset);
-                operation(done->repository.upsertOtherAsset(asset,done));dialog.dismiss();
-            }catch(IllegalArgumentException ex){error.setText(ex instanceof NumberFormatException?"Укажите стоимость числом.":ex.getMessage());}
-        }));showFormDialog(dialog);
+    private OtherAssetsScreen others(){
+        if(otherAssetsScreen==null)otherAssetsScreen=new OtherAssetsScreen(this,kit,motion,new OtherAssetsScreen.Host(){
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public List<Portfolio.OtherAsset> otherAssets(){return otherAssets;}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){
+                try{return analyticsSnapshot();}catch(IllegalArgumentException ex){return null;}
+            }
+            @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
+            @Override public void openOperations(String coin){
+                openAsset(coin);assetModel().setTab(AssetTab.OPERATIONS);MainActivity.this.render();
+            }
+            @Override public void openOtherAssets(){selectedSection="other";MainActivity.this.render();}
+            @Override public void render(){MainActivity.this.render();}
+            @Override public boolean canEdit(){return requireRevealed()&&repository!=null&&requireLedgerReady();}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
+            }
+            @Override public void save(Portfolio.OtherAsset asset){operation(done->repository.upsertOtherAsset(asset,done));}
+            @Override public void delete(String id){operation(done->repository.deleteOtherAsset(id,done));}
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void showForm(AlertDialog dialog){showFormDialog(dialog);}
+        });
+        return otherAssetsScreen;
     }
 
     private void togglePortfolioSearch() {
@@ -1949,13 +1869,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         render();
     }
 
-    private AuroraIconView settingsGlyph(String name, int color) {
-        AuroraIconView icon = new AuroraIconView(this, name, color);
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        icon.setClickable(false);
-        icon.setFocusable(false);
-        return icon;
-    }
+    private AuroraIconView settingsGlyph(String name, int color) { return kit.glyph(name, color); }
 
     /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
     private void addLivingArtSettings(LinearLayout box){
@@ -2635,7 +2549,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         row.setOnClickListener(edit);
         return field;
     }
-    private double number(EditText field){String raw=field.getText().toString().trim().replace(" ","").replace("\u00a0","").replace("\u202f","");if(raw.indexOf('.')>=0&&raw.indexOf(',')>=0)raw=raw.replace(",","");return Double.parseDouble(raw.replace(',','.'));}
+    private double number(EditText field){return ViewKit.number(field);}
     private TextWatcher watch(Runnable after){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int afterCount){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){after.run();}};}
     private void confirmDelete(Portfolio.Purchase p){
         if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
@@ -3231,20 +3145,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     /** A full-width segmented control: equal cells, the selected one filled with the primary colour. */
     private LinearLayout segmented(String[] labels,int selected,String descriptionPrefix,java.util.function.IntConsumer onSelect){
-        LinearLayout row=horizontal();
-        row.setBackground(lightSurface(palette.raised,palette.raised,0,12));
-        row.setPadding(dp(3),dp(3),dp(3),dp(3));
-        for(int i=0;i<labels.length;i++){
-            int index=i;boolean on=i==selected;
-            TextView option=text(labels[i],12,on?palette.primaryText:MUTED,on);
-            option.setGravity(Gravity.CENTER);option.setMinimumHeight(dp(40));option.setSelected(on);option.setFocusable(true);
-            option.setContentDescription(descriptionPrefix+labels[i]+(on?", выбрано":""));
-            option.setBackground(on?lightSurface(palette.accent,palette.accent,0,10):null);
-            motion.press(option);
-            option.setOnClickListener(v->{if(index!=selected){v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);onSelect.accept(index);}});
-            row.addView(option,new LinearLayout.LayoutParams(0,dp(40),1));
-        }
-        return row;
+        return kit.segmented(labels,selected,descriptionPrefix,onSelect);
     }
 
     private void addHistoricalHorizons(LinearLayout panel) {

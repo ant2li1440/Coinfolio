@@ -1,0 +1,232 @@
+package com.coinfolio.portfolio;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+
+/**
+ * «Другие активы» (cash, deposits, gold, property: part of total capital, kept out of crypto
+ * analytics), their row on the home page and the coins sold out. Only draws and collects input:
+ * saving goes through the activity, which owns the cloud repository.
+ */
+final class OtherAssetsScreen {
+    /** What the page needs from the activity that shows it. */
+    interface Host {
+        boolean amountsHidden();
+        /** True when purchases, assets and operations are loaded without errors. */
+        boolean ledgerReady();
+        List<Portfolio.OtherAsset> otherAssets();
+        /** The portfolio figures, or null when they cannot be calculated. */
+        PortfolioAnalytics.Snapshot snapshot();
+        Portfolio.Asset asset(String coin);
+        void openOperations(String coin);
+        void openOtherAssets();
+        void render();
+        /** Says why when an edit cannot start now (amounts hidden, no account, ledger loading). */
+        boolean canEdit();
+        /** True while the account that opened a form is still the signed-in one. */
+        BooleanSupplier session();
+        void save(Portfolio.OtherAsset asset);
+        void delete(String id);
+        AlertDialog.Builder dialog();
+        void showForm(AlertDialog dialog);
+    }
+
+    static final String PRIVATE_VALUE = "••••";
+
+    private final Activity activity;
+    private final ViewKit kit;
+    private final AuroraMotion motion;
+    private final Host host;
+    private boolean closedExpanded;
+
+    OtherAssetsScreen(Activity activity, ViewKit kit, AuroraMotion motion, Host host) {
+        this.activity = activity;
+        this.kit = kit;
+        this.motion = motion;
+        this.host = host;
+    }
+
+    private String money(double value) {
+        return host.amountsHidden() ? PRIVATE_VALUE : Formats.money(value);
+    }
+
+    /** USD value of the manual assets with a known rate; null when one has no rate yet. */
+    Double totalUsd() {
+        double sum = 0;
+        for (Portfolio.OtherAsset a : host.otherAssets()) {
+            Double usd = Formats.toUsd(a.value, a.currency);
+            if (usd == null) return null;
+            sum += usd;
+        }
+        return sum;
+    }
+
+    /** The «Другие активы» page: the list, the add button and the total capital. */
+    void render(LinearLayout content) {
+        if (!host.ledgerReady()) return;
+        kit.addText(content, "Наличные, вклады, золото, недвижимость. Входят в общий капитал, но не в криптоаналитику.",
+                13, kit.muted, false);
+        content.addView(kit.styledButton("+  Добавить актив", () -> showEditor(null), 1, false));
+        List<Portfolio.OtherAsset> assets = host.otherAssets();
+        if (assets.isEmpty()) return;
+        Double total = totalUsd();
+        for (Portfolio.OtherAsset a : assets) {
+            Double usd = Formats.toUsd(a.value, a.currency);
+            String converted = "USD".equals(a.currency) && "USD".equals(Formats.getCurrency()) ? ""
+                    : usd == null ? "курс не загружен" : money(usd);
+            String value = host.amountsHidden() ? PRIVATE_VALUE : Formats.moneyIn(a.value, a.currency);
+            kit.ledgerRow(content, a.name, a.currency, value, converted, kit.ink, () -> showEditor(a));
+        }
+        PortfolioAnalytics.Snapshot snapshot = host.snapshot();
+        if (total != null && snapshot != null && snapshot.complete) {
+            LinearLayout row = kit.horizontal();
+            row.setPadding(0, kit.dp(12), 0, kit.dp(4));
+            row.addView(kit.overline("Общий капитал"), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(kit.text(money(snapshot.totalValue + total), 17, kit.ink, true));
+            content.addView(row);
+        }
+    }
+
+    /** Home: one row with the other assets' total that opens their page; easy to find. */
+    void renderEntry(LinearLayout content) {
+        if (!host.ledgerReady()) return;
+        List<Portfolio.OtherAsset> assets = host.otherAssets();
+        Double total = totalUsd();
+        String amount = assets.isEmpty() ? I18n.t("Добавить", "Add") : host.amountsHidden() ? PRIVATE_VALUE
+                : total == null ? I18n.t("курс не загружен", "rate not loaded") : money(total);
+        String detail = assets.isEmpty() ? I18n.t("наличные, вклады, золото", "cash, deposits, gold")
+                : assets.size() + " " + Formats.plural(assets.size(), "актив", "актива", "активов");
+        LinearLayout row = kit.horizontal();
+        row.setPadding(kit.dp(14), kit.dp(12), kit.dp(14), kit.dp(12));
+        row.setBackground(kit.lightSurface(kit.palette.card, kit.line, 1, 14));
+        LinearLayout left = new LinearLayout(activity);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.addView(kit.text("Другие активы", 15, kit.ink, true));
+        left.addView(kit.text(detail, 12, kit.muted, false));
+        row.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(kit.text(amount, 15, assets.isEmpty() ? kit.accent : kit.ink, true));
+        row.addView(kit.glyph("chevron", kit.ink), new LinearLayout.LayoutParams(kit.dp(20), kit.dp(28)));
+        row.setFocusable(true);
+        motion.press(row);
+        row.setContentDescription(I18n.t("Другие активы: ", "Other assets: ") + amount + ". "
+                + I18n.t("Открыть", "Open"));
+        row.setOnClickListener(v -> host.openOtherAssets());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = kit.dp(10);
+        content.addView(row, lp);
+    }
+
+    /** Opens or folds the list of coins sold out, as its «Показать» / «Свернуть» link does. */
+    void setClosedExpanded(boolean expanded) {
+        closedExpanded = expanded;
+    }
+
+    /** Coins sold out keep their history: realised result, and their operations one tap away. */
+    void renderClosed(LinearLayout content) {
+        if (!host.ledgerReady()) return;
+        PortfolioAnalytics.Snapshot data = host.snapshot();
+        if (data == null) return;
+        List<PortfolioAnalytics.Row> closed = new ArrayList<>();
+        for (PortfolioAnalytics.Row row : data.rows)
+            if (row.holding != null && row.holding.balanceValid && row.holding.quantity == 0
+                    && row.holding.purchasedQuantity > 0) closed.add(row);
+        if (closed.isEmpty()) return;
+        LinearLayout heading = kit.horizontal();
+        heading.addView(kit.text("Проданные монеты", 19, kit.ink, false), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView toggle = kit.text(closedExpanded ? I18n.t("Свернуть", "Collapse")
+                : I18n.t("Показать · ", "Show · ") + closed.size(), 13, kit.accent, true);
+        toggle.setPadding(kit.dp(8), kit.dp(10), 0, kit.dp(10));
+        toggle.setFocusable(true);
+        motion.press(toggle);
+        toggle.setOnClickListener(v -> {
+            closedExpanded = !closedExpanded;
+            host.render();
+        });
+        heading.addView(toggle);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = kit.dp(22);
+        content.addView(heading, hp);
+        if (!closedExpanded) return;
+        for (PortfolioAnalytics.Row row : closed) {
+            Portfolio.Asset a = host.asset(row.coin);
+            String coin = row.coin;
+            double r = row.holding.realized;
+            String result = host.amountsHidden() ? PRIVATE_VALUE : Formats.signedMoney(r);
+            String sold = I18n.t("продано ", "sold ")
+                    + (host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(row.holding.soldQuantity));
+            kit.ledgerRow(content, a.symbol, a.name, result, sold, r < 0 ? kit.negative : kit.positive,
+                    () -> host.openOperations(coin))
+                    .setContentDescription(a.name + ": " + I18n.t("продана, результат ", "sold, result ") + result
+                            + ". " + I18n.t("Открыть операции", "Open operations"));
+        }
+    }
+
+    /** The add / edit form; [existing] is null for a new asset. */
+    void showEditor(Portfolio.OtherAsset existing) {
+        if (!host.canEdit()) return;
+        BooleanSupplier session = host.session();
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
+        EditText name = kit.input(box, "Название (например, «Вклад в банке»)", existing == null ? "" : existing.name,
+                InputType.TYPE_CLASS_TEXT);
+        EditText value = kit.input(box, "Стоимость", existing == null ? "" : Double.toString(existing.value),
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        String[] codes = {"USD", "RUB", "EUR"};
+        String shown = Formats.getCurrency();
+        String[] currency = {existing != null ? existing.currency
+                : "RUB".equals(shown) || "EUR".equals(shown) ? shown : "USD"};
+        LinearLayout[] holder = new LinearLayout[1];
+        Runnable[] draw = new Runnable[1];
+        draw[0] = () -> {
+            if (holder[0] != null) box.removeView(holder[0]);
+            holder[0] = kit.segmented(codes, Arrays.asList(codes).indexOf(currency[0]), "Валюта: ", i -> {
+                currency[0] = codes[i];
+                draw[0].run();
+            });
+            box.addView(holder[0], 3);
+        };
+        draw[0].run();
+        TextView error = kit.text("", 12, kit.negative, false);
+        box.addView(error);
+        ScrollView container = new ScrollView(activity);
+        container.addView(box);
+        AlertDialog.Builder builder = host.dialog().setTitle(existing == null ? "Другой актив" : "Изменить актив")
+                .setView(container).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null);
+        if (existing != null) builder.setNeutralButton("Удалить", (d, w) -> {
+            if (session.getAsBoolean()) host.delete(existing.id);
+        });
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!session.getAsBoolean()) {
+                dialog.dismiss();
+                return;
+            }
+            try {
+                Portfolio.OtherAsset asset = new Portfolio.OtherAsset(
+                        existing == null ? UUID.randomUUID().toString() : existing.id,
+                        name.getText().toString().trim(), ViewKit.number(value), currency[0]);
+                Portfolio.validate(asset);
+                host.save(asset);
+                dialog.dismiss();
+            } catch (IllegalArgumentException ex) {
+                error.setText(ex instanceof NumberFormatException ? "Укажите стоимость числом." : ex.getMessage());
+            }
+        }));
+        host.showForm(dialog);
+    }
+}

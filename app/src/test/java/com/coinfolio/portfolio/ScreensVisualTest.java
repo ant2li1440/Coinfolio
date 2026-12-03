@@ -184,7 +184,7 @@ public class ScreensVisualTest {
         set("dailyHistory", daily);
         set("historyGatewayOverride", null);  // no network loader: keep the seeded daily prices
         set("calculatedAnalytics", null);
-        set("closedExpanded", true);
+        ((OtherAssetsScreen) invoke("others")).setClosedExpanded(true);
         // A connected Binance with fresh balances (no key material, no network in the harness).
         android.content.Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("coinfolio_exchange_keys_v1", 0).edit().putString("binance", "fixture").commit();
