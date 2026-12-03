@@ -160,6 +160,35 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return handled;
     }
     private boolean pendingDeferred;
+
+    /**
+     * The first composition of the Compose analytics screen (classes, fonts, text layout) takes
+     * a noticeable moment. It is done ahead, invisibly, while the home screen sits idle, so the
+     * first tap on «Аналитика» shows a ready screen.
+     */
+    private void retryWarmAnalytics() { warmAnalytics.run(); }
+    private LinearLayout warmHolder;
+    private boolean analyticsWarm;
+    private final Runnable warmAnalytics = () -> {
+        if (analyticsWarm || isFinishing() || isDestroyed() || !isPortfolioHome() || !ledgerReady()) return;
+        if (touching) { this.handler.postDelayed(this::retryWarmAnalytics, 700); return; }
+        AnalyticsHost host = analyticsHost();
+        if (host.isShowing()) return;
+        try { host.update(analyticsState(analyticsSnapshot()), palette); } catch (IllegalArgumentException invalid) { return; }
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        if (warmHolder == null) {
+            warmHolder = new LinearLayout(this);
+            warmHolder.setOrientation(LinearLayout.VERTICAL);
+            warmHolder.setVisibility(View.INVISIBLE);
+            warmHolder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+        if (warmHolder.getParent() == null)
+            decor.addView(warmHolder, new FrameLayout.LayoutParams(Math.max(1, decor.getWidth() - dp(32)), ViewGroup.LayoutParams.WRAP_CONTENT));
+        host.detach();
+        warmHolder.addView(host.getSummary(), new LinearLayout.LayoutParams(-1, -2));
+        warmHolder.addView(host.getDetails(), new LinearLayout.LayoutParams(-1, -2));
+        analyticsWarm = true;
+    };
     private void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
         if (anyChange) backupRevision++;
         if (ledgerContents) {
@@ -374,7 +403,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
         lastPortfolioAmount=null;firstHomeAmount=true;firstHomeRows=true;
         final long generation=++accountGeneration;
-        analyticsHost=null;otherAssets.clear();
+        analyticsHost=null;analyticsWarm=false;handler.removeCallbacks(warmAnalytics);
+        if(warmHolder!=null){warmHolder.removeAllViews();if(warmHolder.getParent()!=null)((ViewGroup)warmHolder.getParent()).removeView(warmHolder);}
+        otherAssets.clear();
         cancelHistoryDownload();
         invalidateHistoricalLedger();
         dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();
@@ -1115,6 +1146,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         LinearLayout footer=new LinearLayout(this);footer.setOrientation(LinearLayout.VERTICAL);
         LinearLayout header=content;content=footer;
         try{addClosedSection();addExchangesSection();}finally{content=header;}
+        if(!analyticsWarm){handler.removeCallbacks(warmAnalytics);handler.postDelayed(warmAnalytics,1200);}
         if(rowsList!=null){
             footer.setPadding(header.getPaddingLeft(),0,header.getPaddingRight(),dp(12));
             I18n.translateTree(footer);

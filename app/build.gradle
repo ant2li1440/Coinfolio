@@ -20,8 +20,8 @@ android {
         applicationId 'com.coinfolio.portfolio'
         minSdk 26
         targetSdk 35
-        versionCode 34
-        versionName '3.2.1'
+        versionCode 35
+        versionName '3.2.2'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
     }
     if (ciDebugKeystore) {
@@ -35,6 +35,16 @@ android {
             }
         }
     }
+    buildTypes {
+        // The build people install: not debuggable, so Android compiles the app and Compose
+        // ahead of time (library baseline profiles). Same signing key as debug, so it updates
+        // an installed debug build in place. No code shrinking: resources are found by name.
+        release {
+            minifyEnabled false
+            if (ciDebugKeystore) signingConfig signingConfigs.debug
+        }
+    }
+    lint { checkReleaseBuilds false }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
