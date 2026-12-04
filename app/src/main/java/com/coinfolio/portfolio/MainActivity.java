@@ -569,30 +569,22 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
     private BalanceRecorder.AssetHistoryState historyForAsset(String coin){return recorder().forAsset(coin);}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&activeUid!=null)openAsset(coin);}
-    private void renderHistory(){
-        LinearLayout panel=card();
-        addAutomaticChart(panel,null);
-        if(recorder().warning()!=null){
-            addText(panel,"Ошибка локальной истории. Запись приостановлена.",14,NEGATIVE,false);
-            panel.addView(button("Начать историю заново",this::confirmClearHistory));
-        }
-        addHistoryRefresh(panel);
-    }
-    private String historyTime(long at){return ChartPanel.historyTime(at);}
-    private void confirmClearHistory(){
-        final String uid=activeUid;final long generation=accountGeneration;final BalanceHistoryStore store=recorder().portfolioStore();if(store==null)return;
-        accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation))return;recorder().clearPortfolio(store);}).show();
-    }
-    private void renderAssetHistory(String coin){
-        BalanceRecorder.AssetHistoryState saved=historyForAsset(coin);
-        if(saved==null)return;
-        LinearLayout panel=card();
-        addAutomaticChart(panel,coin);
-        if(saved.warning!=null){
-            addText(panel,"Ошибка истории актива. Запись приостановлена.",14,NEGATIVE,false);
-            panel.addView(button("Начать историю актива заново",()->confirmClearAssetHistory(coin)));
-        }
-        addHistoryRefresh(panel);
+    /** «История портфеля» and a coin's history page; created with the activity. */
+    private HistoryPage historyPage;
+
+    private HistoryPage historyPage(){
+        if(historyPage==null)historyPage=new HistoryPage(kit,new HistoryPage.Host(){
+            @Override public BalanceRecorder recorder(){return MainActivity.this.recorder();}
+            @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
+            }
+            @Override public void addChart(LinearLayout panel,String coin){addAutomaticChart(panel,coin);}
+            @Override public void addRefresh(LinearLayout panel){addHistoryRefresh(panel);}
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+        });
+        return historyPage;
     }
 
     private void addHistoryRefresh(LinearLayout panel){
@@ -605,11 +597,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         });
         priceButton.setEnabled(!quotesModel().getBusy());
         panel.addView(priceButton);
-    }
-    private void confirmClearAssetHistory(String coin){
-        final String uid=activeUid;final long generation=accountGeneration;final BalanceRecorder.AssetHistoryState saved=historyForAsset(coin);if(saved==null)return;
-        Portfolio.Asset definition=asset(coin);
-        accountDialogBuilder().setTitle("Начать историю актива заново?").setMessage("История "+definition.name+" ("+definition.symbol+") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation))return;recorder().clearAsset(coin,saved);}).show();
     }
     private boolean historyLedgerConfirmed(){return sync().confirmed();}
     private final Runnable historyUi = this::requestRender;
@@ -754,10 +741,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
         handler.post(this::resumeFileRequest);
         if(user==null){addMountainHeader("","");loginHost().attach(content,palette);chart().forgetOutgoing();return;}
-        if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);renderAssetHistory(assetHistoryCoin);}
+        if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);historyPage().render(content,assetHistoryCoin);}
         else if(selectedCoinId!=null){coinPage().render(content,selectedCoinId);}
         else if("analytics".equals(selectedSection)){renderAnalytics();}
-        else if("history".equals(selectedSection)){addBackHeader("История портфеля");renderHistory();}
+        else if("history".equals(selectedSection)){addBackHeader("История портфеля");historyPage().render(content,null);}
         else if("today".equals(selectedSection)){addBackHeader("Что произошло сегодня");renderToday();}
         else if("insights".equals(selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
         else if("exchanges".equals(selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
