@@ -1,0 +1,147 @@
+package com.coinfolio.portfolio
+
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.domain.PerformanceSeries
+import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The top of the home page: value, result, the three figures, the currency switch and «Сегодня». */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class HomeSummaryTest {
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
+    private var hidden = false
+    private var ready = true
+    private var failing = false
+    private val currencies = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
+    private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
+    private val quotes = mapOf("bitcoin" to 68400.0)
+    private val snapshot = PortfolioAnalytics.calculate(Portfolio.holdings(buys), quotes, emptyMap())
+
+    private val home = HomeSummary(activity, kit, motion, object : HomeSummary.Host {
+        override fun amountsHidden() = hidden
+        override fun ledgerReady() = ready
+        override fun snapshot(): PortfolioAnalytics.Snapshot =
+            if (failing) throw IllegalArgumentException("broken") else snapshot
+        override fun quotes() = quotes
+        override fun quoteTime() = 0L
+        override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
+        override fun uid(): String? = null                 // nothing is published for the widget
+        override fun now() = 1_770_000_000_000L
+        override fun priceAt(coin: String, at: Long): Double? = null
+        override fun portfolioAllTime(): PerformanceSeries.Frame? = null
+        override fun eye(compact: Boolean) = View(activity)
+        override fun bookName() = "Основной"
+        override fun showBooks() { opened += "books" }
+        override fun toggleTheme() { opened += "theme" }
+        override fun setDisplayCurrency(code: String) { currencies += code }
+        override fun openHistory() { opened += "history" }
+        override fun openToday() { opened += "today" }
+        override fun openInsights() { opened += "insights" }
+    })
+
+    @Before fun russian() = I18n.use(false)
+
+    @After fun forgetMarketMoves() { CoinGeckoClient.CHANGE_24H.remove("bitcoin") }
+
+    private fun panel() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
+        out += v
+        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
+        return out
+    }
+
+    private fun texts(v: View) = views(v).filterIsInstance<TextView>().map { it.text.toString() }
+
+    private fun described(v: View, prefix: String) =
+        views(v).first { it.contentDescription?.toString()?.startsWith(prefix) == true }
+
+    @Test fun valueResultAndFigures() {
+        val hero = panel()
+        val content = panel()
+        home.addBalance(hero, content)
+        val top = texts(hero)
+        assertTrue(top.toString(), top.contains(Formats.money(34200.0)))
+        assertTrue(top.contains("↗ " + Formats.signedPercent(14.0)))
+        assertTrue(top.contains(Formats.signedMoney(4200.0) + " за всё время"))
+        val figures = texts(content)
+        assertTrue(figures.toString(), figures.contains(Formats.money(30000.0)))
+        assertTrue(figures.contains(Formats.signedMoney(4200.0)))
+        assertTrue(figures.contains(Formats.signedPercent(14.0)))
+        described(hero, Formats.money(34200.0)).performClick()
+        assertEquals(listOf("history"), opened)
+    }
+
+    @Test fun hiddenLoadingAndBrokenFigures() {
+        hidden = true
+        val hero = panel()
+        home.addBalance(hero, panel())
+        assertFalse(texts(hero).any { it.contains("34") })
+        described(hero, "Стоимость портфеля скрыта. Открыть историю стоимости")
+        hidden = false
+        ready = false
+        val loading = panel()
+        home.addBalance(loading, panel())
+        assertTrue(texts(loading).contains("Загрузка…"))
+        ready = true
+        failing = true
+        val broken = panel()
+        home.addBalance(broken, panel())
+        assertTrue("A ledger that cannot be valued shows no amount", texts(broken).contains("Загрузка…"))
+    }
+
+    @Test fun theCurrencySwitchesToTheNextOne() {
+        val hero = panel()
+        home.addBalance(hero, panel())
+        described(hero, "Валюта отображения: ").performClick()
+        val all = Formats.CURRENCIES.toList()
+        assertEquals(listOf(all[(all.indexOf(Formats.currency) + 1) % all.size]), currencies)
+    }
+
+    @Test fun brandShowsThePortfolioAndItsSwitch() {
+        val hero = panel()
+        home.addBrand(hero)
+        described(hero, "Портфель: Основной").performClick()
+        assertEquals(listOf("books"), opened)
+    }
+
+    @Test fun todayWaitsForYesterdayThenShowsTheMove() {
+        val waiting = panel()
+        home.addToday(waiting)
+        assertTrue(texts(waiting).contains(
+            "Ждём вчерашние котировки — сводка появится, как только загрузится история цен."))
+        CoinGeckoClient.CHANGE_24H["bitcoin"] = 10.0
+        val coin = home.coins(snapshot).single()
+        val expected = .5 * (68400.0 - 68400.0 / 1.1)
+        assertEquals(expected, coin.changeToday!!, 1e-9)
+        assertEquals(10.0, coin.changeTodayPercent!!, 1e-9)
+        val content = panel()
+        home.addToday(content)
+        assertTrue(texts(content).contains(Formats.signedMoney(expected)))
+        described(content, "Что произошло сегодня").performClick()
+        described(content, "Анализ портфеля").performClick()
+        assertEquals(listOf("today", "insights"), opened)
+        assertNull("No chart yet: no time-weighted return", home.facts(snapshot).portfolioReturn)
+    }
+}
