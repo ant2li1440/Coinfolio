@@ -139,6 +139,26 @@ public class ScreensTest {
         assertNotNull(fixture.get("assetHost"));
     }
 
+    @Test public void coinTabsOperationMenuAndBack() throws Exception {
+        fixture.seed();
+        fixture.invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
+        idle();
+        find(root(), description("Вкладка: Операции")).performClick();
+        idle();
+        assertNotNull("the ledger tab is selected", find(root(), description("Вкладка: Операции, выбрано")));
+        find(root(), text("Операция")).performClick();
+        idle();
+        android.app.AlertDialog menu =
+                (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("operation menu", menu);
+        assertEquals("sale, swap, income, fee, actual balance", 5, menu.getListView().getAdapter().getCount());
+        assertEquals("Продать", menu.getListView().getAdapter().getItem(0).toString());
+        menu.dismiss();
+        find(root(), description("К портфелю")).performClick();
+        idle();
+        assertEquals(null, fixture.get("selectedCoinId"));
+    }
+
     @Test public void analyticsBuildsTheComposeScreen() throws Exception {
         fixture.seed();
         fixture.set("selectedSection", "analytics");
