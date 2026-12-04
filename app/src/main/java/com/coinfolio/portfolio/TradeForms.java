@@ -1,0 +1,263 @@
+package com.coinfolio.portfolio;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.text.InputType;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.coinfolio.portfolio.domain.Portfolio;
+
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+
+/**
+ * The forms for coins leaving or arriving without a purchase: sale (with the average-cost
+ * result), swap (a sale and a purchase sharing one id) and income (staking, earn, airdrop).
+ */
+final class TradeForms {
+    private final Activity activity;
+    private final ViewKit kit;
+    private final OperationForms.Host host;
+    private final FormParts parts;
+
+    TradeForms(FormParts parts) {
+        this.parts = parts;
+        this.activity = parts.activity;
+        this.kit = parts.kit;
+        this.host = parts.host;
+    }
+
+    /** Swap A → B: a sale of A at the deal value and a purchase of B for the same value, saved together. */
+    void showSwap(String coinId) {
+        if (!parts.canEdit()) return;
+        BooleanSupplier session = host.session();
+        Portfolio.Asset from = host.asset(coinId);
+        Portfolio.Asset[] to = {null};
+        LinearLayout box = parts.box();
+        kit.addText(box, "Отдаёте " + from.symbol, 19, kit.ink, false);
+        EditText date = kit.input(box, "Дата, ДД-ММ-ГГГГ", Portfolio.displayDate(LocalDate.now().toString()),
+                InputType.TYPE_CLASS_TEXT);
+        EditText given = kit.input(box, "Отдано, " + from.symbol, "", FormParts.DECIMAL);
+        Button target = kit.styledButton("Выбрать монету, которую получаете", () -> {}, 0, false);
+        box.addView(target);
+        EditText received = kit.input(box, "Получено монет", "", FormParts.DECIMAL);
+        EditText value = kit.input(box, "Стоимость сделки, USD", "", FormParts.DECIMAL);
+        TextView preview = parts.preview(box);
+        TextView error = parts.error(box);
+        boolean[] valueEdited = {false}, filling = {false};
+        Runnable update = () -> {
+            try {
+                double give = FormParts.number(given);
+                Double quote = host.quote(coinId);
+                if (!valueEdited[0] && quote != null && Double.isFinite(give * quote)) {
+                    filling[0] = true;
+                    value.setText(String.format(Locale.ROOT, "%.2f", give * quote));
+                    filling[0] = false;
+                }
+                double deal = FormParts.number(value);
+                Portfolio.Holding h = host.holding(coinId);
+                double cost = h == null || !(h.quantity > 0) ? 0 : h.cost * Math.min(1, give / h.quantity);
+                preview.setText("Остаток " + from.symbol + ": " + parts.quantity(h == null ? 0 : h.quantity) + " → "
+                        + parts.quantity((h == null ? 0 : h.quantity) - give)
+                        + "\nПрибыль по " + from.symbol + " при обмене: " + parts.signedMoney(deal - cost)
+                        + (to[0] == null ? "" : "\nСебестоимость " + to[0].symbol + ": " + parts.money(deal)));
+            } catch (IllegalArgumentException ex) {
+                preview.setText("Укажите количества и стоимость сделки.");
+            }
+        };
+        target.setOnClickListener(v -> host.chooseAsset(picked -> {
+            to[0] = picked;
+            target.setText("Получаете: " + picked.symbol);
+            received.setHint("Получено, " + picked.symbol);
+            update.run();
+        }));
+        given.addTextChangedListener(FormParts.watch(update));
+        received.addTextChangedListener(FormParts.watch(update));
+        // A value the form fills itself is not an edit, and re-running the preview from it would loop.
+        value.addTextChangedListener(FormParts.watch(() -> {
+            if (filling[0]) return;
+            valueEdited[0] = true;
+            update.run();
+        }));
+        update.run();
+        AlertDialog dialog = host.dialog().setTitle("Обмен " + from.symbol).setView(parts.scroll(box))
+                .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!session.getAsBoolean()) {
+                dialog.dismiss();
+                return;
+            }
+            if (!host.requireLedgerReady()) return;
+            try {
+                if (to[0] == null) throw new IllegalArgumentException("Выберите монету, которую получаете.");
+                if (to[0].id.equals(coinId)) throw new IllegalArgumentException("Выберите другую монету.");
+                double give = FormParts.number(given), get = FormParts.number(received), deal = FormParts.number(value);
+                if (!(give > 0) || !(get > 0))
+                    throw new IllegalArgumentException("Количества должны быть больше нуля.");
+                if (!(deal >= 0)) throw new IllegalArgumentException("Укажите стоимость сделки.");
+                String id = "swap_" + FormParts.newId().replace("-", "");
+                String when = FormParts.date(date);
+                Portfolio.BalanceOperation out = Portfolio.BalanceOperation.sale(id, coinId, give, deal / give, deal,
+                        when, "на " + to[0].symbol);
+                Portfolio.Purchase in = new Portfolio.Purchase(id, to[0].id, get, deal / get, when, deal);
+                Portfolio.validate(out);
+                Portfolio.validate(in);
+                host.checkBalances(parts.changedPurchases(in, null), parts.changedOperations(out, null));
+                host.saveSwap(in, out);
+                dialog.dismiss();
+            } catch (IllegalArgumentException ex) {
+                error.setText(ex instanceof NumberFormatException ? "Проверьте числа." : ex.getMessage());
+            }
+        }));
+        host.showForm(dialog);
+    }
+
+    /** Income: staking, earn, airdrop. The coins' value at receipt is their cost basis and is income. */
+    void showIncome(Portfolio.BalanceOperation existing, String coinId) {
+        if (!parts.canEdit()) return;
+        BooleanSupplier session = host.session();
+        Portfolio.Asset definition = host.asset(coinId);
+        LinearLayout box = parts.box();
+        box.addView(kit.assetRow(definition, 17, false, 0));
+        Double quote = host.quote(coinId);
+        EditText date = kit.input(box, "Дата, ДД-ММ-ГГГГ",
+                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
+                InputType.TYPE_CLASS_TEXT);
+        EditText amount = kit.input(box, "Получено, " + definition.symbol,
+                existing == null ? "" : Double.toString(existing.quantity), FormParts.DECIMAL);
+        EditText price = kit.input(box, "Цена за 1 " + definition.symbol + " в день начисления, USD",
+                FormParts.defaultPrice(existing, quote), FormParts.DECIMAL);
+        EditText note = kit.input(box, "Источник (стейкинг, Earn, аирдроп)", existing == null ? "" : existing.note,
+                InputType.TYPE_CLASS_TEXT);
+        TextView preview = parts.preview(box);
+        TextView error = parts.error(box);
+        Runnable update = () -> {
+            try {
+                preview.setText("Доход: " + parts.money(FormParts.number(amount) * FormParts.number(price))
+                        + "\nЭто же — себестоимость полученных монет.");
+            } catch (IllegalArgumentException ex) {
+                preview.setText("Укажите количество и цену.");
+            }
+        };
+        amount.addTextChangedListener(FormParts.watch(update));
+        price.addTextChangedListener(FormParts.watch(update));
+        update.run();
+        AlertDialog dialog = host.dialog()
+                .setTitle(existing == null ? "Начисление " + definition.symbol : "Изменить начисление")
+                .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
+                .setPositiveButton("Сохранить", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!session.getAsBoolean()) {
+                dialog.dismiss();
+                return;
+            }
+            if (!host.requireLedgerReady()) return;
+            try {
+                double q = FormParts.number(amount), unit = FormParts.number(price);
+                String id = existing == null ? FormParts.newId() : existing.id;
+                Portfolio.BalanceOperation o = Portfolio.BalanceOperation.income(id, coinId, q, unit, q * unit,
+                        FormParts.date(date), note.getText().toString().trim());
+                Portfolio.validate(o);
+                host.checkBalances(host.purchases(), parts.changedOperations(o, null));
+                host.saveOperation(o);
+                dialog.dismiss();
+            } catch (IllegalArgumentException ex) {
+                error.setText(ex instanceof NumberFormatException ? "Проверьте количество и цену." : ex.getMessage());
+            }
+        }));
+        host.showForm(dialog);
+    }
+
+    /** Sale form: quantity, price, USD actually received (after the exchange fee), date and note. */
+    void showSale(Portfolio.BalanceOperation existing, String coinId) {
+        if (!parts.canEdit()) return;
+        BooleanSupplier session = host.session();
+        Portfolio.Asset definition = host.asset(coinId);
+        LinearLayout box = parts.box();
+        box.addView(kit.assetRow(definition, 17, false, 0));
+        EditText date = kit.input(box, "Дата, ДД-ММ-ГГГГ",
+                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
+                InputType.TYPE_CLASS_TEXT);
+        box.addView(kit.styledButton("Выбрать дату", () -> parts.pickDate(date), 0, false));
+        Double quote = host.quote(coinId);
+        EditText amount = kit.input(box, "Продано, " + definition.symbol,
+                existing == null ? "" : Double.toString(existing.soldQuantity()), FormParts.DECIMAL);
+        EditText price = kit.input(box, "Цена за 1 " + definition.symbol + ", USD",
+                FormParts.defaultPrice(existing, quote), FormParts.DECIMAL);
+        EditText received = kit.input(box, "Получено на счёт, USD (после комиссии биржи)",
+                existing == null ? "" : Double.toString(existing.proceeds), FormParts.DECIMAL);
+        EditText note = kit.input(box, "Комментарий", existing == null ? "" : existing.note, InputType.TYPE_CLASS_TEXT);
+        TextView preview = parts.preview(box);
+        TextView error = parts.error(box);
+        boolean[] receivedEdited = {existing != null};
+        boolean[] filling = {false};
+        Runnable updatePreview = () -> {
+            try {
+                double sold = FormParts.number(amount), unit = FormParts.number(price);
+                if (!receivedEdited[0] && Double.isFinite(sold * unit)) {
+                    filling[0] = true;
+                    received.setText(Formats.getRounded() ? String.format(Locale.ROOT, "%.0f", sold * unit)
+                            : String.format(Locale.ROOT, "%.2f", sold * unit));
+                    filling[0] = false;
+                }
+                double proceeds = FormParts.number(received);
+                Portfolio.Holding before = host.holding(coinId);
+                double held = before == null ? 0 : before.quantity + (existing == null ? 0 : existing.soldQuantity());
+                double basis = before == null ? 0 : before.cost;
+                if (existing != null && held > 0) {
+                    // Editing: approximate the basis before this sale.
+                    double average = before.quantity > 0 ? before.cost / before.quantity : 0;
+                    basis = before.cost + existing.soldQuantity() * average;
+                }
+                double cost = held > 0 ? basis * Math.min(1, sold / held) : 0;
+                preview.setText("Остаток: " + parts.quantity(held) + " → " + parts.quantity(held - sold) + " "
+                        + definition.symbol
+                        + "\nСебестоимость проданного: " + parts.money(cost) + " (по средней цене)"
+                        + "\nПрибыль по сделке: " + parts.signedMoney(proceeds - cost));
+            } catch (IllegalArgumentException ex) {
+                preview.setText("Укажите количество, цену и полученную сумму.");
+            }
+        };
+        amount.addTextChangedListener(FormParts.watch(updatePreview));
+        price.addTextChangedListener(FormParts.watch(updatePreview));
+        // A value the form fills itself is not an edit, and re-running the preview from it would loop.
+        received.addTextChangedListener(FormParts.watch(() -> {
+            if (filling[0]) return;
+            receivedEdited[0] = true;
+            updatePreview.run();
+        }));
+        updatePreview.run();
+        AlertDialog dialog = host.dialog()
+                .setTitle(existing == null ? "Продажа " + definition.symbol : "Изменить продажу")
+                .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
+                .setPositiveButton("Сохранить", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!session.getAsBoolean()) {
+                dialog.dismiss();
+                return;
+            }
+            if (!host.requireLedgerReady()) return;
+            try {
+                double sold = FormParts.number(amount), unit = FormParts.number(price);
+                double proceeds = FormParts.number(received);
+                if (!(sold > 0))
+                    throw new IllegalArgumentException("Количество проданных монет должно быть больше нуля.");
+                String id = existing == null ? FormParts.newId() : existing.id;
+                Portfolio.BalanceOperation o = Portfolio.BalanceOperation.sale(id, coinId, sold, unit, proceeds,
+                        FormParts.date(date), note.getText().toString().trim());
+                Portfolio.validate(o);
+                host.checkBalances(host.purchases(), parts.changedOperations(o, null));
+                host.saveOperation(o);
+                dialog.dismiss();
+            } catch (IllegalArgumentException ex) {
+                error.setText(ex instanceof NumberFormatException
+                        ? "Проверьте числа: количество, цену и сумму." : ex.getMessage());
+            }
+        }));
+        host.showForm(dialog);
+    }
+}
