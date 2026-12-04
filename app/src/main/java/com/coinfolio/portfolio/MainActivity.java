@@ -63,7 +63,8 @@ import java.util.concurrent.*;
 
 /** Native Android screen. Firestore owns the persistent, account-scoped cache. */
 public class MainActivity extends androidx.activity.ComponentActivity {
-    private static final int LOGIN=10, EXPORT=11, IMPORT=12, BACKUP_FOLDER=14, EXCEL=15;
+    private static final int LOGIN=10, EXPORT=BackupActions.EXPORT, IMPORT=BackupActions.IMPORT, BACKUP_FOLDER=14,
+            EXCEL=BackupActions.EXCEL;
     private AuroraTheme.Palette palette;
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
     private boolean assetDetailsExpanded=false;
@@ -1819,52 +1820,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         showAccountDialog(dialog);
     }
 
-    private void showBackupSettings() {
-        String folderAction = backups != null && backups.hasFolder() ? "Отключить папку" : "Выбрать папку для копий";
-        showSettingsActions("Резервная копия", backups == null ? null : backups.error(),
-                new String[]{"Локальные версии", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON", folderAction},
-                new Runnable[]{this::showLocalVersions, this::exportExcel, this::exportFile, this::importFile, this::chooseBackupFolder});
-    }
-
-    private void showLocalVersions() {
-        if (!requireRevealed() || !requireLedgerReady() || backups == null) return;
-        LocalBackups store = backups;
-        String uid = activeUid;
-        long generation = accountGeneration;
-        Background.load(this, store::versions, versions -> {
-                if (!sameSession(uid, generation) || balancesHidden) return;
-                if (versions.length == 0) { toast("Локальных копий пока нет."); return; }
-                String[] dates = new String[versions.length];
-                java.text.DateFormat format = java.text.DateFormat.getDateTimeInstance();
-                for (int i = 0; i < versions.length; i++) dates[i] = format.format(new Date(versions[i].lastModified()));
-                accountDialogBuilder().setTitle("Восстановить локальную копию")
-                        .setItems(dates, (dialog, index) -> {
-                            if (!sameSession(uid, generation) || !requireRevealed()) return;
-                            readImport(Uri.fromFile(versions[index]), store);
-                        }).setNegativeButton("Отмена", null).show();
-        });
-    }
-
-    private void chooseBackupFolder() {
-        if (backups == null) return;
-        if (backups.hasFolder()) {
-            backups.setFolder(null);
-            toast("Копирование в выбранную папку отключено.");
-            return;
-        }
-        String uid = activeUid;
-        long generation = accountGeneration;
-        accountDialogBuilder().setTitle("Копировать JSON в выбранную папку?")
-                .setMessage("Файлы содержат суммы и покупки. Разрешите запись в отдельную папку. Если Google Drive не предлагает папку, его можно выбрать через «Экспорт JSON».")
-                .setNegativeButton("Отмена", null).setPositiveButton("Выбрать папку", (d, w) -> {
-                    if (!sameSession(uid, generation)) return;
-                    folderRequestUid = uid;
-                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                    startActivityForResult(intent, BACKUP_FOLDER);
-                }).show();
-    }
+    private void showBackupSettings(){backupActions().showSettings();}
 
     private void showAccountSettings() {
         FirebaseUser user = auth.getCurrentUser();
@@ -2274,6 +2230,51 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return operationForms;
     }
 
+    /** JSON and Excel copies, import and the local versions; created with the activity. */
+    private BackupActions backupActions;
+
+    private BackupActions backupActions(){
+        if(backupActions==null)backupActions=new BackupActions(this,new BackupActions.Host(){
+            @Override public boolean requireRevealed(){return MainActivity.this.requireRevealed();}
+            @Override public boolean requireLedgerReady(){return MainActivity.this.requireLedgerReady();}
+            @Override public boolean exportReady(){return MainActivity.this.exportReady();}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
+            }
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public String bookName(){return activeBook==null?null:MainActivity.this.bookName(activeBook);}
+            @Override public List<Portfolio.Purchase> purchases(){return purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
+            @Override public Collection<Portfolio.Asset> customAssets(){return customAssets.values();}
+            @Override public List<Portfolio.OtherAsset> otherAssets(){return otherAssets;}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return analyticsSnapshot();}
+            @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
+            @Override public Double quote(String coin){return quotes.get(coin);}
+            @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
+                validateBalances(buys,ops);
+            }
+            @Override public void importPortfolio(List<Portfolio.Purchase> buys,List<Portfolio.Asset> assets,
+                                                  List<Portfolio.BalanceOperation> ops){
+                operation(done->repository.importPortfolio(buys,assets,ops,done));
+            }
+            @Override public LocalBackups backups(){return backups;}
+            @Override public void requestFile(int kind,Intent intent){
+                fileRequestUid=activeUid;fileRequestKind=kind;startActivityForResult(intent,kind);
+            }
+            @Override public void requestFolder(Intent intent){
+                folderRequestUid=activeUid;startActivityForResult(intent,BACKUP_FOLDER);
+            }
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){
+                showSettingsActions(title,message,labels,actions);
+            }
+            @Override public void toast(String message){MainActivity.this.toast(message);}
+            @Override public String privateMessage(String message){return MainActivity.this.privateMessage(message);}
+        });
+        return backupActions;
+    }
+
     private void showPurchase(Portfolio.Purchase existing){forms().showPurchase(existing);}
     private static String operationTitle(Portfolio.BalanceOperation o){return AssetViewModel.title(o);}
     private void showPurchaseFor(Portfolio.Purchase existing,String coinId){forms().showPurchaseFor(existing,coinId);}
@@ -2289,12 +2290,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0){accountDialogBuilder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
         accountDialogBuilder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{googleClient().signOut();auth.signOut();}).show();
     }
-    private void exportFile(){
-        if(!exportReady()){toast("Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.");return;}
-        final String uid=activeUid;final long generation=accountGeneration;
-        accountDialogBuilder().setTitle("Экспортировать реальные данные?").setMessage("JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. Локальная история в копию не входит.").setNegativeButton("Отмена",null).setPositiveButton("Экспортировать",(d,w)->{if(!sameSession(uid,generation)||!exportReady())return;fileRequestUid=activeUid;fileRequestKind=EXPORT;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"coinfolio-v3-"+LocalDate.now()+".json");startActivityForResult(i,EXPORT);}).show();
-    }
-    private void importFile(){if(!requireRevealed()||!requireLedgerReady())return;fileRequestUid=activeUid;fileRequestKind=IMPORT;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});startActivityForResult(i,IMPORT);}
+    private void exportFile(){backupActions().exportJson();}
+    private void importFile(){backupActions().importJson();}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if (request == BACKUP_FOLDER) {
@@ -2336,90 +2333,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if(kind==EXCEL)writeExcel(uri);
     }
 
-    private void chooseExport(){
-        accountDialogBuilder().setTitle("Экспорт").setItems(new String[]{"Excel (.xlsx) — таблицы для просмотра","JSON — резервная копия для импорта"},
-                (d,index)->{if(index==0)exportExcel();else exportFile();}).setNegativeButton("Отмена",null).show();
-    }
-
-    private void exportExcel(){
-        if(!exportReady()){toast("Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.");return;}
-        fileRequestUid=activeUid;fileRequestKind=EXCEL;
-        Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        String book=activeBook==null?"":"-"+bookName(activeBook).replaceAll("[^\\p{L}\\p{N}]+","_");
-        i.putExtra(Intent.EXTRA_TITLE,"Coinfolio"+book+"-"+java.time.LocalDate.now()+".xlsx");
-        startActivityForResult(i,EXCEL);
-    }
-
-    /** Workbook: positions, purchases, operations, other assets — real amounts in USD. */
-    private void writeExcel(Uri uri){
-        String uid=activeUid;long generation=accountGeneration;
-        List<XlsxExport.Sheet> sheets=new ArrayList<>();
-        PortfolioAnalytics.Snapshot data;
-        try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){toast(ex.getMessage());return;}
-        boolean en=I18n.getEnglish();
-        List<List<Object>> rows=new ArrayList<>();
-        for(PortfolioAnalytics.Row r:PortfolioAnalytics.sorted(data,PortfolioAnalytics.SORT_SHARE)){
-            Portfolio.Asset a=asset(r.coin);Portfolio.Holding h=r.holding;
-            rows.add(java.util.Arrays.asList(a.name,a.symbol,h==null?null:h.quantity,quotes.get(r.coin)==null?null:new XlsxExport.Money(quotes.get(r.coin)),
-                    h==null?null:new XlsxExport.Money(h.cost),r.value==null?null:new XlsxExport.Money(r.value),
-                    r.profit==null?null:new XlsxExport.Money(r.profit),r.profitPercent==null?null:Math.round(r.profitPercent*100)/100.0,
-                    h==null?null:new XlsxExport.Money(h.realized),h!=null&&h.quantity==0?(en?"sold":"продана"):""));
-        }
-        sheets.add(new XlsxExport.Sheet(en?"Positions":"Позиции",en?java.util.Arrays.asList("Coin","Ticker","Quantity","Price, USD","Invested, USD","Value, USD","Profit, USD","Return, %","Realised, USD","Status")
-                :java.util.Arrays.asList("Монета","Тикер","Количество","Цена, USD","Вложено, USD","Стоимость, USD","Прибыль, USD","Доходность, %","Реализовано, USD","Статус"),
-                new ArrayList<>(rows),java.util.Arrays.asList(22,10,16,14,16,16,16,14,16,10)));
-        rows.clear();
-        List<Portfolio.Purchase> buys=new ArrayList<>(purchases);buys.sort((x,y)->x.date.compareTo(y.date));
-        for(Portfolio.Purchase p:buys){Portfolio.Asset a=asset(p.coin);
-            rows.add(java.util.Arrays.asList(java.time.LocalDate.parse(p.date),a.name,a.symbol,p.quantity,new XlsxExport.Money(p.price),new XlsxExport.Money(p.invested),
-                    p.id.startsWith("swap_")?(en?"swap":"обмен"):(en?"purchase":"покупка")));}
-        sheets.add(new XlsxExport.Sheet(en?"Purchases":"Покупки",en?java.util.Arrays.asList("Date","Coin","Ticker","Quantity","Price, USD","Invested, USD","Kind")
-                :java.util.Arrays.asList("Дата","Монета","Тикер","Количество","Цена, USD","Вложено, USD","Вид"),new ArrayList<>(rows),java.util.Arrays.asList(12,22,10,16,14,16,10)));
-        rows.clear();
-        List<Portfolio.BalanceOperation> ops=new ArrayList<>(balanceOperations);ops.sort((x,y)->x.date.compareTo(y.date));
-        for(Portfolio.BalanceOperation o:ops){Portfolio.Asset a=asset(o.coin);
-            rows.add(java.util.Arrays.asList(java.time.LocalDate.parse(o.date),operationTitle(o),a.name,a.symbol,o.quantity,
-                    o.isPriced()?new XlsxExport.Money(o.price):null,o.isPriced()?new XlsxExport.Money(o.proceeds):null,o.note));}
-        sheets.add(new XlsxExport.Sheet(en?"Operations":"Операции",en?java.util.Arrays.asList("Date","Type","Coin","Ticker","Quantity","Price, USD","Amount, USD","Note")
-                :java.util.Arrays.asList("Дата","Тип","Монета","Тикер","Количество","Цена, USD","Сумма, USD","Комментарий"),new ArrayList<>(rows),java.util.Arrays.asList(12,14,22,10,16,14,16,30)));
-        rows.clear();
-        for(Portfolio.OtherAsset o:otherAssets){Double usd=Formats.toUsd(o.value,o.currency);
-            rows.add(java.util.Arrays.asList(o.name,new XlsxExport.Money(o.value),o.currency,usd==null?null:new XlsxExport.Money(usd)));}
-        if(!rows.isEmpty())sheets.add(new XlsxExport.Sheet(en?"Other assets":"Другие активы",en?java.util.Arrays.asList("Name","Value","Currency","Value, USD")
-                :java.util.Arrays.asList("Название","Стоимость","Валюта","Стоимость, USD"),new ArrayList<>(rows),java.util.Arrays.asList(26,16,10,16)));
-        AppContainer.of(this).getFiles().writeXlsxIn(this,uri,new ArrayList<>(sheets),error->{
-            if(!sameSession(uid,generation))return;
-            toast(error==null?I18n.t("Таблица Excel сохранена","Excel workbook saved"):"Не удалось записать копию. Выберите другой файл.");
-        });
-    }
+    private void chooseExport(){backupActions().chooseExport();}
+    private void exportExcel(){backupActions().exportExcel();}
+    private void writeExcel(Uri uri){backupActions().writeExcel(uri);}
     private void clearDeferredFileRequest(){deferredFileUid=null;deferredFileKind=0;deferredFileUri=null;}
-    private void writeExport(Uri uri){
-        String uid=activeUid;long generation=accountGeneration;List<Portfolio.Purchase> snapshot=new ArrayList<>(purchases);List<Portfolio.Asset> definitions=new ArrayList<>(customAssets.values());List<Portfolio.BalanceOperation> operationSnapshot=new ArrayList<>(balanceOperations);
-        BackupJson backup=new BackupJson(snapshot,definitions,operationSnapshot);
-        AppContainer.of(this).getFiles().writeJsonIn(this,uri,backup,java.time.Instant.now().toString(),()->sameSession(uid,generation),error->{
-            if(!sameSession(uid,generation))return;
-            toast(error==null?"JSON-копия с покупками и комиссиями сохранена":"Не удалось записать копию. Выберите другой файл.");
-        });
-    }
-    private void validateMergedImport(List<Portfolio.Purchase> imported,List<Portfolio.BalanceOperation> importedOperations){
-        Map<String,Portfolio.Purchase> merged=new LinkedHashMap<>();for(Portfolio.Purchase p:purchases)merged.put(p.id,p);for(Portfolio.Purchase p:imported)merged.put(p.id,p);
-        Map<String,Portfolio.BalanceOperation> mergedOperations=new LinkedHashMap<>();for(Portfolio.BalanceOperation o:balanceOperations)mergedOperations.put(o.id,o);for(Portfolio.BalanceOperation o:importedOperations)mergedOperations.put(o.id,o);
-        validateBalances(new ArrayList<>(merged.values()),new ArrayList<>(mergedOperations.values()));
-    }
-    private void readImport(Uri uri){readImport(uri,null);}
-    private void readImport(Uri uri, LocalBackups internal){
-        if(!requireRevealed()||!requireLedgerReady())return;String uid=activeUid;long generation=accountGeneration;
-        FileCheck check=internal==null?null:()->internal.verify(new File(uri.getPath()));
-        AppContainer.of(this).getFiles().readJsonIn(this,uri,check,(decoded,e)->{
-            if(e!=null){if(sameSession(uid,generation))toast(privateMessage("Импорт не выполнен: "+(e.getMessage()==null?"проверьте JSON-файл":e.getMessage())));return;}
-            List<Portfolio.Purchase> imported = decoded.purchases;
-            List<Portfolio.Asset> importedAssets = decoded.assets;
-            List<Portfolio.BalanceOperation> importedOperations = decoded.operations;
-            if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;try{validateMergedImport(imported,importedOperations);}catch(IllegalArgumentException ex){toast(privateMessage("Импорт не выполнен: "+ex.getMessage()));return;}
-                accountDialogBuilder().setTitle("Импортировать портфель?").setMessage("Покупок: "+imported.size()+". Комиссий и корректировок: "+importedOperations.size()+".\nСовпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются.").setNegativeButton("Отмена",null).setPositiveButton("Импортировать",(d,w)->{if(!sameSession(uid,generation)||!requireRevealed()||!requireLedgerReady())return;try{validateMergedImport(imported,importedOperations);operation(done->repository.importPortfolio(imported,importedAssets,importedOperations,done));}catch(IllegalArgumentException ex){toast(privateMessage("Импорт не выполнен: "+ex.getMessage()));}}).show();
-        });
-    }
+    private void writeExport(Uri uri){backupActions().writeExport(uri);}
+    private void readImport(Uri uri){backupActions().readImport(uri,null);}
     private void loadQuoteCache() {
         quoteCachePending = true;
         String uid = activeUid;
