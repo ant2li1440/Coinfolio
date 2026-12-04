@@ -217,7 +217,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         queueLedgerBackup();
         if (!anyChange) {
             // Only sync metadata changed (from cache, pending writes): update the status line.
-            if (cloudStatus != null || settingsShown) updateCloudStatus(); else if (!ledgerReady() || pendingWrites || assetsPendingWrites || operationsPendingWrites) requestRender();
+            if (cloudStatus != null || settingsShown) updateCloudStatus(); else if (!ledgerReady() || sync().pendingWrites()) requestRender();
             return;
         }
         handler.removeCallbacks(ledgerChanged);
@@ -255,9 +255,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private final List<Portfolio.OtherAsset> otherAssets=new ArrayList<>();
     private final Map<String,Portfolio.Asset> customAssets=new LinkedHashMap<>();
     private String selectedCoinId=null, lastRenderedCoin=null;
-    private boolean assetsFromCache=true, assetsPendingWrites=false;
-    private String assetsError=null, balanceError=null, purchasesError=null;
-    private boolean operationsFromCache=true, operationsPendingWrites=false, operationsLoaded=false;
     private FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
     private GoogleSignInClient google;
@@ -269,7 +266,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String fileRequestUid, deferredFileUid;
     private int fileRequestKind=0, deferredFileKind=0;
     private Uri deferredFileUri;
-    private boolean purchasesLoaded=false, assetsLoaded=false;
     private LinearLayout content;
     private LinearLayout screenRoot,backToolbar;
     private Button backButton;
@@ -283,9 +279,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private TextView dialogPriceStatus;
     private boolean foregroundActive;
     private androidx.swiperefreshlayout.widget.SwipeRefreshLayout pullPrices;
-    private boolean fromCache=true, pendingWrites=false;
-    private int outstanding=0;
-    private String cloudError=null;
     private LocalBackups backups;
     private String folderRequestUid;
     private final Map<String, Portfolio.Purchase> requestedBackupEdits = new LinkedHashMap<>();
@@ -421,7 +414,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         backups = uid == null ? null : new LocalBackups(this, storeKey(uid));
         if (backups != null) backups.start();
         quotesModel().forgetAttempts();
-        activeUid=uid;previousOthers=null;purchases.clear();balanceOperations.clear();customAssets.clear();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();purchasesLoaded=false;assetsLoaded=false;operationsLoaded=false;operationsFromCache=true;operationsPendingWrites=false;balanceError=null;purchasesError=null;pendingWrites=false;fromCache=true;assetsFromCache=true;assetsPendingWrites=false;assetsError=null;outstanding=0;cloudError=null;quotesModel().markIdle();quotesModel().setError(null);
+        activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();quotesModel().markIdle();quotesModel().setError(null);
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
         else{if(restoreUiPending)selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);if(purchasesHost!=null)purchasesHost.reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
@@ -450,53 +443,32 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private LedgerRepository ledger;
     private kotlinx.coroutines.Job ledgerJob;
 
-    /** Applies a new ledger state the way the cloud callbacks used to, one section at a time. */
-    private void applyLedger(LedgerState was,LedgerState now){
-        if(now.getBooks()!=null&&now.getBooks()!=was.getBooks()){
-            List<CloudRepository.Book> list=now.getBooks();boolean cached=now.getBooksFromCache();
-            boolean sameBooks=books.size()==list.size();
-            for(int i=0;sameBooks&&i<list.size();i++)sameBooks=books.get(i).id.equals(list.get(i).id)&&books.get(i).name.equals(list.get(i).name);
-            books.clear();books.addAll(list);
-            boolean known=activeBook==null;
-            for(CloudRepository.Book b:list)if(b.id.equals(activeBook)&&!b.archived)known=true;
-            // The open portfolio was deleted on another device: return to the main one.
-            if(!known&&!cached){openBook(null);return;}
-            if(isPortfolioHome()&&!sameBooks)requestRender();
-        }
-        boolean contents=false,anyChange=false,snapshot=false,errors=false;
-        LedgerSection<Portfolio.Purchase> p=now.getPurchases(),wp=was.getPurchases();
-        if(p.getRevision()!=wp.getRevision()){
-            boolean changed=p.getRows()!=wp.getRows();
-            if(changed){purchases.clear();purchases.addAll(p.getRows());}
-            fromCache=p.getFromCache();pendingWrites=p.getPendingWrites();purchasesLoaded=true;purchasesError=null;
-            snapshot=true;contents|=changed;anyChange|=changed;
-        }else if(p.getError()!=null&&!p.getError().equals(wp.getError())){purchasesError=p.getError();errors=true;}
-        LedgerSection<Portfolio.Asset> a=now.getAssets(),wa=was.getAssets();
-        if(a.getRevision()!=wa.getRevision()){
-            boolean changed=a.getRows()!=wa.getRows();
-            if(changed){customAssets.clear();for(Portfolio.Asset asset:a.getRows())customAssets.put(asset.id,asset);}
-            assetsFromCache=a.getFromCache();assetsPendingWrites=a.getPendingWrites();assetsLoaded=true;assetsError=null;
-            snapshot=true;anyChange|=changed;
-        }else if(a.getError()!=null&&!a.getError().equals(wa.getError())){assetsError=a.getError();errors=true;}
-        LedgerSection<Portfolio.BalanceOperation> o=now.getOperations(),wo=was.getOperations();
-        if(o.getRevision()!=wo.getRevision()){
-            boolean changed=o.getRows()!=wo.getRows();
-            if(changed){balanceOperations.clear();balanceOperations.addAll(o.getRows());}
-            operationsFromCache=o.getFromCache();operationsPendingWrites=o.getPendingWrites();operationsLoaded=true;balanceError=null;
-            snapshot=true;contents|=changed;anyChange|=changed;
-        }else if(o.getError()!=null&&!o.getError().equals(wo.getError())){balanceError=o.getError();errors=true;}
-        if(now.getOtherAssets()!=was.getOtherAssets()){
-            StringBuilder key=new StringBuilder();
-            for(Portfolio.OtherAsset other:now.getOtherAssets())key.append(other.id).append('|').append(other.name).append('|').append(other.value).append(other.currency).append(';');
-            if(!key.toString().equals(previousOthers)){  // otherwise metadata only
-                previousOthers=key.toString();
-                otherAssets.clear();otherAssets.addAll(now.getOtherAssets());requestRender();
+    private void applyLedger(LedgerState was,LedgerState now){sync().apply(was,now);}
+
+    /** Sync state of the open portfolio's ledger; created with the activity. */
+    private LedgerSync ledgerSync;
+
+    private LedgerSync sync(){
+        if(ledgerSync==null)ledgerSync=new LedgerSync(purchases,balanceOperations,customAssets,otherAssets,books,
+                new LedgerSync.Host(){
+            @Override public String activeBook(){return activeBook;}
+            @Override public void openBook(String id){MainActivity.this.openBook(id);}
+            @Override public boolean onHome(){return isPortfolioHome();}
+            @Override public void render(){MainActivity.this.render();}
+            @Override public void requestRender(){MainActivity.this.requestRender();}
+            @Override public void snapshot(boolean contents,boolean anyChange){onLedgerSnapshot(contents,anyChange);}
+            @Override public void invalidateHistory(){invalidateHistoricalLedger();}
+            @Override public void statusChanged(){updateCloudStatus();}
+            @Override public void written(){queueLedgerBackup();}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
             }
-        }
-        if(snapshot)onLedgerSnapshot(contents,anyChange);
-        if(errors)render();
+            @Override public void toast(String message){MainActivity.this.toast(message);}
+            @Override public String privateMessage(String message){return MainActivity.this.privateMessage(message);}
+        });
+        return ledgerSync;
     }
-    private String previousOthers;
 
     private AlertDialog.Builder accountDialogBuilder(){
         return new AlertDialog.Builder(this){
@@ -647,9 +619,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String quantity(double n){if(balancesHidden)return PRIVATE_VALUE;return Formats.quantity(n);}
     private String privateMessage(String message){return balancesHidden?"Проверьте данные портфеля. Подробности доступны после показа сумм.":message;}
     private boolean requireRevealed(){if(!balancesHidden)return true;toast("Сначала покажите суммы.");return false;}
-    private boolean ledgerReady(){return purchasesLoaded&&assetsLoaded&&operationsLoaded&&purchasesError==null&&assetsError==null&&balanceError==null;}
+    private boolean ledgerReady(){return sync().ready();}
     private boolean requireLedgerReady(){if(ledgerReady())return true;toast("Дождитесь загрузки портфеля.");return false;}
-    private boolean exportReady(){return ledgerReady()&&cloudError==null;}
+    private boolean exportReady(){return sync().exportReady();}
     private List<Portfolio.Holding> currentHoldings(){if(calculatedHoldings==null)calculatedHoldings=Portfolio.holdings(purchases,balanceOperations);return calculatedHoldings;}
     private Portfolio.Holding holding(String coin){for(Portfolio.Holding h:currentHoldings())if(h.coin.equals(coin))return h;return null;}
     private Double holdingValue(Portfolio.Holding h){if(!h.balanceValid)return null;if(h.quantity==0)return 0.0;Double quote=quotes().get(h.coin);if(quote==null)return null;double value=quote*h.quantity;return Double.isFinite(value)?value:null;}
@@ -824,7 +796,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         Portfolio.Asset definition=asset(coin);
         accountDialogBuilder().setTitle("Начать историю актива заново?").setMessage("История "+definition.name+" ("+definition.symbol+") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||assetHistories.get(coin)!=saved)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(saved,saved.store,null,coin)));}).show();
     }
-    private boolean historyLedgerConfirmed(){return ledgerReady()&&!fromCache&&!assetsFromCache&&!operationsFromCache&&!pendingWrites&&!assetsPendingWrites&&!operationsPendingWrites&&outstanding==0&&cloudError==null;}
+    private boolean historyLedgerConfirmed(){return sync().confirmed();}
     private final Runnable historyUi = this::requestRender;
     private boolean displaysValuation() {
         return !"settings".equals(selectedSection) && !"purchases".equals(selectedSection);
@@ -1039,7 +1011,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if("settings".equals(selectedSection)){renderSettings();}
         else{renderPortfolio();}
         history().afterRender();
-        if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
+        if(!"settings".equals(selectedSection)&&sync().needsStatus()){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(sync().failed())content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
         I18n.translateTree(screenRoot);
         if(rowsList!=null||composePage!=null)I18n.translateTree(content);  // the list header is not attached yet
@@ -2099,22 +2071,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void updateCloudStatus(){
         if(cloudStatus==null&&(!settingsShown||settingsModel==null))return;
-        String readError=purchasesError!=null?purchasesError:assetsError!=null?assetsError:balanceError;
-        String line;Tone tone;
-        if(readError!=null||cloudError!=null){line=balancesHidden?"Ошибка облака. Проверьте подключение и доступ к данным.":"Ошибка облака: "+(readError!=null?readError:cloudError);tone=Tone.NEGATIVE;}
-        else if(pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0){line="◷ Сохраняем…";tone=Tone.ACCENT;}
-        else if(!purchasesLoaded||!assetsLoaded||!operationsLoaded){line="◷ Загружаем портфель…";tone=Tone.MUTED;}
-        else if(fromCache||assetsFromCache||operationsFromCache){line="◷ Подключаемся…";tone=Tone.MUTED;}
-        else{line="✓ Синхронизировано";tone=Tone.POSITIVE;}
+        LedgerSync.Status status=sync().status(balancesHidden);String line=status.line;Tone tone=status.tone;
         if(cloudStatus!=null){cloudStatus.setText(line);cloudStatus.setTextColor(tone==Tone.NEGATIVE?NEGATIVE:tone==Tone.ACCENT?PURPLE:tone==Tone.POSITIVE?POSITIVE:MUTED);}
         if(settingsShown&&settingsModel!=null)settingsModel.setCloudStatus(line,tone);
     }
-    private void operation(java.util.function.Consumer<CloudRepository.Completion> action){
-        if(repository==null)return;
-        String uid=activeUid;long generation=accountGeneration;invalidateHistoricalLedger();outstanding++;cloudError=null;updateCloudStatus();
-        try{action.accept(error->{if(!sameSession(uid,generation))return;outstanding=Math.max(0,outstanding-1);if(error!=null){cloudError=error;toast(privateMessage("Не удалось сохранить: "+error));}updateCloudStatus();queueLedgerBackup();});}
-        catch(RuntimeException ex){outstanding=Math.max(0,outstanding-1);cloudError=ex.getMessage();updateCloudStatus();toast(privateMessage("Ошибка: "+ex.getMessage()));}
-    }
+    private void operation(java.util.function.Consumer<CloudRepository.Completion> action){sync().operation(repository,action);}
     private EditText input(LinearLayout box,String label,String value,int type){return kit.input(box,label,value,type);}
     private boolean sameAccount(String uid){FirebaseUser signed=auth==null?null:auth.getCurrentUser();return !isFinishing()&&!isDestroyed()&&repository!=null&&uid!=null&&signed!=null&&uid.equals(signed.getUid())&&uid.equals(activeUid);}
     private boolean sameSession(String uid,long generation){return generation==accountGeneration&&sameAccount(uid);}
@@ -2229,7 +2190,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void showSale(Portfolio.BalanceOperation existing,String coinId){forms().showSale(existing,coinId);}
 
     private void signOut(){
-        if(pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0){accountDialogBuilder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
+        if(sync().saving()){accountDialogBuilder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
         accountDialogBuilder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{googleClient().signOut();auth.signOut();}).show();
     }
     private void exportFile(){backupActions().exportJson();}
@@ -2266,7 +2227,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         FirebaseUser signed=auth.getCurrentUser();
         if(signed==null||!signed.getUid().equals(deferredFileUid)){clearDeferredFileRequest();toast("Аккаунт изменился. Войдите в тот же аккаунт и повторите импорт или экспорт.");return;}
         if(!Objects.equals(activeUid,deferredFileUid)||repository==null)return;
-        if(purchasesError!=null||assetsError!=null||balanceError!=null){clearDeferredFileRequest();toast("Данные загружены с ошибкой. После исправления повторите импорт или экспорт.");return;}
+        if(sync().readFailed()){clearDeferredFileRequest();toast("Данные загружены с ошибкой. После исправления повторите импорт или экспорт.");return;}
         if(deferredFileKind==IMPORT&&balancesHidden){clearDeferredFileRequest();toast("Сначала покажите суммы кнопкой с глазом, затем повторите импорт.");return;}
         if(!ledgerReady())return;
         Uri uri=deferredFileUri;int kind=deferredFileKind;clearDeferredFileRequest();
