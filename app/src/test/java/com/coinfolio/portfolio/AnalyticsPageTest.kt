@@ -17,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +31,8 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AnalyticsPageTest {
-    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+    private val activity = controller.get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
@@ -61,6 +63,15 @@ class AnalyticsPageTest {
         })
 
     @Before fun english() = I18n.use(false)
+
+    /**
+     * The activity goes and its pending Compose frames run: a frame left scheduled at the end of a test
+     * keeps the next Compose test in this JVM from ever going idle.
+     */
+    @After fun close() {
+        controller.pause().stop().destroy()
+        idleFor(500)
+    }
 
     private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
         out += v

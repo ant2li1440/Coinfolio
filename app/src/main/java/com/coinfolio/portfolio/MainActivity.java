@@ -1161,7 +1161,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         boolean changed=!rates.equals(Formats.getRates());
         Formats.setRates(new HashMap<>(rates));
         getPreferences(MODE_PRIVATE).edit().putString("fiatRates",new JSONObject(rates).toString()).apply();
-        if(changed&&!"USD".equals(Formats.getCurrency())&&displaysValuation()&&!analyticsPage().refreshInPlace())render();
+        if (changed && !"USD".equals(Formats.getCurrency()) && displaysValuation()
+                && !analyticsPage().refreshInPlace()) render();
     }
 
     private void setDisplayCurrency(String code){
@@ -1181,7 +1182,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private AnalyticsPage analyticsPage;
 
     private AnalyticsPage analyticsPage() {
-        if (analyticsPage == null) analyticsPage = new AnalyticsPage(this, kit, logos, handler, new AnalyticsPage.Host() {
+        if (analyticsPage != null) return analyticsPage;
+        analyticsPage = new AnalyticsPage(this, kit, logos, handler, new AnalyticsPage.Host() {
             @Override public boolean ledgerReady() { return MainActivity.this.ledgerReady(); }
             @Override public boolean amountsHidden() { return balancesHidden; }
             @Override public PortfolioAnalytics.Snapshot snapshot() { return analyticsSnapshot(); }
