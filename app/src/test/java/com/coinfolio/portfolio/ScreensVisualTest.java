@@ -198,8 +198,26 @@ public class ScreensVisualTest {
                 + "{\"asset\":\"BNB\",\"quantity\":1.2,\"price\":612.5},{\"asset\":\"NEWT\",\"quantity\":300,\"price\":null}]}").commit();
     }
 
-    Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
-    void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
+    Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }
+    void set(String name, Object value) throws Exception { Field f = field(name); f.set(holder(f), value); }
+    /** The value history's state moved to HistoryCharts and HistoryDownloads; reached there under the same names. */
+    private Field field(String name) throws Exception {
+        for (Class<?> c : new Class<?>[]{MainActivity.class, HistoryCharts.class, HistoryDownloads.class}) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException elsewhere) {
+                // the next holder
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+    private Object holder(Field f) throws Exception {
+        if (f.getDeclaringClass() == MainActivity.class) return activity;
+        HistoryCharts history = (HistoryCharts) invoke("history");
+        return f.getDeclaringClass() == HistoryCharts.class ? history : history.downloads();
+    }
     Object invoke(String name) throws Exception { return invoke(name, new Class<?>[0]); }
     Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
         Method m = MainActivity.class.getDeclaredMethod(name, types); m.setAccessible(true); return m.invoke(activity, args);
