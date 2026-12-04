@@ -1,0 +1,143 @@
+package com.coinfolio.portfolio
+
+import android.app.AlertDialog
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.domain.Portfolio
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
+
+/** Choosing a coin and adding one by hand: what is saved, and what a refused save brings back. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class CoinPickerTest {
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
+    private val custom = LinkedHashMap<String, Portfolio.Asset>()
+    private val saved = mutableListOf<Portfolio.Asset>()
+    private var answer: Consumer<String?>? = null
+    private var canSave = true
+    private var sameSession = true
+    private var renders = 0
+    private val picked = mutableListOf<Portfolio.Asset>()
+
+    private val picker = CoinPicker(activity, kit, object : CoinPicker.Host {
+        override fun session() = BooleanSupplier { sameSession }
+        override fun canSave() = canSave
+        override fun assets() = listOf(Portfolio.asset("bitcoin"), Portfolio.asset("ethereum"))
+        override fun customAssets() = custom
+        override fun save(asset: Portfolio.Asset, answered: Consumer<String?>) {
+            saved += asset
+            answer = answered
+        }
+        override fun dialog() = AlertDialog.Builder(activity)
+        override fun show(dialog: AlertDialog) = dialog.show()
+        override fun render() { renders++ }
+    })
+
+    @Before fun russian() = I18n.use(false)
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun latest() = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+
+    private fun fields(v: View, out: MutableList<EditText> = mutableListOf()): MutableList<EditText> {
+        if (v is EditText) out += v
+        if (v is ViewGroup) for (i in 0 until v.childCount) fields(v.getChildAt(i), out)
+        return out
+    }
+
+    private fun texts(v: View, out: MutableList<String> = mutableListOf()): MutableList<String> {
+        if (v is TextView && v !is EditText) out += v.text.toString()
+        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
+        return out
+    }
+
+    private fun fill(id: String, name: String, symbol: String): AlertDialog {
+        picker.confirm(null) { picked += it }
+        idle()
+        val form = latest()
+        val (idField, nameField, symbolField) = fields(form.window!!.decorView)
+        idField.setText(id)
+        nameField.setText(name)
+        symbolField.setText(symbol)
+        return form
+    }
+
+    @Test fun theChosenCoinIsPassedOn() {
+        picker.choose { picked += it }
+        idle()
+        latest().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertEquals(listOf("bitcoin"), picked.map { it.id })
+    }
+
+    @Test fun aCoinAddedByHandIsShownAtOnceAndRemovedWhenTheCloudRefusesIt() {
+        val form = fill("my-coin", "Моя монета", "my")
+        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertFalse(form.isShowing)
+        assertEquals("MY", custom["my-coin"]!!.symbol)
+        assertEquals(listOf("my-coin"), saved.map { it.id })
+        assertEquals(listOf("my-coin"), picked.map { it.id })
+        assertEquals(1, renders)
+        answer!!.accept("PERMISSION_DENIED")
+        assertNull("The refused coin is gone", custom["my-coin"])
+        assertEquals(2, renders)
+    }
+
+    @Test fun aRefusedEditBringsBackThePreviousDefinition() {
+        custom["my-coin"] = Portfolio.Asset("my-coin", "OLD", "Старая", "◈")
+        fill("my-coin", "Новая", "new").getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertEquals("NEW", custom["my-coin"]!!.symbol)
+        answer!!.accept(null)
+        assertEquals("A saved edit stays", "NEW", custom["my-coin"]!!.symbol)
+        fill("my-coin", "Ещё", "more").getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        answer!!.accept("network")
+        assertEquals("NEW", custom["my-coin"]!!.symbol)
+    }
+
+    @Test fun anInvalidIdKeepsTheFormOpenWithItsError() {
+        val form = fill("Not An Id!", "Монета", "x")
+        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertTrue(form.isShowing)
+        assertTrue(saved.isEmpty())
+        val shown = texts(form.window!!.decorView)
+        assertTrue(shown.toString(), shown.contains("Укажите корректный идентификатор CoinGecko."))
+    }
+
+    @Test fun nothingIsSavedForAnotherAccountOrWithoutTheCloud() {
+        val form = fill("my-coin", "Моя монета", "my")
+        sameSession = false
+        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertFalse(form.isShowing)
+        assertTrue(saved.isEmpty())
+        assertTrue(custom.isEmpty())
+        canSave = false
+        val before = latest()
+        picker.confirm(null) { picked += it }
+        picker.search { picked += it }
+        idle()
+        assertTrue("No form without the cloud", before === latest())
+    }
+}

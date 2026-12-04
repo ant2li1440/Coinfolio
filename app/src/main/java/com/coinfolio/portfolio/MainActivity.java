@@ -11,7 +11,6 @@ import com.coinfolio.portfolio.ui.analytics.AnalyticsActions;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsHost;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsState;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
-import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.login.LoginHost;
@@ -1772,53 +1771,26 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
 
     private void purchaseActions(Portfolio.Purchase purchase){forms().purchaseActions(purchase);}
-    private void chooseAsset(java.util.function.Consumer<Portfolio.Asset> picked){
-        String uid=activeUid;long generation=accountGeneration;List<Portfolio.Asset> available=allAssets();LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(18),dp(12),dp(18),dp(12));
-        Spinner spinner=new Spinner(this);ArrayAdapter<Portfolio.Asset> adapter=new ArrayAdapter<Portfolio.Asset>(this,android.R.layout.simple_spinner_item,available){
-            @Override public View getView(int position,View reused,ViewGroup parent){return assetRow(getItem(position),15,false);}
-            @Override public View getDropDownView(int position,View reused,ViewGroup parent){LinearLayout row=assetRow(getItem(position),14,true);row.setPadding(dp(12),dp(6),dp(12),dp(6));return row;}
-        };spinner.setAdapter(adapter);box.addView(spinner);
-        AlertDialog dialog=accountDialogBuilder().setTitle("Выберите монету").setView(box).setPositiveButton("Продолжить",(d,w)->{if(sameSession(uid,generation))picked.accept(available.get(spinner.getSelectedItemPosition()));}).setNeutralButton("Добавить монету",(d,w)->{if(sameSession(uid,generation))showAddCoin(picked);}).setNegativeButton("Отмена",null).create();showAccountDialog(dialog);
-    }
-    private void showAddCoin(java.util.function.Consumer<Portfolio.Asset> picked){
-        if(repository==null)return;String uid=activeUid;long generation=accountGeneration;
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(18),dp(10),dp(18),dp(10));
-        EditText query=input(box,"Название или тикер монеты","",InputType.TYPE_CLASS_TEXT);TextView status=text("",13,MUTED,false);box.addView(status);
-        LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);
-        Button search=button("Найти",()->{});box.addView(search);box.addView(results);ScrollView container=new ScrollView(this);container.addView(box);
-        AlertDialog dialog=accountDialogBuilder().setTitle("Добавить монету").setView(container).setNegativeButton("Закрыть",null).setNeutralButton("Ввести вручную",(d,w)->{if(sameSession(uid,generation))confirmAsset(null,picked);}).create();
-        search.setOnClickListener(v->{String term=query.getText().toString().trim();if(term.isEmpty()){status.setText("Введите название или тикер.");return;}search.setEnabled(false);results.removeAllViews();status.setText("Ищем монеты…");
-            AppContainer.of(this).getCoinSearch().searchIn(this,term,(found,problem)->{if(!sameSession(uid,generation)||!dialog.isShowing())return;search.setEnabled(true);if(found==null){status.setText(problem);return;}status.setText(found.isEmpty()?"Монеты не найдены":"");for(Portfolio.Asset a:found){LinearLayout result=assetRow(a,14,true);result.setPadding(dp(8),dp(10),dp(8),dp(10));result.setBackground(background(palette.raised));result.setClickable(true);result.setFocusable(true);result.setContentDescription("Выбрать "+a.name+", "+a.symbol+", ID "+a.id);result.setOnClickListener(v2->{if(sameSession(uid,generation)){dialog.dismiss();confirmAsset(a,picked);}});results.addView(result);}});
-        });showAccountDialog(dialog);
-    }
-    private void confirmAsset(Portfolio.Asset proposed,java.util.function.Consumer<Portfolio.Asset> picked){
-        if(repository==null)return;String uid=activeUid;long generation=accountGeneration;
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(18),dp(10),dp(18),dp(10));
-        LinearLayout preview=new LinearLayout(this);preview.setOrientation(LinearLayout.VERTICAL);box.addView(preview);
-        if(proposed!=null)preview.addView(assetRow(proposed,17,false));
-        EditText id=input(box,"ID CoinGecko",proposed==null?"":proposed.id,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        EditText name=input(box,"Название монеты",proposed==null?"":proposed.name,InputType.TYPE_CLASS_TEXT);
-        EditText symbol=input(box,"Тикер",proposed==null?"":proposed.symbol,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        TextView error=text("",12,0xffc84d62,false);box.addView(error);ScrollView container=new ScrollView(this);container.addView(box);
-        AlertDialog dialog=accountDialogBuilder().setTitle("Данные монеты").setView(container).setPositiveButton("Добавить",null).setNegativeButton("Отмена",null).create();
-        final Runnable[] previewUpdate={null};
-        id.addTextChangedListener(watch(()->{
-            if(previewUpdate[0]!=null)handler.removeCallbacks(previewUpdate[0]);
-            preview.removeAllViews();
-            String exactId=id.getText().toString().trim().toLowerCase(Locale.ROOT);
-            if(!Portfolio.validCoinId(exactId))return;
-            previewUpdate[0]=()->{if(sameSession(uid,generation)&&dialog.isShowing()){
-                String label=name.getText().toString().trim();String ticker=symbol.getText().toString().trim().toUpperCase(Locale.ROOT);
-                preview.removeAllViews();preview.addView(assetRow(new Portfolio.Asset(exactId,ticker.isEmpty()?exactId:ticker,label.isEmpty()?"Монета":label,"◈"),17,false));
-            }};
-            handler.postDelayed(previewUpdate[0],800);
-        }));
-        dialog.setOnDismissListener(d->{if(previewUpdate[0]!=null)handler.removeCallbacks(previewUpdate[0]);});
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{if(!sameSession(uid,generation)){dialog.dismiss();return;}
-            try{Portfolio.Asset a=new Portfolio.Asset(id.getText().toString().trim().toLowerCase(Locale.ROOT),symbol.getText().toString().trim().toUpperCase(Locale.ROOT),name.getText().toString().trim(),"◈");Portfolio.validateAsset(a);Portfolio.Asset previous=customAssets.put(a.id,a);render();
-                operation(done->repository.upsertAsset(a,problem->{if(sameSession(uid,generation)&&problem!=null){if(previous==null)customAssets.remove(a.id);else customAssets.put(a.id,previous);render();}done.done(problem);}));dialog.dismiss();if(picked!=null)picked.accept(a);
-            }catch(IllegalArgumentException ex){error.setText(ex.getMessage());}
-        }));showAccountDialog(dialog);
+    /** Choosing or adding the coin of an operation; created with the activity. */
+    private CoinPicker coinPicker;
+
+    private CoinPicker coinPicker(){
+        if(coinPicker==null)coinPicker=new CoinPicker(this,kit,new CoinPicker.Host(){
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
+            }
+            @Override public boolean canSave(){return repository!=null;}
+            @Override public List<Portfolio.Asset> assets(){return allAssets();}
+            @Override public Map<String,Portfolio.Asset> customAssets(){return customAssets;}
+            @Override public void save(Portfolio.Asset asset,java.util.function.Consumer<String> answered){
+                operation(done->repository.upsertAsset(asset,problem->{answered.accept(problem);done.done(problem);}));
+            }
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void show(AlertDialog dialog){showAccountDialog(dialog);}
+            @Override public void render(){MainActivity.this.render();}
+        });
+        return coinPicker;
     }
     private void updateCloudStatus(){
         if(cloudStatus==null&&(!settingsShown||settingsModel==null))return;
@@ -1874,7 +1846,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 operation(done->repository.delete(id,error->{if(error!=null)done.done(error);else repository.deleteBalanceOperation(id,done);}));
             }
             @Override public void chooseAsset(java.util.function.Consumer<Portfolio.Asset> picked){
-                MainActivity.this.chooseAsset(picked);
+                coinPicker().choose(picked);
             }
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void showForm(AlertDialog dialog){showFormDialog(dialog);}
