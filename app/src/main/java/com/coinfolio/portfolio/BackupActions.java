@@ -1,0 +1,333 @@
+package com.coinfolio.portfolio;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+
+import androidx.lifecycle.LifecycleOwner;
+
+import com.coinfolio.portfolio.data.BackupJson;
+import com.coinfolio.portfolio.data.FileCheck;
+import com.coinfolio.portfolio.data.XlsxExport;
+import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.asset.AssetViewModel;
+
+import java.io.File;
+import java.text.DateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Copies of the portfolio: the JSON backup (export, import, local versions, a chosen folder) and
+ * the Excel workbook. The activity starts the system file pickers and brings their answers back
+ * to [writeExport], [writeExcel] and [readImport]; the import is written to the cloud only after
+ * the merged ledger keeps every coin's balance. BackupFlowTest pins the files and the import.
+ */
+final class BackupActions {
+    /** What the copies need from the activity. */
+    interface Host {
+        /** Says why when amounts are hidden. */
+        boolean requireRevealed();
+        /** Says why while the ledger is loading. */
+        boolean requireLedgerReady();
+        /** The ledger is loaded and saved without errors. */
+        boolean exportReady();
+        /** True while the account that started an action is still the signed-in one. */
+        BooleanSupplier session();
+        boolean amountsHidden();
+        /** The open portfolio's name; null for the main one. */
+        String bookName();
+        List<Portfolio.Purchase> purchases();
+        List<Portfolio.BalanceOperation> operations();
+        Collection<Portfolio.Asset> customAssets();
+        List<Portfolio.OtherAsset> otherAssets();
+        /** Throws IllegalArgumentException when the ledger cannot be valued. */
+        PortfolioAnalytics.Snapshot snapshot();
+        Portfolio.Asset asset(String coin);
+        Double quote(String coin);
+        /** Throws when the candidate records would deepen a coin's deficit. */
+        void checkBalances(List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations);
+        void importPortfolio(List<Portfolio.Purchase> purchases, List<Portfolio.Asset> assets,
+                             List<Portfolio.BalanceOperation> operations);
+        /** The device's local versions; null without an account. */
+        LocalBackups backups();
+        /** Opens the system file picker [intent]; its answer comes back as [kind]. */
+        void requestFile(int kind, Intent intent);
+        /** Opens the system folder picker for automatic copies. */
+        void requestFolder(Intent intent);
+        AlertDialog.Builder dialog();
+        /** A settings list whose rows run only for the account that opened it. */
+        void showActions(String title, String message, String[] labels, Runnable[] actions);
+        void toast(String message);
+        /** [message], or a neutral one while amounts are hidden. */
+        String privateMessage(String message);
+    }
+
+    static final int EXPORT = 11, IMPORT = 12, EXCEL = 15;
+
+    private final Activity activity;
+    private final Host host;
+
+    BackupActions(Activity activity, Host host) {
+        this.activity = activity;
+        this.host = host;
+    }
+
+    private AppContainer app() {
+        return AppContainer.of(activity);
+    }
+
+    /** «Резервная копия» in the settings. */
+    void showSettings() {
+        LocalBackups backups = host.backups();
+        String folderAction = backups != null && backups.hasFolder() ? "Отключить папку" : "Выбрать папку для копий";
+        host.showActions("Резервная копия", backups == null ? null : backups.error(),
+                new String[]{"Локальные версии", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON", folderAction},
+                new Runnable[]{this::showLocalVersions, this::exportExcel, this::exportJson, this::importJson,
+                        this::chooseFolder});
+    }
+
+    /** «Экспорт» on the purchases page: Excel to look at, JSON to import later. */
+    void chooseExport() {
+        host.dialog().setTitle("Экспорт").setItems(new String[]{"Excel (.xlsx) — таблицы для просмотра",
+                        "JSON — резервная копия для импорта"},
+                (d, index) -> {
+                    if (index == 0) exportExcel();
+                    else exportJson();
+                }).setNegativeButton("Отмена", null).show();
+    }
+
+    private void showLocalVersions() {
+        LocalBackups store = host.backups();
+        if (!host.requireRevealed() || !host.requireLedgerReady() || store == null) return;
+        BooleanSupplier session = host.session();
+        Background.load((LifecycleOwner) activity, store::versions, versions -> {
+            if (!session.getAsBoolean() || host.amountsHidden()) return;
+            if (versions.length == 0) {
+                host.toast("Локальных копий пока нет.");
+                return;
+            }
+            String[] dates = new String[versions.length];
+            DateFormat format = DateFormat.getDateTimeInstance();
+            for (int i = 0; i < versions.length; i++) dates[i] = format.format(new Date(versions[i].lastModified()));
+            host.dialog().setTitle("Восстановить локальную копию")
+                    .setItems(dates, (dialog, index) -> {
+                        if (!session.getAsBoolean() || !host.requireRevealed()) return;
+                        readImport(Uri.fromFile(versions[index]), store);
+                    }).setNegativeButton("Отмена", null).show();
+        });
+    }
+
+    private void chooseFolder() {
+        LocalBackups backups = host.backups();
+        if (backups == null) return;
+        if (backups.hasFolder()) {
+            backups.setFolder(null);
+            host.toast("Копирование в выбранную папку отключено.");
+            return;
+        }
+        BooleanSupplier session = host.session();
+        host.dialog().setTitle("Копировать JSON в выбранную папку?")
+                .setMessage("Файлы содержат суммы и покупки. Разрешите запись в отдельную папку. Если Google Drive не предлагает папку, его можно выбрать через «Экспорт JSON».")
+                .setNegativeButton("Отмена", null).setPositiveButton("Выбрать папку", (d, w) -> {
+                    if (!session.getAsBoolean()) return;
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    host.requestFolder(intent);
+                }).show();
+    }
+
+    /** «Экспорт JSON»: warns that the file holds real amounts, then asks where to save it. */
+    void exportJson() {
+        if (!host.exportReady()) {
+            host.toast("Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.");
+            return;
+        }
+        BooleanSupplier session = host.session();
+        host.dialog().setTitle("Экспортировать реальные данные?")
+                .setMessage("JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. Локальная история в копию не входит.")
+                .setNegativeButton("Отмена", null).setPositiveButton("Экспортировать", (d, w) -> {
+                    if (!session.getAsBoolean() || !host.exportReady()) return;
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/json");
+                    i.putExtra(Intent.EXTRA_TITLE, "coinfolio-v3-" + LocalDate.now() + ".json");
+                    host.requestFile(EXPORT, i);
+                }).show();
+    }
+
+    /** «Импорт JSON»: asks for the file; [readImport] reads it. */
+    void importJson() {
+        if (!host.requireRevealed() || !host.requireLedgerReady()) return;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"});
+        host.requestFile(IMPORT, i);
+    }
+
+    /** «Экспорт в Excel»: asks where to save the workbook; [writeExcel] writes it. */
+    void exportExcel() {
+        if (!host.exportReady()) {
+            host.toast("Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.");
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        String name = host.bookName();
+        String book = name == null ? "" : "-" + name.replaceAll("[^\\p{L}\\p{N}]+", "_");
+        i.putExtra(Intent.EXTRA_TITLE, "Coinfolio" + book + "-" + LocalDate.now() + ".xlsx");
+        host.requestFile(EXCEL, i);
+    }
+
+    private static List<Object> row(Object... cells) {
+        return Arrays.asList(cells);
+    }
+
+    private static XlsxExport.Money usd(Double value) {
+        return value == null ? null : new XlsxExport.Money(value);
+    }
+
+    /** Workbook: positions, purchases, operations, other assets — real amounts in USD. */
+    void writeExcel(Uri uri) {
+        BooleanSupplier session = host.session();
+        PortfolioAnalytics.Snapshot data;
+        try {
+            data = host.snapshot();
+        } catch (IllegalArgumentException ex) {
+            host.toast(ex.getMessage());
+            return;
+        }
+        boolean en = I18n.getEnglish();
+        List<XlsxExport.Sheet> sheets = new ArrayList<>();
+        List<List<Object>> rows = new ArrayList<>();
+        for (PortfolioAnalytics.Row r : PortfolioAnalytics.sorted(data, PortfolioAnalytics.SORT_SHARE)) {
+            Portfolio.Asset a = host.asset(r.coin);
+            Portfolio.Holding h = r.holding;
+            rows.add(row(a.name, a.symbol, h == null ? null : h.quantity, usd(host.quote(r.coin)),
+                    h == null ? null : usd(h.cost), usd(r.value), usd(r.profit),
+                    r.profitPercent == null ? null : Math.round(r.profitPercent * 100) / 100.0,
+                    h == null ? null : usd(h.realized), h != null && h.quantity == 0 ? (en ? "sold" : "продана") : ""));
+        }
+        sheets.add(new XlsxExport.Sheet(en ? "Positions" : "Позиции",
+                en ? Arrays.asList("Coin", "Ticker", "Quantity", "Price, USD", "Invested, USD", "Value, USD",
+                        "Profit, USD", "Return, %", "Realised, USD", "Status")
+                        : Arrays.asList("Монета", "Тикер", "Количество", "Цена, USD", "Вложено, USD", "Стоимость, USD",
+                        "Прибыль, USD", "Доходность, %", "Реализовано, USD", "Статус"),
+                new ArrayList<>(rows), Arrays.asList(22, 10, 16, 14, 16, 16, 16, 14, 16, 10)));
+        rows.clear();
+        List<Portfolio.Purchase> buys = new ArrayList<>(host.purchases());
+        buys.sort((x, y) -> x.date.compareTo(y.date));
+        for (Portfolio.Purchase p : buys) {
+            Portfolio.Asset a = host.asset(p.coin);
+            rows.add(row(LocalDate.parse(p.date), a.name, a.symbol, p.quantity, usd(p.price), usd(p.invested),
+                    p.id.startsWith("swap_") ? (en ? "swap" : "обмен") : (en ? "purchase" : "покупка")));
+        }
+        sheets.add(new XlsxExport.Sheet(en ? "Purchases" : "Покупки",
+                en ? Arrays.asList("Date", "Coin", "Ticker", "Quantity", "Price, USD", "Invested, USD", "Kind")
+                        : Arrays.asList("Дата", "Монета", "Тикер", "Количество", "Цена, USD", "Вложено, USD", "Вид"),
+                new ArrayList<>(rows), Arrays.asList(12, 22, 10, 16, 14, 16, 10)));
+        rows.clear();
+        List<Portfolio.BalanceOperation> ops = new ArrayList<>(host.operations());
+        ops.sort((x, y) -> x.date.compareTo(y.date));
+        for (Portfolio.BalanceOperation o : ops) {
+            Portfolio.Asset a = host.asset(o.coin);
+            rows.add(row(LocalDate.parse(o.date), AssetViewModel.title(o), a.name, a.symbol, o.quantity,
+                    o.isPriced() ? usd(o.price) : null, o.isPriced() ? usd(o.proceeds) : null, o.note));
+        }
+        sheets.add(new XlsxExport.Sheet(en ? "Operations" : "Операции",
+                en ? Arrays.asList("Date", "Type", "Coin", "Ticker", "Quantity", "Price, USD", "Amount, USD", "Note")
+                        : Arrays.asList("Дата", "Тип", "Монета", "Тикер", "Количество", "Цена, USD", "Сумма, USD",
+                        "Комментарий"),
+                new ArrayList<>(rows), Arrays.asList(12, 14, 22, 10, 16, 14, 16, 30)));
+        rows.clear();
+        for (Portfolio.OtherAsset o : host.otherAssets())
+            rows.add(row(o.name, usd(o.value), o.currency, usd(Formats.toUsd(o.value, o.currency))));
+        if (!rows.isEmpty()) sheets.add(new XlsxExport.Sheet(en ? "Other assets" : "Другие активы",
+                en ? Arrays.asList("Name", "Value", "Currency", "Value, USD")
+                        : Arrays.asList("Название", "Стоимость", "Валюта", "Стоимость, USD"),
+                new ArrayList<>(rows), Arrays.asList(26, 16, 10, 16)));
+        app().getFiles().writeXlsxIn((LifecycleOwner) activity, uri, new ArrayList<>(sheets), error -> {
+            if (!session.getAsBoolean()) return;
+            host.toast(error == null ? I18n.t("Таблица Excel сохранена", "Excel workbook saved")
+                    : "Не удалось записать копию. Выберите другой файл.");
+        });
+    }
+
+    /** The JSON copy of the ledger on screen: purchases, the user's own coins and the operations. */
+    void writeExport(Uri uri) {
+        BooleanSupplier session = host.session();
+        BackupJson backup = new BackupJson(new ArrayList<>(host.purchases()), new ArrayList<>(host.customAssets()),
+                new ArrayList<>(host.operations()));
+        String savedAt = Instant.now().toString();
+        app().getFiles().writeJsonIn((LifecycleOwner) activity, uri, backup, savedAt, session, error -> {
+            if (!session.getAsBoolean()) return;
+            host.toast(error == null ? "JSON-копия с покупками и комиссиями сохранена"
+                    : "Не удалось записать копию. Выберите другой файл.");
+        });
+    }
+
+    /** The ledger with the imported records added or replacing those with the same id must keep every balance. */
+    private void checkMerged(List<Portfolio.Purchase> imported, List<Portfolio.BalanceOperation> importedOperations) {
+        Map<String, Portfolio.Purchase> merged = new LinkedHashMap<>();
+        for (Portfolio.Purchase p : host.purchases()) merged.put(p.id, p);
+        for (Portfolio.Purchase p : imported) merged.put(p.id, p);
+        Map<String, Portfolio.BalanceOperation> mergedOperations = new LinkedHashMap<>();
+        for (Portfolio.BalanceOperation o : host.operations()) mergedOperations.put(o.id, o);
+        for (Portfolio.BalanceOperation o : importedOperations) mergedOperations.put(o.id, o);
+        host.checkBalances(new ArrayList<>(merged.values()), new ArrayList<>(mergedOperations.values()));
+    }
+
+    /**
+     * Reads a JSON copy and, after a question, writes it to the cloud. [internal] is the local
+     * versions store a file came from, which checks it was written by this app; null for files
+     * the user picked.
+     */
+    void readImport(Uri uri, LocalBackups internal) {
+        if (!host.requireRevealed() || !host.requireLedgerReady()) return;
+        BooleanSupplier session = host.session();
+        FileCheck check = internal == null ? null : () -> internal.verify(new File(uri.getPath()));
+        app().getFiles().readJsonIn((LifecycleOwner) activity, uri, check, (decoded, e) -> {
+            if (e != null) {
+                if (session.getAsBoolean()) host.toast(host.privateMessage("Импорт не выполнен: "
+                        + (e.getMessage() == null ? "проверьте JSON-файл" : e.getMessage())));
+                return;
+            }
+            List<Portfolio.Purchase> imported = decoded.purchases;
+            List<Portfolio.Asset> importedAssets = decoded.assets;
+            List<Portfolio.BalanceOperation> importedOperations = decoded.operations;
+            if (!session.getAsBoolean() || !host.requireRevealed() || !host.requireLedgerReady()) return;
+            try {
+                checkMerged(imported, importedOperations);
+            } catch (IllegalArgumentException ex) {
+                host.toast(host.privateMessage("Импорт не выполнен: " + ex.getMessage()));
+                return;
+            }
+            host.dialog().setTitle("Импортировать портфель?")
+                    .setMessage("Покупок: " + imported.size() + ". Комиссий и корректировок: "
+                            + importedOperations.size()
+                            + ".\nСовпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются.")
+                    .setNegativeButton("Отмена", null).setPositiveButton("Импортировать", (d, w) -> {
+                        if (!session.getAsBoolean() || !host.requireRevealed() || !host.requireLedgerReady()) return;
+                        try {
+                            checkMerged(imported, importedOperations);
+                            host.importPortfolio(imported, importedAssets, importedOperations);
+                        } catch (IllegalArgumentException ex) {
+                            host.toast(host.privateMessage("Импорт не выполнен: " + ex.getMessage()));
+                        }
+                    }).show();
+        });
+    }
+}
