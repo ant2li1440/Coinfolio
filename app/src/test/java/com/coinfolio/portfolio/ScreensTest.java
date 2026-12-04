@@ -159,6 +159,21 @@ public class ScreensTest {
         assertEquals(null, fixture.get("selectedCoinId"));
     }
 
+    @Test public void theEyeHidesAmountsRemembersItAndShowsThemAgain() throws Exception {
+        fixture.seed();
+        fixture.set("selectedSection", "analytics");
+        fixture.invoke("render");
+        idle();
+        find(root(), description("Скрыть все суммы")).performClick();
+        idle();
+        assertEquals(true, fixture.get("balancesHidden"));
+        assertEquals(true, fixture.activity.getPreferences(android.content.Context.MODE_PRIVATE)
+                .getBoolean("balancesHidden", false));
+        find(root(), description("Показать все суммы")).performClick();
+        idle();
+        assertEquals(false, fixture.get("balancesHidden"));
+    }
+
     @Test public void analyticsBuildsTheComposeScreen() throws Exception {
         fixture.seed();
         fixture.set("selectedSection", "analytics");

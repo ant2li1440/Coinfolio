@@ -23,10 +23,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.res.ColorStateList;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
@@ -42,7 +38,6 @@ import android.widget.*;
 import com.google.android.gms.auth.api.signin.*;
 import com.google.android.gms.common.api.ApiException;
 import com.google.firebase.auth.*;
-import org.json.*;
 import java.io.*;
 import java.net.*;
 import java.util.*;
@@ -178,7 +173,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private final List<Portfolio.Purchase> purchases=new ArrayList<>();
     private final List<Portfolio.BalanceOperation> balanceOperations=new ArrayList<>();
     private String selectedSection="portfolio",lastRenderedSection=null;
-    private boolean analyticsPercent=false;
     private static final String PRIVATE_VALUE="••••";
     private boolean balancesHidden=false;
     /** The open portfolio: null is the main one; others are listed in [books]. */
@@ -446,7 +440,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         AuroraIconView toggle=icon(palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});brand.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));themeToggle=toggle;
         // Search belongs to the asset list; pages like «Анализ портфеля» have nothing to search.
         boolean page="today".equals(selectedSection)||"insights".equals(selectedSection)||"exchanges".equals(selectedSection)||"other".equals(selectedSection);
-        if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();if(pm.getSearchVisible()&&portfolioSearch!=null)portfolioSearch.requestFocus();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
+        if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();if(pm.getSearchVisible()&&portfolioSearch!=null)portfolioSearch.requestFocus();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(eyeButton(false),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
     private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
@@ -479,14 +473,22 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         Map<String,Portfolio.Holding> before=new HashMap<>();for(Portfolio.Holding h:currentHoldings())before.put(h.coin,h);
         for(Portfolio.Holding h:Portfolio.holdings(candidatePurchases,candidateOperations))if(!h.balanceValid){Portfolio.Holding old=before.get(h.coin);if(old==null||old.balanceValid||h.quantity<old.quantity)throw new IllegalArgumentException("Недостаточно "+asset(h.coin).symbol+". После операции остаток: "+quantity(h.quantity)+". Проверьте комиссии и покупки.");}
     }
-    /** A real outlined eye, with a slash only while sums are hidden. No image resource needed. */
-    private final class EyeControlView extends View {
-        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final boolean compact;
-        EyeControlView(){this(false);}
-        EyeControlView(boolean compact){super(MainActivity.this);this.compact=compact;setMinimumHeight(dp(48));setMinimumWidth(dp(48));setFocusable(true);setClickable(true);setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((PURPLE&0x00ffffff)|0x30000000),null,new ColorDrawable(0xff000000)));setContentDescription(balancesHidden?"Показать все суммы":"Скрыть все суммы");motion.press(this);setOnClickListener(v->{motion.settle();homeSummary().forgetAmount();balancesHidden=!balancesHidden;if(balancesHidden){cancelHistoryDownload();for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();}getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden",balancesHidden).apply();render();});}
-        @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f;float w=iconDp(compact?9:13),h=iconDp(compact?5.5f:8);paint.setColor(PURPLE);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(iconDp(2));Path outline=new Path();outline.moveTo(cx-w,cy);outline.cubicTo(cx-w/2,cy-h,cx+w/2,cy-h,cx+w,cy);outline.cubicTo(cx+w/2,cy+h,cx-w/2,cy+h,cx-w,cy);canvas.drawPath(outline,paint);canvas.drawCircle(cx,cy,iconDp(compact?2.3f:3.6f),paint);if(balancesHidden)canvas.drawLine(cx-w-1,cy-h-1,cx+w+1,cy+h+1,paint);}
-        private float iconDp(float n){return n*getResources().getDisplayMetrics().density;}
+    /** The eye that shows or hides every amount; [compact] for the home header. */
+    private View eyeButton(boolean compact) {
+        return new EyeButton(this, kit, motion, () -> balancesHidden, this::toggleAmounts, compact);
+    }
+
+    private void toggleAmounts() {
+        motion.settle();
+        homeSummary().forgetAmount();
+        balancesHidden = !balancesHidden;
+        if (balancesHidden) {
+            cancelHistoryDownload();
+            for (android.app.Dialog dialog : accountDialogs) dialog.dismiss();
+            accountDialogs.clear();
+        }
+        getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden", balancesHidden).apply();
+        render();
     }
     private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
     private BalanceRecorder.AssetHistoryState historyForAsset(String coin){return recorder().forAsset(coin);}
@@ -794,7 +796,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public long now(){return history().now();}
             @Override public Double priceAt(String coin,long at){return history().priceAt(coin,at);}
             @Override public PerformanceSeries.Frame portfolioAllTime(){return history().portfolioAllTime();}
-            @Override public View eye(boolean compact){return new EyeControlView(compact);}
+            @Override public View eye(boolean compact){return eyeButton(compact);}
             @Override public String bookName(){return MainActivity.this.bookName(activeBook);}
             @Override public void showBooks(){MainActivity.this.showBooks();}
             @Override public void toggleTheme(){AuroraTheme.toggle(MainActivity.this);applyAppearance(true);}
@@ -962,7 +964,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public List<Portfolio.Purchase> purchases(){return purchases;}
             @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
             @Override public PurchasesViewModel model(){return purchasesModel();}
-            @Override public View eye(){return new EyeControlView();}
+            @Override public View eye(){return eyeButton(false);}
             @Override public void back(){returnToPreviousScreen();}
             @Override public void chooseExport(){MainActivity.this.chooseExport();}
             @Override public void addPurchase(){showPurchase(null);}
@@ -1019,7 +1021,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if (settingsPage != null) return settingsPage;
         settingsPage = new SettingsPage(this, kit, motion, new SettingsPage.Host() {
             @Override public SettingsViewModel settings() { return MainActivity.this.settings(); }
-            @Override public View eye() { return new EyeControlView(); }
+            @Override public View eye() { return eyeButton(false); }
             @Override public void back() { returnToPreviousScreen(); }
             @Override public void shown() { updateCloudStatus(); }
             @Override public void openPrices() { showPriceSettings(); }
@@ -1056,20 +1058,16 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         settingsPage().onPermissionResult(request);
     }
 
-    private void loadDisplayPreferences(){analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);settings().applyDisplayFormat();loadFiatRates();history().loadPreferences();}
-    private void loadFiatRates(){
-        try{
-            String raw=getPreferences(MODE_PRIVATE).getString("fiatRates",null);if(raw==null)return;
-            JSONObject json=new JSONObject(raw);Map<String,Double> rates=new HashMap<>();
-            for(java.util.Iterator<String> it=json.keys();it.hasNext();){String k=it.next();double v=json.optDouble(k,Double.NaN);if(v>0)rates.put(k,v);}
-            Formats.setRates(rates);
-        }catch(JSONException ignored){}
+    private void loadDisplayPreferences(){balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);settings().applyDisplayFormat();loadFiatRates();history().loadPreferences();}
+    private void loadFiatRates() {
+        Map<String, Double> rates = FiatRates.load(getPreferences(MODE_PRIVATE));
+        if (rates != null) Formats.setRates(rates);
     }
 
     private void saveFiatRates(Map<String,Double> rates){
         boolean changed=!rates.equals(Formats.getRates());
         Formats.setRates(new HashMap<>(rates));
-        getPreferences(MODE_PRIVATE).edit().putString("fiatRates",new JSONObject(rates).toString()).apply();
+        FiatRates.save(getPreferences(MODE_PRIVATE), rates);
         if (changed && !"USD".equals(Formats.getCurrency()) && displaysValuation()
                 && !analyticsPage().refreshInPlace()) render();
     }
@@ -1106,7 +1104,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public boolean home() { return isPortfolioHome(); }
             @Override public boolean touching() { return touching; }
-            @Override public View eye() { return new EyeControlView(); }
+            @Override public View eye() { return eyeButton(false); }
             @Override public void addChart(LinearLayout panel) { addAutomaticChart(panel, null); }
             @Override public void openAsset(String coin) { MainActivity.this.openAsset(coin); }
         });
@@ -1132,7 +1130,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public List<Portfolio.Purchase> purchases(){return purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
             @Override public AssetViewModel model(){return assetModel();}
-            @Override public View eye(){return new EyeControlView();}
+            @Override public View eye(){return eyeButton(false);}
             @Override public void back(){returnToPreviousScreen();}
             @Override public void addChart(LinearLayout panel,String coin){addAutomaticChart(panel,coin);}
             @Override public OperationForms forms(){return MainActivity.this.forms();}
