@@ -1,0 +1,142 @@
+package com.coinfolio.portfolio
+
+import android.app.AlertDialog
+import android.net.Uri
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.data.BackupJson
+import com.coinfolio.portfolio.data.CloudRepository
+import com.coinfolio.portfolio.domain.Portfolio
+import com.google.firebase.FirebaseApp
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowToast
+import java.io.File
+import java.util.zip.ZipFile
+
+/**
+ * Golden tests of the copies made from inside the app: the JSON export holds the ledger on screen,
+ * importing it brings back the same records, an import that would oversell a coin is refused, and
+ * the Excel workbook has its four sheets. They pin the flow before it leaves MainActivity.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
+class BackupFlowTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val folder = TemporaryFolder()
+
+    private lateinit var controller: ActivityController<MainActivity>
+    private val fixture = ScreensVisualTest()
+    private val cloud: CloudRepository = mock(CloudRepository::class.java)
+
+    @Before fun start() {
+        val app = RuntimeEnvironment.getApplication()
+        if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
+        I18n.use(false)
+        AuroraTheme.setMode(app, "light")
+        OfflineQuotes.install(app)
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        fixture.activity = controller.get()
+        fixture.seed()
+        fixture.set("repository", cloud)
+        idle()
+    }
+
+    @After fun stop() { controller.pause().stop().destroy() }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /** File work runs on the IO dispatcher; its answer comes back on the main thread. */
+    private fun await(what: String, done: () -> Boolean) {
+        val until = System.currentTimeMillis() + 10_000
+        while (!done()) {
+            check(System.currentTimeMillis() < until) { "timed out waiting for $what" }
+            idle()
+            Thread.sleep(10)
+        }
+    }
+
+    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
+        if (v is TextView) out += v.text.toString()
+        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
+        return out
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun ledger() = fixture.get("purchases") as List<Portfolio.Purchase> to
+        fixture.get("balanceOperations") as List<Portfolio.BalanceOperation>
+
+    @Test fun exportHoldsTheLedgerAndImportBringsTheSameRecordsBack() {
+        val (buys, ops) = ledger()
+        val file = File(folder.root, "copy.json")
+        fixture.invoke("writeExport", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        await("the export") { ShadowToast.getTextOfLatestToast() != null }
+        assertEquals("JSON-копия с покупками и комиссиями сохранена", ShadowToast.getTextOfLatestToast())
+        val copy = BackupJson.decode(file.readText())
+        assertEquals(buys.map { it.id }, copy.purchases.map { it.id })
+        assertEquals(ops.map { it.id }, copy.operations.map { it.id })
+        assertEquals(buys.sumOf { it.invested }, copy.purchases.sumOf { it.invested }, 0.0)
+        val btc = Portfolio.holdings(copy.purchases, copy.operations).single { it.coin == "bitcoin" }
+        assertEquals(0.4496, btc.quantity, 1e-12)
+
+        fixture.invoke("readImport", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        await("the import question") { ShadowAlertDialog.getLatestAlertDialog() != null }
+        val question = ShadowAlertDialog.getLatestAlertDialog()
+        assertTrue(texts(question.window!!.decorView).any { it.startsWith("Покупок: 7. Комиссий и корректировок: 3.") })
+        question.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        @Suppress("UNCHECKED_CAST")
+        val imported = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.Purchase>>
+        @Suppress("UNCHECKED_CAST")
+        val importedOps = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.BalanceOperation>>
+        verify(cloud).importPortfolio(imported.capture(), any(), importedOps.capture(), any())
+        assertEquals(buys.map { it.id }, imported.value.map { it.id })
+        assertEquals(ops.map { it.id }, importedOps.value.map { it.id })
+        assertEquals(buys.sumOf { it.invested }, imported.value.sumOf { it.invested }, 0.0)
+    }
+
+    @Test fun anImportThatWouldSellMoreThanIsHeldIsRefused() {
+        val file = File(folder.root, "oversold.json")
+        val sale = Portfolio.BalanceOperation.sale("x1", "bitcoin", 100.0, 70000.0, 7_000_000.0, "2026-06-01", "")
+        file.writeText(BackupJson(emptyList(), emptyList(), listOf(sale)).encode("2026-06-02T00:00:00Z").toString(2))
+        fixture.invoke("readImport", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        await("the refusal") { ShadowToast.getTextOfLatestToast() != null }
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Импорт не выполнен: Недостаточно BTC."))
+        verify(cloud, never()).importPortfolio(any(), any(), any(), any())
+    }
+
+    @Test fun theExcelWorkbookHasItsFourSheets() {
+        val file = File(folder.root, "book.xlsx")
+        fixture.invoke("writeExcel", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        await("the workbook") { ShadowToast.getTextOfLatestToast() != null }
+        assertEquals("Таблица Excel сохранена", ShadowToast.getTextOfLatestToast())
+        ZipFile(file).use { zip ->
+            val workbook = zip.getInputStream(zip.getEntry("xl/workbook.xml")).bufferedReader().readText()
+            for (sheet in listOf("Позиции", "Покупки", "Операции", "Другие активы"))
+                assertTrue(sheet, workbook.contains("name=\"$sheet\""))
+            val purchases = zip.getInputStream(zip.getEntry("xl/worksheets/sheet2.xml")).bufferedReader().readText()
+            assertEquals(1 + 7, Regex("<row ").findAll(purchases).count())   // the header and seven purchases
+        }
+    }
+}
