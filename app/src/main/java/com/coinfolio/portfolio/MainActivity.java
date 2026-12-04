@@ -239,17 +239,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean insightsFresh;
     private long observationsRevision;
 
-    private BalanceHistoryStore historyStore;
-    private List<BalanceHistory.Record> historyRecords=Collections.emptyList();
-    private String historyWarning=null,historySaveError=null;
     private String assetHistoryCoin=null,lastRenderedAssetHistoryCoin=null;
-    private static final class AssetHistoryState {
-        final BalanceHistoryStore store;
-        List<BalanceHistory.Record> records;
-        String warning,saveError;
-        AssetHistoryState(BalanceHistoryStore store){this.store=store;records=Collections.emptyList();}
-    }
-    private final Map<String,AssetHistoryState> assetHistories=new HashMap<>();
     /** UID alone cannot distinguish A → B → A callbacks from an earlier session. */
     private volatile long accountGeneration=0;
     private final List<Portfolio.OtherAsset> otherAssets=new ArrayList<>();
@@ -414,22 +404,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         backups = uid == null ? null : new LocalBackups(this, storeKey(uid));
         if (backups != null) backups.start();
         quotesModel().forgetAttempts();
-        activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();quotesModel().markIdle();quotesModel().setError(null);
+        activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
         else{if(restoreUiPending)selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);if(purchasesHost!=null)purchasesHost.reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
-        historyStore=null;historyRecords=Collections.emptyList();historyWarning=null;historySaveError=null;
+        recorder().reset();
         if (uid != null) {
             if (quotesModel().getTime() == 0) loadQuoteCache();
-            historyStore = new BalanceHistoryStore(getApplicationContext(), storeKey(uid));
-            BalanceHistoryStore store = historyStore;
-            AppContainer app = AppContainer.of(this);
-            app.getHistoryDisk().submit(app.getScope(), store::load, saved -> {
-                if (!sameSession(uid, generation) || historyStore != store) return;
-                historyRecords = saved.records;
-                historyWarning = saved.warning;
-                if (!saved.records.isEmpty() || saved.warning != null) observationsChanged();
-            });
+            recorder().open(uid);
         }
         render();
         if(user!=null){
@@ -711,7 +693,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));
         if (false) {
             int lineColor = palette.dark && pnl != null && pnl < 0 ? palette.negative : palette.chartLine;
-            AuroraSparklineView chart = new AuroraSparklineView(this, historyRecords, lineColor, true);
+            AuroraSparklineView chart = new AuroraSparklineView(this, recorder().records(), lineColor, true);
             LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(dp(100), dp(70));
             chartParams.gravity = Gravity.BOTTOM;
             chartParams.leftMargin = dp(4);
@@ -735,29 +717,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
-    private AssetHistoryState historyForAsset(String coin){
-        if(activeUid==null||!Portfolio.validCoinId(coin))return null;
-        AssetHistoryState saved=assetHistories.get(coin);
-        if(saved==null){saved=new AssetHistoryState(BalanceHistoryStore.forAsset(getApplicationContext(),storeKey(activeUid),coin));assetHistories.put(coin,saved);
-            final AssetHistoryState state = saved;
-            final List<BalanceHistory.Record> initialRecords = state.records;
-            String uid = activeUid;
-            long generation = accountGeneration;
-            AppContainer app = AppContainer.of(this);
-            app.getHistoryDisk().submit(app.getScope(), state.store::load, loaded -> {
-                if (!sameSession(uid,generation) || state != assetHistories.get(coin) || state.records != initialRecords) return;
-                state.records = loaded.records;
-                state.warning = loaded.warning;
-                if (!loaded.records.isEmpty() || loaded.warning != null) observationsChanged();
-            });
-        }
-        return saved;
-    }
+    private BalanceRecorder.AssetHistoryState historyForAsset(String coin){return recorder().forAsset(coin);}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&activeUid!=null)openAsset(coin);}
     private void renderHistory(){
         LinearLayout panel=card();
         addAutomaticChart(panel,null);
-        if(historyWarning!=null){
+        if(recorder().warning()!=null){
             addText(panel,"Ошибка локальной истории. Запись приостановлена.",14,NEGATIVE,false);
             panel.addView(button("Начать историю заново",this::confirmClearHistory));
         }
@@ -765,11 +730,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private String historyTime(long at){return ChartPanel.historyTime(at);}
     private void confirmClearHistory(){
-        final String uid=activeUid;final long generation=accountGeneration;final BalanceHistoryStore store=historyStore;if(store==null)return;
-        accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||store!=historyStore)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(null,store,null,null)));}).show();
+        final String uid=activeUid;final long generation=accountGeneration;final BalanceHistoryStore store=recorder().portfolioStore();if(store==null)return;
+        accountDialogBuilder().setTitle("Начать историю заново?").setMessage("Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation))return;recorder().clearPortfolio(store);}).show();
     }
     private void renderAssetHistory(String coin){
-        AssetHistoryState saved=historyForAsset(coin);
+        BalanceRecorder.AssetHistoryState saved=historyForAsset(coin);
         if(saved==null)return;
         LinearLayout panel=card();
         addAutomaticChart(panel,coin);
@@ -792,9 +757,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         panel.addView(priceButton);
     }
     private void confirmClearAssetHistory(String coin){
-        final String uid=activeUid;final long generation=accountGeneration;final AssetHistoryState saved=historyForAsset(coin);if(saved==null)return;
+        final String uid=activeUid;final long generation=accountGeneration;final BalanceRecorder.AssetHistoryState saved=historyForAsset(coin);if(saved==null)return;
         Portfolio.Asset definition=asset(coin);
-        accountDialogBuilder().setTitle("Начать историю актива заново?").setMessage("История "+definition.name+" ("+definition.symbol+") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation)||assetHistories.get(coin)!=saved)return;submitHistoryWrites(Collections.singletonList(new HistoryWrite(saved,saved.store,null,coin)));}).show();
+        accountDialogBuilder().setTitle("Начать историю актива заново?").setMessage("История "+definition.name+" ("+definition.symbol+") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать заново",(d,w)->{if(!sameSession(uid,generation))return;recorder().clearAsset(coin,saved);}).show();
     }
     private boolean historyLedgerConfirmed(){return sync().confirmed();}
     private final Runnable historyUi = this::requestRender;
@@ -808,87 +773,27 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         handler.postDelayed(historyUi, 32);
     }
 
-    private static final class HistoryWrite {
-        final AssetHistoryState asset;
-        final BalanceHistoryStore store;
-        BalanceHistory.Record record;
-        final List<Portfolio.Holding> holdings;
-        final String coin;
-        BalanceHistoryStore.SaveResult result;
-        HistoryWrite(AssetHistoryState asset, BalanceHistoryStore store, BalanceHistory.Record record,String coin) {
-            this(asset,store,record,coin,Collections.emptyList());
-        }
-        HistoryWrite(AssetHistoryState asset,BalanceHistoryStore store,BalanceHistory.Record record,
-                     String coin,List<Portfolio.Holding> holdings){
-            this.asset=asset;this.store=store;this.record=record;this.coin=coin;this.holdings=holdings;
-        }
-    }
-
-    /** Capture validated values on the UI thread. Serialize commits and explicit clears in submission order. */
+    /** Records the values just priced, once the server has confirmed the ledger. */
     private void saveFreshHistory(Map<String, Double> fresh, Set<String> requested, long at) {
         if (!historyLedgerConfirmed()) return;
-        PortfolioAnalytics.Snapshot snapshot = analyticsSnapshot();
-        List<HistoryWrite> writes = new ArrayList<>();
-        for (PortfolioAnalytics.Row row : snapshot.rows) {
-            Portfolio.Holding h = row.holding;
-            if (!requested.contains(row.coin) || !h.balanceValid || !Double.isFinite(h.quantity)
-                    || h.quantity < 0 || !Double.isFinite(h.cost) || h.cost < 0
-                    || row.value == null || !Double.isFinite(row.value) || row.value < 0
-                    || row.invested == null || Double.compare(h.cost,row.invested) != 0) continue;
-            Double quote = fresh.get(row.coin);
-            if (h.quantity == 0 ? row.value != 0 : quote == null || quote <= 0
-                    || Double.compare(quote * h.quantity, row.value) != 0) continue;
-            AssetHistoryState state = historyForAsset(row.coin);
-            if (state != null && state.warning == null) writes.add(new HistoryWrite(state, state.store,
-                    new BalanceHistory.Record(at, row.value, row.invested),row.coin,Collections.singletonList(h)));
-        }
-        if (quotesModel().getError() == null && historyStore != null && historyWarning == null && snapshot.complete
-                && snapshot.totalValue != null && Double.isFinite(snapshot.totalValue) && snapshot.totalValue >= 0
-                && Double.isFinite(snapshot.invested) && snapshot.invested >= 0){
-            List<Portfolio.Holding> holdings=new ArrayList<>();
-            for(PortfolioAnalytics.Row row:snapshot.rows)holdings.add(row.holding);
-            writes.add(new HistoryWrite(null,historyStore,new BalanceHistory.Record(at,snapshot.totalValue,snapshot.invested),null,holdings));
-        }
-        if (!writes.isEmpty()) submitHistoryWrites(writes);
+        recorder().save(analyticsSnapshot(), fresh, requested, at, quotesModel().getError() == null);
     }
 
-    private void submitHistoryWrites(List<HistoryWrite> writes) {
-        String uid = activeUid;
-        long generation = accountGeneration;
-        String account=backups==null?null:backups.account;
-        AppContainer app = AppContainer.of(this);
-        app.getHistoryDisk().submit(app.getScope(), () -> {
-            for (HistoryWrite write : writes){
-                if(write.record!=null){
-                    BalanceHistory.Record record=write.record;
-                    write.record=new BalanceHistory.Record(record.at,record.totalValue,record.invested,
-                            BalanceHistory.composition(write.holdings));
-                }
-                write.result=write.record==null?write.store.clear():write.store.append(write.record);
+    /** The balance history kept on the device; created with the activity. */
+    private BalanceRecorder balanceRecorder;
+
+    private BalanceRecorder recorder(){
+        if(balanceRecorder==null)balanceRecorder=new BalanceRecorder(this,new BalanceRecorder.Host(){
+            @Override public String uid(){return activeUid;}
+            @Override public String storeKey(String uid){return MainActivity.this.storeKey(uid);}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
             }
-            if(account!=null)try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(),account)){
-                for(HistoryWrite write:writes)if(write.result.success){
-                    if(write.record==null)store.clearObservations(write.coin);
-                    else store.saveObservation(write.coin,write.record);
-                }
-            }catch(RuntimeException failure){
-                android.util.Log.w("AuroraHistory","Local intraday recording unavailable",failure);
-            }
-            return writes;
-        }, done -> {
-            if (!sameSession(uid,generation)) return;
-            for (HistoryWrite write : done) {
-                BalanceHistoryStore.SaveResult result = write.result;
-                if (write.asset == null) {
-                    historyRecords = result.records;
-                    historySaveError = historyWarning = result.error;
-                } else {
-                    write.asset.records = result.records;
-                    write.asset.saveError = write.asset.warning = result.error;
-                }
-            }
-            observationsChanged();
+            @Override public LocalBackups backups(){return backups;}
+            @Override public void changed(){observationsChanged();}
         });
+        return balanceRecorder;
     }
 
     private void attachScreen(FirebaseUser user,View previous) {
@@ -1479,7 +1384,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
         if (!balancesHidden && getResources().getConfiguration().screenWidthDp >= 425
                 && getResources().getConfiguration().fontScale <= 1.15f) {
-            AssetHistoryState history = historyForAsset(row.coin);
+            BalanceRecorder.AssetHistoryState history = historyForAsset(row.coin);
             if (history != null && sparklineAvailable(history.records)) {
                 double start = history.records.get(0).totalValue;
                 double end = history.records.get(history.records.size() - 1).totalValue;
