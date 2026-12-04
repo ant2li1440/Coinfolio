@@ -159,13 +159,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean pendingDeferred;
 
     private void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
-        if (anyChange) backupRevision++;
+        if (anyChange) backupStager().changed();
         if (ledgerContents) {
             calculatedHoldings = null;
             calculatedAnalytics = null;
             historicalInputsDirty = true;
         }
-        queueLedgerBackup();
+        backupStager().queue();
         if (!anyChange) {
             // Only sync metadata changed (from cache, pending writes): update the status line.
             if (cloudStatus != null || settingsPage().shown()) updateCloudStatus(); else if (!ledgerReady() || sync().pendingWrites()) requestRender();
@@ -218,45 +218,19 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private androidx.swiperefreshlayout.widget.SwipeRefreshLayout pullPrices;
     private LocalBackups backups;
     private String folderRequestUid;
-    private final Map<String, Portfolio.Purchase> requestedBackupEdits = new LinkedHashMap<>();
-    private boolean backupSnapshotQueued;
-    private long backupRevision, stagedRevision = -1;
-    private final Runnable backupAfterListeners = () -> {
-        backupSnapshotQueued = false;
-        if (backups == null || !ledgerReady() || !sameAccount(activeUid)) return;
-        boolean confirmedChange = historyLedgerConfirmed() && stagedRevision != backupRevision;
-        if (requestedBackupEdits.isEmpty() && !confirmedChange) return;
-        BackupJson snapshot = new BackupJson(purchases, customAssets.values(), balanceOperations);
-        if (!requestedBackupEdits.isEmpty()) {
-            Map<String, Portfolio.Purchase> seen = new HashMap<>();
-            for (Portfolio.Purchase purchase : purchases) seen.put(purchase.id, purchase);
-            Iterator<Map.Entry<String, Portfolio.Purchase>> iterator = requestedBackupEdits.entrySet().iterator();
-            while (iterator.hasNext()) {
-                Map.Entry<String, Portfolio.Purchase> edit = iterator.next();
-                if (!samePurchase(seen.get(edit.getKey()), edit.getValue())) continue;
-                backups.stagePurchase(edit.getValue(), edit.getKey(), snapshot);
-                iterator.remove();
-            }
-        }
-        if (confirmedChange) {
-            stagedRevision = backupRevision;
-            long revision = backupRevision;
-            LocalBackups origin = backups;
-            backups.stage(snapshot, () -> handler.post(() -> {
-                if (origin == backups && stagedRevision == revision) stagedRevision = -1;
-            }));
-        }
-    };
+    /** Stages the ledger in the local backup; created with the activity. */
+    private BackupStager backupStager;
 
-    private static boolean samePurchase(Portfolio.Purchase a, Portfolio.Purchase b) {
-        return a == b || a != null && b != null && a.id.equals(b.id) && a.coin.equals(b.coin)
-                && a.date.equals(b.date) && a.quantity == b.quantity && a.price == b.price && a.invested == b.invested;
-    }
-
-    private void queueLedgerBackup() {
-        if (backupSnapshotQueued) return;
-        backupSnapshotQueued = true;
-        handler.post(backupAfterListeners);
+    private BackupStager backupStager() {
+        if (backupStager != null) return backupStager;
+        backupStager = new BackupStager(handler, new BackupStager.Host() {
+            @Override public boolean ready() { return ledgerReady() && sameAccount(activeUid); }
+            @Override public boolean confirmed() { return historyLedgerConfirmed(); }
+            @Override public List<Portfolio.Purchase> purchases() { return purchases; }
+            @Override public Collection<Portfolio.Asset> assets() { return customAssets.values(); }
+            @Override public List<Portfolio.BalanceOperation> operations() { return balanceOperations; }
+        });
+        return backupStager;
     }
 
     private QuotesViewModel quotesModel;
@@ -341,13 +315,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         calculatedHoldings = null;
         calculatedAnalytics = null;
         historicalInputsDirty = true;
-        handler.removeCallbacks(backupAfterListeners);
-        backupSnapshotQueued = false;
-        stagedRevision = -1;
-        requestedBackupEdits.clear();
         activeBook = uid == null ? null : getPreferences(MODE_PRIVATE).getString("book/" + uid, null);
         books.clear();
         backups = uid == null ? null : new LocalBackups(this, storeKey(uid));
+        backupStager().open(backups);
         if (backups != null) backups.start();
         quotesModel().forgetAttempts();
         activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
@@ -387,7 +358,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void snapshot(boolean contents,boolean anyChange){onLedgerSnapshot(contents,anyChange);}
             @Override public void invalidateHistory(){invalidateHistoricalLedger();}
             @Override public void statusChanged(){updateCloudStatus();}
-            @Override public void written(){queueLedgerBackup();}
+            @Override public void written(){backupStager().queue();}
             @Override public java.util.function.BooleanSupplier session(){
                 String uid=activeUid;long generation=accountGeneration;
                 return ()->sameSession(uid,generation);
@@ -1242,10 +1213,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 validateBalances(buys,ops);
             }
             @Override public void savePurchase(Portfolio.Purchase purchase){
-                requestedBackupEdits.put(purchase.id,purchase);operation(done->repository.upsert(purchase,done));
+                backupStager().requestSave(purchase);operation(done->repository.upsert(purchase,done));
             }
             @Override public void deletePurchase(String id){
-                requestedBackupEdits.put(id,null);operation(done->repository.delete(id,done));
+                backupStager().requestDelete(id);operation(done->repository.delete(id,done));
             }
             @Override public void saveOperation(Portfolio.BalanceOperation o){
                 operation(done->repository.upsertBalanceOperation(o,done));

@@ -20,7 +20,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /** Private, independent per-account archives. Only the optional mirror uses a SAF grant. */
-public final class LocalBackups {
+public final class LocalBackups implements BackupStager.Archive {
     static final int LIMIT = 5_000_000; // Same maximum as manual import.
     private static final ExecutorService writer = Executors.newSingleThreadExecutor();
     private final Context app;
@@ -71,7 +71,7 @@ public final class LocalBackups {
                 ExistingWorkPolicy.REPLACE, request);
     }
 
-    void stage(BackupJson snapshot, Runnable onFailure) {
+    @Override public void stage(BackupJson snapshot, Runnable onFailure) {
         writer.execute(() -> {
             try {
                 if (stageIfChanged(snapshot)) schedule();
@@ -81,7 +81,7 @@ public final class LocalBackups {
 
     // A purchase edited offline after a process restart can be applied to the last
     // complete snapshot without treating a partial Firestore cache as a full portfolio.
-    void stagePurchase(Portfolio.Purchase purchase, String id, BackupJson firstSnapshot) {
+    @Override public void stagePurchase(Portfolio.Purchase purchase, String id, BackupJson firstSnapshot) {
         writer.execute(() -> {
             try {
                 synchronized (LocalBackups.class) {
