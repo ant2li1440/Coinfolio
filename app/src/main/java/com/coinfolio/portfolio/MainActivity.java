@@ -7,9 +7,6 @@ import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import androidx.lifecycle.ViewModelProvider;
-import com.coinfolio.portfolio.ui.analytics.AnalyticsActions;
-import com.coinfolio.portfolio.ui.analytics.AnalyticsHost;
-import com.coinfolio.portfolio.ui.analytics.AnalyticsState;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
@@ -60,7 +57,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
     private boolean assetDetailsExpanded=false;
     private ListView rowsList;
-    private AnalyticsHost analyticsHost;
 
     private void showRows(int count, java.util.function.IntFunction<View> makeRow) {
         if (rowsList == null) {
@@ -163,34 +159,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private boolean pendingDeferred;
 
-    /**
-     * The first composition of the Compose analytics screen (classes, fonts, text layout) takes
-     * a noticeable moment. It is done ahead, invisibly, while the home screen sits idle, so the
-     * first tap on «Аналитика» shows a ready screen.
-     */
-    private void retryWarmAnalytics() { warmAnalytics.run(); }
-    private LinearLayout warmHolder;
-    private boolean analyticsWarm;
-    private final Runnable warmAnalytics = () -> {
-        if (analyticsWarm || isFinishing() || isDestroyed() || !isPortfolioHome() || !ledgerReady()) return;
-        if (touching) { this.handler.postDelayed(this::retryWarmAnalytics, 700); return; }
-        AnalyticsHost host = analyticsHost();
-        if (host.isShowing()) return;
-        try { host.update(analyticsState(analyticsSnapshot()), palette); } catch (IllegalArgumentException invalid) { return; }
-        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
-        if (warmHolder == null) {
-            warmHolder = new LinearLayout(this);
-            warmHolder.setOrientation(LinearLayout.VERTICAL);
-            warmHolder.setVisibility(View.INVISIBLE);
-            warmHolder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        }
-        if (warmHolder.getParent() == null)
-            decor.addView(warmHolder, new FrameLayout.LayoutParams(Math.max(1, decor.getWidth() - dp(32)), ViewGroup.LayoutParams.WRAP_CONTENT));
-        host.detach();
-        warmHolder.addView(host.getSummary(), new LinearLayout.LayoutParams(-1, -2));
-        warmHolder.addView(host.getDetails(), new LinearLayout.LayoutParams(-1, -2));
-        analyticsWarm = true;
-    };
     private void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
         if (anyChange) backupRevision++;
         if (ledgerContents) {
@@ -363,8 +331,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
         homeSummary().reset();portfolioRows().reset();
         final long generation=++accountGeneration;
-        analyticsHost=null;analyticsModel().reset();analyticsWarm=false;handler.removeCallbacks(warmAnalytics);
-        if(warmHolder!=null){warmHolder.removeAllViews();if(warmHolder.getParent()!=null)((ViewGroup)warmHolder.getParent()).removeView(warmHolder);}
+        analyticsPage().reset();
         otherAssets.clear();
         history().resetAccount();
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
@@ -726,7 +693,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(user==null){addMountainHeader("","");loginHost().attach(content,palette);chart().forgetOutgoing();return;}
         if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);historyPage().render(content,assetHistoryCoin);}
         else if(selectedCoinId!=null){coinPage().render(content,selectedCoinId);}
-        else if("analytics".equals(selectedSection)){renderAnalytics();}
+        else if("analytics".equals(selectedSection)){analyticsPage().render(content);}
         else if("history".equals(selectedSection)){addBackHeader("История портфеля");historyPage().render(content,null);}
         else if("today".equals(selectedSection)){addBackHeader("Что произошло сегодня");renderToday();}
         else if("insights".equals(selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
@@ -796,7 +763,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         LinearLayout footer=new LinearLayout(this);footer.setOrientation(LinearLayout.VERTICAL);
         LinearLayout header=content;content=footer;
         try{others().renderClosed(content);addExchangesSection();}finally{content=header;}
-        if(!analyticsWarm){handler.removeCallbacks(warmAnalytics);handler.postDelayed(warmAnalytics,1200);}
+        analyticsPage().scheduleWarm();
         if(rowsList!=null){
             footer.setPadding(header.getPaddingLeft(),0,header.getPaddingRight(),dp(12));
             I18n.translateTree(footer);
@@ -1194,7 +1161,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         boolean changed=!rates.equals(Formats.getRates());
         Formats.setRates(new HashMap<>(rates));
         getPreferences(MODE_PRIVATE).edit().putString("fiatRates",new JSONObject(rates).toString()).apply();
-        if(changed&&!"USD".equals(Formats.getCurrency())&&displaysValuation()&&!refreshAnalyticsInPlace())render();
+        if (changed && !"USD".equals(Formats.getCurrency()) && displaysValuation()
+                && !analyticsPage().refreshInPlace()) render();
     }
 
     private void setDisplayCurrency(String code){
@@ -1210,54 +1178,31 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
     private void openAsset(String coin){assetHistoryCoin=null;selectedSection="portfolio";if(!Objects.equals(selectedCoinId,coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}selectedCoinId=coin;render();}
     private String symbols(List<String> ids){List<String> names=new ArrayList<>();for(String id:ids)names.add(asset(id).symbol);return String.join(", ",names);}
-    private void renderAnalytics() {
-        LinearLayout title=horizontal();
-        title.addView(text("Аналитика",23,INK,true),new LinearLayout.LayoutParams(0,-2,1));
-        title.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        content.addView(title);
-        if(!ledgerReady()){addText(content,"Загружаем портфель…",14,MUTED,false);return;}
-        AnalyticsHost host=analyticsHost();
-        host.detach();
-        host.update(analyticsState(analyticsSnapshot()),palette);
-        content.addView(host.getSummary(),new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout history=new LinearLayout(this);history.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(22);
-        content.addView(history,hp);
-        addText(history,"История портфеля",21,INK,true);
-        addAutomaticChart(history,null);
-        content.addView(host.getDetails(),new LinearLayout.LayoutParams(-1,-2));
-    }
+    /** «Аналитика»; created with the activity. */
+    private AnalyticsPage analyticsPage;
 
-    private AnalyticsHost analyticsHost(){
-        if(analyticsHost==null)analyticsHost=new AnalyticsHost(this,analyticsModel(),new AnalyticsActions(){
-            @Override public void openCoin(String id){if(Portfolio.validCoinId(id))openAsset(id);}
-            @Override public void bindLogo(ImageView image,TextView fallback,String id,String glyph){logos.bind(image,fallback,id,glyph);}
-            @Override public android.graphics.Bitmap cachedLogo(String id){return logos.cached(id);}
-            @Override public void loadLogo(String id,kotlin.jvm.functions.Function1<? super android.graphics.Bitmap,kotlin.Unit> done){logos.load(id,b->done.invoke(b));}
+    private AnalyticsPage analyticsPage() {
+        if (analyticsPage != null) return analyticsPage;
+        analyticsPage = new AnalyticsPage(this, kit, logos, handler, new AnalyticsPage.Host() {
+            @Override public boolean ledgerReady() { return MainActivity.this.ledgerReady(); }
+            @Override public boolean amountsHidden() { return balancesHidden; }
+            @Override public PortfolioAnalytics.Snapshot snapshot() { return analyticsSnapshot(); }
+            @Override public AnalyticsViewModel model() {
+                return new ViewModelProvider(MainActivity.this).get(AnalyticsViewModel.class);
+            }
+            @Override public Portfolio.Asset asset(String coin) { return MainActivity.this.asset(coin); }
+            @Override public PerformanceSeries.Frame portfolioAllTime() { return history().portfolioAllTime(); }
+            @Override public boolean showing() {
+                return "analytics".equals(selectedSection) && selectedCoinId == null && assetHistoryCoin == null;
+            }
+            @Override public boolean home() { return isPortfolioHome(); }
+            @Override public boolean touching() { return touching; }
+            @Override public View eye() { return new EyeControlView(); }
+            @Override public void addChart(LinearLayout panel) { addAutomaticChart(panel, null); }
+            @Override public void openAsset(String coin) { MainActivity.this.openAsset(coin); }
         });
-        return analyticsHost;
+        return analyticsPage;
     }
-
-    private AnalyticsViewModel analyticsModel(){return new ViewModelProvider(this).get(AnalyticsViewModel.class);}
-
-    private AnalyticsState analyticsState(PortfolioAnalytics.Snapshot data){
-        // Time-weighted return since the first purchase, from the prepared all-time portfolio chart.
-        Double portfolioReturn=null;
-        PerformanceSeries.Frame all=history().portfolioAllTime();
-        if(all!=null)portfolioReturn=all.twr(all.lastValued());
-        return AnalyticsViewModel.state(data,this::asset,balancesHidden,portfolioReturn);
-    }
-
-    /** New quotes on the analytics tab update the Compose state in place, without a rebuild. */
-    private boolean refreshAnalyticsInPlace(){
-        if(!"analytics".equals(selectedSection)||selectedCoinId!=null||assetHistoryCoin!=null)return false;
-        if(analyticsHost==null||!analyticsHost.isShowing()||!ledgerReady())return false;
-        analyticsHost.update(analyticsState(analyticsSnapshot()),palette);
-        return true;
-    }
-
-
-
 
     private Portfolio.Asset asset(String id){Portfolio.Asset a=customAssets.get(id);return a!=null?a:Portfolio.asset(id);}
     private List<Portfolio.Asset> allAssets(){LinkedHashMap<String,Portfolio.Asset> all=new LinkedHashMap<>();for(Portfolio.Asset a:Portfolio.ASSETS)all.put(a.id,a);all.putAll(customAssets);for(Portfolio.Purchase p:purchases)if(!all.containsKey(p.coin))all.put(p.coin,Portfolio.asset(p.coin));for(Portfolio.BalanceOperation o:balanceOperations)if(!all.containsKey(o.coin))all.put(o.coin,Portfolio.asset(o.coin));return new ArrayList<>(all.values());}
@@ -1527,7 +1472,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 saveFreshHistory(prices,requested,at);
             }
             @Override public void shown(boolean changed){
-                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();
+                if(changed&&displaysValuation()&&!analyticsPage().refreshInPlace())requestRender();
             }
             @Override public void render(){MainActivity.this.render();}
             @Override public void retryHistory(){history().retry();}
