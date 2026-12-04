@@ -54,7 +54,7 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
             try {
                 onMain(this::seedInMemoryFixture);
                 onMain(()->{
-                    set("priceAuto",false);
+                    quotesModel().setAuto(false);
                     set("chartClock",(java.util.function.LongSupplier)quoteWindow::get);
                     set("dailyHistory",java.util.Collections.emptyMap());
                     set("historyGatewayOverride",(AutomaticHistory.Gateway)page->{

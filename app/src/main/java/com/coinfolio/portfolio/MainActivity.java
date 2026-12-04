@@ -20,6 +20,7 @@ import com.coinfolio.portfolio.ui.login.LoginViewModel;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
+import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import com.coinfolio.portfolio.domain.*;
 
@@ -229,8 +230,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private final SerialWork reconstructionWork=SerialWork.cpu();
     private final List<Portfolio.Purchase> purchases=new ArrayList<>();
     private final List<Portfolio.BalanceOperation> balanceOperations=new ArrayList<>();
-    private final Map<String,Double> quotes=new HashMap<>();
-    private final Map<String,Integer> marketRanks=new HashMap<>();
     private String selectedSection="portfolio",lastRenderedSection=null;
     private boolean analyticsPercent=false;
     private static final String PRIVATE_VALUE="••••";
@@ -295,7 +294,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private final Map<String,Portfolio.Asset> customAssets=new LinkedHashMap<>();
     private String selectedCoinId=null, lastRenderedCoin=null;
     private boolean assetsFromCache=true, assetsPendingWrites=false;
-    private String assetsError=null, balanceError=null, purchasesError=null, priceError=null;
+    private String assetsError=null, balanceError=null, purchasesError=null;
     private boolean operationsFromCache=true, operationsPendingWrites=false, operationsLoaded=false;
     private FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
@@ -322,13 +321,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private TextView dialogPriceStatus;
     private boolean foregroundActive;
     private androidx.swiperefreshlayout.widget.SwipeRefreshLayout pullPrices;
-    private boolean priceAuto=true, quoteCachePending;
-    private int priceMinutes=5;
-    private long lastQuoteAttempt = -1;
-    private Set<String> lastQuoteIds = Collections.emptySet();
-    private boolean fromCache=true, pendingWrites=false, priceBusy=false;
+    private boolean fromCache=true, pendingWrites=false;
     private int outstanding=0;
-    private long quoteTime=0;
     private String cloudError=null;
     private LocalBackups backups;
     private String folderRequestUid;
@@ -373,12 +367,16 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         handler.post(backupAfterListeners);
     }
 
-    private final Runnable ticker = this::loadQuotes;
+    private QuotesViewModel quotesModel;
 
-    private void schedulePrices(long delay) {
-        handler.removeCallbacks(ticker);
-        if (foregroundActive && priceAuto) handler.postDelayed(ticker, Math.max(1000, delay));
+    /** Prices, ranks, the refresh state and its timer; kept across rotation. */
+    private QuotesViewModel quotesModel(){
+        if(quotesModel==null)quotesModel=new ViewModelProvider(this,QuotesViewModel.factory(
+                AppContainer.of(this).getQuotes(),settings().autoPrices(),settings().priceMinutes()))
+                .get(QuotesViewModel.class);
+        return quotesModel;
     }
+    private Map<String,Double> quotes(){return quotesModel().getPrices();}
 
     @Override public void onCreate(Bundle state){
         // System splash while auth and cached data prepare the first screen; never longer than 1.2 s.
@@ -388,8 +386,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         AuroraTheme.applyThemeResource(this);
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
-        priceAuto = settings().autoPrices();
-        priceMinutes = settings().priceMinutes();
         updatePalette();AuroraTheme.applyWindow(this);
         profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
@@ -425,10 +421,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         state.putBundle("tabPositions",new Bundle(tabPositions));
         state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
-    @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);handler.removeCallbacks(ticker);handler.post(ticker);if(scopeInView!=null)render();}
+    @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(scopeInView!=null)render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
-    @Override protected void onPause(){foregroundActive=false;motion.stop();handler.removeCallbacks(ticker);cancelHistoryDownload();super.onPause();}
-    @Override protected void onDestroy(){motion.stop();cancelHistoryDownload();Background.cancel(chartCalculation);if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onPause(){foregroundActive=false;motion.stop();quotesModel().stopTimer();cancelHistoryDownload();super.onPause();}
+    @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();cancelHistoryDownload();Background.cancel(chartCalculation);if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
         if(Objects.equals(uid,activeUid)&&content!=null)return;
@@ -465,14 +461,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         books.clear();
         backups = uid == null ? null : new LocalBackups(this, storeKey(uid));
         if (backups != null) backups.start();
-        quoteCachePending=false;lastQuoteAttempt=-1;lastQuoteIds=Collections.emptySet();
-        activeUid=uid;previousOthers=null;purchases.clear();balanceOperations.clear();customAssets.clear();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();purchasesLoaded=false;assetsLoaded=false;operationsLoaded=false;operationsFromCache=true;operationsPendingWrites=false;balanceError=null;purchasesError=null;pendingWrites=false;fromCache=true;assetsFromCache=true;assetsPendingWrites=false;assetsError=null;outstanding=0;cloudError=null;priceBusy=false;priceError=null;
+        quotesModel().forgetAttempts();
+        activeUid=uid;previousOthers=null;purchases.clear();balanceOperations.clear();customAssets.clear();selectedCoinId=null;assetHistoryCoin=null;assetHistories.clear();purchasesLoaded=false;assetsLoaded=false;operationsLoaded=false;operationsFromCache=true;operationsPendingWrites=false;balanceError=null;purchasesError=null;pendingWrites=false;fromCache=true;assetsFromCache=true;assetsPendingWrites=false;assetsError=null;outstanding=0;cloudError=null;quotesModel().markIdle();quotesModel().setError(null);
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
         else{if(restoreUiPending)selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);if(purchasesHost!=null)purchasesHost.reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
         historyStore=null;historyRecords=Collections.emptyList();historyWarning=null;historySaveError=null;
         if (uid != null) {
-            if (quoteTime == 0) loadQuoteCache();
+            if (quotesModel().getTime() == 0) loadQuoteCache();
             historyStore = new BalanceHistoryStore(getApplicationContext(), storeKey(uid));
             BalanceHistoryStore store = historyStore;
             AppContainer app = AppContainer.of(this);
@@ -697,7 +693,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean exportReady(){return ledgerReady()&&cloudError==null;}
     private List<Portfolio.Holding> currentHoldings(){if(calculatedHoldings==null)calculatedHoldings=Portfolio.holdings(purchases,balanceOperations);return calculatedHoldings;}
     private Portfolio.Holding holding(String coin){for(Portfolio.Holding h:currentHoldings())if(h.coin.equals(coin))return h;return null;}
-    private Double holdingValue(Portfolio.Holding h){if(!h.balanceValid)return null;if(h.quantity==0)return 0.0;Double quote=quotes.get(h.coin);if(quote==null)return null;double value=quote*h.quantity;return Double.isFinite(value)?value:null;}
+    private Double holdingValue(Portfolio.Holding h){if(!h.balanceValid)return null;if(h.quantity==0)return 0.0;Double quote=quotes().get(h.coin);if(quote==null)return null;double value=quote*h.quantity;return Double.isFinite(value)?value:null;}
     /** A repair may improve an existing inconsistent balance, but may not deepen any deficit. */
     private void validateBalances(List<Portfolio.Purchase> candidatePurchases,List<Portfolio.BalanceOperation> candidateOperations){
         Map<String,Portfolio.Holding> before=new HashMap<>();for(Portfolio.Holding h:currentHoldings())before.put(h.coin,h);
@@ -865,7 +861,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 render();
             }
         });
-        priceButton.setEnabled(!priceBusy);
+        priceButton.setEnabled(!quotesModel().getBusy());
         panel.addView(priceButton);
     }
     private void confirmClearAssetHistory(String coin){
@@ -919,7 +915,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             if (state != null && state.warning == null) writes.add(new HistoryWrite(state, state.store,
                     new BalanceHistory.Record(at, row.value, row.invested),row.coin,Collections.singletonList(h)));
         }
-        if (priceError == null && historyStore != null && historyWarning == null && snapshot.complete
+        if (quotesModel().getError() == null && historyStore != null && historyWarning == null && snapshot.complete
                 && snapshot.totalValue != null && Double.isFinite(snapshot.totalValue) && snapshot.totalValue >= 0
                 && Double.isFinite(snapshot.invested) && snapshot.invested >= 0){
             List<Portfolio.Holding> holdings=new ArrayList<>();
@@ -1225,7 +1221,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         List<Insights.Coin> out=new ArrayList<>();
         for(PortfolioAnalytics.Row row:data.rows){
             Double change=null,percent=null;
-            Double price=quotes.get(row.coin);
+            Double price=quotes().get(row.coin);
             // The market's own 24-hour change when known; otherwise the downloaded hourly history.
             Double market=CoinGeckoClient.CHANGE_24H.get(row.coin);
             Double before=market!=null&&price!=null&&market>-100?Double.valueOf(price/(1+market/100)):PerformanceSeries.priceAt(dailyHistory,hourlyHistory,row.coin,dayAgo);
@@ -1259,10 +1255,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         java.util.Map<String,Double> changes=new HashMap<>();
         for(PortfolioAnalytics.Row row:data.rows){
             if(row.holding==null)continue;
-            held.add(new DailySummary.Coin(row.coin,asset(row.coin).symbol,row.holding.quantity,row.holding.cost,row.holding.realized,quotes.get(row.coin)));
+            held.add(new DailySummary.Coin(row.coin,asset(row.coin).symbol,row.holding.quantity,row.holding.cost,row.holding.realized,quotes().get(row.coin)));
         }
         for(Insights.Coin c:coins)if(c.getChangeTodayPercent()!=null)changes.put(c.getId(),c.getChangeTodayPercent());
-        DailySummary.save(this,activeUid,held,changes,balancesHidden,quoteTime>0?quoteTime:System.currentTimeMillis());
+        DailySummary.save(this,activeUid,held,changes,balancesHidden,quotesModel().getTime()>0?quotesModel().getTime():System.currentTimeMillis());
     }
 
     /** Home: «Что произошло сегодня» card and the entry to «Анализ портфеля». */
@@ -1534,7 +1530,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         identity.addView(name);
         line.addView(identity, new LinearLayout.LayoutParams(0, -2, 1));
 
-        String formattedQuote = unitPrice(quotes.get(row.coin));
+        String formattedQuote = unitPrice(quotes().get(row.coin));
         TextView quote = text(formattedQuote, 11, MUTED, false);
         quote.setContentDescription("Цена одной " + definition.symbol + ": " + formattedQuote);
         quote.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
@@ -1789,24 +1785,26 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         addText(box, "Текущие котировки · CoinGecko", 14, INK, false);
         android.widget.Switch auto = new android.widget.Switch(this);
         auto.setText("Автоматическое обновление");
-        auto.setChecked(priceAuto);
+        auto.setChecked(quotesModel().getAuto());
         auto.setMinHeight(dp(48));
         box.addView(auto);
-        Button interval = button(I18n.t("Каждые " + priceMinutes + " мин", "Every " + priceMinutes + " min"), () -> {});
+        int minutes = quotesModel().getMinutes();
+        Button interval = button(I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min"), () -> {});
         interval.setOnClickListener(v -> accountDialogBuilder().setTitle("Интервал обновления")
                 .setItems(new String[]{"5 минут","15 минут","30 минут","60 минут"}, (dialog,index) -> {
-                    priceMinutes = new int[]{5,15,30,60}[index];
-                    settings().setPriceMinutes(priceMinutes);
-                    interval.setText(I18n.t("Каждые " + priceMinutes + " мин", "Every " + priceMinutes + " min"));
+                    int chosen = new int[]{5,15,30,60}[index];
+                    quotesModel().setMinutes(chosen);
+                    settings().setPriceMinutes(chosen);
+                    interval.setText(I18n.t("Каждые " + chosen + " мин", "Every " + chosen + " min"));
                     loadQuotes();
                 }).show());
-        interval.setEnabled(priceAuto);
+        interval.setEnabled(quotesModel().getAuto());
         box.addView(interval);
         auto.setOnCheckedChangeListener((view,enabled) -> {
-            priceAuto=enabled;
+            quotesModel().setAuto(enabled);
             settings().setAutoPrices(enabled);
             interval.setEnabled(enabled);
-            handler.removeCallbacks(ticker);
+            quotesModel().stopTimer();
             if(enabled)loadQuotes();
         });
         dialogPriceStatus = text("", 12, MUTED, false);
@@ -1876,7 +1874,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         for(PerformanceChartView.Type type:allowed)if(type.name().equals(saved))return type;
         return fallback;
     }
-    private PortfolioAnalytics.Snapshot analyticsSnapshot(){if(calculatedAnalytics==null)calculatedAnalytics=PortfolioAnalytics.calculate(currentHoldings(),quotes,marketRanks);return calculatedAnalytics;}
+    private PortfolioAnalytics.Snapshot analyticsSnapshot(){if(calculatedAnalytics==null)calculatedAnalytics=PortfolioAnalytics.calculate(currentHoldings(),quotes(),quotesModel().getRanks());return calculatedAnalytics;}
     private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.percent(value);}
     private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
     private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
@@ -1985,7 +1983,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         heading.addView(new EyeControlView(),new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(heading);
 
         Portfolio.Holding h=ledgerReady()?holding(id):null;
-        Double value=h==null?null:holdingValue(h),q=quotes.get(id);
+        Double value=h==null?null:holdingValue(h),q=quotes().get(id);
         Double profit=h==null?null:h.totalProfit(value);
         Double change=profit==null||h==null||!(h.grossCost>0)?null:profit/h.grossCost*100;
         int tone=profit==null?MUTED:profit<0?NEGATIVE:POSITIVE;
@@ -1995,7 +1993,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         names.addView(overline(definition.name));
         TextView symbol=text(definition.symbol,38,INK,false);symbol.setSingleLine(true);symbol.setEllipsize(android.text.TextUtils.TruncateAt.END);
         names.addView(symbol);
-        Integer rank=marketRanks.get(id);
+        Integer rank=quotesModel().getRanks().get(id);
         TextView about=text(rank==null?"Цена "+unitPrice(q):"#"+rank+" по капитализации · цена "+unitPrice(q),12,MUTED,false);
         about.setTypeface(VogueTheme.displayItalic(this));about.setTextSize(15);
         names.addView(about);
@@ -2192,7 +2190,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return MainActivity.this.holding(coin);}
-            @Override public Double quote(String coin){return quotes.get(coin);}
+            @Override public Double quote(String coin){return quotes().get(coin);}
             @Override public String selectedCoin(){return selectedCoinId;}
             @Override public List<Portfolio.Purchase> purchases(){return purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
@@ -2250,7 +2248,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public List<Portfolio.OtherAsset> otherAssets(){return otherAssets;}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return analyticsSnapshot();}
             @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
-            @Override public Double quote(String coin){return quotes.get(coin);}
+            @Override public Double quote(String coin){return quotes().get(coin);}
             @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
                 validateBalances(buys,ops);
             }
@@ -2340,57 +2338,44 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void writeExport(Uri uri){backupActions().writeExport(uri);}
     private void readImport(Uri uri){backupActions().readImport(uri,null);}
     private void loadQuoteCache() {
-        quoteCachePending = true;
         String uid = activeUid;
         long generation = accountGeneration;
-        AppContainer.of(this).getQuotes().loadCacheIn(this, saved -> {
-            if (!sameSession(uid,generation)) return;
-            if (saved != null && quoteTime <= 0 && !saved.getPrices().isEmpty()) {
-                quotes.clear(); quotes.putAll(saved.getPrices());
-                marketRanks.clear(); marketRanks.putAll(saved.getRanks());
-                quoteTime = saved.getTime();
+        quotesModel().loadCache(() -> sameSession(uid,generation), taken -> {
+            if (taken) {
                 calculatedAnalytics = null;
                 render();
             }
-            quoteCachePending=false;
             loadQuotes();
         });
     }
-    private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;String when=quoteTime>0?new java.text.SimpleDateFormat(I18n.getEnglish()?"d MMM HH:mm":"dd.MM HH:mm",I18n.getEnglish()?Locale.ENGLISH:Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?(QuoteRefreshPolicy.remaining(System.currentTimeMillis(),quoteTime,priceMinutes)==0?"Цены устарели · ":"Цены: ")+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
+    private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;QuotesViewModel q=quotesModel();long quoteTime=q.getTime();String priceError=q.getError();boolean priceBusy=q.getBusy();String when=quoteTime>0?new java.text.SimpleDateFormat(I18n.getEnglish()?"d MMM HH:mm":"dd.MM HH:mm",I18n.getEnglish()?Locale.ENGLISH:Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?(QuoteRefreshPolicy.remaining(System.currentTimeMillis(),quoteTime,q.getMinutes())==0?"Цены устарели · ":"Цены: ")+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
     private Set<String> quoteIds(){Set<String> ids=new LinkedHashSet<>();for(Portfolio.Purchase p:purchases)ids.add(p.coin);for(Portfolio.BalanceOperation o:balanceOperations)ids.add(o.coin);return ids;}
     private void loadQuotes(){ refreshQuotes(false); }
     private void refreshQuotes(boolean manual){
-        if(!foregroundActive||priceBusy||quoteCachePending||isDestroyed()||!ledgerReady())return;
-        Set<String> ids=quoteIds();if(ids.isEmpty())return;
-        long now = android.os.SystemClock.elapsedRealtime();
-        long wall = System.currentTimeMillis();
-        long elapsed = ids.equals(lastQuoteIds) && lastQuoteAttempt >= 0 ? now-lastQuoteAttempt : Long.MAX_VALUE;
-        if (!QuoteRefreshPolicy.shouldFetch(manual,priceAuto,quotes.keySet().containsAll(ids),wall,quoteTime,priceMinutes,elapsed)) {
-            schedulePrices(Math.max(QuoteRefreshPolicy.remaining(wall,quoteTime,priceMinutes),priceMinutes*60_000L-elapsed));
-            updatePriceStatus();
-            return;
-        }
-        schedulePrices(priceMinutes*60_000L);
-        lastQuoteAttempt = now;
-        lastQuoteIds = ids;
-        String requestUid=activeUid;long generation=accountGeneration;priceBusy=true;updatePriceStatus();if(priceButton!=null)priceButton.setEnabled(false);
-        AppContainer.of(this).getQuotes().fetchIn(this,ids,result->{
+        if(!foregroundActive||isDestroyed()||!ledgerReady())return;
+        QuotesViewModel q=quotesModel();
+        if(q.getBusy()||q.getCachePending())return;
+        Set<String> ids=quoteIds();
+        String requestUid=activeUid;long generation=accountGeneration;
+        boolean started=q.refresh(manual,ids,this::loadQuotes,result->{
             if(result.getFiat()!=null)saveFiatRates(result.getFiat());
-            final CoinGeckoClient.MarketSnapshot loaded=result.getSnapshot();final String problem=result.getFailure();
             if(!sameSession(requestUid,generation))return;
-            {priceBusy=false;Set<String> currentIds=quoteIds();
-                if(!ids.equals(currentIds)){loadQuotes();return;}
-                priceError=problem;
-                if(loaded!=null&&loaded.prices.isEmpty())priceError="Нет свежих котировок";
-                boolean changed=loaded!=null&&!loaded.prices.isEmpty()&&(!quotes.equals(loaded.prices)||!marketRanks.equals(loaded.ranks));
-                if(loaded!=null&&!loaded.prices.isEmpty()){quotes.clear();quotes.putAll(loaded.prices);marketRanks.clear();marketRanks.putAll(loaded.ranks);if(changed)calculatedAnalytics=null;quoteTime=System.currentTimeMillis();List<String> missing=analyticsSnapshot().missingQuotes;if(!missing.isEmpty())priceError=I18n.t("Нет котировок: "+symbols(missing)+". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "+(missing.size()==1?"этой монеты":"этих монет")+" (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only: the English half follows
-                        "No quotes: "+symbols(missing)+". Neither CoinGecko nor Binance nor OKX gives a price for "+(missing.size()==1?"this coin":"these coins")+" right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.");
-                    AppContainer.of(this).getQuotes().saveCache(loaded.prices,loaded.ranks,quoteTime);
-                    if(problem==null){saveFreshHistory(loaded.prices,ids,quoteTime);}}
-                updatePriceStatus();
-                if(priceButton!=null)priceButton.setEnabled(true);
-                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();}
+            q.markIdle();
+            if(!ids.equals(quoteIds())){loadQuotes();return;}
+            boolean changed=q.apply(result);
+            if(changed)calculatedAnalytics=null;
+            CoinGeckoClient.MarketSnapshot loaded=result.getSnapshot();
+            if(loaded!=null&&!loaded.prices.isEmpty()){
+                List<String> missing=analyticsSnapshot().missingQuotes;if(!missing.isEmpty())q.setError(I18n.t("Нет котировок: "+symbols(missing)+". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "+(missing.size()==1?"этой монеты":"этих монет")+" (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only: the English half follows
+                        "No quotes: "+symbols(missing)+". Neither CoinGecko nor Binance nor OKX gives a price for "+(missing.size()==1?"this coin":"these coins")+" right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value."));
+                if(result.getFailure()==null)saveFreshHistory(loaded.prices,ids,q.getTime());
+            }
+            updatePriceStatus();
+            if(priceButton!=null)priceButton.setEnabled(true);
+            if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();
         });
+        if(started){updatePriceStatus();if(priceButton!=null)priceButton.setEnabled(false);}
+        else if(!ids.isEmpty())updatePriceStatus();
     }
 
     private void updateHistoryInputs() {
@@ -2552,7 +2537,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private PreparedChart prepareChart(String scope,String coin) {
         long now=chartClock.getAsLong();
-        String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+now/3_600_000+"/"+quoteTime;
+        String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+now/3_600_000+"/"+quotesModel().getTime();
         PreparedChart previous=readyCharts.get(scope);
         if(previous!=null&&previous.key.equals(key) || key.equals(pendingChart))return previous;
         Background.cancel(chartCalculation);
@@ -2561,8 +2546,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
         Map<String,Map<String,Double>> daily=dailyHistory;
         Map<String,Map<Long,Double>> hourly=hourlyHistory;
-        Map<String,Double> live=new HashMap<>(quotes);
-        long at=quoteTime,version=historicalRevision,generation=accountGeneration;
+        Map<String,Double> live=new HashMap<>(quotes());
+        long at=quotesModel().getTime(),version=historicalRevision,generation=accountGeneration;
         String uid=activeUid;
         chartCalculation=reconstructionWork.submit(this,()->{
             Map<String,PerformanceSeries.Frame> frames=new HashMap<>();

@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.data.*;
 
 import com.coinfolio.portfolio.domain.*;
@@ -313,39 +314,39 @@ public class AuroraScreenshotTest {
             prefs.edit().putString("quotes", "{\"time\":12345678,\"values\":{\"ethereum\":1.2e-15},\"ranks\":{\"ethereum\":2}}").commit();
             onMain(this::seedInMemoryFixture);
             onMain(() -> {
-                set("priceAuto",false);
-                set("quoteTime",0L);
+                quotesModel().setAuto(false);
+                setQuoteTime(0L);
                 invoke("loadQuoteCache", new Class<?>[0]);
             });
             long cacheDeadline = SystemClock.elapsedRealtime() + 5000;
             java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean(false);
             while (!ready.get() && SystemClock.elapsedRealtime() < cacheDeadline) {
                 SystemClock.sleep(40);
-                onMain(() -> ready.set((long)get("quoteTime") == 12345678L));
+                onMain(() -> ready.set(quotesModel().getTime() == 12345678L));
             }
             assertTrue("Shared cache loaded without a network connection", ready.get());
             onMain(() -> {
-                assertEquals(12345678L, get("quoteTime"));
-                assertFalse((boolean)get("priceBusy"));
-                set("priceAuto",true);
+                assertEquals(12345678L, quotesModel().getTime());
+                assertFalse(quotesModel().getBusy());
+                quotesModel().setAuto(true);
                 invoke("loadQuotes", new Class<?>[0]);
-                assertTrue((boolean)get("priceBusy"));
+                assertTrue(quotesModel().getBusy());
                 invoke("loadQuotes", new Class<?>[0]);
             });
             long deadline = SystemClock.elapsedRealtime() + 30000;
             java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean(true);
             while (busy.get() && SystemClock.elapsedRealtime() < deadline) {
                 SystemClock.sleep(100);
-                onMain(() -> busy.set((boolean)get("priceBusy")));
+                onMain(() -> busy.set(quotesModel().getBusy()));
             }
             onMain(() -> {
                 assertFalse(busy.get());
-                assertNotNull(get("priceError"));
-                assertEquals(12345678L, get("quoteTime"));
-                assertEquals(1.2e-15, (Double)((Map<?,?>)get("quotes")).get("ethereum"), 0);
+                assertNotNull(quotesModel().getError());
+                assertEquals(12345678L, quotesModel().getTime());
+                assertEquals(1.2e-15, quotesModel().getPrices().get("ethereum"), 0);
                 assertEquals("$1.2E-15", invoke("unitPrice", new Class<?>[]{Double.class}, 1.2e-15));
                 invoke("loadQuotes", new Class<?>[0]);
-                assertFalse("Unchanged ledger notification must not start another request", (boolean)get("priceBusy"));
+                assertFalse("Unchanged ledger notification must not start another request", quotesModel().getBusy());
             });
         } finally {
             prefs.edit().putString("quotes", previous).commit();
@@ -462,13 +463,14 @@ public class AuroraScreenshotTest {
     @SuppressWarnings("unchecked")
     void populateLargeLedger() throws Exception {
         List<Portfolio.Purchase> ledger = (List<Portfolio.Purchase>)get("purchases");
-        Map<String,Double> market = (Map<String,Double>)get("quotes");
+        Map<String,Double> market = new java.util.HashMap<>(quotesModel().getPrices());
         for (int i=0;i<350;i++) {
             String id = "bench-" + i%35;
             String date=java.time.LocalDate.of(2021,10,30).plusDays(i*5L).toString();
             ledger.add(new Portfolio.Purchase("load-"+i,id,.05,8,date,.41));
             market.put(id,9.0);
         }
+        putQuotes(market);
         set("calculatedHoldings",null);
         set("calculatedAnalytics",null);
         set("historicalInputsDirty",true);
@@ -536,10 +538,9 @@ public class AuroraScreenshotTest {
         set("purchasesLoaded", true); set("assetsLoaded", true); set("operationsLoaded", true);
         set("fromCache", false); set("assetsFromCache", false); set("operationsFromCache", false);
         set("pendingWrites", false); set("assetsPendingWrites", false); set("operationsPendingWrites", false);
-        set("outstanding", 0); set("priceBusy", false); set("balancesHidden", false);
-        set("priceError", null); set("cloudError", null); set("purchasesError", null);
+        set("outstanding", 0); quotesModel().markIdle(); set("balancesHidden", false);
+        quotesModel().setError(null); set("cloudError", null); set("purchasesError", null);
         set("assetsError", null); set("balanceError", null);
-        set("quoteTime", 1795006800000L);
         List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>) get("purchases");
         buys.clear();
         buys.add(new Portfolio.Purchase("visual-btc-1", "bitcoin", .42, 58000, "2026-10-01", 24400));
@@ -549,12 +550,13 @@ public class AuroraScreenshotTest {
         buys.add(new Portfolio.Purchase("visual-ton", "the-open-network", 540, 5.4, "2026-10-15", 2930));
         buys.add(new Portfolio.Purchase("visual-link", "chainlink", 150, 17, "2026-10-18", 2560));
         ((Collection<Portfolio.BalanceOperation>) get("balanceOperations")).clear();
-        Map<String, Double> quotes = (Map<String, Double>) get("quotes");
-        quotes.clear(); quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
+        Map<String, Double> quotes = new java.util.LinkedHashMap<>();
+        quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
         quotes.put("solana", 152.0); quotes.put("the-open-network", 4.85); quotes.put("chainlink", 18.7);
-        Map<String, Integer> ranks = (Map<String, Integer>) get("marketRanks");
-        ranks.clear(); ranks.put("bitcoin", 1); ranks.put("ethereum", 2); ranks.put("solana", 5);
+        Map<String, Integer> ranks = new java.util.LinkedHashMap<>();
+        ranks.put("bitcoin", 1); ranks.put("ethereum", 2); ranks.put("solana", 5);
         ranks.put("the-open-network", 17); ranks.put("chainlink", 14);
+        quotesModel().replace(quotes, ranks, 1795006800000L);
         List<BalanceHistory.Record> records = new ArrayList<>();
         for (int day = 0; day < 12; day++) records.add(new BalanceHistory.Record(
                 1794000000000L + day * 86400000L, 54000 + day * 700 + (day % 3) * 600, 53410));
@@ -626,6 +628,19 @@ public class AuroraScreenshotTest {
         write(new File(directory, name + ".txt"), tree.get());
     }
 
+    /** Prices, ranks and the refresh state live in the activity's QuotesViewModel. */
+    QuotesViewModel quotesModel() throws Exception { return (QuotesViewModel) invoke("quotesModel", new Class<?>[0]); }
+    void setQuoteTime(long time) throws Exception {
+        QuotesViewModel quotes = quotesModel();
+        quotes.replace(quotes.getPrices(), quotes.getRanks(), time);
+    }
+    /** Adds or changes prices; the other prices, the ranks and the time stay. */
+    void putQuotes(Map<String, Double> changed) throws Exception {
+        QuotesViewModel quotes = quotesModel();
+        Map<String, Double> prices = new java.util.HashMap<>(quotes.getPrices());
+        prices.putAll(changed);
+        quotes.replace(prices, quotes.getRanks(), quotes.getTime());
+    }
     Object get(String name) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); return f.get(activity); }
     void set(String name, Object value) throws Exception { Field f = MainActivity.class.getDeclaredField(name); f.setAccessible(true); f.set(activity, value); }
     Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
