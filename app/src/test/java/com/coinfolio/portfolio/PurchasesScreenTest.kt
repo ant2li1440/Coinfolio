@@ -62,6 +62,12 @@ class PurchasesScreenTest {
         return null
     }
 
+    private fun findDescription(v: View, text: String): View? {
+        if (v.contentDescription?.toString() == text) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) findDescription(v.getChildAt(i), text)?.let { return it }
+        return null
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun purchases() = fixture.get("purchases") as MutableList<Portfolio.Purchase>
 
@@ -96,6 +102,23 @@ class PurchasesScreenTest {
         val dialogs = fixture.get("accountDialogs") as List<Dialog>
         val shown = dialogs.lastOrNull { it.isShowing }
         assertNotNull("purchase actions", shown)
+    }
+
+    @Test fun theOrderIconAsksAndAnEmptyLedgerSaysSo() {
+        open()
+        findDescription(fixture.activity.window.decorView, "Порядок покупок")!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val order = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
+        assertEquals("Сначала старые", order.listView.adapter.getItem(1).toString())
+        shadowOf(order.listView).performItemClick(1)
+        shadowOf(Looper.getMainLooper()).idle()
+        val model = (fixture.invoke("purchasesModel") as com.coinfolio.portfolio.ui.purchases.PurchasesViewModel)
+        assertEquals(false, model.newestFirst)
+        purchases().clear()
+        open()
+        assertNotNull(findText(fixture.activity.window.decorView, "Покупок пока нет"))
+        assertNotNull(findText(fixture.activity.window.decorView, "0 покупок"))
+        assertNotNull(findText(fixture.activity.window.decorView, "+  Добавить покупку"))
     }
 
     @Test fun aLongTableBuildsRowsLazily() {

@@ -16,7 +16,6 @@ import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.login.LoginHost;
 import com.coinfolio.portfolio.ui.login.LoginViewModel;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
-import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
@@ -43,7 +42,6 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Gravity;
 import android.widget.*;
 import com.google.android.gms.auth.api.signin.*;
 import com.google.android.gms.common.api.ApiException;
@@ -390,7 +388,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         quotesModel().forgetAttempts();
         activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
-        else{if(restoreUiPending)selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);if(purchasesHost!=null)purchasesHost.reset();}
+        else{if(restoreUiPending)selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);purchasesPage().reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
         recorder().reset();
         if (uid != null) {
@@ -502,7 +500,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private Button primaryButton(String title,Runnable action){return styledButton(title,action,1,false);}
     private LinearLayout card(){return card(content);}
     private LinearLayout card(LinearLayout parent){return kit.card(parent);}
-    private StateListDrawable tableRowSurface(int normal){return interactiveSurface(normal,normal,0);}
     private AuroraIconView icon(String name,String description,Runnable action){return kit.icon(name,description,action);}
     private void addIcon(LinearLayout parent,String name,String description,Runnable action){kit.addIcon(parent,name,description,action);}
     private void divider(LinearLayout parent){kit.divider(parent);}
@@ -735,7 +732,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if("insights".equals(selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
         else if("exchanges".equals(selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
         else if("other".equals(selectedSection)){addBackHeader("Другие активы");others().render(content);}
-        else if("purchases".equals(selectedSection)){renderPurchases();}
+        else if("purchases".equals(selectedSection)){purchasesPage().render(content);}
         else if("settings".equals(selectedSection)){renderSettings();}
         else{renderPortfolio();}
         history().afterRender();
@@ -1027,65 +1024,37 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void addPurchaseFromNavigation(){
         if(accountDialogs.stream().noneMatch(android.app.Dialog::isShowing))showPurchase(null);
     }
-    private void renderPurchases() {
-        LinearLayout header = horizontal();
-        addIcon(header, "back", "К портфелю", this::returnToPreviousScreen);
-        header.addView(text("Покупки", 22, INK, true), new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(new EyeControlView(), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        addIcon(header, "filter", "Порядок покупок", this::showPurchaseTableOrder);
-        addIcon(header, "download", "Экспорт", this::chooseExport);
-        content.addView(header);
-        Map<String, String> symbols = new HashMap<>();
-        for (Portfolio.Purchase p : purchases) symbols.put(p.coin, asset(p.coin).symbol);
-        purchasesModel().show(new ArrayList<>(purchases), symbols, balancesHidden, ledgerReady());
-        View button = null;
-        if (!ledgerReady()) {
-            addText(content, "Загружаем портфель…", 14, MUTED, false);
-        } else {
-            int count = purchases.size();
-            LinearLayout table = new LinearLayout(this);
-            table.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams tableParams = new LinearLayout.LayoutParams(-1, -2);
-            tableParams.topMargin = dp(10);
-            content.addView(table, tableParams);
-            TextView label = overline(count + " " + plural(count, "покупка", "покупки", "покупок"));
-            label.setPadding(0, 0, 0, dp(8));
-            table.addView(label);
-            if (count == 0) {
-                addText(table, "Покупок пока нет", 14, MUTED, false);
-            } else {
-                LinearLayout labels = purchaseTableLine(0);
-                purchaseTableCell(labels, "Дата", 1.1f, false, true);
-                purchaseTableCell(labels, "Цена, USD", 1f, true, true);
-                purchaseTableCell(labels, "Кол-во", 1f, true, true);
-                purchaseTableCell(labels, "Вложено", 1f, true, true);
-                table.addView(labels);
-                View rule = new View(this);
-                rule.setBackgroundColor(LINE);
-                table.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
+    /** «Покупки»; created with the activity. */
+    private PurchasesPage purchasesPage;
+
+    private PurchasesPage purchasesPage(){
+        if(purchasesPage==null)purchasesPage=new PurchasesPage(this,kit,new PurchasesPage.Host(){
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public List<Portfolio.Purchase> purchases(){return purchases;}
+            @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
+            @Override public PurchasesViewModel model(){return purchasesModel();}
+            @Override public View eye(){return new EyeControlView();}
+            @Override public void back(){returnToPreviousScreen();}
+            @Override public void chooseExport(){MainActivity.this.chooseExport();}
+            @Override public void addPurchase(){showPurchase(null);}
+            @Override public void purchaseActions(Portfolio.Purchase purchase) {
+                MainActivity.this.purchaseActions(purchase);
             }
-            // A long table keeps the button above the rows, a short one below them (as before).
-            if (count > 12) table.addView(primaryButton("+  Добавить покупку", () -> showPurchase(null)));
-            else {
-                button = primaryButton("+  Добавить покупку", () -> showPurchase(null));
-                I18n.translateTree(button);
+            @Override public void showComposePage(View page){MainActivity.this.showComposePage(page);}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
             }
-        }
-        showComposePage(purchasesHost().getView());
-        purchasesHost().attach(content, button, palette, 12);
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void render(){MainActivity.this.render();}
+        });
+        return purchasesPage;
     }
 
     /** Purchases: order kept in SavedStateHandle, rows built lazily in Compose. */
     private PurchasesViewModel purchasesModel() {
         return new ViewModelProvider(this).get(PurchasesViewModel.class);
-    }
-
-    private PurchasesHost purchasesHost;
-
-    private PurchasesHost purchasesHost() {
-        if (purchasesHost == null) purchasesHost = new PurchasesHost(this, purchasesModel(),
-                purchase -> { purchaseActions(purchase); return kotlin.Unit.INSTANCE; });
-        return purchasesHost;
     }
 
     /** The page shown instead of the scrolling column; it scrolls by itself. Null for View pages. */
@@ -1103,35 +1072,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         composePage = page;
     }
 
-    private LinearLayout purchaseTableLine(int color) {
-        LinearLayout row = horizontal();
-        row.setPadding(dp(4), dp(3), dp(4), dp(3));
-        row.setBackground(tableRowSurface(color));
-        return row;
-    }
-
-    private void purchaseTableCell(LinearLayout row, String value, float weight, boolean right, boolean label) {
-        TextView cell = label ? overline(value) : text(value, 13, INK, !right);
-        if (!label && !right) cell.setLineSpacing(dp(2), 1f);
-        cell.setGravity(right ? Gravity.RIGHT : Gravity.LEFT);
-        cell.setPadding(dp(2), dp(6), dp(2), dp(6));
-        row.addView(cell, new LinearLayout.LayoutParams(0, -2, weight));
-    }
-
-    private static String plural(int n, String one, String few, String many) { return Formats.plural(n, one, few, many); }
-
-    private void showPurchaseTableOrder() {
-        String uid = activeUid;
-        long generation = accountGeneration;
-        accountDialogBuilder().setTitle("Порядок покупок")
-                .setSingleChoiceItems(new String[]{"Сначала новые", "Сначала старые"},
-                        purchasesModel().getNewestFirst() ? 0 : 1, (dialog, index) -> {
-                            dialog.dismiss();
-                            if (!sameSession(uid, generation)) return;
-                            purchasesModel().setNewestFirst(index == 0);
-                            render();
-                        }).setNegativeButton("Закрыть", null).show();
-    }
     private void renderSettings() {
         LinearLayout header = horizontal();
         addIcon(header, "back", "К портфелю", this::returnToPreviousScreen);
