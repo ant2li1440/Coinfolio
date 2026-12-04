@@ -246,13 +246,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private LinearLayout screenRoot,backToolbar;
     private Button backButton;
     private ScrollView scroll;
-    private TextView cloudStatus, priceStatus;
+    private TextView cloudStatus;
     /** The settings list is on screen and shows the sync line. */
     private boolean settingsShown;
     private SettingsHost settingsHost;
     private SettingsViewModel settingsModel;
-    private Button priceButton;
-    private TextView dialogPriceStatus;
     private boolean foregroundActive;
     private androidx.swiperefreshlayout.widget.SwipeRefreshLayout pullPrices;
     private LocalBackups backups;
@@ -502,7 +500,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private Button styledButton(String title,Runnable action,int kind,boolean active){return kit.styledButton(title,action,kind,active);}
     private Button button(String title,Runnable action){return styledButton(title,action,0,false);}
     private Button primaryButton(String title,Runnable action){return styledButton(title,action,1,false);}
-    private Button tealButton(String title,Runnable action){return styledButton(title,action,2,false);}
     private LinearLayout card(){return card(content);}
     private LinearLayout card(LinearLayout parent){return kit.card(parent);}
     private StateListDrawable tableRowSurface(int normal){return interactiveSurface(normal,normal,0);}
@@ -587,17 +584,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return historyPage;
     }
 
-    private void addHistoryRefresh(LinearLayout panel){
-        priceStatus=text("",12,MUTED,false);
-        panel.addView(priceStatus);
-        updatePriceStatus();
-        priceButton=tealButton("↻ Обновить цены и историю",()->{
-            refreshQuotes(true);
-            history().retry();
-        });
-        priceButton.setEnabled(!quotesModel().getBusy());
-        panel.addView(priceButton);
-    }
     private boolean historyLedgerConfirmed(){return sync().confirmed();}
     private final Runnable historyUi = this::requestRender;
     private boolean displaysValuation() {
@@ -698,7 +684,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
         rememberTabPosition();
-        priceStatus=null;priceButton=null;cloudStatus=null;settingsShown=false;portfolioRows().forget();portfolioSearch=null;history().beforeRender();updateHistoryInputs();
+        quoteControls().forget();cloudStatus=null;settingsShown=false;portfolioRows().forget();portfolioSearch=null;history().beforeRender();updateHistoryInputs();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
         boolean pageMotion=!samePage&&screenRoot!=null&&auth.getCurrentUser()!=null;
@@ -1227,46 +1213,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private AuroraIconView settingsGlyph(String name, int color) { return kit.glyph(name, color); }
 
-    private void showPriceSettings() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(18), 0, dp(18), dp(8));
-        addText(box, "Текущие котировки · CoinGecko", 14, INK, false);
-        android.widget.Switch auto = new android.widget.Switch(this);
-        auto.setText("Автоматическое обновление");
-        auto.setChecked(quotesModel().getAuto());
-        auto.setMinHeight(dp(48));
-        box.addView(auto);
-        int minutes = quotesModel().getMinutes();
-        Button interval = button(I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min"), () -> {});
-        interval.setOnClickListener(v -> accountDialogBuilder().setTitle("Интервал обновления")
-                .setItems(new String[]{"5 минут","15 минут","30 минут","60 минут"}, (dialog,index) -> {
-                    int chosen = new int[]{5,15,30,60}[index];
-                    quotesModel().setMinutes(chosen);
-                    settings().setPriceMinutes(chosen);
-                    interval.setText(I18n.t("Каждые " + chosen + " мин", "Every " + chosen + " min"));
-                    loadQuotes();
-                }).show());
-        interval.setEnabled(quotesModel().getAuto());
-        box.addView(interval);
-        auto.setOnCheckedChangeListener((view,enabled) -> {
-            quotesModel().setAuto(enabled);
-            settings().setAutoPrices(enabled);
-            interval.setEnabled(enabled);
-            quotesModel().stopTimer();
-            if(enabled)loadQuotes();
-        });
-        dialogPriceStatus = text("", 12, MUTED, false);
-        box.addView(dialogPriceStatus);
-        updatePriceStatus();
-        box.addView(button("Обновить котировки", () -> refreshQuotes(true)));
-        AlertDialog dialog = accountDialogBuilder().setTitle("Данные и источники").setView(box)
-                .setNegativeButton("Закрыть", null)
-                .setPositiveButton("История цен", (d, w) -> openHistory()).create();
-        dialog.setOnDismissListener(d -> dialogPriceStatus = null);
-        showAccountDialog(dialog);
-    }
-
     private void showBackupSettings(){backupActions().showSettings();}
 
     private void showAccountSettings() {
@@ -1611,45 +1557,47 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void clearDeferredFileRequest(){deferredFileUid=null;deferredFileKind=0;deferredFileUri=null;}
     private void writeExport(Uri uri){backupActions().writeExport(uri);}
     private void readImport(Uri uri){backupActions().readImport(uri,null);}
-    private void loadQuoteCache() {
-        String uid = activeUid;
-        long generation = accountGeneration;
-        quotesModel().loadCache(() -> sameSession(uid,generation), taken -> {
-            if (taken) {
-                calculatedAnalytics = null;
-                render();
+    private void loadQuoteCache(){quoteControls().loadCache();}
+    private void updatePriceStatus(){quoteControls().updateStatus();}
+    private void loadQuotes(){quoteControls().load();}
+    private void refreshQuotes(boolean manual){quoteControls().refresh(manual);}
+    private void showPriceSettings(){quoteControls().showSettings();}
+    private void addHistoryRefresh(LinearLayout panel){quoteControls().addRefresh(panel);}
+
+    /** The quote refresh, its status line, button and settings; created with the activity. */
+    private QuoteControls quoteControls;
+
+    private QuoteControls quoteControls(){
+        if(quoteControls==null)quoteControls=new QuoteControls(this,kit,new QuoteControls.Host(){
+            @Override public QuotesViewModel model(){return quotesModel();}
+            @Override public boolean active(){return foregroundActive&&!isDestroyed();}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public List<Portfolio.Purchase> purchases(){return purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
             }
-            loadQuotes();
-        });
-    }
-    private void updatePriceStatus(){if(priceStatus==null&&dialogPriceStatus==null)return;QuotesViewModel q=quotesModel();long quoteTime=q.getTime();String priceError=q.getError();boolean priceBusy=q.getBusy();String when=quoteTime>0?new java.text.SimpleDateFormat(I18n.getEnglish()?"d MMM HH:mm":"dd.MM HH:mm",I18n.getEnglish()?Locale.ENGLISH:Locale.getDefault()).format(new Date(quoteTime)):"";String message=priceBusy?"Обновляем цены…":priceError!=null?(balancesHidden?"Не удалось обновить цены.":priceError):quoteTime>0?(QuoteRefreshPolicy.remaining(System.currentTimeMillis(),quoteTime,q.getMinutes())==0?"Цены устарели · ":"Цены: ")+when:"Цены не загружены";if(!priceBusy&&priceError!=null&&quoteTime>0)message+=" · Цены: "+when;if(priceStatus!=null)priceStatus.setText(message);if(dialogPriceStatus!=null)dialogPriceStatus.setText(message);}
-    private Set<String> quoteIds(){Set<String> ids=new LinkedHashSet<>();for(Portfolio.Purchase p:purchases)ids.add(p.coin);for(Portfolio.BalanceOperation o:balanceOperations)ids.add(o.coin);return ids;}
-    private void loadQuotes(){ refreshQuotes(false); }
-    private void refreshQuotes(boolean manual){
-        if(!foregroundActive||isDestroyed()||!ledgerReady())return;
-        QuotesViewModel q=quotesModel();
-        if(q.getBusy()||q.getCachePending())return;
-        Set<String> ids=quoteIds();
-        String requestUid=activeUid;long generation=accountGeneration;
-        boolean started=q.refresh(manual,ids,this::loadQuotes,result->{
-            if(result.getFiat()!=null)saveFiatRates(result.getFiat());
-            if(!sameSession(requestUid,generation))return;
-            q.markIdle();
-            if(!ids.equals(quoteIds())){loadQuotes();return;}
-            boolean changed=q.apply(result);
-            if(changed)calculatedAnalytics=null;
-            CoinGeckoClient.MarketSnapshot loaded=result.getSnapshot();
-            if(loaded!=null&&!loaded.prices.isEmpty()){
-                List<String> missing=analyticsSnapshot().missingQuotes;if(!missing.isEmpty())q.setError(I18n.t("Нет котировок: "+symbols(missing)+". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "+(missing.size()==1?"этой монеты":"этих монет")+" (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only: the English half follows
-                        "No quotes: "+symbols(missing)+". Neither CoinGecko nor Binance nor OKX gives a price for "+(missing.size()==1?"this coin":"these coins")+" right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value."));
-                if(result.getFailure()==null)saveFreshHistory(loaded.prices,ids,q.getTime());
+            @Override public void saveFiat(Map<String,Double> rates){saveFiatRates(rates);}
+            @Override public void quotesChanged(){calculatedAnalytics=null;}
+            @Override public List<String> missingQuotes(){return analyticsSnapshot().missingQuotes;}
+            @Override public String symbols(List<String> ids){return MainActivity.this.symbols(ids);}
+            @Override public void saveFresh(Map<String,Double> prices,Set<String> requested,long at){
+                saveFreshHistory(prices,requested,at);
             }
-            updatePriceStatus();
-            if(priceButton!=null)priceButton.setEnabled(true);
-            if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();
+            @Override public void shown(boolean changed){
+                if(changed&&displaysValuation()&&!refreshAnalyticsInPlace())requestRender();
+            }
+            @Override public void render(){MainActivity.this.render();}
+            @Override public void retryHistory(){history().retry();}
+            @Override public void openHistory(){MainActivity.this.openHistory();}
+            @Override public void saveAuto(boolean on){settings().setAutoPrices(on);}
+            @Override public void saveMinutes(int minutes){settings().setPriceMinutes(minutes);}
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public void show(AlertDialog dialog){showAccountDialog(dialog);}
         });
-        if(started){updatePriceStatus();if(priceButton!=null)priceButton.setEnabled(false);}
-        else if(!ids.isEmpty())updatePriceStatus();
+        return quoteControls;
     }
 
     private void updateHistoryInputs() {

@@ -1,0 +1,196 @@
+package com.coinfolio.portfolio
+
+import android.app.AlertDialog
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.Switch
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.QuoteSources
+import com.coinfolio.portfolio.data.QuotesRepository
+import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.quotes.QuotesViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
+import java.util.function.BooleanSupplier
+import java.util.function.LongSupplier
+
+/** The quote refresh as the screens use it: what is fetched, the status line, the button and settings. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class QuoteControlsTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
+    private val now = System.currentTimeMillis()   // the status line compares with the real clock
+
+    private class Fake(var prices: Map<String, Double>) : QuoteSources {
+        var calls = 0
+        override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot {
+            calls++
+            return CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, emptyMap())
+        }
+        override fun exchangePrices(ids: Set<String>): Map<String, Double> = emptyMap()
+        override fun fiatRates(): Map<String, Double> = mapOf("EUR" to .92)
+    }
+
+    private val sources = Fake(mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0))
+    private lateinit var model: QuotesViewModel
+    private lateinit var controls: QuoteControls
+    private var hidden = false
+    private var active = true
+    private var ready = true
+    private var sameSession = true
+    private val fiat = mutableListOf<Map<String, Double>>()
+    private val fresh = mutableListOf<Pair<Map<String, Double>, Set<String>>>()
+    private val shown = mutableListOf<Boolean>()
+    private val saved = mutableListOf<String>()
+    private var changes = 0
+    private val buys = listOf(
+        Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0),
+        Portfolio.Purchase("p2", "ethereum", 2.0, 3000.0, "2025-10-01", 6000.0),
+    )
+
+    @Before fun setUp() {
+        I18n.use(false)
+        Dispatchers.setMain(dispatcher)
+        activity.getSharedPreferences("MainActivity", Context.MODE_PRIVATE).edit().clear().commit()
+        model = QuotesViewModel(QuotesRepository(activity, sources, dispatcher), auto = true, minutes = 5,
+            elapsed = LongSupplier { now - 1_769_000_000_000L }, wall = LongSupplier { now })
+        controls = QuoteControls(activity, kit, object : QuoteControls.Host {
+            override fun model() = model
+            override fun active() = active
+            override fun ledgerReady() = ready
+            override fun amountsHidden() = hidden
+            override fun purchases() = buys
+            override fun operations() = emptyList<Portfolio.BalanceOperation>()
+            override fun session() = BooleanSupplier { sameSession }
+            override fun saveFiat(rates: Map<String, Double>) { fiat += rates }
+            override fun quotesChanged() { changes++ }
+            override fun missingQuotes() = listOf("bitcoin", "ethereum").filter { it !in model.prices }
+            override fun symbols(ids: List<String>) = ids.joinToString(", ") { Portfolio.asset(it).symbol }
+            override fun saveFresh(prices: Map<String, Double>, requested: Set<String>, at: Long) {
+                fresh += prices to requested
+            }
+            override fun shown(changed: Boolean) { shown += changed }
+            override fun render() {}
+            override fun retryHistory() { saved += "history" }
+            override fun openHistory() {}
+            override fun saveAuto(on: Boolean) { saved += "auto=$on" }
+            override fun saveMinutes(minutes: Int) { saved += "minutes=$minutes" }
+            override fun dialog() = AlertDialog.Builder(activity)
+            override fun show(dialog: AlertDialog) = dialog.show()
+        })
+    }
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    /** Runs [body], then stops the refresh timer: it reschedules itself, so the test would never go idle. */
+    private fun quotes(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
+        try {
+            body()
+        } finally {
+            model.detach()
+        }
+    }
+
+    private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
+        out += v
+        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
+        return out
+    }
+
+    private fun panel() = LinearLayout(activity).also { controls.addRefresh(it) }
+
+    private fun status(panel: View) = views(panel).filterIsInstance<TextView>().first { it !is Button }.text.toString()
+
+    private fun button(panel: View) = views(panel).filterIsInstance<Button>().single()
+
+    @Test fun aManualRefreshShowsProgressThenThePricesAndRecordsThem() = quotes {
+        val panel = panel()
+        assertEquals("Цены не загружены", status(panel))
+        button(panel).performClick()
+        assertEquals("Обновляем цены…", status(panel))
+        assertFalse(button(panel).isEnabled)
+        assertEquals(listOf("history"), saved)
+        runCurrent()
+        assertEquals(mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0), model.prices)
+        assertEquals(listOf(mapOf("EUR" to .92)), fiat)
+        assertEquals(listOf(model.prices to setOf("bitcoin", "ethereum")), fresh)
+        assertEquals(listOf(true), shown)
+        assertEquals(1, changes)
+        assertTrue(button(panel).isEnabled)
+        assertTrue(status(panel), status(panel).startsWith("Цены: "))
+    }
+
+    @Test fun aCoinWithoutAQuoteIsNamedUnlessAmountsAreHidden() = quotes {
+        sources.prices = mapOf("bitcoin" to 68400.0)
+        val panel = panel()
+        controls.refresh(true)
+        runCurrent()
+        assertTrue(model.error!!, model.error!!.startsWith("Нет котировок: ETH. "))
+        assertTrue("The bitcoin price is still recorded", fresh.single().first.containsKey("bitcoin"))
+        assertTrue(status(panel).startsWith("Нет котировок: ETH. "))
+        hidden = true
+        controls.updateStatus()
+        assertTrue(status(panel), status(panel).startsWith("Не удалось обновить цены. · Цены: "))
+    }
+
+    @Test fun nothingIsFetchedInTheBackgroundOrBeforeTheLedgerLoads() = quotes {
+        active = false
+        controls.refresh(true)
+        ready = false
+        active = true
+        controls.load()
+        runCurrent()
+        assertEquals(0, sources.calls)
+    }
+
+    @Test fun anAnswerForAnotherAccountKeepsOnlyTheFiatRates() = quotes {
+        controls.refresh(true)
+        sameSession = false
+        runCurrent()
+        assertEquals(1, fiat.size)
+        assertTrue(model.prices.isEmpty())
+        assertTrue(fresh.isEmpty())
+        assertNull(model.error)
+    }
+
+    @Test fun turningTheAutomaticRefreshOffIsSavedAndDisablesTheInterval() {
+        controls.showSettings()
+        val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        val root = dialog.window!!.decorView
+        val auto = views(root).filterIsInstance<Switch>().single()
+        val interval = views(root).filterIsInstance<Button>().first { it.text.toString() == "Каждые 5 мин" }
+        assertTrue(interval.isEnabled)
+        auto.performClick()
+        assertFalse(model.auto)
+        assertFalse(interval.isEnabled)
+        assertEquals(listOf("auto=false"), saved)
+    }
+}
