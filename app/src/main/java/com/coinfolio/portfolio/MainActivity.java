@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.data.*;
 import com.coinfolio.portfolio.data.LedgerState;
-import com.coinfolio.portfolio.ui.settings.SettingsHost;
 import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import com.coinfolio.portfolio.ui.settings.Tone;
@@ -169,7 +168,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         queueLedgerBackup();
         if (!anyChange) {
             // Only sync metadata changed (from cache, pending writes): update the status line.
-            if (cloudStatus != null || settingsShown) updateCloudStatus(); else if (!ledgerReady() || sync().pendingWrites()) requestRender();
+            if (cloudStatus != null || settingsPage().shown()) updateCloudStatus(); else if (!ledgerReady() || sync().pendingWrites()) requestRender();
             return;
         }
         handler.removeCallbacks(ledgerChanged);
@@ -214,8 +213,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private ScrollView scroll;
     private TextView cloudStatus;
     /** The settings list is on screen and shows the sync line. */
-    private boolean settingsShown;
-    private SettingsHost settingsHost;
     private SettingsViewModel settingsModel;
     private boolean foregroundActive;
     private androidx.swiperefreshlayout.widget.SwipeRefreshLayout pullPrices;
@@ -483,13 +480,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
 
-    private void addMountainFooter() {
-        // Fill the unused lower screen when the list is short, then blend into page color.
-        View spacer = new View(this);
-        content.addView(spacer, new LinearLayout.LayoutParams(-1, 0, 1));
-
-    }
-
     private GradientDrawable referenceSurface(int radius) {
         return lightSurface(palette.card, palette.card, LINE, 12);
     }
@@ -648,7 +638,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
         rememberTabPosition();
-        quoteControls().forget();cloudStatus=null;settingsShown=false;portfolioRows().forget();portfolioSearch=null;history().beforeRender();updateHistoryInputs();
+        quoteControls().forget();cloudStatus=null;settingsPage().forget();portfolioRows().forget();portfolioSearch=null;history().beforeRender();updateHistoryInputs();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
         boolean pageMotion=!samePage&&screenRoot!=null&&auth.getCurrentUser()!=null;
@@ -700,7 +690,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if("exchanges".equals(selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
         else if("other".equals(selectedSection)){addBackHeader("Другие активы");others().render(content);}
         else if("purchases".equals(selectedSection)){purchasesPage().render(content);}
-        else if("settings".equals(selectedSection)){renderSettings();}
+        else if("settings".equals(selectedSection)){settingsPage().render(content);}
         else{renderPortfolio();}
         history().afterRender();
         if(!"settings".equals(selectedSection)&&sync().needsStatus()){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(sync().failed())content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
@@ -1039,20 +1029,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         composePage = page;
     }
 
-    private void renderSettings() {
-        LinearLayout header = horizontal();
-        addIcon(header, "back", "К портфелю", this::returnToPreviousScreen);
-        header.addView(settingsGlyph("settings", PURPLE), new LinearLayout.LayoutParams(dp(30), dp(32)));
-        header.addView(text("Настройки", 22, INK, true), new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(new EyeControlView(), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        content.addView(header);
-
-        settingsHost().attach(content, palette);
-        settingsShown = true;
-        updateCloudStatus();
-        addMountainFooter();
-    }
-
     /** Settings reads and writes; the same ViewModel the settings list uses. */
     private SettingsViewModel settings() {
         if (settingsModel == null) settingsModel = new ViewModelProvider(this,
@@ -1060,93 +1036,55 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return settingsModel;
     }
 
-    private SettingsHost settingsHost() {
-        if (settingsHost == null) {
-            settingsHost = new SettingsHost(this, settings(), motion::enabled, item -> { openSettingsItem(item); return kotlin.Unit.INSTANCE; });
-        }
-        return settingsHost;
-    }
-
-    /** A tap on a settings row. */
+    /** A tap on a settings row; the emulator tests call it by name. */
     void openSettingsItem(SettingsItem item) {
-        switch (item) {
-            case APPEARANCE: settingsDialogs().showAppearance(); break;
-            case DATA: showPriceSettings(); break;
-            case EXCHANGES: selectedSection = "exchanges"; render(); break;
-            case LANGUAGE: settingsDialogs().showLanguage(); break;
-            case NOTIFICATIONS: settingsDialogs().showNotifications(); break;
-            case BACKUP: showBackupSettings(); break;
-            case ACCOUNT: showAccountSettings(); break;
-            case ABOUT: settingsDialogs().showAbout(); break;
-        }
+        settingsPage().open(item);
     }
 
-    /** Appearance, language, notifications and «О приложении»; created with the activity. */
-    private SettingsDialogs settingsDialogs;
+    /** «Настройки»; created with the activity. */
+    private SettingsPage settingsPage;
 
-    private SettingsDialogs settingsDialogs(){
-        if(settingsDialogs==null)settingsDialogs=new SettingsDialogs(this,kit,motion,new SettingsDialogs.Host(){
-            @Override public SettingsViewModel settings(){return MainActivity.this.settings();}
-            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
-            @Override public void show(AlertDialog dialog){showAccountDialog(dialog);}
-            @Override public void render(){MainActivity.this.render();}
-            @Override public void recreate(){MainActivity.this.recreate();}
-            @Override public void requestNotifications(){
-                if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                        !=android.content.pm.PackageManager.PERMISSION_GRANTED)
-                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTIFICATIONS);
+    private SettingsPage settingsPage() {
+        if (settingsPage != null) return settingsPage;
+        settingsPage = new SettingsPage(this, kit, motion, new SettingsPage.Host() {
+            @Override public SettingsViewModel settings() { return MainActivity.this.settings(); }
+            @Override public View eye() { return new EyeControlView(); }
+            @Override public void back() { returnToPreviousScreen(); }
+            @Override public void shown() { updateCloudStatus(); }
+            @Override public void openPrices() { showPriceSettings(); }
+            @Override public void openExchanges() {
+                selectedSection = "exchanges";
+                render();
             }
-            @Override public void setAppearance(String mode){MainActivity.this.setAppearance(mode);}
-            @Override public void setDisplayCurrency(String code){MainActivity.this.setDisplayCurrency(code);}
-            @Override public void formatChanged(){calculatedAnalytics=null;MainActivity.this.render();}
-            @Override public String versionName(){return currentVersionName();}
+            @Override public void openBackups() { backupActions().showSettings(); }
+            @Override public String email() {
+                FirebaseUser user = auth.getCurrentUser();
+                return user == null ? null : user.getEmail();
+            }
+            @Override public void signOut() { MainActivity.this.signOut(); }
+            @Override public java.util.function.BooleanSupplier session() {
+                String uid = activeUid;
+                long generation = accountGeneration;
+                return () -> sameSession(uid, generation);
+            }
+            @Override public AlertDialog.Builder dialog() { return accountDialogBuilder(); }
+            @Override public void show(AlertDialog dialog) { showAccountDialog(dialog); }
+            @Override public void render() { MainActivity.this.render(); }
+            @Override public void setAppearance(String mode) { MainActivity.this.setAppearance(mode); }
+            @Override public void setDisplayCurrency(String code) { MainActivity.this.setDisplayCurrency(code); }
+            @Override public void formatChanged() {
+                calculatedAnalytics = null;
+                MainActivity.this.render();
+            }
         });
-        return settingsDialogs;
+        return settingsPage;
     }
 
-    private static final int NOTIFICATIONS=4107;
-
-    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
-        super.onRequestPermissionsResult(request,permissions,results);
-        if(request!=NOTIFICATIONS)return;
-        if(!DailySummary.permitted(this)){
-            DailySummary.setEnabled(this,false);
-            accountDialogBuilder().setTitle("Уведомления выключены")
-                    .setMessage("Android не разрешил приложению показывать уведомления. Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.")
-                    .setPositiveButton("Понятно",null).show();
-        }
-        render();
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        settingsPage().onPermissionResult(request);
     }
 
-    private AuroraIconView settingsGlyph(String name, int color) { return kit.glyph(name, color); }
-
-    private void showBackupSettings(){backupActions().showSettings();}
-
-    private void showAccountSettings() {
-        FirebaseUser user = auth.getCurrentUser();
-        String email = user == null || user.getEmail() == null ? "Личный аккаунт" : user.getEmail();
-        showSettingsActions("Аккаунт и синхронизация", email,
-                new String[]{"Выйти из аккаунта"}, new Runnable[]{this::signOut});
-    }
-
-    private void showSettingsActions(String title, String message, String[] labels, Runnable[] actions) {
-        String uid = activeUid;
-        long generation = accountGeneration;
-        AlertDialog.Builder builder = accountDialogBuilder().setTitle(title)
-                .setItems(labels, (dialog, index) -> {
-                    if (sameSession(uid, generation)) actions[index].run();
-                }).setNegativeButton("Закрыть", null);
-        if (message != null) builder.setTitle(title + "\n" + message);
-        builder.show();
-    }
-
-    private String currentVersionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
-            return "";
-        }
-    }
     private void loadDisplayPreferences(){analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);settings().applyDisplayFormat();loadFiatRates();history().loadPreferences();}
     private void loadFiatRates(){
         try{
@@ -1271,10 +1209,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return coinPicker;
     }
     private void updateCloudStatus(){
-        if(cloudStatus==null&&(!settingsShown||settingsModel==null))return;
+        if(cloudStatus==null&&!settingsPage().shown())return;
         LedgerSync.Status status=sync().status(balancesHidden);String line=status.line;Tone tone=status.tone;
         if(cloudStatus!=null){cloudStatus.setText(line);cloudStatus.setTextColor(tone==Tone.NEGATIVE?NEGATIVE:tone==Tone.ACCENT?PURPLE:tone==Tone.POSITIVE?POSITIVE:MUTED);}
-        if(settingsShown&&settingsModel!=null)settingsModel.setCloudStatus(line,tone);
+        if(settingsPage().shown())settings().setCloudStatus(line,tone);
     }
     private void operation(java.util.function.Consumer<CloudRepository.Completion> action){sync().operation(repository,action);}
     private EditText input(LinearLayout box,String label,String value,int type){return kit.input(box,label,value,type);}
@@ -1371,7 +1309,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){
-                showSettingsActions(title,message,labels,actions);
+                settingsPage().showActions(title,message,labels,actions);
             }
             @Override public void toast(String message){MainActivity.this.toast(message);}
             @Override public String privateMessage(String message){return MainActivity.this.privateMessage(message);}
