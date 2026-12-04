@@ -224,28 +224,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         handler.postDelayed(ledgerChanged,16);
     }
     private final Handler handler=new Handler(Looper.getMainLooper());
-    // Backfills may wait on provider rate limits; never occupy current-price/export workers.
-    /** History downloads run one at a time, as do chart calculations; cancelling interrupts the thread. */
-    private final SerialWork historicalWork=SerialWork.io();
-    private final SerialWork reconstructionWork=SerialWork.cpu();
     private final List<Portfolio.Purchase> purchases=new ArrayList<>();
     private final List<Portfolio.BalanceOperation> balanceOperations=new ArrayList<>();
     private String selectedSection="portfolio",lastRenderedSection=null;
     private boolean analyticsPercent=false;
     private static final String PRIVATE_VALUE="••••";
     private boolean balancesHidden=false;
-    private String historicalHorizon=PerformanceSeries.H_ALL;
-    private static final String[] HISTORY_HORIZONS={"1d","7d","1m","1y","all"};
-    private static final String[] HISTORY_LABELS={"24ч","7д","1м","1г","Всё"};
-    /** Chart styles the user can choose; the choice is remembered separately for portfolio and coins. */
-    private static final PerformanceChartView.Type[] PORTFOLIO_CHARTS={PerformanceChartView.Type.VALUE,
-            PerformanceChartView.Type.PROFIT};
-    private static final PerformanceChartView.Type[] COIN_CHARTS={PerformanceChartView.Type.PRICE,
-            PerformanceChartView.Type.VALUE,PerformanceChartView.Type.PROFIT};
-    /** Profit chart in percent of the money put in instead of dollars. */
-    private boolean profitPercent;
-    /** Home shows a compact chart: periods and the line, no chart-type chips or detail text. */
-    private boolean compactChart;
     /** The open portfolio: null is the main one; others are listed in [books]. */
     private String activeBook;
     private final List<CloudRepository.Book> books=new ArrayList<>();
@@ -253,29 +237,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String storeKey(String uid){return uid==null||activeBook==null?uid:uid+"/"+activeBook;}
     /** The next «Анализ портфеля» render composes its paragraphs one by one. */
     private boolean insightsFresh;
-    private PerformanceChartView.Type portfolioChart=PerformanceChartView.Type.VALUE,coinChart=PerformanceChartView.Type.PRICE;
-    private HistoricalPriceClient.Cancellation historyDownload;
-    private String downloadedHistoryKey, runningHistoryKey;
-    private long historicalRevision, pricesRevision, observationsRevision, historyRetryAt;
-    private AutomaticHistory.Status historyStatus=AutomaticHistory.Status.DONE;
-    private int historyPages;
-    private TextView historyProgressLabel;
-    private boolean historyOffline;
-    private Map<String,Map<String,Double>> dailyHistory=Collections.emptyMap();
-    private Map<String,Map<Long,Double>> hourlyHistory=Collections.emptyMap();
-    private String scopeInView;
-    private kotlinx.coroutines.Job chartCalculation;
-    private String pendingChart;
-    private AutomaticHistory.Gateway historyGatewayOverride;
-    private java.util.function.LongSupplier chartClock=System::currentTimeMillis;
-    private static final class PreparedChart {
-        final String key;
-        final Map<String,PerformanceSeries.Frame> frames;
-        PreparedChart(String key, Map<String,PerformanceSeries.Frame> frames) {this.key=key;this.frames=frames;}
-    }
-    private final Map<String,PreparedChart> readyCharts=new LinkedHashMap<String,PreparedChart>(6,.75f,true){
-        @Override protected boolean removeEldestEntry(Map.Entry<String,PreparedChart> eldest){return size()>5;}
-    };
+    private long observationsRevision;
 
     private BalanceHistoryStore historyStore;
     private List<BalanceHistory.Record> historyRecords=Collections.emptyList();
@@ -387,9 +349,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
         updatePalette();AuroraTheme.applyWindow(this);
-        profitPercent=getPreferences(MODE_PRIVATE).getBoolean("profitPercent",false);if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;String horizon=state.getString("historicalHorizon");if(PerformanceSeries.supported(horizon))historicalHorizon=horizon;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
         kit=new ViewKit(this,motion,logos,()->balancesHidden);kit.setPalette(palette);
+        if(state!=null)history().setHorizon(state.getString("historicalHorizon"));
 
         auth=FirebaseAuth.getInstance();
         loadDisplayPreferences();
@@ -419,12 +382,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onSaveInstanceState(Bundle state){
         rememberTabPosition();
         state.putBundle("tabPositions",new Bundle(tabPositions));
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",historicalHorizon);state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
+        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",history().horizon());state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
-    @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(scopeInView!=null)render();}
+    @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(history().inView())render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
     @Override protected void onPause(){foregroundActive=false;motion.stop();quotesModel().stopTimer();cancelHistoryDownload();super.onPause();}
-    @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();cancelHistoryDownload();Background.cancel(chartCalculation);if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();if(historyCharts!=null)historyCharts.destroy();if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
         if(Objects.equals(uid,activeUid)&&content!=null)return;
@@ -438,11 +401,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         analyticsHost=null;analyticsModel().reset();analyticsWarm=false;handler.removeCallbacks(warmAnalytics);
         if(warmHolder!=null){warmHolder.removeAllViews();if(warmHolder.getParent()!=null)((ViewGroup)warmHolder.getParent()).removeView(warmHolder);}
         otherAssets.clear();
-        cancelHistoryDownload();
-        invalidateHistoricalLedger();
-        dailyHistory=Collections.emptyMap();hourlyHistory=Collections.emptyMap();
-        downloadedHistoryKey=null;historyStatus=AutomaticHistory.Status.DONE;
-        historyOffline=false;historyRetryAt=0;chart().clearDates();
+        history().resetAccount();
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
         if(activeUid!=null&&!Objects.equals(activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
         if(ledgerJob!=null){ledgerJob.cancel(null);ledgerJob=null;}
@@ -855,11 +814,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePriceStatus();
         priceButton=tealButton("↻ Обновить цены и историю",()->{
             refreshQuotes(true);
-            if(historyStatus!=AutomaticHistory.Status.LIMIT || chartClock.getAsLong()>=historyRetryAt){
-                downloadedHistoryKey=null;
-                requestAutomaticHistory();
-                render();
-            }
+            history().retry();
         });
         priceButton.setEnabled(!quotesModel().getBusy());
         panel.addView(priceButton);
@@ -876,7 +831,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void observationsChanged() {
         observationsRevision++;
-        if(scopeInView==null)return;
+        if(!history().inView())return;
         handler.removeCallbacks(historyUi);
         handler.postDelayed(historyUi, 32);
     }
@@ -1029,7 +984,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
         rememberTabPosition();
-        priceStatus=null;priceButton=null;cloudStatus=null;settingsShown=false;portfolioRows=null;portfolioSearch=null;scopeInView=null;historyProgressLabel=null;updateHistoryInputs();
+        priceStatus=null;priceButton=null;cloudStatus=null;settingsShown=false;portfolioRows=null;portfolioSearch=null;history().beforeRender();updateHistoryInputs();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
         boolean pageMotion=!samePage&&screenRoot!=null&&auth.getCurrentUser()!=null;
@@ -1083,11 +1038,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if("purchases".equals(selectedSection)){renderPurchases();}
         else if("settings".equals(selectedSection)){renderSettings();}
         else{renderPortfolio();}
-        if (scopeInView==null) {
-            cancelHistoryDownload();
-            Background.cancel(chartCalculation);
-            pendingChart=null;
-        }
+        history().afterRender();
         if(!"settings".equals(selectedSection)&&(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null||pendingWrites||assetsPendingWrites||operationsPendingWrites||outstanding>0||!purchasesLoaded||!assetsLoaded||!operationsLoaded)){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(purchasesError!=null||assetsError!=null||balanceError!=null||cloudError!=null)content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
         I18n.translateTree(screenRoot);
@@ -1217,14 +1168,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     /** Coins with their 24-hour move on the quantity held now (top-ups never count as a move). */
     private List<Insights.Coin> insightCoins(PortfolioAnalytics.Snapshot data){
-        long dayAgo=chartClock.getAsLong()-PerformanceSeries.DAY_MS;
+        long dayAgo=history().now()-PerformanceSeries.DAY_MS;
         List<Insights.Coin> out=new ArrayList<>();
         for(PortfolioAnalytics.Row row:data.rows){
             Double change=null,percent=null;
             Double price=quotes().get(row.coin);
             // The market's own 24-hour change when known; otherwise the downloaded hourly history.
             Double market=CoinGeckoClient.CHANGE_24H.get(row.coin);
-            Double before=market!=null&&price!=null&&market>-100?Double.valueOf(price/(1+market/100)):PerformanceSeries.priceAt(dailyHistory,hourlyHistory,row.coin,dayAgo);
+            Double before=market!=null&&price!=null&&market>-100?Double.valueOf(price/(1+market/100)):history().priceAt(row.coin,dayAgo);
             if(price!=null&&price>0&&before!=null&&before>0&&row.holding!=null&&row.holding.balanceValid&&row.holding.quantity>0){
                 change=row.holding.quantity*(price-before);percent=100*(price/before-1);
             }
@@ -1235,8 +1186,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private Insights.Facts insightFacts(PortfolioAnalytics.Snapshot data){
         Double twr=null;List<Double> returns=new ArrayList<>();Double drawdown=null;
-        PreparedChart chart=readyCharts.get("portfolio");
-        PerformanceSeries.Frame all=chart==null?null:chart.frames.get(PerformanceSeries.H_ALL);
+        PerformanceSeries.Frame all=history().portfolioAllTime();
         if(all!=null){
             twr=all.twr(all.lastValued());
             List<Double> growth=new ArrayList<>();
@@ -1845,7 +1795,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             return "";
         }
     }
-    private void loadDisplayPreferences(){analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);settings().applyDisplayFormat();loadFiatRates();portfolioChart=savedChart("chartPortfolio",PORTFOLIO_CHARTS,PerformanceChartView.Type.VALUE);coinChart=savedChart("chartCoin",COIN_CHARTS,PerformanceChartView.Type.PRICE);}
+    private void loadDisplayPreferences(){analyticsPercent=getPreferences(MODE_PRIVATE).getBoolean("analyticsPercent",false);balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);settings().applyDisplayFormat();loadFiatRates();history().loadPreferences();}
     private void loadFiatRates(){
         try{
             String raw=getPreferences(MODE_PRIVATE).getString("fiatRates",null);if(raw==null)return;
@@ -1869,11 +1819,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         render();
     }
 
-    private PerformanceChartView.Type savedChart(String key,PerformanceChartView.Type[] allowed,PerformanceChartView.Type fallback){
-        String saved=getPreferences(MODE_PRIVATE).getString(key,fallback.name());
-        for(PerformanceChartView.Type type:allowed)if(type.name().equals(saved))return type;
-        return fallback;
-    }
     private PortfolioAnalytics.Snapshot analyticsSnapshot(){if(calculatedAnalytics==null)calculatedAnalytics=PortfolioAnalytics.calculate(currentHoldings(),quotes(),quotesModel().getRanks());return calculatedAnalytics;}
     private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.percent(value);}
     private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
@@ -1945,8 +1890,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private AnalyticsState analyticsState(PortfolioAnalytics.Snapshot data){
         // Time-weighted return since the first purchase, from the prepared all-time portfolio chart.
         Double portfolioReturn=null;
-        PreparedChart chart=readyCharts.get("portfolio");
-        PerformanceSeries.Frame all=chart==null?null:chart.frames.get(PerformanceSeries.H_ALL);
+        PerformanceSeries.Frame all=history().portfolioAllTime();
         if(all!=null)portfolioReturn=all.twr(all.lastValued());
         return AnalyticsViewModel.state(data,this::asset,balancesHidden,portfolioReturn);
     }
@@ -2385,243 +2329,42 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
     }
 
-    private void invalidateHistoricalLedger() {
-        historicalRevision++;
-        Background.cancel(chartCalculation);
-        pendingChart=null;
-        readyCharts.clear();
-        cancelHistoryDownload();
-    }
-
-    private void cancelHistoryDownload() {
-        HistoricalPriceClient.Cancellation token=historyDownload;
-        historyDownload=null;
-        runningHistoryKey=null;
-        if(token!=null)CompletableFuture.runAsync(token::cancel);
-    }
-
-    private boolean historyConnected() {
-        android.net.ConnectivityManager manager=getSystemService(android.net.ConnectivityManager.class);
-        return manager!=null && manager.getActiveNetwork()!=null;
-    }
-
-    private String historyKey(long at){return historicalRevision+"/"+at/3_600_000L;}
-
-    private void requestAutomaticHistory() {
-        if(!foregroundActive || backups==null && historyGatewayOverride==null)return;
-        long now=chartClock.getAsLong();
-        boolean online=historyGatewayOverride!=null || historyConnected();
-        String key=historyKey(now);
-        if(historyDownload!=null || key.equals(downloadedHistoryKey)&&historyOffline==!online)return;
-        HistoricalPriceClient.Cancellation token=new HistoricalPriceClient.Cancellation();
-        historyDownload=token;runningHistoryKey=key;
-        String uid=activeUid;
-        long generation=accountGeneration;
-        String account=backups!=null?backups.account:new LocalBackups(this,uid).account;
-        List<Portfolio.Purchase> buys=new ArrayList<>(purchases);
-        List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
-        boolean hourlyFirst="1d".equals(historicalHorizon);
-        historyOffline=!online;historyPages=0;
-        QuoteBook published=new QuoteBook(dailyHistory,hourlyHistory);
-        AutomaticHistory.Gateway gateway=historyGatewayOverride==null?AutomaticHistory.providers(token):historyGatewayOverride;
-        handler.postDelayed(()->{
-            if(!sameSession(uid,generation)||historyDownload!=token)return;
-            cancelHistoryDownload();
-            downloadedHistoryKey=key;
-            historyStatus=AutomaticHistory.Status.CONTINUE;
-            historyRetryAt=0;
-            if(scopeInView!=null)requestRender();
-        },AutomaticHistory.MAX_SESSION_MILLIS+22_000);
-        historicalWork.submit(this,()->{
-            AutomaticHistory.Outcome outcome=new AutomaticHistory.Outcome();
-            try(HistoryQuoteStore store=new HistoryQuoteStore(getApplicationContext(), account)){
-                token.check();
-                store.importPrevious(getApplicationContext());
-                Map<String,Long> starts=AutomaticHistory.starts(buys,operations);
-                AutomaticHistory loader=new AutomaticHistory(store,gateway);
-                publishHistoryBook(loader,starts,now,uid,generation,token,published);
-                if(online){
-                    long[] nextPublish={android.os.SystemClock.elapsedRealtime()+900};
-                    int[] pages={0};
-                    outcome=loader.refresh(starts,now,hourlyFirst,()->{
-                        pages[0]++;
-                        long tick=android.os.SystemClock.elapsedRealtime();
-                        if(tick<nextPublish[0])return;
-                        nextPublish[0]=tick+5000;
-                        int loaded=pages[0];
-                        Background.post(this,()->{
-                            if(token!=historyDownload||!sameSession(uid,generation))return;
-                            historyPages=loaded;
-                            if(historyProgressLabel!=null)historyProgressLabel.setText(historyProgress());
-                        });
-                        publishHistoryBook(loader,starts,now,uid,generation,token,published);
-                    },token);
-                    publishHistoryBook(loader,starts,now,uid,generation,token,published);
-                }
-            }catch(IOException | RuntimeException failure){outcome.status=AutomaticHistory.Status.RETRY;}
-            return outcome;
-        },completed->{
-            if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
-            historyDownload=null;runningHistoryKey=null;
-            downloadedHistoryKey=key;
-            historyStatus=completed.status;historyRetryAt=completed.retryAt;
-            if(scopeInView!=null)requestRender();
-        });
-    }
-
-    private String historyProgress(){
-        return historyPages==0?"Проверяем кэш и котировки…":"Загружаем историю · проверено пакетов: "+historyPages;
-    }
-
-    private void showHistoryStatus(LinearLayout panel,PerformanceSeries.Frame frame,boolean hourly) {
-        PerformanceSeries.Point first=frame.firstValued();
-        if(first==null)addText(panel,hourly?"За 24 часа пока нет котировок. Дневная история — в 7д."
-                :"За выбранный период пока нет котировок",12,MUTED,false);
-        java.util.Set<String> estimated=new java.util.TreeSet<>(),excluded=new java.util.TreeSet<>();
-        int estimatedPoints=0,excludedPoints=0;
-        for(PerformanceSeries.Point p:frame.points){
-            if(!p.estimated.isEmpty()){estimatedPoints++;estimated.addAll(p.estimated);}
-            if(!p.excluded.isEmpty()){excludedPoints++;excluded.addAll(p.excluded);}
-        }
-        if(excludedPoints>0)addText(panel,I18n.t("Нет котировок для "+symbols(new ArrayList<>(excluded))+" в "+excludedPoints
-                +" "+(hourly?"ч.":"дн.")+" — эти дни посчитаны без них (и стоимость, и вложения).",
-                "No quotes for "+symbols(new ArrayList<>(excluded))+" in "+excludedPoints+" "+(hourly?"h":"d")
-                +" — those days are counted without them (both value and invested)."),12,MUTED,false);
-        else if(estimatedPoints>0)addText(panel,"Пропуски котировок до 7 дней заполнены последней известной ценой ("
-                +symbols(new ArrayList<>(estimated))+").",11,MUTED,false);
-        if(!hourly&&first!=null)addText(panel,"Источники: Binance, Coinbase, CoinGecko · дни по UTC",11,MUTED,false);
-        if(historyDownload!=null&&!historyOffline){
-            historyProgressLabel=text(historyProgress(),11,MUTED,false);panel.addView(historyProgressLabel);
-            return;
-        }
-        String status;
-        if(historyOffline)status="Без сети · сохранённая история";
-        else switch(historyStatus){
-            case LIMIT: status="Лимит API. Следующая попытка после "+historyTime(historyRetryAt);break;
-            case RETRY: status="Источник временно недоступен. Загруженные даты сохранены.";break;
-            case CONTINUE: status="Часть диапазонов ещё не проверена. Загруженные даты сохранены.";break;
-            default:
-                addText(panel,excludedPoints>0?"Доступные котировки загружены":"История загружена",11,MUTED,false);
-                return;
-        }
-        addText(panel,status,11,MUTED,false);
-        panel.addView(button("Повторить загрузку",()->{
-            if(historyStatus==AutomaticHistory.Status.LIMIT&&System.currentTimeMillis()<historyRetryAt){
-                toast("Следующая попытка после "+historyTime(historyRetryAt));return;
-            }
-            downloadedHistoryKey=null;render();
-        }));
-    }
-
-    private static final class QuoteBook {
-        Map<String,Map<String,Double>> days;
-        Map<String,Map<Long,Double>> hours;
-        QuoteBook(Map<String,Map<String,Double>> days,Map<String,Map<Long,Double>> hours){
-            this.days=days; this.hours=hours;
-        }
-    }
-
-    private void publishHistoryBook(AutomaticHistory loader,Map<String,Long> starts,long now,
-                                    String uid,long generation,HistoricalPriceClient.Cancellation token,
-                                    QuoteBook published) {
-        Map<String,Map<String,Double>> daily=loader.daily(starts,now);
-        Map<String,Map<Long,Double>> hourly=loader.hourly(starts,now);
-        if(daily.equals(published.days)&&hourly.equals(published.hours))return;
-        published.days=daily;published.hours=hourly;
-        Background.post(this,()->{
-            if(!sameSession(uid,generation)||token!=historyDownload||token.isCancelled())return;
-            dailyHistory=daily;hourlyHistory=hourly;pricesRevision++;
-            if(scopeInView!=null)requestRender();
-        });
-    }
-
-    private PreparedChart prepareChart(String scope,String coin) {
-        long now=chartClock.getAsLong();
-        String key=scope+"/"+historicalRevision+"/"+pricesRevision+"/"+now/3_600_000+"/"+quotesModel().getTime();
-        PreparedChart previous=readyCharts.get(scope);
-        if(previous!=null&&previous.key.equals(key) || key.equals(pendingChart))return previous;
-        Background.cancel(chartCalculation);
-        pendingChart=key;
-        List<Portfolio.Purchase> buys=new ArrayList<>(purchases);
-        List<Portfolio.BalanceOperation> operations=new ArrayList<>(balanceOperations);
-        Map<String,Map<String,Double>> daily=dailyHistory;
-        Map<String,Map<Long,Double>> hourly=hourlyHistory;
-        Map<String,Double> live=new HashMap<>(quotes());
-        long at=quotesModel().getTime(),version=historicalRevision,generation=accountGeneration;
-        String uid=activeUid;
-        chartCalculation=reconstructionWork.submit(this,()->{
-            Map<String,PerformanceSeries.Frame> frames=new HashMap<>();
-            try{
-                PerformanceSeries series=PerformanceSeries.build(buys,operations,daily,hourly,live,at,now,coin);
-                for(String horizon:HISTORY_HORIZONS)frames.put(horizon,series.frame(horizon));
-            }catch(RuntimeException invalid){
-                android.util.Log.w("AuroraHistory","Could not prepare chart",invalid);
-                frames.clear();
-            }
-            return frames;
-        },frames->{
-            if(!sameSession(uid,generation)||version!=historicalRevision||!key.equals(pendingChart))return;
-            pendingChart=null;
-            readyCharts.put(scope,new PreparedChart(key,frames));
-            if(scope.equals(scopeInView))requestRender();
-        });
-        return previous;
-    }
-
-    private void addAutomaticChart(LinearLayout panel,String coin) {
-        addHistoricalHorizons(panel);
-        if(!compactChart)addChartTypes(panel,coin);
-        if(balancesHidden){addText(panel,"История скрыта",13,MUTED,false);return;}
-        if(!ledgerReady()){addText(panel,"Загружаем портфель…",13,MUTED,false);return;}
-        String scope=coin==null?"portfolio":"asset/"+coin;
-        scopeInView=scope;
-        if(!purchases.isEmpty() || !balanceOperations.isEmpty())requestAutomaticHistory();
-        PreparedChart ready=prepareChart(scope,coin);
-        if(ready==null){
-            addText(panel,"Подготавливаем историю…",12,MUTED,false);
-            return;
-        }
-        PerformanceSeries.Frame frame=ready.frames.get(historicalHorizon);
-        if(frame==null){addText(panel,"Не удалось рассчитать историю",13,NEGATIVE,false);return;}
-        PerformanceChartView.Type type=compactChart?PerformanceChartView.Type.VALUE:coin==null?portfolioChart:coinChart;
-        if(type==PerformanceChartView.Type.PROFIT&&profitPercent&&!compactChart)type=PerformanceChartView.Type.RETURN;
-        if(frame.firstValued()!=null)chart().render(panel,frame,coin,scope+"/"+historicalHorizon,type,compactChart);
-        if(!compactChart)showHistoryStatus(panel,frame,frame.hourly);
-    }
+    private void invalidateHistoricalLedger(){history().invalidate();}
+    private void cancelHistoryDownload(){history().cancelDownload();}
+    private void requestAutomaticHistory(){history().requestAutomatic();}
+    private void addAutomaticChart(LinearLayout panel,String coin){history().addChart(panel,coin);}
 
     /** A full-width segmented control: equal cells, the selected one filled with the primary colour. */
     private LinearLayout segmented(String[] labels,int selected,String descriptionPrefix,java.util.function.IntConsumer onSelect){
         return kit.segmented(labels,selected,descriptionPrefix,onSelect);
     }
 
-    private void addHistoricalHorizons(LinearLayout panel) {
-        int selected=Math.max(0,java.util.Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
-        LinearLayout row=segmented(HISTORY_LABELS,selected,"Период: ",index->{historicalHorizon=HISTORY_HORIZONS[index];render();});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);
-        panel.addView(row,lp);
-    }
+    /** Past prices, the value charts and their switches; created with the activity. */
+    private HistoryCharts historyCharts;
 
-    private void addChartTypes(LinearLayout panel,String coin) {
-        PerformanceChartView.Type[] types=coin==null?PORTFOLIO_CHARTS:COIN_CHARTS;
-        PerformanceChartView.Type current=coin==null?portfolioChart:coinChart;
-        String[] labels=new String[types.length];int selected=0;
-        for(int i=0;i<types.length;i++){labels[i]=ChartPanel.title(types[i]);if(types[i]==current)selected=i;}
-        LinearLayout line=horizontal();
-        LinearLayout row=segmented(labels,selected,"График: ",index->{
-            PerformanceChartView.Type type=types[index];
-            if(coin==null){portfolioChart=type;getPreferences(MODE_PRIVATE).edit().putString("chartPortfolio",type.name()).apply();}
-            else{coinChart=type;getPreferences(MODE_PRIVATE).edit().putString("chartCoin",type.name()).apply();}
-            render();
+    private HistoryCharts history(){
+        if(historyCharts==null)historyCharts=new HistoryCharts(this,kit,new HistoryCharts.Host(){
+            @Override public boolean foreground(){return foregroundActive;}
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public java.util.function.BooleanSupplier session(){
+                String uid=activeUid;long generation=accountGeneration;
+                return ()->sameSession(uid,generation);
+            }
+            @Override public LocalBackups backups(){return backups;}
+            @Override public String uid(){return activeUid;}
+            @Override public List<Portfolio.Purchase> purchases(){return purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
+            @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
+            @Override public long quoteTime(){return quotesModel().getTime();}
+            @Override public String symbols(List<String> ids){return MainActivity.this.symbols(ids);}
+            @Override public ChartPanel chart(){return MainActivity.this.chart();}
+            @Override public android.content.SharedPreferences preferences(){return getPreferences(MODE_PRIVATE);}
+            @Override public void render(){MainActivity.this.render();}
+            @Override public void requestRender(){MainActivity.this.requestRender();}
+            @Override public void toast(String message){MainActivity.this.toast(message);}
         });
-        line.addView(row,new LinearLayout.LayoutParams(0,-2,1));
-        if(current==PerformanceChartView.Type.PROFIT){
-            LinearLayout units=segmented(new String[]{"$","%"},profitPercent?1:0,"Единицы прибыли: ",index->{
-                profitPercent=index==1;getPreferences(MODE_PRIVATE).edit().putBoolean("profitPercent",profitPercent).apply();render();});
-            LinearLayout.LayoutParams up=new LinearLayout.LayoutParams(dp(96),-2);up.leftMargin=dp(8);
-            line.addView(units,up);
-        }
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);
-        panel.addView(line,lp);
+        return historyCharts;
     }
 
     /** The value history's frame on screen; created with the activity. */

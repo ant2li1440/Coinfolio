@@ -1,0 +1,161 @@
+package com.coinfolio.portfolio
+
+import android.content.SharedPreferences
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.AutomaticHistory
+import com.coinfolio.portfolio.domain.PerformanceSeries
+import com.coinfolio.portfolio.domain.Portfolio
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.function.BooleanSupplier
+
+/** The value history panel without the activity: what it shows while waiting, the chart, and its switches. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class HistoryChartsTest {
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
+    private val prefs: SharedPreferences = activity.getSharedPreferences("history-charts-test", 0)
+    private var hidden = false
+    private var ready = true
+    private var renders = 0
+    private val purchases = mutableListOf(Portfolio.Purchase("p1", "bitcoin", 0.5, 60000.0, "2025-10-01", 30000.0))
+    private val chartPanel = ChartPanel(activity, kit, motion, object : ChartPanel.Host {
+        override fun amountsHidden() = hidden
+        override fun symbols(ids: List<String>) = ids.joinToString(", ") { it.uppercase() }
+        override fun symbol(coin: String) = "BTC"
+        override fun render() {}
+        override fun show(dialog: android.app.Dialog) {}
+    })
+    private val history = HistoryCharts(activity, kit, object : HistoryCharts.Host {
+        override fun foreground() = true
+        override fun amountsHidden() = hidden
+        override fun ledgerReady() = ready
+        override fun session() = BooleanSupplier { true }
+        override fun backups(): LocalBackups? = null       // no account files: nothing is downloaded
+        override fun uid() = "history-test"
+        override fun purchases() = purchases
+        override fun operations() = emptyList<Portfolio.BalanceOperation>()
+        override fun quotes() = mapOf("bitcoin" to 68400.0)
+        override fun quoteTime() = 1_770_000_000_000L
+        override fun symbols(ids: List<String>) = ids.joinToString(", ") { it.uppercase() }
+        override fun chart() = chartPanel
+        override fun preferences() = prefs
+        override fun render() { renders++ }
+        override fun requestRender() { renders++ }
+        override fun toast(message: String) {}
+    })
+
+    @Before fun russian() {
+        I18n.use(false)
+        prefs.edit().clear().commit()
+    }
+
+    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
+        if (v is TextView) out += v.text.toString()
+        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
+        return out
+    }
+
+    private fun find(v: View, description: String): View? {
+        if (v.contentDescription?.toString() == description) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i), description)?.let { return it }
+        return null
+    }
+
+    private fun panel() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+
+    @Test fun hiddenAmountsAndLoadingLedgerShowNoChart() {
+        hidden = true
+        val p = panel()
+        history.addChart(p, null)
+        assertTrue(texts(p).contains("История скрыта"))
+        assertTrue("Periods stay available", texts(p).containsAll(listOf("24ч", "7д", "1м", "1г", "Всё")))
+        assertTrue("Portfolio chart types", texts(p).containsAll(listOf("Стоимость", "Прибыль")))
+        assertFalse(history.inView())
+        hidden = false
+        ready = false
+        val q = panel()
+        history.addChart(q, null)
+        assertTrue(texts(q).contains("Загружаем портфель…"))
+    }
+
+    @Test fun chartIsCalculatedOffTheMainThreadThenDrawn() {
+        history.beforeRender()
+        val first = panel()
+        history.addChart(first, null)
+        assertTrue(texts(first).contains("Подготавливаем историю…"))
+        assertTrue(history.inView())
+        var waited = 0
+        while (renders == 0 && waited++ < 500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        assertEquals("The finished calculation asks for one redraw", 1, renders)
+        val second = panel()
+        history.addChart(second, null)
+        assertFalse(texts(second).contains("Подготавливаем историю…"))
+        val shown = texts(second)
+        assertTrue("Value now: 0.5 BTC × 68 400 USD", shown.contains(Formats.money(34200.0)))
+        // Nothing was downloaded, so the past days are counted without the coin and say so.
+        assertTrue(shown.any {
+            it.startsWith("Нет котировок для BITCOIN в ")
+                && it.endsWith(" дн. — эти дни посчитаны без них (и стоимость, и вложения).")
+        })
+        assertTrue(shown.contains("Доступные котировки загружены"))
+        assertNotNull("All-time frame for the analytics", history.portfolioAllTime())
+        history.beforeRender()
+        history.afterRender()
+        assertFalse(history.inView())
+    }
+
+    @Test fun periodAndChartTypeSwitchesAreRemembered() {
+        assertEquals(PerformanceSeries.H_ALL, history.horizon())
+        val p = panel()
+        history.addChart(p, "bitcoin")
+        assertTrue("Coin chart types", texts(p).containsAll(listOf("Цена", "Стоимость", "Прибыль")))
+        find(p, "Период: 7д")!!.performClick()
+        assertEquals("7d", history.horizon())
+        find(p, "График: Прибыль")!!.performClick()
+        assertEquals("PROFIT", prefs.getString("chartCoin", null))
+        assertNull("The portfolio's choice is separate", prefs.getString("chartPortfolio", null))
+        assertEquals(2, renders)
+        history.setHorizon("10y")
+        assertEquals("An unknown period is ignored", "7d", history.horizon())
+        prefs.edit().putString("chartPortfolio", "PROFIT").putBoolean("profitPercent", true).commit()
+        history.loadPreferences()
+        val q = panel()
+        history.addChart(q, null)
+        assertNotNull("Profit in percent is selected", find(q, "Единицы прибыли: %, выбрано"))
+    }
+
+    @Test fun retryWaitsForTheApiLimit() {
+        val downloads = history.downloads()
+        assertTrue(downloads.retry())
+        fun set(name: String, value: Any) = HistoryDownloads::class.java.getDeclaredField(name)
+            .apply { isAccessible = true }.set(downloads, value)
+        set("historyStatus", AutomaticHistory.Status.LIMIT)
+        set("historyRetryAt", System.currentTimeMillis() + 3_600_000L)
+        assertFalse(downloads.retry())
+        history.resetAccount()
+        assertTrue("Another account starts without the limit", downloads.retry())
+        assertTrue(downloads.daily().isEmpty())
+    }
+}
