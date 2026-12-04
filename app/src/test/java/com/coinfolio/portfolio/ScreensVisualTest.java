@@ -201,12 +201,13 @@ public class ScreensVisualTest {
     Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }
     void set(String name, Object value) throws Exception { Field f = field(name); f.set(holder(f), value); }
     /**
-     * State moved out of the activity (history, ledger sync, balance records, the coin and analytics pages) is
-     * reached in its new holder under the same names.
+     * State moved out of the activity (history, ledger sync, balance records, the coin, analytics
+     * and settings pages) is reached in its new holder under the same names.
      */
     private Field field(String name) throws Exception {
         for (Class<?> c : new Class<?>[]{MainActivity.class, HistoryCharts.class, HistoryDownloads.class, LedgerSync.class,
-                BalanceRecorder.class, CoinPage.class, AnalyticsPage.class}) {
+                BalanceRecorder.class, CoinPage.class, AnalyticsPage.class,
+                SettingsPage.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -221,6 +222,7 @@ public class ScreensVisualTest {
         if (f.getDeclaringClass() == MainActivity.class) return activity;
         if (f.getDeclaringClass() == CoinPage.class) return invoke("coinPage");
         if (f.getDeclaringClass() == AnalyticsPage.class) return invoke("analyticsPage");
+        if (f.getDeclaringClass() == SettingsPage.class) return invoke("settingsPage");
         if (f.getDeclaringClass() == BalanceRecorder.class) return invoke("recorder");
         if (f.getDeclaringClass() == LedgerSync.class) return invoke("sync");
         HistoryCharts history = (HistoryCharts) invoke("history");

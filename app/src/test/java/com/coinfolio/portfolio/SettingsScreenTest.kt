@@ -93,4 +93,33 @@ class SettingsScreenTest {
         fixture.invoke("updateCloudStatus")
         compose.onNodeWithText("◷ Сохраняем…").assertExists()
     }
+
+    private fun latest() = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
+
+    @Test fun accountRowShowsTheAccountAndSignOut() {
+        compose.onNodeWithTag("settings.account").performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val dialog = latest()
+        // The fixture signs in as visual@example.invalid.
+        assertEquals("Аккаунт и синхронизация\nvisual@example.invalid", shadowOf(dialog).title.toString())
+        assertEquals("Выйти из аккаунта", dialog.listView.adapter.getItem(0).toString())
+    }
+
+    @Test fun dataRowOpensPricesAndSources() {
+        compose.onNodeWithTag("settings.data").performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val dialog = openDialog() as android.app.AlertDialog
+        assertEquals("Данные и источники", shadowOf(dialog).title.toString())
+    }
+
+    @Test fun refusedNotificationsTurnTheSummaryOffAndSayWhere() {
+        val activity = fixture.activity
+        DailySummary.setEnabled(activity, true)
+        activity.onRequestPermissionsResult(SettingsPage.NOTIFICATIONS,
+            arrayOf("android.permission.POST_NOTIFICATIONS"),
+            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(false, DailySummary.enabled(activity))
+        assertEquals("Уведомления выключены", shadowOf(latest()).title.toString())
+    }
 }
