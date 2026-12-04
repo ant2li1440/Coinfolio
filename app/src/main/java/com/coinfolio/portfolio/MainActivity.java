@@ -29,7 +29,6 @@ import android.view.WindowManager;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -62,7 +61,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private AuroraTheme.Palette palette;
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
     private boolean assetDetailsExpanded=false;
-    private LinearLayout portfolioRows;
     private ListView rowsList;
     private AnalyticsHost analyticsHost;
 
@@ -129,10 +127,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private int[] pendingTabPosition;
     private ScrollView pendingScrollRestore;
     private View themeToggle;
-    private boolean firstHomeRows = true;
     private boolean backwardMotion;
     private int portfolioScrollState;
-    private Map<String,Integer> positionsBeforeSort = Collections.emptyMap();
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
@@ -369,7 +365,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(!restoreUiPending||uid==null||!uid.equals(restoredUiUid))tabPositions.clear();
         renderedTabReady=false;
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
-        homeSummary().reset();firstHomeRows=true;
+        homeSummary().reset();portfolioRows().reset();
         final long generation=++accountGeneration;
         analyticsHost=null;analyticsModel().reset();analyticsWarm=false;handler.removeCallbacks(warmAnalytics);
         if(warmHolder!=null){warmHolder.removeAllViews();if(warmHolder.getParent()!=null)((ViewGroup)warmHolder.getParent()).removeView(warmHolder);}
@@ -515,7 +511,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void divider(LinearLayout parent){kit.divider(parent);}
     private LinearLayout horizontal(){return kit.horizontal();}
     private void metric(LinearLayout parent,String label,String value,int color){kit.metric(parent,label,value,color);}
-    private boolean sparklineAvailable(List<BalanceHistory.Record> records){if(balancesHidden||records==null||records.size()<2)return false;long first=records.get(0).at/86400000L;for(BalanceHistory.Record record:records)if(record.at/86400000L!=first)return true;return false;}
     private boolean isPortfolioHome(){return selectedCoinId==null&&assetHistoryCoin==null&&"portfolio".equals(selectedSection);}
     private void addBrand(){
         LinearLayout brand=horizontal();if(false){ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_coinfolio);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("Логотип Coinfolio");logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(32),dp(32));logoParams.setMargins(0,0,dp(8),0);brand.addView(logo,logoParams);}TextView title=text("Coinfolio",23,INK,false);title.setTypeface(VogueTheme.logo(this));title.setTextSize(27);title.setLetterSpacing(0f);brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
@@ -716,7 +711,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePalette();
         boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
         rememberTabPosition();
-        priceStatus=null;priceButton=null;cloudStatus=null;settingsShown=false;portfolioRows=null;portfolioSearch=null;history().beforeRender();updateHistoryInputs();
+        priceStatus=null;priceButton=null;cloudStatus=null;settingsShown=false;portfolioRows().forget();portfolioSearch=null;history().beforeRender();updateHistoryInputs();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
         boolean pageMotion=!samePage&&screenRoot!=null&&auth.getCurrentUser()!=null;
@@ -820,13 +815,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         filterSize.setMarginStart(dp(8));
         heading.addView(icon("filter","Сортировка активов",()->accountDialogBuilder().setTitle("Сортировка активов")
                 .setSingleChoiceItems(new String[]{"По доле ↓","По рейтингу ↑"},PortfolioAnalytics.SORT_RANK.equals(portfolioModel().getSort())?1:0,
-                        (d,index)->{d.dismiss();selectSort(index==0?PortfolioAnalytics.SORT_SHARE:PortfolioAnalytics.SORT_RANK);})
+                        (d,index)->{d.dismiss();portfolioRows().selectSort(index==0?PortfolioAnalytics.SORT_SHARE:PortfolioAnalytics.SORT_RANK);})
                 .setNegativeButton("Закрыть",null).show()),filterSize);
         LinearLayout.LayoutParams headingSize=new LinearLayout.LayoutParams(-1,-2);
         headingSize.topMargin=dp(12);
         content.addView(heading,headingSize);
-        if(portfolioModel().getSearchShown()){portfolioSearch=input(content,"Найти в портфеле",portfolioModel().getQuery(),InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioModel().setQuery(portfolioSearch.getText().toString());populatePortfolioRows();}));}
-        portfolioRows=new LinearLayout(this);portfolioRows.setOrientation(LinearLayout.VERTICAL);content.addView(portfolioRows);populatePortfolioRows();
+        if(portfolioModel().getSearchShown()){portfolioSearch=input(content,"Найти в портфеле",portfolioModel().getQuery(),InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioModel().setQuery(portfolioSearch.getText().toString());portfolioRows().refresh();}));}
+        portfolioRows().addTo(content);
         // Sections after the assets: below the rows, also when a long portfolio uses a ListView.
         LinearLayout footer=new LinearLayout(this);footer.setOrientation(LinearLayout.VERTICAL);
         LinearLayout header=content;content=footer;
@@ -1024,119 +1019,33 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private void showBooks(){booksScreen().showList();}
 
-    private void populatePortfolioRows(){
-        if(portfolioRows==null)return;portfolioRows.removeAllViews();if(!ledgerReady()){addText(portfolioRows,"Загружаем портфель…",14,MUTED,false);return;}
-        PortfolioAnalytics.Snapshot snapshot;try{snapshot=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(portfolioRows,privateMessage(ex.getMessage()),14,NEGATIVE,false);return;}
-        PortfolioViewModel model=portfolioModel();
-        List<PortfolioAnalytics.Row> filtered=model.rows(snapshot,this::asset);
-        if(filtered.isEmpty()) addText(portfolioRows,PortfolioViewModel.emptyMessage(model.getQuery()),16,MUTED,false);
-        java.util.function.IntFunction<View> makeRow = index ->
-                portfolioRow(filtered.get(index), index + 1, index + 1 < filtered.size());
-        if (snapshot.rows.size() > 12 || rowsList != null) showRows(filtered.size(), makeRow);
-        else for (int index=0; index<filtered.size(); index++) portfolioRows.addView(makeRow.apply(index));
-        if(!filtered.isEmpty()&&(firstHomeRows||!positionsBeforeSort.isEmpty())){
-            boolean first=firstHomeRows;
-            Map<String,Integer> prior=positionsBeforeSort;
-            View root=screenRoot;
-            positionsBeforeSort=Collections.emptyMap();
-            firstHomeRows=false;
-            if(motion.enabled())AuroraMotion.beforeDraw(root,()->{
-                if(screenRoot!=root||portfolioScrollState!=AbsListView.OnScrollListener.SCROLL_STATE_IDLE)return;
-                int index=0;
-                for(View row:visibleAssetRows()){
-                    if(first)motion.row(row,index++);
-                    else {
-                        Integer old=prior.get(row.getTag(R.id.aurora_coin_row));
-                        if(old!=null){
-                            int delta=old-screenY(row);
-                            if(Math.abs(delta)<=dp(96))motion.moveRow(row,delta);
-                        }
-                    }
-                    if(index==7)break;
-                }
-            });
-        }
-    }
+    /** The asset rows of the home page; created with the activity. */
+    private PortfolioRows portfolioRows;
 
-    private View portfolioRow(PortfolioAnalytics.Row row, int count, boolean drawDivider) {
-        Portfolio.Asset definition = asset(row.coin);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf((PURPLE & 0x00ffffff) | 0x21000000), null,
-                new ColorDrawable(Color.WHITE)));
-
-        LinearLayout line = horizontal();
-        line.setMinimumHeight(dp(48));
-        line.setPadding(dp(2), 0, dp(2), 0);
-        line.addView(coinIcon(definition, 32));
-
-        LinearLayout identity = new LinearLayout(this);
-        identity.setOrientation(LinearLayout.VERTICAL);
-        identity.setPadding(dp(8), 0, dp(4), 0);
-        TextView ticker = text(definition.symbol, 15, INK, true);
-        ticker.setSingleLine(true);
-        ticker.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(ticker);
-        TextView name = text(definition.name, 11, MUTED, false);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(name);
-        line.addView(identity, new LinearLayout.LayoutParams(0, -2, 1));
-
-        String formattedQuote = unitPrice(quotes().get(row.coin));
-        TextView quote = text(formattedQuote, 11, MUTED, false);
-        quote.setContentDescription("Цена одной " + definition.symbol + ": " + formattedQuote);
-        quote.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        quote.setPadding(dp(2), 0, dp(3), 0);
-        line.addView(quote, new LinearLayout.LayoutParams(-2, -2));
-
-        LinearLayout values = new LinearLayout(this);
-        values.setOrientation(LinearLayout.VERTICAL);
-        values.setGravity(Gravity.RIGHT);
-        TextView total = text(row.value == null ? "—" : money(row.value), 16, INK, true);
-        total.setGravity(Gravity.RIGHT);
-        total.setSingleLine(true);
-        total.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        values.addView(total);
-        int gain = row.profit == null ? MUTED : row.profit < 0 ? NEGATIVE : POSITIVE;
-        TextView result = text(signedMoney(row.profit) + " · " + signedPercent(row.profitPercent), 11, gain, true);
-        result.setGravity(Gravity.RIGHT);
-        result.setSingleLine(true);
-        result.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        values.addView(result);
-        int valueWidth = getResources().getConfiguration().screenWidthDp < 360 ? 99 : 113;
-        line.addView(values, new LinearLayout.LayoutParams(dp(valueWidth), -2));
-        box.addView(line);
-
-        if (!balancesHidden && getResources().getConfiguration().screenWidthDp >= 425
-                && getResources().getConfiguration().fontScale <= 1.15f) {
-            BalanceRecorder.AssetHistoryState history = historyForAsset(row.coin);
-            if (history != null && sparklineAvailable(history.records)) {
-                double start = history.records.get(0).totalValue;
-                double end = history.records.get(history.records.size() - 1).totalValue;
-                AuroraSparklineView mini = new AuroraSparklineView(this, history.records,
-                        end >= start ? POSITIVE : NEGATIVE, true);
-                line.addView(mini, 2, new LinearLayout.LayoutParams(dp(42), dp(24)));
+    private PortfolioRows portfolioRows(){
+        if(portfolioRows==null)portfolioRows=new PortfolioRows(this,kit,motion,new PortfolioRows.Host(){
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return analyticsSnapshot();}
+            @Override public PortfolioViewModel model(){return portfolioModel();}
+            @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
+            @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
+            @Override public BalanceRecorder.AssetHistoryState history(String coin){return historyForAsset(coin);}
+            @Override public String privateMessage(String message){return MainActivity.this.privateMessage(message);}
+            @Override public ListView list(){return rowsList;}
+            @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
+                MainActivity.this.showRows(count,makeRow);
             }
-        }
-        if (!row.holding.balanceValid) addText(box, "Проверьте остаток", 11, NEGATIVE, false);
-        if (drawDivider) {
-            View divider = new View(this);
-            divider.setBackgroundColor((MUTED & 0x00ffffff) | (palette.dark ? 0x33000000 : 0x26000000));
-            divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            box.addView(divider, new LinearLayout.LayoutParams(-1, 1));
-        }
-
-        box.setTag(R.id.aurora_coin_row,row.coin);
-        motion.press(box);
-        box.setOnClickListener(v -> openAsset(row.coin));
-        box.setFocusable(true);
-        box.setContentDescription("Позиция " + count + ". " + definition.name + ", " + definition.symbol
-                + ". Стоимость " + (row.value == null ? "недоступна" : money(row.value))
-                + ". Результат " + signedMoney(row.profit) + ". Открыть актив");
-        return box;
+            @Override public View screenRoot(){return screenRoot;}
+            @Override public boolean scrollIdle(){
+                return portfolioScrollState==AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
+            }
+            @Override public void openAsset(String coin){MainActivity.this.openAsset(coin);}
+            @Override public void render(){MainActivity.this.render();}
+        });
+        return portfolioRows;
     }
+
     private void navigate(String section){
         if(!AuroraBottomNavigation.isTab(section))return;
         if(selectedCoinId==null&&assetHistoryCoin==null&&section.equals(selectedSection))return;
@@ -1427,31 +1336,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
     private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
     private void openAsset(String coin){assetHistoryCoin=null;selectedSection="portfolio";if(!Objects.equals(selectedCoinId,coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}selectedCoinId=coin;render();}
-    private List<View> visibleAssetRows(){
-        List<View> result=new ArrayList<>();
-        ViewGroup list=rowsList==null?portfolioRows:rowsList;
-        if(list==null)return result;
-        android.graphics.Rect visible=new android.graphics.Rect();
-        for(int i=0;i<list.getChildCount();i++){
-            View row=list.getChildAt(i);
-            if(row instanceof FrameLayout && ((FrameLayout)row).getChildCount()==1)
-                row=((FrameLayout)row).getChildAt(0);
-            if(row.getTag(R.id.aurora_coin_row)!=null&&row.getGlobalVisibleRect(visible))result.add(row);
-        }
-        return result;
-    }
-
-    private static int screenY(View row){
-        int[] at=new int[2];row.getLocationOnScreen(at);return at[1];
-    }
-
-    private void selectSort(String value){if(value.equals(portfolioModel().getSort()))return;
-        if(motion.enabled()&&portfolioScrollState==AbsListView.OnScrollListener.SCROLL_STATE_IDLE){
-            Map<String,Integer> positions=new HashMap<>();
-            for(View row:visibleAssetRows())positions.put((String)row.getTag(R.id.aurora_coin_row),screenY(row));
-            positionsBeforeSort=positions;
-        }
-        portfolioModel().setSort(value);render();}
     private String symbols(List<String> ids){List<String> names=new ArrayList<>();for(String id:ids)names.add(asset(id).symbol);return String.join(", ",names);}
     private void renderAnalytics() {
         LinearLayout title=horizontal();
