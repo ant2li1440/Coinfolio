@@ -130,12 +130,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private ScrollView pendingScrollRestore;
     private View themeToggle;
     private boolean firstHomeRows = true;
-    private boolean firstHomeAmount = true;
     private boolean backwardMotion;
     private int portfolioScrollState;
     private Map<String,Integer> positionsBeforeSort = Collections.emptyMap();
-    private String lastPortfolioAmount;
-    private long lastAmountEffect;
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
@@ -372,7 +369,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(!restoreUiPending||uid==null||!uid.equals(restoredUiUid))tabPositions.clear();
         renderedTabReady=false;
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
-        lastPortfolioAmount=null;firstHomeAmount=true;firstHomeRows=true;
+        homeSummary().reset();firstHomeRows=true;
         final long generation=++accountGeneration;
         analyticsHost=null;analyticsModel().reset();analyticsWarm=false;handler.removeCallbacks(warmAnalytics);
         if(warmHolder!=null){warmHolder.removeAllViews();if(warmHolder.getParent()!=null)((ViewGroup)warmHolder.getParent()).removeView(warmHolder);}
@@ -541,17 +538,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return lightSurface(palette.card, palette.card, LINE, 12);
     }
 
-    private LinearLayout referencePanel(LinearLayout parent, int padding, int marginTop) {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(padding), dp(padding), dp(padding), dp(padding));
-        panel.setBackground(referenceSurface(17));
-        panel.setElevation(0);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = dp(marginTop);
-        parent.addView(panel, params);
-        return panel;
-    }
 
     private String money(double value) {
         return balancesHidden ? PRIVATE_VALUE : formatMoney(value);
@@ -581,105 +567,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final boolean compact;
         EyeControlView(){this(false);}
-        EyeControlView(boolean compact){super(MainActivity.this);this.compact=compact;setMinimumHeight(dp(48));setMinimumWidth(dp(48));setFocusable(true);setClickable(true);setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((PURPLE&0x00ffffff)|0x30000000),null,new ColorDrawable(0xff000000)));setContentDescription(balancesHidden?"Показать все суммы":"Скрыть все суммы");motion.press(this);setOnClickListener(v->{motion.settle();lastPortfolioAmount=null;balancesHidden=!balancesHidden;if(balancesHidden){cancelHistoryDownload();for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();}getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden",balancesHidden).apply();render();});}
+        EyeControlView(boolean compact){super(MainActivity.this);this.compact=compact;setMinimumHeight(dp(48));setMinimumWidth(dp(48));setFocusable(true);setClickable(true);setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((PURPLE&0x00ffffff)|0x30000000),null,new ColorDrawable(0xff000000)));setContentDescription(balancesHidden?"Показать все суммы":"Скрыть все суммы");motion.press(this);setOnClickListener(v->{motion.settle();homeSummary().forgetAmount();balancesHidden=!balancesHidden;if(balancesHidden){cancelHistoryDownload();for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();}getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden",balancesHidden).apply();render();});}
         @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f;float w=iconDp(compact?9:13),h=iconDp(compact?5.5f:8);paint.setColor(PURPLE);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(iconDp(2));Path outline=new Path();outline.moveTo(cx-w,cy);outline.cubicTo(cx-w/2,cy-h,cx+w/2,cy-h,cx+w,cy);outline.cubicTo(cx+w/2,cy+h,cx-w/2,cy+h,cx-w,cy);canvas.drawPath(outline,paint);canvas.drawCircle(cx,cy,iconDp(compact?2.3f:3.6f),paint);if(balancesHidden)canvas.drawLine(cx-w-1,cy-h-1,cx+w+1,cy+h+1,paint);}
         private float iconDp(float n){return n*getResources().getDisplayMetrics().density;}
     }
-    private void addBalanceControl(LinearLayout hero) {
-        PortfolioAnalytics.Snapshot snapshot = null;
-        if (ledgerReady()) try {
-            snapshot = analyticsSnapshot();
-        } catch (IllegalArgumentException ignored) {}
-        Double pnl = snapshot == null ? null : snapshot.totalProfit;
-        Double change = snapshot != null && snapshot.complete && snapshot.invested > 0
-                ? pnl / snapshot.invested * 100 : null;
-        int resultColor = pnl == null ? MUTED : pnl < 0 ? NEGATIVE : POSITIVE;
-        String amount = balancesHidden ? PRIVATE_VALUE : snapshot == null ? "Загрузка…"
-                : snapshot.complete ? money(snapshot.totalValue) : "Нет полной оценки";
-
-        LinearLayout balancePanel = referencePanel(hero, 0, 0);
-        balancePanel.setPadding(0, dp(4), 0, dp(4));
-        balancePanel.setElevation(0);
-        balancePanel.setBackground(null);
-        LinearLayout balanceRow = horizontal();
-        LinearLayout values = new LinearLayout(this);
-        values.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout label = horizontal();
-        label.addView(overline("Стоимость портфеля"));
-        TextView unit = overline(Formats.getCurrency() + " ▾");
-        unit.setTextColor(PURPLE);
-        unit.setPadding(dp(10), dp(6), dp(10), dp(6));
-        unit.setContentDescription("Валюта отображения: " + Formats.getCurrency() + ". Сменить");
-        unit.setFocusable(true);
-        motion.press(unit);
-        unit.setOnClickListener(v -> {
-            int next = (java.util.Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency()) + 1) % Formats.CURRENCIES.length;
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-            setDisplayCurrency(Formats.CURRENCIES[next]);
-        });
-        label.addView(unit);
-        values.addView(label);
-        TextView balance = text(amount, snapshot != null && !snapshot.complete && !balancesHidden ? 19 : 37, INK, false);
-        balance.setMinHeight(dp(60));
-        balance.setGravity(Gravity.CENTER_VERTICAL);
-        balance.setFocusable(true);
-        balance.setContentDescription(balancesHidden ? "Стоимость портфеля скрыта. Открыть историю стоимости"
-                : amount + ". Открыть историю стоимости");
-        motion.press(balance);
-        balance.setOnClickListener(v -> openHistory());
-        if(!balancesHidden && snapshot!=null && snapshot.complete){
-            long now=android.os.SystemClock.uptimeMillis();
-            if(firstHomeAmount){
-                firstHomeAmount=false;
-                motion.enter(balance,4,255);
-            }else if(lastPortfolioAmount!=null&&!amount.equals(lastPortfolioAmount)&&now-lastAmountEffect>=400){
-                motion.updateAmount(balance);
-                lastAmountEffect=now;
-            }
-            lastPortfolioAmount=amount;
-        }else lastPortfolioAmount=null;
-        LinearLayout amountLine = horizontal();
-        balance.setAutoSizeTextTypeUniformWithConfiguration(20, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        balance.setSingleLine(true);
-        amountLine.addView(balance, new LinearLayout.LayoutParams(0, dp(62), 1));
-        amountLine.addView(new EyeControlView(true), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        values.addView(amountLine);
-        LinearLayout resultLine = horizontal();
-        TextView pill = text((pnl == null ? "" : pnl < 0 ? "↘ " : "↗ ") + signedPercent(change), 13, resultColor, true);
-        pill.setPadding(dp(10), dp(4), dp(10), dp(4));
-        if (pnl != null && !balancesHidden) pill.setBackground(lightSurface(pnl < 0 ? palette.dangerBackground : palette.successBackground,
-                pnl < 0 ? palette.dangerBackground : palette.successBackground, 0, 14));
-        resultLine.addView(pill);
-        TextView absolute = text(signedMoney(pnl) + " за всё время", 13, MUTED, false);
-        absolute.setPadding(dp(10), 0, 0, 0);
-        resultLine.addView(absolute);
-        values.addView(resultLine);
-        balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));
-        if (false) {
-            int lineColor = palette.dark && pnl != null && pnl < 0 ? palette.negative : palette.chartLine;
-            AuroraSparklineView chart = new AuroraSparklineView(this, recorder().records(), lineColor, true);
-            LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(dp(100), dp(70));
-            chartParams.gravity = Gravity.BOTTOM;
-            chartParams.leftMargin = dp(4);
-            balanceRow.addView(chart, chartParams);
-        }
-        balancePanel.addView(balanceRow);
-        if (snapshot != null && !snapshot.invalidBalances.isEmpty())
-            addText(balancePanel, "Отрицательный остаток. Проверьте операции.", 12, NEGATIVE, false);
-
-        LinearLayout metrics = horizontal();
-        metrics.setBaselineAligned(false);
-        metrics.setGravity(Gravity.FILL_VERTICAL);
-        addPortfolioMetric(metrics, "coins", "Инвестировано", snapshot == null ? "—" : money(snapshot.invested), INK);
-        addPortfolioMetric(metrics, "chart", "Результат", signedMoney(pnl), resultColor);
-        addPortfolioMetric(metrics, "fee", "Доходность", signedPercent(change), resultColor);
-        LinearLayout.LayoutParams metricsParams = new LinearLayout.LayoutParams(-1, -2);
-        metricsParams.topMargin = dp(14);
-        hairline(content);
-        content.addView(metrics, metricsParams);
-        hairline(content);
-    }
-
     private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
     private BalanceRecorder.AssetHistoryState historyForAsset(String coin){return recorder().forAsset(coin);}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&activeUid!=null)openAsset(coin);}
@@ -915,11 +806,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
         content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
-        addPortfolioBrand(foreground);
+        homeSummary().addBrand(foreground);
         foreground.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(14)));
-        addBalanceControl(foreground);
+        homeSummary().addBalance(foreground,content);
         // The value chart lives in Аналитика; the home page stays light and quick.
-        if(ledgerReady()&&(!purchases.isEmpty()||!balanceOperations.isEmpty()))addTodaySection();
+        if(ledgerReady()&&(!purchases.isEmpty()||!balanceOperations.isEmpty()))homeSummary().addToday(content);
         others().renderEntry(content);
         LinearLayout heading=horizontal();
         TextView label=text("Активы",19,INK,false);
@@ -995,96 +886,31 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
 
     /** Coins with their 24-hour move on the quantity held now (top-ups never count as a move). */
-    private List<Insights.Coin> insightCoins(PortfolioAnalytics.Snapshot data){
-        long dayAgo=history().now()-PerformanceSeries.DAY_MS;
-        List<Insights.Coin> out=new ArrayList<>();
-        for(PortfolioAnalytics.Row row:data.rows){
-            Double change=null,percent=null;
-            Double price=quotes().get(row.coin);
-            // The market's own 24-hour change when known; otherwise the downloaded hourly history.
-            Double market=CoinGeckoClient.CHANGE_24H.get(row.coin);
-            Double before=market!=null&&price!=null&&market>-100?Double.valueOf(price/(1+market/100)):history().priceAt(row.coin,dayAgo);
-            if(price!=null&&price>0&&before!=null&&before>0&&row.holding!=null&&row.holding.balanceValid&&row.holding.quantity>0){
-                change=row.holding.quantity*(price-before);percent=100*(price/before-1);
-            }
-            out.add(new Insights.Coin(row.coin,asset(row.coin).symbol,row.value,row.invested==null?0:row.invested,row.profit,change,percent));
-        }
-        return out;
-    }
+    /** The top of the home page and the coins' 24-hour moves; created with the activity. */
+    private HomeSummary homeSummary;
 
-    private Insights.Facts insightFacts(PortfolioAnalytics.Snapshot data){
-        Double twr=null;List<Double> returns=new ArrayList<>();Double drawdown=null;
-        PerformanceSeries.Frame all=history().portfolioAllTime();
-        if(all!=null){
-            twr=all.twr(all.lastValued());
-            List<Double> growth=new ArrayList<>();
-            for(PerformanceSeries.Point p:all.points)if(p.valued()&&!p.live)growth.add(p.growth);
-            kotlin.Pair<List<Double>,Double> r=Insights.returnsOf(growth);
-            returns=r.getFirst();drawdown=r.getSecond();
-        }
-        return new Insights.Facts(insightCoins(data),data.complete?data.totalValue:null,data.invested,
-                data.complete?data.totalProfit:null,twr,returns,drawdown);
-    }
-
-    /** Snapshot for the widget and the daily summary, kept only on this phone. */
-    private void publishSummary(PortfolioAnalytics.Snapshot data,List<Insights.Coin> coins){
-        if(activeUid==null||!data.complete||!data.invalidBalances.isEmpty())return;
-        List<DailySummary.Coin> held=new ArrayList<>();
-        java.util.Map<String,Double> changes=new HashMap<>();
-        for(PortfolioAnalytics.Row row:data.rows){
-            if(row.holding==null)continue;
-            held.add(new DailySummary.Coin(row.coin,asset(row.coin).symbol,row.holding.quantity,row.holding.cost,row.holding.realized,quotes().get(row.coin)));
-        }
-        for(Insights.Coin c:coins)if(c.getChangeTodayPercent()!=null)changes.put(c.getId(),c.getChangeTodayPercent());
-        DailySummary.save(this,activeUid,held,changes,balancesHidden,quotesModel().getTime()>0?quotesModel().getTime():System.currentTimeMillis());
-    }
-
-    /** Home: «Что произошло сегодня» card and the entry to «Анализ портфеля». */
-    private void addTodaySection(){
-        PortfolioAnalytics.Snapshot data;
-        try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){return;}
-        if(data.rows.isEmpty())return;
-        List<Insights.Coin> coins=insightCoins(data);
-        publishSummary(data,coins);
-        Insights.Today today=Insights.today(coins);
-        LinearLayout body=new LinearLayout(this);
-        FrameLayout card=new ArtFrame(this,body);
-        card.setBackground(lightSurface(palette.card,LINE,1,14));
-        LivingArt.Art art=LivingArt.pick(this,"today",null,palette.dark);
-        if(art!=null)card.addView(new LivingArtView(this,art,true),new FrameLayout.LayoutParams(Math.round(getResources().getDisplayMetrics().widthPixels*.42f),-1,Gravity.END));
-        body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(14),dp(16),dp(14));
-        card.addView(body,new FrameLayout.LayoutParams(-1,-2));
-        body.addView(overline("За 24 часа"));
-        TextView title=text("Что произошло сегодня",20,INK,false);title.setPadding(0,dp(2),0,dp(6));body.addView(title);
-        if(today==null){
-            addText(body,"Ждём вчерашние котировки — сводка появится, как только загрузится история цен.",13,MUTED,false);
-        }else{
-            int color=today.getChange()<0?NEGATIVE:POSITIVE;
-            LinearLayout line=horizontal();
-            line.addView(text(balancesHidden?PRIVATE_VALUE:signedMoney(today.getChange()),17,color,true));
-            if(today.getPercent()!=null){TextView p=text("  "+signedPercent(today.getPercent()),13,color,true);line.addView(p);}
-            body.addView(line);
-            int shown=0;
-            for(Insights.Coin c:today.getMovers()){
-                if(shown++==3)break;
-                LinearLayout row=horizontal();row.setPadding(0,dp(6),0,0);
-                row.addView(text(c.getSymbol(),13,INK,true),new LinearLayout.LayoutParams(dp(64),-2));
-                double pc=c.getChangeTodayPercent()==null?0:c.getChangeTodayPercent();
-                row.addView(text(signedPercent(pc),13,pc<0?NEGATIVE:POSITIVE,false),new LinearLayout.LayoutParams(dp(72),-2));
-                row.addView(text(balancesHidden?PRIVATE_VALUE:signedMoney(c.getChangeToday()),13,MUTED,false));
-                body.addView(row);
-            }
-        }
-        card.setFocusable(true);card.setClickable(true);
-        card.setContentDescription("Что произошло сегодня"+(today==null||balancesHidden?"":". "+Insights.todayLine(today))+". Открыть подробности");
-        motion.press(card);
-        card.setOnClickListener(v->{selectedSection="today";render();});
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(18);
-        content.addView(card,cp);
-        Button analysis=button("✦  Анализ портфеля",()->{insightsFresh=true;selectedSection="insights";render();});
-        analysis.setContentDescription("Анализ портфеля: структура, риск и главные факторы результата");
-        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(10);
-        content.addView(analysis,ap);
+    private HomeSummary homeSummary(){
+        if(homeSummary==null)homeSummary=new HomeSummary(this,kit,motion,new HomeSummary.Host(){
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return analyticsSnapshot();}
+            @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
+            @Override public long quoteTime(){return quotesModel().getTime();}
+            @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
+            @Override public String uid(){return activeUid;}
+            @Override public long now(){return history().now();}
+            @Override public Double priceAt(String coin,long at){return history().priceAt(coin,at);}
+            @Override public PerformanceSeries.Frame portfolioAllTime(){return history().portfolioAllTime();}
+            @Override public View eye(boolean compact){return new EyeControlView(compact);}
+            @Override public String bookName(){return MainActivity.this.bookName(activeBook);}
+            @Override public void showBooks(){MainActivity.this.showBooks();}
+            @Override public void toggleTheme(){AuroraTheme.toggle(MainActivity.this);applyAppearance(true);}
+            @Override public void setDisplayCurrency(String code){MainActivity.this.setDisplayCurrency(code);}
+            @Override public void openHistory(){MainActivity.this.openHistory();}
+            @Override public void openToday(){selectedSection="today";render();}
+            @Override public void openInsights(){insightsFresh=true;selectedSection="insights";render();}
+        });
+        return homeSummary;
     }
 
     private void renderToday(){
@@ -1092,7 +918,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         PortfolioAnalytics.Snapshot data;
         try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
         if(!purchases.isEmpty()||!balanceOperations.isEmpty())requestAutomaticHistory();
-        insights().renderToday(content,Insights.today(insightCoins(data)),data.rows.size());
+        insights().renderToday(content,Insights.today(homeSummary().coins(data)),data.rows.size());
     }
 
     private void renderInsights(){
@@ -1101,7 +927,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         PortfolioAnalytics.Snapshot data;
         try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
         boolean compose=insightsFresh;insightsFresh=false;
-        insights().renderAnalysis(content,Insights.analyze(insightFacts(data)),compose);
+        insights().renderAnalysis(content,Insights.analyze(homeSummary().facts(data)),compose);
     }
 
     /** «Сегодня» and «Анализ портфеля»; created with the activity. */
@@ -1114,32 +940,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void openAsset(String coin){MainActivity.this.openAsset(coin);}
         });
         return insightsScreen;
-    }
-
-    /** One figure of the home summary: small-caps label over the value, thin rules between figures. */
-    private void addPortfolioMetric(LinearLayout metrics, String glyph, String label, String value, int color) {
-        if (metrics.getChildCount() > 0) {
-            View rule = new View(this);
-            rule.setBackgroundColor(LINE);
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(Math.max(1, dp(1) * 3 / 4), dp(34));
-            rp.gravity = Gravity.CENTER_VERTICAL;
-            metrics.addView(rule, rp);
-        }
-        LinearLayout cell = new LinearLayout(this);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setGravity(Gravity.CENTER);
-        cell.setPadding(dp(4), dp(10), dp(4), dp(10));
-        TextView caption = overline(label);
-        caption.setGravity(Gravity.CENTER);
-        // One line on narrow phones: shrink the small caps instead of breaking a word.
-        caption.setMaxLines(1);
-        caption.setAutoSizeTextTypeUniformWithConfiguration(7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        cell.addView(caption);
-        TextView number = text(value, 15, color, true);
-        number.setGravity(Gravity.CENTER);
-        number.setPadding(0, dp(4), 0, 0);
-        cell.addView(number);
-        metrics.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
     /** Small spaced capitals used for editorial labels ("СТОИМОСТЬ ПОРТФЕЛЯ"). */
@@ -1182,30 +982,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         model.toggleSearch();
         render();
         if (model.getSearchVisible() && portfolioSearch != null) portfolioSearch.requestFocus();
-    }
-
-    private void addPortfolioBrand(LinearLayout hero) {
-        LinearLayout toolbar = horizontal();
-        toolbar.setPadding(0, dp(2), 0, dp(2));
-        TextView title = text("Coinfolio", 27, INK, false);
-        title.setTypeface(VogueTheme.logo(this));
-        title.setTextSize(28);
-        toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView book = overline(bookName(activeBook) + " ▾");
-        book.setTextColor(PURPLE);
-        book.setPadding(dp(10), dp(12), dp(6), dp(12));
-        book.setFocusable(true);
-        book.setContentDescription(I18n.t("Портфель: ", "Portfolio: ") + bookName(activeBook) + I18n.t(". Сменить", ". Change"));
-        motion.press(book);
-        book.setOnClickListener(v -> showBooks());
-        toolbar.addView(book);
-        addIcon(toolbar, palette.dark ? "sun" : "moon",
-                palette.dark ? "Включить светлую тему" : "Включить тёмную тему", () -> {
-                    AuroraTheme.toggle(this);
-                    applyAppearance(true);
-                });
-
-        hero.addView(toolbar);
     }
 
     private String bookName(String id){return BooksScreen.name(books,id);}
