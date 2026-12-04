@@ -38,7 +38,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             AuroraTheme.setMode(context,theme);
             launch();
             try{
-                onMain(()->{ seedInMemoryFixture(); set("priceAuto",false); });
+                onMain(()->{ seedInMemoryFixture(); quotesModel().setAuto(false); });
                 instrumentation.waitForIdleSync();
                 AuroraBottomNavigation bar=(AuroraBottomNavigation)get("bottomNavigation");
                 Rect baseline=new Rect();
@@ -117,7 +117,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                 SystemClock.sleep(75);
             }
             assertEquals(Configuration.ORIENTATION_LANDSCAPE,activity.getResources().getConfiguration().orientation);
-            onMain(()->{seedInMemoryFixture();set("priceAuto",false);});
+            onMain(()->{seedInMemoryFixture();quotesModel().setAuto(false);});
             instrumentation.waitForIdleSync();
             AuroraBottomNavigation bar=(AuroraBottomNavigation)get("bottomNavigation");
             Rect geometry=new Rect();

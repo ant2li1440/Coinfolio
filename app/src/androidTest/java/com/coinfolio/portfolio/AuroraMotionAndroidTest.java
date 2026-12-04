@@ -45,7 +45,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 assertTrue(motion().preferenceEnabled());
                 assertTrue(motion().enabled());
                 seedInMemoryFixture();
-                set("priceAuto",false);
+                quotesModel().setAuto(false);
                 buyMoreAssets();
             });
             awaitCoinfolioWindow();
@@ -167,7 +167,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         try {
             onMain(()->{
                 seedInMemoryFixture();
-                set("priceAuto",false);
+                quotesModel().setAuto(false);
                 buyMoreAssets();
                 window.addOnFrameMetricsAvailableListener(listener,
                         new android.os.Handler(android.os.Looper.getMainLooper()));
@@ -202,12 +202,13 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     @SuppressWarnings("unchecked")
     private void buyMoreAssets() throws Exception {
         List<Portfolio.Purchase> purchases=(List<Portfolio.Purchase>)get("purchases");
-        var quotes=(java.util.Map<String,Double>)get("quotes");
+        var quotes=new java.util.HashMap<String,Double>();
         for(int index=0;index<42;index++){
             String id="motion-fixture-"+index;
             purchases.add(new Portfolio.Purchase(id,id,1,1,"2026-11-01",1));
             quotes.put(id,1d);
         }
+        putQuotes(quotes);
         set("calculatedHoldings",null);
         set("calculatedAnalytics",null);
         set("historicalInputsDirty",true);
@@ -216,8 +217,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     @SuppressWarnings("unchecked")
     private void verifyExactMoneyWhenUpdated() throws Exception {
-        var quotes=(java.util.Map<String,Double>)get("quotes");
-        quotes.put("bitcoin",quotes.get("bitcoin")+100);
+        putQuotes(java.util.Collections.singletonMap("bitcoin",quotesModel().getPrices().get("bitcoin")+100));
         set("calculatedAnalytics",null);
         Object data=invoke("analyticsSnapshot",new Class<?>[0]);
         double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
@@ -235,7 +235,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {
         launch();
         try{
-            onMain(()->{seedInMemoryFixture();set("priceAuto",false);});
+            onMain(()->{seedInMemoryFixture();quotesModel().setAuto(false);});
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];

@@ -91,8 +91,8 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
         }
         onMain(()->{
             set("chartClock",(java.util.function.LongSupplier)()->CAPTURE_TIME);
-            set("priceAuto",false);
-            set("quoteTime",0L);
+            quotesModel().setAuto(false);
+            setQuoteTime(0L);
             set("dailyHistory",days);set("hourlyHistory",hours);
             List<Portfolio.Purchase> buys=(List<Portfolio.Purchase>)get("purchases");
             buys.clear();

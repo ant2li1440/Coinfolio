@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 
 import android.app.AlertDialog;
@@ -41,7 +42,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 }
                 onMain(() -> {
                     seedInMemoryFixture();
-                    set("priceAuto", false);
+                    quotesModel().setAuto(false);
                     portfolioModel().setSort(PortfolioAnalytics.SORT_SHARE);
                     populateLargeLedger();
                 });
@@ -111,9 +112,11 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
     @SuppressWarnings("unchecked")
     private void checkSearchAndSort() throws Exception {
         onMain(() -> {
-            Map<String,Integer> ranks = (Map<String,Integer>) get("marketRanks");
+            QuotesViewModel quotes = quotesModel();
+            Map<String,Integer> ranks = new java.util.HashMap<>(quotes.getRanks());
             ranks.put("ethereum", 1);
             ranks.put("bitcoin", 4);
+            quotes.replace(quotes.getPrices(), ranks, quotes.getTime());
             set("calculatedAnalytics", null);
             click(v -> description(v).equals("Сортировка активов"));
             for (Object candidate : (List<?>)get("accountDialogs")) {

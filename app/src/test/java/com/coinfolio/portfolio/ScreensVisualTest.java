@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.data.*;
 
 import com.coinfolio.portfolio.domain.*;
@@ -138,8 +139,10 @@ public class ScreensVisualTest {
         set("accountGeneration", 100L);
         for (String f : new String[]{"purchasesLoaded", "assetsLoaded", "operationsLoaded"}) set(f, true);
         for (String f : new String[]{"fromCache", "assetsFromCache", "operationsFromCache", "pendingWrites",
-                "assetsPendingWrites", "operationsPendingWrites", "priceBusy", "balancesHidden"}) set(f, false);
-        set("quoteTime", System.currentTimeMillis() - 60_000);
+                "assetsPendingWrites", "operationsPendingWrites", "balancesHidden"}) set(f, false);
+        QuotesViewModel prices = (QuotesViewModel) invoke("quotesModel");
+        prices.markIdle();
+        long quoteTime = System.currentTimeMillis() - 60_000;
         List<Portfolio.Purchase> buys = (List<Portfolio.Purchase>) get("purchases");
         buys.clear();
         buys.add(new Portfolio.Purchase("v1", "bitcoin", .42, 58000, "2025-10-01", 24400));
@@ -160,9 +163,10 @@ public class ScreensVisualTest {
         others.add(new Portfolio.OtherAsset("o2", "Золото", 4200, "USD"));
         Map<String, Double> fx = new HashMap<>(); fx.put("RUB", 92.5); fx.put("EUR", 0.93); fx.put("BTC", 1 / 68400.0);
         Formats.setRates(fx);
-        Map<String, Double> quotes = (Map<String, Double>) get("quotes");
-        quotes.clear(); quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
+        Map<String, Double> quotes = new HashMap<>();
+        quotes.put("bitcoin", 68400.0); quotes.put("ethereum", 3140.0);
         quotes.put("solana", 152.0); quotes.put("the-open-network", 4.85); quotes.put("chainlink", 18.7);
+        prices.replace(quotes, prices.getRanks(), quoteTime);
         Map<String, Map<String, Double>> daily = new HashMap<>();
         Random random = new Random(7);
         double[] base = {58000, 2800, 130, 5.4, 17};
