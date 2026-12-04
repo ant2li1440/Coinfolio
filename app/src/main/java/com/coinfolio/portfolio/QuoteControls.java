@@ -1,0 +1,225 @@
+package com.coinfolio.portfolio;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.coinfolio.portfolio.data.CoinGeckoClient;
+import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
+import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
+
+import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Current quotes as the screens use them: the refresh of the coins in the ledger, the status line
+ * («Цены: …», «Цены устарели», an error), the refresh button and the «Данные и источники» dialog
+ * with automatic refresh and its interval. The prices themselves live in [QuotesViewModel].
+ */
+final class QuoteControls {
+    /** What the quote controls need from the activity. */
+    interface Host {
+        QuotesViewModel model();
+        /** The activity is in the foreground and not destroyed. */
+        boolean active();
+        /** True when purchases, assets and operations are loaded without errors. */
+        boolean ledgerReady();
+        boolean amountsHidden();
+        List<Portfolio.Purchase> purchases();
+        List<Portfolio.BalanceOperation> operations();
+        /** True while the account that started a refresh is still the signed-in one. */
+        BooleanSupplier session();
+        /** Fiat rates arrived with the quotes. */
+        void saveFiat(Map<String, Double> rates);
+        /** The quotes changed: the figures must be calculated anew. */
+        void quotesChanged();
+        /** Coins of the ledger without a quote, after the new quotes. */
+        List<String> missingQuotes();
+        String symbols(List<String> ids);
+        /** Records the values just priced in the local history. */
+        void saveFresh(Map<String, Double> prices, Set<String> requested, long at);
+        /** New prices are on screen; [changed]: they differ from the previous ones. */
+        void shown(boolean changed);
+        /** The cached quotes were taken: redraw. */
+        void render();
+        /** Retries the price history download after a manual refresh. */
+        void retryHistory();
+        void openHistory();
+        void saveAuto(boolean on);
+        void saveMinutes(int minutes);
+        AlertDialog.Builder dialog();
+        void show(AlertDialog dialog);
+    }
+
+    private final Context context;
+    private final ViewKit kit;
+    private final Host host;
+    private TextView priceStatus, dialogPriceStatus;
+    private Button priceButton;
+
+    QuoteControls(Context context, ViewKit kit, Host host) {
+        this.context = context;
+        this.kit = kit;
+        this.host = host;
+    }
+
+    /** The screen is rebuilt: the previous status line and button are gone. */
+    void forget() {
+        priceStatus = null;
+        priceButton = null;
+    }
+
+    /** The coins of the ledger, in the order they first appear. */
+    private Set<String> ids() {
+        Set<String> ids = new LinkedHashSet<>();
+        for (Portfolio.Purchase p : host.purchases()) ids.add(p.coin);
+        for (Portfolio.BalanceOperation o : host.operations()) ids.add(o.coin);
+        return ids;
+    }
+
+    /** Reads the quotes saved on the device, then asks for fresh ones. */
+    void loadCache() {
+        host.model().loadCache(host.session(), taken -> {
+            if (taken) {
+                host.quotesChanged();
+                host.render();
+            }
+            load();
+        });
+    }
+
+    /** A refresh the user did not ask for: it respects the automatic interval. */
+    void load() {
+        refresh(false);
+    }
+
+    /** Asks for the quotes of the ledger's coins; [manual] when the user asked. */
+    void refresh(boolean manual) {
+        if (!host.active() || !host.ledgerReady()) return;
+        QuotesViewModel q = host.model();
+        if (q.getBusy() || q.getCachePending()) return;
+        Set<String> ids = ids();
+        BooleanSupplier session = host.session();
+        boolean started = q.refresh(manual, ids, this::load, result -> {
+            if (result.getFiat() != null) host.saveFiat(result.getFiat());
+            if (!session.getAsBoolean()) return;
+            q.markIdle();
+            if (!ids.equals(ids())) {
+                load();
+                return;
+            }
+            boolean changed = q.apply(result);
+            if (changed) host.quotesChanged();
+            CoinGeckoClient.MarketSnapshot loaded = result.getSnapshot();
+            if (loaded != null && !loaded.prices.isEmpty()) {
+                List<String> missing = host.missingQuotes();
+                if(!missing.isEmpty())q.setError(I18n.t("Нет котировок: "+host.symbols(missing)+". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "+(missing.size()==1?"этой монеты":"этих монет")+" (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only: the English half follows
+                        "No quotes: " + host.symbols(missing)
+                                + ". Neither CoinGecko nor Binance nor OKX gives a price for "
+                                + (missing.size() == 1 ? "this coin" : "these coins")
+                                + " right now (delisting, a wrong CoinGecko ID or a source outage)."
+                                + " Until a price appears, the coin is left out of the portfolio value."));
+                if (result.getFailure() == null) host.saveFresh(loaded.prices, ids, q.getTime());
+            }
+            updateStatus();
+            if (priceButton != null) priceButton.setEnabled(true);
+            host.shown(changed);
+        });
+        if (started) {
+            updateStatus();
+            if (priceButton != null) priceButton.setEnabled(false);
+        } else if (!ids.isEmpty()) updateStatus();
+    }
+
+    /** The status line under a chart and in the dialog: busy, error, stale or the time of the prices. */
+    void updateStatus() {
+        if (priceStatus == null && dialogPriceStatus == null) return;
+        String message = status();
+        if (priceStatus != null) priceStatus.setText(message);
+        if (dialogPriceStatus != null) dialogPriceStatus.setText(message);
+    }
+
+    String status() {
+        QuotesViewModel q = host.model();
+        long quoteTime = q.getTime();
+        String priceError = q.getError();
+        boolean priceBusy = q.getBusy();
+        boolean english = I18n.getEnglish();
+        String when = quoteTime > 0 ? new java.text.SimpleDateFormat(english ? "d MMM HH:mm" : "dd.MM HH:mm",
+                english ? Locale.ENGLISH : Locale.getDefault()).format(new Date(quoteTime)) : "";
+        String message = priceBusy ? "Обновляем цены…"
+                : priceError != null ? (host.amountsHidden() ? "Не удалось обновить цены." : priceError)
+                : quoteTime > 0 ? (stale(quoteTime, q.getMinutes()) ? "Цены устарели · " : "Цены: ") + when
+                : "Цены не загружены";
+        if (!priceBusy && priceError != null && quoteTime > 0) message += " · Цены: " + when;
+        return message;
+    }
+
+    private static boolean stale(long quoteTime, int minutes) {
+        return QuoteRefreshPolicy.remaining(System.currentTimeMillis(), quoteTime, minutes) == 0;
+    }
+
+    /** The status line and «↻ Обновить цены и историю» under a history chart. */
+    void addRefresh(LinearLayout panel) {
+        priceStatus = kit.text("", 12, kit.muted, false);
+        panel.addView(priceStatus);
+        updateStatus();
+        priceButton = kit.styledButton("↻ Обновить цены и историю", () -> {
+            refresh(true);
+            host.retryHistory();
+        }, 2, false);
+        priceButton.setEnabled(!host.model().getBusy());
+        panel.addView(priceButton);
+    }
+
+    /** «Данные и источники»: automatic refresh, its interval, the status and a manual refresh. */
+    void showSettings() {
+        QuotesViewModel q = host.model();
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(kit.dp(18), 0, kit.dp(18), kit.dp(8));
+        kit.addText(box, "Текущие котировки · CoinGecko", 14, kit.ink, false);
+        android.widget.Switch auto = new android.widget.Switch(context);
+        auto.setText("Автоматическое обновление");
+        auto.setChecked(q.getAuto());
+        auto.setMinHeight(kit.dp(48));
+        box.addView(auto);
+        int minutes = q.getMinutes();
+        String every = I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min");
+        Button interval = kit.styledButton(every, () -> {}, 0, false);
+        interval.setOnClickListener(v -> host.dialog().setTitle("Интервал обновления")
+                .setItems(new String[]{"5 минут", "15 минут", "30 минут", "60 минут"}, (dialog, index) -> {
+                    int chosen = new int[]{5, 15, 30, 60}[index];
+                    q.setMinutes(chosen);
+                    host.saveMinutes(chosen);
+                    interval.setText(I18n.t("Каждые " + chosen + " мин", "Every " + chosen + " min"));
+                    load();
+                }).show());
+        interval.setEnabled(q.getAuto());
+        box.addView(interval);
+        auto.setOnCheckedChangeListener((view, enabled) -> {
+            q.setAuto(enabled);
+            host.saveAuto(enabled);
+            interval.setEnabled(enabled);
+            q.stopTimer();
+            if (enabled) load();
+        });
+        dialogPriceStatus = kit.text("", 12, kit.muted, false);
+        box.addView(dialogPriceStatus);
+        updateStatus();
+        box.addView(kit.styledButton("Обновить котировки", () -> refresh(true), 0, false));
+        AlertDialog dialog = host.dialog().setTitle("Данные и источники").setView(box)
+                .setNegativeButton("Закрыть", null)
+                .setPositiveButton("История цен", (d, w) -> host.openHistory()).create();
+        dialog.setOnDismissListener(d -> dialogPriceStatus = null);
+        host.show(dialog);
+    }
+}
