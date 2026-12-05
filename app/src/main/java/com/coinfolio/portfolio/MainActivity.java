@@ -6,10 +6,8 @@ import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import androidx.lifecycle.ViewModelProvider;
-import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
-import com.coinfolio.portfolio.ui.login.LoginHost;
 import com.coinfolio.portfolio.ui.login.LoginViewModel;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
@@ -18,37 +16,25 @@ import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 
 import android.content.res.Configuration;
-import android.graphics.drawable.ColorDrawable;
-import android.view.Window;
-import android.view.WindowManager;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.*;
 import com.google.android.gms.auth.api.signin.*;
 import com.google.android.gms.common.api.ApiException;
 import com.google.firebase.auth.*;
-import java.io.*;
-import java.net.*;
 import java.util.*;
-import java.util.concurrent.*;
 
 /** Native Android screen. Firestore owns the persistent, account-scoped cache. */
 public class MainActivity extends androidx.activity.ComponentActivity {
     static final int LOGIN=10, EXPORT=BackupActions.EXPORT, IMPORT=BackupActions.IMPORT, BACKUP_FOLDER=14,
             EXCEL=BackupActions.EXCEL;
     private AuroraTheme.Palette palette;
-    private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
+    private int MUTED, PURPLE, POSITIVE, NEGATIVE;
     private boolean assetDetailsExpanded=false;
 
     AuroraMotion motion;
@@ -235,7 +221,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     AlertDialog.Builder accountDialogBuilder(){return dialogs().builder();}
     // Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces.
-    private void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);INK=palette.text;MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;PAGE=palette.background;LINE=palette.border;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
+    private void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
     void applyAppearance(boolean animate){
         motion.settle();
         View previous=services.frame().screenRoot;LinearLayout appShell=services.frame().appShell;
@@ -255,23 +241,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void showAccountDialog(android.app.Dialog dialog){dialogs().show(dialog);}
     void showFormDialog(AlertDialog dialog){dialogs().showForm(dialog);}
     int dp(int n){return kit.dp(n);}
-    private GradientDrawable background(int color){return kit.background(color);}
     private TextView text(String value,int size,int color,boolean bold){return kit.text(value,size,color,bold);}
-    private void applyType(TextView v,float size,boolean bold){kit.applyType(v,size,bold);}
     private void addText(LinearLayout parent,String value,int size,int color,boolean bold){kit.addText(parent,value,size,color,bold);}
-    private FrameLayout coinIcon(Portfolio.Asset asset,int size){return kit.coinIcon(asset,size);}
     private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId){return assetRow(asset,size,showId,0);}
     private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId,int position){return kit.assetRow(asset,size,showId,position);}
     private Button styledButton(String title,Runnable action,int kind,boolean active){return kit.styledButton(title,action,kind,active);}
     private Button button(String title,Runnable action){return styledButton(title,action,0,false);}
-    private Button primaryButton(String title,Runnable action){return styledButton(title,action,1,false);}
     private LinearLayout card(){return card(content);}
     private LinearLayout card(LinearLayout parent){return kit.card(parent);}
-    private AuroraIconView icon(String name,String description,Runnable action){return kit.icon(name,description,action);}
-    private void addIcon(LinearLayout parent,String name,String description,Runnable action){kit.addIcon(parent,name,description,action);}
-    private void divider(LinearLayout parent){kit.divider(parent);}
-    private LinearLayout horizontal(){return kit.horizontal();}
-    private void metric(LinearLayout parent,String label,String value,int color){kit.metric(parent,label,value,color);}
     boolean isPortfolioHome(){return nav.home();}
 
 
@@ -410,10 +387,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pages.insights().renderAnalysis(content,Insights.analyze(pages.homeSummary().facts(data)),compose);
     }
 
-    /** Small spaced capitals used for editorial labels ("СТОИМОСТЬ ПОРТФЕЛЯ"). */
-    private TextView overline(String value){return kit.overline(value);}
 
-    private void hairline(LinearLayout parent){kit.hairline(parent);}
 
     String bookName(String id){return BooksScreen.name(account.books,id);}
 
@@ -479,9 +453,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         render();
     }
 
-    private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.percent(value);}
-    private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
-    private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
     void openAsset(String coin){
         if(nav.openCoin(coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}
         render();
@@ -501,8 +472,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     AssetViewModel assetModel(){return new ViewModelProvider(this).get(AssetViewModel.class);}
 
 
-    /** One ledger line: type and date on the left, amount and detail on the right, a thin rule below. */
-    private LinearLayout ledgerRow(String title,String date,String amount,String detail,int amountColor,Runnable open){return kit.ledgerRow(content,title,date,amount,detail,amountColor,open);}
 
 
     void purchaseActions(Portfolio.Purchase purchase){services.forms().purchaseActions(purchase);}
@@ -517,7 +486,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     void showPurchase(Portfolio.Purchase existing){services.forms().showPurchase(existing);}
     private void showPurchaseFor(Portfolio.Purchase existing,String coinId){services.forms().showPurchaseFor(existing,coinId);}
-    private void balanceOperationActions(Portfolio.BalanceOperation o){services.forms().operationActions(o);}
     private void showBalanceOperation(Portfolio.BalanceOperation existing,String coinId,boolean fee){
         services.forms().showBalanceOperation(existing,coinId,fee);
     }
@@ -560,7 +528,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void writeExport(Uri uri){services.backupActions().writeExport(uri);}
     void readImport(Uri uri){services.backupActions().readImport(uri,null);}
     private void loadQuoteCache(){services.quoteControls().loadCache();}
-    private void updatePriceStatus(){services.quoteControls().updateStatus();}
     private void loadQuotes(){services.quoteControls().load();}
     void refreshQuotes(boolean manual){services.quoteControls().refresh(manual);}
     void showPriceSettings(){services.quoteControls().showSettings();}
