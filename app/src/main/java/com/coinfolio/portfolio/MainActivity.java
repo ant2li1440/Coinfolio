@@ -69,7 +69,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** Where each bottom tab was scrolled to. */
     private final TabMemory tabs=new TabMemory();
     private View themeToggle;
-    private boolean backwardMotion;
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
@@ -119,17 +118,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private final List<Portfolio.Purchase> purchases=new ArrayList<>();
     private final List<Portfolio.BalanceOperation> balanceOperations=new ArrayList<>();
-    private String selectedSection="portfolio",lastRenderedSection=null;
+    /** Where the user is and what was drawn last. */
+    private final Navigator nav=new Navigator();
+    private Navigator nav(){return nav;}
     private static final String PRIVATE_VALUE="••••";
     private boolean balancesHidden=false;
     /** The next «Анализ портфеля» render composes its paragraphs one by one. */
     private boolean insightsFresh;
     private long observationsRevision;
 
-    private String assetHistoryCoin=null,lastRenderedAssetHistoryCoin=null;
     private final List<Portfolio.OtherAsset> otherAssets=new ArrayList<>();
     private final Map<String,Portfolio.Asset> customAssets=new LinkedHashMap<>();
-    private String selectedCoinId=null, lastRenderedCoin=null;
     private FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
     private GoogleSignInClient google;
@@ -181,7 +180,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
         updatePalette();AuroraTheme.applyWindow(this);
-        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
         kit=new ViewKit(this,motion,logos,()->balancesHidden);kit.setPalette(palette);
         if(state!=null)history().setHorizon(state.getString("historicalHorizon"));
@@ -214,7 +213,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onSaveInstanceState(Bundle state){
         rememberTabPosition();
         state.putBundle("tabPositions",new Bundle(tabs.positions));
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",history().horizon());state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
+        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",nav.selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",nav.selectedSection);state.putString("historicalHorizon",history().horizon());state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(history().inView())render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
@@ -234,7 +233,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         dialogs().dismissAll();
         if(account.activeUid!=null&&!Objects.equals(account.activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
         account.close();
-        if(account.activeUid!=null||uid==null)selectedSection="portfolio";
+        if(account.activeUid!=null||uid==null)nav.selectedSection="portfolio";
         handler.removeCallbacks(ledgerChanged);
         calculatedHoldings = null;
         calculatedAnalytics = null;
@@ -245,9 +244,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         backupStager().open(account.backups);
         if (account.backups != null) account.backups.start();
         quotesModel().forgetAttempts();
-        account.activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
-        if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
-        else{if(restoreUiPending)selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);purchasesPage().reset();}
+        account.activeUid=uid;sync().reset();nav.selectedCoinId=null;nav.assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
+        if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){nav.selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
+        else{if(restoreUiPending)nav.selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);purchasesPage().reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
         recorder().reset();
         if (uid != null) {
@@ -336,13 +335,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void divider(LinearLayout parent){kit.divider(parent);}
     private LinearLayout horizontal(){return kit.horizontal();}
     private void metric(LinearLayout parent,String label,String value,int color){kit.metric(parent,label,value,color);}
-    private boolean isPortfolioHome(){return selectedCoinId==null&&assetHistoryCoin==null&&"portfolio".equals(selectedSection);}
+    private boolean isPortfolioHome(){return nav.home();}
     private void addBrand(){
         LinearLayout brand=horizontal();if(false){ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_coinfolio);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("Логотип Coinfolio");logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(32),dp(32));logoParams.setMargins(0,0,dp(8),0);brand.addView(logo,logoParams);}TextView title=text("Coinfolio",23,INK,false);title.setTypeface(VogueTheme.logo(this));title.setTextSize(27);title.setLetterSpacing(0f);brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         AuroraIconView toggle=icon(palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});brand.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));themeToggle=toggle;
         // Search belongs to the asset list; pages like «Анализ портфеля» have nothing to search.
-        boolean page="today".equals(selectedSection)||"insights".equals(selectedSection)||"exchanges".equals(selectedSection)||"other".equals(selectedSection);
-        if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();homePage().focusSearch();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(eyeButton(false),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
+        boolean page=nav.subpage();
+        if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{nav.selectedSection="portfolio";nav.selectedCoinId=null;nav.assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();homePage().focusSearch();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(eyeButton(false),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
     private void showOverflow(){final String uid=account.activeUid;final long generation=account.accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!account.sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
@@ -388,7 +387,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden", balancesHidden).apply();
         render();
     }
-    private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
+    private void openHistory(){nav.open("history");render();}
     private BalanceRecorder.AssetHistoryState historyForAsset(String coin){return recorder().forAsset(coin);}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
     /** «История портфеля» and a coin's history page; created with the activity. */
@@ -411,7 +410,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean historyLedgerConfirmed(){return sync().confirmed();}
     private final Runnable historyUi = this::requestRender;
     private boolean displaysValuation() {
-        return !"settings".equals(selectedSection) && !"purchases".equals(selectedSection);
+        return !"settings".equals(nav.selectedSection) && !"purchases".equals(nav.selectedSection);
     }
     private void observationsChanged() {
         observationsRevision++;
@@ -443,17 +442,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private void attachScreen(FirebaseUser user,View previous) {
-        boolean mainTab=selectedCoinId==null&&assetHistoryCoin==null&&AuroraBottomNavigation.isTab(selectedSection);
-        boolean history=assetHistoryCoin!=null||"history".equals(selectedSection)||"today".equals(selectedSection)||"insights".equals(selectedSection)||"exchanges".equals(selectedSection)||"other".equals(selectedSection);
-        String tab=mainTab?selectedSection:history?"portfolio":null;
+        boolean mainTab=nav.mainTab();
+        boolean history=nav.underPortfolio();
+        String tab=mainTab?nav.selectedSection:history?"portfolio":null;
         frame().attach(previous,palette,user!=null&&(mainTab||history),tab);
     }
 
     /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
     private void rememberTabPosition() {
-        boolean tab=lastRenderedCoin==null&&lastRenderedAssetHistoryCoin==null
-                &&AuroraBottomNavigation.isTab(lastRenderedSection)&&frame().composePage==null;
-        tabs.remember(tab?lastRenderedSection:null,frame().rowsList,frame().scroll);
+        tabs.remember(frame().composePage==null?nav.renderedTab():null,frame().rowsList,frame().scroll);
     }
 
     private void render(){
@@ -465,45 +462,42 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         rememberTabPosition();
         quoteControls().forget();cloudStatus=null;settingsPage().forget();portfolioRows().forget();
         history().beforeRender();updateHistoryInputs();
-        boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
-                && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
+        boolean samePage = nav.samePage();
         boolean pageMotion=!samePage&&frame().screenRoot!=null&&auth.getCurrentUser()!=null;
         if(pageMotion)motion.finishTheme();
-        boolean mainTab=selectedCoinId==null&&assetHistoryCoin==null&&AuroraBottomNavigation.isTab(selectedSection);
-        int[] position=mainTab?tabs.saved(selectedSection):null;
+        boolean mainTab=nav.mainTab();
+        int[] position=mainTab?tabs.saved(nav.selectedSection):null;
         if(position==null && samePage && frame().scroll!=null)position=tabs.current(frame().rowsList,frame().scroll);
         if(position==null)position=new int[3];
-        lastRenderedCoin=selectedCoinId;lastRenderedSection=selectedSection;lastRenderedAssetHistoryCoin=assetHistoryCoin;
+        nav.rendered();
         FirebaseUser user = auth.getCurrentUser();
-        boolean keepExistingLayout = user == null || assetHistoryCoin != null
-                || (selectedCoinId == null && ("analytics".equals(selectedSection) || "history".equals(selectedSection)
-                    || "today".equals(selectedSection) || "insights".equals(selectedSection) || "exchanges".equals(selectedSection) || "other".equals(selectedSection)));
+        boolean keepExistingLayout = user == null || nav.roomy();
         View previous=frame().begin(palette,keepExistingLayout,user!=null&&isPortfolioHome());
         content=frame().content;
         attachScreen(user,previous);
-        tabs.drawn(user!=null&&mainTab&&("settings".equals(selectedSection)||ledgerReady()));
-        if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
+        tabs.drawn(user!=null&&mainTab&&("settings".equals(nav.selectedSection)||ledgerReady()));
+        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) addBrand();
         handler.post(this::resumeFileRequest);
         if(user==null){addMountainHeader("","");loginHost().attach(content,palette);chart().forgetOutgoing();return;}
-        if(assetHistoryCoin!=null){addBackHeader("История · "+asset(assetHistoryCoin).symbol);historyPage().render(content,assetHistoryCoin);}
-        else if(selectedCoinId!=null){coinPage().render(content,selectedCoinId);}
-        else if("analytics".equals(selectedSection)){analyticsPage().render(content);}
-        else if("history".equals(selectedSection)){addBackHeader("История портфеля");historyPage().render(content,null);}
-        else if("today".equals(selectedSection)){addBackHeader("Что произошло сегодня");renderToday();}
-        else if("insights".equals(selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
-        else if("exchanges".equals(selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
-        else if("other".equals(selectedSection)){addBackHeader("Другие активы");others().render(content);}
-        else if("purchases".equals(selectedSection)){purchasesPage().render(content);}
-        else if("settings".equals(selectedSection)){settingsPage().render(content);}
+        if(nav.assetHistoryCoin!=null){addBackHeader("История · "+asset(nav.assetHistoryCoin).symbol);historyPage().render(content,nav.assetHistoryCoin);}
+        else if(nav.selectedCoinId!=null){coinPage().render(content,nav.selectedCoinId);}
+        else if("analytics".equals(nav.selectedSection)){analyticsPage().render(content);}
+        else if("history".equals(nav.selectedSection)){addBackHeader("История портфеля");historyPage().render(content,null);}
+        else if("today".equals(nav.selectedSection)){addBackHeader("Что произошло сегодня");renderToday();}
+        else if("insights".equals(nav.selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
+        else if("exchanges".equals(nav.selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
+        else if("other".equals(nav.selectedSection)){addBackHeader("Другие активы");others().render(content);}
+        else if("purchases".equals(nav.selectedSection)){purchasesPage().render(content);}
+        else if("settings".equals(nav.selectedSection)){settingsPage().render(content);}
         else{homePage().render(content);}
         history().afterRender();
-        if(!"settings".equals(selectedSection)&&sync().needsStatus()){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(sync().failed())content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
+        if(!"settings".equals(nav.selectedSection)&&sync().needsStatus()){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(sync().failed())content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         homePage().afterRender();
         I18n.translateTree(frame().screenRoot);
         // The list header is not attached yet.
         if(frame().rowsList!=null||frame().composePage!=null)I18n.translateTree(content);
-        if(pageMotion)motion.navigate(frame().page(),content.getChildAt(0),backwardMotion?-7:9);
-        backwardMotion=false;
+        if(pageMotion)motion.navigate(frame().page(),content.getChildAt(0),nav.backwardMotion?-7:9);
+        nav.backwardMotion=false;
         chart().forgetOutgoing();
         // A Compose page keeps its own position.
         if(frame().composePage==null)tabs.restore(position,frame().rowsList,frame().scroll);
@@ -525,7 +519,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public ListView list(){return frame().rowsList;}
             @Override public void warmAnalytics(){analyticsPage().scheduleWarm();}
-            @Override public void openExchanges(){selectedSection="exchanges";render();}
+            @Override public void openExchanges(){nav.selectedSection="exchanges";render();}
             @Override public void render(){MainActivity.this.render();}
         });
         return homePage;
@@ -549,7 +543,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void showForm(AlertDialog dialog){showFormDialog(dialog);}
             @Override public long generation(){return account.accountGeneration;}
-            @Override public boolean showingExchanges(){return "exchanges".equals(selectedSection);}
+            @Override public boolean showingExchanges(){return "exchanges".equals(nav.selectedSection);}
             @Override public boolean showingHome(){return isPortfolioHome();}
             @Override public void render(){MainActivity.this.render();}
             @Override public void requestRender(){MainActivity.this.requestRender();}
@@ -581,8 +575,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void toggleTheme(){AuroraTheme.toggle(MainActivity.this);applyAppearance(true);}
             @Override public void setDisplayCurrency(String code){MainActivity.this.setDisplayCurrency(code);}
             @Override public void openHistory(){MainActivity.this.openHistory();}
-            @Override public void openToday(){selectedSection="today";render();}
-            @Override public void openInsights(){insightsFresh=true;selectedSection="insights";render();}
+            @Override public void openToday(){nav.selectedSection="today";render();}
+            @Override public void openInsights(){insightsFresh=true;nav.selectedSection="insights";render();}
         });
         return homeSummary;
     }
@@ -636,7 +630,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void openOperations(String coin){
                 openAsset(coin);assetModel().setTab(AssetTab.OPERATIONS);MainActivity.this.render();
             }
-            @Override public void openOtherAssets(){selectedSection="other";MainActivity.this.render();}
+            @Override public void openOtherAssets(){nav.selectedSection="other";MainActivity.this.render();}
             @Override public void render(){MainActivity.this.render();}
             @Override public boolean canEdit(){return requireRevealed()&&account.repository!=null&&requireLedgerReady();}
             @Override public java.util.function.BooleanSupplier session(){
@@ -659,7 +653,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         android.content.SharedPreferences.Editor edit=getPreferences(MODE_PRIVATE).edit();
         if(id==null)edit.remove("book/"+user.getUid());else edit.putString("book/"+user.getUid(),id);
         edit.apply();
-        selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;
+        nav.selectedSection="portfolio";nav.selectedCoinId=null;nav.assetHistoryCoin=null;
         account.activeUid=null;  // forces a full reload of the ledger for the chosen portfolio
         switchAccount(user);
     }
@@ -714,11 +708,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return portfolioRows;
     }
 
-    private void navigate(String section){
-        if(!AuroraBottomNavigation.isTab(section))return;
-        if(selectedCoinId==null&&assetHistoryCoin==null&&section.equals(selectedSection))return;
-        assetHistoryCoin=null;selectedCoinId=null;selectedSection=section;render();
-    }
+    private void navigate(String section){if(nav.tab(section))render();}
     private void addPurchaseFromNavigation(){
         if(!dialogs().anyShowing())showPurchase(null);
     }
@@ -778,7 +768,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void shown() { updateCloudStatus(); }
             @Override public void openPrices() { showPriceSettings(); }
             @Override public void openExchanges() {
-                selectedSection = "exchanges";
+                nav.selectedSection = "exchanges";
                 render();
             }
             @Override public void openBackups() { backupActions().showSettings(); }
@@ -833,7 +823,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.percent(value);}
     private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
     private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
-    private void openAsset(String coin){assetHistoryCoin=null;selectedSection="portfolio";if(!Objects.equals(selectedCoinId,coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}selectedCoinId=coin;render();}
+    private void openAsset(String coin){
+        if(nav.openCoin(coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}
+        render();
+    }
     private String symbols(List<String> ids){List<String> names=new ArrayList<>();for(String id:ids)names.add(asset(id).symbol);return String.join(", ",names);}
     /** «Аналитика»; created with the activity. */
     private AnalyticsPage analyticsPage;
@@ -850,7 +843,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public Portfolio.Asset asset(String coin) { return MainActivity.this.asset(coin); }
             @Override public PerformanceSeries.Frame portfolioAllTime() { return history().portfolioAllTime(); }
             @Override public boolean showing() {
-                return "analytics".equals(selectedSection) && selectedCoinId == null && assetHistoryCoin == null;
+                return nav.showing("analytics");
             }
             @Override public boolean home() { return isPortfolioHome(); }
             @Override public boolean touching() { return renders.touching(); }
@@ -863,8 +856,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private Portfolio.Asset asset(String id){Portfolio.Asset a=customAssets.get(id);return a!=null?a:Portfolio.asset(id);}
     private List<Portfolio.Asset> allAssets(){LinkedHashMap<String,Portfolio.Asset> all=new LinkedHashMap<>();for(Portfolio.Asset a:Portfolio.ASSETS)all.put(a.id,a);all.putAll(customAssets);for(Portfolio.Purchase p:purchases)if(!all.containsKey(p.coin))all.put(p.coin,Portfolio.asset(p.coin));for(Portfolio.BalanceOperation o:balanceOperations)if(!all.containsKey(o.coin))all.put(o.coin,Portfolio.asset(o.coin));return new ArrayList<>(all.values());}
-    private void returnToPreviousScreen(){backwardMotion=true;if(assetHistoryCoin!=null){selectedCoinId=assetHistoryCoin;assetHistoryCoin=null;selectedSection="portfolio";render();}else{assetHistoryCoin=null;selectedCoinId=null;selectedSection="portfolio";render();}}
-    @Override public void onBackPressed(){if(assetHistoryCoin!=null||selectedCoinId!=null||!"portfolio".equals(selectedSection))returnToPreviousScreen();else super.onBackPressed();}
+    private void returnToPreviousScreen(){nav.back();render();}
+    @Override public void onBackPressed(){if(nav.canGoBack())returnToPreviousScreen();else super.onBackPressed();}
     /** One coin's page; created with the activity. */
     private CoinPage coinPage;
 
@@ -949,7 +942,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return MainActivity.this.holding(coin);}
             @Override public Double quote(String coin){return quotes().get(coin);}
-            @Override public String selectedCoin(){return selectedCoinId;}
+            @Override public String selectedCoin(){return nav.selectedCoinId;}
             @Override public List<Portfolio.Purchase> purchases(){return purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
             @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
