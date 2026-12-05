@@ -57,8 +57,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
-    private List<Portfolio.Holding> calculatedHoldings;
-    PortfolioAnalytics.Snapshot calculatedAnalytics;
     private boolean historicalInputsDirty = true;
     private final Runnable ledgerChanged = () -> { requestRender(); loadQuotes(); };
 
@@ -78,8 +76,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
         if (anyChange) services.backupStager().changed();
         if (ledgerContents) {
-            calculatedHoldings = null;
-            calculatedAnalytics = null;
+            records.forgetFigures();
             historicalInputsDirty = true;
         }
         services.backupStager().queue();
@@ -101,8 +98,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     AccountSession account() {
         return account;
     }
-    final List<Portfolio.Purchase> purchases=new ArrayList<>();
-    final List<Portfolio.BalanceOperation> balanceOperations=new ArrayList<>();
     /** Where the user is and what was drawn last. */
     final Navigator nav=new Navigator();
     Navigator nav(){return nav;}
@@ -110,14 +105,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final PageGraph pages=new PageGraph(this);
     /** The parts behind the pages, each built once and wired to this activity. */
     final ServiceGraph services=new ServiceGraph(this);
+    /** The open portfolio's records and the figures worked out from them. */
+    final OpenLedger records=new OpenLedger(new OpenLedger.Host(){
+        @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
+        @Override public Map<String,Integer> ranks(){return quotesModel().getRanks();}
+        @Override public String quantity(double n){return MainActivity.this.quantity(n);}
+    });
     private static final String PRIVATE_VALUE="••••";
     boolean balancesHidden=false;
     /** The next «Анализ портфеля» render composes its paragraphs one by one. */
     boolean insightsFresh;
     private long observationsRevision;
 
-    final List<Portfolio.OtherAsset> otherAssets=new ArrayList<>();
-    final Map<String,Portfolio.Asset> customAssets=new LinkedHashMap<>();
     FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
     private GoogleSignInClient google;
@@ -191,15 +190,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pages.homeSummary().reset();pages.portfolioRows().reset();
         final long generation=account.next();
         pages.analyticsPage().reset();
-        otherAssets.clear();
+        records.otherAssets.clear();
         services.history().resetAccount();
         dialogs().dismissAll();
         if(account.activeUid!=null&&!Objects.equals(account.activeUid,uid))services.files().forget();
         account.close();
         if(account.activeUid!=null||uid==null)nav.selectedSection="portfolio";
         handler.removeCallbacks(ledgerChanged);
-        calculatedHoldings = null;
-        calculatedAnalytics = null;
+        records.forgetFigures();
         historicalInputsDirty = true;
         account.activeBook = uid == null ? null : getPreferences(MODE_PRIVATE).getString("book/" + uid, null);
         account.books.clear();
@@ -293,14 +291,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     boolean ledgerReady(){return services.sync().ready();}
     boolean requireLedgerReady(){if(ledgerReady())return true;toast("Дождитесь загрузки портфеля.");return false;}
     boolean exportReady(){return services.sync().exportReady();}
-    private List<Portfolio.Holding> currentHoldings(){if(calculatedHoldings==null)calculatedHoldings=Portfolio.holdings(purchases,balanceOperations);return calculatedHoldings;}
-    Portfolio.Holding holding(String coin){for(Portfolio.Holding h:currentHoldings())if(h.coin.equals(coin))return h;return null;}
-    Double holdingValue(Portfolio.Holding h){if(!h.balanceValid)return null;if(h.quantity==0)return 0.0;Double quote=quotes().get(h.coin);if(quote==null)return null;double value=quote*h.quantity;return Double.isFinite(value)?value:null;}
-    /** A repair may improve an existing inconsistent balance, but may not deepen any deficit. */
-    void validateBalances(List<Portfolio.Purchase> candidatePurchases,List<Portfolio.BalanceOperation> candidateOperations){
-        Map<String,Portfolio.Holding> before=new HashMap<>();for(Portfolio.Holding h:currentHoldings())before.put(h.coin,h);
-        for(Portfolio.Holding h:Portfolio.holdings(candidatePurchases,candidateOperations))if(!h.balanceValid){Portfolio.Holding old=before.get(h.coin);if(old==null||old.balanceValid||h.quantity<old.quantity)throw new IllegalArgumentException("Недостаточно "+asset(h.coin).symbol+". После операции остаток: "+quantity(h.quantity)+". Проверьте комиссии и покупки.");}
-    }
     /** The eye that shows or hides every amount; [compact] for the home header. */
     View eyeButton(boolean compact) {
         return new EyeButton(this, kit, motion, () -> balancesHidden, this::toggleAmounts, compact);
@@ -336,7 +326,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** Records the values just priced, once the server has confirmed the ledger. */
     void saveFreshHistory(Map<String, Double> fresh, Set<String> requested, long at) {
         if (!historyLedgerConfirmed()) return;
-        services.recorder().save(analyticsSnapshot(), fresh, requested, at, quotesModel().getError() == null);
+        services.recorder().save(records.analyticsSnapshot(), fresh, requested, at, quotesModel().getError() == null);
     }
 
     private void attachScreen(FirebaseUser user,View previous) {
@@ -377,7 +367,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) pages.header().addBrand(content);
         handler.post(this::resumeFileRequest);
         if(user==null){pages.header().addPicture(content,"","");services.loginHost().attach(content,palette);services.chart().forgetOutgoing();return;}
-        if(nav.assetHistoryCoin!=null){pages.header().addBack(content,"История · "+asset(nav.assetHistoryCoin).symbol);pages.historyPage().render(content,nav.assetHistoryCoin);}
+        if(nav.assetHistoryCoin!=null){pages.header().addBack(content,"История · "+records.asset(nav.assetHistoryCoin).symbol);pages.historyPage().render(content,nav.assetHistoryCoin);}
         else if(nav.selectedCoinId!=null){pages.coinPage().render(content,nav.selectedCoinId);}
         else if("analytics".equals(nav.selectedSection)){pages.analyticsPage().render(content);}
         else if("history".equals(nav.selectedSection)){pages.header().addBack(content,"История портфеля");pages.historyPage().render(content,null);}
@@ -406,8 +396,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void renderToday(){
         if(!ledgerReady()){addText(content,"Загружаем портфель…",14,MUTED,false);return;}
         PortfolioAnalytics.Snapshot data;
-        try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
-        if(!purchases.isEmpty()||!balanceOperations.isEmpty())requestAutomaticHistory();
+        try{data=records.analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
+        if(!records.purchases.isEmpty()||!records.balanceOperations.isEmpty())requestAutomaticHistory();
         pages.insights().renderToday(content,Insights.today(pages.homeSummary().coins(data)),data.rows.size());
     }
 
@@ -415,7 +405,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(!ledgerReady()){addText(content,"Загружаем портфель…",14,MUTED,false);return;}
         if(balancesHidden){addText(content,"Суммы скрыты. Откройте их, чтобы увидеть анализ.",14,MUTED,false);return;}
         PortfolioAnalytics.Snapshot data;
-        try{data=analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
+        try{data=records.analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
         boolean compose=insightsFresh;insightsFresh=false;
         pages.insights().renderAnalysis(content,Insights.analyze(pages.homeSummary().facts(data)),compose);
     }
@@ -484,12 +474,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     void setDisplayCurrency(String code){
         settings().setCurrency(code);
-        calculatedAnalytics=null;
+        records.forgetAnalytics();
         if(Formats.rate()==null)toast("Курс "+code+" ещё не загружен — суммы пока в USD.");
         render();
     }
 
-    PortfolioAnalytics.Snapshot analyticsSnapshot(){if(calculatedAnalytics==null)calculatedAnalytics=PortfolioAnalytics.calculate(currentHoldings(),quotes(),quotesModel().getRanks());return calculatedAnalytics;}
     private String percent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.percent(value);}
     private String signedMoney(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedMoney(value);}
     private String signedPercent(Double value){return balancesHidden?PRIVATE_VALUE:value==null?"—":Formats.signedPercent(value);}
@@ -497,10 +486,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(nav.openCoin(coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}
         render();
     }
-    String symbols(List<String> ids){List<String> names=new ArrayList<>();for(String id:ids)names.add(asset(id).symbol);return String.join(", ",names);}
 
-    Portfolio.Asset asset(String id){Portfolio.Asset a=customAssets.get(id);return a!=null?a:Portfolio.asset(id);}
-    List<Portfolio.Asset> allAssets(){LinkedHashMap<String,Portfolio.Asset> all=new LinkedHashMap<>();for(Portfolio.Asset a:Portfolio.ASSETS)all.put(a.id,a);all.putAll(customAssets);for(Portfolio.Purchase p:purchases)if(!all.containsKey(p.coin))all.put(p.coin,Portfolio.asset(p.coin));for(Portfolio.BalanceOperation o:balanceOperations)if(!all.containsKey(o.coin))all.put(o.coin,Portfolio.asset(o.coin));return new ArrayList<>(all.values());}
     void returnToPreviousScreen(){nav.back();render();}
     @Override public void onBackPressed(){if(nav.canGoBack())returnToPreviousScreen();else super.onBackPressed();}
 

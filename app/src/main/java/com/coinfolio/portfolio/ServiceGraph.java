@@ -70,9 +70,9 @@ final class ServiceGraph {
         backupStager = new BackupStager(a.handler, new BackupStager.Host() {
             @Override public boolean ready() { return a.ledgerReady() && a.account.sameAccount(a.account.activeUid); }
             @Override public boolean confirmed() { return a.historyLedgerConfirmed(); }
-            @Override public List<Portfolio.Purchase> purchases() { return a.purchases; }
-            @Override public Collection<Portfolio.Asset> assets() { return a.customAssets.values(); }
-            @Override public List<Portfolio.BalanceOperation> operations() { return a.balanceOperations; }
+            @Override public List<Portfolio.Purchase> purchases() { return a.records.purchases; }
+            @Override public Collection<Portfolio.Asset> assets() { return a.records.customAssets.values(); }
+            @Override public List<Portfolio.BalanceOperation> operations() { return a.records.balanceOperations; }
         });
         return backupStager;
     }
@@ -94,7 +94,9 @@ final class ServiceGraph {
 
     LedgerSync sync(){
         if(ledgerSync!=null)return ledgerSync;
-        ledgerSync=new LedgerSync(a.purchases,a.balanceOperations,a.customAssets,a.otherAssets,a.account.books,
+        OpenLedger records=a.records;
+        ledgerSync=new LedgerSync(records.purchases,records.balanceOperations,records.customAssets,records.otherAssets,
+                a.account.books,
                 new LedgerSync.Host(){
             @Override public String activeBook(){return a.account.activeBook;}
             @Override public void openBook(String id){a.openBook(id);}
@@ -142,14 +144,14 @@ final class ServiceGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
-            @Override public Portfolio.Holding holding(String coin){return a.holding(coin);}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
+            @Override public Portfolio.Holding holding(String coin){return a.records.holding(coin);}
             @Override public Double quote(String coin){return a.quotes().get(coin);}
             @Override public String selectedCoin(){return a.nav.selectedCoinId;}
-            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
-                a.validateBalances(buys,ops);
+                a.records.validateBalances(buys,ops);
             }
             @Override public void savePurchase(Portfolio.Purchase purchase){
                 backupStager().requestSave(purchase);a.operation(done->a.account.repository.upsert(purchase,done));
@@ -166,7 +168,7 @@ final class ServiceGraph {
             @Override public void saveSwap(Portfolio.Purchase in,Portfolio.BalanceOperation out){
                 // A coin from the search that is not yet in the portfolio is saved with the swap.
                 List<Portfolio.Asset> extra=new ArrayList<>();Portfolio.Asset known=Portfolio.asset(in.coin);
-                if(!a.customAssets.containsKey(in.coin)&&known!=null&&!Portfolio.ASSETS.contains(known))
+                if(!a.records.customAssets.containsKey(in.coin)&&known!=null&&!Portfolio.ASSETS.contains(known))
                     extra.add(asset(in.coin));
                 a.operation(done->a.account.repository.importPortfolio(java.util.Collections.singletonList(in),extra,
                         java.util.Collections.singletonList(out),done));
@@ -201,15 +203,15 @@ final class ServiceGraph {
             }
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public String bookName(){return a.account.activeBook==null?null:a.bookName(a.account.activeBook);}
-            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
-            @Override public Collection<Portfolio.Asset> customAssets(){return a.customAssets.values();}
-            @Override public List<Portfolio.OtherAsset> otherAssets(){return a.otherAssets;}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.analyticsSnapshot();}
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
+            @Override public Collection<Portfolio.Asset> customAssets(){return a.records.customAssets.values();}
+            @Override public List<Portfolio.OtherAsset> otherAssets(){return a.records.otherAssets;}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Double quote(String coin){return a.quotes().get(coin);}
             @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
-                a.validateBalances(buys,ops);
+                a.records.validateBalances(buys,ops);
             }
             @Override public void importPortfolio(List<Portfolio.Purchase> buys,List<Portfolio.Asset> assets,
                                                   List<Portfolio.BalanceOperation> ops){
@@ -241,15 +243,15 @@ final class ServiceGraph {
             @Override public boolean active(){return a.foregroundActive&&!a.isDestroyed();}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
             @Override public boolean amountsHidden(){return a.balancesHidden;}
-            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
             @Override public void saveFiat(Map<String,Double> rates){a.saveFiatRates(rates);}
-            @Override public void quotesChanged(){a.calculatedAnalytics=null;}
-            @Override public List<String> missingQuotes(){return a.analyticsSnapshot().missingQuotes;}
-            @Override public String symbols(List<String> ids){return a.symbols(ids);}
+            @Override public void quotesChanged(){a.records.forgetAnalytics();}
+            @Override public List<String> missingQuotes(){return a.records.analyticsSnapshot().missingQuotes;}
+            @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public void saveFresh(Map<String,Double> prices,Set<String> requested,long at){
                 a.saveFreshHistory(prices,requested,at);
             }
@@ -280,11 +282,11 @@ final class ServiceGraph {
             }
             @Override public LocalBackups backups(){return a.account.backups;}
             @Override public String uid(){return a.account.activeUid;}
-            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public Map<String,Double> quotes(){return a.quotes();}
             @Override public long quoteTime(){return a.quotesModel().getTime();}
-            @Override public String symbols(List<String> ids){return a.symbols(ids);}
+            @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public ChartPanel chart(){return ServiceGraph.this.chart();}
             @Override public android.content.SharedPreferences preferences(){
                 return a.getPreferences(android.content.Context.MODE_PRIVATE);
@@ -302,8 +304,8 @@ final class ServiceGraph {
     ChartPanel chart(){
         if(chartPanel==null)chartPanel=new ChartPanel(a,a.kit,a.motion,new ChartPanel.Host(){
             @Override public boolean amountsHidden(){return a.balancesHidden;}
-            @Override public String symbols(List<String> ids){return a.symbols(ids);}
-            @Override public String symbol(String coin){return a.asset(coin).symbol;}
+            @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
+            @Override public String symbol(String coin){return a.records.asset(coin).symbol;}
             @Override public void render(){a.render();}
             @Override public void show(android.app.Dialog dialog){a.showAccountDialog(dialog);}
         });
