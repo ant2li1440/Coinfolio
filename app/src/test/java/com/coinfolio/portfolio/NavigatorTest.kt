@@ -1,0 +1,72 @@
+package com.coinfolio.portfolio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Where the user is, where back leads, and whether a render draws the same page again. */
+class NavigatorTest {
+    private val nav = Navigator()
+
+    @Test fun theAppStartsOnTheHomeTabWithNowhereToGoBack() {
+        assertTrue(nav.home())
+        assertTrue(nav.mainTab())
+        assertFalse(nav.canGoBack())
+        assertFalse(nav.roomy())
+    }
+
+    @Test fun aTabTapOpensAnotherTabButNotTheSameOneOrAPage() {
+        assertFalse("Already on display", nav.tab("portfolio"))
+        assertFalse("Not a bottom tab", nav.tab("history"))
+        assertTrue(nav.tab("analytics"))
+        assertTrue(nav.showing("analytics"))
+        assertTrue(nav.roomy())
+        nav.openCoin("bitcoin")
+        assertTrue("A coin page over the tab: the same tab opens it again", nav.tab("portfolio"))
+        assertNull(nav.selectedCoinId)
+    }
+
+    @Test fun backGoesFromACoinHistoryToItsPageAndThenHome() {
+        assertTrue(nav.openCoin("bitcoin"))
+        assertFalse("The same coin again", nav.openCoin("bitcoin"))
+        nav.selectedCoinId = null
+        nav.assetHistoryCoin = "bitcoin"
+        assertTrue(nav.underPortfolio())
+        assertTrue(nav.roomy())
+        assertTrue(nav.canGoBack())
+        nav.back()
+        assertTrue(nav.backwardMotion)
+        assertEquals("bitcoin", nav.selectedCoinId)
+        assertNull(nav.assetHistoryCoin)
+        nav.back()
+        assertTrue(nav.home())
+        assertFalse(nav.canGoBack())
+    }
+
+    @Test fun pagesUnderThePortfolioKeepItsTabLit() {
+        for (page in listOf("history", "today", "insights", "exchanges", "other")) {
+            nav.open(page)
+            assertTrue(page, nav.underPortfolio())
+            assertFalse(page, nav.mainTab())
+            assertTrue(page, nav.roomy())
+            assertEquals(page, page != "history", nav.subpage())
+        }
+        nav.open("settings")
+        assertFalse(nav.underPortfolio())
+        assertFalse(nav.roomy())
+    }
+
+    @Test fun aRenderRemembersThePageAndItsTab() {
+        assertFalse("Nothing was drawn yet", nav.samePage())
+        assertNull(nav.renderedTab())
+        nav.rendered()
+        assertTrue(nav.samePage())
+        assertEquals("portfolio", nav.renderedTab())
+        nav.openCoin("ethereum")
+        assertFalse(nav.samePage())
+        nav.rendered()
+        assertNull("A coin page is not a tab", nav.renderedTab())
+    }
+}
