@@ -99,7 +99,7 @@ final class ServiceGraph {
                 a.account.books,
                 new LedgerSync.Host(){
             @Override public String activeBook(){return a.account.activeBook;}
-            @Override public void openBook(String id){a.openBook(id);}
+            @Override public void openBook(String id){a.switcher.openBook(id);}
             @Override public boolean onHome(){return a.isPortfolioHome();}
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}

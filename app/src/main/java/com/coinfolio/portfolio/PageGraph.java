@@ -217,7 +217,7 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public void open(String id){a.openBook(id);}
+            @Override public void open(String id){a.switcher.openBook(id);}
             @Override public void operation(java.util.function.Consumer<CloudRepository.Completion> action){
                 a.operation(action);
             }
