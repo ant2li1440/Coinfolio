@@ -19,7 +19,7 @@ final class SavedScreen {
         if (state == null) return;
         Bundle positions = state.getBundle("tabPositions");
         if (positions != null) a.tabs.positions.putAll(positions);
-        a.folderRequestUid = state.getString("folderRequestUid");
+        a.folder.requestUid = state.getString("folderRequestUid");
         String section = state.getString("selectedSection");
         if ("analytics".equals(section) || "history".equals(section) || "purchases".equals(section)
                 || "settings".equals(section)) a.nav.selectedSection = section;
@@ -33,7 +33,7 @@ final class SavedScreen {
     void save(Bundle state) {
         a.screen.rememberTabPosition();
         state.putBundle("tabPositions", new Bundle(a.tabs.positions));
-        state.putString("folderRequestUid", a.folderRequestUid);
+        state.putString("folderRequestUid", a.folder.requestUid);
         state.putString("uiUid", a.account.activeUid);
         state.putString("selectedCoin", a.nav.selectedCoinId);
         state.putBoolean("assetDetailsExpanded", a.assetDetailsExpanded);

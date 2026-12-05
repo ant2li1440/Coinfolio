@@ -226,7 +226,7 @@ final class ServiceGraph {
                 files().asked(kind);a.startActivityForResult(intent,kind);
             }
             @Override public void requestFolder(Intent intent){
-                a.folderRequestUid=a.account.activeUid;a.startActivityForResult(intent,MainActivity.BACKUP_FOLDER);
+                a.folder.request(intent);
             }
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){

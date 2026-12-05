@@ -48,7 +48,7 @@ public class SavedScreenTest {
         activity.nav.selectedSection = "history";
         activity.nav.selectedCoinId = "bitcoin";
         activity.assetDetailsExpanded = true;
-        activity.folderRequestUid = "folder-user";
+        activity.folder.requestUid = "folder-user";
         activity.account.activeUid = "screen-user";
         activity.tabs.positions.putIntArray("analytics", new int[]{3, -40, 0});
         activity.services.history().setHorizon(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR);
@@ -79,7 +79,7 @@ public class SavedScreenTest {
         activity.saved.restore(state);
 
         assertArrayEquals(new int[]{7, -12, 0}, activity.tabs.positions.getIntArray("purchases"));
-        assertEquals("folder-user", activity.folderRequestUid);
+        assertEquals("folder-user", activity.folder.requestUid);
         assertEquals("settings", activity.nav.selectedSection);
         assertEquals("screen-user", activity.switcher.restoredUiUid);
         assertEquals("ethereum", activity.switcher.restoredCoin);
