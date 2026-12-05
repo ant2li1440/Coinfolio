@@ -67,7 +67,7 @@ final class PageGraph {
     HistoryPage historyPage(){
         if(historyPage==null)historyPage=new HistoryPage(a.kit,new HistoryPage.Host(){
             @Override public BalanceRecorder recorder(){return a.services.recorder();}
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
@@ -89,7 +89,9 @@ final class PageGraph {
             @Override public PortfolioViewModel model(){return a.portfolioModel();}
             @Override public PortfolioRows rows(){return portfolioRows();}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public boolean hasRecords(){return !a.purchases.isEmpty()||!a.balanceOperations.isEmpty();}
+            @Override public boolean hasRecords(){
+                return !a.records.purchases.isEmpty()||!a.records.balanceOperations.isEmpty();
+            }
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
             @Override public ListView list(){return a.services.frame().rowsList;}
@@ -108,8 +110,9 @@ final class PageGraph {
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public Map<String,Double> recordedByTicker(){
                 Map<String,Double> recorded=new HashMap<>();
-                try{for(PortfolioAnalytics.Row row:a.analyticsSnapshot().rows)if(row.holding!=null)
-                    recorded.merge(a.asset(row.coin).symbol.toUpperCase(Locale.ROOT),row.holding.quantity,Double::sum);}
+                try{for(PortfolioAnalytics.Row row:a.records.analyticsSnapshot().rows)if(row.holding!=null)
+                    recorded.merge(a.records.asset(row.coin).symbol.toUpperCase(Locale.ROOT),row.holding.quantity,
+                            Double::sum);}
                 catch(IllegalArgumentException ignored){}
                 return recorded;
             }
@@ -132,10 +135,10 @@ final class PageGraph {
         if(homeSummary==null)homeSummary=new HomeSummary(a,a.kit,a.motion,new HomeSummary.Host(){
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.analyticsSnapshot();}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
             @Override public Map<String,Double> quotes(){return a.quotes();}
             @Override public long quoteTime(){return a.quotesModel().getTime();}
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public String uid(){return a.account.activeUid;}
             @Override public long now(){return a.services.history().now();}
             @Override public Double priceAt(String coin,long at){return a.services.history().priceAt(coin,at);}
@@ -158,7 +161,7 @@ final class PageGraph {
     InsightsScreen insights(){
         if(insightsScreen==null)insightsScreen=new InsightsScreen(a,a.kit,a.motion,new InsightsScreen.Host(){
             @Override public boolean amountsHidden(){return a.balancesHidden;}
-            @Override public String assetName(String coin){return a.asset(coin).name;}
+            @Override public String assetName(String coin){return a.records.asset(coin).name;}
             @Override public void openAsset(String coin){a.openAsset(coin);}
         });
         return insightsScreen;
@@ -172,11 +175,11 @@ final class PageGraph {
         otherAssetsScreen=new OtherAssetsScreen(a,a.kit,a.motion,new OtherAssetsScreen.Host(){
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public List<Portfolio.OtherAsset> otherAssets(){return a.otherAssets;}
+            @Override public List<Portfolio.OtherAsset> otherAssets(){return a.records.otherAssets;}
             @Override public PortfolioAnalytics.Snapshot snapshot(){
-                try{return a.analyticsSnapshot();}catch(IllegalArgumentException ex){return null;}
+                try{return a.records.analyticsSnapshot();}catch(IllegalArgumentException ex){return null;}
             }
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public void openOperations(String coin){
                 a.openAsset(coin);a.assetModel().setTab(AssetTab.OPERATIONS);a.render();
             }
@@ -228,9 +231,9 @@ final class PageGraph {
         if(portfolioRows==null)portfolioRows=new PortfolioRows(a,a.kit,a.motion,new PortfolioRows.Host(){
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.analyticsSnapshot();}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
             @Override public PortfolioViewModel model(){return a.portfolioModel();}
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Map<String,Double> quotes(){return a.quotes();}
             @Override public BalanceRecorder.AssetHistoryState history(String coin){return a.historyForAsset(coin);}
             @Override public String privateMessage(String message){return a.privateMessage(message);}
@@ -253,8 +256,8 @@ final class PageGraph {
         if(purchasesPage==null)purchasesPage=new PurchasesPage(a,a.kit,new PurchasesPage.Host(){
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public PurchasesViewModel model(){return a.purchasesModel();}
             @Override public View eye(){return a.eyeButton(false);}
             @Override public void back(){a.returnToPreviousScreen();}
@@ -303,7 +306,7 @@ final class PageGraph {
             @Override public void setAppearance(String mode) { a.setAppearance(mode); }
             @Override public void setDisplayCurrency(String code) { a.setDisplayCurrency(code); }
             @Override public void formatChanged() {
-                a.calculatedAnalytics = null;
+                a.records.forgetAnalytics();
                 a.render();
             }
         });
@@ -318,11 +321,11 @@ final class PageGraph {
         analyticsPage = new AnalyticsPage(a, a.kit, a.logos, a.handler, new AnalyticsPage.Host() {
             @Override public boolean ledgerReady() { return a.ledgerReady(); }
             @Override public boolean amountsHidden() { return a.balancesHidden; }
-            @Override public PortfolioAnalytics.Snapshot snapshot() { return a.analyticsSnapshot(); }
+            @Override public PortfolioAnalytics.Snapshot snapshot() { return a.records.analyticsSnapshot(); }
             @Override public AnalyticsViewModel model() {
                 return new ViewModelProvider(a).get(AnalyticsViewModel.class);
             }
-            @Override public Portfolio.Asset asset(String coin) { return a.asset(coin); }
+            @Override public Portfolio.Asset asset(String coin) { return a.records.asset(coin); }
             @Override public PerformanceSeries.Frame portfolioAllTime() { return a.services.history().portfolioAllTime(); }
             @Override public boolean showing() {
                 return a.nav.showing("analytics");
@@ -343,13 +346,13 @@ final class PageGraph {
         if(coinPage==null)coinPage=new CoinPage(a,a.kit,new CoinPage.Host(){
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
-            @Override public Portfolio.Holding holding(String coin){return a.holding(coin);}
-            @Override public Double holdingValue(Portfolio.Holding h){return a.holdingValue(h);}
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
+            @Override public Portfolio.Holding holding(String coin){return a.records.holding(coin);}
+            @Override public Double holdingValue(Portfolio.Holding h){return a.records.holdingValue(h);}
             @Override public Map<String,Double> quotes(){return a.quotes();}
             @Override public Map<String,Integer> ranks(){return a.quotesModel().getRanks();}
-            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public AssetViewModel model(){return a.assetModel();}
             @Override public View eye(){return a.eyeButton(false);}
             @Override public void back(){a.returnToPreviousScreen();}
@@ -370,8 +373,8 @@ final class PageGraph {
                 return a.account.session();
             }
             @Override public boolean canSave(){return a.account.repository!=null;}
-            @Override public List<Portfolio.Asset> assets(){return a.allAssets();}
-            @Override public Map<String,Portfolio.Asset> customAssets(){return a.customAssets;}
+            @Override public List<Portfolio.Asset> assets(){return a.records.allAssets();}
+            @Override public Map<String,Portfolio.Asset> customAssets(){return a.records.customAssets;}
             @Override public void save(Portfolio.Asset asset,java.util.function.Consumer<String> answered){
                 a.operation(done->a.account.repository.upsertAsset(asset,problem->{
                     answered.accept(problem);
