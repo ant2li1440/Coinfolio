@@ -37,7 +37,7 @@ final class DisplayCurrency {
     }
 
     void setDisplayCurrency(String code) {
-        a.settings().setCurrency(code);
+        a.models.settings().setCurrency(code);
         a.records.forgetAnalytics();
         if (Formats.rate() == null) a.toast("Курс " + code + " ещё не загружен — суммы пока в USD.");
         a.render();

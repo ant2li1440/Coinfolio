@@ -56,7 +56,7 @@ final class Appearance {
     }
 
     void setAppearance(String mode) {
-        a.settings().setTheme(mode);
+        a.models.settings().setTheme(mode);
         applyAppearance(true);
     }
 }
