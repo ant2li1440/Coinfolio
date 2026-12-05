@@ -170,23 +170,24 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         handler.postDelayed(ledgerChanged,16);
     }
     private final Handler handler=new Handler(Looper.getMainLooper());
+    /** The signed-in account and its open portfolio. */
+    private final AccountSession account = new AccountSession(this,
+            () -> this.auth == null ? null : this.auth.getCurrentUser());
+
+    /** The emulator and screen tests reach the account's fields through here. */
+    private AccountSession account() {
+        return account;
+    }
     private final List<Portfolio.Purchase> purchases=new ArrayList<>();
     private final List<Portfolio.BalanceOperation> balanceOperations=new ArrayList<>();
     private String selectedSection="portfolio",lastRenderedSection=null;
     private static final String PRIVATE_VALUE="••••";
     private boolean balancesHidden=false;
-    /** The open portfolio: null is the main one; others are listed in [books]. */
-    private String activeBook;
-    private final List<CloudRepository.Book> books=new ArrayList<>();
-    /** Local caches (history, backups) are kept per portfolio. */
-    private String storeKey(String uid){return uid==null||activeBook==null?uid:uid+"/"+activeBook;}
     /** The next «Анализ портфеля» render composes its paragraphs one by one. */
     private boolean insightsFresh;
     private long observationsRevision;
 
     private String assetHistoryCoin=null,lastRenderedAssetHistoryCoin=null;
-    /** UID alone cannot distinguish A → B → A callbacks from an earlier session. */
-    private volatile long accountGeneration=0;
     private final List<Portfolio.OtherAsset> otherAssets=new ArrayList<>();
     private final Map<String,Portfolio.Asset> customAssets=new LinkedHashMap<>();
     private String selectedCoinId=null, lastRenderedCoin=null;
@@ -196,8 +197,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private CoinLogoLoader logos;
     /** View building blocks shared by every screen. */
     private ViewKit kit;
-    private CloudRepository repository;
-    private volatile String activeUid;
     private String fileRequestUid, deferredFileUid;
     private int fileRequestKind=0, deferredFileKind=0;
     private Uri deferredFileUri;
@@ -210,7 +209,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private SettingsViewModel settingsModel;
     private boolean foregroundActive;
     private androidx.swiperefreshlayout.widget.SwipeRefreshLayout pullPrices;
-    private LocalBackups backups;
     private String folderRequestUid;
     /** Stages the ledger in the local backup; created with the activity. */
     private BackupStager backupStager;
@@ -218,7 +216,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private BackupStager backupStager() {
         if (backupStager != null) return backupStager;
         backupStager = new BackupStager(handler, new BackupStager.Host() {
-            @Override public boolean ready() { return ledgerReady() && sameAccount(activeUid); }
+            @Override public boolean ready() { return ledgerReady() && account.sameAccount(account.activeUid); }
             @Override public boolean confirmed() { return historyLedgerConfirmed(); }
             @Override public List<Portfolio.Purchase> purchases() { return purchases; }
             @Override public Collection<Portfolio.Asset> assets() { return customAssets.values(); }
@@ -280,42 +278,40 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onSaveInstanceState(Bundle state){
         rememberTabPosition();
         state.putBundle("tabPositions",new Bundle(tabPositions));
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",activeUid);state.putString("selectedCoin",selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",history().horizon());state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
+        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",history().horizon());state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(history().inView())render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
     @Override protected void onPause(){foregroundActive=false;motion.stop();quotesModel().stopTimer();cancelHistoryDownload();super.onPause();}
-    @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();if(historyCharts!=null)historyCharts.destroy();if(logos!=null)logos.close();if(repository!=null)repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();if(historyCharts!=null)historyCharts.destroy();if(logos!=null)logos.close();if(account.repository!=null)account.repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
-        if(Objects.equals(uid,activeUid)&&content!=null)return;
-        if(uid==null||(activeUid!=null&&!uid.equals(activeUid))){DailySummary.clear(this);Exchanges.clearAll(this);}
+        if(Objects.equals(uid,account.activeUid)&&content!=null)return;
+        if(uid==null||(account.activeUid!=null&&!uid.equals(account.activeUid))){DailySummary.clear(this);Exchanges.clearAll(this);}
         motion.settle();
         if(!restoreUiPending||uid==null||!uid.equals(restoredUiUid))tabPositions.clear();
         renderedTabReady=false;
         pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
         homeSummary().reset();portfolioRows().reset();
-        final long generation=++accountGeneration;
+        final long generation=account.next();
         analyticsPage().reset();
         otherAssets.clear();
         history().resetAccount();
         for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
-        if(activeUid!=null&&!Objects.equals(activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
-        if(ledgerJob!=null){ledgerJob.cancel(null);ledgerJob=null;}
-        if(ledger!=null){ledger.stop();ledger=null;}
-        if(repository!=null){repository.stop();repository=null;}
-        if(activeUid!=null||uid==null)selectedSection="portfolio";
+        if(account.activeUid!=null&&!Objects.equals(account.activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
+        account.close();
+        if(account.activeUid!=null||uid==null)selectedSection="portfolio";
         handler.removeCallbacks(ledgerChanged);
         calculatedHoldings = null;
         calculatedAnalytics = null;
         historicalInputsDirty = true;
-        activeBook = uid == null ? null : getPreferences(MODE_PRIVATE).getString("book/" + uid, null);
-        books.clear();
-        backups = uid == null ? null : new LocalBackups(this, storeKey(uid));
-        backupStager().open(backups);
-        if (backups != null) backups.start();
+        account.activeBook = uid == null ? null : getPreferences(MODE_PRIVATE).getString("book/" + uid, null);
+        account.books.clear();
+        account.backups = uid == null ? null : new LocalBackups(this, account.storeKey(uid));
+        backupStager().open(account.backups);
+        if (account.backups != null) account.backups.start();
         quotesModel().forgetAttempts();
-        activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
+        account.activeUid=uid;sync().reset();selectedCoinId=null;assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
         if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
         else{if(restoreUiPending)selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);purchasesPage().reset();}
         restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
@@ -326,15 +322,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         }
         render();
         if(user!=null){
-            repository=new CloudRepository(uid,activeBook);
-            ledger=new LedgerRepository(uid,activeBook,repository);
-            ledgerJob=ledger.observe(this,(was,now)->{if(sameSession(uid,generation))applyLedger(was,now);});
-            ledger.start();
+            account.repository=new CloudRepository(uid,account.activeBook);
+            account.ledger=new LedgerRepository(uid,account.activeBook,account.repository);
+            account.ledgerJob=account.ledger.observe(this,(was,now)->{if(account.sameSession(uid,generation))applyLedger(was,now);});
+            account.ledger.start();
         }
     }
-    /** The open portfolio's ledger as observable state; writes still go to [repository]. */
-    private LedgerRepository ledger;
-    private kotlinx.coroutines.Job ledgerJob;
 
     private void applyLedger(LedgerState was,LedgerState now){sync().apply(was,now);}
 
@@ -342,9 +335,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private LedgerSync ledgerSync;
 
     private LedgerSync sync(){
-        if(ledgerSync==null)ledgerSync=new LedgerSync(purchases,balanceOperations,customAssets,otherAssets,books,
+        if(ledgerSync==null)ledgerSync=new LedgerSync(purchases,balanceOperations,customAssets,otherAssets,account.books,
                 new LedgerSync.Host(){
-            @Override public String activeBook(){return activeBook;}
+            @Override public String activeBook(){return account.activeBook;}
             @Override public void openBook(String id){MainActivity.this.openBook(id);}
             @Override public boolean onHome(){return isPortfolioHome();}
             @Override public void render(){MainActivity.this.render();}
@@ -354,8 +347,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void statusChanged(){updateCloudStatus();}
             @Override public void written(){backupStager().queue();}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
             @Override public void toast(String message){MainActivity.this.toast(message);}
             @Override public String privateMessage(String message){return MainActivity.this.privateMessage(message);}
@@ -442,7 +434,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         boolean page="today".equals(selectedSection)||"insights".equals(selectedSection)||"exchanges".equals(selectedSection)||"other".equals(selectedSection);
         if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();if(pm.getSearchVisible()&&portfolioSearch!=null)portfolioSearch.requestFocus();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(eyeButton(false),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
-    private void showOverflow(){final String uid=activeUid;final long generation=accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
+    private void showOverflow(){final String uid=account.activeUid;final long generation=account.accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!account.sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
 
     private GradientDrawable referenceSurface(int radius) {
@@ -492,7 +484,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void openHistory(){assetHistoryCoin=null;selectedCoinId=null;selectedSection="history";render();}
     private BalanceRecorder.AssetHistoryState historyForAsset(String coin){return recorder().forAsset(coin);}
-    private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&activeUid!=null)openAsset(coin);}
+    private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
     /** «История портфеля» and a coin's history page; created with the activity. */
     private HistoryPage historyPage;
 
@@ -501,8 +493,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public BalanceRecorder recorder(){return MainActivity.this.recorder();}
             @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
             @Override public void addChart(LinearLayout panel,String coin){addAutomaticChart(panel,coin);}
             @Override public void addRefresh(LinearLayout panel){addHistoryRefresh(panel);}
@@ -534,13 +525,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private BalanceRecorder recorder(){
         if(balanceRecorder==null)balanceRecorder=new BalanceRecorder(this,new BalanceRecorder.Host(){
-            @Override public String uid(){return activeUid;}
-            @Override public String storeKey(String uid){return MainActivity.this.storeKey(uid);}
+            @Override public String uid(){return account.activeUid;}
+            @Override public String storeKey(String uid){return account.storeKey(uid);}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
-            @Override public LocalBackups backups(){return backups;}
+            @Override public LocalBackups backups(){return account.backups;}
             @Override public void changed(){observationsChanged();}
         });
         return balanceRecorder;
@@ -750,7 +740,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void showForm(AlertDialog dialog){showFormDialog(dialog);}
-            @Override public long generation(){return accountGeneration;}
+            @Override public long generation(){return account.accountGeneration;}
             @Override public boolean showingExchanges(){return "exchanges".equals(selectedSection);}
             @Override public boolean showingHome(){return isPortfolioHome();}
             @Override public void render(){MainActivity.this.render();}
@@ -792,12 +782,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
             @Override public long quoteTime(){return quotesModel().getTime();}
             @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
-            @Override public String uid(){return activeUid;}
+            @Override public String uid(){return account.activeUid;}
             @Override public long now(){return history().now();}
             @Override public Double priceAt(String coin,long at){return history().priceAt(coin,at);}
             @Override public PerformanceSeries.Frame portfolioAllTime(){return history().portfolioAllTime();}
             @Override public View eye(boolean compact){return eyeButton(compact);}
-            @Override public String bookName(){return MainActivity.this.bookName(activeBook);}
+            @Override public String bookName(){return MainActivity.this.bookName(account.activeBook);}
             @Override public void showBooks(){MainActivity.this.showBooks();}
             @Override public void toggleTheme(){AuroraTheme.toggle(MainActivity.this);applyAppearance(true);}
             @Override public void setDisplayCurrency(String code){MainActivity.this.setDisplayCurrency(code);}
@@ -859,13 +849,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public void openOtherAssets(){selectedSection="other";MainActivity.this.render();}
             @Override public void render(){MainActivity.this.render();}
-            @Override public boolean canEdit(){return requireRevealed()&&repository!=null&&requireLedgerReady();}
+            @Override public boolean canEdit(){return requireRevealed()&&account.repository!=null&&requireLedgerReady();}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
-            @Override public void save(Portfolio.OtherAsset asset){operation(done->repository.upsertOtherAsset(asset,done));}
-            @Override public void delete(String id){operation(done->repository.deleteOtherAsset(id,done));}
+            @Override public void save(Portfolio.OtherAsset asset){operation(done->account.repository.upsertOtherAsset(asset,done));}
+            @Override public void delete(String id){operation(done->account.repository.deleteOtherAsset(id,done));}
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void showForm(AlertDialog dialog){showFormDialog(dialog);}
         });
@@ -879,9 +868,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if (model.getSearchVisible() && portfolioSearch != null) portfolioSearch.requestFocus();
     }
 
-    private String bookName(String id){return BooksScreen.name(books,id);}
+    private String bookName(String id){return BooksScreen.name(account.books,id);}
 
-    /** Opens another portfolio: the whole app switches to its records, like a separate account. */
+    /** Opens another portfolio: the whole app switches to its records, like a separate  */
     private void openBook(String id){
         FirebaseUser user=auth.getCurrentUser();
         if(user==null)return;
@@ -889,7 +878,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(id==null)edit.remove("book/"+user.getUid());else edit.putString("book/"+user.getUid(),id);
         edit.apply();
         selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;
-        activeUid=null;  // forces a full reload of the ledger for the chosen portfolio
+        account.activeUid=null;  // forces a full reload of the ledger for the chosen portfolio
         switchAccount(user);
     }
 
@@ -898,13 +887,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private BooksScreen booksScreen(){
         if(booksScreen==null)booksScreen=new BooksScreen(this,kit,new BooksScreen.Host(){
-            @Override public List<CloudRepository.Book> books(){return books;}
-            @Override public String activeBook(){return activeBook;}
-            @Override public CloudRepository repository(){return repository;}
+            @Override public List<CloudRepository.Book> books(){return account.books;}
+            @Override public String activeBook(){return account.activeBook;}
+            @Override public CloudRepository repository(){return account.repository;}
             @Override public boolean requireRevealed(){return MainActivity.this.requireRevealed();}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
             @Override public void open(String id){openBook(id);}
             @Override public void operation(java.util.function.Consumer<CloudRepository.Completion> action){
@@ -973,8 +961,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public void showComposePage(View page){MainActivity.this.showComposePage(page);}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void render(){MainActivity.this.render();}
@@ -1036,9 +1023,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public void signOut() { MainActivity.this.signOut(); }
             @Override public java.util.function.BooleanSupplier session() {
-                String uid = activeUid;
-                long generation = accountGeneration;
-                return () -> sameSession(uid, generation);
+                return account.session();
             }
             @Override public AlertDialog.Builder dialog() { return accountDialogBuilder(); }
             @Override public void show(AlertDialog dialog) { showAccountDialog(dialog); }
@@ -1162,14 +1147,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private CoinPicker coinPicker(){
         if(coinPicker==null)coinPicker=new CoinPicker(this,kit,new CoinPicker.Host(){
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
-            @Override public boolean canSave(){return repository!=null;}
+            @Override public boolean canSave(){return account.repository!=null;}
             @Override public List<Portfolio.Asset> assets(){return allAssets();}
             @Override public Map<String,Portfolio.Asset> customAssets(){return customAssets;}
             @Override public void save(Portfolio.Asset asset,java.util.function.Consumer<String> answered){
-                operation(done->repository.upsertAsset(asset,problem->{answered.accept(problem);done.done(problem);}));
+                operation(done->account.repository.upsertAsset(asset,problem->{answered.accept(problem);done.done(problem);}));
             }
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void show(AlertDialog dialog){showAccountDialog(dialog);}
@@ -1183,10 +1167,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(cloudStatus!=null){cloudStatus.setText(line);cloudStatus.setTextColor(tone==Tone.NEGATIVE?NEGATIVE:tone==Tone.ACCENT?PURPLE:tone==Tone.POSITIVE?POSITIVE:MUTED);}
         if(settingsPage().shown())settings().setCloudStatus(line,tone);
     }
-    private void operation(java.util.function.Consumer<CloudRepository.Completion> action){sync().operation(repository,action);}
+    private void operation(java.util.function.Consumer<CloudRepository.Completion> action){sync().operation(account.repository,action);}
     private EditText input(LinearLayout box,String label,String value,int type){return kit.input(box,label,value,type);}
-    private boolean sameAccount(String uid){FirebaseUser signed=auth==null?null:auth.getCurrentUser();return !isFinishing()&&!isDestroyed()&&repository!=null&&uid!=null&&signed!=null&&uid.equals(signed.getUid())&&uid.equals(activeUid);}
-    private boolean sameSession(String uid,long generation){return generation==accountGeneration&&sameAccount(uid);}
     private TextWatcher watch(Runnable after){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int afterCount){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){after.run();}};}
     /** The operation forms and their edit / delete menus; created with the activity. */
     private OperationForms operationForms;
@@ -1196,10 +1178,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public boolean amountsHidden(){return balancesHidden;}
             @Override public boolean requireRevealed(){return MainActivity.this.requireRevealed();}
             @Override public boolean requireLedgerReady(){return MainActivity.this.requireLedgerReady();}
-            @Override public boolean signedIn(){return repository!=null;}
+            @Override public boolean signedIn(){return account.repository!=null;}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
             @Override public Portfolio.Asset asset(String coin){return MainActivity.this.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return MainActivity.this.holding(coin);}
@@ -1211,24 +1192,24 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 validateBalances(buys,ops);
             }
             @Override public void savePurchase(Portfolio.Purchase purchase){
-                backupStager().requestSave(purchase);operation(done->repository.upsert(purchase,done));
+                backupStager().requestSave(purchase);operation(done->account.repository.upsert(purchase,done));
             }
             @Override public void deletePurchase(String id){
-                backupStager().requestDelete(id);operation(done->repository.delete(id,done));
+                backupStager().requestDelete(id);operation(done->account.repository.delete(id,done));
             }
             @Override public void saveOperation(Portfolio.BalanceOperation o){
-                operation(done->repository.upsertBalanceOperation(o,done));
+                operation(done->account.repository.upsertBalanceOperation(o,done));
             }
-            @Override public void deleteOperation(String id){operation(done->repository.deleteBalanceOperation(id,done));}
+            @Override public void deleteOperation(String id){operation(done->account.repository.deleteBalanceOperation(id,done));}
             @Override public void saveSwap(Portfolio.Purchase in,Portfolio.BalanceOperation out){
                 // A coin from the search that is not yet in the portfolio is saved with the swap.
                 List<Portfolio.Asset> extra=new ArrayList<>();Portfolio.Asset known=Portfolio.asset(in.coin);
                 if(!customAssets.containsKey(in.coin)&&known!=null&&!Portfolio.ASSETS.contains(known))extra.add(asset(in.coin));
-                operation(done->repository.importPortfolio(java.util.Collections.singletonList(in),extra,
+                operation(done->account.repository.importPortfolio(java.util.Collections.singletonList(in),extra,
                         java.util.Collections.singletonList(out),done));
             }
             @Override public void deleteSwap(String id){
-                operation(done->repository.delete(id,error->{if(error!=null)done.done(error);else repository.deleteBalanceOperation(id,done);}));
+                operation(done->account.repository.delete(id,error->{if(error!=null)done.done(error);else account.repository.deleteBalanceOperation(id,done);}));
             }
             @Override public void chooseAsset(java.util.function.Consumer<Portfolio.Asset> picked){
                 coinPicker().choose(picked);
@@ -1250,11 +1231,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public boolean requireLedgerReady(){return MainActivity.this.requireLedgerReady();}
             @Override public boolean exportReady(){return MainActivity.this.exportReady();}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
             @Override public boolean amountsHidden(){return balancesHidden;}
-            @Override public String bookName(){return activeBook==null?null:MainActivity.this.bookName(activeBook);}
+            @Override public String bookName(){return account.activeBook==null?null:MainActivity.this.bookName(account.activeBook);}
             @Override public List<Portfolio.Purchase> purchases(){return purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
             @Override public Collection<Portfolio.Asset> customAssets(){return customAssets.values();}
@@ -1267,14 +1247,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public void importPortfolio(List<Portfolio.Purchase> buys,List<Portfolio.Asset> assets,
                                                   List<Portfolio.BalanceOperation> ops){
-                operation(done->repository.importPortfolio(buys,assets,ops,done));
+                operation(done->account.repository.importPortfolio(buys,assets,ops,done));
             }
-            @Override public LocalBackups backups(){return backups;}
+            @Override public LocalBackups backups(){return account.backups;}
             @Override public void requestFile(int kind,Intent intent){
-                fileRequestUid=activeUid;fileRequestKind=kind;startActivityForResult(intent,kind);
+                fileRequestUid=account.activeUid;fileRequestKind=kind;startActivityForResult(intent,kind);
             }
             @Override public void requestFolder(Intent intent){
-                folderRequestUid=activeUid;startActivityForResult(intent,BACKUP_FOLDER);
+                folderRequestUid=account.activeUid;startActivityForResult(intent,BACKUP_FOLDER);
             }
             @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
             @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){
@@ -1307,11 +1287,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if (request == BACKUP_FOLDER) {
             String uid = folderRequestUid;
             folderRequestUid = null;
-            if (result != RESULT_OK || data == null || data.getData() == null || !sameAccount(uid)) return;
+            if (result != RESULT_OK || data == null || data.getData() == null || !account.sameAccount(uid)) return;
             int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
             try {
                 getContentResolver().takePersistableUriPermission(data.getData(), flags);
-                backups.setFolder(data.getData());
+                account.backups.setFolder(data.getData());
                 toast("Папка подключена.");
             } catch (SecurityException denied) { toast("Для автокопий нужен постоянный доступ к папке."); }
             return;
@@ -1333,7 +1313,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(deferredFileUri==null||auth==null||isFinishing()||isDestroyed())return;
         FirebaseUser signed=auth.getCurrentUser();
         if(signed==null||!signed.getUid().equals(deferredFileUid)){clearDeferredFileRequest();toast("Аккаунт изменился. Войдите в тот же аккаунт и повторите импорт или экспорт.");return;}
-        if(!Objects.equals(activeUid,deferredFileUid)||repository==null)return;
+        if(!Objects.equals(account.activeUid,deferredFileUid)||account.repository==null)return;
         if(sync().readFailed()){clearDeferredFileRequest();toast("Данные загружены с ошибкой. После исправления повторите импорт или экспорт.");return;}
         if(deferredFileKind==IMPORT&&balancesHidden){clearDeferredFileRequest();toast("Сначала покажите суммы кнопкой с глазом, затем повторите импорт.");return;}
         if(!ledgerReady())return;
@@ -1368,8 +1348,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public List<Portfolio.Purchase> purchases(){return purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
             @Override public void saveFiat(Map<String,Double> rates){saveFiatRates(rates);}
             @Override public void quotesChanged(){calculatedAnalytics=null;}
@@ -1418,11 +1397,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public boolean amountsHidden(){return balancesHidden;}
             @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
             @Override public java.util.function.BooleanSupplier session(){
-                String uid=activeUid;long generation=accountGeneration;
-                return ()->sameSession(uid,generation);
+                return account.session();
             }
-            @Override public LocalBackups backups(){return backups;}
-            @Override public String uid(){return activeUid;}
+            @Override public LocalBackups backups(){return account.backups;}
+            @Override public String uid(){return account.activeUid;}
             @Override public List<Portfolio.Purchase> purchases(){return purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return balanceOperations;}
             @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
