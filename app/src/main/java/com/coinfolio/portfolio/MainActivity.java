@@ -73,7 +73,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
-    private final List<android.app.Dialog> accountDialogs=new ArrayList<>();
     private List<Portfolio.Holding> calculatedHoldings;
     private PortfolioAnalytics.Snapshot calculatedAnalytics;
     private boolean historicalInputsDirty = true;
@@ -232,7 +231,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         analyticsPage().reset();
         otherAssets.clear();
         history().resetAccount();
-        for(android.app.Dialog dialog:accountDialogs)dialog.dismiss();accountDialogs.clear();
+        dialogs().dismissAll();
         if(account.activeUid!=null&&!Objects.equals(account.activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
         account.close();
         if(account.activeUid!=null||uid==null)selectedSection="portfolio";
@@ -290,21 +289,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return ledgerSync;
     }
 
-    private AlertDialog.Builder accountDialogBuilder(){
-        return new AlertDialog.Builder(this){
-            @Override public AlertDialog.Builder setTitle(CharSequence title){return super.setTitle(I18n.tr(title));}
-            @Override public AlertDialog.Builder setMessage(CharSequence message){return super.setMessage(I18n.tr(message));}
-            @Override public AlertDialog.Builder setPositiveButton(CharSequence label,android.content.DialogInterface.OnClickListener l){return super.setPositiveButton(I18n.tr(label),l);}
-            @Override public AlertDialog.Builder setNegativeButton(CharSequence label,android.content.DialogInterface.OnClickListener l){return super.setNegativeButton(I18n.tr(label),l);}
-            @Override public AlertDialog.Builder setNeutralButton(CharSequence label,android.content.DialogInterface.OnClickListener l){return super.setNeutralButton(I18n.tr(label),l);}
-            @Override public AlertDialog.Builder setItems(CharSequence[] items,android.content.DialogInterface.OnClickListener l){return super.setItems(I18n.tr(items),l);}
-            @Override public AlertDialog.Builder setSingleChoiceItems(CharSequence[] items,int checked,android.content.DialogInterface.OnClickListener l){return super.setSingleChoiceItems(I18n.tr(items),checked,l);}
-            @Override public AlertDialog.Builder setMultiChoiceItems(CharSequence[] items,boolean[] checked,android.content.DialogInterface.OnMultiChoiceClickListener l){return super.setMultiChoiceItems(I18n.tr(items),checked,l);}
-            @Override public AlertDialog.Builder setView(View view){I18n.translateTree(view);return super.setView(view);}
-            @Override public AlertDialog create(){accountDialogs.removeIf(dialog -> !dialog.isShowing());AlertDialog dialog=super.create();accountDialogs.add(dialog);return dialog;}
-            @Override public AlertDialog show(){AlertDialog dialog=create();showAccountDialog(dialog);return dialog;}
-        };
+    /** The open account's dialogs; created with the activity. */
+    private AccountDialogs dialogs;
+
+    private AccountDialogs dialogs(){
+        if(dialogs==null)dialogs=new AccountDialogs(this,kit,motion,()->balancesHidden);
+        return dialogs;
     }
+
+    private AlertDialog.Builder accountDialogBuilder(){return dialogs().builder();}
     // Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces.
     private void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);INK=palette.text;MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;PAGE=palette.background;LINE=palette.border;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
     private void applyAppearance(boolean animate){
@@ -315,7 +308,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         boolean oldDark=palette!=null&&palette.dark;
         AuroraTheme.applyThemeResource(this);updatePalette();AuroraTheme.applyWindow(this);
         if(auth!=null&&content!=null)render();
-        for(android.app.Dialog dialog:new ArrayList<>(accountDialogs))if(dialog.isShowing())styleDialog(dialog);
+        dialogs().restyle();
         if(animate&&oldDark!=palette.dark&&previous!=frame().screenRoot){
             if(reveal!=null)motion.revealTheme(appShell,reveal);
             else if(appShell!=null)motion.switchTheme(appShell,previous);
@@ -323,23 +316,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(reveal!=null)reveal.release();
     }
     private void setAppearance(String mode){settings().setTheme(mode);applyAppearance(true);}
-    private void showAccountDialog(android.app.Dialog dialog){motion.configure(dialog.getWindow());dialog.show();accountDialogs.removeIf(previous -> !previous.isShowing());if(!accountDialogs.contains(dialog))accountDialogs.add(dialog);styleDialog(dialog);}
-    private void showFormDialog(AlertDialog dialog){showAccountDialog(dialog);Window window=dialog.getWindow();if(window!=null){window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}}
-    private void styleDialog(android.app.Dialog dialog){
-        Window window=dialog.getWindow();if(window==null)return;I18n.translateTree(window.getDecorView());window.setBackgroundDrawable(new ColorDrawable(palette.card));window.setStatusBarColor(PAGE);window.setNavigationBarColor(palette.card);int lightFlags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;int flags=window.getDecorView().getSystemUiVisibility();window.getDecorView().setSystemUiVisibility(palette.dark?flags&~lightFlags:flags|lightFlags);styleDialogView(window.getDecorView());
-        if(dialog instanceof AlertDialog){AlertDialog alert=(AlertDialog)dialog;for(int id:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){Button b=alert.getButton(id);if(b!=null){motion.press(b);b.setTextColor(PURPLE);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));}}}
-    }
-    private void styleDialogView(View view){
-        if(view instanceof DatePicker)return;
-        Object role=view.getTag();
-        if("aurora.purchasePage".equals(role))view.setBackgroundColor(PAGE);
-        if("aurora.purchaseRow".equals(role))view.setBackground(referenceSurface(16));
-        if("aurora.purchaseGlyph".equals(role) && view instanceof AuroraIconView)((AuroraIconView)view).setIconColor(PURPLE);
-        if(view instanceof EditText){EditText field=(EditText)view;field.setTextColor(INK);field.setHintTextColor(MUTED);if(!"aurora.purchaseField".equals(role))field.setBackground(interactiveSurface(palette.raised,palette.raised,LINE));}
-        else if(view instanceof Button){Button button=(Button)view;boolean primary="aurora.primary".equals(role);button.setTextColor(primary?palette.primaryText:INK);if(primary)button.setBackground(primarySurface());else if("aurora.button".equals(role))button.setBackground(interactiveSurface(palette.card,palette.card,LINE));}
-        else if(view instanceof TextView){TextView label=(TextView)view;int old=label.getCurrentTextColor();if("aurora.negative".equals(role)||old==0xffc84d62)label.setTextColor(balancesHidden?MUTED:NEGATIVE);else if("aurora.positive".equals(role)||old==0xff258665)label.setTextColor(balancesHidden?MUTED:POSITIVE);else if("aurora.muted".equals(role))label.setTextColor(MUTED);else if("aurora.accent".equals(role))label.setTextColor(PURPLE);else label.setTextColor(INK);}
-        if(view instanceof ViewGroup){ViewGroup parent=(ViewGroup)view;for(int i=0;i<parent.getChildCount();i++)styleDialogView(parent.getChildAt(i));}
-    }
+    private void showAccountDialog(android.app.Dialog dialog){dialogs().show(dialog);}
+    private void showFormDialog(AlertDialog dialog){dialogs().showForm(dialog);}
     private int dp(int n){return kit.dp(n);}
     private GradientDrawable background(int color){return kit.background(color);}
     private TextView text(String value,int size,int color,boolean bold){return kit.text(value,size,color,bold);}
@@ -348,9 +326,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private FrameLayout coinIcon(Portfolio.Asset asset,int size){return kit.coinIcon(asset,size);}
     private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId){return assetRow(asset,size,showId,0);}
     private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId,int position){return kit.assetRow(asset,size,showId,position);}
-    private GradientDrawable lightSurface(int from,int to,int stroke,int radius){return kit.lightSurface(from,to,stroke,radius);}
-    private StateListDrawable interactiveSurface(int from,int to,int stroke){return kit.interactiveSurface(from,to,stroke);}
-    private StateListDrawable primarySurface(){return kit.primarySurface();}
     private Button styledButton(String title,Runnable action,int kind,boolean active){return kit.styledButton(title,action,kind,active);}
     private Button button(String title,Runnable action){return styledButton(title,action,0,false);}
     private Button primaryButton(String title,Runnable action){return styledButton(title,action,1,false);}
@@ -372,9 +347,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void showOverflow(){final String uid=account.activeUid;final long generation=account.accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!account.sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
 
-    private GradientDrawable referenceSurface(int radius) {
-        return lightSurface(palette.card, palette.card, LINE, 12);
-    }
 
 
     private String money(double value) {
@@ -411,8 +383,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         balancesHidden = !balancesHidden;
         if (balancesHidden) {
             cancelHistoryDownload();
-            for (android.app.Dialog dialog : accountDialogs) dialog.dismiss();
-            accountDialogs.clear();
+            dialogs().dismissAll();
         }
         getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden", balancesHidden).apply();
         render();
@@ -749,7 +720,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         assetHistoryCoin=null;selectedCoinId=null;selectedSection=section;render();
     }
     private void addPurchaseFromNavigation(){
-        if(accountDialogs.stream().noneMatch(android.app.Dialog::isShowing))showPurchase(null);
+        if(!dialogs().anyShowing())showPurchase(null);
     }
     /** «Покупки»; created with the activity. */
     private PurchasesPage purchasesPage;
