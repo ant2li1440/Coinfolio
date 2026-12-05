@@ -210,7 +210,7 @@ public class ScreensVisualTest {
                 AccountSession.class, HistoryCharts.class, HistoryDownloads.class, LedgerSync.class,
                 BalanceRecorder.class, CoinPage.class, AnalyticsPage.class, SettingsPage.class, PageGraph.class,
                 ServiceGraph.class, OpenLedger.class, ScreenRenderer.class,
-                AccountSwitch.class}) {
+                AccountSwitch.class, AmountPrivacy.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -225,9 +225,11 @@ public class ScreensVisualTest {
         if (f.getDeclaringClass() == MainActivity.class) return activity;
         Class<?> owner = f.getDeclaringClass();
         if (owner == PageGraph.class || owner == ServiceGraph.class || owner == OpenLedger.class
-                || owner == ScreenRenderer.class || owner == AccountSwitch.class) {
+                || owner == ScreenRenderer.class || owner == AccountSwitch.class
+                || owner == AmountPrivacy.class) {
             String holder = owner == PageGraph.class ? "pages" : owner == ServiceGraph.class ? "services"
-                    : owner == OpenLedger.class ? "records" : owner == ScreenRenderer.class ? "screen" : "switcher";
+                    : owner == OpenLedger.class ? "records" : owner == ScreenRenderer.class ? "screen"
+                    : owner == AccountSwitch.class ? "switcher" : "amounts";
             Field graph = MainActivity.class.getDeclaredField(holder);
             graph.setAccessible(true);
             return graph.get(activity);
@@ -255,7 +257,7 @@ public class ScreensVisualTest {
             // portfolio's figures live in OpenLedger, the drawing in ScreenRenderer; the tests still reach them
             // by their old names.
             m = null;
-            for (String holder : new String[]{"pages", "services", "records", "screen", "switcher"}) {
+            for (String holder : new String[]{"pages", "services", "records", "screen", "switcher", "amounts"}) {
                 Field graph = MainActivity.class.getDeclaredField(holder);
                 try {
                     m = graph.getType().getDeclaredMethod(name, types);
