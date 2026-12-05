@@ -149,7 +149,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             assertEquals(3, list().getCount());
             assertNotNull(row("Solana, SOL"));
             assertNull(row("Bitcoin, BTC"));
-            EditText field = (EditText) get("portfolioSearch");
+            EditText field = (EditText) findView(root(),v -> description(v).equals("Поиск по названию или тикеру актива"));
             field.setText("bitcoin");
         });
         awaitNextLayout();

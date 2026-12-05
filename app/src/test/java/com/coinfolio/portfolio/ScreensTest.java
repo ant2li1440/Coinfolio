@@ -4,9 +4,15 @@ import com.coinfolio.portfolio.domain.*;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertTrue;
+
+import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.Context;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +34,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
 
 /**
  * The key screens of the real MainActivity, built with an in-memory ledger (no network, no
@@ -182,5 +189,57 @@ public class ScreensTest {
         assertNotNull(find(root(), text("Аналитика")));
         assertNotNull(find(root(), v -> v instanceof androidx.compose.ui.platform.ComposeView));
         assertNotNull(fixture.get("analyticsHost"));
+    }
+
+    private void showHome() throws Exception {
+        fixture.seed();
+        fixture.set("selectedSection", "portfolio");
+        fixture.invoke("render");
+        idle();
+    }
+
+    private EditText search() {
+        return (EditText) find(root(), description("Поиск по названию или тикеру актива"));
+    }
+
+    @Test public void homeSearchRemembersTheQueryAndKeepsFocusWhenTheScreenIsRebuilt() throws Exception {
+        showHome();
+        find(root(), description("Поиск в портфеле")).performClick();
+        idle();
+        EditText field = search();
+        assertNotNull("The search opens under «Активы»", field);
+        assertTrue("The opened search takes the cursor", field.hasFocus());
+        field.setText("sol");
+        idle();
+        assertEquals("sol", ((PortfolioViewModel) fixture.invoke("portfolioModel")).getQuery());
+        fixture.invoke("render");
+        idle();
+        EditText rebuilt = search();
+        assertNotSame(field, rebuilt);
+        assertEquals("sol", rebuilt.getText().toString());
+        assertTrue("The rebuilt search keeps the cursor", rebuilt.hasFocus());
+    }
+
+    @Test public void homeSortOffersShareAndRank() throws Exception {
+        showHome();
+        find(root(), description("Сортировка активов")).performClick();
+        idle();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals(2, dialog.getListView().getAdapter().getCount());
+        shadowOf(dialog).clickOnItem(1);
+        idle();
+        assertEquals(PortfolioAnalytics.SORT_RANK, ((PortfolioViewModel) fixture.invoke("portfolioModel")).getSort());
+    }
+
+    @Test public void aConnectedExchangeIsListedBelowTheAssetsAndOpensItsPage() throws Exception {
+        Context app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("coinfolio_exchange_keys_v1", Context.MODE_PRIVATE).edit()
+                .putString("binance", "sealed").commit();
+        showHome();
+        View row = find(root(), description("Binance: "));
+        assertNotNull("The exchange row is under the assets", row);
+        row.performClick();
+        idle();
+        assertEquals("exchanges", fixture.get("selectedSection"));
     }
 }
