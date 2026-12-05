@@ -33,8 +33,8 @@ import java.util.*;
 public class MainActivity extends androidx.activity.ComponentActivity {
     static final int LOGIN=10, EXPORT=BackupActions.EXPORT, IMPORT=BackupActions.IMPORT, BACKUP_FOLDER=14,
             EXCEL=BackupActions.EXCEL;
-    AuroraTheme.Palette palette;
-    int MUTED, PURPLE, POSITIVE, NEGATIVE;
+    /** The light or dark look and its colors. */
+    final Appearance look=new Appearance(this);
     boolean assetDetailsExpanded=false;
 
     AuroraMotion motion;
@@ -131,10 +131,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         AuroraTheme.applyThemeResource(this);
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
-        updatePalette();AuroraTheme.applyWindow(this);
+        look.updatePalette();AuroraTheme.applyWindow(this);
         if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;switcher.restoredUiUid=state.getString("uiUid");switcher.restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);switcher.restoreUiPending=true;services.files().restore(state);}
         logos=new CoinLogoLoader(getApplicationContext());
-        kit=new ViewKit(this,motion,logos,()->amounts.balancesHidden);kit.setPalette(palette);
+        kit=new ViewKit(this,motion,logos,()->amounts.balancesHidden);kit.setPalette(look.palette);
         if(state!=null)services.history().setHorizon(state.getString("historicalHorizon"));
 
         auth=FirebaseAuth.getInstance();
@@ -158,8 +158,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         state.putBundle("tabPositions",new Bundle(tabs.positions));
         state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",nav.selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",nav.selectedSection);state.putString("historicalHorizon",services.history().horizon());services.files().save(state);super.onSaveInstanceState(state);
     }
-    @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(services.history().inView())render();}
-    @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
+    @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;look.followSystem();quotesModel().tickSoon(this::loadQuotes);if(services.history().inView())render();}
+    @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);look.followSystem();}
     @Override protected void onPause(){foregroundActive=false;motion.stop();quotesModel().stopTimer();cancelHistoryDownload();super.onPause();}
     @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();services.destroy();if(logos!=null)logos.close();if(account.repository!=null)account.repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
 
@@ -172,24 +172,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     AlertDialog.Builder accountDialogBuilder(){return dialogs().builder();}
-    // Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces.
-    void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
-    void applyAppearance(boolean animate){
-        motion.settle();
-        View previous=services.frame().screenRoot;LinearLayout appShell=services.frame().appShell;
-        // The new theme spreads from the sun/moon button over a snapshot of the old screen.
-        AuroraMotion.Reveal reveal=animate&&appShell!=null?motion.captureTheme(appShell,pages.header().themeToggle):null;
-        boolean oldDark=palette!=null&&palette.dark;
-        AuroraTheme.applyThemeResource(this);updatePalette();AuroraTheme.applyWindow(this);
-        if(auth!=null&&screen.content!=null)render();
-        dialogs().restyle();
-        if(animate&&oldDark!=palette.dark&&previous!=services.frame().screenRoot){
-            if(reveal!=null)motion.revealTheme(appShell,reveal);
-            else if(appShell!=null)motion.switchTheme(appShell,previous);
-        }
-        if(reveal!=null)reveal.release();
-    }
-    void setAppearance(String mode){settings().setTheme(mode);applyAppearance(true);}
     void showAccountDialog(android.app.Dialog dialog){dialogs().show(dialog);}
     void showFormDialog(AlertDialog dialog){dialogs().showForm(dialog);}
     int dp(int n){return kit.dp(n);}

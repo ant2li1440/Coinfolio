@@ -54,7 +54,7 @@ import com.coinfolio.portfolio.domain.Portfolio
 /** Colours of the table; the activity passes its current palette. */
 data class PurchasesColors(val text: Int, val muted: Int, val line: Int, val pressed: Int, val page: Int) {
     companion object {
-        /** Same colours the View table used (MainActivity.updatePalette). */
+        /** Same colours the View table used (Appearance.updatePalette). */
         @JvmStatic fun from(p: AuroraTheme.Palette) = PurchasesColors(
             text = p.text, muted = if (p.dark) p.muted else 0xff5f6880.toInt(), line = p.border,
             pressed = p.raised, page = p.background,

@@ -34,7 +34,7 @@ final class ScreenRenderer {
         boolean mainTab = nav.mainTab();
         boolean history = nav.underPortfolio();
         String tab = mainTab ? nav.selectedSection : history ? "portfolio" : null;
-        a.services.frame().attach(previous, a.palette, user != null && (mainTab || history), tab);
+        a.services.frame().attach(previous, a.look.palette, user != null && (mainTab || history), tab);
     }
 
     /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
@@ -50,7 +50,7 @@ final class ScreenRenderer {
         ServiceGraph services = a.services;
         a.motion.beforeReplace();
         services.chart().beforeRedraw();
-        a.updatePalette();
+        a.look.updatePalette();
         pages.homePage().beforeRender();
         rememberTabPosition();
         ScreenFrame frame = services.frame();
@@ -70,7 +70,7 @@ final class ScreenRenderer {
         nav.rendered();
         FirebaseUser user = a.auth.getCurrentUser();
         boolean keepExistingLayout = user == null || nav.roomy();
-        View previous = frame.begin(a.palette, keepExistingLayout, user != null && a.isPortfolioHome());
+        View previous = frame.begin(a.look.palette, keepExistingLayout, user != null && a.isPortfolioHome());
         content = frame.content;
         attachScreen(user, previous);
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.ledgerReady()));
@@ -78,7 +78,7 @@ final class ScreenRenderer {
         a.handler.post(a::resumeFileRequest);
         if (user == null) {
             pages.header().addPicture(content, "", "");
-            services.loginHost().attach(content, a.palette);
+            services.loginHost().attach(content, a.look.palette);
             services.chart().forgetOutgoing();
             return;
         }
@@ -136,7 +136,7 @@ final class ScreenRenderer {
     /** The sync line under the page, and a way to the account when the sync failed. */
     private void addSyncLine() {
         ViewKit kit = a.kit;
-        cloudStatus = kit.text("", 12, a.MUTED, false);
+        cloudStatus = kit.text("", 12, a.look.MUTED, false);
         cloudStatus.setPadding(0, kit.dp(12), 0, kit.dp(4));
         content.addView(cloudStatus);
         updateCloudStatus();
@@ -147,14 +147,14 @@ final class ScreenRenderer {
     private void renderToday() {
         ViewKit kit = a.kit;
         if (!a.ledgerReady()) {
-            kit.addText(content, "Загружаем портфель…", 14, a.MUTED, false);
+            kit.addText(content, "Загружаем портфель…", 14, a.look.MUTED, false);
             return;
         }
         PortfolioAnalytics.Snapshot data;
         try {
             data = a.records.analyticsSnapshot();
         } catch (IllegalArgumentException ex) {
-            kit.addText(content, ex.getMessage(), 14, a.NEGATIVE, false);
+            kit.addText(content, ex.getMessage(), 14, a.look.NEGATIVE, false);
             return;
         }
         if (!a.records.purchases.isEmpty() || !a.records.balanceOperations.isEmpty()) a.requestAutomaticHistory();
@@ -164,18 +164,18 @@ final class ScreenRenderer {
     private void renderInsights() {
         ViewKit kit = a.kit;
         if (!a.ledgerReady()) {
-            kit.addText(content, "Загружаем портфель…", 14, a.MUTED, false);
+            kit.addText(content, "Загружаем портфель…", 14, a.look.MUTED, false);
             return;
         }
         if (a.amounts.balancesHidden) {
-            kit.addText(content, "Суммы скрыты. Откройте их, чтобы увидеть анализ.", 14, a.MUTED, false);
+            kit.addText(content, "Суммы скрыты. Откройте их, чтобы увидеть анализ.", 14, a.look.MUTED, false);
             return;
         }
         PortfolioAnalytics.Snapshot data;
         try {
             data = a.records.analyticsSnapshot();
         } catch (IllegalArgumentException ex) {
-            kit.addText(content, ex.getMessage(), 14, a.NEGATIVE, false);
+            kit.addText(content, ex.getMessage(), 14, a.look.NEGATIVE, false);
             return;
         }
         boolean compose = insightsFresh;
@@ -191,8 +191,8 @@ final class ScreenRenderer {
         Tone tone = status.tone;
         if (cloudStatus != null) {
             cloudStatus.setText(line);
-            int color = tone == Tone.NEGATIVE ? a.NEGATIVE : tone == Tone.ACCENT ? a.PURPLE
-                    : tone == Tone.POSITIVE ? a.POSITIVE : a.MUTED;
+            int color = tone == Tone.NEGATIVE ? a.look.NEGATIVE : tone == Tone.ACCENT ? a.look.PURPLE
+                    : tone == Tone.POSITIVE ? a.look.POSITIVE : a.look.MUTED;
             cloudStatus.setTextColor(color);
         }
         if (a.pages.settingsPage().shown()) a.settings().setCloudStatus(line, tone);
