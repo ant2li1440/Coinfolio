@@ -682,10 +682,19 @@ public class AuroraScreenshotTest {
         try {
             method = MainActivity.class.getDeclaredMethod(name, types);
         } catch (NoSuchMethodException moved) {
-            // The pages are built in PageGraph; the tests still reach them by their old names.
-            Field pages = MainActivity.class.getDeclaredField("pages"); pages.setAccessible(true);
-            target = pages.get(activity);
-            method = PageGraph.class.getDeclaredMethod(name, types);
+            // Pages are built in PageGraph and the parts behind them in ServiceGraph; the tests
+            // still reach them by their old names.
+            Field graph = MainActivity.class.getDeclaredField("pages");
+            Class<?> type = PageGraph.class;
+            try {
+                method = type.getDeclaredMethod(name, types);
+            } catch (NoSuchMethodException notAPage) {
+                graph = MainActivity.class.getDeclaredField("services");
+                type = ServiceGraph.class;
+                method = type.getDeclaredMethod(name, types);
+            }
+            graph.setAccessible(true);
+            target = graph.get(activity);
         }
         method.setAccessible(true);
         return method.invoke(target, arguments);

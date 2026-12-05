@@ -1,0 +1,317 @@
+package com.coinfolio.portfolio;
+
+import com.coinfolio.portfolio.ui.login.LoginHost;
+import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
+import com.coinfolio.portfolio.domain.*;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import com.google.firebase.auth.*;
+import java.util.*;
+
+/**
+ * Builds the long-lived parts behind the pages once: the screen frame, sign-in, ledger sync and
+ * balance records, operation forms, backups and file requests, quotes, history and charts. Each is
+ * wired to the activity through its Host; this is the one place that knows both sides.
+ */
+final class ServiceGraph {
+    private final MainActivity a;
+
+    ServiceGraph(MainActivity a) {
+        this.a = a;
+    }
+
+    /** The shell, the page root and its scroll, list or Compose page. */
+    private ScreenFrame frame;
+
+    ScreenFrame frame() {
+        if (frame != null) return frame;
+        frame = new ScreenFrame(a, a.kit, a.motion, new ScreenFrame.Host() {
+            @Override public void navigate(String section) { a.navigate(section); }
+            @Override public void addPurchase() { a.addPurchaseFromNavigation(); }
+            @Override public void refreshPrices() { a.refreshQuotes(true); }
+            @Override public boolean home() { return a.isPortfolioHome(); }
+            @Override public void scrolling() { a.motion.settle(); }
+        });
+        return frame;
+    }
+
+    /** Export and import files asked of the system picker; created with the activity. */
+    private FileRequests files;
+
+    FileRequests files(){
+        if(files!=null)return files;
+        files=new FileRequests(new FileRequests.Host(){
+            @Override public String openUid(){return a.account.activeUid;}
+            @Override public String signedInUid(){
+                FirebaseUser user=a.auth.getCurrentUser();
+                return user==null?null:user.getUid();
+            }
+            @Override public boolean alive(){return a.auth!=null&&!a.isFinishing()&&!a.isDestroyed();}
+            @Override public boolean ledgerOpen(){return a.account.repository!=null;}
+            @Override public boolean readFailed(){return sync().readFailed();}
+            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean exportReady(){return a.exportReady();}
+            @Override public void writeExport(Uri uri){a.writeExport(uri);}
+            @Override public void readImport(Uri uri){a.readImport(uri);}
+            @Override public void writeExcel(Uri uri){a.writeExcel(uri);}
+            @Override public void keepAccess(Uri uri,int flags){a.takeUriPermission(uri,flags);}
+            @Override public void toast(String message){a.toast(message);}
+        });
+        return files;
+    }
+
+    /** Stages the ledger in the local backup; created with the activity. */
+    private BackupStager backupStager;
+
+    BackupStager backupStager() {
+        if (backupStager != null) return backupStager;
+        backupStager = new BackupStager(a.handler, new BackupStager.Host() {
+            @Override public boolean ready() { return a.ledgerReady() && a.account.sameAccount(a.account.activeUid); }
+            @Override public boolean confirmed() { return a.historyLedgerConfirmed(); }
+            @Override public List<Portfolio.Purchase> purchases() { return a.purchases; }
+            @Override public Collection<Portfolio.Asset> assets() { return a.customAssets.values(); }
+            @Override public List<Portfolio.BalanceOperation> operations() { return a.balanceOperations; }
+        });
+        return backupStager;
+    }
+
+    private LoginHost loginHost;
+
+    LoginHost loginHost() {
+        if (loginHost == null) loginHost = new LoginHost(a, a.loginModel(),
+                () -> {
+                    a.startActivityForResult(a.googleClient().getSignInIntent(), MainActivity.LOGIN);
+                    return kotlin.Unit.INSTANCE;
+                },
+                message -> { a.toast(message); return kotlin.Unit.INSTANCE; });
+        return loginHost;
+    }
+
+    /** Sync state of the open portfolio's ledger; created with the activity. */
+    private LedgerSync ledgerSync;
+
+    LedgerSync sync(){
+        if(ledgerSync!=null)return ledgerSync;
+        ledgerSync=new LedgerSync(a.purchases,a.balanceOperations,a.customAssets,a.otherAssets,a.account.books,
+                new LedgerSync.Host(){
+            @Override public String activeBook(){return a.account.activeBook;}
+            @Override public void openBook(String id){a.openBook(id);}
+            @Override public boolean onHome(){return a.isPortfolioHome();}
+            @Override public void render(){a.render();}
+            @Override public void requestRender(){a.requestRender();}
+            @Override public void snapshot(boolean contents,boolean anyChange){a.onLedgerSnapshot(contents,anyChange);}
+            @Override public void invalidateHistory(){a.invalidateHistoricalLedger();}
+            @Override public void statusChanged(){a.updateCloudStatus();}
+            @Override public void written(){backupStager().queue();}
+            @Override public java.util.function.BooleanSupplier session(){
+                return a.account.session();
+            }
+            @Override public void toast(String message){a.toast(message);}
+            @Override public String privateMessage(String message){return a.privateMessage(message);}
+        });
+        return ledgerSync;
+    }
+
+    /** The balance history kept on the device; created with the activity. */
+    private BalanceRecorder balanceRecorder;
+
+    BalanceRecorder recorder(){
+        if(balanceRecorder==null)balanceRecorder=new BalanceRecorder(a,new BalanceRecorder.Host(){
+            @Override public String uid(){return a.account.activeUid;}
+            @Override public String storeKey(String uid){return a.account.storeKey(uid);}
+            @Override public java.util.function.BooleanSupplier session(){
+                return a.account.session();
+            }
+            @Override public LocalBackups backups(){return a.account.backups;}
+            @Override public void changed(){a.observationsChanged();}
+        });
+        return balanceRecorder;
+    }
+
+    /** The operation forms and their edit / delete menus; created with the activity. */
+    private OperationForms operationForms;
+
+    OperationForms forms(){
+        if(operationForms==null)operationForms=new OperationForms(a,a.kit,new OperationForms.Host(){
+            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean requireRevealed(){return a.requireRevealed();}
+            @Override public boolean requireLedgerReady(){return a.requireLedgerReady();}
+            @Override public boolean signedIn(){return a.account.repository!=null;}
+            @Override public java.util.function.BooleanSupplier session(){
+                return a.account.session();
+            }
+            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public Portfolio.Holding holding(String coin){return a.holding(coin);}
+            @Override public Double quote(String coin){return a.quotes().get(coin);}
+            @Override public String selectedCoin(){return a.nav.selectedCoinId;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
+                a.validateBalances(buys,ops);
+            }
+            @Override public void savePurchase(Portfolio.Purchase purchase){
+                backupStager().requestSave(purchase);a.operation(done->a.account.repository.upsert(purchase,done));
+            }
+            @Override public void deletePurchase(String id){
+                backupStager().requestDelete(id);a.operation(done->a.account.repository.delete(id,done));
+            }
+            @Override public void saveOperation(Portfolio.BalanceOperation o){
+                a.operation(done->a.account.repository.upsertBalanceOperation(o,done));
+            }
+            @Override public void deleteOperation(String id){
+                a.operation(done->a.account.repository.deleteBalanceOperation(id,done));
+            }
+            @Override public void saveSwap(Portfolio.Purchase in,Portfolio.BalanceOperation out){
+                // A coin from the search that is not yet in the portfolio is saved with the swap.
+                List<Portfolio.Asset> extra=new ArrayList<>();Portfolio.Asset known=Portfolio.asset(in.coin);
+                if(!a.customAssets.containsKey(in.coin)&&known!=null&&!Portfolio.ASSETS.contains(known))
+                    extra.add(asset(in.coin));
+                a.operation(done->a.account.repository.importPortfolio(java.util.Collections.singletonList(in),extra,
+                        java.util.Collections.singletonList(out),done));
+            }
+            @Override public void deleteSwap(String id){
+                a.operation(done->a.account.repository.delete(id,error->{
+                    if(error!=null)done.done(error);
+                    else a.account.repository.deleteBalanceOperation(id,done);
+                }));
+            }
+            @Override public void chooseAsset(java.util.function.Consumer<Portfolio.Asset> picked){
+                a.pages.coinPicker().choose(picked);
+            }
+            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public void showForm(AlertDialog dialog){a.showFormDialog(dialog);}
+            @Override public void show(android.app.Dialog dialog){a.showAccountDialog(dialog);}
+            @Override public void toast(String message){a.toast(message);}
+        });
+        return operationForms;
+    }
+
+    /** JSON and Excel copies, import and the local versions; created with the activity. */
+    private BackupActions backupActions;
+
+    BackupActions backupActions(){
+        if(backupActions==null)backupActions=new BackupActions(a,new BackupActions.Host(){
+            @Override public boolean requireRevealed(){return a.requireRevealed();}
+            @Override public boolean requireLedgerReady(){return a.requireLedgerReady();}
+            @Override public boolean exportReady(){return a.exportReady();}
+            @Override public java.util.function.BooleanSupplier session(){
+                return a.account.session();
+            }
+            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public String bookName(){return a.account.activeBook==null?null:a.bookName(a.account.activeBook);}
+            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public Collection<Portfolio.Asset> customAssets(){return a.customAssets.values();}
+            @Override public List<Portfolio.OtherAsset> otherAssets(){return a.otherAssets;}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.analyticsSnapshot();}
+            @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
+            @Override public Double quote(String coin){return a.quotes().get(coin);}
+            @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
+                a.validateBalances(buys,ops);
+            }
+            @Override public void importPortfolio(List<Portfolio.Purchase> buys,List<Portfolio.Asset> assets,
+                                                  List<Portfolio.BalanceOperation> ops){
+                a.operation(done->a.account.repository.importPortfolio(buys,assets,ops,done));
+            }
+            @Override public LocalBackups backups(){return a.account.backups;}
+            @Override public void requestFile(int kind,Intent intent){
+                files().asked(kind);a.startActivityForResult(intent,kind);
+            }
+            @Override public void requestFolder(Intent intent){
+                a.folderRequestUid=a.account.activeUid;a.startActivityForResult(intent,MainActivity.BACKUP_FOLDER);
+            }
+            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){
+                a.pages.settingsPage().showActions(title,message,labels,actions);
+            }
+            @Override public void toast(String message){a.toast(message);}
+            @Override public String privateMessage(String message){return a.privateMessage(message);}
+        });
+        return backupActions;
+    }
+
+    /** The quote refresh, its status line, button and settings; created with the activity. */
+    private QuoteControls quoteControls;
+
+    QuoteControls quoteControls(){
+        if(quoteControls==null)quoteControls=new QuoteControls(a,a.kit,new QuoteControls.Host(){
+            @Override public QuotesViewModel model(){return a.quotesModel();}
+            @Override public boolean active(){return a.foregroundActive&&!a.isDestroyed();}
+            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public java.util.function.BooleanSupplier session(){
+                return a.account.session();
+            }
+            @Override public void saveFiat(Map<String,Double> rates){a.saveFiatRates(rates);}
+            @Override public void quotesChanged(){a.calculatedAnalytics=null;}
+            @Override public List<String> missingQuotes(){return a.analyticsSnapshot().missingQuotes;}
+            @Override public String symbols(List<String> ids){return a.symbols(ids);}
+            @Override public void saveFresh(Map<String,Double> prices,Set<String> requested,long at){
+                a.saveFreshHistory(prices,requested,at);
+            }
+            @Override public void shown(boolean changed){
+                if(changed&&a.displaysValuation()&&!a.pages.analyticsPage().refreshInPlace())a.requestRender();
+            }
+            @Override public void render(){a.render();}
+            @Override public void retryHistory(){history().retry();}
+            @Override public void openHistory(){a.openHistory();}
+            @Override public void saveAuto(boolean on){a.settings().setAutoPrices(on);}
+            @Override public void saveMinutes(int minutes){a.settings().setPriceMinutes(minutes);}
+            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public void show(AlertDialog dialog){a.showAccountDialog(dialog);}
+        });
+        return quoteControls;
+    }
+
+    /** Past prices, the value charts and their switches; created with the activity. */
+    private HistoryCharts historyCharts;
+
+    HistoryCharts history(){
+        if(historyCharts==null)historyCharts=new HistoryCharts(a,a.kit,new HistoryCharts.Host(){
+            @Override public boolean foreground(){return a.foregroundActive;}
+            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public java.util.function.BooleanSupplier session(){
+                return a.account.session();
+            }
+            @Override public LocalBackups backups(){return a.account.backups;}
+            @Override public String uid(){return a.account.activeUid;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.purchases;}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.balanceOperations;}
+            @Override public Map<String,Double> quotes(){return a.quotes();}
+            @Override public long quoteTime(){return a.quotesModel().getTime();}
+            @Override public String symbols(List<String> ids){return a.symbols(ids);}
+            @Override public ChartPanel chart(){return ServiceGraph.this.chart();}
+            @Override public android.content.SharedPreferences preferences(){
+                return a.getPreferences(android.content.Context.MODE_PRIVATE);
+            }
+            @Override public void render(){a.render();}
+            @Override public void requestRender(){a.requestRender();}
+            @Override public void toast(String message){a.toast(message);}
+        });
+        return historyCharts;
+    }
+
+    /** The value history's frame on screen; created with the activity. */
+    private ChartPanel chartPanel;
+
+    ChartPanel chart(){
+        if(chartPanel==null)chartPanel=new ChartPanel(a,a.kit,a.motion,new ChartPanel.Host(){
+            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public String symbols(List<String> ids){return a.symbols(ids);}
+            @Override public String symbol(String coin){return a.asset(coin).symbol;}
+            @Override public void render(){a.render();}
+            @Override public void show(android.app.Dialog dialog){a.showAccountDialog(dialog);}
+        });
+        return chartPanel;
+    }
+
+    /** The activity is going away: stops the history work, if the history charts were ever built. */
+    void destroy(){
+        if(historyCharts!=null)historyCharts.destroy();
+    }
+}

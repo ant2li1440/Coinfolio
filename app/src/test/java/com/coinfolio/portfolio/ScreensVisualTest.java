@@ -240,10 +240,19 @@ public class ScreensVisualTest {
         try {
             m = MainActivity.class.getDeclaredMethod(name, types);
         } catch (NoSuchMethodException moved) {
-            // The pages are built in PageGraph; the tests still reach them by their old names.
-            Field pages = MainActivity.class.getDeclaredField("pages"); pages.setAccessible(true);
-            target = pages.get(activity);
-            m = PageGraph.class.getDeclaredMethod(name, types);
+            // Pages are built in PageGraph and the parts behind them in ServiceGraph; the tests
+            // still reach them by their old names.
+            Field graph = MainActivity.class.getDeclaredField("pages");
+            Class<?> type = PageGraph.class;
+            try {
+                m = type.getDeclaredMethod(name, types);
+            } catch (NoSuchMethodException notAPage) {
+                graph = MainActivity.class.getDeclaredField("services");
+                type = ServiceGraph.class;
+                m = type.getDeclaredMethod(name, types);
+            }
+            graph.setAccessible(true);
+            target = graph.get(activity);
         }
         m.setAccessible(true); return m.invoke(target, args);
     }
