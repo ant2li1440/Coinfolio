@@ -25,8 +25,8 @@ import org.robolectric.annotation.Config
 class ScreenFrameTest {
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
-    private val palette = AuroraTheme.palette(activity)
-    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }.apply { setPalette(palette) }
+    private val theme = AuroraTheme.palette(activity)
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }.apply { setPalette(theme) }
     private val calls = mutableListOf<String>()
     private var home = true
     private val frame = ScreenFrame(activity, kit, motion, object : ScreenFrame.Host {
@@ -40,7 +40,7 @@ class ScreenFrameTest {
     private fun row(text: String) = TextView(activity).apply { this.text = text }
 
     @Test fun aPageIsAScrollingColumnWithTheMarginsAndPullItAskedFor() {
-        assertNull("Nothing was drawn before", frame.begin(palette, true, false))
+        assertNull("Nothing was drawn before", frame.begin(theme, true, false))
         assertSame(frame.screenRoot, frame.scroll.parent)
         assertSame(frame.scroll, frame.content.parent)
         assertEquals(kit.dp(16), frame.content.paddingLeft)
@@ -48,14 +48,14 @@ class ScreenFrameTest {
         assertNull(frame.pullPrices)
         assertSame(frame.scroll, frame.page())
         val first = frame.screenRoot
-        assertSame("The previous page is handed back to be replaced", first, frame.begin(palette, false, true))
+        assertSame("The previous page is handed back to be replaced", first, frame.begin(theme, false, true))
         assertEquals(kit.dp(12), frame.content.paddingLeft)
         assertSame(frame.pullPrices, frame.scroll.parent)
         assertSame(frame.screenRoot, frame.pullPrices.parent)
     }
 
     @Test fun pullingTheHomePageRefreshesPricesAndStopsTheSpinner() {
-        frame.begin(palette, false, true)
+        frame.begin(theme, false, true)
         frame.pullPrices.isRefreshing = true
         val listener = SwipeRefreshLayout::class.java.getDeclaredField("mListener")
             .apply { isAccessible = true }.get(frame.pullPrices) as SwipeRefreshLayout.OnRefreshListener
@@ -65,14 +65,14 @@ class ScreenFrameTest {
     }
 
     @Test fun theShellIsMadeOnceAndEachPageReplacesTheLastAboveTheTabs() {
-        frame.attach(frame.begin(palette, false, false), palette, true, "portfolio")
+        frame.attach(frame.begin(theme, false, false), theme, true, "portfolio")
         val shell = frame.appShell
         assertSame(shell, (activity.findViewById<ViewGroup>(android.R.id.content)).getChildAt(0))
         assertEquals(2, shell.childCount)
         assertSame(frame.screenRoot, shell.getChildAt(0))
         assertSame(frame.bottomNavigation, shell.getChildAt(1))
         assertEquals(View.VISIBLE, frame.bottomNavigation.visibility)
-        frame.attach(frame.begin(palette, false, false), palette, false, null)
+        frame.attach(frame.begin(theme, false, false), theme, false, null)
         assertSame(shell, frame.appShell)
         assertEquals("The old page is gone", 2, shell.childCount)
         assertSame(frame.screenRoot, shell.getChildAt(0))
@@ -80,7 +80,7 @@ class ScreenFrameTest {
     }
 
     @Test fun rowsReplaceTheScrollAndTheColumnBecomesTheListHeader() {
-        frame.attach(frame.begin(palette, false, true), palette, true, "portfolio")
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
         frame.content.addView(row("header"))
         frame.showRows(3, { row("row $it") }, kit.dp(2))
         val list = frame.rowsList
@@ -99,14 +99,14 @@ class ScreenFrameTest {
     }
 
     @Test fun onlyTheHomeListReportsScrollingAndANewListStartsAtRest() {
-        frame.attach(frame.begin(palette, false, false), palette, true, "portfolio")
+        frame.attach(frame.begin(theme, false, false), theme, true, "portfolio")
         frame.showRows(2, { row("$it") }, 0)
         val listener = AbsListView::class.java.getDeclaredField("mOnScrollListener")
             .apply { isAccessible = true }.get(frame.rowsList) as AbsListView.OnScrollListener
         listener.onScrollStateChanged(frame.rowsList, AbsListView.OnScrollListener.SCROLL_STATE_FLING)
         assertFalse(frame.listIdle())
         assertEquals(listOf("scrolling"), calls)
-        frame.attach(frame.begin(palette, false, false), palette, true, "portfolio")
+        frame.attach(frame.begin(theme, false, false), theme, true, "portfolio")
         home = false
         frame.showRows(2, { row("$it") }, 0)
         assertTrue(frame.listIdle())
@@ -118,7 +118,7 @@ class ScreenFrameTest {
     }
 
     @Test fun aComposePageTakesTheScrollPlaceAndLeavesItsOldParent() {
-        frame.attach(frame.begin(palette, true, false), palette, true, "purchases")
+        frame.attach(frame.begin(theme, true, false), theme, true, "purchases")
         val page = LinearLayout(activity)
         LinearLayout(activity).addView(page)
         frame.showComposePage(page)
