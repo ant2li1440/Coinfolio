@@ -28,8 +28,7 @@ import java.util.*;
 
 /** Native Android screen. Firestore owns the persistent, account-scoped cache. */
 public class MainActivity extends androidx.activity.ComponentActivity {
-    static final int LOGIN=10, EXPORT=BackupActions.EXPORT, IMPORT=BackupActions.IMPORT, BACKUP_FOLDER=14,
-            EXCEL=BackupActions.EXCEL;
+    static final int LOGIN=10, EXPORT=BackupActions.EXPORT, IMPORT=BackupActions.IMPORT, EXCEL=BackupActions.EXCEL;
     /** The light or dark look and its colors. */
     final Appearance look=new Appearance(this);
     boolean assetDetailsExpanded=false;
@@ -103,6 +102,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final DisplayCurrency currency=new DisplayCurrency(this);
     /** Google sign-in and sign-out. */
     final SignIn signIn=new SignIn(this);
+    /** The folder for automatic backups. */
+    final BackupFolder folder=new BackupFolder(this);
 
     FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
@@ -112,7 +113,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** The settings list is on screen and shows the sync line. */
     private SettingsViewModel settingsModel;
     boolean foregroundActive;
-    String folderRequestUid;
 
     QuotesViewModel quotesModel;
 
@@ -256,16 +256,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if (request == BACKUP_FOLDER) {
-            String uid = folderRequestUid;
-            folderRequestUid = null;
-            if (result != RESULT_OK || data == null || data.getData() == null || !account.sameAccount(uid)) return;
-            int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
-            try {
-                getContentResolver().takePersistableUriPermission(data.getData(), flags);
-                account.backups.setFolder(data.getData());
-                toast("Папка подключена.");
-            } catch (SecurityException denied) { toast("Для автокопий нужен постоянный доступ к папке."); }
+        if (request == BackupFolder.REQUEST) {
+            folder.answered(result, data);
             return;
         }
         if (request == LOGIN) {
