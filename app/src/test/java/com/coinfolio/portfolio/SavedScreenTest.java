@@ -1,0 +1,108 @@
+package com.coinfolio.portfolio;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.os.Bundle;
+
+import com.google.firebase.FirebaseApp;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+/**
+ * The saved screen state keeps its key names: a state written by an installed version must
+ * still be read after an update. Save writes every key; restore reads them back.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33, qualifiers = "w393dp-h852dp-xxhdpi")
+public class SavedScreenTest {
+    private ActivityController<MainActivity> controller;
+    private MainActivity activity;
+
+    @Before public void start() {
+        if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
+            FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
+        I18n.use(false);
+        AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
+        OfflineQuotes.install(RuntimeEnvironment.getApplication());
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+    }
+
+    @After public void stop() {
+        controller.pause().stop().destroy();
+    }
+
+    @Test public void saveWritesEveryKey() {
+        activity.nav.selectedSection = "history";
+        activity.nav.selectedCoinId = "bitcoin";
+        activity.assetDetailsExpanded = true;
+        activity.folderRequestUid = "folder-user";
+        activity.account.activeUid = "screen-user";
+        activity.tabs.positions.putIntArray("analytics", new int[]{3, -40, 0});
+        activity.services.history().setHorizon(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR);
+        Bundle state = new Bundle();
+
+        activity.saved.save(state);
+
+        assertEquals("history", state.getString("selectedSection"));
+        assertEquals("bitcoin", state.getString("selectedCoin"));
+        assertTrue(state.getBoolean("assetDetailsExpanded"));
+        assertEquals("folder-user", state.getString("folderRequestUid"));
+        assertEquals("screen-user", state.getString("uiUid"));
+        assertEquals(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR, state.getString("historicalHorizon"));
+        assertArrayEquals(new int[]{3, -40, 0}, state.getBundle("tabPositions").getIntArray("analytics"));
+    }
+
+    @Test public void restoreReadsTheSameKeys() {
+        Bundle positions = new Bundle();
+        positions.putIntArray("purchases", new int[]{7, -12, 0});
+        Bundle state = new Bundle();
+        state.putBundle("tabPositions", positions);
+        state.putString("folderRequestUid", "folder-user");
+        state.putString("selectedSection", "settings");
+        state.putString("uiUid", "screen-user");
+        state.putString("selectedCoin", "ethereum");
+        state.putBoolean("assetDetailsExpanded", true);
+
+        activity.saved.restore(state);
+
+        assertArrayEquals(new int[]{7, -12, 0}, activity.tabs.positions.getIntArray("purchases"));
+        assertEquals("folder-user", activity.folderRequestUid);
+        assertEquals("settings", activity.nav.selectedSection);
+        assertEquals("screen-user", activity.switcher.restoredUiUid);
+        assertEquals("ethereum", activity.switcher.restoredCoin);
+        assertTrue(activity.assetDetailsExpanded);
+        assertTrue(activity.switcher.restoreUiPending);
+    }
+
+    @Test public void restoreKeepsOnlyTheMainTabs() {
+        activity.nav.selectedSection = "portfolio";
+        Bundle state = new Bundle();
+        state.putString("selectedSection", "exchanges");
+
+        activity.saved.restore(state);
+
+        assertEquals("portfolio", activity.nav.selectedSection);
+    }
+
+    @Test public void aFreshStartRestoresNothing() {
+        activity.switcher.restoreUiPending = false;
+
+        activity.saved.restore(null);
+
+        assertFalse(activity.switcher.restoreUiPending);
+        assertNull(activity.switcher.restoredUiUid);
+    }
+}

@@ -100,6 +100,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     });
     /** Whether amounts are hidden, and how they read then. */
     final AmountPrivacy amounts=new AmountPrivacy(this);
+    /** What the screen keeps across recreation. */
+    final SavedScreen saved=new SavedScreen(this);
     private long observationsRevision;
 
     FirebaseAuth auth;
@@ -133,7 +135,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
         look.updatePalette();AuroraTheme.applyWindow(this);
-        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;switcher.restoredUiUid=state.getString("uiUid");switcher.restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);switcher.restoreUiPending=true;services.files().restore(state);}
+        saved.restore(state);
         logos=new CoinLogoLoader(getApplicationContext());
         kit=new ViewKit(this,motion,logos,()->amounts.balancesHidden);kit.setPalette(look.palette);
         if(state!=null)services.history().setHorizon(state.getString("historicalHorizon"));
@@ -154,10 +156,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                         .requestIdToken(getString(R.string.default_web_client_id)).requestEmail().build());
         return google;
     }
-    @Override protected void onSaveInstanceState(Bundle state){
-        screen.rememberTabPosition();
-        state.putBundle("tabPositions",new Bundle(tabs.positions));
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",nav.selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",nav.selectedSection);state.putString("historicalHorizon",services.history().horizon());services.files().save(state);super.onSaveInstanceState(state);
+    @Override protected void onSaveInstanceState(Bundle state) {
+        saved.save(state);
+        super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;look.followSystem();quotesModel().tickSoon(this::loadQuotes);if(services.history().inView())render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);look.followSystem();}

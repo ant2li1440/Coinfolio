@@ -1,0 +1,44 @@
+package com.coinfolio.portfolio;
+
+import android.os.Bundle;
+
+/**
+ * What the screen keeps across recreation and process death: tab positions, the open section
+ * and coin, an unanswered folder or file request, the history horizon. The keys are part of the
+ * saved state of installed apps and must not change.
+ */
+final class SavedScreen {
+    private final MainActivity a;
+
+    SavedScreen(MainActivity a) {
+        this.a = a;
+    }
+
+    /** Restores what [save] kept; [state] is null on a fresh start. */
+    void restore(Bundle state) {
+        if (state == null) return;
+        Bundle positions = state.getBundle("tabPositions");
+        if (positions != null) a.tabs.positions.putAll(positions);
+        a.folderRequestUid = state.getString("folderRequestUid");
+        String section = state.getString("selectedSection");
+        if ("analytics".equals(section) || "history".equals(section) || "purchases".equals(section)
+                || "settings".equals(section)) a.nav.selectedSection = section;
+        a.switcher.restoredUiUid = state.getString("uiUid");
+        a.switcher.restoredCoin = state.getString("selectedCoin");
+        a.assetDetailsExpanded = state.getBoolean("assetDetailsExpanded", false);
+        a.switcher.restoreUiPending = true;
+        a.services.files().restore(state);
+    }
+
+    void save(Bundle state) {
+        a.screen.rememberTabPosition();
+        state.putBundle("tabPositions", new Bundle(a.tabs.positions));
+        state.putString("folderRequestUid", a.folderRequestUid);
+        state.putString("uiUid", a.account.activeUid);
+        state.putString("selectedCoin", a.nav.selectedCoinId);
+        state.putBoolean("assetDetailsExpanded", a.assetDetailsExpanded);
+        state.putString("selectedSection", a.nav.selectedSection);
+        state.putString("historicalHorizon", a.services.history().horizon());
+        a.services.files().save(state);
+    }
+}
