@@ -225,10 +225,8 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
     }
 
     /** Sort and search of the home list live in the portfolio view model. */
-    private com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel portfolioModel() throws Exception {
-        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod("portfolioModel");
-        m.setAccessible(true);
-        return (com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel) m.invoke(activity);
+    private com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel portfolioModel() {
+        return activity.models.portfolioModel();
     }
 
     /** The figures under the hero are Compose: read the value the page shows from its view model. */
