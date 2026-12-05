@@ -677,8 +677,18 @@ public class AuroraScreenshotTest {
         return f.getDeclaringClass() == HistoryCharts.class ? history : history.downloads();
     }
     Object invoke(String name, Class<?>[] types, Object... arguments) throws Exception {
-        Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true);
-        return method.invoke(activity, arguments);
+        Object target = activity;
+        Method method;
+        try {
+            method = MainActivity.class.getDeclaredMethod(name, types);
+        } catch (NoSuchMethodException moved) {
+            // The pages are built in PageGraph; the tests still reach them by their old names.
+            Field pages = MainActivity.class.getDeclaredField("pages"); pages.setAccessible(true);
+            target = pages.get(activity);
+            method = PageGraph.class.getDeclaredMethod(name, types);
+        }
+        method.setAccessible(true);
+        return method.invoke(target, arguments);
     }
     @SuppressWarnings("unchecked") private List<Dialog> dialogs() throws Exception {
         List<Dialog> showing = new ArrayList<>();

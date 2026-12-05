@@ -235,6 +235,16 @@ public class ScreensVisualTest {
     }
     Object invoke(String name) throws Exception { return invoke(name, new Class<?>[0]); }
     Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
-        Method m = MainActivity.class.getDeclaredMethod(name, types); m.setAccessible(true); return m.invoke(activity, args);
+        Object target = activity;
+        Method m;
+        try {
+            m = MainActivity.class.getDeclaredMethod(name, types);
+        } catch (NoSuchMethodException moved) {
+            // The pages are built in PageGraph; the tests still reach them by their old names.
+            Field pages = MainActivity.class.getDeclaredField("pages"); pages.setAccessible(true);
+            target = pages.get(activity);
+            m = PageGraph.class.getDeclaredMethod(name, types);
+        }
+        m.setAccessible(true); return m.invoke(target, args);
     }
 }
