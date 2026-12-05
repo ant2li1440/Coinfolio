@@ -49,7 +49,7 @@ data class AssetColors(val text: Int, val muted: Int, val line: Int, val pressed
     }
 
     companion object {
-        /** Same colours the View version used (MainActivity.updatePalette). */
+        /** Same colours the View version used (Appearance.updatePalette). */
         @JvmStatic fun from(p: AuroraTheme.Palette) = AssetColors(
             text = p.text, muted = if (p.dark) p.muted else 0xff5f6880.toInt(), line = p.border,
             pressed = p.raised, positive = p.positiveText, negative = p.negativeText,

@@ -35,7 +35,7 @@ final class PageGraph {
             @Override public boolean signedIn(){return a.auth!=null&&a.auth.getCurrentUser()!=null;}
             @Override public boolean subpage(){return a.nav.subpage();}
             @Override public boolean home(){return a.isPortfolioHome();}
-            @Override public void toggleTheme(){AuroraTheme.toggle(a);a.applyAppearance(true);}
+            @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
             @Override public void toggleSearch(){
                 a.nav.open("portfolio");
                 PortfolioViewModel pm=a.portfolioModel();
@@ -146,7 +146,7 @@ final class PageGraph {
             @Override public View eye(boolean compact){return a.amounts.eyeButton(compact);}
             @Override public String bookName(){return a.bookName(a.account.activeBook);}
             @Override public void showBooks(){a.showBooks();}
-            @Override public void toggleTheme(){AuroraTheme.toggle(a);a.applyAppearance(true);}
+            @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
             @Override public void setDisplayCurrency(String code){a.setDisplayCurrency(code);}
             @Override public void openHistory(){a.openHistory();}
             @Override public void openToday(){a.nav.selectedSection="today";a.render();}
@@ -307,7 +307,7 @@ final class PageGraph {
             @Override public AlertDialog.Builder dialog() { return a.accountDialogBuilder(); }
             @Override public void show(AlertDialog dialog) { a.showAccountDialog(dialog); }
             @Override public void render() { a.render(); }
-            @Override public void setAppearance(String mode) { a.setAppearance(mode); }
+            @Override public void setAppearance(String mode) { a.look.setAppearance(mode); }
             @Override public void setDisplayCurrency(String code) { a.setDisplayCurrency(code); }
             @Override public void formatChanged() {
                 a.records.forgetAnalytics();
