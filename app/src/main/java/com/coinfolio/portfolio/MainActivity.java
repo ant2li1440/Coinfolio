@@ -35,15 +35,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             EXCEL=BackupActions.EXCEL;
     AuroraTheme.Palette palette;
     int MUTED, PURPLE, POSITIVE, NEGATIVE;
-    private boolean assetDetailsExpanded=false;
+    boolean assetDetailsExpanded=false;
 
     AuroraMotion motion;
     /** Where each bottom tab was scrolled to. */
     final TabMemory tabs=new TabMemory();
-    private String restoredUiUid;
-    private String restoredCoin;
-    private boolean restoreUiPending=false;
-    private final Runnable ledgerChanged = () -> { requestRender(); loadQuotes(); };
+    final Runnable ledgerChanged = () -> { requestRender(); loadQuotes(); };
 
     /** Background updates rebuild the screen through [renders]; never under a finger. */
     void requestRender() {
@@ -92,6 +89,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final ServiceGraph services=new ServiceGraph(this);
     /** Draws the page the navigator points at. */
     final ScreenRenderer screen=new ScreenRenderer(this);
+    /** Opens an account or another of its portfolios. */
+    final AccountSwitch switcher=new AccountSwitch(this);
     /** The open portfolio's records and the figures worked out from them. */
     final OpenLedger records=new OpenLedger(new OpenLedger.Host(){
         @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
@@ -133,14 +132,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
         updatePalette();AuroraTheme.applyWindow(this);
-        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;services.files().restore(state);}
+        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;switcher.restoredUiUid=state.getString("uiUid");switcher.restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);switcher.restoreUiPending=true;services.files().restore(state);}
         logos=new CoinLogoLoader(getApplicationContext());
         kit=new ViewKit(this,motion,logos,()->balancesHidden);kit.setPalette(palette);
         if(state!=null)services.history().setHorizon(state.getString("historicalHorizon"));
 
         auth=FirebaseAuth.getInstance();
         loadDisplayPreferences();
-        authListener=a->switchAccount(a.getCurrentUser());
+        authListener=a->switcher.switchAccount(a.getCurrentUser());
         auth.addAuthStateListener(authListener);
         DailySummary.schedule(this,false);
     }
@@ -163,54 +162,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
     @Override protected void onPause(){foregroundActive=false;motion.stop();quotesModel().stopTimer();cancelHistoryDownload();super.onPause();}
     @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();services.destroy();if(logos!=null)logos.close();if(account.repository!=null)account.repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
-    private void switchAccount(FirebaseUser user){
-        String uid=user==null?null:user.getUid();
-        if(Objects.equals(uid,account.activeUid)&&screen.content!=null)return;
-        if(uid==null||(account.activeUid!=null&&!uid.equals(account.activeUid))){DailySummary.clear(this);Exchanges.clearAll(this);}
-        motion.settle();
-        tabs.reset(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid));
-        pages.homeSummary().reset();pages.portfolioRows().reset();
-        final long generation=account.next();
-        pages.analyticsPage().reset();
-        records.otherAssets.clear();
-        services.history().resetAccount();
-        dialogs().dismissAll();
-        if(account.activeUid!=null&&!Objects.equals(account.activeUid,uid))services.files().forget();
-        account.close();
-        if(account.activeUid!=null||uid==null)nav.selectedSection="portfolio";
-        handler.removeCallbacks(ledgerChanged);
-        records.forgetFigures();
-        screen.historicalInputsDirty = true;
-        account.activeBook = uid == null ? null : getPreferences(MODE_PRIVATE).getString("book/" + uid, null);
-        account.books.clear();
-        account.backups = uid == null ? null : new LocalBackups(this, account.storeKey(uid));
-        services.backupStager().open(account.backups);
-        if (account.backups != null) account.backups.start();
-        quotesModel().forgetAttempts();
-        account.activeUid=uid;services.sync().reset();nav.selectedCoinId=null;nav.assetHistoryCoin=null;quotesModel().markIdle();quotesModel().setError(null);
-        if(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid)){nav.selectedCoinId=Portfolio.validCoinId(restoredCoin)?restoredCoin:null;}
-        else{if(restoreUiPending)nav.selectedSection="portfolio";portfolioModel().reset();assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;purchasesModel().setNewestFirst(true);pages.purchasesPage().reset();}
-        restoreUiPending=false;restoredCoin=null;restoredUiUid=null;
-        services.recorder().reset();
-        if (uid != null) {
-            if (quotesModel().getTime() == 0) loadQuoteCache();
-            services.recorder().open(uid);
-        }
-        render();
-        if(user!=null){
-            account.repository=new CloudRepository(uid,account.activeBook);
-            account.ledger=new LedgerRepository(uid,account.activeBook,account.repository);
-            account.ledgerJob=account.ledger.observe(this,(was,now)->{if(account.sameSession(uid,generation))applyLedger(was,now);});
-            account.ledger.start();
-        }
-    }
-
-    private void applyLedger(LedgerState was,LedgerState now){services.sync().apply(was,now);}
 
     /** The open account's dialogs; created with the activity. */
-    private AccountDialogs dialogs;
+    AccountDialogs dialogs;
 
-    private AccountDialogs dialogs(){
+    AccountDialogs dialogs(){
         if(dialogs==null)dialogs=new AccountDialogs(this,kit,motion,()->balancesHidden);
         return dialogs;
     }
@@ -301,18 +257,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
 
     String bookName(String id){return BooksScreen.name(account.books,id);}
-
-    /** Opens another portfolio: the whole app switches to its records, like a separate  */
-    void openBook(String id){
-        FirebaseUser user=auth.getCurrentUser();
-        if(user==null)return;
-        android.content.SharedPreferences.Editor edit=getPreferences(MODE_PRIVATE).edit();
-        if(id==null)edit.remove("book/"+user.getUid());else edit.putString("book/"+user.getUid(),id);
-        edit.apply();
-        nav.selectedSection="portfolio";nav.selectedCoinId=null;nav.assetHistoryCoin=null;
-        account.activeUid=null;  // forces a full reload of the ledger for the chosen portfolio
-        switchAccount(user);
-    }
 
     void showBooks(){pages.booksScreen().showList();}
 
@@ -432,7 +376,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void writeExcel(Uri uri){services.backupActions().writeExcel(uri);}
     void writeExport(Uri uri){services.backupActions().writeExport(uri);}
     void readImport(Uri uri){services.backupActions().readImport(uri,null);}
-    private void loadQuoteCache(){services.quoteControls().loadCache();}
+    void loadQuoteCache(){services.quoteControls().loadCache();}
     private void loadQuotes(){services.quoteControls().load();}
     void refreshQuotes(boolean manual){services.quoteControls().refresh(manual);}
     void showPriceSettings(){services.quoteControls().showSettings();}

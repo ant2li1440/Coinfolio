@@ -209,7 +209,8 @@ public class ScreensVisualTest {
         for (Class<?> c : new Class<?>[]{MainActivity.class, Navigator.class, ScreenFrame.class, AccountDialogs.class,
                 AccountSession.class, HistoryCharts.class, HistoryDownloads.class, LedgerSync.class,
                 BalanceRecorder.class, CoinPage.class, AnalyticsPage.class, SettingsPage.class, PageGraph.class,
-                ServiceGraph.class, OpenLedger.class, ScreenRenderer.class}) {
+                ServiceGraph.class, OpenLedger.class, ScreenRenderer.class,
+                AccountSwitch.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -224,9 +225,9 @@ public class ScreensVisualTest {
         if (f.getDeclaringClass() == MainActivity.class) return activity;
         Class<?> owner = f.getDeclaringClass();
         if (owner == PageGraph.class || owner == ServiceGraph.class || owner == OpenLedger.class
-                || owner == ScreenRenderer.class) {
+                || owner == ScreenRenderer.class || owner == AccountSwitch.class) {
             String holder = owner == PageGraph.class ? "pages" : owner == ServiceGraph.class ? "services"
-                    : owner == OpenLedger.class ? "records" : "screen";
+                    : owner == OpenLedger.class ? "records" : owner == ScreenRenderer.class ? "screen" : "switcher";
             Field graph = MainActivity.class.getDeclaredField(holder);
             graph.setAccessible(true);
             return graph.get(activity);
@@ -254,7 +255,7 @@ public class ScreensVisualTest {
             // portfolio's figures live in OpenLedger, the drawing in ScreenRenderer; the tests still reach them
             // by their old names.
             m = null;
-            for (String holder : new String[]{"pages", "services", "records", "screen"}) {
+            for (String holder : new String[]{"pages", "services", "records", "screen", "switcher"}) {
                 Field graph = MainActivity.class.getDeclaredField(holder);
                 try {
                     m = graph.getType().getDeclaredMethod(name, types);
