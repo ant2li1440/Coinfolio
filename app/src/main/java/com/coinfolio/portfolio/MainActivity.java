@@ -68,7 +68,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private AuroraMotion motion;
     /** Where each bottom tab was scrolled to. */
     private final TabMemory tabs=new TabMemory();
-    private View themeToggle;
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
@@ -325,7 +324,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         motion.settle();
         View previous=frame().screenRoot;LinearLayout appShell=frame().appShell;
         // The new theme spreads from the sun/moon button over a snapshot of the old screen.
-        AuroraMotion.Reveal reveal=animate&&appShell!=null?motion.captureTheme(appShell,themeToggle):null;
+        AuroraMotion.Reveal reveal=animate&&appShell!=null?motion.captureTheme(appShell,header().themeToggle):null;
         boolean oldDark=palette!=null&&palette.dark;
         AuroraTheme.applyThemeResource(this);updatePalette();AuroraTheme.applyWindow(this);
         if(auth!=null&&content!=null)render();
@@ -358,15 +357,40 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private LinearLayout horizontal(){return kit.horizontal();}
     private void metric(LinearLayout parent,String label,String value,int color){kit.metric(parent,label,value,color);}
     private boolean isPortfolioHome(){return nav.home();}
-    private void addBrand(){
-        LinearLayout brand=horizontal();if(false){ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_coinfolio);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("Логотип Coinfolio");logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(32),dp(32));logoParams.setMargins(0,0,dp(8),0);brand.addView(logo,logoParams);}TextView title=text("Coinfolio",23,INK,false);title.setTypeface(VogueTheme.logo(this));title.setTextSize(27);title.setLetterSpacing(0f);brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        AuroraIconView toggle=icon(palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});brand.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));themeToggle=toggle;
-        // Search belongs to the asset list; pages like «Анализ портфеля» have nothing to search.
-        boolean page=nav.subpage();
-        if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{nav.selectedSection="portfolio";nav.selectedCoinId=null;nav.assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();homePage().focusSearch();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(eyeButton(false),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
+    /** The top of each page; created with the activity. */
+    private PageHeader header;
+
+    private PageHeader header(){
+        if(header!=null)return header;
+        header=new PageHeader(this,kit,new PageHeader.Host(){
+            @Override public boolean signedIn(){return auth!=null&&auth.getCurrentUser()!=null;}
+            @Override public boolean subpage(){return nav.subpage();}
+            @Override public boolean home(){return isPortfolioHome();}
+            @Override public void toggleTheme(){AuroraTheme.toggle(MainActivity.this);applyAppearance(true);}
+            @Override public void toggleSearch(){
+                nav.open("portfolio");
+                PortfolioViewModel pm=portfolioModel();
+                pm.setSearchVisible(!pm.getSearchVisible());
+                render();
+                homePage().focusSearch();
+            }
+            @Override public View eye(){return eyeButton(false);}
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public String uid(){return account.activeUid;}
+            @Override public long generation(){return account.accountGeneration;}
+            @Override public boolean sameSession(String uid,long generation){
+                return account.sameSession(uid,generation);
+            }
+            @Override public void openHistory(){MainActivity.this.openHistory();}
+            @Override public void refreshPrices(){refreshQuotes(true);}
+            @Override public void exportExcel(){MainActivity.this.exportExcel();}
+            @Override public void exportJson(){exportFile();}
+            @Override public void importJson(){importFile();}
+            @Override public void openSettings(){navigate("settings");}
+            @Override public void back(){returnToPreviousScreen();}
+        });
+        return header;
     }
-    private void showOverflow(){final String uid=account.activeUid;final long generation=account.accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!account.sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
-    private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
 
 
 
@@ -498,17 +522,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         content=frame().content;
         attachScreen(user,previous);
         tabs.drawn(user!=null&&mainTab&&("settings".equals(nav.selectedSection)||ledgerReady()));
-        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) addBrand();
+        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) header().addBrand(content);
         handler.post(this::resumeFileRequest);
-        if(user==null){addMountainHeader("","");loginHost().attach(content,palette);chart().forgetOutgoing();return;}
-        if(nav.assetHistoryCoin!=null){addBackHeader("История · "+asset(nav.assetHistoryCoin).symbol);historyPage().render(content,nav.assetHistoryCoin);}
+        if(user==null){header().addPicture(content,"","");loginHost().attach(content,palette);chart().forgetOutgoing();return;}
+        if(nav.assetHistoryCoin!=null){header().addBack(content,"История · "+asset(nav.assetHistoryCoin).symbol);historyPage().render(content,nav.assetHistoryCoin);}
         else if(nav.selectedCoinId!=null){coinPage().render(content,nav.selectedCoinId);}
         else if("analytics".equals(nav.selectedSection)){analyticsPage().render(content);}
-        else if("history".equals(nav.selectedSection)){addBackHeader("История портфеля");historyPage().render(content,null);}
-        else if("today".equals(nav.selectedSection)){addBackHeader("Что произошло сегодня");renderToday();}
-        else if("insights".equals(nav.selectedSection)){addBackHeader("Анализ портфеля");renderInsights();}
-        else if("exchanges".equals(nav.selectedSection)){addBackHeader("Биржи");exchanges().render(content);}
-        else if("other".equals(nav.selectedSection)){addBackHeader("Другие активы");others().render(content);}
+        else if("history".equals(nav.selectedSection)){header().addBack(content,"История портфеля");historyPage().render(content,null);}
+        else if("today".equals(nav.selectedSection)){header().addBack(content,"Что произошло сегодня");renderToday();}
+        else if("insights".equals(nav.selectedSection)){header().addBack(content,"Анализ портфеля");renderInsights();}
+        else if("exchanges".equals(nav.selectedSection)){header().addBack(content,"Биржи");exchanges().render(content);}
+        else if("other".equals(nav.selectedSection)){header().addBack(content,"Другие активы");others().render(content);}
         else if("purchases".equals(nav.selectedSection)){purchasesPage().render(content);}
         else if("settings".equals(nav.selectedSection)){settingsPage().render(content);}
         else{homePage().render(content);}
@@ -524,7 +548,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         // A Compose page keeps its own position.
         if(frame().composePage==null)tabs.restore(position,frame().rowsList,frame().scroll);
     }
-    private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
     /** The home page; created with the activity. */
     private HomePage homePage;
 
