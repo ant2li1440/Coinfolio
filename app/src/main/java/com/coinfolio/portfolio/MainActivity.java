@@ -8,7 +8,6 @@ import com.coinfolio.portfolio.ui.settings.Tone;
 import androidx.lifecycle.ViewModelProvider;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
-import com.coinfolio.portfolio.ui.login.LoginViewModel;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
@@ -24,8 +23,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.*;
-import com.google.android.gms.auth.api.signin.*;
-import com.google.android.gms.common.api.ApiException;
 import com.google.firebase.auth.*;
 import java.util.*;
 
@@ -104,10 +101,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final SavedScreen saved=new SavedScreen(this);
     /** The currency amounts are shown in. */
     final DisplayCurrency currency=new DisplayCurrency(this);
+    /** Google sign-in and sign-out. */
+    final SignIn signIn=new SignIn(this);
 
     FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
-    private GoogleSignInClient google;
     CoinLogoLoader logos;
     /** View building blocks shared by every screen. */
     ViewKit kit;
@@ -146,16 +144,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         authListener=a->switcher.switchAccount(a.getCurrentUser());
         auth.addAuthStateListener(authListener);
         DailySummary.schedule(this,false);
-    }
-    LoginViewModel loginModel() {
-        return new ViewModelProvider(this, LoginViewModel.factory(AppContainer.of(this).getAuth())).get(LoginViewModel.class);
-    }
-
-    GoogleSignInClient googleClient() {
-        if (google == null) google = GoogleSignIn.getClient(this,
-                new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                        .requestIdToken(getString(R.string.default_web_client_id)).requestEmail().build());
-        return google;
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         saved.save(state);
@@ -266,10 +254,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void showIncome(Portfolio.BalanceOperation existing,String coinId){services.forms().showIncome(existing,coinId);}
     private void showSale(Portfolio.BalanceOperation existing,String coinId){services.forms().showSale(existing,coinId);}
 
-    void signOut(){
-        if(services.sync().saving()){dialogs().builder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
-        dialogs().builder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{googleClient().signOut();auth.signOut();}).show();
-    }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if (request == BACKUP_FOLDER) {
@@ -284,7 +268,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             } catch (SecurityException denied) { toast("Для автокопий нужен постоянный доступ к папке."); }
             return;
         }
-        if(request==LOGIN){if(data==null)return;try{loginModel().onGoogleAccount(GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class).getIdToken());}catch(ApiException e){loginModel().onGoogleFailure(e.getStatusCode());}return;}
+        if (request == LOGIN) {
+            signIn.answered(data);
+            return;
+        }
         services.files().answered(request,result,data);
     }
     /** The flags come from the result Intent, masked to the read/write grants it actually carries. */
