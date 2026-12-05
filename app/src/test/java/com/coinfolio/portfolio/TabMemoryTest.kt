@@ -80,7 +80,8 @@ class TabMemoryTest {
         assertEquals(0, scroll.scrollY)
         tabs.drawn(true)
         tabs.remember("settings", null, scroll)
-        assertArrayEquals("A pending restore counts as the tab's position", intArrayOf(0, 0, 700), tabs.saved("settings"))
+        assertArrayEquals("A pending restore counts as the tab's position",
+            intArrayOf(0, 0, 700), tabs.saved("settings"))
         assertArrayEquals(intArrayOf(0, 0, 700), tabs.current(null, scroll))
         draw(scroll)
         assertEquals(700, scroll.scrollY)
