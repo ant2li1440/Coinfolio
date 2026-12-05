@@ -29,8 +29,8 @@ final class ServiceGraph {
         frame = new ScreenFrame(a, a.kit, a.motion, new ScreenFrame.Host() {
             @Override public void navigate(String section) { a.navigate(section); }
             @Override public void addPurchase() { a.addPurchaseFromNavigation(); }
-            @Override public void refreshPrices() { a.refreshQuotes(true); }
-            @Override public boolean home() { return a.isPortfolioHome(); }
+            @Override public void refreshPrices() { a.services.quoteControls().refresh(true); }
+            @Override public boolean home() { return a.nav.home(); }
             @Override public void scrolling() { a.motion.settle(); }
         });
         return frame;
@@ -51,8 +51,8 @@ final class ServiceGraph {
             @Override public boolean ledgerOpen(){return a.account.repository!=null;}
             @Override public boolean readFailed(){return sync().readFailed();}
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public boolean exportReady(){return a.exportReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
+            @Override public boolean exportReady(){return a.services.sync().exportReady();}
             @Override public void writeExport(Uri uri){a.writeExport(uri);}
             @Override public void readImport(Uri uri){a.readImport(uri);}
             @Override public void writeExcel(Uri uri){a.writeExcel(uri);}
@@ -68,8 +68,10 @@ final class ServiceGraph {
     BackupStager backupStager() {
         if (backupStager != null) return backupStager;
         backupStager = new BackupStager(a.handler, new BackupStager.Host() {
-            @Override public boolean ready() { return a.ledgerReady() && a.account.sameAccount(a.account.activeUid); }
-            @Override public boolean confirmed() { return a.historyLedgerConfirmed(); }
+            @Override public boolean ready() {
+                return a.services.sync().ready() && a.account.sameAccount(a.account.activeUid);
+            }
+            @Override public boolean confirmed() { return a.services.sync().confirmed(); }
             @Override public List<Portfolio.Purchase> purchases() { return a.records.purchases; }
             @Override public Collection<Portfolio.Asset> assets() { return a.records.customAssets.values(); }
             @Override public List<Portfolio.BalanceOperation> operations() { return a.records.balanceOperations; }
@@ -100,11 +102,11 @@ final class ServiceGraph {
                 new LedgerSync.Host(){
             @Override public String activeBook(){return a.account.activeBook;}
             @Override public void openBook(String id){a.switcher.openBook(id);}
-            @Override public boolean onHome(){return a.isPortfolioHome();}
+            @Override public boolean onHome(){return a.nav.home();}
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}
             @Override public void snapshot(boolean contents,boolean anyChange){a.onLedgerSnapshot(contents,anyChange);}
-            @Override public void invalidateHistory(){a.invalidateHistoricalLedger();}
+            @Override public void invalidateHistory(){a.services.history().invalidate();}
             @Override public void statusChanged(){a.updateCloudStatus();}
             @Override public void written(){backupStager().queue();}
             @Override public java.util.function.BooleanSupplier session(){
@@ -182,9 +184,9 @@ final class ServiceGraph {
             @Override public void chooseAsset(java.util.function.Consumer<Portfolio.Asset> picked){
                 a.pages.coinPicker().choose(picked);
             }
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
-            @Override public void showForm(AlertDialog dialog){a.showFormDialog(dialog);}
-            @Override public void show(android.app.Dialog dialog){a.showAccountDialog(dialog);}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
+            @Override public void show(android.app.Dialog dialog){a.dialogs().show(dialog);}
             @Override public void toast(String message){a.toast(message);}
         });
         return operationForms;
@@ -197,12 +199,14 @@ final class ServiceGraph {
         if(backupActions==null)backupActions=new BackupActions(a,new BackupActions.Host(){
             @Override public boolean requireRevealed(){return a.amounts.requireRevealed();}
             @Override public boolean requireLedgerReady(){return a.requireLedgerReady();}
-            @Override public boolean exportReady(){return a.exportReady();}
+            @Override public boolean exportReady(){return a.services.sync().exportReady();}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public String bookName(){return a.account.activeBook==null?null:a.bookName(a.account.activeBook);}
+            @Override public String bookName() {
+                return a.account.activeBook == null ? null : BooksScreen.name(a.account.books, a.account.activeBook);
+            }
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public Collection<Portfolio.Asset> customAssets(){return a.records.customAssets.values();}
@@ -224,7 +228,7 @@ final class ServiceGraph {
             @Override public void requestFolder(Intent intent){
                 a.folderRequestUid=a.account.activeUid;a.startActivityForResult(intent,MainActivity.BACKUP_FOLDER);
             }
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){
                 a.pages.settingsPage().showActions(title,message,labels,actions);
             }
@@ -241,7 +245,7 @@ final class ServiceGraph {
         if(quoteControls==null)quoteControls=new QuoteControls(a,a.kit,new QuoteControls.Host(){
             @Override public QuotesViewModel model(){return a.quotesModel();}
             @Override public boolean active(){return a.foregroundActive&&!a.isDestroyed();}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
@@ -263,8 +267,8 @@ final class ServiceGraph {
             @Override public void openHistory(){a.openHistory();}
             @Override public void saveAuto(boolean on){a.settings().setAutoPrices(on);}
             @Override public void saveMinutes(int minutes){a.settings().setPriceMinutes(minutes);}
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
-            @Override public void show(AlertDialog dialog){a.showAccountDialog(dialog);}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public void show(AlertDialog dialog){a.dialogs().show(dialog);}
         });
         return quoteControls;
     }
@@ -276,7 +280,7 @@ final class ServiceGraph {
         if(historyCharts==null)historyCharts=new HistoryCharts(a,a.kit,new HistoryCharts.Host(){
             @Override public boolean foreground(){return a.foregroundActive;}
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
@@ -307,7 +311,7 @@ final class ServiceGraph {
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public String symbol(String coin){return a.records.asset(coin).symbol;}
             @Override public void render(){a.render();}
-            @Override public void show(android.app.Dialog dialog){a.showAccountDialog(dialog);}
+            @Override public void show(android.app.Dialog dialog){a.dialogs().show(dialog);}
         });
         return chartPanel;
     }

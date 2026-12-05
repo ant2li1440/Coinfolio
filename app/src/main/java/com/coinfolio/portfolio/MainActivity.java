@@ -64,7 +64,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         services.backupStager().queue();
         if (!anyChange) {
             // Only sync metadata changed (from cache, pending writes): update the status line.
-            if (screen.cloudStatus != null || pages.settingsPage().shown()) updateCloudStatus(); else if (!ledgerReady() || services.sync().pendingWrites()) requestRender();
+            if (screen.cloudStatus != null || pages.settingsPage().shown()) updateCloudStatus();
+            else if (!services.sync().ready() || services.sync().pendingWrites()) requestRender();
             return;
         }
         handler.removeCallbacks(ledgerChanged);
@@ -160,7 +161,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;look.followSystem();quotesModel().tickSoon(this::loadQuotes);if(services.history().inView())render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);look.followSystem();}
-    @Override protected void onPause(){foregroundActive=false;motion.stop();quotesModel().stopTimer();cancelHistoryDownload();super.onPause();}
+    @Override protected void onPause() {
+        foregroundActive = false;
+        motion.stop();
+        quotesModel().stopTimer();
+        services.history().cancelDownload();
+        super.onPause();
+    }
     @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();services.destroy();if(logos!=null)logos.close();if(account.repository!=null)account.repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
 
     /** The open account's dialogs; created with the activity. */
@@ -171,22 +178,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return dialogs;
     }
 
-    AlertDialog.Builder accountDialogBuilder(){return dialogs().builder();}
-    void showAccountDialog(android.app.Dialog dialog){dialogs().show(dialog);}
-    void showFormDialog(AlertDialog dialog){dialogs().showForm(dialog);}
-    int dp(int n){return kit.dp(n);}
-    boolean isPortfolioHome(){return nav.home();}
 
 
 
-    boolean ledgerReady(){return services.sync().ready();}
-    boolean requireLedgerReady(){if(ledgerReady())return true;toast("Дождитесь загрузки портфеля.");return false;}
-    boolean exportReady(){return services.sync().exportReady();}
+    boolean requireLedgerReady() {
+        if (services.sync().ready()) return true;
+        toast("Дождитесь загрузки портфеля.");
+        return false;
+    }
     void openHistory(){nav.open("history");render();}
     BalanceRecorder.AssetHistoryState historyForAsset(String coin){return services.recorder().forAsset(coin);}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
 
-    boolean historyLedgerConfirmed(){return services.sync().confirmed();}
     private final Runnable historyUi = this::requestRender;
     boolean displaysValuation() {
         return !"settings".equals(nav.selectedSection) && !"purchases".equals(nav.selectedSection);
@@ -200,7 +203,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     /** Records the values just priced, once the server has confirmed the ledger. */
     void saveFreshHistory(Map<String, Double> fresh, Set<String> requested, long at) {
-        if (!historyLedgerConfirmed()) return;
+        if (!services.sync().confirmed()) return;
         services.recorder().save(records.analyticsSnapshot(), fresh, requested, at, quotesModel().getError() == null);
     }
 
@@ -210,13 +213,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
 
 
-    String bookName(String id){return BooksScreen.name(account.books,id);}
 
-    void showBooks(){pages.booksScreen().showList();}
 
     void navigate(String section){if(nav.tab(section))render();}
     void addPurchaseFromNavigation(){
-        if(!dialogs().anyShowing())showPurchase(null);
+        if(!dialogs().anyShowing())services.forms().showPurchase(null);
     }
 
     /** Purchases: order kept in SavedStateHandle, rows built lazily in Compose. */
@@ -288,11 +289,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
 
 
-    void purchaseActions(Portfolio.Purchase purchase){services.forms().purchaseActions(purchase);}
     void updateCloudStatus(){screen.updateCloudStatus();}
     void operation(java.util.function.Consumer<CloudRepository.Completion> action){services.sync().operation(account.repository,action);}
 
-    void showPurchase(Portfolio.Purchase existing){services.forms().showPurchase(existing);}
     private void showPurchaseFor(Portfolio.Purchase existing,String coinId){services.forms().showPurchaseFor(existing,coinId);}
     private void showBalanceOperation(Portfolio.BalanceOperation existing,String coinId,boolean fee){
         services.forms().showBalanceOperation(existing,coinId,fee);
@@ -302,11 +301,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void showSale(Portfolio.BalanceOperation existing,String coinId){services.forms().showSale(existing,coinId);}
 
     void signOut(){
-        if(services.sync().saving()){accountDialogBuilder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
-        accountDialogBuilder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{googleClient().signOut();auth.signOut();}).show();
+        if(services.sync().saving()){dialogs().builder().setTitle("Есть несохранённые изменения").setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.").setPositiveButton("Понятно",null).show();return;}
+        dialogs().builder().setTitle("Выйти из аккаунта?").setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.").setNegativeButton("Отмена",null).setPositiveButton("Выйти",(d,w)->{googleClient().signOut();auth.signOut();}).show();
     }
-    void exportFile(){services.backupActions().exportJson();}
-    void importFile(){services.backupActions().importJson();}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if (request == BACKUP_FOLDER) {
@@ -327,24 +324,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** The flags come from the result Intent, masked to the read/write grants it actually carries. */
     @android.annotation.SuppressLint("WrongConstant")
     void takeUriPermission(Uri uri,int readWriteFlags){getContentResolver().takePersistableUriPermission(uri,readWriteFlags);}
-    /** SAF can return after recreation, before Firebase listeners have delivered a full snapshot. */
-    void resumeFileRequest(){services.files().resume();}
 
-    void chooseExport(){services.backupActions().chooseExport();}
-    void exportExcel(){services.backupActions().exportExcel();}
     void writeExcel(Uri uri){services.backupActions().writeExcel(uri);}
     void writeExport(Uri uri){services.backupActions().writeExport(uri);}
     void readImport(Uri uri){services.backupActions().readImport(uri,null);}
     void loadQuoteCache(){services.quoteControls().loadCache();}
     private void loadQuotes(){services.quoteControls().load();}
-    void refreshQuotes(boolean manual){services.quoteControls().refresh(manual);}
     void showPriceSettings(){services.quoteControls().showSettings();}
-    void addHistoryRefresh(LinearLayout panel){services.quoteControls().addRefresh(panel);}
 
-    void invalidateHistoricalLedger(){services.history().invalidate();}
-    private void cancelHistoryDownload(){services.history().cancelDownload();}
-    void requestAutomaticHistory(){services.history().requestAutomatic();}
-    void addAutomaticChart(LinearLayout panel,String coin){services.history().addChart(panel,coin);}
 
 
     void toast(String value){Toast.makeText(this,I18n.tr(value),Toast.LENGTH_LONG).show();}

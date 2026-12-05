@@ -70,12 +70,13 @@ final class ScreenRenderer {
         nav.rendered();
         FirebaseUser user = a.auth.getCurrentUser();
         boolean keepExistingLayout = user == null || nav.roomy();
-        View previous = frame.begin(a.look.palette, keepExistingLayout, user != null && a.isPortfolioHome());
+        View previous = frame.begin(a.look.palette, keepExistingLayout, user != null && a.nav.home());
         content = frame.content;
         attachScreen(user, previous);
-        a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.ledgerReady()));
+        a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
         if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) pages.header().addBrand(content);
-        a.handler.post(a::resumeFileRequest);
+        // A file picker can answer after recreation, before Firebase has delivered a full snapshot.
+        a.handler.post(() -> a.services.files().resume());
         if (user == null) {
             pages.header().addPicture(content, "", "");
             services.loginHost().attach(content, a.look.palette);
@@ -146,7 +147,7 @@ final class ScreenRenderer {
 
     private void renderToday() {
         ViewKit kit = a.kit;
-        if (!a.ledgerReady()) {
+        if (!a.services.sync().ready()) {
             kit.addText(content, "Загружаем портфель…", 14, a.look.MUTED, false);
             return;
         }
@@ -157,13 +158,14 @@ final class ScreenRenderer {
             kit.addText(content, ex.getMessage(), 14, a.look.NEGATIVE, false);
             return;
         }
-        if (!a.records.purchases.isEmpty() || !a.records.balanceOperations.isEmpty()) a.requestAutomaticHistory();
+        if (!a.records.purchases.isEmpty() || !a.records.balanceOperations.isEmpty())
+            a.services.history().requestAutomatic();
         a.pages.insights().renderToday(content, Insights.today(a.pages.homeSummary().coins(data)), data.rows.size());
     }
 
     private void renderInsights() {
         ViewKit kit = a.kit;
-        if (!a.ledgerReady()) {
+        if (!a.services.sync().ready()) {
             kit.addText(content, "Загружаем портфель…", 14, a.look.MUTED, false);
             return;
         }
@@ -201,7 +203,7 @@ final class ScreenRenderer {
     private void updateHistoryInputs() {
         if (historicalInputsDirty) {
             historicalInputsDirty = false;
-            a.invalidateHistoricalLedger();
+            a.services.history().invalidate();
         }
     }
 }

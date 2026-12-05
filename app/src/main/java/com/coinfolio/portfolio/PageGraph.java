@@ -34,7 +34,7 @@ final class PageGraph {
         header=new PageHeader(a,a.kit,new PageHeader.Host(){
             @Override public boolean signedIn(){return a.auth!=null&&a.auth.getCurrentUser()!=null;}
             @Override public boolean subpage(){return a.nav.subpage();}
-            @Override public boolean home(){return a.isPortfolioHome();}
+            @Override public boolean home(){return a.nav.home();}
             @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
             @Override public void toggleSearch(){
                 a.nav.open("portfolio");
@@ -44,17 +44,17 @@ final class PageGraph {
                 homePage().focusSearch();
             }
             @Override public View eye(){return a.amounts.eyeButton(false);}
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public String uid(){return a.account.activeUid;}
             @Override public long generation(){return a.account.accountGeneration;}
             @Override public boolean sameSession(String uid,long generation){
                 return a.account.sameSession(uid,generation);
             }
             @Override public void openHistory(){a.openHistory();}
-            @Override public void refreshPrices(){a.refreshQuotes(true);}
-            @Override public void exportExcel(){a.exportExcel();}
-            @Override public void exportJson(){a.exportFile();}
-            @Override public void importJson(){a.importFile();}
+            @Override public void refreshPrices(){a.services.quoteControls().refresh(true);}
+            @Override public void exportExcel(){a.services.backupActions().exportExcel();}
+            @Override public void exportJson(){a.services.backupActions().exportJson();}
+            @Override public void importJson(){a.services.backupActions().importJson();}
             @Override public void openSettings(){a.navigate("settings");}
             @Override public void back(){a.returnToPreviousScreen();}
         });
@@ -71,9 +71,9 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public void addChart(LinearLayout panel,String coin){a.addAutomaticChart(panel,coin);}
-            @Override public void addRefresh(LinearLayout panel){a.addHistoryRefresh(panel);}
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public void addChart(LinearLayout panel,String coin){a.services.history().addChart(panel,coin);}
+            @Override public void addRefresh(LinearLayout panel){a.services.quoteControls().addRefresh(panel);}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
         });
         return historyPage;
     }
@@ -88,12 +88,12 @@ final class PageGraph {
             @Override public OtherAssetsScreen others(){return PageGraph.this.others();}
             @Override public PortfolioViewModel model(){return a.portfolioModel();}
             @Override public PortfolioRows rows(){return portfolioRows();}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean hasRecords(){
                 return !a.records.purchases.isEmpty()||!a.records.balanceOperations.isEmpty();
             }
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public ListView list(){return a.services.frame().rowsList;}
             @Override public void warmAnalytics(){analyticsPage().scheduleWarm();}
             @Override public void openExchanges(){a.nav.selectedSection="exchanges";render();}
@@ -116,11 +116,11 @@ final class PageGraph {
                 catch(IllegalArgumentException ignored){}
                 return recorded;
             }
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
-            @Override public void showForm(AlertDialog dialog){a.showFormDialog(dialog);}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
             @Override public long generation(){return a.account.accountGeneration;}
             @Override public boolean showingExchanges(){return "exchanges".equals(a.nav.selectedSection);}
-            @Override public boolean showingHome(){return a.isPortfolioHome();}
+            @Override public boolean showingHome(){return a.nav.home();}
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}
             @Override public void post(Runnable action){a.handler.post(action);}
@@ -134,7 +134,7 @@ final class PageGraph {
     HomeSummary homeSummary(){
         if(homeSummary==null)homeSummary=new HomeSummary(a,a.kit,a.motion,new HomeSummary.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
             @Override public Map<String,Double> quotes(){return a.quotes();}
             @Override public long quoteTime(){return a.quotesModel().getTime();}
@@ -144,8 +144,10 @@ final class PageGraph {
             @Override public Double priceAt(String coin,long at){return a.services.history().priceAt(coin,at);}
             @Override public PerformanceSeries.Frame portfolioAllTime(){return a.services.history().portfolioAllTime();}
             @Override public View eye(boolean compact){return a.amounts.eyeButton(compact);}
-            @Override public String bookName(){return a.bookName(a.account.activeBook);}
-            @Override public void showBooks(){a.showBooks();}
+            @Override public String bookName() {
+                return BooksScreen.name(a.account.books, a.account.activeBook);
+            }
+            @Override public void showBooks(){a.pages.booksScreen().showList();}
             @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
             @Override public void setDisplayCurrency(String code){a.setDisplayCurrency(code);}
             @Override public void openHistory(){a.openHistory();}
@@ -178,7 +180,7 @@ final class PageGraph {
         if(otherAssetsScreen!=null)return otherAssetsScreen;
         otherAssetsScreen=new OtherAssetsScreen(a,a.kit,a.motion,new OtherAssetsScreen.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.OtherAsset> otherAssets(){return a.records.otherAssets;}
             @Override public PortfolioAnalytics.Snapshot snapshot(){
                 try{return a.records.analyticsSnapshot();}catch(IllegalArgumentException ex){return null;}
@@ -199,8 +201,8 @@ final class PageGraph {
                 a.operation(done->a.account.repository.upsertOtherAsset(asset,done));
             }
             @Override public void delete(String id){a.operation(done->a.account.repository.deleteOtherAsset(id,done));}
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
-            @Override public void showForm(AlertDialog dialog){a.showFormDialog(dialog);}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
         });
         return otherAssetsScreen;
     }
@@ -221,7 +223,7 @@ final class PageGraph {
             @Override public void operation(java.util.function.Consumer<CloudRepository.Completion> action){
                 a.operation(action);
             }
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void toast(String message){a.toast(message);}
             @Override public void post(Runnable action){a.handler.post(action);}
         });
@@ -234,7 +236,7 @@ final class PageGraph {
     PortfolioRows portfolioRows(){
         if(portfolioRows==null)portfolioRows=new PortfolioRows(a,a.kit,a.motion,new PortfolioRows.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
             @Override public PortfolioViewModel model(){return a.portfolioModel();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
@@ -243,7 +245,7 @@ final class PageGraph {
             @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
             @Override public ListView list(){return a.services.frame().rowsList;}
             @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
-                a.services.frame().showRows(count,makeRow,a.isPortfolioHome()?0:a.dp(2));
+                a.services.frame().showRows(count,makeRow,a.nav.home()?0:a.kit.dp(2));
             }
             @Override public View screenRoot(){return a.services.frame().screenRoot;}
             @Override public boolean scrollIdle(){return a.services.frame().listIdle();}
@@ -259,22 +261,22 @@ final class PageGraph {
     PurchasesPage purchasesPage(){
         if(purchasesPage==null)purchasesPage=new PurchasesPage(a,a.kit,new PurchasesPage.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public PurchasesViewModel model(){return a.purchasesModel();}
             @Override public View eye(){return a.amounts.eyeButton(false);}
             @Override public void back(){a.returnToPreviousScreen();}
-            @Override public void chooseExport(){a.chooseExport();}
-            @Override public void addPurchase(){a.showPurchase(null);}
+            @Override public void chooseExport(){a.services.backupActions().chooseExport();}
+            @Override public void addPurchase(){a.services.forms().showPurchase(null);}
             @Override public void purchaseActions(Portfolio.Purchase purchase) {
-                a.purchaseActions(purchase);
+                a.services.forms().purchaseActions(purchase);
             }
             @Override public void showComposePage(View page){a.services.frame().showComposePage(page);}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void render(){a.render();}
         });
         return purchasesPage;
@@ -304,8 +306,8 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session() {
                 return a.account.session();
             }
-            @Override public AlertDialog.Builder dialog() { return a.accountDialogBuilder(); }
-            @Override public void show(AlertDialog dialog) { a.showAccountDialog(dialog); }
+            @Override public AlertDialog.Builder dialog() { return a.dialogs().builder(); }
+            @Override public void show(AlertDialog dialog) { a.dialogs().show(dialog); }
             @Override public void render() { a.render(); }
             @Override public void setAppearance(String mode) { a.look.setAppearance(mode); }
             @Override public void setDisplayCurrency(String code) { a.setDisplayCurrency(code); }
@@ -323,7 +325,7 @@ final class PageGraph {
     AnalyticsPage analyticsPage() {
         if (analyticsPage != null) return analyticsPage;
         analyticsPage = new AnalyticsPage(a, a.kit, a.logos, a.handler, new AnalyticsPage.Host() {
-            @Override public boolean ledgerReady() { return a.ledgerReady(); }
+            @Override public boolean ledgerReady() { return a.services.sync().ready(); }
             @Override public boolean amountsHidden() { return a.amounts.balancesHidden; }
             @Override public PortfolioAnalytics.Snapshot snapshot() { return a.records.analyticsSnapshot(); }
             @Override public AnalyticsViewModel model() {
@@ -334,10 +336,10 @@ final class PageGraph {
             @Override public boolean showing() {
                 return a.nav.showing("analytics");
             }
-            @Override public boolean home() { return a.isPortfolioHome(); }
+            @Override public boolean home() { return a.nav.home(); }
             @Override public boolean touching() { return a.renders.touching(); }
             @Override public View eye() { return a.amounts.eyeButton(false); }
-            @Override public void addChart(LinearLayout panel) { a.addAutomaticChart(panel, null); }
+            @Override public void addChart(LinearLayout panel) { a.services.history().addChart(panel, null); }
             @Override public void openAsset(String coin) { a.openAsset(coin); }
         });
         return analyticsPage;
@@ -349,7 +351,7 @@ final class PageGraph {
     CoinPage coinPage(){
         if(coinPage==null)coinPage=new CoinPage(a,a.kit,new CoinPage.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.ledgerReady();}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return a.records.holding(coin);}
             @Override public Double holdingValue(Portfolio.Holding h){return a.records.holdingValue(h);}
@@ -360,9 +362,9 @@ final class PageGraph {
             @Override public AssetViewModel model(){return a.assetModel();}
             @Override public View eye(){return a.amounts.eyeButton(false);}
             @Override public void back(){a.returnToPreviousScreen();}
-            @Override public void addChart(LinearLayout panel,String coin){a.addAutomaticChart(panel,coin);}
+            @Override public void addChart(LinearLayout panel,String coin){a.services.history().addChart(panel,coin);}
             @Override public OperationForms forms(){return a.services.forms();}
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void render(){a.render();}
         });
         return coinPage;
@@ -385,8 +387,8 @@ final class PageGraph {
                     done.done(problem);
                 }));
             }
-            @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
-            @Override public void show(AlertDialog dialog){a.showAccountDialog(dialog);}
+            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public void show(AlertDialog dialog){a.dialogs().show(dialog);}
             @Override public void render(){a.render();}
         });
         return coinPicker;
