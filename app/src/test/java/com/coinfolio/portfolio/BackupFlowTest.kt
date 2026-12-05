@@ -90,7 +90,7 @@ class BackupFlowTest {
     @Test fun exportHoldsTheLedgerAndImportBringsTheSameRecordsBack() {
         val (buys, ops) = ledger()
         val file = File(folder.root, "copy.json")
-        fixture.invoke("writeExport", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        fixture.activity.services.backupActions().writeExport(Uri.fromFile(file))
         await("the export") { ShadowToast.getTextOfLatestToast() != null }
         assertEquals("JSON-копия с покупками и комиссиями сохранена", ShadowToast.getTextOfLatestToast())
         val copy = BackupJson.decode(file.readText())
@@ -100,7 +100,7 @@ class BackupFlowTest {
         val btc = Portfolio.holdings(copy.purchases, copy.operations).single { it.coin == "bitcoin" }
         assertEquals(0.4496, btc.quantity, 1e-12)
 
-        fixture.invoke("readImport", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        fixture.activity.services.backupActions().readImport(Uri.fromFile(file), null)
         await("the import question") { ShadowAlertDialog.getLatestAlertDialog() != null }
         val question = ShadowAlertDialog.getLatestAlertDialog()
         assertTrue(texts(question.window!!.decorView).any { it.startsWith("Покупок: 7. Комиссий и корректировок: 3.") })
@@ -120,7 +120,7 @@ class BackupFlowTest {
         val file = File(folder.root, "oversold.json")
         val sale = Portfolio.BalanceOperation.sale("x1", "bitcoin", 100.0, 70000.0, 7_000_000.0, "2026-06-01", "")
         file.writeText(BackupJson(emptyList(), emptyList(), listOf(sale)).encode("2026-06-02T00:00:00Z").toString(2))
-        fixture.invoke("readImport", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        fixture.activity.services.backupActions().readImport(Uri.fromFile(file), null)
         await("the refusal") { ShadowToast.getTextOfLatestToast() != null }
         assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Импорт не выполнен: Недостаточно BTC."))
         verify(cloud, never()).importPortfolio(any(), any(), any(), any())
@@ -128,7 +128,7 @@ class BackupFlowTest {
 
     @Test fun theExcelWorkbookHasItsFourSheets() {
         val file = File(folder.root, "book.xlsx")
-        fixture.invoke("writeExcel", arrayOf<Class<*>>(Uri::class.java), Uri.fromFile(file))
+        fixture.activity.services.backupActions().writeExcel(Uri.fromFile(file))
         await("the workbook") { ShadowToast.getTextOfLatestToast() != null }
         assertEquals("Таблица Excel сохранена", ShadowToast.getTextOfLatestToast())
         ZipFile(file).use { zip ->

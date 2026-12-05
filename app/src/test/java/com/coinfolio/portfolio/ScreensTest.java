@@ -118,7 +118,7 @@ public class ScreensTest {
     @Test public void addPurchaseFormHasItsFourFields() throws Exception {
         fixture.seed();
         fixture.invoke("render");
-        fixture.invoke("showPurchaseFor", new Class<?>[]{Portfolio.Purchase.class, String.class}, null, "ethereum");
+        fixture.activity.services.forms().showPurchaseFor(null, "ethereum");
         idle();
         @SuppressWarnings("unchecked")
         List<Dialog> dialogs = (List<Dialog>) fixture.get("accountDialogs");

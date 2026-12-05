@@ -53,9 +53,9 @@ final class ServiceGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean exportReady(){return a.services.sync().exportReady();}
-            @Override public void writeExport(Uri uri){a.writeExport(uri);}
-            @Override public void readImport(Uri uri){a.readImport(uri);}
-            @Override public void writeExcel(Uri uri){a.writeExcel(uri);}
+            @Override public void writeExport(Uri uri){a.services.backupActions().writeExport(uri);}
+            @Override public void readImport(Uri uri){a.services.backupActions().readImport(uri,null);}
+            @Override public void writeExcel(Uri uri){a.services.backupActions().writeExcel(uri);}
             @Override public void keepAccess(Uri uri,int flags){a.takeUriPermission(uri,flags);}
             @Override public void toast(String message){a.toast(message);}
         });

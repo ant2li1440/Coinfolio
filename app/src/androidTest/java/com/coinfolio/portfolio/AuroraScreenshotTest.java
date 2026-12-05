@@ -154,7 +154,7 @@ public class AuroraScreenshotTest {
                     dismissDialogs();
                 });
                 capture(mode + "-04-settings");
-                onMain(() -> invoke("showPriceSettings",new Class<?>[0]));
+                onMain(() -> activity.services.quoteControls().showSettings());
                 onMain(() -> requireView(latestDialog().getWindow().getDecorView(),v->hasText(v,"Автоматическое обновление")));
                 capture(mode+"-10-prices");
                 onMain(this::dismissDialogs);
@@ -183,7 +183,7 @@ public class AuroraScreenshotTest {
                 capture(mode + "-06-purchase-form");
                 onMain(() -> {
                     dismissDialogs();
-                    invoke("showBalanceOperation", new Class<?>[]{Portfolio.BalanceOperation.class, String.class, boolean.class}, null, "bitcoin", true);
+                    activity.services.forms().showBalanceOperation(null, "bitcoin", true);
                 });
                 capture(mode + "-07-fee-form");
                 onMain(()->{
@@ -316,7 +316,7 @@ public class AuroraScreenshotTest {
             onMain(() -> {
                 quotesModel().setAuto(false);
                 setQuoteTime(0L);
-                invoke("loadQuoteCache", new Class<?>[0]);
+                activity.services.quoteControls().loadCache();
             });
             long cacheDeadline = SystemClock.elapsedRealtime() + 5000;
             java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -561,7 +561,7 @@ public class AuroraScreenshotTest {
         for (int day = 0; day < 12; day++) records.add(new BalanceHistory.Record(
                 1794000000000L + day * 86400000L, 54000 + day * 700 + (day % 3) * 600, 53410));
         set("historyRecords", records);
-        Object ethHistory = invoke("historyForAsset", new Class<?>[]{String.class}, "ethereum");
+        Object ethHistory = activity.services.recorder().forAsset("ethereum");
         List<BalanceHistory.Record> assetRecords = new ArrayList<>();
         for (int day = 0; day < 12; day++) assetRecords.add(new BalanceHistory.Record(
                 1794000000000L + day * 86400000L, 12400 + day * 130 + (day % 3) * 160, 12620));

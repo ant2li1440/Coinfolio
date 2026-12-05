@@ -179,7 +179,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return false;
     }
     void openHistory(){nav.open("history");render();}
-    BalanceRecorder.AssetHistoryState historyForAsset(String coin){return services.recorder().forAsset(coin);}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
 
     private final Runnable historyUi = this::requestRender;
@@ -230,13 +229,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void updateCloudStatus(){screen.updateCloudStatus();}
     void operation(java.util.function.Consumer<CloudRepository.Completion> action){services.sync().operation(account.repository,action);}
 
-    private void showPurchaseFor(Portfolio.Purchase existing,String coinId){services.forms().showPurchaseFor(existing,coinId);}
-    private void showBalanceOperation(Portfolio.BalanceOperation existing,String coinId,boolean fee){
-        services.forms().showBalanceOperation(existing,coinId,fee);
-    }
-    private void showSwap(String coinId){services.forms().showSwap(coinId);}
-    private void showIncome(Portfolio.BalanceOperation existing,String coinId){services.forms().showIncome(existing,coinId);}
-    private void showSale(Portfolio.BalanceOperation existing,String coinId){services.forms().showSale(existing,coinId);}
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -254,12 +246,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @android.annotation.SuppressLint("WrongConstant")
     void takeUriPermission(Uri uri,int readWriteFlags){getContentResolver().takePersistableUriPermission(uri,readWriteFlags);}
 
-    void writeExcel(Uri uri){services.backupActions().writeExcel(uri);}
-    void writeExport(Uri uri){services.backupActions().writeExport(uri);}
-    void readImport(Uri uri){services.backupActions().readImport(uri,null);}
-    void loadQuoteCache(){services.quoteControls().loadCache();}
     private void loadQuotes(){services.quoteControls().load();}
-    void showPriceSettings(){services.quoteControls().showSettings();}
 
     void toast(String value){Toast.makeText(this,I18n.tr(value),Toast.LENGTH_LONG).show();}
 }

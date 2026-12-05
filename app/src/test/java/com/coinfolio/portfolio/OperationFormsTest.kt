@@ -108,8 +108,7 @@ class OperationFormsTest {
     }
 
     @Test fun purchaseFormWritesThePurchase() {
-        fixture.invoke("showPurchaseFor", arrayOf(Portfolio.Purchase::class.java, String::class.java),
-            null, "bitcoin")
+        fixture.activity.services.forms().showPurchaseFor(null, "bitcoin")
         idle()
         val form = ShadowDialog.getLatestDialog()
         val (date, price, quantity, invested) = fields(form)
@@ -127,7 +126,7 @@ class OperationFormsTest {
     }
 
     @Test fun saleFormWritesTheSale() {
-        fixture.invoke("showSale", arrayOf(Portfolio.BalanceOperation::class.java, String::class.java), null, "bitcoin")
+        fixture.activity.services.forms().showSale(null, "bitcoin")
         val form = alert()
         val (date, sold, price, received, note) = fields(form)
         assertEquals("68400.0", price.text.toString())   // today's quote as the default price
@@ -144,7 +143,7 @@ class OperationFormsTest {
     }
 
     @Test fun saleOfMoreThanIsHeldWritesNothing() {
-        fixture.invoke("showSale", arrayOf(Portfolio.BalanceOperation::class.java, String::class.java), null, "bitcoin")
+        fixture.activity.services.forms().showSale(null, "bitcoin")
         val form = alert()
         val (_, sold, price, received) = fields(form)
         sold.setText("100")
@@ -156,8 +155,7 @@ class OperationFormsTest {
     }
 
     @Test fun incomeFormWritesTheIncomeAtItsValue() {
-        fixture.invoke("showIncome", arrayOf(Portfolio.BalanceOperation::class.java, String::class.java),
-            null, "ethereum")
+        fixture.activity.services.forms().showIncome(null, "ethereum")
         val form = alert()
         val (date, amount, price, note) = fields(form)
         date.setText("10-04-2026")
@@ -171,8 +169,7 @@ class OperationFormsTest {
     }
 
     @Test fun feeFormWritesANegativeFee() {
-        fixture.invoke("showBalanceOperation", arrayOf(Portfolio.BalanceOperation::class.java, String::class.java,
-            Boolean::class.javaPrimitiveType!!), null, "bitcoin", true)
+        fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", true)
         val form = alert()
         val (date, amount, note) = fields(form)
         date.setText("15-03-2026")
@@ -184,8 +181,7 @@ class OperationFormsTest {
     }
 
     @Test fun zeroFeeWritesNothing() {
-        fixture.invoke("showBalanceOperation", arrayOf(Portfolio.BalanceOperation::class.java, String::class.java,
-            Boolean::class.javaPrimitiveType!!), null, "bitcoin", true)
+        fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", true)
         val form = alert()
         fields(form)[1].setText("0")
         save(form)
@@ -194,8 +190,7 @@ class OperationFormsTest {
     }
 
     @Test fun actualBalanceWritesTheDifferenceAfterConfirmation() {
-        fixture.invoke("showBalanceOperation", arrayOf(Portfolio.BalanceOperation::class.java, String::class.java,
-            Boolean::class.javaPrimitiveType!!), null, "bitcoin", false)
+        fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", false)
         val form = alert()
         val (date, amount, note) = fields(form)
         assertEquals("0.4496", amount.text.toString())   // the current balance as the default
@@ -212,7 +207,7 @@ class OperationFormsTest {
     }
 
     @Test fun swapWritesASaleAndAPurchaseUnderOneId() {
-        fixture.invoke("showSwap", arrayOf<Class<*>>(String::class.java), "bitcoin")
+        fixture.activity.services.forms().showSwap("bitcoin")
         val form = alert()
         val (date, given, received, value) = fields(form)
         date.setText("20-05-2026")
