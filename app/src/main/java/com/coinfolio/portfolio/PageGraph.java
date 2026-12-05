@@ -302,7 +302,7 @@ final class PageGraph {
                 FirebaseUser user = a.auth.getCurrentUser();
                 return user == null ? null : user.getEmail();
             }
-            @Override public void signOut() { a.signOut(); }
+            @Override public void signOut() { a.signIn.signOut(); }
             @Override public java.util.function.BooleanSupplier session() {
                 return a.account.session();
             }
