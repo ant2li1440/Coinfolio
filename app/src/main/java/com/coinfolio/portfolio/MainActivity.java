@@ -79,32 +79,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private boolean historicalInputsDirty = true;
     private final Runnable ledgerChanged = () -> { requestRender(); loadQuotes(); };
 
-    /** A finger is on the screen: rebuilding now would swap the button under it and lose the tap. */
-    private boolean touching;
-    private final Runnable deferredRender = () -> { if (touching) { pendingDeferred = true; return; } render(); };
-
-    /**
-     * Background updates (sync, quotes, history) rebuild the screen through here: bursts are
-     * merged into one rebuild, and none happens while the user is touching the screen.
-     */
+    /** Background updates rebuild the screen through [renders]; never under a finger. */
     private void requestRender() {
-        handler.removeCallbacks(deferredRender);
-        if (touching) pendingDeferred = true;
-        else handler.postDelayed(deferredRender, 48);
+        renders.request();
     }
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         int action = event.getActionMasked();
-        if (action == android.view.MotionEvent.ACTION_DOWN) touching = true;
+        renders.beforeTouch(action);
         boolean handled = super.dispatchTouchEvent(event);
-        if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
-            touching = false;
-            // A rebuild that waited for the finger runs after the click has been delivered.
-            if (pendingDeferred) { pendingDeferred = false; handler.removeCallbacks(deferredRender); handler.postDelayed(deferredRender, 120); }
-        }
+        renders.afterTouch(action);
         return handled;
     }
-    private boolean pendingDeferred;
 
     private void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
         if (anyChange) backupStager().changed();
@@ -123,6 +109,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         handler.postDelayed(ledgerChanged,16);
     }
     private final Handler handler=new Handler(Looper.getMainLooper());
+    private final RenderQueue renders=new RenderQueue(handler,this::render);
     /** The signed-in account and its open portfolio. */
     private final AccountSession account = new AccountSession(this,
             () -> this.auth == null ? null : this.auth.getCurrentUser());
@@ -895,7 +882,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
                 return "analytics".equals(selectedSection) && selectedCoinId == null && assetHistoryCoin == null;
             }
             @Override public boolean home() { return isPortfolioHome(); }
-            @Override public boolean touching() { return touching; }
+            @Override public boolean touching() { return renders.touching(); }
             @Override public View eye() { return eyeButton(false); }
             @Override public void addChart(LinearLayout panel) { addAutomaticChart(panel, null); }
             @Override public void openAsset(String coin) { MainActivity.this.openAsset(coin); }
