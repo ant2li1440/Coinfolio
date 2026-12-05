@@ -652,7 +652,7 @@ public class AuroraScreenshotTest {
         for (Class<?> c : new Class<?>[]{MainActivity.class, Navigator.class, ScreenFrame.class, AccountDialogs.class,
                 AccountSession.class, HistoryCharts.class, HistoryDownloads.class, LedgerSync.class,
                 BalanceRecorder.class, CoinPage.class, AnalyticsPage.class, SettingsPage.class, PageGraph.class,
-                ServiceGraph.class, OpenLedger.class}) {
+                ServiceGraph.class, OpenLedger.class, ScreenRenderer.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -666,8 +666,10 @@ public class AuroraScreenshotTest {
     private Object holder(Field f) throws Exception {
         if (f.getDeclaringClass() == MainActivity.class) return activity;
         Class<?> owner = f.getDeclaringClass();
-        if (owner == PageGraph.class || owner == ServiceGraph.class || owner == OpenLedger.class) {
-            String holder = owner == PageGraph.class ? "pages" : owner == ServiceGraph.class ? "services" : "records";
+        if (owner == PageGraph.class || owner == ServiceGraph.class || owner == OpenLedger.class
+                || owner == ScreenRenderer.class) {
+            String holder = owner == PageGraph.class ? "pages" : owner == ServiceGraph.class ? "services"
+                    : owner == OpenLedger.class ? "records" : "screen";
             Field graph = MainActivity.class.getDeclaredField(holder);
             graph.setAccessible(true);
             return graph.get(activity);
@@ -691,9 +693,10 @@ public class AuroraScreenshotTest {
             method = MainActivity.class.getDeclaredMethod(name, types);
         } catch (NoSuchMethodException moved) {
             // Pages are built in PageGraph, the parts behind them in ServiceGraph, and the open
-            // portfolio's figures live in OpenLedger; the tests still reach them by their old names.
+            // portfolio's figures live in OpenLedger, the drawing in ScreenRenderer; the tests still reach them
+            // by their old names.
             method = null;
-            for (String holder : new String[]{"pages", "services", "records"}) {
+            for (String holder : new String[]{"pages", "services", "records", "screen"}) {
                 Field graph = MainActivity.class.getDeclaredField(holder);
                 try {
                     method = graph.getType().getDeclaredMethod(name, types);

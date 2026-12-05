@@ -150,7 +150,7 @@ final class PageGraph {
             @Override public void setDisplayCurrency(String code){a.setDisplayCurrency(code);}
             @Override public void openHistory(){a.openHistory();}
             @Override public void openToday(){a.nav.selectedSection="today";a.render();}
-            @Override public void openInsights(){a.insightsFresh=true;a.nav.selectedSection="insights";a.render();}
+            @Override public void openInsights(){a.screen.insightsFresh=true;a.nav.selectedSection="insights";a.render();}
         });
         return homeSummary;
     }

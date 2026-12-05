@@ -33,17 +33,16 @@ import java.util.*;
 public class MainActivity extends androidx.activity.ComponentActivity {
     static final int LOGIN=10, EXPORT=BackupActions.EXPORT, IMPORT=BackupActions.IMPORT, BACKUP_FOLDER=14,
             EXCEL=BackupActions.EXCEL;
-    private AuroraTheme.Palette palette;
-    private int MUTED, PURPLE, POSITIVE, NEGATIVE;
+    AuroraTheme.Palette palette;
+    int MUTED, PURPLE, POSITIVE, NEGATIVE;
     private boolean assetDetailsExpanded=false;
 
     AuroraMotion motion;
     /** Where each bottom tab was scrolled to. */
-    private final TabMemory tabs=new TabMemory();
+    final TabMemory tabs=new TabMemory();
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
-    private boolean historicalInputsDirty = true;
     private final Runnable ledgerChanged = () -> { requestRender(); loadQuotes(); };
 
     /** Background updates rebuild the screen through [renders]; never under a finger. */
@@ -63,12 +62,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if (anyChange) services.backupStager().changed();
         if (ledgerContents) {
             records.forgetFigures();
-            historicalInputsDirty = true;
+            screen.historicalInputsDirty = true;
         }
         services.backupStager().queue();
         if (!anyChange) {
             // Only sync metadata changed (from cache, pending writes): update the status line.
-            if (cloudStatus != null || pages.settingsPage().shown()) updateCloudStatus(); else if (!ledgerReady() || services.sync().pendingWrites()) requestRender();
+            if (screen.cloudStatus != null || pages.settingsPage().shown()) updateCloudStatus(); else if (!ledgerReady() || services.sync().pendingWrites()) requestRender();
             return;
         }
         handler.removeCallbacks(ledgerChanged);
@@ -91,6 +90,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final PageGraph pages=new PageGraph(this);
     /** The parts behind the pages, each built once and wired to this activity. */
     final ServiceGraph services=new ServiceGraph(this);
+    /** Draws the page the navigator points at. */
+    final ScreenRenderer screen=new ScreenRenderer(this);
     /** The open portfolio's records and the figures worked out from them. */
     final OpenLedger records=new OpenLedger(new OpenLedger.Host(){
         @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
@@ -99,8 +100,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     });
     private static final String PRIVATE_VALUE="••••";
     boolean balancesHidden=false;
-    /** The next «Анализ портфеля» render composes its paragraphs one by one. */
-    boolean insightsFresh;
     private long observationsRevision;
 
     FirebaseAuth auth;
@@ -109,9 +108,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     CoinLogoLoader logos;
     /** View building blocks shared by every screen. */
     ViewKit kit;
-    /** The column the page is being drawn into: the frame's column, or a footer for a while. */
-    private LinearLayout content;
-    private TextView cloudStatus;
     /** The settings list is on screen and shows the sync line. */
     private SettingsViewModel settingsModel;
     boolean foregroundActive;
@@ -132,7 +128,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         // System splash while auth and cached data prepare the first screen; never longer than 1.2 s.
         long splashStarted=android.os.SystemClock.uptimeMillis();
         androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
-                .setKeepOnScreenCondition(()->content==null&&android.os.SystemClock.uptimeMillis()-splashStarted<1200);
+                .setKeepOnScreenCondition(()->screen.content==null&&android.os.SystemClock.uptimeMillis()-splashStarted<1200);
         AuroraTheme.applyThemeResource(this);
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
@@ -159,7 +155,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return google;
     }
     @Override protected void onSaveInstanceState(Bundle state){
-        rememberTabPosition();
+        screen.rememberTabPosition();
         state.putBundle("tabPositions",new Bundle(tabs.positions));
         state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",nav.selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",nav.selectedSection);state.putString("historicalHorizon",services.history().horizon());services.files().save(state);super.onSaveInstanceState(state);
     }
@@ -169,7 +165,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();services.destroy();if(logos!=null)logos.close();if(account.repository!=null)account.repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
     private void switchAccount(FirebaseUser user){
         String uid=user==null?null:user.getUid();
-        if(Objects.equals(uid,account.activeUid)&&content!=null)return;
+        if(Objects.equals(uid,account.activeUid)&&screen.content!=null)return;
         if(uid==null||(account.activeUid!=null&&!uid.equals(account.activeUid))){DailySummary.clear(this);Exchanges.clearAll(this);}
         motion.settle();
         tabs.reset(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid));
@@ -184,7 +180,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(account.activeUid!=null||uid==null)nav.selectedSection="portfolio";
         handler.removeCallbacks(ledgerChanged);
         records.forgetFigures();
-        historicalInputsDirty = true;
+        screen.historicalInputsDirty = true;
         account.activeBook = uid == null ? null : getPreferences(MODE_PRIVATE).getString("book/" + uid, null);
         account.books.clear();
         account.backups = uid == null ? null : new LocalBackups(this, account.storeKey(uid));
@@ -221,7 +217,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     AlertDialog.Builder accountDialogBuilder(){return dialogs().builder();}
     // Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces.
-    private void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
+    void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
     void applyAppearance(boolean animate){
         motion.settle();
         View previous=services.frame().screenRoot;LinearLayout appShell=services.frame().appShell;
@@ -229,7 +225,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         AuroraMotion.Reveal reveal=animate&&appShell!=null?motion.captureTheme(appShell,pages.header().themeToggle):null;
         boolean oldDark=palette!=null&&palette.dark;
         AuroraTheme.applyThemeResource(this);updatePalette();AuroraTheme.applyWindow(this);
-        if(auth!=null&&content!=null)render();
+        if(auth!=null&&screen.content!=null)render();
         dialogs().restyle();
         if(animate&&oldDark!=palette.dark&&previous!=services.frame().screenRoot){
             if(reveal!=null)motion.revealTheme(appShell,reveal);
@@ -241,14 +237,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void showAccountDialog(android.app.Dialog dialog){dialogs().show(dialog);}
     void showFormDialog(AlertDialog dialog){dialogs().showForm(dialog);}
     int dp(int n){return kit.dp(n);}
-    private TextView text(String value,int size,int color,boolean bold){return kit.text(value,size,color,bold);}
-    private void addText(LinearLayout parent,String value,int size,int color,boolean bold){kit.addText(parent,value,size,color,bold);}
-    private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId){return assetRow(asset,size,showId,0);}
-    private LinearLayout assetRow(Portfolio.Asset asset,int size,boolean showId,int position){return kit.assetRow(asset,size,showId,position);}
-    private Button styledButton(String title,Runnable action,int kind,boolean active){return kit.styledButton(title,action,kind,active);}
-    private Button button(String title,Runnable action){return styledButton(title,action,0,false);}
-    private LinearLayout card(){return card(content);}
-    private LinearLayout card(LinearLayout parent){return kit.card(parent);}
     boolean isPortfolioHome(){return nav.home();}
 
 
@@ -306,86 +294,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         services.recorder().save(records.analyticsSnapshot(), fresh, requested, at, quotesModel().getError() == null);
     }
 
-    private void attachScreen(FirebaseUser user,View previous) {
-        boolean mainTab=nav.mainTab();
-        boolean history=nav.underPortfolio();
-        String tab=mainTab?nav.selectedSection:history?"portfolio":null;
-        services.frame().attach(previous,palette,user!=null&&(mainTab||history),tab);
-    }
-
-    /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
-    private void rememberTabPosition() {
-        tabs.remember(services.frame().composePage==null?nav.renderedTab():null,services.frame().rowsList,services.frame().scroll);
-    }
-
-    void render(){
-        if(isFinishing()||isDestroyed())return;
-        motion.beforeReplace();
-        services.chart().beforeRedraw();
-        updatePalette();
-        pages.homePage().beforeRender();
-        rememberTabPosition();
-        services.quoteControls().forget();cloudStatus=null;pages.settingsPage().forget();pages.portfolioRows().forget();
-        services.history().beforeRender();updateHistoryInputs();
-        boolean samePage = nav.samePage();
-        boolean pageMotion=!samePage&&services.frame().screenRoot!=null&&auth.getCurrentUser()!=null;
-        if(pageMotion)motion.finishTheme();
-        boolean mainTab=nav.mainTab();
-        int[] position=mainTab?tabs.saved(nav.selectedSection):null;
-        if(position==null && samePage && services.frame().scroll!=null)position=tabs.current(services.frame().rowsList,services.frame().scroll);
-        if(position==null)position=new int[3];
-        nav.rendered();
-        FirebaseUser user = auth.getCurrentUser();
-        boolean keepExistingLayout = user == null || nav.roomy();
-        View previous=services.frame().begin(palette,keepExistingLayout,user!=null&&isPortfolioHome());
-        content=services.frame().content;
-        attachScreen(user,previous);
-        tabs.drawn(user!=null&&mainTab&&("settings".equals(nav.selectedSection)||ledgerReady()));
-        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) pages.header().addBrand(content);
-        handler.post(this::resumeFileRequest);
-        if(user==null){pages.header().addPicture(content,"","");services.loginHost().attach(content,palette);services.chart().forgetOutgoing();return;}
-        if(nav.assetHistoryCoin!=null){pages.header().addBack(content,"История · "+records.asset(nav.assetHistoryCoin).symbol);pages.historyPage().render(content,nav.assetHistoryCoin);}
-        else if(nav.selectedCoinId!=null){pages.coinPage().render(content,nav.selectedCoinId);}
-        else if("analytics".equals(nav.selectedSection)){pages.analyticsPage().render(content);}
-        else if("history".equals(nav.selectedSection)){pages.header().addBack(content,"История портфеля");pages.historyPage().render(content,null);}
-        else if("today".equals(nav.selectedSection)){pages.header().addBack(content,"Что произошло сегодня");renderToday();}
-        else if("insights".equals(nav.selectedSection)){pages.header().addBack(content,"Анализ портфеля");renderInsights();}
-        else if("exchanges".equals(nav.selectedSection)){pages.header().addBack(content,"Биржи");pages.exchanges().render(content);}
-        else if("other".equals(nav.selectedSection)){pages.header().addBack(content,"Другие активы");pages.others().render(content);}
-        else if("purchases".equals(nav.selectedSection)){pages.purchasesPage().render(content);}
-        else if("settings".equals(nav.selectedSection)){pages.settingsPage().render(content);}
-        else{pages.homePage().render(content);}
-        services.history().afterRender();
-        if(!"settings".equals(nav.selectedSection)&&services.sync().needsStatus()){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(services.sync().failed())content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
-        pages.homePage().afterRender();
-        I18n.translateTree(services.frame().screenRoot);
-        // The list header is not attached yet.
-        if(services.frame().rowsList!=null||services.frame().composePage!=null)I18n.translateTree(content);
-        if(pageMotion)motion.navigate(services.frame().page(),content.getChildAt(0),nav.backwardMotion?-7:9);
-        nav.backwardMotion=false;
-        services.chart().forgetOutgoing();
-        // A Compose page keeps its own position.
-        if(services.frame().composePage==null)tabs.restore(position,services.frame().rowsList,services.frame().scroll);
-    }
+    void render(){screen.render();}
 
     // ---- Exchanges (read-only)
-
-    private void renderToday(){
-        if(!ledgerReady()){addText(content,"Загружаем портфель…",14,MUTED,false);return;}
-        PortfolioAnalytics.Snapshot data;
-        try{data=records.analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
-        if(!records.purchases.isEmpty()||!records.balanceOperations.isEmpty())requestAutomaticHistory();
-        pages.insights().renderToday(content,Insights.today(pages.homeSummary().coins(data)),data.rows.size());
-    }
-
-    private void renderInsights(){
-        if(!ledgerReady()){addText(content,"Загружаем портфель…",14,MUTED,false);return;}
-        if(balancesHidden){addText(content,"Суммы скрыты. Откройте их, чтобы увидеть анализ.",14,MUTED,false);return;}
-        PortfolioAnalytics.Snapshot data;
-        try{data=records.analyticsSnapshot();}catch(IllegalArgumentException ex){addText(content,ex.getMessage(),14,NEGATIVE,false);return;}
-        boolean compose=insightsFresh;insightsFresh=false;
-        pages.insights().renderAnalysis(content,Insights.analyze(pages.homeSummary().facts(data)),compose);
-    }
 
 
 
@@ -475,14 +386,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
 
     void purchaseActions(Portfolio.Purchase purchase){services.forms().purchaseActions(purchase);}
-    void updateCloudStatus(){
-        if(cloudStatus==null&&!pages.settingsPage().shown())return;
-        LedgerSync.Status status=services.sync().status(balancesHidden);String line=status.line;Tone tone=status.tone;
-        if(cloudStatus!=null){cloudStatus.setText(line);cloudStatus.setTextColor(tone==Tone.NEGATIVE?NEGATIVE:tone==Tone.ACCENT?PURPLE:tone==Tone.POSITIVE?POSITIVE:MUTED);}
-        if(pages.settingsPage().shown())settings().setCloudStatus(line,tone);
-    }
+    void updateCloudStatus(){screen.updateCloudStatus();}
     void operation(java.util.function.Consumer<CloudRepository.Completion> action){services.sync().operation(account.repository,action);}
-    private EditText input(LinearLayout box,String label,String value,int type){return kit.input(box,label,value,type);}
 
     void showPurchase(Portfolio.Purchase existing){services.forms().showPurchase(existing);}
     private void showPurchaseFor(Portfolio.Purchase existing,String coinId){services.forms().showPurchaseFor(existing,coinId);}
@@ -520,7 +425,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @android.annotation.SuppressLint("WrongConstant")
     void takeUriPermission(Uri uri,int readWriteFlags){getContentResolver().takePersistableUriPermission(uri,readWriteFlags);}
     /** SAF can return after recreation, before Firebase listeners have delivered a full snapshot. */
-    private void resumeFileRequest(){services.files().resume();}
+    void resumeFileRequest(){services.files().resume();}
 
     void chooseExport(){services.backupActions().chooseExport();}
     void exportExcel(){services.backupActions().exportExcel();}
@@ -533,22 +438,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void showPriceSettings(){services.quoteControls().showSettings();}
     void addHistoryRefresh(LinearLayout panel){services.quoteControls().addRefresh(panel);}
 
-    private void updateHistoryInputs() {
-        if(historicalInputsDirty){
-            historicalInputsDirty=false;
-            invalidateHistoricalLedger();
-        }
-    }
-
     void invalidateHistoricalLedger(){services.history().invalidate();}
     private void cancelHistoryDownload(){services.history().cancelDownload();}
-    private void requestAutomaticHistory(){services.history().requestAutomatic();}
+    void requestAutomaticHistory(){services.history().requestAutomatic();}
     void addAutomaticChart(LinearLayout panel,String coin){services.history().addChart(panel,coin);}
 
-    /** A full-width segmented control: equal cells, the selected one filled with the primary colour. */
-    private LinearLayout segmented(String[] labels,int selected,String descriptionPrefix,java.util.function.IntConsumer onSelect){
-        return kit.segmented(labels,selected,descriptionPrefix,onSelect);
-    }
 
     void toast(String value){Toast.makeText(this,I18n.tr(value),Toast.LENGTH_LONG).show();}
 }
