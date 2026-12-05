@@ -66,7 +66,7 @@ final class PageGraph {
 
     HistoryPage historyPage(){
         if(historyPage==null)historyPage=new HistoryPage(a.kit,new HistoryPage.Host(){
-            @Override public BalanceRecorder recorder(){return a.recorder();}
+            @Override public BalanceRecorder recorder(){return a.services.recorder();}
             @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
@@ -92,7 +92,7 @@ final class PageGraph {
             @Override public boolean hasRecords(){return !a.purchases.isEmpty()||!a.balanceOperations.isEmpty();}
             @Override public boolean amountsHidden(){return a.balancesHidden;}
             @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
-            @Override public ListView list(){return a.frame().rowsList;}
+            @Override public ListView list(){return a.services.frame().rowsList;}
             @Override public void warmAnalytics(){analyticsPage().scheduleWarm();}
             @Override public void openExchanges(){a.nav.selectedSection="exchanges";render();}
             @Override public void render(){a.render();}
@@ -137,9 +137,9 @@ final class PageGraph {
             @Override public long quoteTime(){return a.quotesModel().getTime();}
             @Override public Portfolio.Asset asset(String coin){return a.asset(coin);}
             @Override public String uid(){return a.account.activeUid;}
-            @Override public long now(){return a.history().now();}
-            @Override public Double priceAt(String coin,long at){return a.history().priceAt(coin,at);}
-            @Override public PerformanceSeries.Frame portfolioAllTime(){return a.history().portfolioAllTime();}
+            @Override public long now(){return a.services.history().now();}
+            @Override public Double priceAt(String coin,long at){return a.services.history().priceAt(coin,at);}
+            @Override public PerformanceSeries.Frame portfolioAllTime(){return a.services.history().portfolioAllTime();}
             @Override public View eye(boolean compact){return a.eyeButton(compact);}
             @Override public String bookName(){return a.bookName(a.account.activeBook);}
             @Override public void showBooks(){a.showBooks();}
@@ -234,12 +234,12 @@ final class PageGraph {
             @Override public Map<String,Double> quotes(){return a.quotes();}
             @Override public BalanceRecorder.AssetHistoryState history(String coin){return a.historyForAsset(coin);}
             @Override public String privateMessage(String message){return a.privateMessage(message);}
-            @Override public ListView list(){return a.frame().rowsList;}
+            @Override public ListView list(){return a.services.frame().rowsList;}
             @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
-                a.frame().showRows(count,makeRow,a.isPortfolioHome()?0:a.dp(2));
+                a.services.frame().showRows(count,makeRow,a.isPortfolioHome()?0:a.dp(2));
             }
-            @Override public View screenRoot(){return a.frame().screenRoot;}
-            @Override public boolean scrollIdle(){return a.frame().listIdle();}
+            @Override public View screenRoot(){return a.services.frame().screenRoot;}
+            @Override public boolean scrollIdle(){return a.services.frame().listIdle();}
             @Override public void openAsset(String coin){a.openAsset(coin);}
             @Override public void render(){a.render();}
         });
@@ -263,7 +263,7 @@ final class PageGraph {
             @Override public void purchaseActions(Portfolio.Purchase purchase) {
                 a.purchaseActions(purchase);
             }
-            @Override public void showComposePage(View page){a.frame().showComposePage(page);}
+            @Override public void showComposePage(View page){a.services.frame().showComposePage(page);}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
@@ -288,7 +288,7 @@ final class PageGraph {
                 a.nav.selectedSection = "exchanges";
                 render();
             }
-            @Override public void openBackups() { a.backupActions().showSettings(); }
+            @Override public void openBackups() { a.services.backupActions().showSettings(); }
             @Override public String email() {
                 FirebaseUser user = a.auth.getCurrentUser();
                 return user == null ? null : user.getEmail();
@@ -323,7 +323,7 @@ final class PageGraph {
                 return new ViewModelProvider(a).get(AnalyticsViewModel.class);
             }
             @Override public Portfolio.Asset asset(String coin) { return a.asset(coin); }
-            @Override public PerformanceSeries.Frame portfolioAllTime() { return a.history().portfolioAllTime(); }
+            @Override public PerformanceSeries.Frame portfolioAllTime() { return a.services.history().portfolioAllTime(); }
             @Override public boolean showing() {
                 return a.nav.showing("analytics");
             }
@@ -354,7 +354,7 @@ final class PageGraph {
             @Override public View eye(){return a.eyeButton(false);}
             @Override public void back(){a.returnToPreviousScreen();}
             @Override public void addChart(LinearLayout panel,String coin){a.addAutomaticChart(panel,coin);}
-            @Override public OperationForms forms(){return a.forms();}
+            @Override public OperationForms forms(){return a.services.forms();}
             @Override public AlertDialog.Builder dialog(){return a.accountDialogBuilder();}
             @Override public void render(){a.render();}
         });

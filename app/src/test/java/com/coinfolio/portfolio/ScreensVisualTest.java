@@ -208,7 +208,8 @@ public class ScreensVisualTest {
     private Field field(String name) throws Exception {
         for (Class<?> c : new Class<?>[]{MainActivity.class, Navigator.class, ScreenFrame.class, AccountDialogs.class,
                 AccountSession.class, HistoryCharts.class, HistoryDownloads.class, LedgerSync.class,
-                BalanceRecorder.class, CoinPage.class, AnalyticsPage.class, SettingsPage.class}) {
+                BalanceRecorder.class, CoinPage.class, AnalyticsPage.class, SettingsPage.class, PageGraph.class,
+                ServiceGraph.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -221,6 +222,12 @@ public class ScreensVisualTest {
     }
     private Object holder(Field f) throws Exception {
         if (f.getDeclaringClass() == MainActivity.class) return activity;
+        if (f.getDeclaringClass() == PageGraph.class || f.getDeclaringClass() == ServiceGraph.class) {
+            String holder = f.getDeclaringClass() == PageGraph.class ? "pages" : "services";
+            Field graph = MainActivity.class.getDeclaredField(holder);
+            graph.setAccessible(true);
+            return graph.get(activity);
+        }
         if (f.getDeclaringClass() == Navigator.class) return invoke("nav");
         if (f.getDeclaringClass() == ScreenFrame.class) return invoke("frame");
         if (f.getDeclaringClass() == AccountDialogs.class) return invoke("dialogs");
@@ -240,10 +247,19 @@ public class ScreensVisualTest {
         try {
             m = MainActivity.class.getDeclaredMethod(name, types);
         } catch (NoSuchMethodException moved) {
-            // The pages are built in PageGraph; the tests still reach them by their old names.
-            Field pages = MainActivity.class.getDeclaredField("pages"); pages.setAccessible(true);
-            target = pages.get(activity);
-            m = PageGraph.class.getDeclaredMethod(name, types);
+            // Pages are built in PageGraph and the parts behind them in ServiceGraph; the tests
+            // still reach them by their old names.
+            Field graph = MainActivity.class.getDeclaredField("pages");
+            Class<?> type = PageGraph.class;
+            try {
+                m = type.getDeclaredMethod(name, types);
+            } catch (NoSuchMethodException notAPage) {
+                graph = MainActivity.class.getDeclaredField("services");
+                type = ServiceGraph.class;
+                m = type.getDeclaredMethod(name, types);
+            }
+            graph.setAccessible(true);
+            target = graph.get(activity);
         }
         m.setAccessible(true); return m.invoke(target, args);
     }
