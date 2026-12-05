@@ -101,18 +101,17 @@ class ScreenFrameTest {
     @Test fun onlyTheHomeListReportsScrollingAndANewListStartsAtRest() {
         frame.attach(frame.begin(theme, false, false), theme, true, "portfolio")
         frame.showRows(2, { row("$it") }, 0)
-        val listener = AbsListView::class.java.getDeclaredField("mOnScrollListener")
-            .apply { isAccessible = true }.get(frame.rowsList) as AbsListView.OnScrollListener
-        listener.onScrollStateChanged(frame.rowsList, AbsListView.OnScrollListener.SCROLL_STATE_FLING)
+        val earlier = frame.rowsList
+        frame.scrollStateChanged(earlier, AbsListView.OnScrollListener.SCROLL_STATE_FLING)
         assertFalse(frame.listIdle())
         assertEquals(listOf("scrolling"), calls)
         frame.attach(frame.begin(theme, false, false), theme, true, "portfolio")
-        home = false
         frame.showRows(2, { row("$it") }, 0)
-        assertTrue(frame.listIdle())
-        val other = AbsListView::class.java.getDeclaredField("mOnScrollListener")
-            .apply { isAccessible = true }.get(frame.rowsList) as AbsListView.OnScrollListener
-        other.onScrollStateChanged(frame.rowsList, AbsListView.OnScrollListener.SCROLL_STATE_FLING)
+        assertTrue("A new list starts at rest", frame.listIdle())
+        frame.scrollStateChanged(earlier, AbsListView.OnScrollListener.SCROLL_STATE_FLING)
+        assertTrue("A list from an earlier page is ignored", frame.listIdle())
+        home = false
+        frame.scrollStateChanged(frame.rowsList, AbsListView.OnScrollListener.SCROLL_STATE_FLING)
         assertTrue("Off the home page the state is not tracked", frame.listIdle())
         assertEquals(1, calls.size)
     }

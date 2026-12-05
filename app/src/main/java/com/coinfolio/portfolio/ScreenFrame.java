@@ -135,10 +135,7 @@ final class ScreenFrame {
             listState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
             list.setOnScrollListener(new AbsListView.OnScrollListener() {
                 @Override public void onScrollStateChanged(AbsListView view, int state) {
-                    if (view == rowsList && host.home()) {
-                        listState = state;
-                        if (state != SCROLL_STATE_IDLE) host.scrolling();
-                    }
+                    scrollStateChanged(view, state);
                 }
 
                 @Override public void onScroll(AbsListView view, int first, int visible, int total) {}
@@ -187,6 +184,13 @@ final class ScreenFrame {
         if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
         parent.addView(page, index, size);
         composePage = page;
+    }
+
+    /** [list] started or stopped moving; only the current list on the home page is tracked. */
+    void scrollStateChanged(AbsListView list, int state) {
+        if (list != rowsList || !host.home()) return;
+        listState = state;
+        if (state != AbsListView.OnScrollListener.SCROLL_STATE_IDLE) host.scrolling();
     }
 
     /** The home list is at rest, so rows may be rebuilt without a jump. */
