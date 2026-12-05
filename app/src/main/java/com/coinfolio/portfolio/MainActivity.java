@@ -95,10 +95,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final OpenLedger records=new OpenLedger(new OpenLedger.Host(){
         @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
         @Override public Map<String,Integer> ranks(){return quotesModel().getRanks();}
-        @Override public String quantity(double n){return MainActivity.this.quantity(n);}
+        @Override public String quantity(double n){return amounts.quantity(n);}
     });
-    private static final String PRIVATE_VALUE="••••";
-    boolean balancesHidden=false;
+    /** Whether amounts are hidden, and how they read then. */
+    final AmountPrivacy amounts=new AmountPrivacy(this);
     private long observationsRevision;
 
     FirebaseAuth auth;
@@ -134,7 +134,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         updatePalette();AuroraTheme.applyWindow(this);
         if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;switcher.restoredUiUid=state.getString("uiUid");switcher.restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);switcher.restoreUiPending=true;services.files().restore(state);}
         logos=new CoinLogoLoader(getApplicationContext());
-        kit=new ViewKit(this,motion,logos,()->balancesHidden);kit.setPalette(palette);
+        kit=new ViewKit(this,motion,logos,()->amounts.balancesHidden);kit.setPalette(palette);
         if(state!=null)services.history().setHorizon(state.getString("historicalHorizon"));
 
         auth=FirebaseAuth.getInstance();
@@ -167,7 +167,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     AccountDialogs dialogs;
 
     AccountDialogs dialogs(){
-        if(dialogs==null)dialogs=new AccountDialogs(this,kit,motion,()->balancesHidden);
+        if(dialogs==null)dialogs=new AccountDialogs(this,kit,motion,()->amounts.balancesHidden);
         return dialogs;
     }
 
@@ -197,37 +197,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
 
 
-    private String money(double value) {
-        return balancesHidden ? PRIVATE_VALUE : formatMoney(value);
-    }
-
-    private static String formatMoney(double value) { return Formats.money(value); }
-    private String unitPrice(Double quote) {
-        if (balancesHidden) return PRIVATE_VALUE;
-        return Formats.unitPrice(quote);
-    }
-    private String quantity(double n){if(balancesHidden)return PRIVATE_VALUE;return Formats.quantity(n);}
-    String privateMessage(String message){return balancesHidden?"Проверьте данные портфеля. Подробности доступны после показа сумм.":message;}
-    boolean requireRevealed(){if(!balancesHidden)return true;toast("Сначала покажите суммы.");return false;}
     boolean ledgerReady(){return services.sync().ready();}
     boolean requireLedgerReady(){if(ledgerReady())return true;toast("Дождитесь загрузки портфеля.");return false;}
     boolean exportReady(){return services.sync().exportReady();}
-    /** The eye that shows or hides every amount; [compact] for the home header. */
-    View eyeButton(boolean compact) {
-        return new EyeButton(this, kit, motion, () -> balancesHidden, this::toggleAmounts, compact);
-    }
-
-    private void toggleAmounts() {
-        motion.settle();
-        pages.homeSummary().forgetAmount();
-        balancesHidden = !balancesHidden;
-        if (balancesHidden) {
-            cancelHistoryDownload();
-            dialogs().dismissAll();
-        }
-        getPreferences(MODE_PRIVATE).edit().putBoolean("balancesHidden", balancesHidden).apply();
-        render();
-    }
     void openHistory(){nav.open("history");render();}
     BalanceRecorder.AssetHistoryState historyForAsset(String coin){return services.recorder().forAsset(coin);}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
@@ -287,7 +259,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pages.settingsPage().onPermissionResult(request);
     }
 
-    private void loadDisplayPreferences(){balancesHidden=getPreferences(MODE_PRIVATE).getBoolean("balancesHidden",false);settings().applyDisplayFormat();loadFiatRates();services.history().loadPreferences();}
+    private void loadDisplayPreferences() {
+        amounts.load(getPreferences(MODE_PRIVATE));
+        settings().applyDisplayFormat();
+        loadFiatRates();
+        services.history().loadPreferences();
+    }
     private void loadFiatRates() {
         Map<String, Double> rates = FiatRates.load(getPreferences(MODE_PRIVATE));
         if (rates != null) Formats.setRates(rates);

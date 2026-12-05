@@ -167,7 +167,7 @@ final class ScreenRenderer {
             kit.addText(content, "Загружаем портфель…", 14, a.MUTED, false);
             return;
         }
-        if (a.balancesHidden) {
+        if (a.amounts.balancesHidden) {
             kit.addText(content, "Суммы скрыты. Откройте их, чтобы увидеть анализ.", 14, a.MUTED, false);
             return;
         }
@@ -186,7 +186,7 @@ final class ScreenRenderer {
     /** Writes the sync state into the line under the page and into the settings list. */
     void updateCloudStatus() {
         if (cloudStatus == null && !a.pages.settingsPage().shown()) return;
-        LedgerSync.Status status = a.services.sync().status(a.balancesHidden);
+        LedgerSync.Status status = a.services.sync().status(a.amounts.balancesHidden);
         String line = status.line;
         Tone tone = status.tone;
         if (cloudStatus != null) {

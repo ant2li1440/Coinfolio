@@ -50,7 +50,7 @@ final class ServiceGraph {
             @Override public boolean alive(){return a.auth!=null&&!a.isFinishing()&&!a.isDestroyed();}
             @Override public boolean ledgerOpen(){return a.account.repository!=null;}
             @Override public boolean readFailed(){return sync().readFailed();}
-            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
             @Override public boolean exportReady(){return a.exportReady();}
             @Override public void writeExport(Uri uri){a.writeExport(uri);}
@@ -111,7 +111,7 @@ final class ServiceGraph {
                 return a.account.session();
             }
             @Override public void toast(String message){a.toast(message);}
-            @Override public String privateMessage(String message){return a.privateMessage(message);}
+            @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
         });
         return ledgerSync;
     }
@@ -137,8 +137,8 @@ final class ServiceGraph {
 
     OperationForms forms(){
         if(operationForms==null)operationForms=new OperationForms(a,a.kit,new OperationForms.Host(){
-            @Override public boolean amountsHidden(){return a.balancesHidden;}
-            @Override public boolean requireRevealed(){return a.requireRevealed();}
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean requireRevealed(){return a.amounts.requireRevealed();}
             @Override public boolean requireLedgerReady(){return a.requireLedgerReady();}
             @Override public boolean signedIn(){return a.account.repository!=null;}
             @Override public java.util.function.BooleanSupplier session(){
@@ -195,13 +195,13 @@ final class ServiceGraph {
 
     BackupActions backupActions(){
         if(backupActions==null)backupActions=new BackupActions(a,new BackupActions.Host(){
-            @Override public boolean requireRevealed(){return a.requireRevealed();}
+            @Override public boolean requireRevealed(){return a.amounts.requireRevealed();}
             @Override public boolean requireLedgerReady(){return a.requireLedgerReady();}
             @Override public boolean exportReady(){return a.exportReady();}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public String bookName(){return a.account.activeBook==null?null:a.bookName(a.account.activeBook);}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
@@ -229,7 +229,7 @@ final class ServiceGraph {
                 a.pages.settingsPage().showActions(title,message,labels,actions);
             }
             @Override public void toast(String message){a.toast(message);}
-            @Override public String privateMessage(String message){return a.privateMessage(message);}
+            @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
         });
         return backupActions;
     }
@@ -242,7 +242,7 @@ final class ServiceGraph {
             @Override public QuotesViewModel model(){return a.quotesModel();}
             @Override public boolean active(){return a.foregroundActive&&!a.isDestroyed();}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
-            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public java.util.function.BooleanSupplier session(){
@@ -275,7 +275,7 @@ final class ServiceGraph {
     HistoryCharts history(){
         if(historyCharts==null)historyCharts=new HistoryCharts(a,a.kit,new HistoryCharts.Host(){
             @Override public boolean foreground(){return a.foregroundActive;}
-            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.ledgerReady();}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
@@ -303,7 +303,7 @@ final class ServiceGraph {
 
     ChartPanel chart(){
         if(chartPanel==null)chartPanel=new ChartPanel(a,a.kit,a.motion,new ChartPanel.Host(){
-            @Override public boolean amountsHidden(){return a.balancesHidden;}
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public String symbol(String coin){return a.records.asset(coin).symbol;}
             @Override public void render(){a.render();}
