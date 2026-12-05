@@ -1,0 +1,192 @@
+package com.coinfolio.portfolio;
+
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.graphics.drawable.ColorDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.DatePicker;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+
+/**
+ * The dialogs of the open account: built translated, styled in the current theme, and kept in one
+ * list, so they are restyled when the theme changes and closed together when the account changes
+ * or the amounts are hidden.
+ */
+final class AccountDialogs {
+    private final Context context;
+    private final ViewKit kit;
+    private final AuroraMotion motion;
+    private final BooleanSupplier amountsHidden;
+    /** Every dialog built or shown here that may still be on screen. */
+    final List<Dialog> accountDialogs = new ArrayList<>();
+
+    AccountDialogs(Context context, ViewKit kit, AuroraMotion motion, BooleanSupplier amountsHidden) {
+        this.context = context;
+        this.kit = kit;
+        this.motion = motion;
+        this.amountsHidden = amountsHidden;
+    }
+
+    /** A builder whose texts are translated and whose dialog is kept and styled here. */
+    AlertDialog.Builder builder() {
+        return new AlertDialog.Builder(context) {
+            @Override public AlertDialog.Builder setTitle(CharSequence title) {
+                return super.setTitle(I18n.tr(title));
+            }
+            @Override public AlertDialog.Builder setMessage(CharSequence message) {
+                return super.setMessage(I18n.tr(message));
+            }
+            @Override public AlertDialog.Builder setPositiveButton(CharSequence label,
+                    DialogInterface.OnClickListener listener) {
+                return super.setPositiveButton(I18n.tr(label), listener);
+            }
+            @Override public AlertDialog.Builder setNegativeButton(CharSequence label,
+                    DialogInterface.OnClickListener listener) {
+                return super.setNegativeButton(I18n.tr(label), listener);
+            }
+            @Override public AlertDialog.Builder setNeutralButton(CharSequence label,
+                    DialogInterface.OnClickListener listener) {
+                return super.setNeutralButton(I18n.tr(label), listener);
+            }
+            @Override public AlertDialog.Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) {
+                return super.setItems(I18n.tr(items), listener);
+            }
+            @Override public AlertDialog.Builder setSingleChoiceItems(CharSequence[] items, int checked,
+                    DialogInterface.OnClickListener listener) {
+                return super.setSingleChoiceItems(I18n.tr(items), checked, listener);
+            }
+            @Override public AlertDialog.Builder setMultiChoiceItems(CharSequence[] items, boolean[] checked,
+                    DialogInterface.OnMultiChoiceClickListener listener) {
+                return super.setMultiChoiceItems(I18n.tr(items), checked, listener);
+            }
+            @Override public AlertDialog.Builder setView(View view) {
+                I18n.translateTree(view);
+                return super.setView(view);
+            }
+            @Override public AlertDialog create() {
+                accountDialogs.removeIf(dialog -> !dialog.isShowing());
+                AlertDialog dialog = super.create();
+                accountDialogs.add(dialog);
+                return dialog;
+            }
+            @Override public AlertDialog show() {
+                AlertDialog dialog = create();
+                AccountDialogs.this.show(dialog);
+                return dialog;
+            }
+        };
+    }
+
+    /** Shows [dialog] with the app's motion and theme, and keeps it. */
+    void show(Dialog dialog) {
+        motion.configure(dialog.getWindow());
+        dialog.show();
+        accountDialogs.removeIf(previous -> !previous.isShowing());
+        if (!accountDialogs.contains(dialog)) accountDialogs.add(dialog);
+        style(dialog);
+    }
+
+    /** A form: full screen, and the keyboard shrinks it instead of covering the fields. */
+    void showForm(AlertDialog dialog) {
+        show(dialog);
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
+    /** The theme changed: the dialogs on screen take the new colours. */
+    void restyle() {
+        for (Dialog dialog : new ArrayList<>(accountDialogs)) if (dialog.isShowing()) style(dialog);
+    }
+
+    void dismissAll() {
+        for (Dialog dialog : accountDialogs) dialog.dismiss();
+        accountDialogs.clear();
+    }
+
+    boolean anyShowing() {
+        return accountDialogs.stream().anyMatch(Dialog::isShowing);
+    }
+
+    private void style(Dialog dialog) {
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        AuroraTheme.Palette palette = kit.palette;
+        I18n.translateTree(window.getDecorView());
+        window.setBackgroundDrawable(new ColorDrawable(palette.card));
+        window.setStatusBarColor(kit.page);
+        window.setNavigationBarColor(palette.card);
+        int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int flags = window.getDecorView().getSystemUiVisibility();
+        window.getDecorView().setSystemUiVisibility(palette.dark ? flags & ~lightFlags : flags | lightFlags);
+        styleView(window.getDecorView());
+        if (!(dialog instanceof AlertDialog)) return;
+        AlertDialog alert = (AlertDialog) dialog;
+        for (int id : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            Button button = alert.getButton(id);
+            if (button == null) continue;
+            motion.press(button);
+            button.setTextColor(kit.accent);
+            button.setMinHeight(kit.dp(48));
+            button.setMinimumHeight(kit.dp(48));
+        }
+    }
+
+    /** Colours each view by its role tag; a date picker keeps the platform's own. */
+    private void styleView(View view) {
+        if (view instanceof DatePicker) return;
+        AuroraTheme.Palette palette = kit.palette;
+        Object role = view.getTag();
+        if ("aurora.purchasePage".equals(role)) view.setBackgroundColor(kit.page);
+        if ("aurora.purchaseRow".equals(role)) view.setBackground(kit.lightSurface(palette.card, palette.card, kit.line, 12));
+        if ("aurora.purchaseGlyph".equals(role) && view instanceof AuroraIconView) {
+            ((AuroraIconView) view).setIconColor(kit.accent);
+        }
+        if (view instanceof EditText) {
+            EditText field = (EditText) view;
+            field.setTextColor(kit.ink);
+            field.setHintTextColor(kit.muted);
+            if (!"aurora.purchaseField".equals(role)) {
+                field.setBackground(kit.interactiveSurface(palette.raised, palette.raised, kit.line));
+            }
+        } else if (view instanceof Button) {
+            Button button = (Button) view;
+            boolean primary = "aurora.primary".equals(role);
+            button.setTextColor(primary ? palette.primaryText : kit.ink);
+            if (primary) button.setBackground(kit.primarySurface());
+            else if ("aurora.button".equals(role)) {
+                button.setBackground(kit.interactiveSurface(palette.card, palette.card, kit.line));
+            }
+        } else if (view instanceof TextView) {
+            styleLabel((TextView) view, role);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) view;
+            for (int i = 0; i < parent.getChildCount(); i++) styleView(parent.getChildAt(i));
+        }
+    }
+
+    /** Gains and losses keep their colour (muted while amounts are hidden); other labels follow the role. */
+    private void styleLabel(TextView label, Object role) {
+        int old = label.getCurrentTextColor();
+        boolean hidden = amountsHidden.getAsBoolean();
+        if ("aurora.negative".equals(role) || old == 0xffc84d62) label.setTextColor(hidden ? kit.muted : kit.negative);
+        else if ("aurora.positive".equals(role) || old == 0xff258665) {
+            label.setTextColor(hidden ? kit.muted : kit.positive);
+        } else if ("aurora.muted".equals(role)) label.setTextColor(kit.muted);
+        else if ("aurora.accent".equals(role)) label.setTextColor(kit.accent);
+        else label.setTextColor(kit.ink);
+    }
+}
