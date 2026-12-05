@@ -242,4 +242,20 @@ public class ScreensTest {
         idle();
         assertEquals("exchanges", fixture.get("selectedSection"));
     }
+
+    @Test public void eachPageIsBuiltOnceAndKeptAcrossRebuilds() throws Exception {
+        showHome();
+        Object home = fixture.invoke("homePage");
+        Object header = fixture.invoke("header");
+        fixture.set("selectedSection", "settings");
+        fixture.invoke("render");
+        idle();
+        Object settings = fixture.invoke("settingsPage");
+        fixture.set("selectedSection", "portfolio");
+        fixture.invoke("render");
+        idle();
+        assertTrue("The home page survives a rebuild", home == fixture.invoke("homePage"));
+        assertTrue("The page header survives a rebuild", header == fixture.invoke("header"));
+        assertTrue("The settings page is kept after leaving it", settings == fixture.invoke("settingsPage"));
+    }
 }
