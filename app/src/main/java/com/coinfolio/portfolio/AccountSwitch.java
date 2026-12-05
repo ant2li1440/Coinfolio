@@ -74,7 +74,7 @@ final class AccountSwitch {
         restoredUiUid = null;
         a.services.recorder().reset();
         if (uid != null) {
-            if (a.models.quotesModel().getTime() == 0) a.loadQuoteCache();
+            if (a.models.quotesModel().getTime() == 0) a.services.quoteControls().loadCache();
             a.services.recorder().open(uid);
         }
         a.render();

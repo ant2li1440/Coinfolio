@@ -241,7 +241,9 @@ final class PageGraph {
             @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
-            @Override public BalanceRecorder.AssetHistoryState history(String coin){return a.historyForAsset(coin);}
+            @Override public BalanceRecorder.AssetHistoryState history(String coin) {
+                return a.services.recorder().forAsset(coin);
+            }
             @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
             @Override public ListView list(){return a.services.frame().rowsList;}
             @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
@@ -292,7 +294,7 @@ final class PageGraph {
             @Override public View eye() { return a.amounts.eyeButton(false); }
             @Override public void back() { a.returnToPreviousScreen(); }
             @Override public void shown() { a.updateCloudStatus(); }
-            @Override public void openPrices() { a.showPriceSettings(); }
+            @Override public void openPrices() { a.services.quoteControls().showSettings(); }
             @Override public void openExchanges() {
                 a.nav.selectedSection = "exchanges";
                 render();
