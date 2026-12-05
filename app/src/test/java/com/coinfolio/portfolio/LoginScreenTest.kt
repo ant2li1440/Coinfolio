@@ -43,7 +43,23 @@ class LoginScreenTest {
         }
     }
 
+    /**
+     * Play Services reads its version from the manifest once per JVM, through the first app context
+     * it was given. An earlier test's app, already torn down, can leave 0 there, and then
+     * `getSignInIntent` fails with a missing manifest value. Both caches are forgotten, so this
+     * test's app is read. The names are those of play-services-basement 18.x; after an upgrade this
+     * fails loudly rather than silently.
+     */
+    private fun forgetPlayServicesManifestCache() {
+        val reader = Class.forName("com.google.android.gms.common.internal.zzah")
+        reader.getDeclaredField("zzb").apply { isAccessible = true }.setBoolean(null, false)
+        val wrappers = Class.forName("com.google.android.gms.common.wrappers.Wrappers")
+        val shared = wrappers.getDeclaredField("zza").apply { isAccessible = true }.get(null)
+        wrappers.getDeclaredField("zzb").apply { isAccessible = true }.set(shared, null)
+    }
+
     @Before fun start() {
+        forgetPlayServicesManifestCache()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         I18n.use(false)
