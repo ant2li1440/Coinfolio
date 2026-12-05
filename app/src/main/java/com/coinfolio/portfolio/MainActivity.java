@@ -109,11 +109,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private AuroraMotion motion;
     private LinearLayout appShell;
     private AuroraBottomNavigation bottomNavigation;
-    private final Bundle tabPositions=new Bundle();
-    private boolean renderedTabReady;
-    private ListView pendingListRestore;
-    private int[] pendingTabPosition;
-    private ScrollView pendingScrollRestore;
+    /** Where each bottom tab was scrolled to. */
+    private final TabMemory tabs=new TabMemory();
     private View themeToggle;
     private boolean backwardMotion;
     private int portfolioScrollState;
@@ -245,7 +242,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
         updatePalette();AuroraTheme.applyWindow(this);
-        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabPositions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
         logos=new CoinLogoLoader(getApplicationContext());
         kit=new ViewKit(this,motion,logos,()->balancesHidden);kit.setPalette(palette);
         if(state!=null)history().setHorizon(state.getString("historicalHorizon"));
@@ -277,7 +274,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     @Override protected void onSaveInstanceState(Bundle state){
         rememberTabPosition();
-        state.putBundle("tabPositions",new Bundle(tabPositions));
+        state.putBundle("tabPositions",new Bundle(tabs.positions));
         state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",selectedSection);state.putString("historicalHorizon",history().horizon());state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(history().inView())render();}
@@ -289,9 +286,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(Objects.equals(uid,account.activeUid)&&content!=null)return;
         if(uid==null||(account.activeUid!=null&&!uid.equals(account.activeUid))){DailySummary.clear(this);Exchanges.clearAll(this);}
         motion.settle();
-        if(!restoreUiPending||uid==null||!uid.equals(restoredUiUid))tabPositions.clear();
-        renderedTabReady=false;
-        pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
+        tabs.reset(restoreUiPending&&uid!=null&&uid.equals(restoredUiUid));
         homeSummary().reset();portfolioRows().reset();
         final long generation=account.next();
         analyticsPage().reset();
@@ -561,37 +556,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         bottomNavigation.update(palette,mainTab?selectedSection:history?"portfolio":null);
     }
 
+    /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
     private void rememberTabPosition() {
-        if(!renderedTabReady||lastRenderedCoin!=null||lastRenderedAssetHistoryCoin!=null
-                ||!AuroraBottomNavigation.isTab(lastRenderedSection)||scroll==null||composePage!=null)return;
-        if((rowsList!=null&&rowsList==pendingListRestore)||(rowsList==null&&scroll==pendingScrollRestore)){
-            if(pendingTabPosition!=null)tabPositions.putIntArray(lastRenderedSection,pendingTabPosition);
-            return;
-        }
-        if(rowsList!=null&&rowsList.getChildAt(0)!=null){
-            tabPositions.putIntArray(lastRenderedSection,new int[]{rowsList.getFirstVisiblePosition(),
-                    rowsList.getChildAt(0).getTop(),0});
-        }else if(rowsList==null&&scroll.isLaidOut()) {
-            tabPositions.putIntArray(lastRenderedSection,new int[]{0,0,scroll.getScrollY()});
-        }
-    }
-
-    private void restorePosition(int[] position) {
-        pendingListRestore=null;pendingScrollRestore=null;pendingTabPosition=null;
-        if(rowsList!=null){
-            ListView target=rowsList;
-            pendingListRestore=target;pendingTabPosition=position;
-            target.setSelectionFromTop(Math.min(position[0],Math.max(0,target.getCount()-1)),position[1]);
-            AuroraMotion.beforeDraw(target,()->{
-                if(pendingListRestore==target){pendingListRestore=null;pendingTabPosition=null;}
-            });
-        }else{
-            ScrollView target=scroll;
-            pendingScrollRestore=target;pendingTabPosition=position;
-            AuroraMotion.beforeDraw(target,()->{
-                if(pendingScrollRestore==target){target.scrollTo(0,position[2]);pendingScrollRestore=null;pendingTabPosition=null;}
-            });
-        }
+        boolean tab=lastRenderedCoin==null&&lastRenderedAssetHistoryCoin==null
+                &&AuroraBottomNavigation.isTab(lastRenderedSection)&&composePage==null;
+        tabs.remember(tab?lastRenderedSection:null,rowsList,scroll);
     }
 
     private void render(){
@@ -607,12 +576,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         boolean pageMotion=!samePage&&screenRoot!=null&&auth.getCurrentUser()!=null;
         if(pageMotion)motion.finishTheme();
         boolean mainTab=selectedCoinId==null&&assetHistoryCoin==null&&AuroraBottomNavigation.isTab(selectedSection);
-        int[] position=mainTab?tabPositions.getIntArray(selectedSection):null;
-        if(position==null && samePage && scroll!=null){
-            if(pendingListRestore==rowsList&&rowsList!=null||pendingScrollRestore==scroll)position=pendingTabPosition;
-            else position=new int[]{rowsList!=null?rowsList.getFirstVisiblePosition():0,
-                    rowsList!=null&&rowsList.getChildAt(0)!=null?rowsList.getChildAt(0).getTop():0,scroll.getScrollY()};
-        }
+        int[] position=mainTab?tabs.saved(selectedSection):null;
+        if(position==null && samePage && scroll!=null)position=tabs.current(rowsList,scroll);
         if(position==null)position=new int[3];
         View previous=screenRoot;
         rowsList=null;composePage=null;
@@ -640,7 +605,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             screenRoot.addView(pullPrices, new LinearLayout.LayoutParams(-1, 0, 1));
         } else screenRoot.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         attachScreen(user,previous);
-        renderedTabReady=user!=null&&mainTab&&("settings".equals(selectedSection)||ledgerReady());
+        tabs.drawn(user!=null&&mainTab&&("settings".equals(selectedSection)||ledgerReady()));
         if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
         handler.post(this::resumeFileRequest);
         if(user==null){addMountainHeader("","");loginHost().attach(content,palette);chart().forgetOutgoing();return;}
@@ -663,7 +628,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(pageMotion)motion.navigate(composePage!=null?composePage:rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
         backwardMotion=false;
         chart().forgetOutgoing();
-        if(composePage==null)restorePosition(position);  // a Compose page keeps its own position
+        if(composePage==null)tabs.restore(position,rowsList,scroll);  // a Compose page keeps its own position
     }
     private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
     private void renderPortfolio(){
