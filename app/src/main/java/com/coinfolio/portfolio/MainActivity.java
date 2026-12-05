@@ -102,7 +102,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final AmountPrivacy amounts=new AmountPrivacy(this);
     /** What the screen keeps across recreation. */
     final SavedScreen saved=new SavedScreen(this);
-    private long observationsRevision;
+    /** The currency amounts are shown in. */
+    final DisplayCurrency currency=new DisplayCurrency(this);
 
     FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
@@ -179,9 +180,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return dialogs;
     }
 
-
-
-
     boolean requireLedgerReady() {
         if (services.sync().ready()) return true;
         toast("Дождитесь загрузки портфеля.");
@@ -192,11 +190,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
 
     private final Runnable historyUi = this::requestRender;
-    boolean displaysValuation() {
-        return !"settings".equals(nav.selectedSection) && !"purchases".equals(nav.selectedSection);
-    }
     void observationsChanged() {
-        observationsRevision++;
         if(!services.history().inView())return;
         handler.removeCallbacks(historyUi);
         handler.postDelayed(historyUi, 32);
@@ -209,12 +203,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     void render(){screen.render();}
-
-    // ---- Exchanges (read-only)
-
-
-
-
 
     void navigate(String section){if(nav.tab(section))render();}
     void addPurchaseFromNavigation(){
@@ -246,29 +234,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void loadDisplayPreferences() {
         amounts.load(getPreferences(MODE_PRIVATE));
         settings().applyDisplayFormat();
-        loadFiatRates();
+        currency.load(getPreferences(MODE_PRIVATE));
         services.history().loadPreferences();
     }
-    private void loadFiatRates() {
-        Map<String, Double> rates = FiatRates.load(getPreferences(MODE_PRIVATE));
-        if (rates != null) Formats.setRates(rates);
-    }
-
-    void saveFiatRates(Map<String,Double> rates){
-        boolean changed=!rates.equals(Formats.getRates());
-        Formats.setRates(new HashMap<>(rates));
-        FiatRates.save(getPreferences(MODE_PRIVATE), rates);
-        if (changed && !"USD".equals(Formats.getCurrency()) && displaysValuation()
-                && !pages.analyticsPage().refreshInPlace()) render();
-    }
-
-    void setDisplayCurrency(String code){
-        settings().setCurrency(code);
-        records.forgetAnalytics();
-        if(Formats.rate()==null)toast("Курс "+code+" ещё не загружен — суммы пока в USD.");
-        render();
-    }
-
     void openAsset(String coin){
         if(nav.openCoin(coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}
         render();
@@ -286,9 +254,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     AssetViewModel assetModel(){return new ViewModelProvider(this).get(AssetViewModel.class);}
-
-
-
 
     void updateCloudStatus(){screen.updateCloudStatus();}
     void operation(java.util.function.Consumer<CloudRepository.Completion> action){services.sync().operation(account.repository,action);}
@@ -332,8 +297,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void loadQuoteCache(){services.quoteControls().loadCache();}
     private void loadQuotes(){services.quoteControls().load();}
     void showPriceSettings(){services.quoteControls().showSettings();}
-
-
 
     void toast(String value){Toast.makeText(this,I18n.tr(value),Toast.LENGTH_LONG).show();}
 }

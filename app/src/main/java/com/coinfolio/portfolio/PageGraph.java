@@ -149,7 +149,7 @@ final class PageGraph {
             }
             @Override public void showBooks(){a.pages.booksScreen().showList();}
             @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
-            @Override public void setDisplayCurrency(String code){a.setDisplayCurrency(code);}
+            @Override public void setDisplayCurrency(String code){a.currency.setDisplayCurrency(code);}
             @Override public void openHistory(){a.openHistory();}
             @Override public void openToday(){a.nav.selectedSection="today";a.render();}
             @Override public void openInsights(){
@@ -310,7 +310,7 @@ final class PageGraph {
             @Override public void show(AlertDialog dialog) { a.dialogs().show(dialog); }
             @Override public void render() { a.render(); }
             @Override public void setAppearance(String mode) { a.look.setAppearance(mode); }
-            @Override public void setDisplayCurrency(String code) { a.setDisplayCurrency(code); }
+            @Override public void setDisplayCurrency(String code) { a.currency.setDisplayCurrency(code); }
             @Override public void formatChanged() {
                 a.records.forgetAnalytics();
                 a.render();

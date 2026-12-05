@@ -252,7 +252,7 @@ final class ServiceGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public void saveFiat(Map<String,Double> rates){a.saveFiatRates(rates);}
+            @Override public void saveFiat(Map<String,Double> rates){a.currency.saveFiatRates(rates);}
             @Override public void quotesChanged(){a.records.forgetAnalytics();}
             @Override public List<String> missingQuotes(){return a.records.analyticsSnapshot().missingQuotes;}
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
@@ -260,7 +260,7 @@ final class ServiceGraph {
                 a.saveFreshHistory(prices,requested,at);
             }
             @Override public void shown(boolean changed){
-                if(changed&&a.displaysValuation()&&!a.pages.analyticsPage().refreshInPlace())a.requestRender();
+                if(changed&&a.currency.displaysValuation()&&!a.pages.analyticsPage().refreshInPlace())a.requestRender();
             }
             @Override public void render(){a.render();}
             @Override public void retryHistory(){history().retry();}
