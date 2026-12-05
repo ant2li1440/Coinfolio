@@ -65,7 +65,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return frame;
     }
 
-    private EditText portfolioSearch;
     private AuroraMotion motion;
     /** Where each bottom tab was scrolled to. */
     private final TabMemory tabs=new TabMemory();
@@ -381,7 +380,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         AuroraIconView toggle=icon(palette.dark?"sun":"moon",palette.dark?"Включить светлую тему":"Включить тёмную тему",()->{AuroraTheme.toggle(this);applyAppearance(true);});brand.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));themeToggle=toggle;
         // Search belongs to the asset list; pages like «Анализ портфеля» have nothing to search.
         boolean page="today".equals(selectedSection)||"insights".equals(selectedSection)||"exchanges".equals(selectedSection)||"other".equals(selectedSection);
-        if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();if(pm.getSearchVisible()&&portfolioSearch!=null)portfolioSearch.requestFocus();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(eyeButton(false),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
+        if(auth!=null&&auth.getCurrentUser()!=null){if(!page)addIcon(brand,"search","Поиск активов",()->{selectedSection="portfolio";selectedCoinId=null;assetHistoryCoin=null;PortfolioViewModel pm=portfolioModel();pm.setSearchVisible(!pm.getSearchVisible());render();homePage().focusSearch();});if(!page)addIcon(brand,"more","Действия портфеля",this::showOverflow);if(!isPortfolioHome())brand.addView(eyeButton(false),new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(brand);
     }
     private void showOverflow(){final String uid=account.activeUid;final long generation=account.accountGeneration;accountDialogBuilder().setTitle("Портфель").setItems(new String[]{"История портфеля","Обновить цены","Экспорт в Excel","Экспорт JSON","Импорт JSON","Настройки"},(d,index)->{if(!account.sameSession(uid,generation))return;if(index==0)openHistory();else if(index==1)refreshQuotes(true);else if(index==2)exportExcel();else if(index==3)exportFile();else if(index==4)importFile();else navigate("settings");}).setNegativeButton("Закрыть",null).show();}
     private void addMountainHeader(String title,String subtitle){FrameLayout frame=new FrameLayout(this);frame.addView(new LivingArtView(this,LivingArt.pick(this,"welcome",null,palette.dark),true),new FrameLayout.LayoutParams(-1,-1));LinearLayout caption=new LinearLayout(this);caption.setOrientation(LinearLayout.VERTICAL);caption.setPadding(dp(14),dp(12),dp(12),0);if(!title.isEmpty()){addText(caption,title,18,INK,true);addText(caption,subtitle,12,MUTED,false);frame.addView(caption,new FrameLayout.LayoutParams(-1,-2));}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(128));lp.setMargins(0,dp(4),0,0);content.addView(frame,lp);}
@@ -504,9 +503,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         motion.beforeReplace();
         chart().beforeRedraw();
         updatePalette();
-        boolean restoreSearchFocus=portfolioSearch!=null&&portfolioSearch.hasFocus();int searchCursor=portfolioSearch==null?0:portfolioSearch.getSelectionStart();
+        homePage().beforeRender();
         rememberTabPosition();
-        quoteControls().forget();cloudStatus=null;settingsPage().forget();portfolioRows().forget();portfolioSearch=null;history().beforeRender();updateHistoryInputs();
+        quoteControls().forget();cloudStatus=null;settingsPage().forget();portfolioRows().forget();
+        history().beforeRender();updateHistoryInputs();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
         boolean pageMotion=!samePage&&frame().screenRoot!=null&&auth.getCurrentUser()!=null;
@@ -537,10 +537,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         else if("other".equals(selectedSection)){addBackHeader("Другие активы");others().render(content);}
         else if("purchases".equals(selectedSection)){purchasesPage().render(content);}
         else if("settings".equals(selectedSection)){settingsPage().render(content);}
-        else{renderPortfolio();}
+        else{homePage().render(content);}
         history().afterRender();
         if(!"settings".equals(selectedSection)&&sync().needsStatus()){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(sync().failed())content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
-        if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
+        homePage().afterRender();
         I18n.translateTree(frame().screenRoot);
         // The list header is not attached yet.
         if(frame().rowsList!=null||frame().composePage!=null)I18n.translateTree(content);
@@ -551,63 +551,28 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         if(frame().composePage==null)tabs.restore(position,frame().rowsList,frame().scroll);
     }
     private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
-    private void renderPortfolio(){
-        LinearLayout foreground = new LinearLayout(this);
-        foreground.setOrientation(LinearLayout.VERTICAL);
-        // A MATCH_PARENT landscape must never determine the scroll header's wrap-content height.
-        FrameLayout hero = new FrameLayout(this) {
-            @Override protected void onMeasure(int widthSpec,int heightSpec) {
-                foreground.measure(widthSpec,MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
-                int contentHeight=foreground.getMeasuredHeight();
-                super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(contentHeight,MeasureSpec.EXACTLY));
-            }
-        };
-        // A full-width picture behind the header (the user's artworks, one set per theme).
-        HeroArt.Hero heroArt = HeroArt.pick(this, palette.dark);
-        if (heroArt != null) {
-            HeroArtView picture = new HeroArtView(this, heroArt, PAGE);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
-            // Edge to edge: undo the page's side padding.
-            lp.leftMargin = -content.getPaddingLeft(); lp.rightMargin = -content.getPaddingRight(); lp.topMargin = -content.getPaddingTop();
-            hero.addView(picture, lp);
-            hero.setClipChildren(false);
-            content.setClipChildren(false);
-            content.setClipToPadding(false);
-        }
-        hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
-        content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
-        homeSummary().addBrand(foreground);
-        foreground.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(14)));
-        homeSummary().addBalance(foreground,content);
-        // The value chart lives in Аналитика; the home page stays light and quick.
-        if(ledgerReady()&&(!purchases.isEmpty()||!balanceOperations.isEmpty()))homeSummary().addToday(content);
-        others().renderEntry(content);
-        LinearLayout heading=horizontal();
-        TextView label=text("Активы",19,INK,false);
-        heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-        addIcon(heading, "search", "Поиск в портфеле", this::togglePortfolioSearch);
-        LinearLayout.LayoutParams filterSize=new LinearLayout.LayoutParams(dp(48),dp(48));
-        filterSize.setMarginStart(dp(8));
-        heading.addView(icon("filter","Сортировка активов",()->accountDialogBuilder().setTitle("Сортировка активов")
-                .setSingleChoiceItems(new String[]{"По доле ↓","По рейтингу ↑"},PortfolioAnalytics.SORT_RANK.equals(portfolioModel().getSort())?1:0,
-                        (d,index)->{d.dismiss();portfolioRows().selectSort(index==0?PortfolioAnalytics.SORT_SHARE:PortfolioAnalytics.SORT_RANK);})
-                .setNegativeButton("Закрыть",null).show()),filterSize);
-        LinearLayout.LayoutParams headingSize=new LinearLayout.LayoutParams(-1,-2);
-        headingSize.topMargin=dp(12);
-        content.addView(heading,headingSize);
-        if(portfolioModel().getSearchShown()){portfolioSearch=input(content,"Найти в портфеле",portfolioModel().getQuery(),InputType.TYPE_CLASS_TEXT);portfolioSearch.setHint("Название или тикер");portfolioSearch.setContentDescription("Поиск по названию или тикеру актива");portfolioSearch.addTextChangedListener(watch(()->{portfolioModel().setQuery(portfolioSearch.getText().toString());portfolioRows().refresh();}));}
-        portfolioRows().addTo(content);
-        // Sections after the assets: below the rows, also when a long portfolio uses a ListView.
-        LinearLayout footer=new LinearLayout(this);footer.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout header=content;content=footer;
-        try{others().renderClosed(content);addExchangesSection();}finally{content=header;}
-        analyticsPage().scheduleWarm();
-        if(frame().rowsList!=null){
-            footer.setPadding(header.getPaddingLeft(),0,header.getPaddingRight(),dp(12));
-            I18n.translateTree(footer);
-            frame().rowsList.addFooterView(footer,null,false);
-        }else content.addView(footer);
+    /** The home page; created with the activity. */
+    private HomePage homePage;
+
+    private HomePage homePage(){
+        if(homePage!=null)return homePage;
+        homePage=new HomePage(this,kit,new HomePage.Host(){
+            @Override public HomeSummary summary(){return homeSummary();}
+            @Override public OtherAssetsScreen others(){return MainActivity.this.others();}
+            @Override public PortfolioViewModel model(){return portfolioModel();}
+            @Override public PortfolioRows rows(){return portfolioRows();}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public boolean hasRecords(){return !purchases.isEmpty()||!balanceOperations.isEmpty();}
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public AlertDialog.Builder dialog(){return accountDialogBuilder();}
+            @Override public ListView list(){return frame().rowsList;}
+            @Override public void warmAnalytics(){analyticsPage().scheduleWarm();}
+            @Override public void openExchanges(){selectedSection="exchanges";render();}
+            @Override public void render(){MainActivity.this.render();}
+        });
+        return homePage;
     }
+
     // ---- Exchanges (read-only)
 
     /** The «Биржи» page; created with the activity. */
@@ -636,25 +601,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     /** Home: connected exchanges at a glance; never added to the portfolio total. */
-    private void addExchangesSection(){
-        if(!ledgerReady())return;
-        List<String> shown=new ArrayList<>();
-        for(String e:Exchanges.ALL)if(Exchanges.connected(this,e))shown.add(e);
-        if(shown.isEmpty())return;
-        LinearLayout heading=horizontal();
-        heading.addView(text("Биржи",19,INK,false),new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(22);
-        content.addView(heading,hp);
-        for(String e:shown){
-            Exchanges.Snapshot snap=Exchanges.last(this,e);
-            String amount=snap==null?"—":balancesHidden?PRIVATE_VALUE:money(snap.getTotal());
-            String when=snap==null?I18n.t("ещё не загружено","not loaded yet"):I18n.t("обновлено ","updated ")+ExchangesScreen.clock(snap.getAt());
-            ledgerRow(Exchanges.title(e),when,amount,"",INK,()->{selectedSection="exchanges";render();})
-                    .setContentDescription(Exchanges.title(e)+": "+amount+". "+when);
-        }
-    }
-
-
     /** Coins with their 24-hour move on the quantity held now (top-ups never count as a move). */
     /** The top of the home page and the coins' 24-hour moves; created with the activity. */
     private HomeSummary homeSummary;
@@ -744,13 +690,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void showForm(AlertDialog dialog){showFormDialog(dialog);}
         });
         return otherAssetsScreen;
-    }
-
-    private void togglePortfolioSearch() {
-        PortfolioViewModel model = portfolioModel();
-        model.toggleSearch();
-        render();
-        if (model.getSearchVisible() && portfolioSearch != null) portfolioSearch.requestFocus();
     }
 
     private String bookName(String id){return BooksScreen.name(account.books,id);}
@@ -1037,7 +976,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void operation(java.util.function.Consumer<CloudRepository.Completion> action){sync().operation(account.repository,action);}
     private EditText input(LinearLayout box,String label,String value,int type){return kit.input(box,label,value,type);}
-    private TextWatcher watch(Runnable after){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int afterCount){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){after.run();}};}
     /** The operation forms and their edit / delete menus; created with the activity. */
     private OperationForms operationForms;
 
