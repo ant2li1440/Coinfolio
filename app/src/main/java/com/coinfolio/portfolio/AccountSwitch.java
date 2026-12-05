@@ -52,21 +52,21 @@ final class AccountSwitch {
         account.backups = uid == null ? null : new LocalBackups(a, account.storeKey(uid));
         a.services.backupStager().open(account.backups);
         if (account.backups != null) account.backups.start();
-        a.quotesModel().forgetAttempts();
+        a.models.quotesModel().forgetAttempts();
         account.activeUid = uid;
         a.services.sync().reset();
         nav.selectedCoinId = null;
         nav.assetHistoryCoin = null;
-        a.quotesModel().markIdle();
-        a.quotesModel().setError(null);
+        a.models.quotesModel().markIdle();
+        a.models.quotesModel().setError(null);
         if (restoreUiPending && uid != null && uid.equals(restoredUiUid)) {
             nav.selectedCoinId = Portfolio.validCoinId(restoredCoin) ? restoredCoin : null;
         } else {
             if (restoreUiPending) nav.selectedSection = "portfolio";
-            a.portfolioModel().reset();
-            a.assetModel().setTab(AssetTab.OVERVIEW);
+            a.models.portfolioModel().reset();
+            a.models.assetModel().setTab(AssetTab.OVERVIEW);
             a.assetDetailsExpanded = false;
-            a.purchasesModel().setNewestFirst(true);
+            a.models.purchasesModel().setNewestFirst(true);
             a.pages.purchasesPage().reset();
         }
         restoreUiPending = false;
@@ -74,7 +74,7 @@ final class AccountSwitch {
         restoredUiUid = null;
         a.services.recorder().reset();
         if (uid != null) {
-            if (a.quotesModel().getTime() == 0) a.loadQuoteCache();
+            if (a.models.quotesModel().getTime() == 0) a.loadQuoteCache();
             a.services.recorder().open(uid);
         }
         a.render();

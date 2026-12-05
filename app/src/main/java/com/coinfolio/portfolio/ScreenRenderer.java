@@ -197,7 +197,7 @@ final class ScreenRenderer {
                     : tone == Tone.POSITIVE ? a.look.POSITIVE : a.look.MUTED;
             cloudStatus.setTextColor(color);
         }
-        if (a.pages.settingsPage().shown()) a.settings().setCloudStatus(line, tone);
+        if (a.pages.settingsPage().shown()) a.models.settings().setCloudStatus(line, tone);
     }
 
     private void updateHistoryInputs() {

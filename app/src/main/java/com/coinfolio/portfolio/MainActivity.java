@@ -90,8 +90,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final AccountSwitch switcher=new AccountSwitch(this);
     /** The open portfolio's records and the figures worked out from them. */
     final OpenLedger records=new OpenLedger(new OpenLedger.Host(){
-        @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
-        @Override public Map<String,Integer> ranks(){return quotesModel().getRanks();}
+        @Override public Map<String,Double> quotes(){return models.quotes();}
+        @Override public Map<String,Integer> ranks(){return models.quotesModel().getRanks();}
         @Override public String quantity(double n){return amounts.quantity(n);}
     });
     /** Whether amounts are hidden, and how they read then. */
@@ -104,26 +104,15 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final SignIn signIn=new SignIn(this);
     /** The folder for automatic backups. */
     final BackupFolder folder=new BackupFolder(this);
+    /** The ViewModels, created on first use. */
+    final ViewModels models=new ViewModels(this);
 
     FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
     CoinLogoLoader logos;
     /** View building blocks shared by every screen. */
     ViewKit kit;
-    /** The settings list is on screen and shows the sync line. */
-    private SettingsViewModel settingsModel;
     boolean foregroundActive;
-
-    QuotesViewModel quotesModel;
-
-    /** Prices, ranks, the refresh state and its timer; kept across rotation. */
-    QuotesViewModel quotesModel(){
-        if(quotesModel==null)quotesModel=new ViewModelProvider(this,QuotesViewModel.factory(
-                AppContainer.of(this).getQuotes(),settings().autoPrices(),settings().priceMinutes()))
-                .get(QuotesViewModel.class);
-        return quotesModel;
-    }
-    Map<String,Double> quotes(){return quotesModel().getPrices();}
 
     @Override public void onCreate(Bundle state){
         // System splash while auth and cached data prepare the first screen; never longer than 1.2 s.
@@ -149,16 +138,32 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         saved.save(state);
         super.onSaveInstanceState(state);
     }
-    @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;look.followSystem();quotesModel().tickSoon(this::loadQuotes);if(services.history().inView())render();}
+    @Override protected void onResume() {
+        super.onResume();
+        motion.start();
+        foregroundActive = true;
+        look.followSystem();
+        models.quotesModel().tickSoon(this::loadQuotes);
+        if (services.history().inView()) render();
+    }
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);look.followSystem();}
     @Override protected void onPause() {
         foregroundActive = false;
         motion.stop();
-        quotesModel().stopTimer();
+        models.quotesModel().stopTimer();
         services.history().cancelDownload();
         super.onPause();
     }
-    @Override protected void onDestroy(){motion.stop();if(quotesModel!=null)quotesModel.detach();services.destroy();if(logos!=null)logos.close();if(account.repository!=null)account.repository.stop();if(authListener!=null)auth.removeAuthStateListener(authListener);handler.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onDestroy() {
+        motion.stop();
+        models.destroy();
+        services.destroy();
+        if (logos != null) logos.close();
+        if (account.repository != null) account.repository.stop();
+        if (authListener != null) auth.removeAuthStateListener(authListener);
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
 
     /** The open account's dialogs; created with the activity. */
     AccountDialogs dialogs;
@@ -187,7 +192,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** Records the values just priced, once the server has confirmed the ledger. */
     void saveFreshHistory(Map<String, Double> fresh, Set<String> requested, long at) {
         if (!services.sync().confirmed()) return;
-        services.recorder().save(records.analyticsSnapshot(), fresh, requested, at, quotesModel().getError() == null);
+        boolean pricesFresh = models.quotesModel().getError() == null;
+        services.recorder().save(records.analyticsSnapshot(), fresh, requested, at, pricesFresh);
     }
 
     void render(){screen.render();}
@@ -195,18 +201,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void navigate(String section){if(nav.tab(section))render();}
     void addPurchaseFromNavigation(){
         if(!dialogs().anyShowing())services.forms().showPurchase(null);
-    }
-
-    /** Purchases: order kept in SavedStateHandle, rows built lazily in Compose. */
-    PurchasesViewModel purchasesModel() {
-        return new ViewModelProvider(this).get(PurchasesViewModel.class);
-    }
-
-    /** Settings reads and writes; the same ViewModel the settings list uses. */
-    SettingsViewModel settings() {
-        if (settingsModel == null) settingsModel = new ViewModelProvider(this,
-                SettingsViewModel.factory(AppContainer.of(this).getSettings())).get(SettingsViewModel.class);
-        return settingsModel;
     }
 
     /** A tap on a settings row; the emulator tests call it by name. */
@@ -221,27 +215,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     private void loadDisplayPreferences() {
         amounts.load(getPreferences(MODE_PRIVATE));
-        settings().applyDisplayFormat();
+        models.settings().applyDisplayFormat();
         currency.load(getPreferences(MODE_PRIVATE));
         services.history().loadPreferences();
     }
     void openAsset(String coin){
-        if(nav.openCoin(coin)){assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}
+        if(nav.openCoin(coin)){models.assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}
         render();
     }
 
     void returnToPreviousScreen(){nav.back();render();}
     @Override public void onBackPressed(){if(nav.canGoBack())returnToPreviousScreen();else super.onBackPressed();}
-
-    PortfolioViewModel portfolioModel;
-
-    PortfolioViewModel portfolioModel(){
-        if(portfolioModel==null)portfolioModel=new ViewModelProvider(this,
-                PortfolioViewModel.factory(AppContainer.of(this).getSettings())).get(PortfolioViewModel.class);
-        return portfolioModel;
-    }
-
-    AssetViewModel assetModel(){return new ViewModelProvider(this).get(AssetViewModel.class);}
 
     void updateCloudStatus(){screen.updateCloudStatus();}
     void operation(java.util.function.Consumer<CloudRepository.Completion> action){services.sync().operation(account.repository,action);}

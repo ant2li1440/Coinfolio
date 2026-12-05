@@ -38,7 +38,7 @@ final class PageGraph {
             @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
             @Override public void toggleSearch(){
                 a.nav.open("portfolio");
-                PortfolioViewModel pm=a.portfolioModel();
+                PortfolioViewModel pm=a.models.portfolioModel();
                 pm.setSearchVisible(!pm.getSearchVisible());
                 a.render();
                 homePage().focusSearch();
@@ -86,7 +86,7 @@ final class PageGraph {
         homePage=new HomePage(a,a.kit,new HomePage.Host(){
             @Override public HomeSummary summary(){return homeSummary();}
             @Override public OtherAssetsScreen others(){return PageGraph.this.others();}
-            @Override public PortfolioViewModel model(){return a.portfolioModel();}
+            @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
             @Override public PortfolioRows rows(){return portfolioRows();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean hasRecords(){
@@ -136,8 +136,8 @@ final class PageGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
-            @Override public Map<String,Double> quotes(){return a.quotes();}
-            @Override public long quoteTime(){return a.quotesModel().getTime();}
+            @Override public Map<String,Double> quotes(){return a.models.quotes();}
+            @Override public long quoteTime(){return a.models.quotesModel().getTime();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public String uid(){return a.account.activeUid;}
             @Override public long now(){return a.services.history().now();}
@@ -187,7 +187,7 @@ final class PageGraph {
             }
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public void openOperations(String coin){
-                a.openAsset(coin);a.assetModel().setTab(AssetTab.OPERATIONS);a.render();
+                a.openAsset(coin);a.models.assetModel().setTab(AssetTab.OPERATIONS);a.render();
             }
             @Override public void openOtherAssets(){a.nav.selectedSection="other";a.render();}
             @Override public void render(){a.render();}
@@ -238,9 +238,9 @@ final class PageGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
-            @Override public PortfolioViewModel model(){return a.portfolioModel();}
+            @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public Map<String,Double> quotes(){return a.quotes();}
+            @Override public Map<String,Double> quotes(){return a.models.quotes();}
             @Override public BalanceRecorder.AssetHistoryState history(String coin){return a.historyForAsset(coin);}
             @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
             @Override public ListView list(){return a.services.frame().rowsList;}
@@ -264,7 +264,7 @@ final class PageGraph {
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public PurchasesViewModel model(){return a.purchasesModel();}
+            @Override public PurchasesViewModel model(){return a.models.purchasesModel();}
             @Override public View eye(){return a.amounts.eyeButton(false);}
             @Override public void back(){a.returnToPreviousScreen();}
             @Override public void chooseExport(){a.services.backupActions().chooseExport();}
@@ -288,7 +288,7 @@ final class PageGraph {
     SettingsPage settingsPage() {
         if (settingsPage != null) return settingsPage;
         settingsPage = new SettingsPage(a, a.kit, a.motion, new SettingsPage.Host() {
-            @Override public SettingsViewModel settings() { return a.settings(); }
+            @Override public SettingsViewModel settings() { return a.models.settings(); }
             @Override public View eye() { return a.amounts.eyeButton(false); }
             @Override public void back() { a.returnToPreviousScreen(); }
             @Override public void shown() { a.updateCloudStatus(); }
@@ -355,11 +355,11 @@ final class PageGraph {
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return a.records.holding(coin);}
             @Override public Double holdingValue(Portfolio.Holding h){return a.records.holdingValue(h);}
-            @Override public Map<String,Double> quotes(){return a.quotes();}
-            @Override public Map<String,Integer> ranks(){return a.quotesModel().getRanks();}
+            @Override public Map<String,Double> quotes(){return a.models.quotes();}
+            @Override public Map<String,Integer> ranks(){return a.models.quotesModel().getRanks();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
-            @Override public AssetViewModel model(){return a.assetModel();}
+            @Override public AssetViewModel model(){return a.models.assetModel();}
             @Override public View eye(){return a.amounts.eyeButton(false);}
             @Override public void back(){a.returnToPreviousScreen();}
             @Override public void addChart(LinearLayout panel,String coin){a.services.history().addChart(panel,coin);}

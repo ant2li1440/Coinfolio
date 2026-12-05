@@ -148,7 +148,7 @@ final class ServiceGraph {
             }
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return a.records.holding(coin);}
-            @Override public Double quote(String coin){return a.quotes().get(coin);}
+            @Override public Double quote(String coin){return a.models.quotes().get(coin);}
             @Override public String selectedCoin(){return a.nav.selectedCoinId;}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
@@ -213,7 +213,7 @@ final class ServiceGraph {
             @Override public List<Portfolio.OtherAsset> otherAssets(){return a.records.otherAssets;}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public Double quote(String coin){return a.quotes().get(coin);}
+            @Override public Double quote(String coin){return a.models.quotes().get(coin);}
             @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
                 a.records.validateBalances(buys,ops);
             }
@@ -243,7 +243,7 @@ final class ServiceGraph {
 
     QuoteControls quoteControls(){
         if(quoteControls==null)quoteControls=new QuoteControls(a,a.kit,new QuoteControls.Host(){
-            @Override public QuotesViewModel model(){return a.quotesModel();}
+            @Override public QuotesViewModel model(){return a.models.quotesModel();}
             @Override public boolean active(){return a.foregroundActive&&!a.isDestroyed();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
@@ -265,8 +265,8 @@ final class ServiceGraph {
             @Override public void render(){a.render();}
             @Override public void retryHistory(){history().retry();}
             @Override public void openHistory(){a.openHistory();}
-            @Override public void saveAuto(boolean on){a.settings().setAutoPrices(on);}
-            @Override public void saveMinutes(int minutes){a.settings().setPriceMinutes(minutes);}
+            @Override public void saveAuto(boolean on){a.models.settings().setAutoPrices(on);}
+            @Override public void saveMinutes(int minutes){a.models.settings().setPriceMinutes(minutes);}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void show(AlertDialog dialog){a.dialogs().show(dialog);}
         });
@@ -288,8 +288,8 @@ final class ServiceGraph {
             @Override public String uid(){return a.account.activeUid;}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
-            @Override public Map<String,Double> quotes(){return a.quotes();}
-            @Override public long quoteTime(){return a.quotesModel().getTime();}
+            @Override public Map<String,Double> quotes(){return a.models.quotes();}
+            @Override public long quoteTime(){return a.models.quotesModel().getTime();}
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public ChartPanel chart(){return ServiceGraph.this.chart();}
             @Override public android.content.SharedPreferences preferences(){
