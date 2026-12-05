@@ -50,70 +50,27 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private AuroraTheme.Palette palette;
     private int INK, MUTED, PURPLE, PAGE, LINE, POSITIVE, NEGATIVE;
     private boolean assetDetailsExpanded=false;
-    private ListView rowsList;
+    /** The shell, the page root and its scroll, list or Compose page. */
+    private ScreenFrame frame;
 
-    private void showRows(int count, java.util.function.IntFunction<View> makeRow) {
-        if (rowsList == null) {
-            rowsList = new ListView(this);
-            rowsList.setDivider(null);
-            rowsList.setItemsCanFocus(true);
-            portfolioScrollState=AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
-            rowsList.setOnScrollListener(new AbsListView.OnScrollListener(){
-                @Override public void onScrollStateChanged(AbsListView list,int state){
-                    if(list==rowsList&&isPortfolioHome()){
-                        portfolioScrollState=state;
-                        if(state!=SCROLL_STATE_IDLE)motion.settle();
-                    }
-                }
-                @Override public void onScroll(AbsListView list,int first,int visible,int total){}
-            });
-            ViewGroup parent = (ViewGroup) scroll.getParent();
-            int position = parent.indexOfChild(scroll);
-            ViewGroup.LayoutParams params = scroll.getLayoutParams();
-            parent.removeView(scroll);
-            scroll.removeView(content);
-            // ListView can inspect an offscreen fixed header before its first attachment.
-            content.setLayoutParams(new AbsListView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            rowsList.addHeaderView(content,null,false);
-            parent.addView(rowsList,position,params);
-            if (parent instanceof androidx.swiperefreshlayout.widget.SwipeRefreshLayout) {
-                ListView list=rowsList;
-                ((androidx.swiperefreshlayout.widget.SwipeRefreshLayout)parent).setOnChildScrollUpCallback((layout,child)->list.canScrollVertically(-1));
-            }
-        }
-        int rowGap = isPortfolioHome() ? 0 : dp(2);
-        rowsList.setAdapter(new BaseAdapter() {
-            public int getCount() { return count; }
-            public Object getItem(int position) { return position; }
-            public long getItemId(int position) { return position; }
-            public View getView(int position, View recycled, ViewGroup parent) {
-                FrameLayout slot;
-                if (recycled instanceof FrameLayout) {
-                    slot = (FrameLayout) recycled;
-                    slot.removeAllViews();
-                } else {
-                    slot = new FrameLayout(MainActivity.this);
-                    slot.setLayoutParams(new AbsListView.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                    slot.setPadding(dp(12),0,dp(12),rowGap);
-                }
-                slot.addView(makeRow.apply(position));
-                I18n.translateTree(slot);
-                return slot;
-            }
+    private ScreenFrame frame() {
+        if (frame != null) return frame;
+        frame = new ScreenFrame(this, kit, motion, new ScreenFrame.Host() {
+            @Override public void navigate(String section) { MainActivity.this.navigate(section); }
+            @Override public void addPurchase() { addPurchaseFromNavigation(); }
+            @Override public void refreshPrices() { refreshQuotes(true); }
+            @Override public boolean home() { return isPortfolioHome(); }
+            @Override public void scrolling() { motion.settle(); }
         });
+        return frame;
     }
 
     private EditText portfolioSearch;
     private AuroraMotion motion;
-    private LinearLayout appShell;
-    private AuroraBottomNavigation bottomNavigation;
     /** Where each bottom tab was scrolled to. */
     private final TabMemory tabs=new TabMemory();
     private View themeToggle;
     private boolean backwardMotion;
-    private int portfolioScrollState;
     private String restoredUiUid;
     private String restoredCoin;
     private boolean restoreUiPending=false;
@@ -197,15 +154,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private String fileRequestUid, deferredFileUid;
     private int fileRequestKind=0, deferredFileKind=0;
     private Uri deferredFileUri;
+    /** The column the page is being drawn into: the frame's column, or a footer for a while. */
     private LinearLayout content;
-    private LinearLayout screenRoot,backToolbar;
-    private Button backButton;
-    private ScrollView scroll;
     private TextView cloudStatus;
     /** The settings list is on screen and shows the sync line. */
     private SettingsViewModel settingsModel;
     private boolean foregroundActive;
-    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout pullPrices;
     private String folderRequestUid;
     /** Stages the ledger in the local backup; created with the activity. */
     private BackupStager backupStager;
@@ -369,14 +323,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private void updatePalette(){palette=AuroraTheme.palette(this);if(kit!=null)kit.setPalette(palette);INK=palette.text;MUTED=palette.dark?palette.muted:0xff5f6880;PURPLE=palette.accent;PAGE=palette.background;LINE=palette.border;POSITIVE=palette.positiveText;NEGATIVE=palette.negativeText;}
     private void applyAppearance(boolean animate){
         motion.settle();
-        View previous=screenRoot;
+        View previous=frame().screenRoot;LinearLayout appShell=frame().appShell;
         // The new theme spreads from the sun/moon button over a snapshot of the old screen.
         AuroraMotion.Reveal reveal=animate&&appShell!=null?motion.captureTheme(appShell,themeToggle):null;
         boolean oldDark=palette!=null&&palette.dark;
         AuroraTheme.applyThemeResource(this);updatePalette();AuroraTheme.applyWindow(this);
         if(auth!=null&&content!=null)render();
         for(android.app.Dialog dialog:new ArrayList<>(accountDialogs))if(dialog.isShowing())styleDialog(dialog);
-        if(animate&&oldDark!=palette.dark&&previous!=screenRoot){
+        if(animate&&oldDark!=palette.dark&&previous!=frame().screenRoot){
             if(reveal!=null)motion.revealTheme(appShell,reveal);
             else if(appShell!=null)motion.switchTheme(appShell,previous);
         }
@@ -532,35 +486,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private void attachScreen(FirebaseUser user,View previous) {
-        if(appShell==null){
-            appShell=new LinearLayout(this);
-            appShell.setOrientation(LinearLayout.VERTICAL);
-            appShell.setOnApplyWindowInsetsListener((view,insets)->{
-                view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
-                        insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
-                return insets;
-            });
-            bottomNavigation=new AuroraBottomNavigation(this,motion,this::navigate,this::addPurchaseFromNavigation);
-            LinearLayout.LayoutParams navigationSize=new LinearLayout.LayoutParams(-1,dp(66));
-            navigationSize.setMargins(dp(12),dp(3),dp(12),dp(6));
-            appShell.addView(bottomNavigation,navigationSize);
-            setContentView(appShell);
-            appShell.requestApplyInsets();
-        }
-        appShell.setBackgroundColor(PAGE);
-        if(previous!=null)appShell.removeView(previous);
-        appShell.addView(screenRoot,0,new LinearLayout.LayoutParams(-1,0,1));
         boolean mainTab=selectedCoinId==null&&assetHistoryCoin==null&&AuroraBottomNavigation.isTab(selectedSection);
         boolean history=assetHistoryCoin!=null||"history".equals(selectedSection)||"today".equals(selectedSection)||"insights".equals(selectedSection)||"exchanges".equals(selectedSection)||"other".equals(selectedSection);
-        bottomNavigation.setVisibility(user!=null&&(mainTab||history)?View.VISIBLE:View.GONE);
-        bottomNavigation.update(palette,mainTab?selectedSection:history?"portfolio":null);
+        String tab=mainTab?selectedSection:history?"portfolio":null;
+        frame().attach(previous,palette,user!=null&&(mainTab||history),tab);
     }
 
     /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
     private void rememberTabPosition() {
         boolean tab=lastRenderedCoin==null&&lastRenderedAssetHistoryCoin==null
-                &&AuroraBottomNavigation.isTab(lastRenderedSection)&&composePage==null;
-        tabs.remember(tab?lastRenderedSection:null,rowsList,scroll);
+                &&AuroraBottomNavigation.isTab(lastRenderedSection)&&frame().composePage==null;
+        tabs.remember(tab?lastRenderedSection:null,frame().rowsList,frame().scroll);
     }
 
     private void render(){
@@ -573,37 +509,19 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         quoteControls().forget();cloudStatus=null;settingsPage().forget();portfolioRows().forget();portfolioSearch=null;history().beforeRender();updateHistoryInputs();
         boolean samePage = Objects.equals(lastRenderedCoin,selectedCoinId) && Objects.equals(lastRenderedSection,selectedSection)
                 && Objects.equals(lastRenderedAssetHistoryCoin,assetHistoryCoin);
-        boolean pageMotion=!samePage&&screenRoot!=null&&auth.getCurrentUser()!=null;
+        boolean pageMotion=!samePage&&frame().screenRoot!=null&&auth.getCurrentUser()!=null;
         if(pageMotion)motion.finishTheme();
         boolean mainTab=selectedCoinId==null&&assetHistoryCoin==null&&AuroraBottomNavigation.isTab(selectedSection);
         int[] position=mainTab?tabs.saved(selectedSection):null;
-        if(position==null && samePage && scroll!=null)position=tabs.current(rowsList,scroll);
+        if(position==null && samePage && frame().scroll!=null)position=tabs.current(frame().rowsList,frame().scroll);
         if(position==null)position=new int[3];
-        View previous=screenRoot;
-        rowsList=null;composePage=null;
         lastRenderedCoin=selectedCoinId;lastRenderedSection=selectedSection;lastRenderedAssetHistoryCoin=assetHistoryCoin;
-        screenRoot=new LinearLayout(this);screenRoot.setOrientation(LinearLayout.VERTICAL);screenRoot.setBackgroundColor(PAGE);backToolbar=null;backButton=null;
         FirebaseUser user = auth.getCurrentUser();
         boolean keepExistingLayout = user == null || assetHistoryCoin != null
                 || (selectedCoinId == null && ("analytics".equals(selectedSection) || "history".equals(selectedSection)
                     || "today".equals(selectedSection) || "insights".equals(selectedSection) || "exchanges".equals(selectedSection) || "other".equals(selectedSection)));
-        scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(PAGE);
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int sidePadding = dp(keepExistingLayout ? 16 : 12);
-        content.setPadding(sidePadding, dp(keepExistingLayout ? 10 : 4), sidePadding, dp(keepExistingLayout ? 24 : 8));
-        scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
-        pullPrices = null;
-        if (user != null && isPortfolioHome()) {
-            pullPrices = new androidx.swiperefreshlayout.widget.SwipeRefreshLayout(this);
-            pullPrices.setColorSchemeColors(PURPLE);
-            pullPrices.setProgressBackgroundColorSchemeColor(palette.card);
-            pullPrices.addView(scroll);
-            pullPrices.setOnRefreshListener(() -> { pullPrices.setRefreshing(false); refreshQuotes(true); });
-            screenRoot.addView(pullPrices, new LinearLayout.LayoutParams(-1, 0, 1));
-        } else screenRoot.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        View previous=frame().begin(palette,keepExistingLayout,user!=null&&isPortfolioHome());
+        content=frame().content;
         attachScreen(user,previous);
         tabs.drawn(user!=null&&mainTab&&("settings".equals(selectedSection)||ledgerReady()));
         if (keepExistingLayout && !"analytics".equals(selectedSection)) addBrand();
@@ -623,12 +541,14 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         history().afterRender();
         if(!"settings".equals(selectedSection)&&sync().needsStatus()){cloudStatus=text("",12,MUTED,false);cloudStatus.setPadding(0,dp(12),0,dp(4));content.addView(cloudStatus);updateCloudStatus();if(sync().failed())content.addView(button("Аккаунт и синхронизация",()->navigate("settings")));}
         if(restoreSearchFocus&&portfolioSearch!=null){portfolioSearch.requestFocus();portfolioSearch.setSelection(Math.max(0,Math.min(searchCursor,portfolioSearch.length())));}
-        I18n.translateTree(screenRoot);
-        if(rowsList!=null||composePage!=null)I18n.translateTree(content);  // the list header is not attached yet
-        if(pageMotion)motion.navigate(composePage!=null?composePage:rowsList==null?scroll:rowsList,content.getChildAt(0),backwardMotion?-7:9);
+        I18n.translateTree(frame().screenRoot);
+        // The list header is not attached yet.
+        if(frame().rowsList!=null||frame().composePage!=null)I18n.translateTree(content);
+        if(pageMotion)motion.navigate(frame().page(),content.getChildAt(0),backwardMotion?-7:9);
         backwardMotion=false;
         chart().forgetOutgoing();
-        if(composePage==null)tabs.restore(position,rowsList,scroll);  // a Compose page keeps its own position
+        // A Compose page keeps its own position.
+        if(frame().composePage==null)tabs.restore(position,frame().rowsList,frame().scroll);
     }
     private void addBackHeader(String title){LinearLayout row=horizontal();addIcon(row,"back","Назад",this::returnToPreviousScreen);row.addView(text(title,20,INK,true),new LinearLayout.LayoutParams(0,-2,1));content.addView(row);}
     private void renderPortfolio(){
@@ -682,10 +602,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         LinearLayout header=content;content=footer;
         try{others().renderClosed(content);addExchangesSection();}finally{content=header;}
         analyticsPage().scheduleWarm();
-        if(rowsList!=null){
+        if(frame().rowsList!=null){
             footer.setPadding(header.getPaddingLeft(),0,header.getPaddingRight(),dp(12));
             I18n.translateTree(footer);
-            rowsList.addFooterView(footer,null,false);
+            frame().rowsList.addFooterView(footer,null,false);
         }else content.addView(footer);
     }
     // ---- Exchanges (read-only)
@@ -885,14 +805,12 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public Map<String,Double> quotes(){return MainActivity.this.quotes();}
             @Override public BalanceRecorder.AssetHistoryState history(String coin){return historyForAsset(coin);}
             @Override public String privateMessage(String message){return MainActivity.this.privateMessage(message);}
-            @Override public ListView list(){return rowsList;}
+            @Override public ListView list(){return frame().rowsList;}
             @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
-                MainActivity.this.showRows(count,makeRow);
+                frame().showRows(count,makeRow,isPortfolioHome()?0:dp(2));
             }
-            @Override public View screenRoot(){return screenRoot;}
-            @Override public boolean scrollIdle(){
-                return portfolioScrollState==AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
-            }
+            @Override public View screenRoot(){return frame().screenRoot;}
+            @Override public boolean scrollIdle(){return frame().listIdle();}
             @Override public void openAsset(String coin){MainActivity.this.openAsset(coin);}
             @Override public void render(){MainActivity.this.render();}
         });
@@ -924,7 +842,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             @Override public void purchaseActions(Portfolio.Purchase purchase) {
                 MainActivity.this.purchaseActions(purchase);
             }
-            @Override public void showComposePage(View page){MainActivity.this.showComposePage(page);}
+            @Override public void showComposePage(View page){frame().showComposePage(page);}
             @Override public java.util.function.BooleanSupplier session(){
                 return account.session();
             }
@@ -937,21 +855,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     /** Purchases: order kept in SavedStateHandle, rows built lazily in Compose. */
     private PurchasesViewModel purchasesModel() {
         return new ViewModelProvider(this).get(PurchasesViewModel.class);
-    }
-
-    /** The page shown instead of the scrolling column; it scrolls by itself. Null for View pages. */
-    private View composePage;
-
-    /** Puts [page] where the page's ScrollView was; the content column becomes the page's first item. */
-    private void showComposePage(View page) {
-        ViewGroup parent = (ViewGroup) scroll.getParent();
-        int index = parent.indexOfChild(scroll);
-        ViewGroup.LayoutParams size = scroll.getLayoutParams();
-        parent.removeView(scroll);
-        scroll.removeView(content);
-        if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
-        parent.addView(page, index, size);
-        composePage = page;
     }
 
     /** Settings reads and writes; the same ViewModel the settings list uses. */

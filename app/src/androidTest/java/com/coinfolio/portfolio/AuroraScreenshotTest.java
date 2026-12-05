@@ -644,13 +644,13 @@ public class AuroraScreenshotTest {
     Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }
     void set(String name, Object value) throws Exception { Field f = field(name); f.set(holder(f), value); }
     /**
-     * State moved out of the activity (the account, history, ledger sync, balance records, the coin,
-     * analytics and settings pages) is reached in its new holder under the same names.
+     * State moved out of the activity (the screen frame, the account, history, ledger sync, balance
+     * records, the coin, analytics and settings pages) is reached in its new holder under the same names.
      */
     private Field field(String name) throws Exception {
-        for (Class<?> c : new Class<?>[]{MainActivity.class, AccountSession.class, HistoryCharts.class,
-                HistoryDownloads.class, LedgerSync.class, BalanceRecorder.class, CoinPage.class, AnalyticsPage.class,
-                SettingsPage.class}) {
+        for (Class<?> c : new Class<?>[]{MainActivity.class, ScreenFrame.class, AccountSession.class,
+                HistoryCharts.class, HistoryDownloads.class, LedgerSync.class, BalanceRecorder.class, CoinPage.class,
+                AnalyticsPage.class, SettingsPage.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -663,6 +663,7 @@ public class AuroraScreenshotTest {
     }
     private Object holder(Field f) throws Exception {
         if (f.getDeclaringClass() == MainActivity.class) return activity;
+        if (f.getDeclaringClass() == ScreenFrame.class) return invoke("frame", new Class<?>[0]);
         if (f.getDeclaringClass() == CoinPage.class) return invoke("coinPage", new Class<?>[0]);
         if (f.getDeclaringClass() == AnalyticsPage.class) return invoke("analyticsPage", new Class<?>[0]);
         if (f.getDeclaringClass() == SettingsPage.class) return invoke("settingsPage", new Class<?>[0]);
