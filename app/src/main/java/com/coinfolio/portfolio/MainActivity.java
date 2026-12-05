@@ -135,9 +135,31 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     private CoinLogoLoader logos;
     /** View building blocks shared by every screen. */
     private ViewKit kit;
-    private String fileRequestUid, deferredFileUid;
-    private int fileRequestKind=0, deferredFileKind=0;
-    private Uri deferredFileUri;
+    /** Export and import files asked of the system picker; created with the activity. */
+    private FileRequests files;
+
+    private FileRequests files(){
+        if(files!=null)return files;
+        files=new FileRequests(new FileRequests.Host(){
+            @Override public String openUid(){return account.activeUid;}
+            @Override public String signedInUid(){
+                FirebaseUser user=auth.getCurrentUser();
+                return user==null?null:user.getUid();
+            }
+            @Override public boolean alive(){return auth!=null&&!isFinishing()&&!isDestroyed();}
+            @Override public boolean ledgerOpen(){return account.repository!=null;}
+            @Override public boolean readFailed(){return sync().readFailed();}
+            @Override public boolean amountsHidden(){return balancesHidden;}
+            @Override public boolean ledgerReady(){return MainActivity.this.ledgerReady();}
+            @Override public boolean exportReady(){return MainActivity.this.exportReady();}
+            @Override public void writeExport(Uri uri){MainActivity.this.writeExport(uri);}
+            @Override public void readImport(Uri uri){MainActivity.this.readImport(uri);}
+            @Override public void writeExcel(Uri uri){MainActivity.this.writeExcel(uri);}
+            @Override public void keepAccess(Uri uri,int flags){takeUriPermission(uri,flags);}
+            @Override public void toast(String message){MainActivity.this.toast(message);}
+        });
+        return files;
+    }
     /** The column the page is being drawn into: the frame's column, or a footer for a while. */
     private LinearLayout content;
     private TextView cloudStatus;
@@ -180,7 +202,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         super.onCreate(state);
         motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
         updatePalette();AuroraTheme.applyWindow(this);
-        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;fileRequestUid=state.getString("fileRequestUid");fileRequestKind=state.getInt("fileRequestKind",0);deferredFileUid=state.getString("deferredFileUid");deferredFileKind=state.getInt("deferredFileKind",0);String savedUri=state.getString("deferredFileUri");if(savedUri!=null)deferredFileUri=Uri.parse(savedUri);}
+        if(state!=null){Bundle positions=state.getBundle("tabPositions");if(positions!=null)tabs.positions.putAll(positions);folderRequestUid=state.getString("folderRequestUid");String section=state.getString("selectedSection");if("analytics".equals(section)||"history".equals(section)||"purchases".equals(section)||"settings".equals(section))nav.selectedSection=section;restoredUiUid=state.getString("uiUid");restoredCoin=state.getString("selectedCoin");assetDetailsExpanded=state.getBoolean("assetDetailsExpanded",false);restoreUiPending=true;files().restore(state);}
         logos=new CoinLogoLoader(getApplicationContext());
         kit=new ViewKit(this,motion,logos,()->balancesHidden);kit.setPalette(palette);
         if(state!=null)history().setHorizon(state.getString("historicalHorizon"));
@@ -213,7 +235,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onSaveInstanceState(Bundle state){
         rememberTabPosition();
         state.putBundle("tabPositions",new Bundle(tabs.positions));
-        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",nav.selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",nav.selectedSection);state.putString("historicalHorizon",history().horizon());state.putString("fileRequestUid",fileRequestUid);state.putInt("fileRequestKind",fileRequestKind);state.putString("deferredFileUid",deferredFileUid);state.putInt("deferredFileKind",deferredFileKind);if(deferredFileUri!=null)state.putString("deferredFileUri",deferredFileUri.toString());super.onSaveInstanceState(state);
+        state.putString("folderRequestUid",folderRequestUid);state.putString("uiUid",account.activeUid);state.putString("selectedCoin",nav.selectedCoinId);state.putBoolean("assetDetailsExpanded",assetDetailsExpanded);state.putString("selectedSection",nav.selectedSection);state.putString("historicalHorizon",history().horizon());files().save(state);super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){super.onResume();motion.start();foregroundActive=true;if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);quotesModel().tickSoon(this::loadQuotes);if(history().inView())render();}
     @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);if(palette!=null&&palette.dark!=AuroraTheme.isDark(this))applyAppearance(false);}
@@ -231,7 +253,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         otherAssets.clear();
         history().resetAccount();
         dialogs().dismissAll();
-        if(account.activeUid!=null&&!Objects.equals(account.activeUid,uid)){fileRequestUid=null;fileRequestKind=0;clearDeferredFileRequest();}
+        if(account.activeUid!=null&&!Objects.equals(account.activeUid,uid))files().forget();
         account.close();
         if(account.activeUid!=null||uid==null)nav.selectedSection="portfolio";
         handler.removeCallbacks(ledgerChanged);
@@ -1008,7 +1030,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             }
             @Override public LocalBackups backups(){return account.backups;}
             @Override public void requestFile(int kind,Intent intent){
-                fileRequestUid=account.activeUid;fileRequestKind=kind;startActivityForResult(intent,kind);
+                files().asked(kind);startActivityForResult(intent,kind);
             }
             @Override public void requestFolder(Intent intent){
                 folderRequestUid=account.activeUid;startActivityForResult(intent,BACKUP_FOLDER);
@@ -1054,36 +1076,17 @@ public class MainActivity extends androidx.activity.ComponentActivity {
             return;
         }
         if(request==LOGIN){if(data==null)return;try{loginModel().onGoogleAccount(GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class).getIdToken());}catch(ApiException e){loginModel().onGoogleFailure(e.getStatusCode());}return;}
-        if(request!=EXPORT&&request!=IMPORT&&request!=EXCEL)return;
-        String requestUid=fileRequestUid;int requestKind=fileRequestKind;fileRequestUid=null;fileRequestKind=0;
-        if(result!=RESULT_OK||data==null||data.getData()==null)return;
-        if(requestUid==null||requestKind!=request){toast("Запрос файла не восстановлен. Повторите импорт или экспорт.");return;}
-        Uri uri=data.getData();int permissionFlags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        try{takeUriPermission(uri,permissionFlags);}catch(SecurityException ignored){}
-        deferredFileUid=requestUid;deferredFileKind=request;deferredFileUri=uri;resumeFileRequest();
+        files().answered(request,result,data);
     }
     /** The flags come from the result Intent, masked to the read/write grants it actually carries. */
     @android.annotation.SuppressLint("WrongConstant")
     private void takeUriPermission(Uri uri,int readWriteFlags){getContentResolver().takePersistableUriPermission(uri,readWriteFlags);}
     /** SAF can return after recreation, before Firebase listeners have delivered a full snapshot. */
-    private void resumeFileRequest(){
-        if(deferredFileUri==null||auth==null||isFinishing()||isDestroyed())return;
-        FirebaseUser signed=auth.getCurrentUser();
-        if(signed==null||!signed.getUid().equals(deferredFileUid)){clearDeferredFileRequest();toast("Аккаунт изменился. Войдите в тот же аккаунт и повторите импорт или экспорт.");return;}
-        if(!Objects.equals(account.activeUid,deferredFileUid)||account.repository==null)return;
-        if(sync().readFailed()){clearDeferredFileRequest();toast("Данные загружены с ошибкой. После исправления повторите импорт или экспорт.");return;}
-        if(deferredFileKind==IMPORT&&balancesHidden){clearDeferredFileRequest();toast("Сначала покажите суммы кнопкой с глазом, затем повторите импорт.");return;}
-        if(!ledgerReady())return;
-        Uri uri=deferredFileUri;int kind=deferredFileKind;clearDeferredFileRequest();
-        if(kind==EXPORT){if(!exportReady()){toast("Проверьте ошибку сохранения и повторите экспорт.");return;}writeExport(uri);}
-        else if(kind==IMPORT)readImport(uri);
-        else if(kind==EXCEL)writeExcel(uri);
-    }
+    private void resumeFileRequest(){files().resume();}
 
     private void chooseExport(){backupActions().chooseExport();}
     private void exportExcel(){backupActions().exportExcel();}
     private void writeExcel(Uri uri){backupActions().writeExcel(uri);}
-    private void clearDeferredFileRequest(){deferredFileUid=null;deferredFileKind=0;deferredFileUri=null;}
     private void writeExport(Uri uri){backupActions().writeExport(uri);}
     private void readImport(Uri uri){backupActions().readImport(uri,null);}
     private void loadQuoteCache(){quoteControls().loadCache();}
