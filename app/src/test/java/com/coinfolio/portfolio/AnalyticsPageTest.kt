@@ -10,6 +10,8 @@ import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
+import com.coinfolio.portfolio.ui.kit.EyeLook
+import com.coinfolio.portfolio.ui.kit.HeadingEye
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,7 +57,7 @@ class AnalyticsPageTest {
             override fun showing() = showing
             override fun home() = home
             override fun touching() = touching
-            override fun eye() = View(activity)
+            override fun eye() = HeadingEye(EyeLook(false, false, 0)) {}
             override fun addChart(panel: LinearLayout) { charts += panel }
             override fun openAsset(coin: String) {}
         })

@@ -15,6 +15,10 @@ import com.coinfolio.portfolio.ui.analytics.AnalyticsActions;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsHost;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsState;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
+import com.coinfolio.portfolio.ui.kit.Heading;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
+
+import java.util.Collections;
 
 /**
  * «Аналитика»: the title, the Compose summary and details ([AnalyticsHost]) and the portfolio
@@ -38,7 +42,7 @@ final class AnalyticsPage {
         boolean home();
         /** A finger is on the screen. */
         boolean touching();
-        View eye();
+        HeadingEye eye();
         void addChart(LinearLayout panel);
         void openAsset(String coin);
     }
@@ -107,10 +111,7 @@ final class AnalyticsPage {
 
     /** Draws the page into [content]. */
     void render(LinearLayout content) {
-        LinearLayout title = kit.horizontal();
-        title.addView(kit.text("Аналитика", 23, kit.ink, true), new LinearLayout.LayoutParams(0, -2, 1));
-        title.addView(host.eye(), new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
-        content.addView(title);
+        content.addView(kit.heading(new Heading("Аналитика", 23, null, null, host.eye(), Collections.emptyList())));
         if (!host.ledgerReady()) {
             kit.addText(content, "Загружаем портфель…", 14, kit.muted, false);
             return;
