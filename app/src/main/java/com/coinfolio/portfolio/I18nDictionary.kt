@@ -854,6 +854,10 @@ object I18nDictionary {
         m["Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить " +
             "средства. "] =
             "Read-only connection: Coinfolio sees balances but cannot trade, transfer or withdraw funds. "
+        m["Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить " +
+            "средства. Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии."] =
+            "Read-only connection: Coinfolio sees balances but cannot trade, transfer or withdraw funds. " +
+            "Keys are stored encrypted only on this phone — not in the cloud and not in backups."
         m["Подключить"] = "Connect"
         m["Подключить "] = "Connect "
         m["Проверяем ключ…"] = "Checking the key…"

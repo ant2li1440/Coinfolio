@@ -59,7 +59,8 @@ final class AccountDialogs {
                     DialogInterface.OnClickListener listener) {
                 return super.setNeutralButton(I18n.tr(label), listener);
             }
-            @Override public AlertDialog.Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) {
+            @Override
+            public AlertDialog.Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) {
                 return super.setItems(I18n.tr(items), listener);
             }
             @Override public AlertDialog.Builder setSingleChoiceItems(CharSequence[] items, int checked,
@@ -150,7 +151,9 @@ final class AccountDialogs {
         AuroraTheme.Palette palette = kit.palette;
         Object role = view.getTag();
         if ("aurora.purchasePage".equals(role)) view.setBackgroundColor(kit.page);
-        if ("aurora.purchaseRow".equals(role)) view.setBackground(kit.lightSurface(palette.card, palette.card, kit.line, 12));
+        if ("aurora.purchaseRow".equals(role)) {
+            view.setBackground(kit.lightSurface(palette.card, palette.card, kit.line, 12));
+        }
         if ("aurora.purchaseGlyph".equals(role) && view instanceof AuroraIconView) {
             ((AuroraIconView) view).setIconColor(kit.accent);
         }

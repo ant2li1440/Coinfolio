@@ -25,6 +25,16 @@ class I18nTest {
         assertEquals("1,234.5", Formats.quantity(1234.5))
     }
 
+    @Test fun aWholeTextEntryMatchesItsFragments() {
+        I18n.use(true)
+        val first = "Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или " +
+            "выводить средства. "
+        val second = "Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии."
+        assertEquals(I18n.tr(first) + I18n.tr(second), I18n.tr(first + second))
+        assertEquals("Read-only connection: Coinfolio sees balances but cannot trade, transfer or withdraw funds. " +
+            "Keys are stored encrypted only on this phone — not in the cloud and not in backups.", I18n.tr(first + second))
+    }
+
     @Test fun userDataIsNotTranslatedWordByWord() {
         I18n.use(true)
         assertEquals("Вклад в банке", I18n.tr("Вклад в банке"))

@@ -112,7 +112,9 @@ object I18n {
     /** Translates every label, hint and description in a freshly built screen or dialog. */
     @JvmStatic fun translateTree(view: View?) {
         if (!english || view == null) return
-        view.contentDescription?.let { d -> if (d !is Spanned) tr(d.toString())?.let { if (it != d.toString()) view.contentDescription = it } }
+        view.contentDescription?.let { d ->
+            if (d !is Spanned) tr(d.toString())?.let { if (it != d.toString()) view.contentDescription = it }
+        }
         if (view is EditText) {
             view.hint?.let { h -> tr(h)?.let { if (it != h) view.hint = it } }
         } else if (view is TextView) {

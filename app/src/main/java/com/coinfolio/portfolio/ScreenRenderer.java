@@ -65,7 +65,9 @@ final class ScreenRenderer {
         if (pageMotion) a.motion.finishTheme();
         boolean mainTab = nav.mainTab();
         int[] position = mainTab ? a.tabs.saved(nav.selectedSection) : null;
-        if (position == null && samePage && frame.scroll != null) position = a.tabs.current(frame.rowsList, frame.scroll);
+        if (position == null && samePage && frame.scroll != null) {
+            position = a.tabs.current(frame.rowsList, frame.scroll);
+        }
         if (position == null) position = new int[3];
         nav.rendered();
         FirebaseUser user = a.auth.getCurrentUser();

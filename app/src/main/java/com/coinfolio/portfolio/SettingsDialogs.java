@@ -59,8 +59,10 @@ final class SettingsDialogs {
         host.dialog().setTitle("Coinfolio")
                 .setMessage("Coinfolio 3.2 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + host.versionName()
                         + "\n\n"
-                        + I18n.t("Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
-                                 "A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.")
+                        + I18n.t("Личный портфель: криптовалюта и другие активы. "
+                                        + "Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
+                                "A personal portfolio of crypto and other assets. "
+                                        + "Data stays in your account; exchange keys stay on this phone.")
                         + "\n\nFinance meets Art.")
                 .setPositiveButton("Закрыть", null).show();
     }

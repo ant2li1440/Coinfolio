@@ -121,7 +121,12 @@ final class QuoteControls {
             CoinGeckoClient.MarketSnapshot loaded = result.getSnapshot();
             if (loaded != null && !loaded.prices.isEmpty()) {
                 List<String> missing = host.missingQuotes();
-                if(!missing.isEmpty())q.setError(I18n.t("Нет котировок: "+host.symbols(missing)+". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "+(missing.size()==1?"этой монеты":"этих монет")+" (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only: the English half follows
+                if (!missing.isEmpty()) q.setError(I18n.t(
+                        "Нет котировок: " + host.symbols(missing)  // ru-only: the English half follows
+                                + ". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "  // ru-only
+                                + (missing.size() == 1 ? "этой монеты" : "этих монет")  // ru-only
+                                + " (делистинг, неверный ID CoinGecko или сбой источника)."  // ru-only
+                                + " Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only
                         "No quotes: " + host.symbols(missing)
                                 + ". Neither CoinGecko nor Binance nor OKX gives a price for "
                                 + (missing.size() == 1 ? "this coin" : "these coins")

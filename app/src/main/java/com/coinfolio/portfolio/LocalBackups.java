@@ -123,8 +123,10 @@ public final class LocalBackups implements BackupStager.Archive {
         if (pending.length() > LIMIT + 65) throw new IOException("Повреждён размер копии.");
         String value = new String(Files.readAllBytes(pending.toPath()), StandardCharsets.UTF_8);
         int offset = value.indexOf('\n');
-        if (offset != 64 || !hash(value.substring(offset+1).getBytes(StandardCharsets.UTF_8)).equals(value.substring(0, offset)))
+        if (offset != 64 || !hash(value.substring(offset + 1).getBytes(StandardCharsets.UTF_8))
+                .equals(value.substring(0, offset))) {
             throw new IOException("Нарушена целостность копии.");
+        }
         return value.substring(offset+1);
     }
 
@@ -135,8 +137,11 @@ public final class LocalBackups implements BackupStager.Archive {
                 stream.write(bytes);
                 stream.getFD().sync();
             }
-            if (!Arrays.equals(bytes, Files.readAllBytes(temp.toPath()))) throw new IOException("Ошибка проверки записи.");
-            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            if (!Arrays.equals(bytes, Files.readAllBytes(temp.toPath()))) {
+                throw new IOException("Ошибка проверки записи.");
+            }
+            Files.move(temp.toPath(), target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally { Files.deleteIfExists(temp.toPath()); }
     }
 
@@ -156,8 +161,10 @@ public final class LocalBackups implements BackupStager.Archive {
 
     void verify(File file) throws IOException {
         if (!directory.equals(file.getParentFile()) || !file.getName().matches("[0-9]+-[0-9a-f]{64}\\.json")
-                || file.length() > LIMIT || !file.getName().endsWith("-" + hash(Files.readAllBytes(file.toPath())) + ".json"))
+                || file.length() > LIMIT
+                || !file.getName().endsWith("-" + hash(Files.readAllBytes(file.toPath())) + ".json")) {
             throw new IOException("Файл повреждён.");
+        }
     }
 
     File[] versions() {
@@ -214,8 +221,10 @@ public final class LocalBackups implements BackupStager.Archive {
                 if (size > LIMIT) throw new IOException("Файл в папке изменён.");
                 digest.update(buffer, 0, n);
             }
-            if (!Arrays.equals(digest.digest(), MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file.toPath()))))
+            byte[] copied = Files.readAllBytes(file.toPath());
+            if (!Arrays.equals(digest.digest(), MessageDigest.getInstance("SHA-256").digest(copied))) {
                 throw new IOException("Копия в папке не прошла проверку.");
+            }
         }
     }
 

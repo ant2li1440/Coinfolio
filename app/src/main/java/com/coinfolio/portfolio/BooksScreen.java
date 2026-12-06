@@ -105,7 +105,8 @@ final class BooksScreen {
         EditText name = kit.input(box, "Название портфеля", id == null ? "" : name(id),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         if (id == null) kit.addText(box,
-                "Отдельный портфель со своими покупками, операциями и другими активами. Переключаться можно в шапке главного экрана.",
+                "Отдельный портфель со своими покупками, операциями и другими активами. "
+                        + "Переключаться можно в шапке главного экрана.",
                 12, kit.muted, false);
         BooleanSupplier session = host.session();
         AlertDialog.Builder builder = host.dialog().setTitle(id == null ? "Новый портфель" : "Портфель").setView(box)
@@ -130,7 +131,8 @@ final class BooksScreen {
         BooleanSupplier session = host.session();
         host.dialog()
                 .setTitle(I18n.t("Убрать портфель «", "Archive portfolio “") + name(id) + I18n.t("» в архив?", "”?"))
-                .setMessage("Портфель исчезнет из списка, но все покупки и операции сохранятся. Вернуть его можно в «Портфели → Архив». Основной портфель не изменится.")
+                .setMessage("Портфель исчезнет из списка, но все покупки и операции сохранятся. "
+                        + "Вернуть его можно в «Портфели → Архив». Основной портфель не изменится.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("В архив", (d, w) -> {
                     if (!session.getAsBoolean()) return;
@@ -166,7 +168,8 @@ final class BooksScreen {
 
     private void confirmDeleteForever(CloudRepository.Book b) {
         host.dialog().setTitle(I18n.t("Удалить «", "Delete “") + b.name + I18n.t("» навсегда?", "” forever?"))
-                .setMessage("Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Это нельзя отменить.")
+                .setMessage("Будут удалены все покупки, операции и другие активы этого портфеля — "
+                        + "с телефона и из облака. Это нельзя отменить.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Удалить навсегда", (d, w) -> {
                     CloudRepository repo = host.repository();

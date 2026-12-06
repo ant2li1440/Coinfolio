@@ -142,7 +142,8 @@ final class SettingsPage {
         if (!DailySummary.permitted(activity)) {
             DailySummary.setEnabled(activity, false);
             host.dialog().setTitle("Уведомления выключены")
-                    .setMessage("Android не разрешил приложению показывать уведомления. Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.")
+                    .setMessage("Android не разрешил приложению показывать уведомления. "
+                            + "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.")
                     .setPositiveButton("Понятно", null).show();
         }
         host.render();
