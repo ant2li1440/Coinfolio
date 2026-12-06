@@ -565,7 +565,7 @@ public class AuroraScreenshotTest {
         FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
         if (listener != null) realAuth.removeAuthStateListener(listener);
         set("authListener", null);
-        ((Handler) get("handler")).removeCallbacksAndMessages(null);
+        ((MainTimers) get("timers")).cancelAll();
         ((CoinLogoLoader) get("logos")).close();
 
         FirebaseUser user = mock(FirebaseUser.class);

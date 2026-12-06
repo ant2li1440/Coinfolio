@@ -67,7 +67,7 @@ final class ServiceGraph {
 
     BackupStager backupStager() {
         if (backupStager != null) return backupStager;
-        backupStager = new BackupStager(a.handler, new BackupStager.Host() {
+        backupStager = new BackupStager(a.timers, new BackupStager.Host() {
             @Override public boolean ready() {
                 return a.services.sync().ready() && a.account.sameAccount(a.account.activeUid);
             }

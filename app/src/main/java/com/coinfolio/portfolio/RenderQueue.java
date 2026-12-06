@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.os.Handler;
 import android.view.MotionEvent;
 import java.util.function.Predicate;
 
@@ -16,22 +15,21 @@ final class RenderQueue {
     /** After the finger lifts: the click is delivered before the screen changes. */
     static final long AFTER_TOUCH_MS = 120;
 
-    private final Handler handler;
     private final Runnable render;
+    private final MainTimer deferred;
     private boolean touching;
     private boolean waiting;
-    private final Runnable deferred = this::run;
 
-    RenderQueue(Handler handler, Runnable render) {
-        this.handler = handler;
+    RenderQueue(MainTimers timers, Runnable render) {
         this.render = render;
+        this.deferred = timers.timer(this::run);
     }
 
     /** Asks for a rebuild soon; requests until then make one. */
     void request() {
-        handler.removeCallbacks(deferred);
+        deferred.cancel();
         if (touching) waiting = true;
-        else handler.postDelayed(deferred, MERGE_MS);
+        else deferred.schedule(MERGE_MS);
     }
 
     /** A finger is on the screen. */
@@ -50,8 +48,7 @@ final class RenderQueue {
         touching = false;
         if (!waiting) return;
         waiting = false;
-        handler.removeCallbacks(deferred);
-        handler.postDelayed(deferred, AFTER_TOUCH_MS);
+        deferred.schedule(AFTER_TOUCH_MS);
     }
 
     /** Hands [event] to the views through [deliver], marking the finger down and up around it. */

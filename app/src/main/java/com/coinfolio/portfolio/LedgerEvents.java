@@ -11,16 +11,16 @@ import java.util.Set;
 final class LedgerEvents {
     private final MainActivity a;
     /** A burst of ledger snapshots ends in one redraw and one price check. */
-    final Runnable ledgerChanged;
-    private final Runnable historyChanged;
+    final MainTimer ledgerChanged;
+    private final MainTimer historyChanged;
 
     LedgerEvents(MainActivity a) {
         this.a = a;
-        ledgerChanged = () -> {
+        ledgerChanged = a.timers.timer(() -> {
             a.requestRender();
             a.services.quoteControls().load();
-        };
-        historyChanged = a::requestRender;
+        });
+        historyChanged = a.timers.timer(a::requestRender);
     }
 
     /**
@@ -41,15 +41,13 @@ final class LedgerEvents {
             else if (!services.sync().ready() || services.sync().pendingWrites()) a.requestRender();
             return;
         }
-        a.handler.removeCallbacks(ledgerChanged);
-        a.handler.postDelayed(ledgerChanged, 16);
+        ledgerChanged.schedule(16);
     }
 
     /** New history observations were stored; redraw if a history chart is on screen. */
     void observationsChanged() {
         if (!a.services.history().inView()) return;
-        a.handler.removeCallbacks(historyChanged);
-        a.handler.postDelayed(historyChanged, 32);
+        historyChanged.schedule(32);
     }
 
     /** Records the values just priced, once the server has confirmed the ledger. */

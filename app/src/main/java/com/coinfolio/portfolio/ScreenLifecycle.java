@@ -10,7 +10,7 @@ import com.google.firebase.auth.FirebaseAuth;
 
 /**
  * What the screen does when Android creates, shows, hides and destroys it. The activity keeps
- * the fields the tests reach (auth, its listener, the handler, the logo loader); this sets them
+ * the fields the tests reach (auth, its listener, the logo loader); this sets them
  * up and tears them down in the same order as before.
  *
  * <p>Resume, pause and destroy arrive as lifecycle events: resume after the activity's own
@@ -96,6 +96,6 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         if (a.logos != null) a.logos.close();
         if (a.account.repository != null) a.account.repository.stop();
         if (a.authListener != null) a.auth.removeAuthStateListener(a.authListener);
-        a.handler.removeCallbacksAndMessages(null);
+        // The timers (a.timers) end with the activity's lifecycleScope, which closes with it.
     }
 }

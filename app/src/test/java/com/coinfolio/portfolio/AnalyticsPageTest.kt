@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -46,7 +45,7 @@ class AnalyticsPageTest {
         PortfolioAnalytics.calculate(Portfolio.holdings(buys), mapOf("bitcoin" to 68400.0), emptyMap())
     private val model = ViewModelProvider(activity)[AnalyticsViewModel::class.java]
 
-    private val page = AnalyticsPage(activity, kit, CoinLogoLoader(activity), Handler(Looper.getMainLooper()),
+    private val page = AnalyticsPage(activity, kit, CoinLogoLoader(activity), MainTimers(activity),
         object : AnalyticsPage.Host {
             override fun ledgerReady() = ready
             override fun amountsHidden() = false

@@ -2,8 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.MotionEvent;
 import android.widget.Toast;
 import com.coinfolio.portfolio.data.CloudRepository;
@@ -19,8 +17,8 @@ import java.util.function.Consumer;
 public class MainActivity extends androidx.activity.ComponentActivity {
     final Appearance look = new Appearance(this);          // light or dark, and its colors
     final TabMemory tabs = new TabMemory();                 // where each bottom tab was scrolled to
-    final Handler handler = new Handler(Looper.getMainLooper());
-    final RenderQueue renders = new RenderQueue(handler, this::render); // never redraws under a finger
+    final MainTimers timers = new MainTimers(this);        // delayed work, dropped when the screen closes
+    final RenderQueue renders = new RenderQueue(timers, this::render); // never redraws under a finger
     final AccountSession account = new AccountSession(this, () -> this.signIn.currentUser());
     final Navigator nav = new Navigator();                  // where the user is and what was drawn last
     final PageGraph pages = new PageGraph(this);            // the pages and their parts

@@ -78,7 +78,7 @@ final class ScreenRenderer {
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
         if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) pages.header().addBrand(content);
         // A file picker can answer after recreation, before Firebase has delivered a full snapshot.
-        a.handler.post(() -> a.services.files().resume());
+        a.timers.post(() -> a.services.files().resume());
         if (user == null) {
             pages.header().addPicture(content, "", "");
             services.loginHost().attach(content, a.look.palette);

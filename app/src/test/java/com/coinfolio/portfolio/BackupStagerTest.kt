@@ -1,9 +1,10 @@
 package com.coinfolio.portfolio
 
-import android.os.Handler
 import android.os.Looper
 import com.coinfolio.portfolio.data.BackupJson
 import com.coinfolio.portfolio.domain.Portfolio
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,7 +34,7 @@ class BackupStagerTest {
     private var ready = true
     private var confirmed = true
     private val buys = mutableListOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
-    private val stager = BackupStager(Handler(Looper.getMainLooper()), object : BackupStager.Host {
+    private val stager = BackupStager(MainTimers(CoroutineScope(SupervisorJob())), object : BackupStager.Host {
         override fun ready() = ready
         override fun confirmed() = confirmed
         override fun purchases() = buys

@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.os.Handler;
-
 import com.coinfolio.portfolio.data.BackupJson;
 import com.coinfolio.portfolio.domain.Portfolio;
 
@@ -38,23 +36,24 @@ final class BackupStager {
         List<Portfolio.BalanceOperation> operations();
     }
 
-    private final Handler handler;
+    private final MainTimers timers;
     private final Host host;
     private Archive archive;
     /** Purchases the user saved (or deleted: null) that Firestore has not shown yet. */
     private final Map<String, Portfolio.Purchase> requested = new LinkedHashMap<>();
     private boolean queued;
     private long revision, stagedRevision = -1;
-    private final Runnable afterListeners = this::stage;
+    private final MainTimer afterListeners;
 
-    BackupStager(Handler handler, Host host) {
-        this.handler = handler;
+    BackupStager(MainTimers timers, Host host) {
+        this.timers = timers;
+        this.afterListeners = timers.timer(this::stage);
         this.host = host;
     }
 
     /** Another account: its archive (null when signed out); queued work and requested edits are dropped. */
     void open(Archive archive) {
-        handler.removeCallbacks(afterListeners);
+        afterListeners.cancel();
         queued = false;
         stagedRevision = -1;
         requested.clear();
@@ -80,7 +79,7 @@ final class BackupStager {
     void queue() {
         if (queued) return;
         queued = true;
-        handler.post(afterListeners);
+        afterListeners.schedule(0);
     }
 
     private void stage() {
@@ -104,7 +103,7 @@ final class BackupStager {
             stagedRevision = revision;
             long staged = revision;
             Archive origin = archive;
-            archive.stage(snapshot, () -> handler.post(() -> {
+            archive.stage(snapshot, () -> timers.post(() -> {
                 // A failed write is retried with the next pass, unless the account changed meanwhile.
                 if (origin == archive && stagedRevision == staged) stagedRevision = -1;
             }));

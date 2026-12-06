@@ -10,7 +10,6 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
@@ -127,7 +126,7 @@ public class ScreensVisualTest {
         FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
         if (listener != null) real.removeAuthStateListener(listener);
         set("authListener", null);
-        ((Handler) get("handler")).removeCallbacksAndMessages(null);
+        ((MainTimers) get("timers")).cancelAll();
         FirebaseUser user = mock(FirebaseUser.class);
         when(user.getUid()).thenReturn("visual-fixture");
         when(user.getEmail()).thenReturn("visual@example.invalid");
