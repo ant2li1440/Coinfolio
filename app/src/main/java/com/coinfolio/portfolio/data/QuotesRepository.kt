@@ -16,10 +16,10 @@ import java.util.function.Consumer
 
 /** Where prices come from; the tests use fakes. Every call blocks and may throw [IOException]. */
 interface QuoteSources {
-    fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot
+    @Throws(IOException::class) fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot
     /** Public Binance/OKX tickers for coins CoinGecko did not price; failures give an empty map. */
     fun exchangePrices(ids: Set<String>): Map<String, Double>
-    fun fiatRates(): Map<String, Double>
+    @Throws(IOException::class) fun fiatRates(): Map<String, Double>
 }
 
 /** The real sources: CoinGecko, then public exchange tickers. */
