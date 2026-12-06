@@ -50,7 +50,14 @@ object DailySummary {
     private const val WORK_REFRESH = "widget-refresh"
     private const val NOTIFICATION_ID = 3001
 
-    class Coin(val id: String, val symbol: String, val quantity: Double, val cost: Double, val realized: Double, val price: Double?)
+    class Coin(
+        val id: String,
+        val symbol: String,
+        val quantity: Double,
+        val cost: Double,
+        val realized: Double,
+        val price: Double?,
+    )
 
     class State(val value: Double?, val profit: Double?, val today: Insights.Today?)
 
@@ -60,7 +67,10 @@ object DailySummary {
 
     @JvmStatic fun enabled(c: Context) = prefs(c).getBoolean("enabled", false)
     @JvmStatic fun time(c: Context): LocalTime = LocalTime.of(prefs(c).getInt("hour", 9), prefs(c).getInt("minute", 0))
-    @JvmStatic fun setEnabled(c: Context, on: Boolean) { prefs(c).edit().putBoolean("enabled", on).apply(); schedule(c, true) }
+    @JvmStatic fun setEnabled(c: Context, on: Boolean) {
+        prefs(c).edit().putBoolean("enabled", on).apply()
+        schedule(c, true)
+    }
     @JvmStatic fun setTime(c: Context, hour: Int, minute: Int) {
         prefs(c).edit().putInt("hour", hour).putInt("minute", minute).apply(); schedule(c, true)
     }
@@ -73,19 +83,40 @@ object DailySummary {
     // ---- snapshot
 
     /** Called by the app whenever the portfolio is fully valued; cheap when nothing changed. */
-    @JvmStatic fun save(c: Context, uid: String, coins: List<Coin>, changes: Map<String, Double>, hidden: Boolean, updatedAt: Long) {
+    @JvmStatic fun save(
+        c: Context,
+        uid: String,
+        coins: List<Coin>,
+        changes: Map<String, Double>,
+        hidden: Boolean,
+        updatedAt: Long,
+    ) {
         val json = JSONObject().put("uid", uid).put("hidden", hidden).put("currency", Formats.currency)
             .put("rounded", Formats.rounded).put("rates", JSONObject(Formats.rates as Map<*, *>))
-        json.put("coins", JSONArray().apply {
-            for (coin in coins) put(JSONObject().put("id", coin.id).put("symbol", coin.symbol).put("quantity", coin.quantity)
-                .put("cost", coin.cost).put("realized", coin.realized).put("price", coin.price ?: JSONObject.NULL))
-        })
+        json.put("coins", coinsJson(coins))
         val text = json.toString()
         val moves = JSONObject(changes as Map<*, *>).toString()
         val p = prefs(c)
         if (text == p.getString("snapshot", null) && moves == p.getString("changes", null)) return
         p.edit().putString("snapshot", text).putString("changes", moves).putLong("pricedAt", updatedAt).apply()
         PortfolioWidget.updateAll(c)
+    }
+
+    /** The holdings as stored in the snapshot; the same layout [Snapshot] reads back. */
+    private fun coinsJson(coins: List<Coin>) = JSONArray().apply {
+        for (coin in coins) {
+            put(JSONObject().put("id", coin.id).put("symbol", coin.symbol).put("quantity", coin.quantity)
+                .put("cost", coin.cost).put("realized", coin.realized).put("price", coin.price ?: JSONObject.NULL))
+        }
+    }
+
+    /** The last stored 24-hour changes in percent; empty when none or unreadable. */
+    private fun storedChanges(c: Context, into: MutableMap<String, Double>) {
+        val raw = prefs(c).getString("changes", null) ?: return
+        try {
+            val o = JSONObject(raw)
+            for (k in o.keys()) into[k] = o.getDouble(k)
+        } catch (ignored: org.json.JSONException) {}
     }
 
     /** Sign-out: forget the holdings and show the signed-out widget. */
@@ -111,7 +142,9 @@ object DailySummary {
             Formats.currency = json.optString("currency", "USD")
             Formats.rounded = json.optBoolean("rounded")
             val r = json.optJSONObject("rates")
-            if (r != null && Formats.rates.isEmpty()) Formats.rates = r.keys().asSequence().associateWith { r.getDouble(it) }
+            if (r != null && Formats.rates.isEmpty()) {
+                Formats.rates = r.keys().asSequence().associateWith { r.getDouble(it) }
+            }
         }
     }
 
@@ -133,29 +166,30 @@ object DailySummary {
             value += worth; profit += worth - coin.cost + coin.realized
             val pc = changes[coin.id]
             val change = if (pc != null && pc.isFinite() && pc > -100) worth * (1 - 1 / (1 + pc / 100)) else null
-            if (coin.quantity > 0) moved += Insights.Coin(coin.id, coin.symbol, worth, coin.cost, worth - coin.cost + coin.realized,
-                change, if (change != null) pc else null)
+            if (coin.quantity > 0) {
+                val result = worth - coin.cost + coin.realized
+                val percent = if (change != null) pc else null
+                moved += Insights.Coin(coin.id, coin.symbol, worth, coin.cost, result, change, percent)
+            }
         }
         return State(if (complete) value else null, if (complete) profit else null, Insights.today(moved))
     }
 
     /** Fresh prices into the snapshot; returns the new state (stored prices when offline). */
     private fun refresh(c: Context, snap: Snapshot, fresh: Map<String, DoubleArray>?): State {
-        val coins = snap.coins.map { coin -> fresh?.get(coin.id)?.let { Coin(coin.id, coin.symbol, coin.quantity, coin.cost, coin.realized, it[0]) } ?: coin }
+        val coins = snap.coins.map { coin ->
+            val price = fresh?.get(coin.id)?.get(0)
+            if (price == null) coin else Coin(coin.id, coin.symbol, coin.quantity, coin.cost, coin.realized, price)
+        }
         val changes = HashMap<String, Double>()
         if (fresh != null) {
             for ((id, q) in fresh) if (!q[1].isNaN()) changes[id] = q[1]
             val json = snap.json
-            json.put("coins", JSONArray().apply {
-                for (coin in coins) put(JSONObject().put("id", coin.id).put("symbol", coin.symbol).put("quantity", coin.quantity)
-                    .put("cost", coin.cost).put("realized", coin.realized).put("price", coin.price ?: JSONObject.NULL))
-            })
+            json.put("coins", coinsJson(coins))
             prefs(c).edit().putString("snapshot", json.toString()).putLong("pricedAt", System.currentTimeMillis())
                 .putString("changes", JSONObject(changes as Map<*, *>).toString()).apply()
         } else {
-            prefs(c).getString("changes", null)?.let { raw ->
-                try { val o = JSONObject(raw); for (k in o.keys()) changes[k] = o.getDouble(k) } catch (ignored: org.json.JSONException) {}
-            }
+            storedChanges(c, changes)
         }
         return evaluate(coins, changes)
     }
@@ -164,9 +198,7 @@ object DailySummary {
         val snap = load(c) ?: return null
         snap.applyFormats()
         val changes = HashMap<String, Double>()
-        prefs(c).getString("changes", null)?.let { raw ->
-            try { val o = JSONObject(raw); for (k in o.keys()) changes[k] = o.getDouble(k) } catch (ignored: org.json.JSONException) {}
-        }
+        storedChanges(c, changes)
         return snap to evaluate(snap.coins, changes)
     }
 
@@ -175,16 +207,22 @@ object DailySummary {
     /** "Портфель +$50,00 (+2,5%) · больше всего BTC +10%", or percentages only in hidden mode. */
     @JvmStatic fun headline(t: Insights.Today, hidden: Boolean): String =
         if (!hidden) Insights.todayLine(t)
-        else I18n.t("Портфель ", "Portfolio ") + (t.percent?.let { Formats.signedPercent(it) } ?: "") + I18n.t(" за сутки", " in 24 hours") +
-            (t.movers.firstOrNull()?.changeTodayPercent?.let { I18n.t(" · больше всего ", " · most: ") + "${t.movers.first().symbol} ${Formats.signedPercent(it)}" } ?: "")
+        else I18n.t("Портфель ", "Portfolio ") + (t.percent?.let { Formats.signedPercent(it) } ?: "") +
+            I18n.t(" за сутки", " in 24 hours") +
+            (t.movers.firstOrNull()?.changeTodayPercent?.let {
+                I18n.t(" · больше всего ", " · most: ") + "${t.movers.first().symbol} ${Formats.signedPercent(it)}"
+            } ?: "")
 
     private fun notify(c: Context, snap: Snapshot, state: State) {
         val today = state.today ?: return
         if (!permitted(c)) return
         val manager = c.getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL) == null)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, I18n.tr("Ежедневная сводка"), NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = I18n.tr("Раз в день: как изменился портфель и какие монеты повлияли сильнее всего") })
+        if (manager.getNotificationChannel(CHANNEL) == null) {
+            val importance = NotificationManager.IMPORTANCE_DEFAULT
+            val channel = NotificationChannel(CHANNEL, I18n.tr("Ежедневная сводка"), importance)
+            channel.description = I18n.tr("Раз в день: как изменился портфель и какие монеты повлияли сильнее всего")
+            manager.createNotificationChannel(channel)
+        }
         val head = headline(today, snap.hidden)
         val details = StringBuilder(head).append('\n')
         if (!snap.hidden && state.value != null) {
@@ -193,8 +231,10 @@ object DailySummary {
             details.append('\n')
         }
         details.append(Insights.todayStory(today))
-        val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val app = Intent(c, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = PendingIntent.getActivity(c, 0, app, flags)
         val lockScreen = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_coinfolio)
             .setContentTitle("Coinfolio").setContentText(I18n.tr("Ежедневная сводка готова")).build()
         val n = NotificationCompat.Builder(c, CHANNEL)
@@ -249,8 +289,8 @@ object DailySummary {
             PortfolioWidget.updateAll(c)
             // A periodic run that is late or repeated must not post twice in one day.
             val last = prefs(c).getLong("notifiedAt", 0)
-            if (inputData.getBoolean("notify", false) && enabled(c) && System.currentTimeMillis() - last > 18 * 3_600_000L)
-                notify(c, snap, state)
+            val due = System.currentTimeMillis() - last > 18 * 3_600_000L
+            if (inputData.getBoolean("notify", false) && enabled(c) && due) notify(c, snap, state)
             return Result.success()
         }
     }
@@ -261,13 +301,15 @@ object DailySummary {
         val dark = AuroraTheme.isDark(c)
         val t = if (dark) VogueTheme.DARK else VogueTheme.LIGHT
         val v = RemoteViews(c.packageName, R.layout.widget_portfolio)
-        v.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_background_dark else R.drawable.widget_background_light)
+        val background = if (dark) R.drawable.widget_background_dark else R.drawable.widget_background_light
+        v.setInt(R.id.widget_root, "setBackgroundResource", background)
         v.setTextColor(R.id.widget_brand, t.textPrimary)
         v.setTextColor(R.id.widget_label, t.textSecondary)
         v.setTextColor(R.id.widget_value, t.textPrimary)
         v.setTextColor(R.id.widget_updated, t.textSecondary)
         v.setInt(R.id.widget_rule, "setBackgroundColor", t.gold)
-        val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         v.setOnClickPendingIntent(R.id.widget_root, open)
         val pair = current(c)
         if (pair == null) {
@@ -280,20 +322,25 @@ object DailySummary {
         }
         val (snap, state) = pair
         v.setTextViewText(R.id.widget_label, I18n.tr("СТОИМОСТЬ ПОРТФЕЛЯ"))
-        v.setTextViewText(R.id.widget_value, if (snap.hidden) "••••••" else state.value?.let { Formats.money(it) } ?: I18n.tr("нет оценки"))
+        val value = if (snap.hidden) "••••••" else state.value?.let { Formats.money(it) } ?: I18n.tr("нет оценки")
+        v.setTextViewText(R.id.widget_value, value)
         val today = state.today
         if (today == null) {
             v.setTextViewText(R.id.widget_change, I18n.tr("за 24 ч — нет данных"))
             v.setTextColor(R.id.widget_change, t.textSecondary)
         } else {
             val amount = if (snap.hidden) "" else Formats.signedMoney(today.change) + "  "
-            v.setTextViewText(R.id.widget_change, amount + (today.percent?.let { Formats.signedPercent(it) } ?: "") + I18n.tr("  за 24 ч"))
+            val percent = today.percent?.let { Formats.signedPercent(it) } ?: ""
+            v.setTextViewText(R.id.widget_change, amount + percent + I18n.tr("  за 24 ч"))
             v.setTextColor(R.id.widget_change, if (today.change < 0) t.danger else t.success)
         }
         val at = prefs(c).getLong("pricedAt", 0)
         v.setViewVisibility(R.id.widget_updated, if (at > 0) View.VISIBLE else View.GONE)
-        if (at > 0) v.setTextViewText(R.id.widget_updated, I18n.tr("обновлено ") +
-            DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())))
+        if (at > 0) {
+            val local = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
+            val clock = DateTimeFormatter.ofPattern("HH:mm").format(local)
+            v.setTextViewText(R.id.widget_updated, I18n.tr("обновлено ") + clock)
+        }
         return v
     }
 }
