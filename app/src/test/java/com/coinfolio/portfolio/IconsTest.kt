@@ -5,12 +5,15 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import java.io.File
@@ -20,6 +23,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -30,39 +34,47 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The app's line icons, drawn exactly as recorded in icons/line-icons.png (one 48dp cell per icon,
- * in the order of NAMES) both as Views and by Compose, with the labels a screen reader hears.
+ * in the order of NAMES) both as the Views of the pages (ViewKit.glyph) and by Compose (KitIcon).
+ * Icon buttons, with their labels, are checked in IconButtonTest.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class IconsTest {
+    @get:Rule val compose = createEmptyComposeRule()
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
 
+    /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
+        compose.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
 
-    private fun icon(name: String?) = AuroraIconView(activity, name, INK)
-
-    /** Every icon in its 48dp cell, side by side, rows of COLUMNS. */
+    /** Every icon as a page's View in its 48dp cell, side by side, rows of COLUMNS, on screen. */
     private fun sheet(): Bitmap {
         val cell = (CELL_DP * activity.resources.displayMetrics.density).toInt()
-        val rows = (NAMES.size + COLUMNS - 1) / COLUMNS
-        val sheet = Bitmap.createBitmap(cell * COLUMNS, cell * rows, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(sheet)
-        NAMES.forEachIndexed { index, name ->
-            val view = icon(name)
-            val exactly = View.MeasureSpec.makeMeasureSpec(cell, View.MeasureSpec.EXACTLY)
-            view.measure(exactly, exactly)
-            view.layout(0, 0, cell, cell)
-            canvas.save()
-            canvas.translate((index % COLUMNS * cell).toFloat(), (index / COLUMNS * cell).toFloat())
-            view.draw(canvas)
-            canvas.restore()
+        val sheet = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        for (names in NAMES.chunked(COLUMNS)) {
+            val row = LinearLayout(activity)
+            for (name in names) row.addView(kit.glyph(name, INK), LinearLayout.LayoutParams(cell, cell))
+            sheet.addView(row)
         }
-        return sheet
+        activity.setContentView(FrameLayout(activity).apply { addView(sheet, FrameLayout.LayoutParams(-2, -2)) })
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+        val rows = (NAMES.size + COLUMNS - 1) / COLUMNS
+        sheet.measure(
+            View.MeasureSpec.makeMeasureSpec(cell * COLUMNS, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(cell * rows, View.MeasureSpec.EXACTLY),
+        )
+        sheet.layout(0, 0, cell * COLUMNS, cell * rows)
+        return Bitmap.createBitmap(cell * COLUMNS, cell * rows, Bitmap.Config.ARGB_8888)
+            .also { sheet.draw(Canvas(it)) }
     }
 
     /** The same sheet drawn by Compose's KitIcon, as the settings screen shows icons. */
@@ -146,28 +158,6 @@ class IconsTest {
             }
             assertTrue("$name is drawn: $inked solid pixels", inked > MIN_INK)
         }
-    }
-
-    @Test fun eachIconIsAButtonOfAtLeast48dpWithItsName() {
-        val labels = mapOf(
-            "sun" to "Светлая тема", "moon" to "Тёмная тема", "search" to "Поиск", "filter" to "Фильтр",
-            "add" to "Добавить", "home" to "Портфель", "chart" to "Аналитика", "receipt" to "Операции",
-            "settings" to "Настройки", "back" to "Назад", "cloud" to "Облако", "download" to "Экспорт",
-            "upload" to "Импорт", "check" to "Готово", "eye" to "Видимость сумм", "fee" to "Комиссия",
-            "coins" to "Активы", "history" to "История", "bell" to "Уведомления", "globe" to "Язык",
-            "exchange" to "Биржи", "chevron" to "Ещё", "info" to "Ещё", "calendar" to "Ещё", "currency" to "Ещё",
-            "more" to "Ещё", "unknown" to "Ещё",
-        )
-        for ((name, label) in labels) assertEquals(name, label, icon(name).contentDescription)
-        assertEquals("Ещё", icon(null).contentDescription)
-        val view = icon("sun")
-        assertEquals("android.widget.Button", view.accessibilityClassName)
-        assertTrue(view.isClickable && view.isFocusable)
-        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        view.measure(unspecified, unspecified)
-        val min = (CELL_DP * activity.resources.displayMetrics.density).toInt()
-        assertEquals(min, view.measuredWidth)
-        assertEquals(min, view.measuredHeight)
     }
 
     private companion object {

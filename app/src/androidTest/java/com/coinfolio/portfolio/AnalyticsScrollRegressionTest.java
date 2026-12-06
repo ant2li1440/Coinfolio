@@ -49,7 +49,7 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
                 }
                 awaitHistoricalChart();
                 onMain(() -> {
-                    click(v -> description(v).equals("Выбрать дату"));
+                    tap("Выбрать дату");
                     DatePickerDialog picker = openDatePicker();
                     assertTrue(picker.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick());
                 });

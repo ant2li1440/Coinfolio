@@ -1,27 +1,37 @@
 package com.coinfolio.portfolio
 
+import android.app.DatePickerDialog
+import android.content.DialogInterface
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import java.time.LocalDate
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The history frame on screen: titles, dates in UTC, and what the full and compact charts show. */
+/** The history frame on screen: titles, dates in UTC, what the full and compact charts show, the calendar. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ChartPanelTest {
+    @get:Rule val compose = createEmptyComposeRule()
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
@@ -30,11 +40,24 @@ class ChartPanelTest {
         override fun amountsHidden() = false
         override fun symbols(ids: List<String>) = ids.joinToString(", ") { it.uppercase() }
         override fun symbol(coin: String) = "BTC"
-        override fun render() {}
-        override fun show(dialog: android.app.Dialog) {}
+        override fun render() { renders++ }
+        override fun show(dialog: android.app.Dialog) { dialogs += dialog }
     })
+    private var renders = 0
+    private val dialogs = mutableListOf<android.app.Dialog>()
 
     @Before fun russian() = I18n.use(false)
+
+    /** Lets Compose finish what the test started (see InsightsScreenTest). */
+    @After fun settle() {
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun idle() {
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+    }
 
     private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
         if (v is TextView) out += v.text.toString()
@@ -85,5 +108,35 @@ class ChartPanelTest {
         assertEquals(1, compact.childCount)
         assertTrue(compact.getChildAt(0) is PerformanceChartView)
         assertFalse(texts(compact).contains(ChartPanel.explanation(PerformanceChartView.Type.VALUE)))
+    }
+
+    @Test fun theCalendarPicksADayOfTheLineAndTheBarsHaveNone() {
+        val full = LinearLayout(activity)
+        activity.setContentView(full)
+        val frame = frame()
+        panel.render(full, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE, false)
+        idle()
+        val calendar = UiNodes.find(full, "Выбрать дату")
+        assertNotNull("The line has a calendar", calendar)
+        assertTrue(calendar!!.button)
+        assertTrue(calendar.click())
+        val picker = dialogs.single() as DatePickerDialog
+        // It opens on the chosen day (the latest), within the chart's first and last days.
+        assertEquals(listOf(2025, 2, 1), picker.datePicker.run { listOf(year, month, dayOfMonth) })
+        assertEquals(ChartPanel.localCalendarDate(frame.points.first().at), picker.datePicker.minDate)
+        assertEquals(ChartPanel.localCalendarDate(frame.points.last().at), picker.datePicker.maxDate)
+        picker.updateDate(2025, 1, 10)
+        picker.onClick(picker, DialogInterface.BUTTON_POSITIVE)
+        assertEquals("A picked day draws the chart again", 1, renders)
+        val again = LinearLayout(activity)
+        activity.setContentView(again)
+        panel.render(again, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE, false)
+        idle()
+        assertTrue(texts(again).toString(), texts(again).contains("10.02.2025"))
+        val bars = LinearLayout(activity)
+        activity.setContentView(bars)
+        panel.render(bars, frame, null, "portfolio/1m/bars", PerformanceChartView.Type.BARS, false)
+        idle()
+        assertNull("Bars have no calendar", UiNodes.find(bars, "Выбрать дату"))
     }
 }

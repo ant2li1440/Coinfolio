@@ -48,7 +48,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 });
                 awaitNextLayout();
                 if ("dark".equals(theme)) {
-                    onMain(() -> click(v -> description(v).contains("тёмную тему")));
+                    onMain(() -> tap("Включить тёмную тему"));
                     awaitNextLayout();
                 }
                 assertEquals(theme, AuroraTheme.getMode(context));
@@ -118,7 +118,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             ranks.put("bitcoin", 4);
             quotes.replace(quotes.getPrices(), ranks, quotes.getTime());
             set("calculatedAnalytics", null);
-            click(v -> description(v).equals("Сортировка активов"));
+            tap("Сортировка активов");
             for (Object candidate : (List<?>)get("accountDialogs")) {
                 if (candidate instanceof AlertDialog && ((AlertDialog) candidate).isShowing()) {
                     ListView choices = ((AlertDialog) candidate).getListView();
@@ -133,7 +133,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         onMain(() -> {
             assertEquals(PortfolioAnalytics.SORT_RANK, portfolioModel().getSort());
             assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
-            click(v -> description(v).equals("Поиск в портфеле"));
+            tap("Поиск в портфеле");
         });
         // The search input sits in a fixed header and attaches on the next ListView layout.
         awaitNextLayout();
@@ -157,7 +157,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         onMain(() -> {
             assertEquals(3, list().getCount());
             assertNotNull(row("Bitcoin, BTC"));
-            click(v -> description(v).equals("Поиск в портфеле"));
+            tap("Поиск в портфеле");
         });
         awaitNextLayout();
         onMain(() -> assertEquals(42, list().getCount()));
