@@ -1,0 +1,266 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:I18n.kt$I18n$text == null || !english || text.isEmpty() || !cyrillic.matcher(text).find()</ID>
+    <ID>ComplexCondition:I18nTest.kt$I18nTest$!raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } || template(raw)</ID>
+    <ID>ComplexCondition:I18nTest.kt$I18nTest$code.startsWith("//") || code.startsWith("*") || code.startsWith("/*") || "Log." in code || "ru-only" in code</ID>
+    <ID>ComplexCondition:I18nTest.kt$I18nTest$pieces.none { raw -&gt; raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } }</ID>
+    <ID>CyclomaticComplexMethod:AnalyticsDetails.kt$@Composable private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions)</ID>
+    <ID>CyclomaticComplexMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
+    <ID>CyclomaticComplexMethod:AssetViewModel.kt$AssetViewModel.Companion$@JvmStatic fun ledger(coin: String, purchases: List&lt;Portfolio.Purchase&gt;, operations: List&lt;Portfolio.BalanceOperation&gt;, symbols: Symbols, hidden: Boolean): List&lt;LedgerLine&gt;</ID>
+    <ID>CyclomaticComplexMethod:ExchangePrices.kt$ExchangePrices$@JvmStatic fun prices(ids: Collection&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges$private fun explain(exchange: String, status: Int, body: String): ExchangeException</ID>
+    <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges.Binance$fun balances(): Map&lt;String, Double&gt;</ID>
+    <ID>CyclomaticComplexMethod:I18n.kt$I18n$@JvmStatic fun translateTree(view: View?)</ID>
+    <ID>CyclomaticComplexMethod:I18nTest.kt$I18nTest$@Test fun everyInterfaceTextHasATranslation()</ID>
+    <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(f: Facts): Report</ID>
+    <ID>CyclomaticComplexMethod:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:AccountDialogsTest.kt$AccountDialogsTest$val (loss, gain, plain, field) = views</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (_, sold, price, received) = fields(form)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, amount, price, note) = fields(form)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, given, received, value) = fields(form)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, price, quantity, invested) = fields(form)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, sold, price, received, note) = fields(form)</ID>
+    <ID>EmptyCatchBlock:DailySummary.kt$DailySummary${}</ID>
+    <ID>EmptyElseBlock:DailySummary.kt$DailySummary$if (coin.quantity &gt; 0) complete = false</ID>
+    <ID>EmptyFunctionBlock:AnalyticsPageTest.kt$AnalyticsPageTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:BooksScreenTest.kt$BooksScreenTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:ChartPanelTest.kt$ChartPanelTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:ExchangesScreenTest.kt$ExchangesScreenTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:HistoryChartsTest.kt$HistoryChartsTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:LedgerSyncTest.kt$LedgerSyncTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:OtherAssetsScreenTest.kt$OtherAssetsScreenTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:QuoteControlsTest.kt$QuoteControlsTest.&lt;no name provided&gt;${}</ID>
+    <ID>LargeClass:I18nDictionary.kt$I18nDictionary</ID>
+    <ID>LongMethod:AnalyticsDetails.kt$@Composable private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions)</ID>
+    <ID>LongMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
+    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part1(m: HashMap&lt;String, String&gt;)</ID>
+    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part2(m: HashMap&lt;String, String&gt;)</ID>
+    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part3(m: HashMap&lt;String, String&gt;)</ID>
+    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part4(m: HashMap&lt;String, String&gt;)</ID>
+    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part5(m: HashMap&lt;String, String&gt;)</ID>
+    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part6(m: HashMap&lt;String, String&gt;)</ID>
+    <ID>LongMethod:Insights.kt$Insights$@JvmStatic fun analyze(f: Facts): Report</ID>
+    <ID>LongParameterList:AnalyticsScreen.kt$(label: String, value: String, p: AuroraTheme.Palette, modifier: Modifier, valueColor: Color = Color(p.text), hint: String? = null)</ID>
+    <ID>LongParameterList:AssetViewModelTest.kt$AssetViewModelTest$(id: String, coin: String, quantity: Double, price: Double, date: String, invested: Double)</ID>
+    <ID>LongParameterList:BackupFiles.kt$BackupFiles$(owner: LifecycleOwner, uri: Uri, backup: BackupJson, savedAt: String, stillWanted: BooleanSupplier, done: Consumer&lt;Exception?&gt;)</ID>
+    <ID>LongParameterList:DailySummary.kt$DailySummary$( c: Context, uid: String, coins: List&lt;Coin&gt;, changes: Map&lt;String, Double&gt;, hidden: Boolean, updatedAt: Long, )</ID>
+    <ID>LongParameterList:InsightsTest.kt$InsightsTest$(id: String, symbol: String, value: Double, invested: Double, change: Double? = null, pc: Double? = null)</ID>
+    <ID>LongParameterList:VogueTheme.kt$VogueTheme.Tokens$( val background: Int, val surface: Int, val surfaceSecondary: Int, val textPrimary: Int, val textSecondary: Int, val divider: Int, val primary: Int, val primaryPressed: Int, val onPrimary: Int, val gold: Int, val goldSoft: Int, val burgundy: Int, val emerald: Int, val success: Int, val danger: Int, val successBackground: Int, val dangerBackground: Int, val chartPrimary: Int, val chartSecondary: Int, val chartGrid: Int, val warning: Int, val disabled: Int, )</ID>
+    <ID>LoopWithTooManyJumpStatements:I18nTest.kt$I18nTest$while</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$.13f</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$.28f</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$.9f</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$0.05f</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$340</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$360f</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$6</ID>
+    <ID>MagicNumber:AnalyticsDetails.kt$90f</ID>
+    <ID>MagicNumber:AnalyticsScreen.kt$25</ID>
+    <ID>MagicNumber:AnalyticsScreen.kt$320</ID>
+    <ID>MagicNumber:AnalyticsScreen.kt$340</ID>
+    <ID>MagicNumber:AnalyticsScreen.kt$5</ID>
+    <ID>MagicNumber:AnalyticsViewModel.kt$AnalyticsState$100</ID>
+    <ID>MagicNumber:AnalyticsViewModel.kt$AnalyticsViewModel.Companion$3</ID>
+    <ID>MagicNumber:AssetScreen.kt$12</ID>
+    <ID>MagicNumber:AssetScreen.kt$14</ID>
+    <ID>MagicNumber:AssetViewModel.kt$AssetViewModel.Companion$100</ID>
+    <ID>MagicNumber:BackupFiles.kt$BackupFiles$8192</ID>
+    <ID>MagicNumber:DailySummary.kt$DailySummary$100</ID>
+    <ID>MagicNumber:DailySummary.kt$DailySummary$33</ID>
+    <ID>MagicNumber:DailySummary.kt$DailySummary$9</ID>
+    <ID>MagicNumber:DailySummary.kt$DailySummary.SummaryWorker$18</ID>
+    <ID>MagicNumber:DailySummary.kt$DailySummary.SummaryWorker$3_600_000L</ID>
+    <ID>MagicNumber:ExchangeKeys.kt$ExchangeKeys$12</ID>
+    <ID>MagicNumber:ExchangeKeys.kt$ExchangeKeys$128</ID>
+    <ID>MagicNumber:ExchangeKeys.kt$ExchangeKeys$256</ID>
+    <ID>MagicNumber:ExchangePrices.kt$ExchangePrices$1024</ID>
+    <ID>MagicNumber:ExchangePrices.kt$ExchangePrices$12_000</ID>
+    <ID>MagicNumber:ExchangePrices.kt$ExchangePrices$16</ID>
+    <ID>MagicNumber:ExchangePrices.kt$ExchangePrices$200</ID>
+    <ID>MagicNumber:ExchangePrices.kt$ExchangePrices$6</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$1024</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$16</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$200</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$299</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$403</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$418</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$429</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges$451</ID>
+    <ID>MagicNumber:Exchanges.kt$Exchanges.Okx$200</ID>
+    <ID>MagicNumber:Formats.kt$Formats$.01</ID>
+    <ID>MagicNumber:Formats.kt$Formats$0.01</ID>
+    <ID>MagicNumber:Formats.kt$Formats$10</ID>
+    <ID>MagicNumber:Formats.kt$Formats$100</ID>
+    <ID>MagicNumber:Formats.kt$Formats$1000</ID>
+    <ID>MagicNumber:Formats.kt$Formats$11</ID>
+    <ID>MagicNumber:Formats.kt$Formats$12</ID>
+    <ID>MagicNumber:Formats.kt$Formats$14</ID>
+    <ID>MagicNumber:Formats.kt$Formats$1e-12</ID>
+    <ID>MagicNumber:Formats.kt$Formats$1e3</ID>
+    <ID>MagicNumber:Formats.kt$Formats$1e5</ID>
+    <ID>MagicNumber:Formats.kt$Formats$1e6</ID>
+    <ID>MagicNumber:Formats.kt$Formats$1e9</ID>
+    <ID>MagicNumber:Formats.kt$Formats$4</ID>
+    <ID>MagicNumber:Formats.kt$Formats$6</ID>
+    <ID>MagicNumber:Formats.kt$Formats$8</ID>
+    <ID>MagicNumber:I18n.kt$I18n$2048</ID>
+    <ID>MagicNumber:I18n.kt$I18n$4</ID>
+    <ID>MagicNumber:I18nDictionary.kt$I18nDictionary$1024</ID>
+    <ID>MagicNumber:Insights.kt$Insights$.5</ID>
+    <ID>MagicNumber:Insights.kt$Insights$0.3</ID>
+    <ID>MagicNumber:Insights.kt$Insights$0.4</ID>
+    <ID>MagicNumber:Insights.kt$Insights$0.6</ID>
+    <ID>MagicNumber:Insights.kt$Insights$10</ID>
+    <ID>MagicNumber:Insights.kt$Insights$10.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$100</ID>
+    <ID>MagicNumber:Insights.kt$Insights$100.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$12.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$20</ID>
+    <ID>MagicNumber:Insights.kt$Insights$20.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$25</ID>
+    <ID>MagicNumber:Insights.kt$Insights$3</ID>
+    <ID>MagicNumber:Insights.kt$Insights$30</ID>
+    <ID>MagicNumber:Insights.kt$Insights$30.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$365.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$40</ID>
+    <ID>MagicNumber:Insights.kt$Insights$40.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$5</ID>
+    <ID>MagicNumber:Insights.kt$Insights$50</ID>
+    <ID>MagicNumber:Insights.kt$Insights$6.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$60</ID>
+    <ID>MagicNumber:Insights.kt$Insights$60.0</ID>
+    <ID>MagicNumber:Insights.kt$Insights$70</ID>
+    <ID>MagicNumber:Insights.kt$Insights$80</ID>
+    <ID>MagicNumber:Insights.kt$Insights$9.95</ID>
+    <ID>MagicNumber:Insights.kt$Insights$90</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.30f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.32f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.36f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.38f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.50f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.5f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.62f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.66f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.70f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArt$.78f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$.35f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$.45f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$.52f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$.64f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$.86f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$.8f</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$0x00FFFFFF</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$24</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$255</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView$420</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView.Companion.&lt;no name provided&gt;$1024</ID>
+    <ID>MagicNumber:LivingArt.kt$HeroArtView.Companion.&lt;no name provided&gt;$12</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArt$10</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArt$31</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArt$45</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArt$80</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArt.&lt;no name provided&gt;$1024</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArt.&lt;no name provided&gt;$24</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$.12f</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$.15f</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$.18f</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$.35f</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$.85f</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$100f</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$255</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$320</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView$4</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView.Companion.&lt;no name provided&gt;$1024</ID>
+    <ID>MagicNumber:LivingArt.kt$LivingArtView.Companion.&lt;no name provided&gt;$16</ID>
+    <ID>MagicNumber:LoginScreen.kt$LoginHost$12</ID>
+    <ID>MagicNumber:PurchasesScreen.kt$1.1f</ID>
+    <ID>MagicNumber:PurchasesScreen.kt$PurchasesHost$12</ID>
+    <ID>MagicNumber:QuotesViewModel.kt$QuotesViewModel$1000</ID>
+    <ID>MagicNumber:QuotesViewModel.kt$QuotesViewModel$60_000L</ID>
+    <ID>MagicNumber:SettingsRepository.kt$SettingsRepository$5</ID>
+    <ID>MagicNumber:SettingsScreen.kt$.97f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$120</ID>
+    <ID>MagicNumber:SettingsScreen.kt$150</ID>
+    <ID>MagicNumber:VogueTheme.kt$VogueTheme$28</ID>
+    <ID>MagicNumber:VogueTheme.kt$VogueTheme$3</ID>
+    <ID>MagicNumber:VogueTheme.kt$VogueTheme$4</ID>
+    <ID>MagicNumber:VogueTheme.kt$VogueTheme$600</ID>
+    <ID>MagicNumber:XlsxExport.kt$XlsxExport$25569</ID>
+    <ID>MagicNumber:XlsxExport.kt$XlsxExport$26</ID>
+    <ID>MagicNumber:XlsxExport.kt$XlsxExport$31</ID>
+    <ID>MatchingDeclarationName:LoginScreen.kt$LoginHost</ID>
+    <ID>MaxLineLength:ExchangesTest.kt$ExchangesTest$Exchanges</ID>
+    <ID>MaxLineLength:ExchangesTest.kt$ExchangesTest$Exchanges.okxSignature("2020-12-08T09:08:57.715Z", "GET", "/api/v5/account/balance?ccy=BTC", "", "22582BD0CFF14C41EDBF1AB98506286D")</ID>
+    <ID>MaxLineLength:ExchangesTest.kt$ExchangesTest$assertFalse(Exchanges.binanceReadOnly(JSONObject("""{"enableReading":true,"enableSpotAndMarginTrading":true}""")))</ID>
+    <ID>MaxLineLength:I18nTest.kt$I18nTest$"Keys are stored encrypted only on this phone — not in the cloud and not in backups."</ID>
+    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (!raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } || template(raw)) continue</ID>
+    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (Regex("(?:I18n\\.)?t\\($").containsMatchIn(before) &amp;&amp; after.trimStart().startsWith(",")) continue</ID>
+    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*") || "Log." in code || "ru-only" in code) continue</ID>
+    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (pieces.none { raw -&gt; raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } }) continue</ID>
+    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (pieces.none(::template) &amp;&amp; I18nDictionary.EN[unescape(pieces.joinToString(""))] != null) continue</ID>
+    <ID>MaxLineLength:InsightsTest.kt$InsightsTest$private</ID>
+    <ID>MaxLineLength:XlsxExportTest.kt$XlsxExportTest$assertTrue(names.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml")))</ID>
+    <ID>MaxLineLength:XlsxExportTest.kt$XlsxExportTest$val sheet = zip.getInputStream(zip.getEntry("xl/worksheets/sheet1.xml")).readBytes().toString(Charsets.UTF_8)</ID>
+    <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$@JvmStatic fun prices(ids: Collection&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$private fun get(url: String): String</ID>
+    <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
+    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Binance$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Okx$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>NestedBlockDepth:I18n.kt$I18n$@JvmStatic fun translateTree(view: View?)</ID>
+    <ID>NestedBlockDepth:I18nTest.kt$I18nTest$@Test fun everyInterfaceTextHasATranslation()</ID>
+    <ID>NestedBlockDepth:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
+    <ID>ReturnCount:DailySummary.kt$DailySummary.SummaryWorker$override fun doWork(): Result</ID>
+    <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun compact(raw: Double): String</ID>
+    <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun plural(n: Int, one: String, few: String, many: String): String</ID>
+    <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun price(value: Double): String</ID>
+    <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun quantity(value: Double): String</ID>
+    <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun unitPrice(quote: Double?): String</ID>
+    <ID>ReturnCount:HistoryChartsTest.kt$HistoryChartsTest$private fun find(v: View, description: String): View?</ID>
+    <ID>ReturnCount:I18n.kt$I18n$@JvmStatic fun tr(text: String?): String?</ID>
+    <ID>ReturnCount:LedgerFlowTest.kt$LedgerFlowTest$private fun find(v: View, match: (View) -&gt; Boolean): View?</ID>
+    <ID>ReturnCount:LivingArt.kt$HeroArt$@JvmStatic fun pick(c: Context, dark: Boolean): Hero?</ID>
+    <ID>ReturnCount:LivingArt.kt$HeroArtView$private fun compose(w: Int, h: Int): Bitmap?</ID>
+    <ID>ReturnCount:LivingArt.kt$LivingArt$@JvmStatic fun pick(c: Context, slot: String, card: String?, dark: Boolean): Art?</ID>
+    <ID>ReturnCount:LivingArt.kt$LivingArtView$private fun compose(w: Int, h: Int): Bitmap?</ID>
+    <ID>ReturnCount:PurchasesScreenTest.kt$PurchasesScreenTest$private fun findDescription(v: View, text: String): View?</ID>
+    <ID>ReturnCount:PurchasesScreenTest.kt$PurchasesScreenTest$private fun findText(v: View, text: String): View?</ID>
+    <ID>ReturnCount:QuotesViewModel.kt$QuotesViewModel$fun refresh(manual: Boolean, ids: Set&lt;String&gt;, tick: Runnable, done: Consumer&lt;QuoteFetch&gt;): Boolean</ID>
+    <ID>SwallowedException:DailySummary.kt$DailySummary$denied: SecurityException</ID>
+    <ID>SwallowedException:DailySummary.kt$DailySummary$e: org.json.JSONException</ID>
+    <ID>SwallowedException:DailySummary.kt$DailySummary.SummaryWorker$e: IOException</ID>
+    <ID>SwallowedException:ExchangeKeys.kt$ExchangeKeys$e: Exception</ID>
+    <ID>SwallowedException:ExchangeRepository.kt$ExchangeRepository$e: Exception</ID>
+    <ID>SwallowedException:Exchanges.kt$Exchanges$e: IOException</ID>
+    <ID>SwallowedException:Exchanges.kt$Exchanges$e: JSONException</ID>
+    <ID>SwallowedException:Exchanges.kt$Exchanges$e: SocketTimeoutException</ID>
+    <ID>SwallowedException:QuotesRepository.kt$QuotesRepository$e: IOException</ID>
+    <ID>SwallowedException:QuotesRepository.kt$QuotesRepository.Companion$damaged: JSONException</ID>
+    <ID>ThrowsCount:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
+    <ID>TooGenericExceptionCaught:BackupFiles.kt$BackupFiles$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ExchangeKeys.kt$ExchangeKeys$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ExchangeRepository.kt$ExchangeRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LoginViewModel.kt$LoginViewModel$failure: Exception</ID>
+    <ID>TooManyFunctions:DailySummary.kt$DailySummary</ID>
+    <ID>TooManyFunctions:Exchanges.kt$Exchanges</ID>
+    <ID>TooManyFunctions:Formats.kt$Formats</ID>
+    <ID>TooManyFunctions:I18n.kt$I18n</ID>
+    <ID>TooManyFunctions:LivingArt.kt$LivingArt</ID>
+    <ID>TooManyFunctions:QuotesViewModel.kt$QuotesViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:SettingsRepository.kt$SettingsRepository</ID>
+    <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModel</ID>
+    <ID>UnusedPrivateMember:Exchanges.kt$Exchanges$private fun enc(s: String)</ID>
+    <ID>UseCheckOrError:CloudImportTest.kt$CloudImportTest$throw IllegalStateException("broken")</ID>
+    <ID>UseRequire:HomeSummaryTest.kt$HomeSummaryTest.&lt;no name provided&gt;$throw IllegalArgumentException("broken")</ID>
+    <ID>WildcardImport:DailySummary.kt$import com.coinfolio.portfolio.data.*</ID>
+    <ID>WildcardImport:DailySummary.kt$import com.coinfolio.portfolio.domain.*</ID>
+    <ID>WildcardImport:Exchanges.kt$import com.coinfolio.portfolio.*</ID>
+    <ID>WildcardImport:Exchanges.kt$import com.coinfolio.portfolio.domain.*</ID>
+    <ID>WildcardImport:ExchangesTest.kt$import com.coinfolio.portfolio.data.*</ID>
+    <ID>WildcardImport:Insights.kt$import com.coinfolio.portfolio.domain.*</ID>
+    <ID>WildcardImport:XlsxExport.kt$import com.coinfolio.portfolio.*</ID>
+    <ID>WildcardImport:XlsxExport.kt$import com.coinfolio.portfolio.domain.*</ID>
+    <ID>WildcardImport:XlsxExportTest.kt$import com.coinfolio.portfolio.data.*</ID>
+  </CurrentIssues>
+</SmellBaseline>
