@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -412,7 +413,10 @@ public final class CloudRepository implements LedgerSource {
                 ? error.getMessage() : "Не удалось подготовить покупку. Проверьте введённые данные.";
     }
 
-    private static String errorMessage(Exception error) {
+    private static String errorMessage(Exception failure) {
+        // Tasks.whenAll (batched writes) reports a failed write wrapped in an ExecutionException.
+        Throwable error = failure;
+        while (error instanceof ExecutionException && error.getCause() != null) error = error.getCause();
         if (error instanceof FirebaseFirestoreException) {
             switch (((FirebaseFirestoreException) error).getCode()) {
                 case PERMISSION_DENIED:

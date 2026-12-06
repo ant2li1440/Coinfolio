@@ -186,6 +186,18 @@ class CloudBooksTest {
         assertEquals("portfolios/b1", batches.last().single())
     }
 
+    @Test fun aFailedDeleteTellsTheRealReason() {
+        `when`(database.batch()).thenAnswer {
+            val batch = mock(WriteBatch::class.java)
+            `when`(batch.delete(any(DocumentReference::class.java))).thenReturn(batch)
+            `when`(batch.commit()).thenReturn(Tasks.forException(
+                FirebaseFirestoreException("x", FirebaseFirestoreException.Code.PERMISSION_DENIED)))
+            batch
+        }
+        assertEquals("Нет доступа к базе. Проверьте правила Firestore и аккаунт Google.",
+            run { repository.deleteBookForever("b1", it) })
+    }
+
     @Test fun aFailedReadStopsBeforeDeleting() {
         contents["b1/purchases"] = records("p/1")
         contents["b1/assets"] = Tasks.forException(
