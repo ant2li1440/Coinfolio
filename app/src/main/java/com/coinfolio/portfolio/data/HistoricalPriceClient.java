@@ -8,14 +8,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
-import java.net.SocketTimeoutException;
-import java.net.URL;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -29,6 +24,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.coinfolio.portfolio.data.CoinGeckoHistoryRequest.ServiceException;
+
 /**
  * Completed-day USD history, separate from current quotes and from ledger JSON.
  * Call on a worker thread. No prices, API keys or portfolio data are persisted.
@@ -40,9 +37,6 @@ public final class HistoricalPriceClient {
     public static final int MAX_DAYS = 3660;
     public static final int MAX_POINTS = 200_000;
     private static final long SPACING_MS = 2200L;
-    private static final int CONNECT_TIMEOUT_MS = 12_000;
-    private static final int READ_TIMEOUT_MS = 20_000;
-    private static final String API = "https://api.coingecko.com/api/v3/coins/";
     private static final String INVALID_RESPONSE = "CoinGecko вернул некорректные исторические котировки.";
     private static final String INVALID_FILE =
         "Ожидается отдельный JSON-файл котировок версии 1 в USD с convention utc-next-midnight.";
@@ -251,7 +245,7 @@ public final class HistoricalPriceClient {
                                               Cancellation cancel) throws IOException {
         // CoinGecko's raw series uses irregular timestamps. Take the last real quote within
         // each completed UTC hour, with a maximum age of 15 minutes at the hour boundary.
-        String raw = request(id, (firstClose-3600)*1000, lastClose*1000, "", cancel, false);
+        String raw = CoinGeckoHistoryRequest.get(id, (firstClose-3600)*1000, lastClose*1000, "", cancel, false);
         return parseHourly(raw, firstClose, lastClose);
     }
 
@@ -319,75 +313,7 @@ public final class HistoricalPriceClient {
 
     private static String request(String id, long from, long to, String key, Cancellation token)
             throws IOException {
-        return request(id,from,to,key,token,true);
-    }
-
-    private static String request(String id,long from,long to,String key,Cancellation token,boolean daily)
-            throws IOException {
-        HttpURLConnection connection = null;
-        try {
-            token.check();
-            URL url = new URL(API + URLEncoder.encode(id, "UTF-8")
-                + "/market_chart/range?vs_currency=usd&from=" + from / 1000L
-                + "&to=" + to / 1000L + (daily ? "&interval=daily" : ""));
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(false);
-            connection.setUseCaches(false);
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("Accept-Encoding", "identity");
-            connection.setRequestProperty("User-Agent", "Coinfolio-Android/1.9");
-            // The optional key is sent only to this fixed HTTPS host, only as a header.
-            if (!key.isEmpty()) connection.setRequestProperty("x-cg-demo-api-key", key);
-            token.attach(connection);
-            int status = connection.getResponseCode();
-            token.check();
-            if (status == 401 || status == 403)
-                throw new ServiceException("CoinGecko отказал в доступе (HTTP " + status
-                    + "). Введите действующий ключ Demo API; "
-                    + "история старше лимита тарифа также может быть недоступна.", true, status);
-            if (status == 429)
-                throw HistoryRateLimit.from(connection);
-            if (status != HttpURLConnection.HTTP_OK)
-                throw new ServiceException("CoinGecko временно недоступен (HTTP " + status + ").", false, status);
-            if (connection.getContentLengthLong() > MAX_BYTES)
-                throw new ServiceException("Ответ CoinGecko слишком велик.", false);
-            try (InputStream input = connection.getInputStream();
-                    ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                int count;
-                while (true) {
-                    token.check();
-                    count = input.read(buffer);
-                    token.check();
-                    if (count == -1) break;
-                    if (count > MAX_BYTES - output.size())
-                        throw new ServiceException("Ответ CoinGecko слишком велик.", false);
-                    output.write(buffer, 0, count);
-                }
-                return new String(output.toByteArray(), StandardCharsets.UTF_8);
-            }
-        } catch (InterruptedIOException interrupted) {
-            // SocketTimeoutException also extends InterruptedIOException. Only a
-            // real token/thread cancellation aborts the whole operation.
-            token.check();
-            if (interrupted instanceof SocketTimeoutException)
-                throw new ServiceException("CoinGecko не ответил вовремя. Повторите загрузку позже.", false);
-            throw cancelled();
-        } catch (HistoryRateLimit | ServiceException safe) {
-            throw safe;
-        } catch (IOException untrusted) {
-            token.check();
-            // Never expose a provider body, JSON excerpt, URL or echoed API key.
-            throw new ServiceException("Не удалось соединиться с CoinGecko. Проверьте интернет и повторите.", false);
-        } finally {
-            if (connection != null) {
-                token.detach(connection);
-                connection.disconnect();
-            }
-        }
+        return CoinGeckoHistoryRequest.get(id, from, to, key, token, true);
     }
 
     private static void validateKey(String key) throws IOException {
@@ -420,7 +346,7 @@ public final class HistoricalPriceClient {
 
     private static String join(String first, String second) { return first.isEmpty() ? second : first + " " + second; }
 
-    private static InterruptedIOException cancelled() {
+    static InterruptedIOException cancelled() {
         return new InterruptedIOException("Загрузка истории отменена.");
     }
 
@@ -439,86 +365,5 @@ public final class HistoricalPriceClient {
             // JSONException can contain response excerpts, including echoed keys.
             throw new IOException(message);
         }
-    }
-
-    private static final class ServiceException extends AutomaticHistory.ProviderFailure {
-        public final boolean stopBatch;
-        public ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
-        public ServiceException(String message,boolean stopBatch,int status){
-            super(message,status);this.stopBatch=stopBatch;
-        }
-    }
-
-    /** Small bounded JSON grammar check; values are still parsed by Android org.json. */
-    public static final class JsonSyntax {
-        private final String text;
-        private int at;
-        public JsonSyntax(String text) { this.text = text; }
-        public void validate() { space(); value(0); space(); if (at != text.length()) invalid(); }
-        private void value(int depth) {
-            if (depth > 32 || at >= text.length()) invalid();
-            char c = text.charAt(at);
-            if (c == '{') {
-                at++; space(); if (take('}')) return;
-                while (true) {
-                    string(); space(); expect(':'); space(); value(depth + 1); space();
-                    if (take('}')) return; expect(','); space();
-                }
-            } else if (c == '[') {
-                at++; space(); if (take(']')) return;
-                while (true) {
-                    value(depth + 1); space(); if (take(']')) return; expect(','); space();
-                }
-            } else if (c == '"') string();
-            else if (c == 't') literal("true");
-            else if (c == 'f') literal("false");
-            else if (c == 'n') literal("null");
-            else number();
-        }
-        private void string() {
-            expect('"');
-            while (at < text.length()) {
-                char c = text.charAt(at++);
-                if (c == '"') return;
-                if (c < 0x20) invalid();
-                if (c == '\\') {
-                    if (at >= text.length()) invalid();
-                    char escape = text.charAt(at++);
-                    if (escape == 'u') {
-                        for (int index = 0; index < 4; index++) {
-                            if (at >= text.length()) invalid();
-                            char hex = text.charAt(at++);
-                            if (!(hex >= '0' && hex <= '9') && !(hex >= 'a' && hex <= 'f')
-                                    && !(hex >= 'A' && hex <= 'F')) invalid();
-                        }
-                    } else if ("\"\\/bfnrt".indexOf(escape) < 0) invalid();
-                }
-            }
-            invalid();
-        }
-        private void number() {
-            take('-');
-            if (!take('0')) digits();
-            if (take('.')) digits();
-            if (take('e') || take('E')) { if (!take('+')) take('-'); digits(); }
-        }
-        private void digits() {
-            int first = at;
-            while (at < text.length() && text.charAt(at) >= '0' && text.charAt(at) <= '9') at++;
-            if (first == at) invalid();
-        }
-        private void literal(String value) {
-            if (!text.startsWith(value, at)) invalid();
-            at += value.length();
-        }
-        private void space() {
-            while (at < text.length() && " \t\r\n".indexOf(text.charAt(at)) >= 0) at++;
-        }
-        private boolean take(char c) {
-            if (at < text.length() && text.charAt(at) == c) { at++; return true; }
-            return false;
-        }
-        private void expect(char c) { if (!take(c)) invalid(); }
-        private void invalid() { throw new IllegalArgumentException("Invalid JSON"); }
     }
 }
