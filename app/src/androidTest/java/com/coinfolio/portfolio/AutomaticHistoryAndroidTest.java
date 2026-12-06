@@ -64,14 +64,14 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
                             quotes.put(at,page.coin.equals("bitcoin")?68100.0:3130.0);
                         return quotes;
                     });
-                    click(v->description(v).equals("Аналитика"));
+                    tap("Аналитика");
                 });
                 awaitAutomaticChart();
                 if(!second)assertTrue("Fresh cache started the provider automatically",calls.get()>0);
                 int before=calls.get();
                 onMain(()->{
-                    click(v->description(v).equals("Портфель"));
-                    click(v->description(v).equals("Аналитика"));
+                    tap("Портфель");
+                    tap("Аналитика");
                 });
                 SystemClock.sleep(300);
                 assertEquals("Reopening reuses stored history",before,calls.get());
@@ -80,8 +80,8 @@ public final class AutomaticHistoryAndroidTest extends AuroraScreenshotTest {
                     assertEquals("A recreated Activity reads disk and needs no new quote",recordedRequests,calls.get());
                     quoteWindow.addAndGet(3_600_000L);
                     onMain(()->{
-                        click(v->description(v).equals("Портфель"));
-                        click(v->description(v).equals("Аналитика"));
+                        tap("Портфель");
+                        tap("Аналитика");
                     });
                     awaitAutomaticChart();
                     assertEquals("Only one new hourly candle is requested for each asset",recordedRequests+5,calls.get());

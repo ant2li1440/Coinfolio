@@ -55,6 +55,11 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
     buildFeatures { compose true }
+    // Helpers used by both the Robolectric tests and the device tests (UiNodes).
+    sourceSets {
+        test.java.srcDirs += 'src/sharedTest/java'
+        androidTest.java.srcDirs += 'src/sharedTest/java'
+    }
     testOptions {
         unitTests.returnDefaultValues = true
         unitTests.includeAndroidResources = true

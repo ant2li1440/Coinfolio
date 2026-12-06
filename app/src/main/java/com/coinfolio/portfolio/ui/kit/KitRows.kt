@@ -96,7 +96,7 @@ private fun edge(): Dp = with(LocalDensity.current) { max(1, 0.75.dp.toPx().roun
 
 /** The press scale of AuroraMotion.press: down while held, back on release; none when [press] is off. */
 @Composable
-private fun pressScale(press: Boolean, pressed: Boolean): Float {
+internal fun pressScale(press: Boolean, pressed: Boolean): Float {
     val scale by animateFloatAsState(
         if (press && pressed) PRESSED_SCALE else 1f,
         tween(if (pressed) PRESS_MILLIS else RELEASE_MILLIS),

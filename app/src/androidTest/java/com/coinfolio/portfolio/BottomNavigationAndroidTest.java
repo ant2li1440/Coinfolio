@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
-import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
@@ -21,6 +20,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.*;
@@ -40,18 +41,18 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             try{
                 onMain(()->{ seedInMemoryFixture(); quotesModel().setAuto(false); });
                 instrumentation.waitForIdleSync();
-                AuroraBottomNavigation bar=(AuroraBottomNavigation)get("bottomNavigation");
+                View bar=(View)get("bottomNavigation");
                 Rect baseline=new Rect();
                 onMain(()->baseline.set(bounds(bar)));
                 assertTrue(baseline.height()>0);
                 for(int index:new int[]{0,1,3,4}){
-                    onMain(()->bar.getChildAt(index).performClick());
+                    onMain(()->assertTrue(tab(bar,index).click()));
                     instrumentation.waitForIdleSync();
                     if(index==1)awaitHistoricalChart();
                     onMain(()->{
                         assertNavigation(bar,index,baseline);
                         Object screen=get("screenRoot");
-                        bar.getChildAt(index).performClick();
+                        tab(bar,index).click();
                         assertSame("Tapping the active tab must keep the current screen",screen,get("screenRoot"));
                     });
                     awaitCoinfolioWindow();
@@ -59,7 +60,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     openAndClosePurchase(bar,index,baseline);
                 }
                 onMain(()->{
-                    for(int index:new int[]{1,3,4,0,3,1,0})bar.getChildAt(index).performClick();
+                    for(int index:new int[]{1,3,4,0,3,1,0})tab(bar,index).click();
                     assertSame(bar,get("bottomNavigation"));
                     assertEquals("portfolio",get("selectedSection"));
                     populateLargeLedger();
@@ -76,10 +77,10 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     assertEquals(list.getCount()-1,list.getLastVisiblePosition());
                     assertTrue(bounds(list.getChildAt(list.getChildCount()-1)).bottom<=baseline.top);
                     assertTrue(list.getFirstVisiblePosition()>0);
-                    bar.getChildAt(4).performClick();
-                    bar.getChildAt(0).performClick();
-                    bar.getChildAt(3).performClick();
-                    bar.getChildAt(0).performClick();
+                    tab(bar,4).click();
+                    tab(bar,0).click();
+                    tab(bar,3).click();
+                    tab(bar,0).click();
                 });
                 instrumentation.waitForIdleSync();
                 onMain(()->{
@@ -119,11 +120,11 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             assertEquals(Configuration.ORIENTATION_LANDSCAPE,activity.getResources().getConfiguration().orientation);
             onMain(()->{seedInMemoryFixture();quotesModel().setAuto(false);});
             instrumentation.waitForIdleSync();
-            AuroraBottomNavigation bar=(AuroraBottomNavigation)get("bottomNavigation");
+            View bar=(View)get("bottomNavigation");
             Rect geometry=new Rect();
             onMain(()->geometry.set(bounds(bar)));
             for(int index:new int[]{0,1,3,4}){
-                onMain(()->bar.getChildAt(index).performClick());
+                onMain(()->assertTrue(tab(bar,index).click()));
                 instrumentation.waitForIdleSync();
                 onMain(()->assertNavigation(bar,index,geometry));
             }
@@ -140,8 +141,8 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
     }
 
     @SuppressWarnings("unchecked")
-    private void openAndClosePurchase(AuroraBottomNavigation bar,int index,Rect geometry) throws Exception {
-        onMain(()->tapCenter(bar,bar.getChildAt(2)));
+    private void openAndClosePurchase(View bar,int index,Rect geometry) throws Exception {
+        onMain(()->tapCenter(bar,tab(bar,2)));
         instrumentation.waitForIdleSync();
         onMain(()->{
             List<Dialog> pending=(List<Dialog>)get("accountDialogs");
@@ -163,28 +164,39 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void assertNavigation(AuroraBottomNavigation bar,int active,Rect geometry) throws Exception {
+    /**
+     * The five tabs as a screen reader finds them inside the bar, left to right: a View or a Compose
+     * node, each tappable with its label.
+     */
+    private static List<UiNodes.Node> tabs(View bar){
+        Rect area=bounds(bar);
+        List<UiNodes.Node> tabs=new ArrayList<>();
+        for(UiNodes.Node node:UiNodes.all(bar.getRootView()))
+            if(Arrays.asList(LABELS).contains(node.getDescription())&&area.contains(node.getBounds()))tabs.add(node);
+        tabs.sort((a,b)->Integer.compare(a.getBounds().left,b.getBounds().left));
+        return tabs;
+    }
+
+    private static UiNodes.Node tab(View bar,int index){
+        List<UiNodes.Node> tabs=tabs(bar);
+        assertEquals("Five tabs in the bar",LABELS.length,tabs.size());
+        return tabs.get(index);
+    }
+
+    private void assertNavigation(View bar,int active,Rect geometry) throws Exception {
         assertSame(bar,get("bottomNavigation"));
         assertEquals(View.VISIBLE,bar.getVisibility());
         assertEquals(geometry,bounds(bar));
-        assertEquals(5,bar.getChildCount());
         float density=activity.getResources().getDisplayMetrics().density;
         assertEquals(Math.round(66*density),bar.getHeight());
+        List<UiNodes.Node> tabs=tabs(bar);
+        assertEquals(LABELS.length,tabs.size());
+        int width=tabs.get(0).getBounds().width();
         for(int i=0;i<LABELS.length;i++){
-            ViewGroup item=(ViewGroup)bar.getChildAt(i);
-            assertEquals(LABELS[i],description(item));
-            assertEquals(i==active,item.isSelected());
-            assertTrue(Math.abs(item.getWidth()-bar.getChildAt(0).getWidth())<=1);
-            View glyph=item.getChildAt(0);
-            assertFalse("The icon itself must not consume the tab's touch",glyph.isClickable());
-            if(i==2){
-                assertEquals(Math.round(48*density),glyph.getWidth());
-                assertEquals(glyph.getWidth(),glyph.getHeight());
-                assertEquals(GradientDrawable.OVAL,((GradientDrawable)glyph.getBackground()).getShape());
-            }else{
-                assertEquals(Math.round(30*density),glyph.getWidth());
-                assertEquals(Math.round(27*density),glyph.getHeight());
-            }
+            UiNodes.Node item=tabs.get(i);
+            assertEquals(LABELS[i],item.getDescription());
+            assertEquals(i==active,item.getSelected());
+            assertTrue("Five tabs of one width",Math.abs(item.getBounds().width()-width)<=1);
         }
         View viewport=(View)get("composePage");  // Compose pages (purchases) scroll by themselves
         if(viewport==null)viewport=(View)get("rowsList");
@@ -198,14 +210,15 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
         return new Rect(position[0],position[1],position[0]+view.getWidth(),position[1]+view.getHeight());
     }
 
-    private static void tapCenter(ViewGroup parent,View item){
-        View icon=((ViewGroup)item).getChildAt(0);
-        float x=item.getLeft()+icon.getLeft()+icon.getWidth()/2f;
-        float y=item.getTop()+icon.getTop()+icon.getHeight()/2f;
+    /** A real touch, down and up, in the middle of [item] (where the plus is drawn), sent to the bar. */
+    private static void tapCenter(View bar,UiNodes.Node item){
+        Rect area=bounds(bar);
+        float x=item.getBounds().exactCenterX()-area.left;
+        float y=item.getBounds().exactCenterY()-area.top;
         long at=SystemClock.uptimeMillis();
         for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
             MotionEvent event=MotionEvent.obtain(at,at,action,x,y,0);
-            try{assertTrue(parent.dispatchTouchEvent(event));}finally{event.recycle();}
+            try{assertTrue(((ViewGroup)bar).dispatchTouchEvent(event));}finally{event.recycle();}
         }
     }
 }

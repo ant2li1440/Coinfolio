@@ -67,7 +67,7 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
                 instrumentation.waitForIdleSync();
                 onMain(() -> activity.onBackPressed());
                 instrumentation.waitForIdleSync();
-                onMain(() -> click(v -> description(v).equals("Аналитика")));
+                onMain(() -> tap("Аналитика"));
                 instrumentation.waitForIdleSync();
                 onMain(this::assertAtBottom);
             } finally {
@@ -86,7 +86,7 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
         onMain(() -> {
             seedInMemoryFixture();
             populateLargeLedger();
-            click(v -> description(v).equals("Аналитика"));
+            tap("Аналитика");
             assertNotNull("The Compose analytics host is shown", get("analyticsHost"));
         });
         awaitHistoricalChart();

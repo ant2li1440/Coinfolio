@@ -12,6 +12,8 @@ import android.widget.ScrollView;
 import androidx.activity.ComponentActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.coinfolio.portfolio.ui.nav.BottomBar;
+
 import java.util.function.IntFunction;
 
 /**
@@ -38,7 +40,9 @@ final class ScreenFrame {
 
     /** The window's root: the page on top, the bottom tabs below. */
     LinearLayout appShell;
-    AuroraBottomNavigation bottomNavigation;
+    /** The bottom tabs (a Compose view); [bottomBar] draws them. */
+    View bottomNavigation;
+    private BottomBar bottomBar;
     /** The page drawn by the last render. */
     LinearLayout screenRoot;
     ScrollView scroll;
@@ -108,7 +112,8 @@ final class ScreenFrame {
                         insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
                 return insets;
             });
-            bottomNavigation = new AuroraBottomNavigation(activity, motion, host::navigate, host::addPurchase);
+            bottomBar = new BottomBar(activity, motion::enabled, host::navigate, host::addPurchase);
+            bottomNavigation = bottomBar.getView();
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, kit.dp(66));
             size.setMargins(kit.dp(12), kit.dp(3), kit.dp(12), kit.dp(6));
             appShell.addView(bottomNavigation, size);
@@ -119,7 +124,7 @@ final class ScreenFrame {
         if (previous != null) appShell.removeView(previous);
         appShell.addView(screenRoot, 0, new LinearLayout.LayoutParams(-1, 0, 1));
         bottomNavigation.setVisibility(tabsShown ? View.VISIBLE : View.GONE);
-        bottomNavigation.update(palette, tab);
+        bottomBar.update(palette, tab);
     }
 
     /**
