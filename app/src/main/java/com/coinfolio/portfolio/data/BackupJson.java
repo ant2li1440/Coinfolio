@@ -66,20 +66,95 @@ public final class BackupJson {
     }
 
     public static BackupJson decode(String raw) throws IOException, JSONException {
-            JSONObject root=new JSONObject(raw);double versionNumber=jsonNumber(root,"version");if(versionNumber!=1&&versionNumber!=2&&versionNumber!=3&&versionNumber!=4)throw new IOException("Неподдерживаемая версия копии");int version=(int)versionNumber;
-            if(version<3&&root.has("balanceOperations")&&root.getJSONArray("balanceOperations").length()>0)throw new IOException("Копия с комиссиями должна иметь версию 3");
-            JSONArray records=root.getJSONArray("purchases");List<Portfolio.Purchase> imported=new ArrayList<>();Set<String> ids=new HashSet<>();String fileIdentity=UUID.nameUUIDFromBytes(raw.getBytes(StandardCharsets.UTF_8)).toString();
-            for(int i=0;i<records.length();i++){JSONObject r=records.getJSONObject(i);String id=importId(r,fileIdentity,"purchase",i);if(!ids.add(id))throw new IOException("В файле повторяются идентификаторы покупок");double q=jsonNumber(r,"quantity"),price=jsonNumber(r,"price");if(version>=2&&!r.has("invested"))throw new IOException("В новой копии отсутствует вложенная сумма");Portfolio.Purchase purchase=new Portfolio.Purchase(id,jsonString(r,"coin"),q,price,jsonDate(r),r.has("invested")?jsonNumber(r,"invested"):q*price);Portfolio.validate(purchase);imported.add(purchase);}
-            LinkedHashMap<String,Portfolio.Asset> defs=new LinkedHashMap<>();JSONArray assets=version>=2||root.has("assets")?root.getJSONArray("assets"):null;if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject r=assets.getJSONObject(i);Portfolio.Asset a=new Portfolio.Asset(jsonString(r,"id"),jsonString(r,"symbol"),jsonString(r,"name"),"◈");Portfolio.validateAsset(a);if(defs.put(a.id,a)!=null)throw new IOException("В файле повторяются монеты");}
-            List<Portfolio.Asset> importedAssets=new ArrayList<>(defs.values());List<Portfolio.BalanceOperation> importedOperations=new ArrayList<>();Set<String> operationIds=new HashSet<>();JSONArray operations=version>=3?root.getJSONArray("balanceOperations"):null;
-            if(operations!=null)for(int i=0;i<operations.length();i++){JSONObject r=operations.getJSONObject(i);String id=importId(r,fileIdentity,"balance",i);if(!operationIds.add(id))throw new IOException("В файле повторяются идентификаторы комиссий и корректировок");String type=jsonString(r,"type");if((Portfolio.SALE.equals(type)||Portfolio.INCOME.equals(type))&&version<4)throw new IOException("Копия с продажами должна иметь версию 4");boolean sale=Portfolio.SALE.equals(type)||Portfolio.INCOME.equals(type);Portfolio.BalanceOperation o=new Portfolio.BalanceOperation(id,jsonString(r,"coin"),type,jsonNumber(r,"quantity"),jsonDate(r),jsonString(r,"note"),sale?jsonNumber(r,"price"):Double.NaN,sale?jsonNumber(r,"proceeds"):Double.NaN);Portfolio.validate(o);importedOperations.add(o);}
+        JSONObject root = new JSONObject(raw);
+        double versionNumber = jsonNumber(root, "version");
+        if (versionNumber != 1 && versionNumber != 2 && versionNumber != 3 && versionNumber != 4) {
+            throw new IOException("Неподдерживаемая версия копии");
+        }
+        int version = (int) versionNumber;
+        if (version < 3 && root.has("balanceOperations") && root.getJSONArray("balanceOperations").length() > 0) {
+            throw new IOException("Копия с комиссиями должна иметь версию 3");
+        }
+        String fileIdentity = UUID.nameUUIDFromBytes(raw.getBytes(StandardCharsets.UTF_8)).toString();
+
+        JSONArray records = root.getJSONArray("purchases");
+        List<Portfolio.Purchase> imported = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < records.length(); i++) {
+            JSONObject r = records.getJSONObject(i);
+            String id = importId(r, fileIdentity, "purchase", i);
+            if (!ids.add(id)) throw new IOException("В файле повторяются идентификаторы покупок");
+            double q = jsonNumber(r, "quantity"), price = jsonNumber(r, "price");
+            if (version >= 2 && !r.has("invested")) throw new IOException("В новой копии отсутствует вложенная сумма");
+            // Arguments are read left to right: coin, date, then invested, as before.
+            Portfolio.Purchase purchase = new Portfolio.Purchase(id, jsonString(r, "coin"), q, price, jsonDate(r),
+                r.has("invested") ? jsonNumber(r, "invested") : q * price);
+            Portfolio.validate(purchase);
+            imported.add(purchase);
+        }
+
+        LinkedHashMap<String, Portfolio.Asset> defs = new LinkedHashMap<>();
+        JSONArray assets = version >= 2 || root.has("assets") ? root.getJSONArray("assets") : null;
+        if (assets != null) {
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject r = assets.getJSONObject(i);
+                Portfolio.Asset a =
+                    new Portfolio.Asset(jsonString(r, "id"), jsonString(r, "symbol"), jsonString(r, "name"), "◈");
+                Portfolio.validateAsset(a);
+                if (defs.put(a.id, a) != null) throw new IOException("В файле повторяются монеты");
+            }
+        }
+        List<Portfolio.Asset> importedAssets = new ArrayList<>(defs.values());
+
+        List<Portfolio.BalanceOperation> importedOperations = new ArrayList<>();
+        Set<String> operationIds = new HashSet<>();
+        JSONArray operations = version >= 3 ? root.getJSONArray("balanceOperations") : null;
+        if (operations != null) {
+            for (int i = 0; i < operations.length(); i++) {
+                JSONObject r = operations.getJSONObject(i);
+                String id = importId(r, fileIdentity, "balance", i);
+                if (!operationIds.add(id)) {
+                    throw new IOException("В файле повторяются идентификаторы комиссий и корректировок");
+                }
+                String type = jsonString(r, "type");
+                boolean sale = Portfolio.SALE.equals(type) || Portfolio.INCOME.equals(type);
+                if (sale && version < 4) throw new IOException("Копия с продажами должна иметь версию 4");
+                Portfolio.BalanceOperation o = new Portfolio.BalanceOperation(id, jsonString(r, "coin"), type,
+                    jsonNumber(r, "quantity"), jsonDate(r), jsonString(r, "note"),
+                    sale ? jsonNumber(r, "price") : Double.NaN, sale ? jsonNumber(r, "proceeds") : Double.NaN);
+                Portfolio.validate(o);
+                importedOperations.add(o);
+            }
+        }
         return new BackupJson(imported, importedAssets, importedOperations);
     }
-    private static String jsonString(JSONObject row,String key)throws JSONException{Object value=row.get(key);if(!(value instanceof String))throw new JSONException("Поле "+key+" должно быть строкой");return (String)value;}
-    private static double jsonNumber(JSONObject row,String key)throws JSONException{Object value=row.get(key);if(!(value instanceof Number))throw new JSONException("Поле "+key+" должно быть числом");return ((Number)value).doubleValue();}
-    private static String jsonDate(JSONObject row)throws JSONException{String date=row.has("date")?jsonString(row,"date"):jsonString(row,"dateISO");if(row.has("dateISO")&&!date.equals(jsonString(row,"dateISO")))throw new JSONException("Дата операции указана неоднозначно");return date;}
-    private static String importId(JSONObject row,String fileIdentity,String kind,int index)throws JSONException{
-        String source=row.has("id")?jsonString(row,"id"):null;if(source!=null&&source.matches("[A-Za-z0-9_-]{1,128}"))return source;
-        return UUID.nameUUIDFromBytes((fileIdentity+":"+kind+":"+(source==null?"row:"+index:"id:"+source)).getBytes(StandardCharsets.UTF_8)).toString();
+
+    private static String jsonString(JSONObject row, String key) throws JSONException {
+        Object value = row.get(key);
+        if (!(value instanceof String)) throw new JSONException("Поле " + key + " должно быть строкой");
+        return (String) value;
+    }
+
+    private static double jsonNumber(JSONObject row, String key) throws JSONException {
+        Object value = row.get(key);
+        if (!(value instanceof Number)) throw new JSONException("Поле " + key + " должно быть числом");
+        return ((Number) value).doubleValue();
+    }
+
+    /** "date", or the older "dateISO"; a file with both must agree. */
+    private static String jsonDate(JSONObject row) throws JSONException {
+        String date = row.has("date") ? jsonString(row, "date") : jsonString(row, "dateISO");
+        if (row.has("dateISO") && !date.equals(jsonString(row, "dateISO"))) {
+            throw new JSONException("Дата операции указана неоднозначно");
+        }
+        return date;
+    }
+
+    /** A safe id from the file is kept; otherwise one is derived from the file's content and the row. */
+    private static String importId(JSONObject row, String fileIdentity, String kind, int index) throws JSONException {
+        String source = row.has("id") ? jsonString(row, "id") : null;
+        if (source != null && source.matches("[A-Za-z0-9_-]{1,128}")) return source;
+        String seed = fileIdentity + ":" + kind + ":" + (source == null ? "row:" + index : "id:" + source);
+        return UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8)).toString();
     }
 }
