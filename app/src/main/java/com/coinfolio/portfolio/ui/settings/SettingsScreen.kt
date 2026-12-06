@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio.ui.settings
 
 import android.content.Context
-import android.view.View
 import android.view.ViewGroup
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -21,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,12 +33,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.coinfolio.portfolio.AuroraIconView
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
+import com.coinfolio.portfolio.ui.kit.KitIcon
 
 /** Colours of the settings list; the activity passes its current palette. */
 data class SettingsColors(val text: Int, val muted: Int, val accent: Int, val line: Int, val pressed: Int,
@@ -119,18 +116,6 @@ private fun SettingsRowView(row: SettingsRow, colors: SettingsColors, motion: Bo
     }
 }
 
-/** The app's line icons are a View; decorative here, the row carries the meaning. */
+/** Decorative here: the row carries the meaning. */
 @Composable
-private fun Glyph(name: String, color: Int, modifier: Modifier) {
-    key(name) {
-        AndroidView(
-            factory = { c -> AuroraIconView(c, name, color).apply {
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                isClickable = false
-                isFocusable = false
-            } },
-            update = { it.setIconColor(color) },
-            modifier = modifier,
-        )
-    }
-}
+private fun Glyph(name: String, color: Int, modifier: Modifier) = KitIcon(name, color, modifier)
