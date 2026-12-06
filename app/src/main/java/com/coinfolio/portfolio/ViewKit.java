@@ -318,7 +318,12 @@ final class ViewKit {
         return field;
     }
 
-    /** A row of options with one selected; [onSelect] gets the index of a newly chosen option. */
+    /**
+     * A row of options with one selected; [onSelect] gets the index of a newly chosen option. An option is
+     * said as [descriptionPrefix] and its label, with «, выбрано» after the chosen one, each part translated
+     * by itself: a short label such as «Всё» is not translated inside a longer text, and a row drawn again
+     * in a dialog that was already translated is not translated again.
+     */
     LinearLayout segmented(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
         LinearLayout row = horizontal();
         row.setBackground(lightSurface(palette.raised, palette.raised, 0, 12));
@@ -331,7 +336,8 @@ final class ViewKit {
             option.setMinimumHeight(dp(40));
             option.setSelected(on);
             option.setFocusable(true);
-            option.setContentDescription(descriptionPrefix + labels[i] + (on ? ", выбрано" : ""));
+            String said = I18n.tr(descriptionPrefix) + I18n.tr(labels[i]);
+            option.setContentDescription(on ? said + I18n.tr(", выбрано") : said);
             option.setBackground(on ? lightSurface(palette.accent, palette.accent, 0, 10) : null);
             motion.press(option);
             option.setOnClickListener(v -> {

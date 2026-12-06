@@ -296,6 +296,24 @@ class OtherAssetsScreenTest {
         assertEquals("USD", saved[0].currency)
     }
 
+    /**
+     * The form draws its currencies again when one is chosen, after the dialog was translated: the new
+     * options are said in English all the same.
+     */
+    @Test fun inEnglishTheFormsCurrenciesAreSaidInEnglishAfterAChoice() {
+        I18n.use(true)
+        screen.showEditor(null)
+        idle()
+        val form = shownForm!!.window!!.decorView
+        I18n.translateTree(form) // as AccountDialogs translates a dialog it shows
+        val codes = listOf("USD", "RUB", "EUR")
+        fun currencies() = UiNodes.all(form).map { it.description }.filter { d -> codes.any { d.contains(": $it") } }
+        assertEquals(listOf("Currency: USD, selected", "Currency: RUB", "Currency: EUR"), currencies())
+        assertTrue(UiNodes.find(form, "Currency: RUB")!!.click())
+        idle()
+        assertEquals(listOf("Currency: USD", "Currency: RUB, selected", "Currency: EUR"), currencies())
+    }
+
     @Test fun typedNumbersReadSpacesAndBothDecimalMarks() {
         fun read(raw: String) = ViewKit.number(EditText(activity).apply { setText(raw) })
         assertEquals(1234.5, read("1 234,5"), 0.0)
