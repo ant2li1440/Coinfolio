@@ -284,7 +284,9 @@ public final class CoinGeckoClient {
                 double usd = ((Number) quote.opt("usd")).doubleValue();
                 Object rawChange = quote.opt("usd_24h_change");
                 double change = rawChange instanceof Number ? ((Number) rawChange).doubleValue() : Double.NaN;
-                if (Double.isFinite(usd) && usd > 0) result.put(id, new double[]{usd, Double.isFinite(change) ? change : Double.NaN});
+                if (Double.isFinite(usd) && usd > 0) {
+                    result.put(id, new double[]{usd, Double.isFinite(change) ? change : Double.NaN});
+                }
             }
         }
         return result;

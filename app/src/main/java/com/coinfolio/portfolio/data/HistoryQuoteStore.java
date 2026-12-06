@@ -27,10 +27,10 @@ public final class HistoryQuoteStore extends SQLiteOpenHelper implements Automat
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE quote(account TEXT, coin TEXT, hourly INTEGER, at INTEGER, usd REAL NOT NULL, source INTEGER,"
-                + " PRIMARY KEY(account,coin,hourly,at))");
-        db.execSQL("CREATE TABLE attempt(account TEXT, coin TEXT, hourly INTEGER, source INTEGER, at INTEGER, retry INTEGER,"
-                + " PRIMARY KEY(account,coin,hourly,source,at))");
+        db.execSQL("CREATE TABLE quote(account TEXT, coin TEXT, hourly INTEGER, at INTEGER, usd REAL NOT NULL,"
+                + " source INTEGER, PRIMARY KEY(account,coin,hourly,at))");
+        db.execSQL("CREATE TABLE attempt(account TEXT, coin TEXT, hourly INTEGER, source INTEGER, at INTEGER,"
+                + " retry INTEGER, PRIMARY KEY(account,coin,hourly,source,at))");
         db.execSQL("CREATE TABLE cooldown(source INTEGER PRIMARY KEY, until INTEGER)");
         db.execSQL("CREATE TABLE migration(account TEXT PRIMARY KEY)");
         createObservations(db);
@@ -52,7 +52,8 @@ public final class HistoryQuoteStore extends SQLiteOpenHelper implements Automat
 
     private static void createObservations(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE observation(account TEXT NOT NULL, scope TEXT NOT NULL, bucket INTEGER NOT NULL,"
-                + " at INTEGER NOT NULL, value REAL NOT NULL, invested REAL NOT NULL, PRIMARY KEY(account,scope,bucket))");
+                + " at INTEGER NOT NULL, value REAL NOT NULL, invested REAL NOT NULL,"
+                + " PRIMARY KEY(account,scope,bucket))");
     }
 
     public void saveObservation(String coin, BalanceHistory.Record record) {
@@ -77,9 +78,12 @@ public final class HistoryQuoteStore extends SQLiteOpenHelper implements Automat
     public List<BalanceHistory.Record> observations(String coin,long from) {
         List<BalanceHistory.Record> result=new ArrayList<>();
         try(Cursor c=getReadableDatabase().rawQuery(
-                "SELECT at,value,invested,composition FROM observation WHERE account=? AND scope=? AND at>=? ORDER BY at",
+                "SELECT at,value,invested,composition FROM observation"
+                    + " WHERE account=? AND scope=? AND at>=? ORDER BY at",
                 new String[]{account,coin==null?"":coin,Long.toString(from)})){
-            while(c.moveToNext())result.add(new BalanceHistory.Record(c.getLong(0),c.getDouble(1),c.getDouble(2),c.getString(3)));
+            while (c.moveToNext()) {
+                result.add(new BalanceHistory.Record(c.getLong(0), c.getDouble(1), c.getDouble(2), c.getString(3)));
+            }
         }
         return result;
     }
@@ -97,7 +101,8 @@ public final class HistoryQuoteStore extends SQLiteOpenHelper implements Automat
         try {
             for (String provider : new String[]{"coinbase", "coingecko"}) {
                 try {
-                    Map<String, Map<String, Double>> previous = new HistoricalQuoteCache(context.getCacheDir(), account, provider).read().prices;
+                    HistoricalQuoteCache cache = new HistoricalQuoteCache(context.getCacheDir(), account, provider);
+                    Map<String, Map<String, Double>> previous = cache.read().prices;
                     int source = "coinbase".equals(provider) ? AutomaticHistory.COINBASE : AutomaticHistory.GECKO;
                     previous.forEach((coin, days) -> days.forEach((date, price) ->
                             quote(db, coin, false, source, java.time.LocalDate.parse(date).toEpochDay()*86400, price)));

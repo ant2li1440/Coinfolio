@@ -20,8 +20,10 @@ public final class BalanceHistoryStore {
     private static final String KEY = "history";
     private static final int VERSION = 1;
     private static final int MAX_JSON_CHARS = 128_000;
-    private static final String READ_WARNING = "Локальная история недоступна или повреждена. Новые наблюдения не сохраняются; её можно очистить после подтверждения.";
-    private static final String WRITE_ERROR = "Не удалось подтвердить сохранение локальной истории. Новые наблюдения не сохранены; для восстановления можно подтвердить очистку истории.";
+    private static final String READ_WARNING = "Локальная история недоступна или повреждена. "
+        + "Новые наблюдения не сохраняются; её можно очистить после подтверждения.";
+    private static final String WRITE_ERROR = "Не удалось подтвердить сохранение локальной истории. "
+        + "Новые наблюдения не сохранены; для восстановления можно подтвердить очистку истории.";
     private static final String INVALID_RECORD = "Не удалось сохранить некорректное наблюдение истории.";
     private static final Map<String, AccountState> ACCOUNT_STATES = new HashMap<>();
 
@@ -67,7 +69,8 @@ public final class BalanceHistoryStore {
     public static BalanceHistoryStore forAsset(Context context, String uid, String coinId) {
         if (!Portfolio.validCoinId(coinId))
             throw new IllegalArgumentException("Для локальной истории требуется корректный актив.");
-        return new BalanceHistoryStore("coinfolio_asset_history_v1_" + accountDigest(uid) + "_" + digest(coinId), context);
+        String name = "coinfolio_asset_history_v1_" + accountDigest(uid) + "_" + digest(coinId);
+        return new BalanceHistoryStore(name, context);
     }
 
     private BalanceHistoryStore(String namespace, Context context) {

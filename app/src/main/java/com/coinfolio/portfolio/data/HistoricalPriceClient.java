@@ -44,7 +44,8 @@ public final class HistoricalPriceClient {
     private static final int READ_TIMEOUT_MS = 20_000;
     private static final String API = "https://api.coingecko.com/api/v3/coins/";
     private static final String INVALID_RESPONSE = "CoinGecko вернул некорректные исторические котировки.";
-    private static final String INVALID_FILE = "Ожидается отдельный JSON-файл котировок версии 1 в USD с convention utc-next-midnight.";
+    private static final String INVALID_FILE =
+        "Ожидается отдельный JSON-файл котировок версии 1 в USD с convention utc-next-midnight.";
 
     private HistoricalPriceClient() {}
 
@@ -345,7 +346,8 @@ public final class HistoricalPriceClient {
             token.check();
             if (status == 401 || status == 403)
                 throw new ServiceException("CoinGecko отказал в доступе (HTTP " + status
-                    + "). Введите действующий ключ Demo API; история старше лимита тарифа также может быть недоступна.", true, status);
+                    + "). Введите действующий ключ Demo API; "
+                    + "история старше лимита тарифа также может быть недоступна.", true, status);
             if (status == 429)
                 throw HistoryRateLimit.from(connection);
             if (status != HttpURLConnection.HTTP_OK)

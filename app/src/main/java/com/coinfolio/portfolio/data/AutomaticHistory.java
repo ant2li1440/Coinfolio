@@ -64,7 +64,8 @@ public final class AutomaticHistory {
         this.gateway = gateway;
     }
 
-    public static Map<String, Long> starts(List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations) {
+    public static Map<String, Long> starts(
+            List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations) {
         Map<String, Long> first = new LinkedHashMap<>();
         purchases.forEach(p -> first.merge(p.coin, midnight(p.date), Math::min));
         operations.forEach(o -> first.merge(o.coin, midnight(o.date), Math::min));
@@ -76,7 +77,8 @@ public final class AutomaticHistory {
     }
 
     public static Gateway providers(HistoricalPriceClient.Cancellation cancel) {
-        CoinbaseHistoricalPriceClient.HistorySession coinbase = new CoinbaseHistoricalPriceClient.HistorySession(cancel);
+        CoinbaseHistoricalPriceClient.HistorySession coinbase =
+            new CoinbaseHistoricalPriceClient.HistorySession(cancel);
         return page -> {
             if (page.source == BINANCE) {
                 if (page.hourly) return BinanceHistoryClient.hourly(page.coin, page.from, page.through, cancel);
@@ -165,7 +167,8 @@ public final class AutomaticHistory {
             this.now=now;this.cancel=cancel;this.changed=changed;
         }
 
-        public void stage(Map<String,Long> starts,boolean hourly,long floor,long ceiling,int... providers) throws IOException {
+        public void stage(Map<String, Long> starts, boolean hourly, long floor, long ceiling, int... providers)
+                throws IOException {
             for(int source:providers.length==0?new int[]{BINANCE,COINBASE,GECKO}:providers){
                 if(suspended[source])continue;
                 long paused=store.pauseUntil(source);
