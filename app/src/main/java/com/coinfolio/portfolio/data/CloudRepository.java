@@ -234,9 +234,10 @@ public final class CloudRepository implements LedgerSource {
             List<Book> result = new ArrayList<>();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
                 Object name = document.get("name");
-                if (name instanceof String && validId(document.getId()))
+                if (name instanceof String && validId(document.getId())) {
                     boolean archived = Boolean.TRUE.equals(document.get("archived"));
                     result.add(new Book(document.getId(), (String) name, archived));
+                }
             }
             result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
             observer.onBooks(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache());
