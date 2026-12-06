@@ -259,7 +259,7 @@ final class BackupActions {
             rows.add(row(o.name, usd(o.value), o.currency, usd(Formats.toUsd(o.value, o.currency))));
         if (!rows.isEmpty()) sheets.add(new XlsxExport.Sheet(en ? "Other assets" : "Другие активы",
                 en ? Arrays.asList("Name", "Value", "Currency", "Value, USD")
-                        : Arrays.asList("Название", "Стоимость", "Валюта", "Стоимость, USD"),
+                        : Arrays.asList("Название", "Стоимость", "Валюта", "Стоимость, USD"),  // ru-only
                 new ArrayList<>(rows), Arrays.asList(26, 16, 10, 16)));
         app().getFiles().writeXlsxIn((LifecycleOwner) activity, uri, new ArrayList<>(sheets), error -> {
             if (!session.getAsBoolean()) return;
