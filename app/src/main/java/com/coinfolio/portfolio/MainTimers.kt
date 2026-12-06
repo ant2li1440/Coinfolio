@@ -15,9 +15,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The screen's delayed and posted work on the main thread, as coroutines in a scope that ends
- * with [parent] (the activity's lifecycleScope): closing the screen drops whatever still waits,
- * with no Handler callbacks to remove by hand.
+ * Delayed and posted work on the main thread, as coroutines in a scope that ends with [parent]
+ * (the activity's lifecycleScope) or with [close]: whatever still waits is dropped then, with no
+ * Handler callbacks to remove by hand.
  *
  * The dispatcher is a plain main-thread Handler, so the work keeps its old place in the queue:
  * it waits for a frame being drawn, as the Handler's messages did. Dispatchers.Main sends
@@ -26,6 +26,9 @@ import kotlinx.coroutines.launch
 class MainTimers(private val parent: CoroutineScope) {
     constructor(owner: LifecycleOwner) : this(owner.lifecycleScope)
 
+    /** Work of an owner without a lifecycle (the logo loader): it ends with [close]. */
+    constructor() : this(CoroutineScope(SupervisorJob()))
+
     private val queue = Handler(Looper.getMainLooper())
     private val main = queue.asCoroutineDispatcher("screen timers")
 
@@ -33,6 +36,8 @@ class MainTimers(private val parent: CoroutineScope) {
     private val failures = CoroutineExceptionHandler { _, failure -> queue.post { throw failure } }
 
     @Volatile private var scope = child()
+
+    @Volatile private var closed = false
 
     private fun child(): CoroutineScope {
         val context = parent.coroutineContext
@@ -51,7 +56,7 @@ class MainTimers(private val parent: CoroutineScope) {
      * Runs [action] [delayMillis] from now. The wait starts at once, as with postDelayed, not
      * after a trip through the queue; a delay of zero is a post.
      */
-    internal fun after(delayMillis: Long, action: Runnable): Job {
+    fun later(delayMillis: Long, action: Runnable): Job {
         val start = if (delayMillis > 0) CoroutineStart.UNDISPATCHED else CoroutineStart.DEFAULT
         return scope.launch(start = start) {
             delay(delayMillis)
@@ -62,7 +67,13 @@ class MainTimers(private val parent: CoroutineScope) {
     /** Drops everything still waiting; later work runs as usual. */
     fun cancelAll() {
         scope.cancel()
-        scope = child()
+        if (!closed) scope = child()
+    }
+
+    /** Drops everything still waiting and everything asked for later: the owner is gone. */
+    fun close() {
+        closed = true
+        scope.cancel()
     }
 }
 
@@ -73,7 +84,7 @@ class MainTimer internal constructor(private val timers: MainTimers, private val
     /** Runs the action [delayMillis] from now (0: after what is already queued). */
     fun schedule(delayMillis: Long) {
         job?.cancel()
-        job = timers.after(delayMillis, action)
+        job = timers.later(delayMillis, action)
     }
 
     /** Drops the run still waiting, if any. */

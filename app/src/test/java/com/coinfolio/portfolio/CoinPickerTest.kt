@@ -8,6 +8,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.domain.Portfolio
+import java.time.Duration
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import org.junit.Assert.assertEquals
@@ -56,6 +57,8 @@ class CoinPickerTest {
     @Before fun russian() = I18n.use(false)
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
     private fun latest() = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
 
@@ -115,6 +118,18 @@ class CoinPickerTest {
         assertEquals("NEW", custom["my-coin"]!!.symbol)
     }
 
+    @Test fun thePreviewShowsTheCoinOnceTypingPauses() {
+        val form = fill("my-co", "Моя монета", "my")
+        val (idField) = fields(form.window!!.decorView)
+        pass(PREVIEW_PAUSE / 2)
+        idField.setText("my-coin")
+        pass(PREVIEW_PAUSE - 1)
+        assertFalse("Each change restarts the pause", texts(form.window!!.decorView).contains("Моя монета · MY"))
+        pass(1)
+        val shown = texts(form.window!!.decorView)
+        assertTrue(shown.toString(), shown.contains("Моя монета · MY"))
+    }
+
     @Test fun anInvalidIdKeepsTheFormOpenWithItsError() {
         val form = fill("Not An Id!", "Монета", "x")
         form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
@@ -139,5 +154,10 @@ class CoinPickerTest {
         picker.search { picked += it }
         idle()
         assertTrue("No form without the cloud", before === latest())
+    }
+
+    private companion object {
+        /** The preview waits this long after the last change of the id. */
+        const val PREVIEW_PAUSE = 800L
     }
 }
