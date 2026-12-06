@@ -1,60 +1,161 @@
 package com.coinfolio.portfolio
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.abs
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The eye: its spoken label follows the state, a tap toggles, and a slash is drawn only while hidden. */
+/**
+ * The eye that shows or hides every amount, as a screen reader and the screen see it: its label says
+ * what a tap will do, a tap toggles, it is at least 48dp, and it is drawn exactly as recorded in
+ * eye/eyes.png (open, hidden, compact open, compact hidden; one 48dp cell each), with the slash only
+ * while amounts are hidden.
+ */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, so the pixels can be compared
 class EyeButtonTest {
-    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    @get:Rule val compose = createEmptyComposeRule()
+    private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+    private val activity = controller.get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
-    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
-    private var hidden = false
     private var taps = 0
 
-    private fun eye(compact: Boolean = false) = EyeButton(activity, kit, motion, { hidden }, { taps++ }, compact)
+    /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
+    @After fun close() {
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+        controller.pause().stop().destroy()
+    }
 
-    private fun pixels(eye: EyeButton): IntArray {
-        eye.measure(0, 0)
-        eye.layout(0, 0, 96, 96)
-        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
-        eye.draw(Canvas(bitmap))
-        return IntArray(96 * 96).also { bitmap.getPixels(it, 0, 96, 0, 0, 96, 96) }
+    /** The eye as the pages get it; [hidden] says whether amounts are hidden. */
+    private fun eye(hidden: Boolean, compact: Boolean = false): View =
+        EyeButton(activity, kit, motion, { hidden }, { taps++ }, compact)
+
+    /** [eyes] side by side on screen, each in a 48dp square as every page places it. */
+    private fun shown(vararg eyes: View): ViewGroup {
+        val size = kit.dp(CELL_DP)
+        val row = LinearLayout(activity)
+        for (eye in eyes) row.addView(eye, LinearLayout.LayoutParams(size, size))
+        activity.setContentView(FrameLayout(activity).apply { addView(row, FrameLayout.LayoutParams(-2, -2)) })
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+        return row
     }
 
     @Test fun theLabelSaysWhatATapWillDo() {
-        assertEquals("Скрыть все суммы", eye().contentDescription)
-        hidden = true
-        assertEquals("Показать все суммы", eye().contentDescription)
+        assertEquals(listOf("Скрыть все суммы"), UiNodes.all(shown(eye(false))).map { it.description })
+        assertEquals(listOf("Показать все суммы"), UiNodes.all(shown(eye(true))).map { it.description })
     }
 
-    @Test fun aTapRunsTheToggleAndTheButtonIsLargeEnough() {
-        val eye = eye()
-        eye.performClick()
-        eye.performClick()
+    @Test fun aTapRunsTheToggleAndTheWholeSquareIsTheButton() {
+        val node = UiNodes.all(shown(eye(false))).single()
+        assertTrue(node.click())
+        assertTrue(node.click())
         assertEquals(2, taps)
-        assertEquals(kit.dp(48), eye.minimumWidth)
-        assertEquals(kit.dp(48), eye.minimumHeight)
+        assertEquals(kit.dp(CELL_DP), node.bounds.width())
+        assertEquals(kit.dp(CELL_DP), node.bounds.height())
     }
 
-    @Test fun theSlashIsDrawnOnlyWhileHidden() {
-        val open = pixels(eye())
-        assertTrue("The open eye is drawn", open.any { it != 0 })
-        hidden = true
-        val closed = pixels(eye())
-        assertNotEquals(open.toList(), closed.toList())
+    @Test fun leftToItsOwnSizeTheEyeIs48dp() {
+        val eye = eye(false)
+        shown(eye)
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        eye.measure(unspecified, unspecified)
+        assertEquals(kit.dp(CELL_DP), eye.measuredWidth)
+        assertEquals(kit.dp(CELL_DP), eye.measuredHeight)
+    }
+
+    /** The four eyes of NAMES in a row, drawn as the screen draws them. */
+    private fun sheet(): Bitmap {
+        val row = shown(eye(false), eye(true), eye(false, compact = true), eye(true, compact = true))
+        val cell = kit.dp(CELL_DP)
+        row.measure(
+            View.MeasureSpec.makeMeasureSpec(cell * NAMES.size, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(cell, View.MeasureSpec.EXACTLY),
+        )
+        row.layout(0, 0, cell * NAMES.size, cell)
+        return Bitmap.createBitmap(cell * NAMES.size, cell, Bitmap.Config.ARGB_8888).also { row.draw(Canvas(it)) }
+    }
+
+    private fun pixels(bitmap: Bitmap) = IntArray(bitmap.width * bitmap.height).also {
+        bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    }
+
+    @Test fun eachEyeIsDrawnAsRecorded() {
+        val drawn = sheet()
+        System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let { dir ->
+            FileOutputStream(File(dir, "eyes.png")).use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val stream = javaClass.classLoader!!.getResourceAsStream(RECORDED)
+        assertNotNull("$RECORDED is missing: run with SCREENS_OUT=<dir> and copy eyes.png", stream)
+        val recorded = stream.use { BitmapFactory.decodeStream(it) }
+        assertEquals(recorded.width, drawn.width)
+        assertEquals(recorded.height, drawn.height)
+        val expected = pixels(recorded)
+        val actual = pixels(drawn)
+        val cell = drawn.width / NAMES.size
+        val wrong = NAMES.indices.filter { index ->
+            (0 until cell).any { y ->
+                (index * cell until index * cell + cell).any { x ->
+                    expected[y * drawn.width + x] != actual[y * drawn.width + x]
+                }
+            }
+        }.map { NAMES[it] }
+        assertEquals("Eyes drawn differently", emptyList<String>(), wrong)
+    }
+
+    @Test fun theEyeIsInTheAccentColourAndOnlyTheHiddenOneIsSlashed() {
+        val drawn = sheet()
+        val cell = drawn.width / NAMES.size
+        val ink = NAMES.indices.map { index ->
+            var solid = 0
+            for (y in 0 until cell) for (x in index * cell until index * cell + cell) {
+                val pixel = drawn.getPixel(x, y)
+                // Smoothed edges are partly transparent; the solid middle of a stroke is the colour.
+                if (pixel ushr ALPHA_SHIFT != OPAQUE) continue
+                solid++
+                val off = intArrayOf(16, 8, 0).maxOf { abs((pixel shr it and BYTE) - (kit.accent shr it and BYTE)) }
+                assertTrue("${NAMES[index]} is in the accent: ${Integer.toHexString(pixel)}", off <= BLEND_STEP)
+            }
+            solid
+        }
+        assertTrue("Every eye is drawn: $ink", ink.all { it > MIN_INK })
+        assertTrue("The slash adds ink to the hidden eye: $ink", ink[1] > ink[0] && ink[3] > ink[2])
+        assertTrue("The compact eye is smaller: $ink", ink[2] < ink[0])
+    }
+
+    private companion object {
+        const val RECORDED = "eye/eyes.png"
+        const val CELL_DP = 48
+        const val ALPHA_SHIFT = 24
+        const val OPAQUE = 0xff
+        const val BYTE = 0xff
+        const val BLEND_STEP = 2
+        const val MIN_INK = 40
+        val NAMES = listOf("open", "hidden", "compact open", "compact hidden")
     }
 }
