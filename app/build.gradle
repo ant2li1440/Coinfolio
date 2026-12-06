@@ -157,3 +157,38 @@ tasks.register('jacocoModelVerification', JacocoCoverageVerification) {
     sourceDirectories.from('src/main/java')
     violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.80 } } }
 }
+
+// Kotlin style and static analysis. Findings that were already in the code are listed in
+// config/ktlint-baseline.xml and config/detekt-baseline.xml; anything new fails the build.
+// ./gradlew ktlintCheck detektCheck
+configurations { ktlint; detekt }
+dependencies {
+    ktlint('com.pinterest.ktlint:ktlint-cli:1.5.0') {
+        attributes { attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL)) }
+    }
+    detekt 'io.gitlab.arturbosch.detekt:detekt-cli:1.23.8'
+}
+def kotlinSources = fileTree('src') { include '**/*.kt' }
+tasks.register('ktlintCheck', JavaExec) {
+    group = 'verification'
+    description = 'Checks the Kotlin sources with ktlint.'
+    inputs.files(kotlinSources)
+    inputs.file(rootProject.file('.editorconfig'))
+    inputs.files('config/ktlint-baseline.xml')
+    classpath = configurations.ktlint
+    mainClass = 'com.pinterest.ktlint.Main'
+    args '--relative', '--baseline=config/ktlint-baseline.xml', 'src/**/*.kt'
+}
+tasks.register('detektCheck', JavaExec) {
+    group = 'verification'
+    description = 'Checks the Kotlin sources with detekt.'
+    inputs.files(kotlinSources)
+    inputs.file('config/detekt.yml')
+    inputs.files('config/detekt-baseline.xml')
+    classpath = configurations.detekt
+    mainClass = 'io.gitlab.arturbosch.detekt.cli.Main'
+    args '--input', file('src').path, '--config', file('config/detekt.yml').path, '--build-upon-default-config',
+            '--baseline', file('config/detekt-baseline.xml').path, '--base-path', projectDir.path
+    // ./gradlew detektCheck -PdetektCreateBaseline rewrites the baseline from the current findings.
+    if (project.hasProperty('detektCreateBaseline')) args '--create-baseline'
+}

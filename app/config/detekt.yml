@@ -1,0 +1,7 @@
+# Only the differences from detekt's default rules (--build-upon-default-config).
+build:
+  maxIssues: 0
+naming:
+  FunctionNaming:
+    # Compose screens are functions named like classes.
+    ignoreAnnotated: ['Composable']

@@ -52,11 +52,16 @@ Android-приложение для личного учёта криптопор
 ```sh
 ./gradlew testDebugUnitTest            # unit-тесты (JUnit, Robolectric)
 ./gradlew connectedDebugAndroidTest    # тесты на устройстве или эмуляторе
+./gradlew ktlintCheck detektCheck      # стиль и статический анализ Kotlin-кода
 ```
+
+Замечания ktlint и detekt, которые уже были в коде на момент подключения, перечислены в
+`app/config/ktlint-baseline.xml` и `app/config/detekt-baseline.xml`; любое новое замечание
+останавливает сборку. Правила стиля — в `.editorconfig` и `app/config/detekt.yml`.
 
 Тестам Robolectric при первом запуске нужен доступ к Maven Central (они скачивают Android-jar).
 Без сети можно указать заранее скачанные jar через `ROBOLECTRIC_DEPS_DIR`.
-CI (`.github/workflows/android-debug.yml`) запускает unit-тесты, собирает подписанные APK и
+CI (`.github/workflows/android-debug.yml`) запускает ktlint, detekt и unit-тесты, собирает подписанные APK и
 прогоняет эмуляторные тесты, включая обновление поверх старой установленной версии.
 
 ## Архитектура
