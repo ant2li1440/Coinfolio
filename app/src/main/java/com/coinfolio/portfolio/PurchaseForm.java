@@ -173,7 +173,7 @@ final class PurchaseForm {
     }
 
     private EditText formField(LinearLayout row, String icon, String title, String value, int type) {
-        AuroraIconView glyph = kit.glyph(icon, kit.accent);
+        View glyph = kit.glyph(icon, kit.accent);
         glyph.setTag("aurora.purchaseGlyph");
         row.addView(glyph, new LinearLayout.LayoutParams(kit.dp(30), kit.dp(30)));
         TextView label = kit.text(title, 13, kit.ink, false);

@@ -76,7 +76,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             AtomicReference<View> previousPalette=new AtomicReference<>();
             onMain(()->{
                 previousPalette.set((View)get("screenRoot"));
-                requiredDescription("Включить тёмную тему").performClick();
+                tap("Включить тёмную тему");
                 assertTrue(AuroraTheme.isDark(activity));
                 // The old screen stays visible as a snapshot while the new theme spreads in a circle.
                 assertTrue("The old palette is visible during the transition",
@@ -296,12 +296,6 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     private View requiredDescriptionStarting(String start){
         View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));
         assertNotNull(start,view);
-        return view;
-    }
-
-    private View requiredDescription(String text){
-        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).equals(text));
-        assertNotNull(text,view);
         return view;
     }
 

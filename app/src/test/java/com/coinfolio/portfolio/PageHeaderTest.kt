@@ -1,14 +1,19 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -21,6 +26,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PageHeaderTest {
+    @get:Rule val compose = createEmptyComposeRule()
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val theme = AuroraTheme.palette(activity)
@@ -38,7 +44,10 @@ class PageHeaderTest {
         override fun home() = home
         override fun toggleTheme() { calls += "theme" }
         override fun toggleSearch() { calls += "search" }
-        override fun eye() = View(activity).apply { contentDescription = "Глаз" }
+        override fun eye() = View(activity).apply {
+            contentDescription = "Глаз"
+            isClickable = true
+        }
         override fun dialog() = AlertDialog.Builder(activity)
         override fun uid() = "alice"
         override fun generation() = 7L
@@ -55,10 +64,29 @@ class PageHeaderTest {
         override fun back() { calls += "back" }
     })
 
-    private fun row() = content.getChildAt(content.childCount - 1) as LinearLayout
+    /** The header is built on screen, as on a page, so every control can be found and tapped; in Russian. */
+    @Before fun onScreen() {
+        I18n.use(false)
+        activity.setContentView(content)
+    }
 
-    private fun described(parent: LinearLayout) =
-        (0 until parent.childCount).mapNotNull { parent.getChildAt(it).contentDescription?.toString() }
+    /** Lets Compose finish what the test started (see InsightsScreenTest). */
+    @After fun settle() {
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun row(): LinearLayout {
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+        return content.getChildAt(content.childCount - 1) as LinearLayout
+    }
+
+    /** The labels of the controls in [parent], in order, as a screen reader finds them. */
+    private fun described(parent: LinearLayout) = UiNodes.all(parent).map { it.description }
+
+    private fun tap(parent: LinearLayout, description: String) =
+        assertTrue(description, UiNodes.find(parent, description)!!.click())
 
     @Test fun theHomeRowHasTheThemeSwitchSearchAndMenu() {
         header.addBrand(content)
@@ -66,9 +94,11 @@ class PageHeaderTest {
         assertEquals("Coinfolio", (brand.getChildAt(0) as TextView).text.toString())
         val expected = if (theme.dark) "Включить светлую тему" else "Включить тёмную тему"
         assertEquals(listOf(expected, "Поиск активов", "Действия портфеля"), described(brand))
+        assertTrue("Every one is a button", UiNodes.all(brand).all { it.button })
         assertSame(brand.getChildAt(1), header.themeToggle)
-        brand.getChildAt(1).performClick()
-        brand.getChildAt(2).performClick()
+        assertSame(brand.getChildAt(1), UiNodes.find(brand, expected)!!.holder)
+        tap(brand, expected)
+        tap(brand, "Поиск активов")
         assertEquals(listOf("theme", "search"), calls)
     }
 
@@ -107,9 +137,9 @@ class PageHeaderTest {
     @Test fun anInnerPageHasABackButtonAndItsTitle() {
         header.addBack(content, "Биржи")
         val back = row()
-        assertEquals("Назад", back.getChildAt(0).contentDescription)
+        assertEquals(listOf("Назад"), described(back))
         assertEquals("Shown in the app's language", I18n.tr("Биржи"), (back.getChildAt(1) as TextView).text.toString())
-        back.getChildAt(0).performClick()
+        tap(back, "Назад")
         assertEquals(listOf("back"), calls)
     }
 

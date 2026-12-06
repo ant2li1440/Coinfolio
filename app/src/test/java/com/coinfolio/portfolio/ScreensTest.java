@@ -168,7 +168,7 @@ public class ScreensTest {
         assertEquals("sale, swap, income, fee, actual balance", 5, menu.getListView().getAdapter().getCount());
         assertEquals("Продать", menu.getListView().getAdapter().getItem(0).toString());
         menu.dismiss();
-        find(root(), description("К портфелю")).performClick();
+        tap("К портфелю");
         idle();
         assertEquals(null, fixture.get("selectedCoinId"));
     }
@@ -211,7 +211,7 @@ public class ScreensTest {
 
     @Test public void homeSearchRemembersTheQueryAndKeepsFocusWhenTheScreenIsRebuilt() throws Exception {
         showHome();
-        find(root(), description("Поиск в портфеле")).performClick();
+        tap("Поиск в портфеле");
         idle();
         EditText field = search();
         assertNotNull("The search opens under «Активы»", field);
@@ -229,7 +229,7 @@ public class ScreensTest {
 
     @Test public void homeSortOffersShareAndRank() throws Exception {
         showHome();
-        find(root(), description("Сортировка активов")).performClick();
+        tap("Сортировка активов");
         idle();
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         assertEquals(2, dialog.getListView().getAdapter().getCount());

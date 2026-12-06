@@ -58,7 +58,7 @@ final class PageHeader {
         title.setLetterSpacing(0f);
         brand.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         String switchTo = dark ? "Включить светлую тему" : "Включить тёмную тему";
-        AuroraIconView toggle = kit.icon(dark ? "sun" : "moon", switchTo, host::toggleTheme);
+        View toggle = kit.icon(dark ? "sun" : "moon", switchTo, host::toggleTheme);
         brand.addView(toggle, new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
         themeToggle = toggle;
         // Search belongs to the asset list; pages like «Анализ портфеля» have nothing to search.

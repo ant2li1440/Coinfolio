@@ -78,7 +78,7 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
                     assertNull(findView(root, v -> description(v).equals("История портфеля")));
-                    assertNull(findView(root, v -> description(v).equals("Действия портфеля")));
+                    assertNull(UiNodes.find(root, "Действия портфеля"));
                     assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
                     requireView(root, v -> description(v).startsWith("Цена одной ETH: $3\u202F140,00"));
                     View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
@@ -132,14 +132,14 @@ public class AuroraScreenshotTest {
                 });
                 capture(mode+"-09-history");
                 onMain(() -> {
-                    click(v -> description(v).equals("Назад"));
+                    tap("Назад");
                     openEthereum();
                     // 3.0 editorial header: coin name overline and the ticker set large.
                     requireView(activity.getWindow().getDecorView(), v -> hasText(v, "ETH"));
                 });
                 capture(mode + "-02-asset");
                 onMain(() -> {
-                    click(v -> description(v).equals("К портфелю"));
+                    tap("К портфелю");
                     tap("Покупки");
                 });
                 // 3.0 ledger: a small-caps count line above the table. The page is a Compose list
@@ -147,7 +147,7 @@ public class AuroraScreenshotTest {
                 awaitView(v -> v instanceof TextView && "6 покупок".equalsIgnoreCase(((TextView) v).getText().toString()));
                 capture(mode + "-03-purchases");
                 onMain(() -> {
-                    click(v -> description(v).equals("К портфелю"));
+                    tap("К портфелю");
                     tap("Настройки");
                     // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
                     activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.BACKUP);
@@ -170,7 +170,7 @@ public class AuroraScreenshotTest {
                 });
                 capture(mode + "-05-settings-bottom");
                 onMain(() -> {
-                    click(v -> description(v).equals("К портфелю"));
+                    tap("К портфелю");
                     openEthereum();
                     click(v -> hasText(v, "Купить"));
                     Dialog dialog = latestDialog();
@@ -296,17 +296,20 @@ public class AuroraScreenshotTest {
 
     void assertAssetHeadingSpacing() {
         View root=activity.getWindow().getDecorView();
-        View search=requireView(root,v->description(v).equals("Поиск в портфеле"));
-        View filter=requireView(root,v->description(v).equals("Сортировка активов"));
-        View heading=(View)search.getParent();
+        UiNodes.Node search=UiNodes.find(root,"Поиск в портфеле");
+        UiNodes.Node filter=UiNodes.find(root,"Сортировка активов");
+        assertNotNull("Поиск в портфеле",search);
+        assertNotNull("Сортировка активов",filter);
+        View heading=(View)search.getHolder().getParent();
+        assertSame("Both buttons are in the «Активы» row",heading,filter.getHolder().getParent());
         android.widget.LinearLayout header=(android.widget.LinearLayout)heading.getParent();
         View above=header.getChildAt(header.indexOfChild(heading)-1);
         float density=activity.getResources().getDisplayMetrics().density;
-        assertEquals(Math.round(8*density),filter.getLeft()-search.getRight());
+        assertEquals(Math.round(8*density),filter.getBounds().left-search.getBounds().right);
         assertEquals(Math.round(12*density),heading.getTop()-above.getBottom());
-        assertEquals(Math.round(48*density),search.getWidth());
-        assertEquals(search.getWidth(),filter.getWidth());
-        assertEquals(search.getHeight(),filter.getHeight());
+        assertEquals(Math.round(48*density),search.getBounds().width());
+        assertEquals(search.getBounds().width(),filter.getBounds().width());
+        assertEquals(search.getBounds().height(),filter.getBounds().height());
     }
 
     /**

@@ -4,25 +4,20 @@
 
 package com.coinfolio.portfolio.ui.kit
 
-import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -30,8 +25,8 @@ import kotlin.math.sin
 
 /*
  * The app's line icons: outlines on a 24-unit grid, drawn 20dp across in the middle of their place,
- * 1.8 units thick with round ends. One drawing serves Compose (KitIcon) and the Views that still
- * show icons (AuroraIconView draws through drawOnCanvas).
+ * 1.8 units thick with round ends. Compose draws them (KitIcon); pages built from Views show them
+ * as icon buttons and decorative icons (KitIconButtons.kt).
  */
 
 /** How wide an icon is drawn (whole pixels, as a View rounds it). */
@@ -54,16 +49,6 @@ fun DrawScope.drawKitIcon(name: String?, color: Int) {
         }
     }
 }
-
-/** Draws icon [name] in [color] on the canvas of [view] (a View that shows an icon). */
-fun drawOnCanvas(canvas: android.graphics.Canvas, view: View, name: String?, color: Int) {
-    val size = Size(view.width.toFloat(), view.height.toFloat())
-    val density = Density(view.resources.displayMetrics.density)
-    CanvasDrawScope().draw(density, LayoutDirection.Ltr, ComposeCanvas(canvas), size) { drawKitIcon(name, color) }
-}
-
-/** What a screen reader says for icon [name] when it is a button. */
-fun kitIconLabel(name: String?): String = name?.let { LABELS[it] } ?: "Ещё"
 
 /** Outlines in the icon's colour; points are on the 24-unit grid. */
 private class IconPen(private val scope: DrawScope, private val color: Color) {
@@ -263,7 +248,7 @@ private val ICONS: Map<String, IconPen.() -> Unit> = mapOf(
     "coins" to {
         oval(3f, 3f, 16f, 9f)
         // The lower coin is added to the same outline as the upper one, so the upper side is drawn
-        // twice (as AuroraIconView always drew it): its smoothed edges are a little stronger.
+        // twice (as it has always been drawn): its smoothed edges are a little stronger.
         val stack = Path().apply {
             moveTo(3f, 6f)
             lineTo(3f, 14f)
@@ -310,13 +295,4 @@ private val ICONS: Map<String, IconPen.() -> Unit> = mapOf(
         line(20f, 16f, 5f, 16f)
         arrow(9f, 12f, 5f, 16f, 9f, 20f)
     },
-)
-
-private val LABELS = mapOf(
-    "sun" to "Светлая тема", "moon" to "Тёмная тема", "search" to "Поиск", "filter" to "Фильтр",
-    "add" to "Добавить", "home" to "Портфель", "chart" to "Аналитика", "receipt" to "Операции",
-    "settings" to "Настройки", "back" to "Назад", "cloud" to "Облако", "download" to "Экспорт",
-    "upload" to "Импорт", "check" to "Готово", "eye" to "Видимость сумм", "fee" to "Комиссия",
-    "coins" to "Активы", "history" to "История", "bell" to "Уведомления", "globe" to "Язык",
-    "exchange" to "Биржи",
 )

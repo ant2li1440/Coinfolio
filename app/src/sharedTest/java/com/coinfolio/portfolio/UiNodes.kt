@@ -3,7 +3,9 @@ package com.coinfolio.portfolio
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -12,12 +14,20 @@ import kotlin.math.roundToInt
 
 /**
  * The tappable controls of a window as a screen reader finds them, whether a control is a View or
- * a Compose node: its description, whether it is selected, where it is on screen, and its tap.
- * Robolectric and device tests use it on the main thread, so a screen can move to Compose without
- * rewriting them.
+ * a Compose node: its description, whether it is selected, whether a screen reader calls it a
+ * button, where it is on screen, the View that holds it, and its tap. Robolectric and device tests
+ * use it on the main thread, so a screen can move to Compose without rewriting them.
  */
 object UiNodes {
-    class Node(val description: String, val selected: Boolean, val bounds: Rect, private val tap: () -> Boolean) {
+    /** A control; [holder] is the View the page placed: the control itself, or the ComposeView it is drawn in. */
+    class Node(
+        val description: String,
+        val selected: Boolean,
+        val button: Boolean,
+        val bounds: Rect,
+        val holder: View,
+        private val tap: () -> Boolean,
+    ) {
         /** Taps the control as its click handler would be called; true when it was handled. */
         fun click(): Boolean = tap()
     }
@@ -31,19 +41,20 @@ object UiNodes {
 
     private fun collect(view: View, out: MutableList<Node>) {
         if (view.visibility != View.VISIBLE) return
+        val description = view.contentDescription?.toString()
         if (view is ViewRootForTest) {
             composeNodes(view, out)
-            return
+        } else if (view.isClickable && !description.isNullOrEmpty()) {
+            val button = view.accessibilityClassName == Button::class.java.name
+            out += Node(description, view.isSelected, button, screenBounds(view), view) { view.performClick() }
         }
-        val description = view.contentDescription?.toString()
-        if (view.isClickable && !description.isNullOrEmpty()) {
-            out += Node(description, view.isSelected, screenBounds(view)) { view.performClick() }
-        }
+        // A Compose root also holds the Views it shows (AndroidView), like the purchases page's header.
         if (view is ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i), out)
     }
 
     private fun composeNodes(root: ViewRootForTest, out: MutableList<Node>) {
         val origin = IntArray(2).also { root.view.getLocationOnScreen(it) }
+        val holder = root.view.parent as? View ?: root.view
         for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)) {
             val click = node.config.getOrNull(SemanticsActions.OnClick)?.action
             val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
@@ -53,7 +64,10 @@ object UiNodes {
                 origin[0] + box.left.roundToInt(), origin[1] + box.top.roundToInt(),
                 origin[0] + box.right.roundToInt(), origin[1] + box.bottom.roundToInt(),
             )
-            out += Node(description, node.config.getOrNull(SemanticsProperties.Selected) == true, bounds, click)
+            val selected = node.config.getOrNull(SemanticsProperties.Selected) == true
+            // Compose tells a screen reader a Role.Button node is an android.widget.Button.
+            val button = node.config.getOrNull(SemanticsProperties.Role) == Role.Button
+            out += Node(description, selected, button, bounds, holder, click)
         }
     }
 

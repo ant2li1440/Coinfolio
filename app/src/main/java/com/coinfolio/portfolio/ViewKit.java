@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
@@ -16,6 +15,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.IconButtons;
+import com.coinfolio.portfolio.ui.kit.IconLook;
+import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
@@ -209,17 +211,10 @@ final class ViewKit {
         return box;
     }
 
-    AuroraIconView icon(String name, String description, Runnable action) {
-        AuroraIconView v = new AuroraIconView(context, name, accent);
-        v.setContentDescription(description);
-        StateListDrawable iconStates = new StateListDrawable();
-        iconStates.addState(new int[]{android.R.attr.state_pressed},
-                lightSurface(palette.raised, palette.raised, 0, 24));
-        iconStates.addState(new int[]{}, new ColorDrawable(0));
-        v.setBackground(iconStates);
-        motion.press(v);
-        v.setOnClickListener(view -> action.run());
-        return v;
+    /** Icon button [name] in the accent: a screen reader says [description], a tap runs [action]. */
+    View icon(String name, String description, Runnable action) {
+        IconLook look = new IconLook(name, accent, palette.raised);
+        return IconButtons.iconButtonView(context, look, description, motion::enabled, action);
     }
 
     void addIcon(LinearLayout parent, String name, String description, Runnable action) {
@@ -343,12 +338,8 @@ final class ViewKit {
     }
 
     /** A decorative icon that screen readers and touches pass over. */
-    AuroraIconView glyph(String name, int color) {
-        AuroraIconView icon = new AuroraIconView(context, name, color);
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        icon.setClickable(false);
-        icon.setFocusable(false);
-        return icon;
+    KitGlyphView glyph(String name, int color) {
+        return new KitGlyphView(context, name, color);
     }
 
     /** The number typed in [field]: spaces dropped, a comma read as the decimal point. */

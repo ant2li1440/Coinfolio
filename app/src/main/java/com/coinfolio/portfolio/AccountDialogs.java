@@ -14,6 +14,13 @@ import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import androidx.activity.ComponentActivity;
+import androidx.lifecycle.ViewTreeLifecycleOwner;
+import androidx.lifecycle.ViewTreeViewModelStoreOwner;
+import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
+
+import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -92,6 +99,7 @@ final class AccountDialogs {
     /** Shows [dialog] with the app's motion and theme, and keeps it. */
     void show(Dialog dialog) {
         motion.configure(dialog.getWindow());
+        ownViewTree(dialog);
         dialog.show();
         accountDialogs.removeIf(previous -> !previous.isShowing());
         if (!accountDialogs.contains(dialog)) accountDialogs.add(dialog);
@@ -105,6 +113,20 @@ final class AccountDialogs {
         if (window == null) return;
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
+    /**
+     * Compose views in [dialog] (the icons of a form) live by the activity, as on its pages: a platform
+     * dialog does not give its window the owners Compose needs, and composing without them fails.
+     */
+    private void ownViewTree(Dialog dialog) {
+        Window window = dialog.getWindow();
+        if (window == null || !(context instanceof ComponentActivity)) return;
+        ComponentActivity owner = (ComponentActivity) context;
+        View decor = window.getDecorView();
+        ViewTreeLifecycleOwner.set(decor, owner);
+        ViewTreeViewModelStoreOwner.set(decor, owner);
+        ViewTreeSavedStateRegistryOwner.set(decor, owner);
     }
 
     /** The theme changed: the dialogs on screen take the new colours. */
@@ -154,8 +176,8 @@ final class AccountDialogs {
         if ("aurora.purchaseRow".equals(role)) {
             view.setBackground(kit.lightSurface(palette.card, palette.card, kit.line, 12));
         }
-        if ("aurora.purchaseGlyph".equals(role) && view instanceof AuroraIconView) {
-            ((AuroraIconView) view).setIconColor(kit.accent);
+        if ("aurora.purchaseGlyph".equals(role) && view instanceof KitGlyphView) {
+            ((KitGlyphView) view).setColor(kit.accent);
         }
         if (view instanceof EditText) {
             EditText field = (EditText) view;
