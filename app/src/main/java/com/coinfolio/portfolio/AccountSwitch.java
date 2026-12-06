@@ -43,7 +43,7 @@ final class AccountSwitch {
         if (account.activeUid != null && !Objects.equals(account.activeUid, uid)) a.services.files().forget();
         account.close();
         if (account.activeUid != null || uid == null) nav.selectedSection = "portfolio";
-        a.handler.removeCallbacks(a.ledgerChanged);
+        a.handler.removeCallbacks(a.events.ledgerChanged);
         a.records.forgetFigures();
         a.screen.historicalInputsDirty = true;
         account.activeBook = uid == null ? null

@@ -210,7 +210,8 @@ public class ScreensVisualTest {
                 AccountSession.class, HistoryCharts.class, HistoryDownloads.class, LedgerSync.class,
                 BalanceRecorder.class, CoinPage.class, AnalyticsPage.class, SettingsPage.class, PageGraph.class,
                 ServiceGraph.class, OpenLedger.class, ScreenRenderer.class,
-                AccountSwitch.class, AmountPrivacy.class, ViewModels.class}) {
+                AccountSwitch.class, AmountPrivacy.class, ViewModels.class,
+                LedgerEvents.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -226,10 +227,12 @@ public class ScreensVisualTest {
         Class<?> owner = f.getDeclaringClass();
         if (owner == PageGraph.class || owner == ServiceGraph.class || owner == OpenLedger.class
                 || owner == ScreenRenderer.class || owner == AccountSwitch.class
-                || owner == AmountPrivacy.class || owner == ViewModels.class) {
+                || owner == AmountPrivacy.class || owner == ViewModels.class
+                || owner == LedgerEvents.class) {
             String holder = owner == PageGraph.class ? "pages" : owner == ServiceGraph.class ? "services"
                     : owner == OpenLedger.class ? "records" : owner == ScreenRenderer.class ? "screen"
-                    : owner == AccountSwitch.class ? "switcher" : owner == AmountPrivacy.class ? "amounts" : "models";
+                    : owner == AccountSwitch.class ? "switcher" : owner == AmountPrivacy.class ? "amounts"
+                    : owner == ViewModels.class ? "models" : "events";
             Field graph = MainActivity.class.getDeclaredField(holder);
             graph.setAccessible(true);
             return graph.get(activity);
@@ -258,7 +261,7 @@ public class ScreensVisualTest {
             // by their old names.
             m = null;
             for (String holder : new String[]{"pages", "services", "records", "screen", "switcher", "amounts",
-                    "models"}) {
+                    "models", "events"}) {
                 Field graph = MainActivity.class.getDeclaredField(holder);
                 try {
                     m = graph.getType().getDeclaredMethod(name, types);

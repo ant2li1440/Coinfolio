@@ -105,7 +105,9 @@ final class ServiceGraph {
             @Override public boolean onHome(){return a.nav.home();}
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}
-            @Override public void snapshot(boolean contents,boolean anyChange){a.onLedgerSnapshot(contents,anyChange);}
+            @Override public void snapshot(boolean contents, boolean anyChange) {
+                a.events.onLedgerSnapshot(contents, anyChange);
+            }
             @Override public void invalidateHistory(){a.services.history().invalidate();}
             @Override public void statusChanged(){a.updateCloudStatus();}
             @Override public void written(){backupStager().queue();}
@@ -129,7 +131,7 @@ final class ServiceGraph {
                 return a.account.session();
             }
             @Override public LocalBackups backups(){return a.account.backups;}
-            @Override public void changed(){a.observationsChanged();}
+            @Override public void changed(){a.events.observationsChanged();}
         });
         return balanceRecorder;
     }
@@ -257,7 +259,7 @@ final class ServiceGraph {
             @Override public List<String> missingQuotes(){return a.records.analyticsSnapshot().missingQuotes;}
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public void saveFresh(Map<String,Double> prices,Set<String> requested,long at){
-                a.saveFreshHistory(prices,requested,at);
+                a.events.saveFreshHistory(prices,requested,at);
             }
             @Override public void shown(boolean changed){
                 if(changed&&a.currency.displaysValuation()&&!a.pages.analyticsPage().refreshInPlace())a.requestRender();

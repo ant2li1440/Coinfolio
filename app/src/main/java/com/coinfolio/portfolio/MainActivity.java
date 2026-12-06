@@ -36,7 +36,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     AuroraMotion motion;
     /** Where each bottom tab was scrolled to. */
     final TabMemory tabs=new TabMemory();
-    final Runnable ledgerChanged = () -> { requestRender(); loadQuotes(); };
 
     /** Background updates rebuild the screen through [renders]; never under a finger. */
     void requestRender() {
@@ -51,22 +50,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         return handled;
     }
 
-    void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
-        if (anyChange) services.backupStager().changed();
-        if (ledgerContents) {
-            records.forgetFigures();
-            screen.historicalInputsDirty = true;
-        }
-        services.backupStager().queue();
-        if (!anyChange) {
-            // Only sync metadata changed (from cache, pending writes): update the status line.
-            if (screen.cloudStatus != null || pages.settingsPage().shown()) updateCloudStatus();
-            else if (!services.sync().ready() || services.sync().pendingWrites()) requestRender();
-            return;
-        }
-        handler.removeCallbacks(ledgerChanged);
-        handler.postDelayed(ledgerChanged,16);
-    }
     final Handler handler=new Handler(Looper.getMainLooper());
     final RenderQueue renders=new RenderQueue(handler,this::render);
     /** The signed-in account and its open portfolio. */
@@ -106,6 +89,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final BackupFolder folder=new BackupFolder(this);
     /** The ViewModels, created on first use. */
     final ViewModels models=new ViewModels(this);
+    /** What the screen does when the ledger or the history changes. */
+    final LedgerEvents events=new LedgerEvents(this);
 
     FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
@@ -180,20 +165,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     void openHistory(){nav.open("history");render();}
     private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
-
-    private final Runnable historyUi = this::requestRender;
-    void observationsChanged() {
-        if(!services.history().inView())return;
-        handler.removeCallbacks(historyUi);
-        handler.postDelayed(historyUi, 32);
-    }
-
-    /** Records the values just priced, once the server has confirmed the ledger. */
-    void saveFreshHistory(Map<String, Double> fresh, Set<String> requested, long at) {
-        if (!services.sync().confirmed()) return;
-        boolean pricesFresh = models.quotesModel().getError() == null;
-        services.recorder().save(records.analyticsSnapshot(), fresh, requested, at, pricesFresh);
-    }
 
     void render(){screen.render();}
 
