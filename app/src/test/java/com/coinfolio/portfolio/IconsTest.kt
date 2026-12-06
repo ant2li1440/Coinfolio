@@ -3,8 +3,16 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
+import com.coinfolio.portfolio.ui.kit.KitIcon
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs
@@ -16,12 +24,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
  * The app's line icons, drawn exactly as recorded in icons/line-icons.png (one 48dp cell per icon,
- * in the order of NAMES), with the labels a screen reader hears.
+ * in the order of NAMES) both as Views and by Compose, with the labels a screen reader hears.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "xxhdpi")
@@ -31,6 +40,7 @@ class IconsTest {
     private val activity = controller.get()
 
     @After fun close() {
+        shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
 
@@ -55,6 +65,29 @@ class IconsTest {
         return sheet
     }
 
+    /** The same sheet drawn by Compose's KitIcon, as the settings screen shows icons. */
+    private fun composeSheet(): Bitmap {
+        val columns = NAMES.chunked(COLUMNS)
+        val view = ComposeView(activity).apply {
+            setContent {
+                Column {
+                    for (row in columns) {
+                        Row { for (name in row) KitIcon(name, INK, Modifier.size(CELL_DP.dp)) }
+                    }
+                }
+            }
+        }
+        activity.setContentView(view)
+        shadowOf(Looper.getMainLooper()).idle()
+        val cell = (CELL_DP * activity.resources.displayMetrics.density).toInt()
+        val width = View.MeasureSpec.makeMeasureSpec(cell * COLUMNS, View.MeasureSpec.EXACTLY)
+        val height = View.MeasureSpec.makeMeasureSpec(cell * columns.size, View.MeasureSpec.EXACTLY)
+        view.measure(width, height)
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        return Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888)
+            .also { view.draw(Canvas(it)) }
+    }
+
     private fun pixels(bitmap: Bitmap) = IntArray(bitmap.width * bitmap.height).also {
         bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
     }
@@ -64,6 +97,12 @@ class IconsTest {
         System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let { dir ->
             FileOutputStream(File(dir, "line-icons.png")).use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        assertAsRecorded(drawn)
+    }
+
+    @Test fun composeDrawsEveryIconAsRecorded() = assertAsRecorded(composeSheet())
+
+    private fun assertAsRecorded(drawn: Bitmap) {
         val stream = javaClass.classLoader!!.getResourceAsStream(RECORDED)
         assertNotNull("$RECORDED is missing: run with SCREENS_OUT=<dir> and copy line-icons.png", stream)
         val recorded = stream.use { BitmapFactory.decodeStream(it) }
