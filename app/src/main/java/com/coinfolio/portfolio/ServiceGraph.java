@@ -319,6 +319,13 @@ final class ServiceGraph {
     }
 
     /** The activity is going away: stops the history work, if the history charts were ever built. */
+    /** True when the portfolio has loaded; otherwise asks the user to wait. */
+    boolean requireLedgerReady() {
+        if (sync().ready()) return true;
+        a.toast("Дождитесь загрузки портфеля.");
+        return false;
+    }
+
     void destroy(){
         if(historyCharts!=null)historyCharts.destroy();
     }

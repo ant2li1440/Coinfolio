@@ -2,15 +2,21 @@ package com.coinfolio.portfolio;
 
 import android.os.Bundle;
 import android.os.SystemClock;
+import androidx.annotation.NonNull;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 import com.google.firebase.auth.FirebaseAuth;
 
 /**
  * What the screen does when Android creates, shows, hides and destroys it. The activity keeps
  * the fields the tests reach (auth, its listener, the handler, the logo loader); this sets them
  * up and tears them down in the same order as before.
+ *
+ * <p>Resume, pause and destroy arrive as lifecycle events: resume after the activity's own
+ * onResume, pause and destroy before its onPause and onDestroy.
  */
-final class ScreenLifecycle {
+final class ScreenLifecycle implements DefaultLifecycleObserver {
     /** The system splash stays until the first page is drawn, but never longer than this. */
     static final long SPLASH_LIMIT_MS = 1200;
 
@@ -44,6 +50,8 @@ final class ScreenLifecycle {
         a.authListener = auth -> a.switcher.switchAccount(auth.getCurrentUser());
         a.auth.addAuthStateListener(a.authListener);
         DailySummary.schedule(a, false);
+        a.addOnConfigurationChangedListener(configuration -> a.look.followSystem());
+        a.getLifecycle().addObserver(this);
     }
 
     /** Hidden amounts, number format, display currency and the history horizon. */
@@ -52,6 +60,18 @@ final class ScreenLifecycle {
         a.models.settings().applyDisplayFormat();
         a.currency.load(a.getPreferences(MainActivity.MODE_PRIVATE));
         a.services.history().loadPreferences();
+    }
+
+    @Override public void onResume(@NonNull LifecycleOwner owner) {
+        resumed();
+    }
+
+    @Override public void onPause(@NonNull LifecycleOwner owner) {
+        paused();
+    }
+
+    @Override public void onDestroy(@NonNull LifecycleOwner owner) {
+        destroyed();
     }
 
     void resumed() {

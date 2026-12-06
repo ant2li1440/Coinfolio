@@ -63,4 +63,18 @@ public class ScreenLifecycleTest {
         controller.pause().stop().destroy();
         verify(auth).removeAuthStateListener(listener);
     }
+
+    @Test public void theSignedInUserComesFromAuth() {
+        MainActivity activity = controller.setup().get();
+        activity.auth.removeAuthStateListener(activity.authListener);
+        FirebaseAuth auth = mock(FirebaseAuth.class);
+        com.google.firebase.auth.FirebaseUser user = mock(com.google.firebase.auth.FirebaseUser.class);
+        org.mockito.Mockito.when(auth.getCurrentUser()).thenReturn(user);
+        activity.auth = auth;
+        org.junit.Assert.assertSame(user, activity.signIn.currentUser());
+        activity.auth = null;
+        org.junit.Assert.assertNull(activity.signIn.currentUser());
+        activity.auth = auth;
+        controller.pause().stop().destroy();
+    }
 }
