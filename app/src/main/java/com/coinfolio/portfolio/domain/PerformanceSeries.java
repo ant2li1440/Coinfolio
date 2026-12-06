@@ -200,9 +200,10 @@ public final class PerformanceSeries {
      * @param live   coin -> latest USD quote, taken at {@code quoteTime}
      * @param coin   null for the whole portfolio, or one CoinGecko id
      */
-    public static PerformanceSeries build(List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations,
-                                   Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly,
-                                   Map<String, Double> live, long quoteTime, long now, String coin) {
+    public static PerformanceSeries build(
+            List<Portfolio.Purchase> purchases, List<Portfolio.BalanceOperation> operations,
+            Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly,
+            Map<String, Double> live, long quoteTime, long now, String coin) {
         List<Portfolio.Purchase> buys = new ArrayList<>();
         List<Portfolio.BalanceOperation> changes = new ArrayList<>();
         for (Portfolio.Purchase p : purchases) if (coin == null || coin.equals(p.coin)) buys.add(p);
@@ -210,14 +211,17 @@ public final class PerformanceSeries {
         buys.sort((a, b) -> a.date.compareTo(b.date));
         changes.sort((a, b) -> {
             int order = a.date.compareTo(b.date);
-            return order != 0 ? order : Integer.compare(a.isIncome() ? 0 : a.isSale() ? 2 : 1, b.isIncome() ? 0 : b.isSale() ? 2 : 1);
+            return order != 0 ? order
+                    : Integer.compare(a.isIncome() ? 0 : a.isSale() ? 2 : 1, b.isIncome() ? 0 : b.isSale() ? 2 : 1);
         });
         List<Trade> trades = new ArrayList<>();
         for (Portfolio.Purchase p : buys) trades.add(new Trade(p));
         LocalDate today = LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS));
         String first = null;
         if (!buys.isEmpty()) first = buys.get(0).date;
-        if (!changes.isEmpty() && (first == null || changes.get(0).date.compareTo(first) < 0)) first = changes.get(0).date;
+        if (!changes.isEmpty() && (first == null || changes.get(0).date.compareTo(first) < 0)) {
+            first = changes.get(0).date;
+        }
         if (first == null || first.compareTo(today.toString()) > 0)
             return new PerformanceSeries(Collections.emptyList(), Collections.emptyList(), trades, now);
 
@@ -328,10 +332,12 @@ public final class PerformanceSeries {
      * Market price of [coin] at [at]: the hourly close at or just before it, else the close of
      * the previous UTC day. Null when neither is known.
      */
-    public static Double priceAt(Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly, String coin, long at) {
+    public static Double priceAt(
+            Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly, String coin, long at) {
         Quote hour = hourlyQuote(hourly == null ? null : hourly.get(coin), Math.floorDiv(at, HOUR_MS) * HOUR_MS / 1000);
         if (hour != null) return hour.price;
-        Quote day = dailyQuote(daily == null ? null : daily.get(coin), LocalDate.ofEpochDay(Math.floorDiv(at, DAY_MS)).minusDays(1));
+        LocalDate previousDay = LocalDate.ofEpochDay(Math.floorDiv(at, DAY_MS)).minusDays(1);
+        Quote day = dailyQuote(daily == null ? null : daily.get(coin), previousDay);
         return day == null ? null : day.price;
     }
 
