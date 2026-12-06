@@ -1,0 +1,81 @@
+package com.coinfolio.portfolio;
+
+import android.os.Bundle;
+import android.os.SystemClock;
+import androidx.core.splashscreen.SplashScreen;
+import com.google.firebase.auth.FirebaseAuth;
+
+/**
+ * What the screen does when Android creates, shows, hides and destroys it. The activity keeps
+ * the fields the tests reach (auth, its listener, the handler, the logo loader); this sets them
+ * up and tears them down in the same order as before.
+ */
+final class ScreenLifecycle {
+    /** The system splash stays until the first page is drawn, but never longer than this. */
+    static final long SPLASH_LIMIT_MS = 1200;
+
+    private final MainActivity a;
+
+    ScreenLifecycle(MainActivity a) {
+        this.a = a;
+    }
+
+    /** Before the activity's own onCreate: the splash and the theme resource. */
+    void beforeCreate() {
+        long started = SystemClock.uptimeMillis();
+        SplashScreen.installSplashScreen(a).setKeepOnScreenCondition(() ->
+                a.screen.content == null && SystemClock.uptimeMillis() - started < SPLASH_LIMIT_MS);
+        AuroraTheme.applyThemeResource(a);
+    }
+
+    /** After the activity's own onCreate: motion, colors, saved state, sign-in and the daily summary. */
+    void created(Bundle state) {
+        a.motion = new AuroraMotion(a, a.getPreferences(MainActivity.MODE_PRIVATE));
+        a.look.updatePalette();
+        AuroraTheme.applyWindow(a);
+        a.saved.restore(state);
+        a.logos = new CoinLogoLoader(a.getApplicationContext());
+        a.kit = new ViewKit(a, a.motion, a.logos, () -> a.amounts.balancesHidden);
+        a.kit.setPalette(a.look.palette);
+        if (state != null) a.services.history().setHorizon(state.getString("historicalHorizon"));
+
+        a.auth = FirebaseAuth.getInstance();
+        loadDisplayPreferences();
+        a.authListener = auth -> a.switcher.switchAccount(auth.getCurrentUser());
+        a.auth.addAuthStateListener(a.authListener);
+        DailySummary.schedule(a, false);
+    }
+
+    /** Hidden amounts, number format, display currency and the history horizon. */
+    private void loadDisplayPreferences() {
+        a.amounts.load(a.getPreferences(MainActivity.MODE_PRIVATE));
+        a.models.settings().applyDisplayFormat();
+        a.currency.load(a.getPreferences(MainActivity.MODE_PRIVATE));
+        a.services.history().loadPreferences();
+    }
+
+    void resumed() {
+        a.motion.start();
+        a.foregroundActive = true;
+        a.look.followSystem();
+        a.models.quotesModel().tickSoon(a::loadQuotes);
+        if (a.services.history().inView()) a.render();
+    }
+
+    void paused() {
+        a.foregroundActive = false;
+        a.motion.stop();
+        a.models.quotesModel().stopTimer();
+        a.services.history().cancelDownload();
+    }
+
+    void destroyed() {
+        a.motion.stop();
+        a.models.destroy();
+        a.services.destroy();
+        if (a.logos != null) a.logos.close();
+        if (a.account.repository != null) a.account.repository.stop();
+        if (a.authListener != null) a.auth.removeAuthStateListener(a.authListener);
+        a.handler.removeCallbacksAndMessages(null);
+    }
+}

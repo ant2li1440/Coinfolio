@@ -93,33 +93,20 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final LedgerEvents events=new LedgerEvents(this);
     /** Moves between pages. */
     final PageActions go=new PageActions(this);
+    /** Sets the screen up and tears it down with the activity. */
+    final ScreenLifecycle life=new ScreenLifecycle(this);
 
     FirebaseAuth auth;
-    private FirebaseAuth.AuthStateListener authListener;
+    FirebaseAuth.AuthStateListener authListener;
     CoinLogoLoader logos;
     /** View building blocks shared by every screen. */
     ViewKit kit;
     boolean foregroundActive;
 
-    @Override public void onCreate(Bundle state){
-        // System splash while auth and cached data prepare the first screen; never longer than 1.2 s.
-        long splashStarted=android.os.SystemClock.uptimeMillis();
-        androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
-                .setKeepOnScreenCondition(()->screen.content==null&&android.os.SystemClock.uptimeMillis()-splashStarted<1200);
-        AuroraTheme.applyThemeResource(this);
+    @Override public void onCreate(Bundle state) {
+        life.beforeCreate();
         super.onCreate(state);
-        motion=new AuroraMotion(this,getPreferences(MODE_PRIVATE));
-        look.updatePalette();AuroraTheme.applyWindow(this);
-        saved.restore(state);
-        logos=new CoinLogoLoader(getApplicationContext());
-        kit=new ViewKit(this,motion,logos,()->amounts.balancesHidden);kit.setPalette(look.palette);
-        if(state!=null)services.history().setHorizon(state.getString("historicalHorizon"));
-
-        auth=FirebaseAuth.getInstance();
-        loadDisplayPreferences();
-        authListener=a->switcher.switchAccount(a.getCurrentUser());
-        auth.addAuthStateListener(authListener);
-        DailySummary.schedule(this,false);
+        life.created(state);
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         saved.save(state);
@@ -127,28 +114,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
     @Override protected void onResume() {
         super.onResume();
-        motion.start();
-        foregroundActive = true;
-        look.followSystem();
-        models.quotesModel().tickSoon(this::loadQuotes);
-        if (services.history().inView()) render();
+        life.resumed();
     }
-    @Override public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);look.followSystem();}
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        look.followSystem();
+    }
     @Override protected void onPause() {
-        foregroundActive = false;
-        motion.stop();
-        models.quotesModel().stopTimer();
-        services.history().cancelDownload();
+        life.paused();
         super.onPause();
     }
     @Override protected void onDestroy() {
-        motion.stop();
-        models.destroy();
-        services.destroy();
-        if (logos != null) logos.close();
-        if (account.repository != null) account.repository.stop();
-        if (authListener != null) auth.removeAuthStateListener(authListener);
-        handler.removeCallbacksAndMessages(null);
+        life.destroyed();
         super.onDestroy();
     }
 
@@ -179,13 +156,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         pages.settingsPage().onPermissionResult(request);
     }
 
-    private void loadDisplayPreferences() {
-        amounts.load(getPreferences(MODE_PRIVATE));
-        models.settings().applyDisplayFormat();
-        currency.load(getPreferences(MODE_PRIVATE));
-        services.history().loadPreferences();
-    }
-
     @Override public void onBackPressed() {
         if (nav.canGoBack()) go.returnToPreviousScreen();
         else super.onBackPressed();
@@ -211,7 +181,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     @android.annotation.SuppressLint("WrongConstant")
     void takeUriPermission(Uri uri,int readWriteFlags){getContentResolver().takePersistableUriPermission(uri,readWriteFlags);}
 
-    private void loadQuotes(){services.quoteControls().load();}
+    void loadQuotes(){services.quoteControls().load();}
 
     void toast(String value){Toast.makeText(this,I18n.tr(value),Toast.LENGTH_LONG).show();}
 }
