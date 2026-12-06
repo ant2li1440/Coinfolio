@@ -62,8 +62,11 @@ class OptionRowsTest {
         fun spoken() = labels.mapIndexed { i, label -> prefix + label + if (i == chosen) selected else "" }
     }
 
-    /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio, charts as new. */
-    private fun start(theme: String, english: Boolean) {
+    /**
+     * The app in [theme] and in English or Russian, signed in with the fixture's portfolio, charts as new, with
+     * the app's [motion] on or off.
+     */
+    private fun start(theme: String, english: Boolean, motion: Boolean = true) {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
@@ -72,7 +75,8 @@ class OptionRowsTest {
         OfflineQuotes.install(app)
         // The chosen charts are kept in MainActivity's own preferences: every run starts from the defaults.
         app.getSharedPreferences("MainActivity", 0).edit()
-            .remove("chartPortfolio").remove("chartCoin").remove("profitPercent").commit()
+            .remove("chartPortfolio").remove("chartCoin").remove("profitPercent")
+            .putBoolean(AuroraMotion.PREFERENCE, motion).commit()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
         fixture.seed()
@@ -204,6 +208,24 @@ class OptionRowsTest {
         show(COIN)
         assertRows(COIN.name, listOf(TABS_EN, PERIODS_EN, COIN_CHARTS_EN), PREFIXES_EN)
     }
+
+    @Test fun withTheAppsMotionOffAHeldOptionIsDrawnAsAtRest() {
+        start("light", english = false, motion = false)
+        show(HISTORY)
+        val lines = lines("Период: ")
+        val rest = crop(lines)
+        hold("Период: 7д")
+        val held = crop(lines)
+        release()
+        // The row itself: a touch may show the page's scroll bar at the right edge of the screen.
+        val right = options("Период: ").maxOf { it.bounds.right } + Math.round(EDGE_DP * density())
+        val differs = (0 until rest.height).any { y ->
+            (0 until right).any { x -> rest.getPixel(x, y) != held.getPixel(x, y) }
+        }
+        assertFalse("A held option keeps its size with the app's motion off", differs)
+    }
+
+    private fun density() = fixture.activity.resources.displayMetrics.density
 
     @Test fun everyRowIsDrawnAsRecorded() {
         val bands = mutableListOf<Pair<String, Bitmap>>()
