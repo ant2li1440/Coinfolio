@@ -128,7 +128,8 @@ public class AuroraScreenshotTest {
                     View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("PerformanceChartView"));
                     chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
                     chart.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,new android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
-                    assertTrue(description(chart).contains("выбрать дату"));
+                    // What a screen reader hears, whether the chart is a View or drawn by Compose.
+                    assertTrue(UiNodes.all(chart).stream().anyMatch(n -> n.getDescription().contains("выбрать дату")));
                 });
                 capture(mode+"-09-history");
                 onMain(() -> {

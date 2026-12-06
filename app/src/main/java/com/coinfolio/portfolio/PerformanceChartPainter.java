@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.PerformanceChartView.Type;
 import com.coinfolio.portfolio.domain.*;
 
 import android.content.Context;
@@ -7,9 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
-import android.view.View;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -19,31 +17,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * One chart of a {@link PerformanceSeries.Frame}, drawn in one of several styles.
+ * Draws one chart of a {@link PerformanceSeries.Frame} in one of the styles of
+ * {@link PerformanceChartView.Type} on an Android canvas, and maps the chart's places to its dates.
  * Lines break wherever a point has no valuation; nothing is interpolated.
  */
-final class PerformanceChartView extends View {
-    enum Type {
-        /** Market value with the invested amount as a step line; the gap is profit or loss. */
-        VALUE,
-        /** Total profit in USD around zero. */
-        PROFIT,
-        /** Return on invested money and the time-weighted return of the period, in percent. */
-        RETURN,
-        /** Profit earned in each day, week or month of the period. */
-        BARS,
-        /** Coin price, the break-even price and purchase markers. */
-        PRICE
-    }
-
-    interface Listener { void selected(PerformanceSeries.Point point, PerformanceSeries.Bar bar); }
-
+final class PerformanceChartPainter {
     private interface Series { Double of(PerformanceSeries.Point p); }
 
     private final PerformanceSeries.Frame frame;
     private final Type type;
     private final AuroraTheme.Palette palette;
-    private final Listener listener;
     private final List<PerformanceSeries.Point> points;
     private final List<PerformanceSeries.Bar> bars;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), label = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -52,55 +35,21 @@ final class PerformanceChartView extends View {
     private final DateTimeFormatter dateFormat;
     private float left, right, top, bottom;
     private double low, high, step;
-    private int selected = -1;
-    private boolean drawn, horizontal;
-    /** Share of the plot already drawn; below 1 while the draw-in animation runs. */
-    private float progress = 1f;
-    private android.animation.ValueAnimator drawIn;
-    private float downX, downY;
 
-    PerformanceChartView(Context context, PerformanceSeries.Frame frame, Type type, AuroraTheme.Palette palette,
-                         long selectedAt, Listener listener) {
-        super(context);
-        this.frame = frame; this.type = type; this.palette = palette; this.listener = listener;
+    PerformanceChartPainter(Context context, PerformanceSeries.Frame frame, Type type,
+                            AuroraTheme.Palette palette) {
+        this.frame = frame; this.type = type; this.palette = palette;
         this.points = frame.points;
         this.bars = type == Type.BARS ? frame.bars() : new ArrayList<>();
-        density = getResources().getDisplayMetrics().density;
+        density = context.getResources().getDisplayMetrics().density;
         dash = new DashPathEffect(new float[]{5 * density, 4 * density}, 0);
         dateFormat = (frame.hourly ? DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
                 : I18n.getEnglish() ? DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH)
                 : DateTimeFormatter.ofPattern("dd.MM.yy", Locale.ROOT))
                 .withZone(ZoneOffset.UTC);
-        label.setTextSize(10 * getResources().getDisplayMetrics().scaledDensity);
+        label.setTextSize(10 * context.getResources().getDisplayMetrics().scaledDensity);
         label.setColor(palette.muted);
         computeRange();
-        setFocusable(true);
-        setClickable(true);
-        setContentDescription(I18n.tr(description()));
-        int initial;
-        if (type == Type.BARS) initial = bars.size() - 1;
-        else if (selectedAt != 0 && !points.isEmpty()) initial = frame.nearest(selectedAt);
-        else initial = lastIndex();
-        select(initial);
-    }
-
-    boolean hasDrawn() { return drawn; }
-
-    /** Draws the series from left to right once, the first time this chart is shown. */
-    void animateIn(long millis) {
-        if (drawIn != null) drawIn.cancel();
-        progress = 0f;
-        drawIn = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        drawIn.setDuration(millis);
-        drawIn.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
-        drawIn.addUpdateListener(a -> { progress = (float) a.getAnimatedValue(); invalidate(); });
-        drawIn.start();
-    }
-
-    @Override protected void onDetachedFromWindow() {
-        if (drawIn != null) { drawIn.cancel(); drawIn = null; }
-        progress = 1f;
-        super.onDetachedFromWindow();
     }
 
     // ------------------------------------------------------------------ data
@@ -113,7 +62,8 @@ final class PerformanceChartView extends View {
     private Double price(PerformanceSeries.Point p) { return p.price; }
     private Double breakEven(PerformanceSeries.Point p) { return p.breakEven(); }
 
-    private int lastIndex() {
+    /** The latest point the chart has a value for (the last point when none has). */
+    int lastIndex() {
         for (int i = points.size() - 1; i >= 0; i--) if (primary(points.get(i)) != null) return i;
         return points.size() - 1;
     }
@@ -176,7 +126,8 @@ final class PerformanceChartView extends View {
 
     // ------------------------------------------------------------------ geometry
 
-    @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+    /** Places the plot inside a chart of [width] by [height] pixels. */
+    void layout(int width, int height) {
         float widest = 0;
         for (double v = low; v <= high + step / 2; v += step) widest = Math.max(widest, label.measureText(axis(v)));
         left = Math.min(widest + 10 * density, width * .3f);
@@ -196,23 +147,25 @@ final class PerformanceChartView extends View {
 
     // ------------------------------------------------------------------ drawing
 
-    @Override protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
-        drawn = true;
+    /**
+     * Draws the chart, [height] pixels tall, with the date at [selected] marked; while the chart
+     * draws itself in, only the share [progress] of the plot from the left is drawn.
+     */
+    void draw(Canvas canvas, int height, int selected, float progress) {
         if (bottom <= top || right <= left) return;
         grid(canvas);
         canvas.save();
-        if (progress < 1f) canvas.clipRect(0, 0, left + (right - left) * progress, getHeight());
+        if (progress < 1f) canvas.clipRect(0, 0, left + (right - left) * progress, height);
         switch (type) {
             case VALUE: drawValue(canvas); break;
             case PROFIT: drawProfit(canvas); break;
             case RETURN: drawReturn(canvas); break;
-            case BARS: drawBars(canvas); break;
+            case BARS: drawBars(canvas, selected); break;
             case PRICE: drawPrice(canvas); break;
         }
         canvas.restore();
-        if (progress >= 1f) crosshair(canvas);
-        dates(canvas);
+        if (progress >= 1f) crosshair(canvas, selected);
+        dates(canvas, height);
     }
 
     private void grid(Canvas canvas) {
@@ -302,12 +255,25 @@ final class PerformanceChartView extends View {
     }
 
     private void drawProfit(Canvas canvas) {
+        aroundZero(canvas, this::profit, 0x55, 1.4f, "Прибыль / убыток, $", palette.text);
+    }
+
+    /** Return on the money put in, as a percent area around zero (same look as the dollar profit). */
+    private void drawReturn(Canvas canvas) {
+        aroundZero(canvas, this::roi, 0x40, 1.6f, "Прибыль, % от вложенного", palette.chartLine);
+    }
+
+    /**
+     * [series] as a line over an area to zero, green above and red below at [fill] opacity, with a
+     * one-line legend [name] in [legendColor].
+     */
+    private void aroundZero(Canvas canvas, Series series, int fill, float width, String name, int legendColor) {
         Path area = new Path();
         float zero = y(0);
         boolean open = false;
         float lastX = 0;
         for (PerformanceSeries.Point p : points) {
-            Double v = profit(p);
+            Double v = series.of(p);
             if (v == null) {
                 if (open) { area.lineTo(lastX, zero); area.close(); open = false; }
                 continue;
@@ -320,42 +286,16 @@ final class PerformanceChartView extends View {
         if (open) { area.lineTo(lastX, zero); area.close(); }
         paint.setStyle(Paint.Style.FILL);
         canvas.save(); canvas.clipRect(left, top, right, zero);
-        paint.setColor(alpha(palette.positive, 0x55)); canvas.drawPath(area, paint);
+        paint.setColor(alpha(palette.positive, fill)); canvas.drawPath(area, paint);
         canvas.restore();
         canvas.save(); canvas.clipRect(left, zero, right, bottom);
-        paint.setColor(alpha(palette.negative, 0x55)); canvas.drawPath(area, paint);
+        paint.setColor(alpha(palette.negative, fill)); canvas.drawPath(area, paint);
         canvas.restore();
-        stroke(canvas, path(this::profit, false), palette.chartLine, 1.4f, false);
-        legend(canvas, new String[]{"Прибыль / убыток, $"}, new int[]{palette.text}, new boolean[]{false});
+        stroke(canvas, path(series, false), palette.chartLine, width, false);
+        legend(canvas, new String[]{name}, new int[]{legendColor}, new boolean[]{false});
     }
 
-    private void drawReturn(Canvas canvas) {
-        // Return on the money put in, as a percent area around zero (same look as the dollar profit).
-        Path area = new Path();
-        float zero = y(0);
-        boolean open = false;
-        float lastX = 0;
-        for (PerformanceSeries.Point p : points) {
-            Double v = roi(p);
-            if (v == null) { if (open) { area.lineTo(lastX, zero); area.close(); open = false; } continue; }
-            float px = x(p.at);
-            if (!open) { area.moveTo(px, zero); open = true; }
-            area.lineTo(px, y(v));
-            lastX = px;
-        }
-        if (open) { area.lineTo(lastX, zero); area.close(); }
-        paint.setStyle(Paint.Style.FILL);
-        canvas.save(); canvas.clipRect(left, top, right, zero);
-        paint.setColor(alpha(palette.positive, 0x40)); canvas.drawPath(area, paint);
-        canvas.restore();
-        canvas.save(); canvas.clipRect(left, zero, right, bottom);
-        paint.setColor(alpha(palette.negative, 0x40)); canvas.drawPath(area, paint);
-        canvas.restore();
-        stroke(canvas, path(this::roi, false), palette.chartLine, 1.6f, false);
-        legend(canvas, new String[]{"Прибыль, % от вложенного"}, new int[]{palette.chartLine}, new boolean[]{false});
-    }
-
-    private void drawBars(Canvas canvas) {
+    private void drawBars(Canvas canvas, int selected) {
         float zero = y(0);
         float width = Math.max(2 * density, (right - left) / Math.max(1, bars.size()) * .7f);
         paint.setStyle(Paint.Style.FILL);
@@ -397,7 +337,7 @@ final class PerformanceChartView extends View {
                 new int[]{palette.accent, palette.muted, palette.positive}, new boolean[]{false, true, false});
     }
 
-    private void crosshair(Canvas canvas) {
+    private void crosshair(Canvas canvas, int selected) {
         if (selected < 0) return;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(density);
@@ -418,8 +358,8 @@ final class PerformanceChartView extends View {
         }
     }
 
-    private void dates(Canvas canvas) {
-        float baseline = getHeight() - 3 * density;
+    private void dates(Canvas canvas, int height) {
+        float baseline = height - 3 * density;
         label.setTextAlign(Paint.Align.LEFT);
         canvas.drawText(dateLabel(frame.start), left, baseline, label);
         label.setTextAlign(Paint.Align.RIGHT);
@@ -440,82 +380,17 @@ final class PerformanceChartView extends View {
         return (type == Type.PROFIT || type == Type.BARS) && v > 0 ? "+" + text : text;
     }
 
-    private String description() {
-        String name;
-        switch (type) {
-            case PROFIT: name = "График прибыли и убытка в долларах"; break;
-            case RETURN: name = "График доходности в процентах"; break;
-            case BARS: name = "Прибыль по периодам"; break;
-            case PRICE: name = "График цены монеты с ценой безубыточности и покупками"; break;
-            default: name = "График стоимости и вложенной суммы"; break;
-        }
-        return name + ". Коснитесь графика или используйте стрелки, чтобы выбрать дату.";
-    }
-
     // ------------------------------------------------------------------ selection
 
-    private void select(int index) {
-        int size = type == Type.BARS ? bars.size() : points.size();
-        if (size == 0) return;
-        selected = Math.max(0, Math.min(size - 1, index));
+    /** The periods of a bar chart; empty for the other charts. */
+    List<PerformanceSeries.Bar> bars() { return bars; }
+
+    /** The date (or period) under [position], a distance in pixels from the chart's left edge. */
+    int indexAt(float position) {
         if (type == Type.BARS) {
-            PerformanceSeries.Bar bar = bars.get(selected);
-            listener.selected(nearestPointAfter(bar), bar);
-        } else {
-            listener.selected(points.get(selected), null);
-        }
-        invalidate();
-    }
-
-    private PerformanceSeries.Point nearestPointAfter(PerformanceSeries.Bar bar) {
-        PerformanceSeries.Point last = null;
-        long next = selected + 1 < bars.size() ? bars.get(selected + 1).at : Long.MAX_VALUE;
-        for (PerformanceSeries.Point p : points) if (p.valued() && p.at < next) last = p;
-        return last;
-    }
-
-    PerformanceSeries.Point selectedPoint() {
-        return type == Type.BARS || selected < 0 || selected >= points.size() ? null : points.get(selected);
-    }
-
-    private void scrub(float position) {
-        if (type == Type.BARS) {
-            select((int) ((position - left) / Math.max(1, right - left) * bars.size()));
-            return;
+            return (int) ((position - left) / Math.max(1, right - left) * bars.size());
         }
         double fraction = Math.max(0, Math.min(1, (position - left) / Math.max(1, right - left)));
-        select(frame.nearest(frame.start + Math.round((frame.end - frame.start) * fraction)));
-    }
-
-    @Override public boolean onTouchEvent(MotionEvent event) {
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                downX = event.getX(); downY = event.getY(); horizontal = false;
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                if (!horizontal && Math.abs(event.getX() - downX) > 8 * density
-                        && Math.abs(event.getX() - downX) > Math.abs(event.getY() - downY)) {
-                    horizontal = true;
-                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                }
-                if (horizontal) scrub(event.getX());
-                return true;
-            case MotionEvent.ACTION_UP:
-                scrub(event.getX());
-                performClick();
-                return true;
-            default:
-                return true;
-        }
-    }
-
-    @Override public boolean performClick() { super.performClick(); return true; }
-
-    @Override public boolean onKeyDown(int code, KeyEvent event) {
-        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            select(selected + (code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1));
-            return true;
-        }
-        return super.onKeyDown(code, event);
+        return frame.nearest(frame.start + Math.round((frame.end - frame.start) * fraction));
     }
 }
