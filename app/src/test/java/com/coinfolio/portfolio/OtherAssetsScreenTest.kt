@@ -7,28 +7,43 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import java.util.function.BooleanSupplier
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
 
 /** «Другие активы»: the home row, the page with the total, and the form that saves an asset. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class OtherAssetsScreenTest {
-    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+    private val activity = controller.get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private var hidden = false
+    private var ready = true
     private var assets = listOf<Portfolio.OtherAsset>()
+    private var snapshot: PortfolioAnalytics.Snapshot? = null
     private val saved = mutableListOf<Portfolio.OtherAsset>()
     private var opened = 0
     private var shownForm: AlertDialog? = null
@@ -36,30 +51,112 @@ class OtherAssetsScreenTest {
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private val screen = OtherAssetsScreen(activity, kit, motion, object : OtherAssetsScreen.Host {
         override fun amountsHidden() = hidden
-        override fun ledgerReady() = true
+        override fun ledgerReady() = ready
         override fun otherAssets() = assets
-        override fun snapshot(): PortfolioAnalytics.Snapshot? = null
+        override fun snapshot(): PortfolioAnalytics.Snapshot? = snapshot
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
-        override fun openOperations(coin: String) {}
-        override fun openOtherAssets() { opened++ }
-        override fun render() {}
+        override fun openOperations(coin: String) = Unit
+        override fun openOtherAssets() {
+            opened++
+        }
+        override fun render() = Unit
         override fun canEdit() = true
         override fun session() = BooleanSupplier { true }
-        override fun save(asset: Portfolio.OtherAsset) { saved += asset }
-        override fun delete(id: String) {}
+        override fun save(asset: Portfolio.OtherAsset) {
+            saved += asset
+        }
+        override fun delete(id: String) = Unit
         override fun dialog() = AlertDialog.Builder(activity)
-        override fun showForm(dialog: AlertDialog) { shownForm = dialog; dialog.show() }
+        override fun showForm(dialog: AlertDialog) {
+            shownForm = dialog
+            dialog.show()
+        }
     })
 
     @Before fun russian() {
         I18n.use(false)
         Formats.currency = "USD"
+        Formats.rates = emptyMap()
     }
 
-    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
-        if (v is TextView) out += v.text.toString()
-        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
+    /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
+    @After fun close() {
+        compose.waitForIdle()
+        I18n.use(false)
+        Formats.rates = emptyMap()
+        controller.pause().stop().destroy()
+    }
+
+    private fun idle() = shadowOf(android.os.Looper.getMainLooper()).idle()
+
+    /** The page on screen, drawn and translated as ScreenRenderer does it. */
+    private fun page() = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        activity.setContentView(this)
+        screen.render(this)
+        I18n.translateTree(this)
+    }
+
+    private fun composed(v: View): Boolean = v is ComposeView || v is ViewGroup && (0 until v.childCount).any {
+        composed(v.getChildAt(it))
+    }
+
+    /** Every text on [v], top to bottom, from Views or from Compose. */
+    private fun texts(v: View): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(view: View) {
+            if (view is TextView) out += view.text.toString()
+            if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+        }
+        walk(v)
+        if (composed(v)) {
+            val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), true)
+            for (node in nodes.fetchSemanticsNodes()) out += node.config[SemanticsProperties.Text].map { it.text }
+        }
         return out
+    }
+
+    /** Every content description on [v], top to bottom. */
+    private fun descriptions(v: View): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(view: View) {
+            view.contentDescription?.let { out += it.toString() }
+            if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+        }
+        walk(v)
+        if (composed(v)) {
+            val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription), true)
+            for (node in nodes.fetchSemanticsNodes()) out += node.config[SemanticsProperties.ContentDescription]
+        }
+        return out
+    }
+
+    /** Taps what shows [text] (a button), as a finger would. */
+    private fun tapText(page: View, text: String) {
+        if (composed(page)) {
+            compose.onNode(hasText(text)).performClick()
+            return
+        }
+        fun find(v: View): View? = when {
+            v is TextView && v.text.toString() == text -> v
+            v is ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+            else -> null
+        }
+        find(page)!!.performClick()
+    }
+
+    /** Taps the row a screen reader announces as [description]. */
+    private fun tapRow(page: View, description: String) {
+        if (composed(page)) {
+            compose.onNode(hasContentDescription(description)).performClick()
+            return
+        }
+        fun find(v: View): View? = when {
+            v.contentDescription?.toString() == description -> v
+            v is ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+            else -> null
+        }
+        find(page)!!.performClick()
     }
 
     private fun fields(v: View, out: MutableList<EditText> = mutableListOf()): List<EditText> {
@@ -67,6 +164,20 @@ class OtherAssetsScreenTest {
         if (v is ViewGroup) for (i in 0 until v.childCount) fields(v.getChildAt(i), out)
         return out
     }
+
+    private fun twoAssets() = listOf(
+        Portfolio.OtherAsset("cash", "Наличные", 1500.0, "USD"),
+        Portfolio.OtherAsset("box", "Сейф", 500.0, "USD"),
+    )
+
+    /** Half a bitcoin bought at 60 000, priced at 68 400: worth 34 200. */
+    private fun coins() = PortfolioAnalytics.calculate(
+        Portfolio.holdings(listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))),
+        mapOf("bitcoin" to 68400.0),
+        emptyMap(),
+    )
+
+    private fun hasCyrillic(text: String) = text.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }
 
     @Test fun withoutAssetsTheHomeRowOffersToAddOne() {
         val home = LinearLayout(activity)
@@ -79,33 +190,102 @@ class OtherAssetsScreenTest {
     }
 
     @Test fun theHomeRowAndThePageShowTheTotalUnlessHidden() {
-        assets = listOf(Portfolio.OtherAsset("cash", "Наличные", 1500.0, "USD"),
-            Portfolio.OtherAsset("box", "Сейф", 500.0, "USD"))
+        assets = twoAssets()
         assertEquals(2000.0, screen.totalUsd()!!, 0.0)
         val home = LinearLayout(activity)
         screen.renderEntry(home)
         assertTrue(texts(home).contains(Formats.money(2000.0)))
         assertTrue(texts(home).contains("2 актива"))
-        val page = LinearLayout(activity)
-        screen.render(page)
+        val page = page()
         assertTrue(texts(page).contains("Наличные"))
         assertTrue(texts(page).contains(Formats.moneyIn(1500.0, "USD")))
         hidden = true
-        val secret = LinearLayout(activity)
-        screen.render(secret)
+        val secret = page()
         assertFalse(texts(secret).contains(Formats.moneyIn(1500.0, "USD")))
         assertTrue(texts(secret).contains(OtherAssetsScreen.PRIVATE_VALUE))
     }
 
+    @Test fun thePageListsEveryAssetAndTheTotalCapital() {
+        assets = twoAssets()
+        snapshot = coins()
+        val shown = texts(page())
+        assertEquals(
+            listOf(
+                "Наличные, вклады, золото, недвижимость. Входят в общий капитал, но не в криптоаналитику.",
+                "+  Добавить актив",
+                "Наличные", "USD", Formats.moneyIn(1500.0, "USD"),
+                "Сейф", "USD", Formats.moneyIn(500.0, "USD"),
+                "ОБЩИЙ КАПИТАЛ", Formats.money(34200.0 + 2000.0),
+            ),
+            shown,
+        )
+    }
+
+    @Test fun eachRowIsAnnouncedAsOneSentence() {
+        assets = twoAssets()
+        assertEquals(
+            listOf(
+                "Наличные USD. " + Formats.moneyIn(1500.0, "USD") + ". Изменить или удалить",
+                "Сейф USD. " + Formats.moneyIn(500.0, "USD") + ". Изменить или удалить",
+            ),
+            descriptions(page()),
+        )
+    }
+
+    @Test fun anAssetInAnotherCurrencyShowsItsUsdValueOrThatTheRateIsMissing() {
+        assets = listOf(Portfolio.OtherAsset("deposit", "Вклад", 920.0, "EUR"))
+        snapshot = coins()
+        val waiting = texts(page())
+        assertTrue(waiting.toString(), waiting.contains("курс не загружен"))
+        assertFalse("No total without the rate", waiting.contains("ОБЩИЙ КАПИТАЛ"))
+        Formats.rates = mapOf("EUR" to 0.92)
+        val priced = texts(page())
+        assertTrue(priced.toString(), priced.contains(Formats.moneyIn(920.0, "EUR")))
+        assertTrue(priced.toString(), priced.contains(Formats.money(1000.0)))
+        assertTrue(priced.toString(), priced.contains(Formats.money(34200.0 + 1000.0)))
+    }
+
+    @Test fun anIncompleteSnapshotOrALoadingLedgerShowsNoTotal() {
+        assets = twoAssets()
+        assertFalse(texts(page()).contains("ОБЩИЙ КАПИТАЛ"))
+        ready = false
+        assertEquals(emptyList<String>(), texts(page()))
+    }
+
+    @Test fun theButtonOpensAnEmptyFormAndARowOpensItsAsset() {
+        assets = twoAssets()
+        val page = page()
+        tapText(page, "+  Добавить актив")
+        idle()
+        assertEquals("", fields(shownForm!!.window!!.decorView)[0].text.toString())
+        assertEquals(1, ShadowAlertDialog.getShownDialogs().size)
+        shownForm!!.dismiss()
+        tapRow(page, "Сейф USD. " + Formats.moneyIn(500.0, "USD") + ". Изменить или удалить")
+        idle()
+        val (name, value) = fields(shownForm!!.window!!.decorView)
+        assertEquals("Сейф", name.text.toString())
+        assertEquals("500.0", value.text.toString())
+    }
+
+    @Test fun thePageIsShownInEnglish() {
+        I18n.use(true)
+        assets = listOf(Portfolio.OtherAsset("cash", "Cash", 1500.0, "USD"))
+        snapshot = coins()
+        val shown = texts(page())
+        assertTrue(shown.toString(), shown.none(::hasCyrillic))
+        assertTrue(shown.toString(), shown.contains("TOTAL CAPITAL"))
+        assertTrue(descriptions(page()).toString(), descriptions(page()).none(::hasCyrillic))
+    }
+
     @Test fun theFormSavesTheTypedAssetAndRejectsAWordForTheValue() {
         screen.showEditor(null)
-        shadowOf(android.os.Looper.getMainLooper()).idle()
+        idle()
         val dialog = shownForm!!
         val (name, value) = fields(dialog.window!!.decorView)
         name.setText("Вклад")
         value.setText("abc")
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-        shadowOf(android.os.Looper.getMainLooper()).idle()
+        idle()
         assertTrue(saved.isEmpty())
         assertTrue(texts(dialog.window!!.decorView).contains("Укажите стоимость числом."))
         value.setText("1 234,5")
@@ -120,7 +300,7 @@ class OtherAssetsScreenTest {
         fun read(raw: String) = ViewKit.number(EditText(activity).apply { setText(raw) })
         assertEquals(1234.5, read("1 234,5"), 0.0)
         assertEquals(1234.5, read("1,234.5"), 0.0)
-        assertEquals(1234.5, read("1 234.5"), 0.0)
+        assertEquals(1234.5, read("1 234.5"), 0.0)
         assertEquals(0.25, read(" 0,25 "), 0.0)
     }
 }
