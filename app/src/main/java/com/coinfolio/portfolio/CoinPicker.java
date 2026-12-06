@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -52,12 +50,13 @@ final class CoinPicker {
     private final ComponentActivity activity;
     private final ViewKit kit;
     private final Host host;
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final MainTimers timers;
 
     CoinPicker(ComponentActivity activity, ViewKit kit, Host host) {
         this.activity = activity;
         this.kit = kit;
         this.host = host;
+        this.timers = new MainTimers(activity);
     }
 
     private int dp(int n) {
@@ -184,26 +183,26 @@ final class CoinPicker {
         container.addView(box);
         AlertDialog dialog = host.dialog().setTitle("Данные монеты").setView(container)
                 .setPositiveButton("Добавить", null).setNegativeButton("Отмена", null).create();
-        final Runnable[] previewUpdate = {null};
+        final String[] previewId = {null};
+        MainTimer previewUpdate = timers.timer(() -> {
+            if (session.getAsBoolean() && dialog.isShowing()) {
+                String exactId = previewId[0];
+                String label = name.getText().toString().trim();
+                String ticker = symbol.getText().toString().trim().toUpperCase(Locale.ROOT);
+                preview.removeAllViews();
+                preview.addView(kit.assetRow(new Portfolio.Asset(exactId, ticker.isEmpty() ? exactId : ticker,
+                        label.isEmpty() ? "Монета" : label, "◈"), 17, false, 0));
+            }
+        });
         id.addTextChangedListener(afterChange(() -> {
-            if (previewUpdate[0] != null) handler.removeCallbacks(previewUpdate[0]);
+            previewUpdate.cancel();
             preview.removeAllViews();
             String exactId = id.getText().toString().trim().toLowerCase(Locale.ROOT);
             if (!Portfolio.validCoinId(exactId)) return;
-            previewUpdate[0] = () -> {
-                if (session.getAsBoolean() && dialog.isShowing()) {
-                    String label = name.getText().toString().trim();
-                    String ticker = symbol.getText().toString().trim().toUpperCase(Locale.ROOT);
-                    preview.removeAllViews();
-                    preview.addView(kit.assetRow(new Portfolio.Asset(exactId, ticker.isEmpty() ? exactId : ticker,
-                            label.isEmpty() ? "Монета" : label, "◈"), 17, false, 0));
-                }
-            };
-            handler.postDelayed(previewUpdate[0], 800);
+            previewId[0] = exactId;
+            previewUpdate.schedule(800);
         }));
-        dialog.setOnDismissListener(d -> {
-            if (previewUpdate[0] != null) handler.removeCallbacks(previewUpdate[0]);
-        });
+        dialog.setOnDismissListener(d -> previewUpdate.cancel());
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (!session.getAsBoolean()) {
                 dialog.dismiss();

@@ -77,6 +77,25 @@ class MainTimersTest {
         assertEquals(listOf("later"), ran)
     }
 
+    @Test fun laterRunsEveryActionItIsGivenWithoutReplacingAny() {
+        timers.later(16) { ran += "first" }
+        timers.later(16) { ran += "second" }
+        pass(15)
+        assertEquals(emptyList<String>(), ran)
+        pass(1)
+        assertEquals(listOf("first", "second"), ran)
+    }
+
+    @Test fun closeDropsWhatWaitsAndEverythingAskedForLater() {
+        timers.later(16) { ran += "waiting" }
+        timers.close()
+        timers.post { ran += "posted after close" }
+        timers.cancelAll()
+        timers.timer { ran += "timer after close" }.schedule(16)
+        pass(1000)
+        assertEquals(emptyList<String>(), ran)
+    }
+
     @Test fun closingTheScreenDropsWhatWaits() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val screen = MainTimers(controller.get())

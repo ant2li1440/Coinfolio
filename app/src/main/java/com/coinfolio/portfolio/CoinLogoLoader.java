@@ -8,8 +8,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.util.LruCache;
 import android.view.View;
@@ -49,7 +47,7 @@ public final class CoinLogoLoader implements AutoCloseable {
     private static final long DISK_TTL = 30L * 24 * 60 * 60 * 1000;
     private static final long ATTACH_GRACE = 500L;
     private static final int MAX_PENDING = 100;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final MainTimers main = new MainTimers();
     private final ExecutorService workers = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
         new ArrayBlockingQueue<>(48), new ThreadPoolExecutor.AbortPolicy());
     private final LruCache<String, Bitmap> memory = new LruCache<String, Bitmap>(4 * 1024 * 1024) {
@@ -164,7 +162,7 @@ public final class CoinLogoLoader implements AutoCloseable {
         if (!current(request)) return;
         int state = targetState(request);
         if (state == 0) { pending.remove(request.id); return; }
-        if (state == 2) { main.postDelayed(() -> schedule(request), 60L); return; }
+        if (state == 2) { main.later(60L, () -> schedule(request)); return; }
         try { workers.execute(() -> run(request)); }
         catch (RejectedExecutionException ignored) {
             // Queue saturation is not a failed network request. A later bind may retry.
@@ -352,7 +350,7 @@ public final class CoinLogoLoader implements AutoCloseable {
     @Override public void close() {
         closed = true;
         workers.shutdownNow();
-        main.removeCallbacksAndMessages(null);
+        main.close();
         pending.clear();
         failedUntil.clear();
         memory.evictAll();

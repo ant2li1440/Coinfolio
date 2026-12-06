@@ -2,8 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.net.ConnectivityManager;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -39,7 +37,7 @@ final class HistoryDownloads {
     /** A chart is on screen, so new prices are worth a redraw. */
     private final BooleanSupplier inView;
     private final LongSupplier clock;
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final MainTimers timers;
     // Backfills may wait on provider rate limits; never occupy current-price/export workers.
     /** History downloads run one at a time; cancelling interrupts the thread. */
     private final SerialWork historicalWork = SerialWork.io();
@@ -73,6 +71,7 @@ final class HistoryDownloads {
         this.host = host;
         this.inView = inView;
         this.clock = clock;
+        this.timers = new MainTimers(owner());
     }
 
     private LifecycleOwner owner() {
@@ -116,7 +115,7 @@ final class HistoryDownloads {
 
     void destroy() {
         cancel();
-        handler.removeCallbacksAndMessages(null);
+        timers.close();
     }
 
     void cancel() {
@@ -153,14 +152,14 @@ final class HistoryDownloads {
         QuoteBook published = new QuoteBook(dailyHistory, hourlyHistory);
         AutomaticHistory.Gateway gateway = historyGatewayOverride == null ? AutomaticHistory.providers(token)
                 : historyGatewayOverride;
-        handler.postDelayed(() -> {
+        timers.later(AutomaticHistory.MAX_SESSION_MILLIS + 22_000, () -> {
             if (!session.getAsBoolean() || historyDownload != token) return;
             cancel();
             downloadedHistoryKey = key;
             historyStatus = AutomaticHistory.Status.CONTINUE;
             historyRetryAt = 0;
             if (inView.getAsBoolean()) host.requestRender();
-        }, AutomaticHistory.MAX_SESSION_MILLIS + 22_000);
+        });
         historicalWork.submit(owner(), () -> {
             AutomaticHistory.Outcome outcome = new AutomaticHistory.Outcome();
             try (HistoryQuoteStore store = new HistoryQuoteStore(activity.getApplicationContext(), account)) {
