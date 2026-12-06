@@ -89,11 +89,13 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 click(v->description(v).endsWith(". Открыть историю стоимости"));
             });
             awaitHistoricalChart();
+            for(String range:new String[]{"24ч","7д","1г","Всё","1м"}){
+                onMain(()->choose("Период: ",range));
+                instrumentation.waitForIdleSync();
+            }
             onMain(()->{
-                for(String range:new String[]{"24ч","7д","1г","Всё","1м"})
-                    click(v->hasText(range,v));
                 assertEquals("1m",get("historicalHorizon"));
-                assertTrue(findView(root(),v->hasText("1м",v)).isSelected());
+                assertTrue(isChosen("Период: ","1м"));
             });
             awaitHistoricalChart();
             capture("dark-history");

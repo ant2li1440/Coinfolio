@@ -48,13 +48,12 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                 String[] names={"24h","7d","1m","1y","all"};
                 for(int i=0;i<labels.length;i++){
                     final int index=i;
-                    onMain(()->click(v->textIs(v,labels[index])));
+                    onMain(()->choose("Период: ",labels[index]));
                     awaitHistoricalChart();
                     onMain(()->{
                         View root=activity.getWindow().getDecorView();
                         assertNotNull(findView(root,v->textIs(v,"История портфеля")));
-                        View selected=findView(root,v->textIs(v,labels[index]));
-                        assertNotNull(selected);assertTrue(selected.isSelected());
+                        assertTrue(isChosen("Период: ",labels[index]));
                         Object chart=findView(root,v->v instanceof PerformanceChartView);
                         java.lang.reflect.Field frameField=chart.getClass().getDeclaredField("frame");
                         frameField.setAccessible(true);

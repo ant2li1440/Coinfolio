@@ -118,12 +118,12 @@ public class AuroraScreenshotTest {
                 capture(mode+"-08-analytics");
                 onMain(() -> tap("Портфель"));
 
-                onMain(() -> {
-                    click(v -> description(v).endsWith(". Открыть историю стоимости"));
-                    for(String range:new String[]{"24ч","7д","1м","1г","Всё"})
-                        click(v->hasText(v,range));
-                });
+                onMain(() -> click(v -> description(v).endsWith(". Открыть историю стоимости")));
                 instrumentation.waitForIdleSync();
+                for (String range : new String[]{"24ч", "7д", "1м", "1г", "Всё"}) {
+                    onMain(() -> choose("Период: ", range));
+                    instrumentation.waitForIdleSync();
+                }
                 onMain(() -> {
                     View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("PerformanceChartView"));
                     chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
@@ -541,6 +541,24 @@ public class AuroraScreenshotTest {
         UiNodes.Node node = UiNodes.find(activity.getWindow().getDecorView(), description);
         assertNotNull("Expected control is present: " + description, node);
         assertTrue("The production navigation listener handled the click", node.click());
+    }
+
+    /**
+     * Taps option [label] in the row of options a screen reader announces with [prefix] (such as «Период: »),
+     * chosen or not, whether the row is drawn by Views or by Compose.
+     */
+    void choose(String prefix, String label) {
+        View root = activity.getWindow().getDecorView();
+        UiNodes.Node node = UiNodes.find(root, prefix + label);
+        if (node == null) node = UiNodes.find(root, prefix + label + ", выбрано");
+        assertNotNull("Expected option is present: " + prefix + label, node);
+        assertTrue("Its click handler ran", node.click());
+    }
+
+    /** Whether option [label] of the row announced with [prefix] is the chosen one. */
+    boolean isChosen(String prefix, String label) {
+        UiNodes.Node node = UiNodes.find(activity.getWindow().getDecorView(), prefix + label + ", выбрано");
+        return node != null && node.getSelected();
     }
 
     void click(Predicate<View> selector) {

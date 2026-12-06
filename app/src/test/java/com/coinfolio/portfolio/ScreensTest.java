@@ -174,9 +174,9 @@ public class ScreensTest {
         fixture.seed();
         fixture.invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
         idle();
-        find(root(), description("Вкладка: Операции")).performClick();
+        tap("Вкладка: Операции");
         idle();
-        assertNotNull("the ledger tab is selected", find(root(), description("Вкладка: Операции, выбрано")));
+        assertNotNull("the ledger tab is selected", UiNodes.find(root(), "Вкладка: Операции, выбрано"));
         find(root(), text("Операция")).performClick();
         idle();
         android.app.AlertDialog menu =

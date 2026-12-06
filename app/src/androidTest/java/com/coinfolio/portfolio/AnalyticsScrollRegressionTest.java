@@ -6,9 +6,7 @@ import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
-import android.view.View;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -39,13 +37,9 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
             startAnalytics(theme);
             try {
                 for (String period : new String[]{"24ч", "7д", "1м", "1г", "Всё"}) {
-                    onMain(() -> click(v -> hasLabel(v, period)));
+                    onMain(() -> choose("Период: ", period));
                     instrumentation.waitForIdleSync();
-                    onMain(() -> {
-                        View control = findView(activity.getWindow().getDecorView(), view -> hasLabel(view, period));
-                        assertNotNull(control);
-                        assertTrue("Selected period " + period, control.isSelected());
-                    });
+                    onMain(() -> assertTrue("Selected period " + period, isChosen("Период: ", period)));
                 }
                 awaitHistoricalChart();
                 onMain(() -> {
@@ -119,9 +113,5 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
                 return (DatePickerDialog) dialog;
         }
         throw new AssertionError("The date picker did not open");
-    }
-
-    private static boolean hasLabel(View view, String text) {
-        return view instanceof TextView && text.contentEquals(((TextView) view).getText());
     }
 }

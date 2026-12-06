@@ -10,7 +10,9 @@ import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
+import java.time.Duration
 import java.util.function.BooleanSupplier
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -63,6 +65,12 @@ class HistoryChartsTest {
         override fun toast(message: String) {}
     })
 
+    /** Takes the panel and the Compose in it off screen and lets them finish, so the next test draws. */
+    @After fun settle() {
+        activity.setContentView(View(activity))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+    }
+
     @Before fun russian() {
         I18n.use(false)
         prefs.edit().clear().commit()
@@ -74,11 +82,17 @@ class HistoryChartsTest {
         return out
     }
 
-    private fun find(v: View, description: String): View? {
-        if (v.contentDescription?.toString() == description) return v
-        if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i), description)?.let { return it }
-        return null
+    /**
+     * [panel] put on screen, so the options in it are there whether Views or Compose draw them: what a
+     * screen reader finds ([UiNodes.find]) and the labels shown ([shownTexts]).
+     */
+    private fun shown(panel: View): View {
+        activity.setContentView(panel)
+        shadowOf(Looper.getMainLooper()).idle()
+        return panel
     }
+
+    private fun shownTexts(panel: View) = UiNodes.texts(shown(panel)).map { it.value }
 
     private fun panel() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 
@@ -87,8 +101,8 @@ class HistoryChartsTest {
         val p = panel()
         history.addChart(p, null)
         assertTrue(texts(p).contains("История скрыта"))
-        assertTrue("Periods stay available", texts(p).containsAll(listOf("24ч", "7д", "1м", "1г", "Всё")))
-        assertTrue("Portfolio chart types", texts(p).containsAll(listOf("Стоимость", "Прибыль")))
+        assertTrue("Periods stay available", shownTexts(p).containsAll(listOf("24ч", "7д", "1м", "1г", "Всё")))
+        assertTrue("Portfolio chart types", shownTexts(p).containsAll(listOf("Стоимость", "Прибыль")))
         assertFalse(history.inView())
         hidden = false
         ready = false
@@ -130,10 +144,10 @@ class HistoryChartsTest {
         assertEquals(PerformanceSeries.H_ALL, history.horizon())
         val p = panel()
         history.addChart(p, "bitcoin")
-        assertTrue("Coin chart types", texts(p).containsAll(listOf("Цена", "Стоимость", "Прибыль")))
-        find(p, "Период: 7д")!!.performClick()
+        assertTrue("Coin chart types", shownTexts(p).containsAll(listOf("Цена", "Стоимость", "Прибыль")))
+        assertTrue(UiNodes.find(p, "Период: 7д")!!.click())
         assertEquals("7d", history.horizon())
-        find(p, "График: Прибыль")!!.performClick()
+        assertTrue(UiNodes.find(p, "График: Прибыль")!!.click())
         assertEquals("PROFIT", prefs.getString("chartCoin", null))
         assertNull("The portfolio's choice is separate", prefs.getString("chartPortfolio", null))
         // Each switch redraws; a chart calculation finishing in the background may add one more.
@@ -144,7 +158,7 @@ class HistoryChartsTest {
         history.loadPreferences()
         val q = panel()
         history.addChart(q, null)
-        assertNotNull("Profit in percent is selected", find(q, "Единицы прибыли: %, выбрано"))
+        assertNotNull("Profit in percent is selected", UiNodes.find(shown(q), "Единицы прибыли: %, выбрано"))
     }
 
     @Test fun retryWaitsForTheApiLimit() {
