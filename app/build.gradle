@@ -136,7 +136,8 @@ tasks.withType(Test).configureEach {
     timeout = java.time.Duration.ofMinutes(12)
 }
 def modelClasses = ['Portfolio', 'PortfolioAnalytics', 'PerformanceSeries',
-                    'BalanceHistory', 'BackupJson', 'Formats', 'Insights', 'XlsxExport']
+                    'BalanceHistory', 'BackupJson', 'Formats', 'Insights', 'XlsxExport',
+                    'CoinTotals']
 def modelPatterns = modelClasses.collectMany { ["com/coinfolio/portfolio/**/${it}.class", "com/coinfolio/portfolio/**/${it}\$*.class"] }
 def modelClassFiles = files(
     fileTree(layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')) { include modelPatterns },

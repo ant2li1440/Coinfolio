@@ -372,7 +372,7 @@ public final class PerformanceSeries {
     private static final class Ledger {
         private final List<Portfolio.Purchase> buys;
         private final List<Portfolio.BalanceOperation> changes;
-        private final Map<String, Portfolio.Totals> totals = new LinkedHashMap<>();
+        private final Map<String, CoinTotals> totals = new LinkedHashMap<>();
         private final Map<String, Portfolio.Holding> holdings = new LinkedHashMap<>();
         private int nextBuy, nextChange;
         /** Realised profit of all coins so far, from sales at average cost. */
@@ -398,14 +398,14 @@ public final class PerformanceSeries {
                 if (p == null && o == null) break;
                 if (p != null && (o == null || p.date.compareTo(o.date) <= 0)) {   // buys first on a date
                     nextBuy++;
-                    totals.computeIfAbsent(p.coin, k -> new Portfolio.Totals()).add(p);
+                    totals.computeIfAbsent(p.coin, k -> new CoinTotals()).add(p);
                     flows.cash.merge(p.coin, p.invested, Double::sum);
                     flows.bought.merge(p.coin, p.quantity, Double::sum);
                     flows.tradeValue.merge(p.coin, p.quantity * p.price, Double::sum);
                     changed.add(p.coin);
                 } else {
                     nextChange++;
-                    totals.computeIfAbsent(o.coin, k -> new Portfolio.Totals()).add(o);
+                    totals.computeIfAbsent(o.coin, k -> new CoinTotals()).add(o);
                     if (o.isSale()) {
                         flows.cash.merge(o.coin, -o.proceeds, Double::sum);
                         flows.sold.merge(o.coin, o.soldQuantity(), Double::sum);
