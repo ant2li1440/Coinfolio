@@ -4,31 +4,20 @@ import android.content.Context
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -46,10 +35,13 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.Insights
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
+import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.KitLedgerRow
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitSpaced
+import com.coinfolio.portfolio.ui.kit.LedgerLine
 import com.coinfolio.portfolio.ui.kit.kitLineSpaced
 import com.coinfolio.portfolio.ui.kit.kitMuted
 import com.coinfolio.portfolio.ui.kit.kitPixels
@@ -71,12 +63,14 @@ data class InsightsColors(
     val negative: Int,
     val gold: Int,
     val dark: Boolean,
+    /** The rows' own colours (ViewKit.ledgerRow). */
+    val kit: KitColors,
 ) {
     companion object {
         @JvmStatic fun from(p: AuroraTheme.Palette) = InsightsColors(
             ink = p.text, muted = kitMuted(p.dark, p.muted), line = p.border, page = p.background,
             accent = p.accent, pressed = p.raised, positive = p.positiveText, negative = p.negativeText,
-            gold = p.gold, dark = p.dark,
+            gold = p.gold, dark = p.dark, kit = KitColors.from(p),
         )
     }
 }
@@ -273,46 +267,11 @@ private fun RiskScale(score: Int, c: InsightsColors, modifier: Modifier) {
     }
 }
 
-/** A held row shrinks a little (AuroraMotion.press) and shows the raised surface with an accent edge. */
-private const val PRESSED_SCALE = .97f
-private const val PRESS_MILLIS = 120
-private const val RELEASE_MILLIS = 150
-
-/** A tappable two-line row followed by a rule (ViewKit.ledgerRow). */
+/** A mover's row: ViewKit.ledgerRow with the coin's symbol and name, its amount and price change. */
 @Composable
-private fun MoverRow(line: MoverLine, c: InsightsColors, press: Boolean, open: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(
-        if (press && pressed) PRESSED_SCALE else 1f,
-        tween(if (pressed) PRESS_MILLIS else RELEASE_MILLIS),
-        label = "press",
-    )
-    val shape = RoundedCornerShape(14.dp)
-    val edge = with(LocalDensity.current) { max(1, 0.75.dp.toPx().roundToInt()).toDp() }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .background(if (pressed) Color(c.pressed) else Color.Transparent, shape)
-            .border(edge, if (pressed || focused) Color(c.accent) else Color.Transparent, shape)
-            .clickable(interaction, indication = null, onClick = open)
-            .semantics { contentDescription = kitSpoken(line.description) }
-            .padding(vertical = 10.dp),
-        verticalAlignment = KitCenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            KitLabel(line.symbol, kitType(14.sp, bold = true), c.ink)
-            KitLabel(line.name, kitType(12.sp), c.muted)
-        }
-        // As wide as its widest line (a wrap_content LinearLayout), each line aligned to the end.
-        Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.End) {
-            KitLabel(line.amount, kitType(14.sp, bold = true), line.tone, align = TextAlign.End)
-            if (line.detail.isNotEmpty()) KitLabel(line.detail, kitType(12.sp), c.muted, align = TextAlign.End)
-        }
-    }
-    KitHairline(c.line)
-}
+private fun MoverRow(line: MoverLine, c: InsightsColors, press: Boolean, open: () -> Unit) = KitLedgerRow(
+    LedgerLine(line.symbol, line.name, line.amount, line.detail, line.tone, line.description),
+    c.kit,
+    press,
+    open,
+)
