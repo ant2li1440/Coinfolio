@@ -23,10 +23,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -417,91 +415,8 @@ public final class CloudRepository implements LedgerSource {
                                 List<Portfolio.BalanceOperation> importedOperations,
                                 Completion completion) {
         if (!authorize(completion)) return;
-        if (imported == null || importedAssets == null || importedOperations == null) {
-            done(completion, "В файле отсутствует список покупок, активов или операций с балансом.");
-            return;
-        }
-        final List<Portfolio.Purchase> checkedPurchases;
-        final List<Portfolio.Asset> checkedAssets;
-        final List<Portfolio.BalanceOperation> checkedOperations;
-        try {
-            // Stable list snapshots ensure that validation and scheduling process
-            // the same records even if a caller changes its list afterwards.
-            checkedPurchases = new ArrayList<>(imported);
-            checkedAssets = new ArrayList<>(importedAssets);
-            checkedOperations = new ArrayList<>(importedOperations);
-            Set<String> ids = new HashSet<>();
-            for (Portfolio.Purchase purchase : checkedPurchases) {
-                validate(purchase);
-                if (!ids.add(purchase.id)) {
-                    throw new IllegalArgumentException("В файле повторяются идентификаторы покупок.");
-                }
-            }
-            Set<String> assetIds = new HashSet<>();
-            for (Portfolio.Asset asset : checkedAssets) {
-                Portfolio.validateAsset(asset);
-                if (!assetIds.add(asset.id)) {
-                    throw new IllegalArgumentException("В файле повторяются идентификаторы активов.");
-                }
-            }
-            Set<String> operationIds = new HashSet<>();
-            for (Portfolio.BalanceOperation operation : checkedOperations) {
-                validate(operation);
-                if (!operationIds.add(operation.id)) {
-                    throw new IllegalArgumentException("В файле повторяются идентификаторы операций с балансом.");
-                }
-            }
-        } catch (RuntimeException invalid) {
-            done(completion, validationMessage(invalid));
-            return;
-        }
-        if (checkedPurchases.isEmpty() && checkedAssets.isEmpty() && checkedOperations.isEmpty()) {
-            done(completion, null);
-            return;
-        }
-        List<Task<Void>> queued = new ArrayList<>();
-        try {
-            WriteBatch batch = database.batch();
-            int documentCount = 0;
-            for (Portfolio.Asset asset : checkedAssets) {
-                batch.set(assets.document(asset.id), assetFields(asset));
-                if (++documentCount == 200) {
-                    queued.add(batch.commit());
-                    batch = database.batch();
-                    documentCount = 0;
-                }
-            }
-            for (Portfolio.Purchase purchase : checkedPurchases) {
-                batch.set(purchases.document(purchase.id), fields(purchase));
-                if (++documentCount == 200) {
-                    queued.add(batch.commit());
-                    batch = database.batch();
-                    documentCount = 0;
-                }
-            }
-            for (Portfolio.BalanceOperation operation : checkedOperations) {
-                batch.set(balanceOperations.document(operation.id), balanceOperationFields(operation));
-                if (++documentCount == 200) {
-                    queued.add(batch.commit());
-                    batch = database.batch();
-                    documentCount = 0;
-                }
-            }
-            if (documentCount > 0) queued.add(batch.commit());
-            final boolean multipleBatches = queued.size() > 1;
-            // Do not await a preceding chunk: while offline, every validated
-            // chunk must already be queued instead of existing only in memory.
-            finish(Tasks.whenAll(queued), error -> done(completion,
-                    error != null && multipleBatches ? partialImportMessage(error) : error));
-        } catch (RuntimeException failure) {
-            String message = validationMessage(failure);
-            done(completion, queued.isEmpty() ? message : partialImportMessage(message));
-        }
-    }
-
-    private static String partialImportMessage(String error) {
-        return "Часть записей могла сохраниться. Повторите импорт того же файла: "
-                + "записи с теми же идентификаторами будут обновлены. " + error;
+        new CloudImport(database, assets, purchases, balanceOperations, this::finish)
+                .write(imported, importedAssets, importedOperations, completion);
     }
 
     /** Call before sign-out if the UI needs to ensure every queued change is uploaded. */
@@ -533,11 +448,11 @@ public final class CloudRepository implements LedgerSource {
         });
     }
 
-    private static void done(Completion completion, String error) {
+    static void done(Completion completion, String error) {
         if (completion != null) completion.done(error);
     }
 
-    private static String validationMessage(RuntimeException error) {
+    static String validationMessage(RuntimeException error) {
         return error instanceof IllegalArgumentException && error.getMessage() != null
                 ? error.getMessage() : "Не удалось подготовить покупку. Проверьте введённые данные.";
     }
