@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.os.Handler;
 import android.view.MotionEvent;
+import java.util.function.Predicate;
 
 /**
  * Background updates (sync, quotes, history) rebuild the screen through here: bursts are merged
@@ -51,6 +52,15 @@ final class RenderQueue {
         waiting = false;
         handler.removeCallbacks(deferred);
         handler.postDelayed(deferred, AFTER_TOUCH_MS);
+    }
+
+    /** Hands [event] to the views through [deliver], marking the finger down and up around it. */
+    boolean around(MotionEvent event, Predicate<MotionEvent> deliver) {
+        int action = event.getActionMasked();
+        beforeTouch(action);
+        boolean handled = deliver.test(event);
+        afterTouch(action);
+        return handled;
     }
 
     private void run() {

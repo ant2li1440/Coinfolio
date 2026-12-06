@@ -77,4 +77,22 @@ class RenderQueueTest {
         pass(RenderQueue.MERGE_MS)
         assertEquals(1, renders)
     }
+
+    @Test fun aroundMarksTheFingerWhileTheViewsHandleTheEvent() {
+        val down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 0f, 0f, 0)
+        val up = MotionEvent.obtain(0, 10, MotionEvent.ACTION_UP, 0f, 0f, 0)
+        var seenTouching = false
+        assertTrue(queue.around(down) { seenTouching = queue.touching(); true })
+        assertTrue("Down before the views see it", seenTouching)
+        queue.request()
+        pass(1000)
+        assertEquals(0, renders)
+        assertFalse(queue.around(up) { seenTouching = queue.touching(); false })
+        assertTrue("Still down while the views handle the lift", seenTouching)
+        assertFalse(queue.touching())
+        pass(RenderQueue.AFTER_TOUCH_MS)
+        assertEquals(1, renders)
+        down.recycle()
+        up.recycle()
+    }
 }

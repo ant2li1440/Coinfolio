@@ -285,6 +285,14 @@ final class PageGraph {
     }
 
     /** «Настройки»; created with the activity. */
+    private AccountDialogs dialogs;
+
+    /** The open account's dialogs; created on first use. */
+    AccountDialogs dialogs() {
+        if (dialogs == null) dialogs = new AccountDialogs(a, a.kit, a.motion, () -> a.amounts.balancesHidden);
+        return dialogs;
+    }
+
     private SettingsPage settingsPage;
 
     SettingsPage settingsPage() {

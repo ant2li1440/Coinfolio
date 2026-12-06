@@ -9,6 +9,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
+import com.google.firebase.auth.FirebaseUser;
 
 /**
  * Google sign-in and sign-out: the Google client, the login ViewModel that turns a Google account
@@ -43,6 +44,11 @@ final class SignIn {
         } catch (ApiException e) {
             loginModel().onGoogleFailure(e.getStatusCode());
         }
+    }
+
+    /** The signed-in Firebase user, or null before onCreate and when signed out. */
+    FirebaseUser currentUser() {
+        return a.auth == null ? null : a.auth.getCurrentUser();
     }
 
     /** Asks before signing out; refuses while changes are still being sent. */
