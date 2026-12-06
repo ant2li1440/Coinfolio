@@ -27,7 +27,7 @@ class CloudDocumentsContractTest {
     }
 
     private object Documents {
-        val owner: Class<*> = CloudRepository::class.java
+        val owner: Class<*> = CloudDocuments::class.java
     }
 
     @Suppress("UNCHECKED_CAST")
