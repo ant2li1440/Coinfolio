@@ -7,7 +7,6 @@ import com.coinfolio.portfolio.domain.*;
 import static com.coinfolio.portfolio.data.CloudDocuments.*;
 
 import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.CollectionReference;
@@ -17,7 +16,6 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
-import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -109,59 +107,25 @@ public final class CloudRepository implements LedgerSource {
         assets = base.collection("assets");
         balanceOperations = base.collection("balanceOperations");
         otherAssets = base.collection("otherAssets");
+        bookWrites = new CloudBooks(database, books, this::finish);
     }
 
     private final CollectionReference books;
+    private final CloudBooks bookWrites;
     private ListenerRegistration booksRegistration;
 
     public void upsertBook(String id, String name, Completion completion) {
-        if (!authorize(completion)) return;
-        String clean = name == null ? "" : name.trim();
-        if (!validId(id) || clean.isEmpty() || clean.length() > 60) {
-            done(completion, "Название портфеля: от 1 до 60 символов.");
-            return;
-        }
-        Map<String, Object> fields = new HashMap<>();
-        fields.put("name", clean);
-        fields.put("updatedAt", FieldValue.serverTimestamp());
-        finish(books.document(id).set(fields, com.google.firebase.firestore.SetOptions.merge()), completion);
+        if (authorize(completion)) bookWrites.upsertBook(id, name, completion);
     }
 
     /** Moves a portfolio to the archive or back; nothing inside it is touched. */
     public void archiveBook(String id, boolean archived, Completion completion) {
-        if (!authorize(completion)) return;
-        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
-        Map<String, Object> fields = new HashMap<>();
-        fields.put("archived", archived);
-        fields.put("updatedAt", FieldValue.serverTimestamp());
-        finish(books.document(id).set(fields, com.google.firebase.firestore.SetOptions.merge()), completion);
+        if (authorize(completion)) bookWrites.archiveBook(id, archived, completion);
     }
 
     /** Deletes an archived portfolio for good: every record in it, then the portfolio itself. */
     public void deleteBookForever(String id, Completion completion) {
-        if (!authorize(completion)) return;
-        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
-        com.google.firebase.firestore.DocumentReference base = books.document(id);
-        String[] names = {"purchases", "balanceOperations", "assets", "otherAssets"};
-        List<Task<com.google.firebase.firestore.QuerySnapshot>> reads = new ArrayList<>();
-        for (String n : names) reads.add(base.collection(n).get());
-        Tasks.whenAllComplete(reads).addOnCompleteListener(all -> {
-            List<Task<Void>> queued = new ArrayList<>();
-            WriteBatch batch = database.batch(); int size = 0;
-            for (Task<com.google.firebase.firestore.QuerySnapshot> read : reads) {
-                if (!read.isSuccessful() || read.getResult() == null) {
-                    done(completion, "Не удалось прочитать портфель. Проверьте подключение.");
-                    return;
-                }
-                for (DocumentSnapshot doc : read.getResult().getDocuments()) {
-                    batch.delete(doc.getReference());
-                    if (++size == 450) { queued.add(batch.commit()); batch = database.batch(); size = 0; }
-                }
-            }
-            batch.delete(base);
-            queued.add(batch.commit());
-            finish(Tasks.whenAll(queued), completion);
-        });
+        if (authorize(completion)) bookWrites.deleteBookForever(id, completion);
     }
 
 
@@ -187,16 +151,7 @@ public final class CloudRepository implements LedgerSource {
                 "Некорректных записей в базе: ", ". Они не включены в расчёт; исходные записи не изменены.");
         booksRegistration = books.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
-            List<Book> result = new ArrayList<>();
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                Object name = document.get("name");
-                if (name instanceof String && validId(document.getId())) {
-                    boolean archived = Boolean.TRUE.equals(document.get("archived"));
-                    result.add(new Book(document.getId(), (String) name, archived));
-                }
-            }
-            result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
-            observer.onBooks(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache());
+            observer.onBooks(CloudBooks.list(snapshot), snapshot.getMetadata().isFromCache());
         });
         otherAssetsRegistration = otherAssets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
