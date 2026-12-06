@@ -86,13 +86,7 @@ final class HomePage {
         LinearLayout foreground = new LinearLayout(activity);
         foreground.setOrientation(LinearLayout.VERTICAL);
         // A MATCH_PARENT landscape must never determine the scroll header's wrap-content height.
-        FrameLayout hero = new FrameLayout(activity) {
-            @Override protected void onMeasure(int widthSpec, int heightSpec) {
-                foreground.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-                int contentHeight = foreground.getMeasuredHeight();
-                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(contentHeight, MeasureSpec.EXACTLY));
-            }
-        };
+        FrameLayout hero = new ArtFrame(activity, foreground);
         // A full-width picture behind the header (the user's artworks, one set per theme).
         HeroArt.Hero art = HeroArt.pick(activity, kit.palette.dark);
         if (art != null) {
