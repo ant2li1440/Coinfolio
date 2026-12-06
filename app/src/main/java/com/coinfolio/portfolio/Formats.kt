@@ -153,7 +153,11 @@ object Formats {
         if (!value.isFinite()) return "—"
         if (value != 0.0 && abs(value) < 1e-12)
             return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', DECIMAL)
-        val symbols = DecimalFormatSymbols().apply { groupingSeparator = GROUP; decimalSeparator = DECIMAL; minusSign = MINUS }
+        val symbols = DecimalFormatSymbols().apply {
+            groupingSeparator = GROUP
+            decimalSeparator = DECIMAL
+            minusSign = MINUS
+        }
         return DecimalFormat("#,##0.############", symbols).apply { isGroupingUsed = true }.format(value)
     }
 
@@ -166,7 +170,9 @@ object Formats {
         if (!raw.isFinite()) return "—"
         val code = active()
         val value = raw * (rate() ?: 1.0)
-        if (code == "BTC") return (if (value < 0) "$MINUS" else "") + wrap(code, digits(abs(value), if (abs(value) >= 1) 2 else 4))
+        if (code == "BTC") {
+            return (if (value < 0) "$MINUS" else "") + wrap(code, digits(abs(value), if (abs(value) >= 1) 2 else 4))
+        }
         val a = abs(value)
         val body = when {
             a >= 1e9 -> short(a / 1e9) + "B"

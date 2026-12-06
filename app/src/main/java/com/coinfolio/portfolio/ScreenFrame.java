@@ -150,7 +150,8 @@ final class ScreenFrame {
             list.addHeaderView(content, null, false);
             parent.addView(list, index, size);
             if (parent instanceof SwipeRefreshLayout) {
-                ((SwipeRefreshLayout) parent).setOnChildScrollUpCallback((layout, child) -> list.canScrollVertically(-1));
+                ((SwipeRefreshLayout) parent)
+                        .setOnChildScrollUpCallback((layout, child) -> list.canScrollVertically(-1));
             }
         }
         rowsList.setAdapter(new BaseAdapter() {

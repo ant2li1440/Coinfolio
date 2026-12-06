@@ -62,7 +62,8 @@ final class AuroraBottomNavigation extends LinearLayout {
     }
 
     static boolean isTab(String route) {
-        return "portfolio".equals(route)||"analytics".equals(route)||"purchases".equals(route)||"settings".equals(route);
+        return "portfolio".equals(route) || "analytics".equals(route)
+                || "purchases".equals(route) || "settings".equals(route);
     }
 
     void update(AuroraTheme.Palette theme,String active) {

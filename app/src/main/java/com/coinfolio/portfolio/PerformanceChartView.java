@@ -68,7 +68,8 @@ final class PerformanceChartView extends View {
         density = getResources().getDisplayMetrics().density;
         dash = new DashPathEffect(new float[]{5 * density, 4 * density}, 0);
         dateFormat = (frame.hourly ? DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-                : I18n.getEnglish() ? DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH) : DateTimeFormatter.ofPattern("dd.MM.yy", Locale.ROOT))
+                : I18n.getEnglish() ? DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH)
+                : DateTimeFormatter.ofPattern("dd.MM.yy", Locale.ROOT))
                 .withZone(ZoneOffset.UTC);
         label.setTextSize(10 * getResources().getDisplayMetrics().scaledDensity);
         label.setColor(palette.muted);
@@ -134,7 +135,14 @@ final class PerformanceChartView extends View {
             case PROFIT: series.add(this::profit); min = 0; max = 0; break;
             case RETURN: series.add(this::roi); min = 0; max = 0; break;
             case PRICE: series.add(this::price); series.add(this::breakEven); break;
-            case BARS: min = 0; max = 0; for (PerformanceSeries.Bar b : bars) { min = Math.min(min, b.profit); max = Math.max(max, b.profit); } break;
+            case BARS:
+                min = 0;
+                max = 0;
+                for (PerformanceSeries.Bar b : bars) {
+                    min = Math.min(min, b.profit);
+                    max = Math.max(max, b.profit);
+                }
+                break;
         }
         for (PerformanceSeries.Point p : points)
             for (Series s : series) {
@@ -289,7 +297,8 @@ final class PerformanceChartView extends View {
         paint.setColor(alpha(palette.negative, 0x33)); canvas.drawPath(loss, paint);
         stroke(canvas, path(this::invested, true), palette.muted, 1.4f, true);
         stroke(canvas, path(this::value, false), palette.chartLine, 1.6f, false);
-        legend(canvas, new String[]{"Стоимость", "Вложено"}, new int[]{palette.accent, palette.muted}, new boolean[]{false, true});
+        legend(canvas, new String[]{"Стоимость", "Вложено"}, new int[]{palette.accent, palette.muted},
+                new boolean[]{false, true});
     }
 
     private void drawProfit(Canvas canvas) {
@@ -417,7 +426,8 @@ final class PerformanceChartView extends View {
         canvas.drawText(frame.hourly ? I18n.tr("сейчас") : dateLabel(frame.end), right, baseline, label);
         if (right - left > 220 * density) {
             label.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText(dateLabel(frame.start + (frame.end - frame.start) / 2), (left + right) / 2, baseline, label);
+            String middle = dateLabel(frame.start + (frame.end - frame.start) / 2);
+            canvas.drawText(middle, (left + right) / 2, baseline, label);
         }
     }
 

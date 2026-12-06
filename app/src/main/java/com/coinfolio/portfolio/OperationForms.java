@@ -251,7 +251,8 @@ final class OperationForms {
     void swapActions(String id) {
         BooleanSupplier session = host.session();
         host.dialog().setTitle("Обмен")
-                .setMessage("Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. Чтобы изменить его, удалите и запишите заново.")
+                .setMessage("Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. "
+                        + "Чтобы изменить его, удалите и запишите заново.")
                 .setNegativeButton("Закрыть", null).setPositiveButton("Удалить обмен", (d, w) -> {
                     if (!session.getAsBoolean() || !host.requireLedgerReady()) return;
                     try {

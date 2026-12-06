@@ -20,8 +20,11 @@ class NumberField(context: Context) : EditText(context) {
         val base = super.onCreateInputConnection(outAttrs) ?: return null
         return object : InputConnectionWrapper(base, true) {
             override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean =
-                if (beforeLength > 0 && afterLength == 0 && atStart()) super.deleteSurroundingText(0, minOf(beforeLength, length()))
-                else super.deleteSurroundingText(beforeLength, afterLength)
+                if (beforeLength > 0 && afterLength == 0 && atStart()) {
+                    super.deleteSurroundingText(0, minOf(beforeLength, length()))
+                } else {
+                    super.deleteSurroundingText(beforeLength, afterLength)
+                }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_DEL && atStart()) {

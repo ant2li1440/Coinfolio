@@ -99,7 +99,8 @@ public final class CoinLogoLoader implements AutoCloseable {
     /** A logo already in memory, or null. Main thread. */
     public Bitmap cached(String id) { return Portfolio.validCoinId(id) ? memory.get(id) : null; }
 
-    private final java.util.Map<String, java.util.List<java.util.function.Consumer<Bitmap>>> waiting = new java.util.HashMap<>();
+    private final java.util.Map<String, java.util.List<java.util.function.Consumer<Bitmap>>> waiting =
+            new java.util.HashMap<>();
 
     /**
      * Loads a logo without any view (for Compose rows); [done] runs on the main thread with
@@ -121,9 +122,14 @@ public final class CoinLogoLoader implements AutoCloseable {
                 final Bitmap bitmap = result;
                 main.post(() -> {
                     java.util.List<java.util.function.Consumer<Bitmap>> callbacks = waiting.remove(id);
-                    if (bitmap == null) { failedUntil.put(id, SystemClock.elapsedRealtime() + FAILURE_COOLDOWN); return; }
+                    if (bitmap == null) {
+                        failedUntil.put(id, SystemClock.elapsedRealtime() + FAILURE_COOLDOWN);
+                        return;
+                    }
                     memory.put(id, bitmap);
-                    if (callbacks != null && !closed) for (java.util.function.Consumer<Bitmap> c : callbacks) c.accept(bitmap);
+                    if (callbacks != null && !closed) {
+                        for (java.util.function.Consumer<Bitmap> c : callbacks) c.accept(bitmap);
+                    }
                 });
             });
         } catch (RejectedExecutionException busy) { waiting.remove(id); }
@@ -303,7 +309,8 @@ public final class CoinLogoLoader implements AutoCloseable {
                     while ((count = input.read(buffer)) != -1) {
                         if (closed || SystemClock.elapsedRealtime() >= deadline || count > MAX_BYTES - output.size())
                             throw new IOException("Logo exceeds request limits");
-                        connection.setReadTimeout((int) Math.max(1, Math.min(8000, deadline - SystemClock.elapsedRealtime())));
+                        long left = deadline - SystemClock.elapsedRealtime();
+                        connection.setReadTimeout((int) Math.max(1, Math.min(8000, left)));
                         output.write(buffer, 0, count);
                     }
                     return output.toByteArray();

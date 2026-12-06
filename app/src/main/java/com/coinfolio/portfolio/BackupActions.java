@@ -138,7 +138,8 @@ final class BackupActions {
         }
         BooleanSupplier session = host.session();
         host.dialog().setTitle("Копировать JSON в выбранную папку?")
-                .setMessage("Файлы содержат суммы и покупки. Разрешите запись в отдельную папку. Если Google Drive не предлагает папку, его можно выбрать через «Экспорт JSON».")
+                .setMessage("Файлы содержат суммы и покупки. Разрешите запись в отдельную папку. "
+                        + "Если Google Drive не предлагает папку, его можно выбрать через «Экспорт JSON».")
                 .setNegativeButton("Отмена", null).setPositiveButton("Выбрать папку", (d, w) -> {
                     if (!session.getAsBoolean()) return;
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -156,7 +157,8 @@ final class BackupActions {
         }
         BooleanSupplier session = host.session();
         host.dialog().setTitle("Экспортировать реальные данные?")
-                .setMessage("JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. Локальная история в копию не входит.")
+                .setMessage("JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. "
+                        + "Локальная история в копию не входит.")
                 .setNegativeButton("Отмена", null).setPositiveButton("Экспортировать", (d, w) -> {
                     if (!session.getAsBoolean() || !host.exportReady()) return;
                     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -318,7 +320,8 @@ final class BackupActions {
             host.dialog().setTitle("Импортировать портфель?")
                     .setMessage("Покупок: " + imported.size() + ". Комиссий и корректировок: "
                             + importedOperations.size()
-                            + ".\nСовпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются.")
+                            + ".\nСовпадающие записи обновятся, остальные добавятся. "
+                            + "Текущие операции и локальная история не удаляются.")
                     .setNegativeButton("Отмена", null).setPositiveButton("Импортировать", (d, w) -> {
                         if (!session.getAsBoolean() || !host.requireRevealed() || !host.requireLedgerReady()) return;
                         try {

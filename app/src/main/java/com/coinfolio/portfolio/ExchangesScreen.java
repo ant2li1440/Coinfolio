@@ -64,8 +64,10 @@ final class ExchangesScreen {
 
     void render(LinearLayout content) {
         boolean hidden = host.amountsHidden();
-        kit.addText(content, "Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить средства. "
-                + "Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.", 13, kit.muted, false);
+        kit.addText(content, "Подключение только для чтения: Coinfolio видит балансы, "
+                + "но не может торговать, переводить или выводить средства. "
+                + "Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.",
+                13, kit.muted, false);
         for (String e : Exchanges.ALL) {
             LinearLayout block = new LinearLayout(activity);
             block.setOrientation(LinearLayout.VERTICAL);
@@ -147,7 +149,8 @@ final class ExchangesScreen {
                 kit.hairline(block);
             }
         }
-        kit.addText(content, "Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: купленные там монеты уже учитываются вашими покупками.", 12, kit.muted, false);
+        kit.addText(content, "Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: "
+                + "купленные там монеты уже учитываются вашими покупками.", 12, kit.muted, false);
     }
 
     static String clock(long at) {
@@ -169,7 +172,8 @@ final class ExchangesScreen {
 
     private void confirmDisconnect(String exchange) {
         host.dialog().setTitle(I18n.t("Отключить ", "Disconnect ") + Exchanges.title(exchange) + "?")
-                .setMessage("Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.")
+                .setMessage("Ключ будет удалён с телефона. "
+                        + "Сам ключ на бирже останется — его можно удалить в настройках API биржи.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Отключить", (d, w) -> {
                     Exchanges.disconnect(activity, exchange);
@@ -184,8 +188,10 @@ final class ExchangesScreen {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
         kit.addText(box, okx
-                ? "На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». Задайте фразу-пароль (passphrase) и сохраните ключ."
-                : "На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).", 13, kit.ink, false);
+                ? "На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». "
+                        + "Задайте фразу-пароль (passphrase) и сохраните ключ."
+                : "На Binance: Профиль → Управление API → Создать API (системный ключ). "
+                        + "Оставьте включённым только «Включить чтение» (Enable Reading).", 13, kit.ink, false);
         kit.addText(box, "Ключ с правом торговли или вывода Coinfolio не примет.", 12, kit.muted, false);
         EditText key = kit.input(box, "API Key", "", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
