@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.view.View;
 import android.widget.LinearLayout;
 
 import androidx.lifecycle.LifecycleOwner;
@@ -283,7 +284,7 @@ final class HistoryCharts {
 
     private void addHorizons(LinearLayout panel) {
         int selected = Math.max(0, Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
-        LinearLayout row = kit.segmented(HISTORY_LABELS, selected, "Период: ", index -> {
+        View row = kit.options(HISTORY_LABELS, selected, "Период: ", index -> {
             historicalHorizon = HISTORY_HORIZONS[index];
             host.render();
         });
@@ -302,7 +303,7 @@ final class HistoryCharts {
             if (types[i] == current) selected = i;
         }
         LinearLayout line = kit.horizontal();
-        LinearLayout row = kit.segmented(labels, selected, "График: ", index -> {
+        View row = kit.options(labels, selected, "График: ", index -> {
             PerformanceChartView.Type type = types[index];
             if (coin == null) {
                 portfolioChart = type;
@@ -315,7 +316,7 @@ final class HistoryCharts {
         });
         line.addView(row, new LinearLayout.LayoutParams(0, -2, 1));
         if (current == PerformanceChartView.Type.PROFIT) {
-            LinearLayout units = kit.segmented(new String[]{"$", "%"}, profitPercent ? 1 : 0, "Единицы прибыли: ",
+            View units = kit.options(new String[]{"$", "%"}, profitPercent ? 1 : 0, "Единицы прибыли: ",
                     index -> {
                         profitPercent = index == 1;
                         host.preferences().edit().putBoolean("profitPercent", profitPercent).apply();

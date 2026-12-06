@@ -21,7 +21,11 @@ import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+import com.coinfolio.portfolio.ui.kit.OptionColors;
+import com.coinfolio.portfolio.ui.kit.OptionRow;
+import com.coinfolio.portfolio.ui.kit.Options;
 
+import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 
@@ -319,7 +323,18 @@ final class ViewKit {
     }
 
     /**
-     * A row of options with one selected; [onSelect] gets the index of a newly chosen option. An option is
+     * A row of options on a page ([OptionRow]), drawn by Compose in the current palette; [onSelect] gets the
+     * index of a newly chosen option.
+     */
+    View options(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
+        OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
+        OptionColors colors = new OptionColors(palette.raised, palette.accent, palette.primaryText, muted);
+        return Options.optionsView(context, row, colors, motion::enabled, onSelect);
+    }
+
+    /**
+     * The row of options of a dialog, from Views: a dialog recolours its texts when it is shown, so its rows
+     * move to Compose with the dialog. [onSelect] gets the index of a newly chosen option. An option is
      * said as [descriptionPrefix] and its label, with «, выбрано» after the chosen one, each part translated
      * by itself: a short label such as «Всё» is not translated inside a longer text, and a row drawn again
      * in a dialog that was already translated is not translated again.

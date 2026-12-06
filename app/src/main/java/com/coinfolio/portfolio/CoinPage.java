@@ -138,7 +138,7 @@ final class CoinPage {
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
                 host.amountsHidden(), ready);
         boolean operations = model.getTab() == AssetTab.OPERATIONS;
-        LinearLayout tabs = kit.segmented(new String[]{"Обзор", "Операции"}, operations ? 1 : 0, "Вкладка: ",
+        View tabs = kit.options(new String[]{"Обзор", "Операции"}, operations ? 1 : 0, "Вкладка: ",
                 index -> {
                     model.setTab(index == 1 ? AssetTab.OPERATIONS : AssetTab.OVERVIEW);
                     host.render();

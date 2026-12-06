@@ -179,6 +179,6 @@ fun KitButton(title: String, c: KitColors, press: Boolean, action: () -> Unit) {
 }
 
 /** Gravity.CENTER as a TextView applies it: an odd pixel of free space goes below and to the right. */
-private val KitCenter = Alignment { size, space, _ ->
+internal val KitCenter = Alignment { size, space, _ ->
     IntOffset((space.width - size.width) / 2, (space.height - size.height) / 2)
 }
