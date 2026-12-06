@@ -10,22 +10,12 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.CollectionReference;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
-import com.google.firebase.firestore.ListenerRegistration;
-import com.google.firebase.firestore.MetadataChanges;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 /**
  * An account-scoped repository. Android Firestore's persistent local cache keeps
@@ -72,13 +62,9 @@ public final class CloudRepository implements LedgerSource {
     private final CollectionReference purchases;
     private final CollectionReference assets;
     private final CollectionReference balanceOperations;
-    private ListenerRegistration registration;
-    private ListenerRegistration assetsRegistration;
-    private ListenerRegistration balanceOperationsRegistration;
-    private ListenerRegistration otherAssetsRegistration;
     private final CollectionReference otherAssets;
-    private FirebaseAuth.AuthStateListener authListener;
-    private int generation;
+    private final CloudBooks bookWrites;
+    private final CloudListeners listeners;
 
     public CloudRepository(String uid) {
         this(uid, null, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
@@ -102,18 +88,16 @@ public final class CloudRepository implements LedgerSource {
         this.database = database;
         if (book != null && !validId(book)) throw new IllegalArgumentException("Некорректный портфель.");
         com.google.firebase.firestore.DocumentReference user = database.collection("users").document(uid);
-        books = user.collection("portfolios");
+        CollectionReference books = user.collection("portfolios");
         com.google.firebase.firestore.DocumentReference base = book == null ? user : books.document(book);
         purchases = base.collection("purchases");
         assets = base.collection("assets");
         balanceOperations = base.collection("balanceOperations");
         otherAssets = base.collection("otherAssets");
         bookWrites = new CloudBooks(database, books, this::finish);
+        listeners = new CloudListeners(auth, this::isSignedIn, purchases, assets, balanceOperations, otherAssets,
+                books);
     }
-
-    private final CollectionReference books;
-    private final CloudBooks bookWrites;
-    private ListenerRegistration booksRegistration;
 
     public void upsertBook(String id, String name, Completion completion) {
         if (authorize(completion)) bookWrites.upsertBook(id, name, completion);
@@ -129,154 +113,13 @@ public final class CloudRepository implements LedgerSource {
         if (authorize(completion)) bookWrites.deleteBookForever(id, completion);
     }
 
-
-    private static final class ParsedSnapshot<T> {
-        public List<T> rows;
-        public int malformed;
-    }
-
+    /** Follows the portfolio's records, its extra portfolios and other assets; see [CloudListeners]. */
     @Override public void start(Observer observer) {
-        if (observer == null) throw new IllegalArgumentException("Observer is required");
-        stop();
-        if (!isSignedIn()) {
-            observer.onError("Войдите в аккаунт Google для доступа к портфелю.");
-            return;
-        }
-        final int activeGeneration = generation;
-        authListener = firebaseAuth -> {
-            if (generation == activeGeneration && !isSignedIn()) signedOut(observer);
-        };
-        auth.addAuthStateListener(authListener);
-        registration = followRecords(purchases, activeGeneration, observer, CloudDocuments::parse, PURCHASE_ORDER,
-                observer::onData, observer::onError,
-                "Некорректных записей в базе: ", ". Они не включены в расчёт; исходные записи не изменены.");
-        booksRegistration = books.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
-            if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
-            observer.onBooks(CloudBooks.list(snapshot), snapshot.getMetadata().isFromCache());
-        });
-        otherAssetsRegistration = otherAssets.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
-            if (generation != activeGeneration || error != null || snapshot == null || !isSignedIn()) return;
-            List<Portfolio.OtherAsset> result = new ArrayList<>();
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                Object name = document.get("name"), value = document.get("value"), currency = document.get("currency");
-                if (!(name instanceof String) || !(value instanceof Number) || !(currency instanceof String)) continue;
-                Portfolio.OtherAsset asset = new Portfolio.OtherAsset(document.getId(), (String) name,
-                        ((Number) value).doubleValue(), (String) currency);
-                try {
-                    Portfolio.validate(asset);
-                    result.add(asset);
-                } catch (IllegalArgumentException skipped) { /* left out */ }
-            }
-            result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
-            observer.onOtherAssets(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache(),
-                    snapshot.getMetadata().hasPendingWrites());
-        });
-        assetsRegistration = followRecords(assets, activeGeneration, observer, CloudDocuments::parseAsset, ASSET_ORDER,
-                observer::onAssets, observer::onAssetsError, "Некорректных дополнительных активов в базе: ",
-                ". Их описания не загружены; исходные записи не изменены.");
-        balanceOperationsRegistration = followRecords(balanceOperations, activeGeneration, observer,
-                CloudDocuments::parseBalanceOperation, OPERATION_ORDER,
-                observer::onBalanceOperations, observer::onBalanceOperationsError,
-                "Некорректных операций с балансом в базе: ",
-                ". Они не включены в расчёт; исходные записи не изменены.");
-    }
-
-    /** Newest first; the id keeps records of one day in a stable order. */
-    private static final Comparator<Portfolio.Purchase> PURCHASE_ORDER = (a, b) -> {
-        int dateOrder = b.date.compareTo(a.date);
-        return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
-    };
-    private static final Comparator<Portfolio.Asset> ASSET_ORDER = (a, b) -> {
-        int symbolOrder = a.symbol.compareToIgnoreCase(b.symbol);
-        return symbolOrder != 0 ? symbolOrder : a.id.compareTo(b.id);
-    };
-    private static final Comparator<Portfolio.BalanceOperation> OPERATION_ORDER = (a, b) -> {
-        int dateOrder = b.date.compareTo(a.date);
-        return dateOrder != 0 ? dateOrder : a.id.compareTo(b.id);
-    };
-
-    /** Clears already rendered account data as soon as sign-out occurs. */
-    private void signedOut(Observer observer) {
-        stop();
-        observer.onData(Collections.emptyList(), true, false);
-        observer.onAssets(Collections.emptyList(), true, false);
-        observer.onBalanceOperations(Collections.emptyList(), true, false);
-        observer.onError("Аккаунт изменился. Войдите снова.");
-    }
-
-    /** Hands one kind of record to the observer. */
-    private interface Delivery<T> {
-        void deliver(List<T> rows, boolean fromCache, boolean pendingWrites);
-    }
-
-    /**
-     * Follows one collection of ledger records. Rows are parsed again only when a document
-     * changed; broken ones are left out and counted, and the stored records are never touched.
-     */
-    private <T> ListenerRegistration followRecords(
-            CollectionReference collection, int activeGeneration, Observer observer,
-            Function<DocumentSnapshot, T> parser, Comparator<T> order, Delivery<T> delivery,
-            Consumer<String> errors, String malformedLead, String malformedTail) {
-        ParsedSnapshot<T> parsed = new ParsedSnapshot<>();
-        return collection.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
-            if (generation != activeGeneration) return;
-            if (!isSignedIn()) {
-                signedOut(observer);
-                return;
-            }
-            if (error != null) {
-                errors.accept(errorMessage(error));
-                return;
-            }
-            if (snapshot == null) return;
-            if (parsed.rows == null || !snapshot.getDocumentChanges(MetadataChanges.EXCLUDE).isEmpty()) {
-                List<T> result = new ArrayList<>();
-                int malformed = 0;
-                for (DocumentSnapshot document : snapshot.getDocuments()) {
-                    try {
-                        result.add(parser.apply(document));
-                    } catch (RuntimeException invalid) {
-                        malformed++;
-                    }
-                }
-                result.sort(order);
-                parsed.rows = Collections.unmodifiableList(result);
-                parsed.malformed = malformed;
-            }
-            int malformed = parsed.malformed;
-            delivery.deliver(parsed.rows,
-                    snapshot.getMetadata().isFromCache(),
-                    snapshot.getMetadata().hasPendingWrites());
-            if (malformed > 0) errors.accept(malformedLead + malformed + malformedTail);
-        });
+        listeners.start(observer);
     }
 
     @Override public void stop() {
-        generation++;
-        if (registration != null) {
-            registration.remove();
-            registration = null;
-        }
-        if (assetsRegistration != null) {
-            assetsRegistration.remove();
-            assetsRegistration = null;
-        }
-        if (otherAssetsRegistration != null) {
-            otherAssetsRegistration.remove();
-            otherAssetsRegistration = null;
-        }
-        if (balanceOperationsRegistration != null) {
-            balanceOperationsRegistration.remove();
-            balanceOperationsRegistration = null;
-        }
-        if (booksRegistration != null) {
-            booksRegistration.remove();
-            booksRegistration = null;
-        }
-        if (authListener != null) {
-            auth.removeAuthStateListener(authListener);
-            authListener = null;
-        }
+        listeners.stop();
     }
 
     public void upsert(Portfolio.Purchase purchase, Completion completion) {
@@ -313,12 +156,7 @@ public final class CloudRepository implements LedgerSource {
         if (!authorize(completion)) return;
         try {
             Portfolio.validate(asset);
-            Map<String, Object> fields = new HashMap<>();
-            fields.put("name", asset.name.trim());
-            fields.put("value", asset.value);
-            fields.put("currency", asset.currency);
-            fields.put("updatedAt", FieldValue.serverTimestamp());
-            finish(otherAssets.document(asset.id).set(fields), completion);
+            finish(otherAssets.document(asset.id).set(otherAssetFields(asset)), completion);
         } catch (RuntimeException invalid) {
             done(completion, validationMessage(invalid));
         }
@@ -413,7 +251,7 @@ public final class CloudRepository implements LedgerSource {
                 ? error.getMessage() : "Не удалось подготовить покупку. Проверьте введённые данные.";
     }
 
-    private static String errorMessage(Exception failure) {
+    static String errorMessage(Exception failure) {
         // Tasks.whenAll (batched writes) reports a failed write wrapped in an ExecutionException.
         Throwable error = failure;
         while (error instanceof ExecutionException && error.getCause() != null) error = error.getCause();

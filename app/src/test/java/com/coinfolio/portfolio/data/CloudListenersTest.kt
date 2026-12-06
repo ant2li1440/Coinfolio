@@ -22,6 +22,7 @@ import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
@@ -225,6 +226,84 @@ class CloudListenersTest {
         assertTrue(events.isEmpty())
         send("purchases", snapshot(listOf(purchase("a", "2024-01-01"))))
         assertEquals(listOf("data [a] false false"), events)
+    }
+
+    private fun authListener(): FirebaseAuth.AuthStateListener {
+        val captor = org.mockito.ArgumentCaptor.forClass(FirebaseAuth.AuthStateListener::class.java)
+        verify(auth).addAuthStateListener(captor.capture())
+        return captor.value
+    }
+
+    @Test fun stoppingRemovesEveryListenerOnceAndSilencesThem() {
+        val account = authListener()
+        repository.stop()
+        repository.stop()
+        for (name in listeners.keys) verify(registrations.getValue(name)).remove()
+        verify(auth).removeAuthStateListener(account)
+        `when`(auth.currentUser).thenReturn(null)
+        account.onAuthStateChanged(auth)
+        for (name in listeners.keys) send(name, snapshot(emptyList()))
+        assertTrue("a stopped repository says nothing, not even that the account changed", events.isEmpty())
+    }
+
+    @Test fun startingAgainRemovesTheOldListenersFirst() {
+        repository.start(observer)
+        for (name in listeners.keys) verify(registrations.getValue(name)).remove()
+    }
+
+    @Test fun brokenRecordsAreCountedAgainWithEverySnapshot() {
+        send("purchases", snapshot(listOf(purchase("a", "2024-01-01"), document("bad"))))
+        send("purchases", snapshot(emptyList(), changed = false, pending = true))
+        val broken = "error Некорректных записей в базе: 1. Они не включены в расчёт; исходные записи не изменены."
+        assertEquals(listOf("data [a] false false", broken, "data [a] false true", broken), events)
+    }
+
+    @Test fun theFirstSnapshotIsReadEvenWithoutDocumentChanges() {
+        send("purchases", snapshot(listOf(purchase("a", "2024-01-01")), changed = false, cache = true))
+        send("assets", snapshot(listOf(document("t", "name" to "T", "symbol" to "T")), changed = false))
+        send("balanceOperations", snapshot(listOf(operation("f", "2024-01-01")), changed = false))
+        assertEquals(listOf("data [a] true false", "assets [t] false false", "operations [f] false false"), events)
+    }
+
+    @Test fun otherAssetsComeByNameIgnoringCaseAndLeaveOutWrongValues() {
+        send("otherAssets", snapshot(listOf(
+            document("o1", "name" to "Banana", "value" to 1.0, "currency" to "USD"),
+            document("o2", "name" to "apple", "value" to 0L, "currency" to "EUR"),
+            document("o3", "name" to "Долг", "value" to -1.0, "currency" to "USD"),
+            document("o4", "name" to "Текст", "value" to "5", "currency" to "USD"),
+            document("o5", "name" to "Фунты", "value" to 5.0, "currency" to "GBP"),
+            document("o 6", "name" to "Пробел", "value" to 5.0, "currency" to "USD"),
+            document("o7", "name" to " ", "value" to 5.0, "currency" to "USD"),
+        ), pending = true))
+        assertEquals(listOf("others [o2, o1] false true"), events)
+    }
+
+    @Test fun portfoliosAndOtherAssetsWaitQuietlyWhileSignedOut() {
+        `when`(auth.currentUser).thenReturn(null)
+        send("portfolios", snapshot(listOf(document("b1", "name" to "A"))))
+        send("otherAssets", snapshot(listOf(document("o1", "name" to "A", "value" to 1.0, "currency" to "USD"))))
+        assertTrue(events.isEmpty())
+        for (name in listeners.keys) verify(registrations.getValue(name), never()).remove()
+    }
+
+    @Test fun aReadErrorAfterSigningOutCountsAsSigningOut() {
+        `when`(auth.currentUser).thenReturn(null)
+        send("purchases", null, FirebaseFirestoreException("x", FirebaseFirestoreException.Code.PERMISSION_DENIED))
+        assertEquals(listOf("data [] true false", "assets [] true false", "operations [] true false",
+            "error Аккаунт изменился. Войдите снова."), events)
+    }
+
+    @Test fun afterStartingAgainTheOldPortfolioOtherAssetAndAccountListenersSayNothing() {
+        val books = listeners.getValue("portfolios")
+        val others = listeners.getValue("otherAssets")
+        val account = authListener()
+        repository.start(observer)
+        books.onEvent(snapshot(listOf(document("b1", "name" to "A"))), null)
+        others.onEvent(snapshot(listOf(document("o1", "name" to "A", "value" to 1.0, "currency" to "USD"))), null)
+        `when`(auth.currentUser).thenReturn(null)
+        account.onAuthStateChanged(auth)
+        books.onEvent(snapshot(emptyList()), null)
+        assertTrue(events.isEmpty())
     }
 
     @Test fun startingSignedOutOnlyReportsTheError() {

@@ -131,6 +131,7 @@ object I18nDictionary {
         m["Некорректное описание актива."] = "Invalid asset description."
         m["Некорректная операция с балансом."] = "Invalid balance operation."
         m["Некорректная продажа."] = "Invalid sale."
+        m["Некорректный другой актив."] = "Invalid other asset."
         m["Не удалось подготовить покупку. Проверьте введённые данные."] =
             "Could not prepare the purchase. Check the entered data."
         m["Нет доступа к базе. Проверьте правила Firestore и аккаунт Google."] =
