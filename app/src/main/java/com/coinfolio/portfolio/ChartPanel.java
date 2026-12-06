@@ -154,7 +154,7 @@ final class ChartPanel {
         TextView stamp = kit.text("", 12, kit.muted, true);
         stamp.setGravity(Gravity.CENTER_VERTICAL);
         headings.addView(stamp, new LinearLayout.LayoutParams(0, kit.dp(48), 1));
-        View dayPicker = kit.icon("calendar", "Выбрать дату", () -> {});
+        View dayPicker = kit.icon("calendar", "Выбрать дату", () -> pickDay(stamp, frame, selectionKey));
         headings.addView(dayPicker, new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
         dayPicker.setVisibility(frame.hourly || type == PerformanceChartView.Type.BARS ? View.GONE : View.VISIBLE);
         TextView value = kit.text("", 20, kit.ink, true), detail = kit.text("", 12, kit.muted, false);
@@ -201,18 +201,6 @@ final class ChartPanel {
         chart.setOnClickListener(view -> {
             if (stamp.getTag() != null) dates.put(selectionKey, (long) stamp.getTag());
         });
-        dayPicker.setOnClickListener(view -> {
-            if (stamp.getTag() == null) return;
-            LocalDate date = Instant.ofEpochMilli((long) stamp.getTag()).atOffset(ZoneOffset.UTC).toLocalDate();
-            DatePickerDialog picker = new DatePickerDialog(activity, (dp, y, m, d) -> {
-                long at = (LocalDate.of(y, m + 1, d).toEpochDay() + 1) * 86_400_000L - 1;
-                dates.put(selectionKey, at);
-                host.render();
-            }, date.getYear(), date.getMonthValue() - 1, date.getDayOfMonth());
-            picker.getDatePicker().setMinDate(localCalendarDate(frame.points.get(0).at));
-            picker.getDatePicker().setMaxDate(localCalendarDate(frame.points.get(frame.points.size() - 1).at));
-            host.show(picker);
-        });
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, kit.dp(220));
         chartParams.topMargin = kit.dp(6);
         panel.addView(chart, chartParams);
@@ -235,6 +223,20 @@ final class ChartPanel {
             boolean sameChart = outgoingKey.startsWith(scope + "/") && outgoingKey.lastIndexOf('/') == scope.length();
             motion.showChart(panel, chart, sameChart ? outgoing : null);
         }
+    }
+
+    /** The calendar: a day of [frame] around the one shown in [stamp]; the chart is drawn again at the picked day. */
+    private void pickDay(TextView stamp, PerformanceSeries.Frame frame, String selectionKey) {
+        if (stamp.getTag() == null) return;
+        LocalDate date = Instant.ofEpochMilli((long) stamp.getTag()).atOffset(ZoneOffset.UTC).toLocalDate();
+        DatePickerDialog picker = new DatePickerDialog(activity, (dp, y, m, d) -> {
+            long at = (LocalDate.of(y, m + 1, d).toEpochDay() + 1) * 86_400_000L - 1;
+            dates.put(selectionKey, at);
+            host.render();
+        }, date.getYear(), date.getMonthValue() - 1, date.getDayOfMonth());
+        picker.getDatePicker().setMinDate(localCalendarDate(frame.points.get(0).at));
+        picker.getDatePicker().setMaxDate(localCalendarDate(frame.points.get(frame.points.size() - 1).at));
+        host.show(picker);
     }
 
     private String pointFacts(PerformanceSeries.Point point, PerformanceSeries.Frame frame, String coin,

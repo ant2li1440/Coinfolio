@@ -80,7 +80,7 @@ com.coinfolio.portfolio
 │                          HistoryQuoteStore, HistoricalQuoteCache, BalanceHistoryStore,
 │                          LocalBackups, BackupJson, XlsxExport, Exchanges (Binance/OKX)
 ├─ интерфейс               MainActivity, AnalyticsScreen (Compose), PerformanceChartView,
-│                          BottomBar (Compose), AuroraIconView, AuroraMotion, LivingArt, NumberField
+│                          BottomBar (Compose), KitIconButton (Compose), AuroraMotion, LivingArt, NumberField
 ├─ оформление и язык       VogueTheme, AuroraTheme, I18n, I18nDictionary
 └─ фоновые задачи          DailySummary (уведомление и виджет), CoinfolioApplication
 ```
