@@ -316,6 +316,16 @@ public class AuroraScreenshotTest {
         }
     };
 
+    /** Everything QuoteControls.refresh checks before it starts a refresh, for a failure message. */
+    private String refreshState() throws Exception {
+        QuotesViewModel q = quotesModel();
+        return "foreground=" + activity.foregroundActive + " destroyed=" + activity.isDestroyed()
+                + " ledgerReady=" + activity.services.sync().ready() + " busy=" + q.getBusy()
+                + " cachePending=" + q.getCachePending() + " auto=" + q.getAuto() + " time=" + q.getTime()
+                + " prices=" + q.getPrices().keySet() + " error=" + q.getError()
+                + " purchases=" + ((List<?>) get("purchases")).size();
+    }
+
     @Test public void offlineRefreshRetainsPersistedQuoteAndTimestamp() throws Exception {
         Context context = instrumentation.getTargetContext();
         AppContainer.of(context).replaceQuoteSources(NO_CONNECTION);
@@ -348,7 +358,7 @@ public class AuroraScreenshotTest {
                 quotesModel().forgetAttempts(); // no earlier attempt may hold back the refresh under test
                 quotesModel().setAuto(true);
                 invoke("loadQuotes", new Class<?>[0]);
-                assertTrue(quotesModel().getBusy());
+                assertTrue("The refresh did not start: " + refreshState(), quotesModel().getBusy());
                 invoke("loadQuotes", new Class<?>[0]);
             });
             long deadline = SystemClock.elapsedRealtime() + 30000;
