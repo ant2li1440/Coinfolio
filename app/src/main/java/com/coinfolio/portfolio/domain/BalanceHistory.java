@@ -49,7 +49,8 @@ public final class BalanceHistory {
         public Record(long at,double totalValue,double invested,String composition) {
             validateTime(at);
             if (!money(totalValue) || !money(invested))
-                throw new IllegalArgumentException("История требует полной неотрицательной стоимости и суммы инвестиций.");
+                throw new IllegalArgumentException(
+                        "История требует полной неотрицательной стоимости и суммы инвестиций.");
             if(composition!=null && !composition.matches("[0-9a-f]{64}"))
                 throw new IllegalArgumentException("Некорректный состав портфеля в наблюдении.");
             this.at = at;
@@ -70,7 +71,8 @@ public final class BalanceHistory {
             balances.forEach((coin,quantity)->digest.update((coin+"="+Double.toHexString(quantity)+"\n")
                     .getBytes(StandardCharsets.US_ASCII)));
             StringBuilder hex=new StringBuilder(64);
-            for(byte b:digest.digest())hex.append(Character.forDigit((b>>>4)&15,16)).append(Character.forDigit(b&15,16));
+            for (byte b : digest.digest())
+                hex.append(Character.forDigit((b >>> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
             return hex.toString();
         }catch(NoSuchAlgorithmException unavailable){throw new IllegalStateException(unavailable);}
     }
@@ -193,5 +195,7 @@ public final class BalanceHistory {
         if (PERIOD_WEEK.equals(period)) return start.plusWeeks(step);
         return start.plusMonths(step);
     }
-    private static long midnight(LocalDate date) { return date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(); }
+    private static long midnight(LocalDate date) {
+        return date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli();
+    }
 }

@@ -56,14 +56,22 @@ object LivingArt {
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     @JvmStatic fun enabled(c: Context) = prefs(c).getBoolean("enabled", true)
-    @JvmStatic fun setEnabled(c: Context, on: Boolean) { prefs(c).edit().putBoolean("enabled", on).apply(); chosen.clear() }
+    @JvmStatic fun setEnabled(c: Context, on: Boolean) {
+        prefs(c).edit().putBoolean("enabled", on).apply(); chosen.clear()
+    }
     @JvmStatic fun mode(c: Context): String = prefs(c).getString("mode", MODE_LAUNCH) ?: MODE_LAUNCH
-    @JvmStatic fun setMode(c: Context, mode: String) { prefs(c).edit().putString("mode", mode).apply(); chosen.clear() }
+    @JvmStatic fun setMode(c: Context, mode: String) {
+        prefs(c).edit().putString("mode", mode).apply(); chosen.clear()
+    }
     @JvmStatic fun fixed(c: Context): String? = prefs(c).getString("fixed", null)
-    @JvmStatic fun setFixed(c: Context, name: String?) { prefs(c).edit().putString("fixed", name).apply(); chosen.clear() }
+    @JvmStatic fun setFixed(c: Context, name: String?) {
+        prefs(c).edit().putString("fixed", name).apply(); chosen.clear()
+    }
     /** 10–80: how strongly the artwork shows through. */
     @JvmStatic fun intensity(c: Context): Int = prefs(c).getInt("intensity", 45)
-    @JvmStatic fun setIntensity(c: Context, value: Int) { prefs(c).edit().putInt("intensity", value.coerceIn(10, 80)).apply() }
+    @JvmStatic fun setIntensity(c: Context, value: Int) {
+        prefs(c).edit().putInt("intensity", value.coerceIn(10, 80)).apply()
+    }
     @JvmStatic fun categories(c: Context): Set<String> =
         prefs(c).getStringSet("categories", null)?.toSet() ?: CATEGORIES.keys
     @JvmStatic fun setCategories(c: Context, ids: Set<String>) {
@@ -72,7 +80,8 @@ object LivingArt {
 
     /** Light pages take the pale works; dark pages also take the dark stones and silk. */
     private fun suits(art: Art, dark: Boolean) =
-        if (dark) art.category != "marble_white" else art.category !in setOf("granite_black", "marble_emerald", "marble_burgundy")
+        if (dark) art.category != "marble_white"
+        else art.category !in setOf("granite_black", "marble_emerald", "marble_burgundy")
 
     /**
      * The artwork for one place on screen. [card] identifies what is open (for "change when a
@@ -114,7 +123,11 @@ object LivingArt {
  * user's intensity. The faded image is composed once per size and cached, so redrawing the
  * screen costs one bitmap draw; it fades in only the first time this artwork is shown.
  */
-class LivingArtView(context: Context, private val art: LivingArt.Art?, private val fadeToStart: Boolean = true) : View(context) {
+class LivingArtView(
+    context: Context,
+    private val art: LivingArt.Art?,
+    private val fadeToStart: Boolean = true,
+) : View(context) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val strength = LivingArt.intensity(context)
     private var composed: Bitmap? = null
@@ -139,19 +152,25 @@ class LivingArtView(context: Context, private val art: LivingArt.Art?, private v
         // Centre-crop the artwork into the view.
         val scale = maxOf(w / image.width.toFloat(), h / image.height.toFloat())
         val sw = (w / scale).toInt(); val sh = (h / scale).toInt()
-        val src = Rect((image.width - sw) / 2, (image.height - sh) / 4, (image.width + sw) / 2, (image.height - sh) / 4 + sh)
-        val draw = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = (255 * strength / 100f).toInt().coerceIn(0, 255) }
+        val src = Rect(
+            (image.width - sw) / 2, (image.height - sh) / 4,
+            (image.width + sw) / 2, (image.height - sh) / 4 + sh,
+        )
+        val draw = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            alpha = (255 * strength / 100f).toInt().coerceIn(0, 255)
+        }
         canvas.drawBitmap(image, src, RectF(0f, 0f, w.toFloat(), h.toFloat()), draw)
         val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         fun fade(shader: Shader) { mask.shader = shader; canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), mask) }
         // Dissolve into the page: towards the content, the bottom, the far edge and the top.
-        fade(if (fadeToStart) LinearGradient(0f, 0f, w * .85f, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-             else LinearGradient(w.toFloat(), 0f, w * .15f, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
-        fade(LinearGradient(0f, h.toFloat(), 0f, h * .35f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
+        // Transparent at the first point, opaque from the second one on.
+        fun ramp(x0: Float, y0: Float, x1: Float, y1: Float) =
+            LinearGradient(x0, y0, x1, y1, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
+        fade(if (fadeToStart) ramp(0f, 0f, w * .85f, 0f) else ramp(w.toFloat(), 0f, w * .15f, 0f))
+        fade(ramp(0f, h.toFloat(), 0f, h * .35f))
         val edge = w * .12f
-        fade(if (fadeToStart) LinearGradient(w.toFloat(), 0f, w - edge, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-             else LinearGradient(0f, 0f, edge, 0f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
-        fade(LinearGradient(0f, 0f, 0f, h * .18f, 0x00000000, -0x1000000, Shader.TileMode.CLAMP))
+        fade(if (fadeToStart) ramp(w.toFloat(), 0f, w - edge, 0f) else ramp(0f, 0f, edge, 0f))
+        fade(ramp(0f, 0f, 0f, h * .18f))
         cache.put(key, out)
         return out
     }
@@ -159,7 +178,9 @@ class LivingArtView(context: Context, private val art: LivingArt.Art?, private v
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // Screens are rebuilt often (quotes, sync); only a newly chosen artwork fades in.
-        if (art == null || !revealed.add(art.name + "/" + fadeToStart) || !ValueAnimator.areAnimatorsEnabled()) return
+        if (art == null || !revealed.add(art.name + "/" + fadeToStart) || !ValueAnimator.areAnimatorsEnabled()) {
+            return
+        }
         shown = 0f
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 320
@@ -185,11 +206,18 @@ class LivingArtView(context: Context, private val art: LivingArt.Art?, private v
 
 /** Full-width artworks for the top of the home screen: five for the light theme, five for the dark. */
 object HeroArt {
-    class Hero(val name: String, val res: Int, /** Where the subject is, 0 = left edge, 1 = right edge. */ val focus: Float)
+    class Hero(
+        val name: String,
+        val res: Int,
+        /** Where the subject is, 0 = left edge, 1 = right edge. */
+        val focus: Float,
+    )
 
     private val focus = mapOf(
-        "hero_light_1" to .78f, "hero_light_2" to .32f, "hero_light_3" to .30f, "hero_light_4" to .38f, "hero_light_5" to .66f,
-        "hero_dark_1" to .36f, "hero_dark_2" to .70f, "hero_dark_3" to .50f, "hero_dark_4" to .50f, "hero_dark_5" to .62f,
+        "hero_light_1" to .78f, "hero_light_2" to .32f, "hero_light_3" to .30f,
+        "hero_light_4" to .38f, "hero_light_5" to .66f,
+        "hero_dark_1" to .36f, "hero_dark_2" to .70f, "hero_dark_3" to .50f,
+        "hero_dark_4" to .50f, "hero_dark_5" to .62f,
     )
 
     private val catalog: List<Hero> by lazy {
@@ -205,7 +233,8 @@ object HeroArt {
         val pool = catalog.filter { it.name.startsWith(if (dark) "hero_dark_" else "hero_light_") }
         if (pool.isEmpty()) return null
         val mode = LivingArt.mode(c)
-        val key = (if (dark) "d" else "l") + "/" + mode + "/" + (if (mode == LivingArt.MODE_DAILY) LocalDate.now().toEpochDay() else 0)
+        val day = if (mode == LivingArt.MODE_DAILY) LocalDate.now().toEpochDay() else 0
+        val key = (if (dark) "d" else "l") + "/" + mode + "/" + day
         chosen?.let { (k, hero) -> if (k == key) return hero }
         val prefs = c.applicationContext.getSharedPreferences("coinfolio_living_art_v1", Context.MODE_PRIVATE)
         val hero = when (mode) {
@@ -215,7 +244,9 @@ object HeroArt {
                 // A different picture at each launch, never the one shown last time.
                 val last = prefs.getString("hero_last_" + (if (dark) "d" else "l"), null)
                 val fresh = pool.filter { it.name != last }.ifEmpty { pool }
-                fresh[Random.nextInt(fresh.size)].also { prefs.edit().putString("hero_last_" + (if (dark) "d" else "l"), it.name).apply() }
+                fresh[Random.nextInt(fresh.size)].also {
+                    prefs.edit().putString("hero_last_" + (if (dark) "d" else "l"), it.name).apply()
+                }
             }
         }
         chosen = key to hero
@@ -247,7 +278,8 @@ class HeroArtView(context: Context, private val hero: HeroArt.Hero, private val 
         BitmapFactory.decodeResource(resources, hero.res, bounds)
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= w && bounds.outHeight / (sample * 2) >= h) sample *= 2
-        val image = BitmapFactory.decodeResource(resources, hero.res, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val image = BitmapFactory.decodeResource(resources, hero.res, options) ?: return null
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val scale = maxOf(w / image.width.toFloat(), h / image.height.toFloat())
@@ -260,8 +292,11 @@ class HeroArtView(context: Context, private val hero: HeroArt.Hero, private val 
         // Page-coloured veil: light at the top, stronger lower down, solid at the very bottom.
         fun tone(alpha: Float) = (Math.round(alpha * 255) shl 24) or (page and 0x00FFFFFF)
         val veil = Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, h.toFloat(),
-                intArrayOf(tone(.52f), tone(.64f), tone(.86f), tone(1f)), floatArrayOf(0f, .45f, .8f, 1f), Shader.TileMode.CLAMP)
+            shader = LinearGradient(
+                0f, 0f, 0f, h.toFloat(),
+                intArrayOf(tone(.52f), tone(.64f), tone(.86f), tone(1f)), floatArrayOf(0f, .45f, .8f, 1f),
+                Shader.TileMode.CLAMP,
+            )
         }
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), veil)
         cache.put(key, out)

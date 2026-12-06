@@ -328,7 +328,8 @@ public final class Portfolio {
 
     public static void validate(Purchase purchase) {
         if (purchase == null) throw new IllegalArgumentException("Покупка не указана.");
-        if (!validCoinId(purchase.coin)) throw new IllegalArgumentException("Укажите корректный идентификатор CoinGecko.");
+        if (!validCoinId(purchase.coin))
+            throw new IllegalArgumentException("Укажите корректный идентификатор CoinGecko.");
         if (!Double.isFinite(purchase.quantity) || purchase.quantity <= 0 || purchase.quantity > MAX_INPUT)
             throw new IllegalArgumentException("Количество должно быть больше нуля и не превышать 10¹⁵.");
         if (!Double.isFinite(purchase.price) || purchase.price < 0 || purchase.price > MAX_INPUT)
@@ -348,10 +349,12 @@ public final class Portfolio {
             throw new IllegalArgumentException("Укажите корректный идентификатор CoinGecko.");
         if (!FEE.equals(operation.type) && !ADJUSTMENT.equals(operation.type) && !SALE.equals(operation.type)
                 && !INCOME.equals(operation.type))
-            throw new IllegalArgumentException("Укажите тип операции: комиссия, корректировка, продажа или начисление.");
+            throw new IllegalArgumentException(
+                    "Укажите тип операции: комиссия, корректировка, продажа или начисление.");
         if (!Double.isFinite(operation.quantity) || operation.quantity == 0
                 || Math.abs(operation.quantity) > MAX_INPUT)
-            throw new IllegalArgumentException("Количество операции должно быть ненулевым и не превышать 10¹⁵ по модулю.");
+            throw new IllegalArgumentException(
+                    "Количество операции должно быть ненулевым и не превышать 10¹⁵ по модулю.");
         if (FEE.equals(operation.type) && operation.quantity >= 0)
             throw new IllegalArgumentException("Количество списанной комиссии должно быть отрицательным.");
         if (operation.isIncome() && operation.quantity <= 0)
