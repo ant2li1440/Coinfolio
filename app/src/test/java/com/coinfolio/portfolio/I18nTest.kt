@@ -47,21 +47,51 @@ class I18nTest {
         val missing = sortedSetOf<String>()
         for (file in dir.listFiles()!!.filter { it.name.endsWith(".java") || it.name.endsWith(".kt") }) {
             if (file.name.startsWith("I18n")) continue
-            for (line in file.readLines()) {
+            for (line in joinedLines(file.readLines())) {
                 val code = line.trim()
                 if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*") || "Log." in code || "ru-only" in code) continue
-                for (m in literal.findAll(line)) {
-                    val raw = m.groupValues[1]
-                    if (!raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }) continue
-                    if (file.name.endsWith(".kt") && Regex("\\$[{a-zA-Z]").containsMatchIn(raw)) continue  // Kotlin template: chosen with t()
+                val found = literal.findAll(line).toList()
+                var i = 0
+                while (i < found.size) {
+                    // "…" + "…" is one text at run time: a run of literals joined only by + is checked together.
+                    var end = i
+                    while (end + 1 < found.size &&
+                        line.substring(found[end].range.last + 1, found[end + 1].range.first).trim() == "+") end++
+                    val run = found.subList(i, end + 1)
+                    i = end + 1
+                    val pieces = run.map { it.groupValues[1] }
+                    if (pieces.none { raw -> raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } }) continue
                     // The Russian half of I18n.t("…", "…") / t("…", "…") needs no dictionary entry.
-                    val before = line.substring(0, m.range.first)
-                    if (Regex("(?:I18n\\.)?t\\($").containsMatchIn(before) && line.substring(m.range.last + 1).trimStart().startsWith(",")) continue
-                    val text = raw.replace("\\n", "\n").replace("\\\"", "\"").replace("\\u2212", "\u2212").replace("\\\\", "\\")
-                    if (I18nDictionary.EN[text] == null) missing += "${file.name}: $raw"
+                    val before = line.substring(0, run.first().range.first)
+                    val after = line.substring(run.last().range.last + 1)
+                    if (Regex("(?:I18n\\.)?t\\($").containsMatchIn(before) && after.trimStart().startsWith(",")) continue
+                    // Kotlin template: chosen with t()
+                    fun template(raw: String) = file.name.endsWith(".kt") && Regex("\\$[{a-zA-Z]").containsMatchIn(raw)
+                    // At run time the whole text is looked up first, then the known fragments inside it.
+                    if (pieces.none(::template) && I18nDictionary.EN[unescape(pieces.joinToString(""))] != null) continue
+                    for (raw in pieces) {
+                        if (!raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } || template(raw)) continue
+                        if (I18nDictionary.EN[unescape(raw)] == null) missing += "${file.name}: $raw"
+                    }
                 }
             }
         }
         assertTrue("Missing English for:\n" + missing.joinToString("\n"), missing.isEmpty())
+    }
+
+    private fun unescape(raw: String) =
+        raw.replace("\\n", "\n").replace("\\\"", "\"").replace("\\u2212", "\u2212").replace("\\\\", "\\")
+
+    /** A literal continued on the next line ("…" / + "…" in Java, "…" + / "…" in Kotlin) joins that line. */
+    private fun joinedLines(lines: List<String>): List<String> {
+        val out = ArrayList<String>()
+        for (line in lines) {
+            val last = out.lastOrNull()?.trimEnd()
+            val next = line.trimStart()
+            val joins = last != null && !last.trimStart().startsWith("//") &&
+                (last.endsWith("\"") && next.startsWith("+ \"") || last.endsWith("\" +") && next.startsWith("\""))
+            if (joins) out[out.size - 1] = last + " " + next else out += line
+        }
+        return out
     }
 }
