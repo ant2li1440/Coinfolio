@@ -50,13 +50,13 @@ final class PageGraph {
             @Override public boolean sameSession(String uid,long generation){
                 return a.account.sameSession(uid,generation);
             }
-            @Override public void openHistory(){a.openHistory();}
+            @Override public void openHistory(){a.go.openHistory();}
             @Override public void refreshPrices(){a.services.quoteControls().refresh(true);}
             @Override public void exportExcel(){a.services.backupActions().exportExcel();}
             @Override public void exportJson(){a.services.backupActions().exportJson();}
             @Override public void importJson(){a.services.backupActions().importJson();}
-            @Override public void openSettings(){a.navigate("settings");}
-            @Override public void back(){a.returnToPreviousScreen();}
+            @Override public void openSettings(){a.go.navigate("settings");}
+            @Override public void back(){a.go.returnToPreviousScreen();}
         });
         return header;
     }
@@ -150,7 +150,7 @@ final class PageGraph {
             @Override public void showBooks(){a.pages.booksScreen().showList();}
             @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
             @Override public void setDisplayCurrency(String code){a.currency.setDisplayCurrency(code);}
-            @Override public void openHistory(){a.openHistory();}
+            @Override public void openHistory(){a.go.openHistory();}
             @Override public void openToday(){a.nav.selectedSection="today";a.render();}
             @Override public void openInsights(){
                 a.screen.insightsFresh=true;
@@ -168,7 +168,7 @@ final class PageGraph {
         if(insightsScreen==null)insightsScreen=new InsightsScreen(a,a.kit,a.motion,new InsightsScreen.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public String assetName(String coin){return a.records.asset(coin).name;}
-            @Override public void openAsset(String coin){a.openAsset(coin);}
+            @Override public void openAsset(String coin){a.go.openAsset(coin);}
         });
         return insightsScreen;
     }
@@ -187,7 +187,7 @@ final class PageGraph {
             }
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public void openOperations(String coin){
-                a.openAsset(coin);a.models.assetModel().setTab(AssetTab.OPERATIONS);a.render();
+                a.go.openAsset(coin);a.models.assetModel().setTab(AssetTab.OPERATIONS);a.render();
             }
             @Override public void openOtherAssets(){a.nav.selectedSection="other";a.render();}
             @Override public void render(){a.render();}
@@ -251,7 +251,7 @@ final class PageGraph {
             }
             @Override public View screenRoot(){return a.services.frame().screenRoot;}
             @Override public boolean scrollIdle(){return a.services.frame().listIdle();}
-            @Override public void openAsset(String coin){a.openAsset(coin);}
+            @Override public void openAsset(String coin){a.go.openAsset(coin);}
             @Override public void render(){a.render();}
         });
         return portfolioRows;
@@ -268,7 +268,7 @@ final class PageGraph {
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public PurchasesViewModel model(){return a.models.purchasesModel();}
             @Override public View eye(){return a.amounts.eyeButton(false);}
-            @Override public void back(){a.returnToPreviousScreen();}
+            @Override public void back(){a.go.returnToPreviousScreen();}
             @Override public void chooseExport(){a.services.backupActions().chooseExport();}
             @Override public void addPurchase(){a.services.forms().showPurchase(null);}
             @Override public void purchaseActions(Portfolio.Purchase purchase) {
@@ -292,7 +292,7 @@ final class PageGraph {
         settingsPage = new SettingsPage(a, a.kit, a.motion, new SettingsPage.Host() {
             @Override public SettingsViewModel settings() { return a.models.settings(); }
             @Override public View eye() { return a.amounts.eyeButton(false); }
-            @Override public void back() { a.returnToPreviousScreen(); }
+            @Override public void back() { a.go.returnToPreviousScreen(); }
             @Override public void shown() { a.updateCloudStatus(); }
             @Override public void openPrices() { a.services.quoteControls().showSettings(); }
             @Override public void openExchanges() {
@@ -342,7 +342,7 @@ final class PageGraph {
             @Override public boolean touching() { return a.renders.touching(); }
             @Override public View eye() { return a.amounts.eyeButton(false); }
             @Override public void addChart(LinearLayout panel) { a.services.history().addChart(panel, null); }
-            @Override public void openAsset(String coin) { a.openAsset(coin); }
+            @Override public void openAsset(String coin) { a.go.openAsset(coin); }
         });
         return analyticsPage;
     }
@@ -363,7 +363,7 @@ final class PageGraph {
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public AssetViewModel model(){return a.models.assetModel();}
             @Override public View eye(){return a.amounts.eyeButton(false);}
-            @Override public void back(){a.returnToPreviousScreen();}
+            @Override public void back(){a.go.returnToPreviousScreen();}
             @Override public void addChart(LinearLayout panel,String coin){a.services.history().addChart(panel,coin);}
             @Override public OperationForms forms(){return a.services.forms();}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}

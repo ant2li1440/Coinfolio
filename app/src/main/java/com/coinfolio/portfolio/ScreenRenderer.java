@@ -142,7 +142,7 @@ final class ScreenRenderer {
         content.addView(cloudStatus);
         updateCloudStatus();
         if (a.services.sync().failed())
-            content.addView(kit.styledButton("Аккаунт и синхронизация", () -> a.navigate("settings"), 0, false));
+            content.addView(kit.styledButton("Аккаунт и синхронизация", () -> a.go.navigate("settings"), 0, false));
     }
 
     private void renderToday() {

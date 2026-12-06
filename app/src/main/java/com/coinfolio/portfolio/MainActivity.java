@@ -91,6 +91,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final ViewModels models=new ViewModels(this);
     /** What the screen does when the ledger or the history changes. */
     final LedgerEvents events=new LedgerEvents(this);
+    /** Moves between pages. */
+    final PageActions go=new PageActions(this);
 
     FirebaseAuth auth;
     private FirebaseAuth.AuthStateListener authListener;
@@ -163,15 +165,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         toast("Дождитесь загрузки портфеля.");
         return false;
     }
-    void openHistory(){nav.open("history");render();}
-    private void openAssetHistory(String coin){if(Portfolio.validCoinId(coin)&&account.activeUid!=null)openAsset(coin);}
 
     void render(){screen.render();}
 
-    void navigate(String section){if(nav.tab(section))render();}
-    void addPurchaseFromNavigation(){
-        if(!dialogs().anyShowing())services.forms().showPurchase(null);
-    }
 
     /** A tap on a settings row; the emulator tests call it by name. */
     void openSettingsItem(SettingsItem item) {
@@ -189,13 +185,11 @@ public class MainActivity extends androidx.activity.ComponentActivity {
         currency.load(getPreferences(MODE_PRIVATE));
         services.history().loadPreferences();
     }
-    void openAsset(String coin){
-        if(nav.openCoin(coin)){models.assetModel().setTab(AssetTab.OVERVIEW);assetDetailsExpanded=false;}
-        render();
-    }
 
-    void returnToPreviousScreen(){nav.back();render();}
-    @Override public void onBackPressed(){if(nav.canGoBack())returnToPreviousScreen();else super.onBackPressed();}
+    @Override public void onBackPressed() {
+        if (nav.canGoBack()) go.returnToPreviousScreen();
+        else super.onBackPressed();
+    }
 
     void updateCloudStatus(){screen.updateCloudStatus();}
     void operation(java.util.function.Consumer<CloudRepository.Completion> action){services.sync().operation(account.repository,action);}

@@ -27,8 +27,8 @@ final class ServiceGraph {
     ScreenFrame frame() {
         if (frame != null) return frame;
         frame = new ScreenFrame(a, a.kit, a.motion, new ScreenFrame.Host() {
-            @Override public void navigate(String section) { a.navigate(section); }
-            @Override public void addPurchase() { a.addPurchaseFromNavigation(); }
+            @Override public void navigate(String section) { a.go.navigate(section); }
+            @Override public void addPurchase() { a.go.addPurchaseFromNavigation(); }
             @Override public void refreshPrices() { a.services.quoteControls().refresh(true); }
             @Override public boolean home() { return a.nav.home(); }
             @Override public void scrolling() { a.motion.settle(); }
@@ -266,7 +266,7 @@ final class ServiceGraph {
             }
             @Override public void render(){a.render();}
             @Override public void retryHistory(){history().retry();}
-            @Override public void openHistory(){a.openHistory();}
+            @Override public void openHistory(){a.go.openHistory();}
             @Override public void saveAuto(boolean on){a.models.settings().setAutoPrices(on);}
             @Override public void saveMinutes(int minutes){a.models.settings().setPriceMinutes(minutes);}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
