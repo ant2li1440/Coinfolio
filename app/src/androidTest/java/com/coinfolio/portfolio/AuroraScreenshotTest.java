@@ -303,8 +303,22 @@ public class AuroraScreenshotTest {
         assertEquals(search.getHeight(),filter.getHeight());
     }
 
+    /** Every source fails at once, as with no connection; the emulator's own network is not relied on. */
+    private static final QuoteSources NO_CONNECTION = new QuoteSources() {
+        @Override public CoinGeckoClient.MarketSnapshot markets(java.util.Set<String> ids) throws java.io.IOException {
+            throw new java.io.IOException("offline");
+        }
+        @Override public Map<String, Double> exchangePrices(java.util.Set<String> ids) {
+            return java.util.Collections.emptyMap();
+        }
+        @Override public Map<String, Double> fiatRates() throws java.io.IOException {
+            throw new java.io.IOException("offline");
+        }
+    };
+
     @Test public void offlineRefreshRetainsPersistedQuoteAndTimestamp() throws Exception {
         Context context = instrumentation.getTargetContext();
+        AppContainer.of(context).replaceQuoteSources(NO_CONNECTION);
         activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
@@ -352,6 +366,7 @@ public class AuroraScreenshotTest {
             prefs.edit().putString("quotes", previous).commit();
             onMain(() -> activity.finish());
             instrumentation.waitForIdleSync();
+            AppContainer.of(context).replaceQuoteSources(LiveQuoteSources.INSTANCE);
         }
     }
 
