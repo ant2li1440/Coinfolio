@@ -56,9 +56,14 @@ class I18nTest {
         val dir = File("src/main/java/com/coinfolio/portfolio")
         val literal = Regex("\"((?:[^\"\\\\\\n]|\\\\.)*)\"")
         val missing = sortedSetOf<String>()
-        for (file in dir.listFiles()!!.filter { it.name.endsWith(".java") || it.name.endsWith(".kt") }) {
+        // Subpackages too (data, ui, …): their texts reach the screen the same way.
+        val sources = dir.walkTopDown().filter { it.isFile && (it.name.endsWith(".java") || it.name.endsWith(".kt")) }
+        for (file in sources.sortedBy { it.path }) {
             if (file.name.startsWith("I18n")) continue
+            var previous = ""
             for (line in joinedLines(file.readLines())) {
+                val above = previous
+                previous = line
                 val code = line.trim()
                 val comment = code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")
                 if (comment || "Log." in code || "ru-only" in code) continue
@@ -73,16 +78,21 @@ class I18nTest {
                     i = end + 1
                     val pieces = run.map { it.groupValues[1] }
                     if (pieces.none(::hasCyrillic)) continue
-                    // The Russian half of I18n.t("…", "…") / t("…", "…") needs no dictionary entry.
+                    // The Russian half of I18n.t("…", "…") / t("…", "…") needs no dictionary entry; the call
+                    // may open on the line above.
                     val before = line.substring(0, run.first().range.first)
                     val after = line.substring(run.last().range.last + 1)
-                    val russianHalf = Regex("(?:I18n\\.)?t\\($").containsMatchIn(before)
+                    val opens = Regex("(?<![\\w.])(?:I18n\\.)?t\\($")
+                    val russianHalf = opens.containsMatchIn(before) ||
+                        before.isBlank() && opens.containsMatchIn(above.trimEnd())
                     if (russianHalf && after.trimStart().startsWith(",")) continue
                     // Kotlin template: chosen with t()
                     fun template(raw: String) = file.name.endsWith(".kt") && Regex("\\$[{a-zA-Z]").containsMatchIn(raw)
                     // At run time the whole text is looked up first, then the known fragments inside it.
                     val whole = I18nDictionary.EN[unescape(pieces.joinToString(""))]
                     if (pieces.none(::template) && whole != null) continue
+                    // A long text wrapped across lines is translated by the dictionary's sentences, as on screen.
+                    if (pieces.none(::template) && !hasCyrillic(english(unescape(pieces.joinToString(""))))) continue
                     for (raw in pieces) {
                         if (!hasCyrillic(raw) || template(raw)) continue
                         if (I18nDictionary.EN[unescape(raw)] == null) missing += "${file.name}: $raw"
@@ -91,6 +101,11 @@ class I18nTest {
             }
         }
         assertTrue("Missing English for:\n" + missing.joinToString("\n"), missing.isEmpty())
+    }
+
+    private fun english(text: String): String {
+        I18n.use(true)
+        return I18n.tr(text).orEmpty().also { I18n.use(false) }
     }
 
     private fun hasCyrillic(raw: String) = raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }
