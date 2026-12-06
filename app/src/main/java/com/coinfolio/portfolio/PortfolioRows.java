@@ -17,6 +17,7 @@ import com.coinfolio.portfolio.domain.BalanceHistory;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
+import com.coinfolio.portfolio.ui.portfolio.Sparklines;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -247,13 +248,9 @@ final class PortfolioRows {
 
         if (!hidden() && screen.screenWidthDp >= 425 && screen.fontScale <= 1.15f) {
             BalanceRecorder.AssetHistoryState history = host.history(row.coin);
-            if (history != null && sparklineAvailable(history.records)) {
-                double start = history.records.get(0).totalValue;
-                double end = history.records.get(history.records.size() - 1).totalValue;
-                AuroraSparklineView mini = new AuroraSparklineView(activity, history.records,
-                        end >= start ? kit.positive : kit.negative, true);
-                line.addView(mini, 2, new LinearLayout.LayoutParams(dp(42), dp(24)));
-            }
+            if (history != null && sparklineAvailable(history.records))
+                line.addView(Sparklines.sparklineView(activity, history.records), 2,
+                        new LinearLayout.LayoutParams(dp(42), dp(24)));
         }
         if (!row.holding.balanceValid) kit.addText(box, "Проверьте остаток", 11, kit.negative, false);
         if (drawDivider) {
