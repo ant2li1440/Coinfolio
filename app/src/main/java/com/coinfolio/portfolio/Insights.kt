@@ -138,8 +138,8 @@ object Insights {
                 text += when {
                     roi > twr + 5 -> t(" Докупки на просадках помогли: ваши деньги заработали больше, чем сами монеты.",
                         " Buying the dips helped: your money earned more than the coins themselves.")
-                    twr > roi + 5 -> t(
-                        " Монеты отработали лучше вложений: крупные покупки пришлись на более высокие цены.",
+                    twr > roi + 5 ->
+                        t(" Монеты отработали лучше вложений: крупные покупки пришлись на более высокие цены.",
                         " The coins did better than your money: larger purchases came at higher prices.")
                     else -> ""
                 }
