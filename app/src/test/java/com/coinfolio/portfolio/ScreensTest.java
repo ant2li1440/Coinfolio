@@ -122,6 +122,23 @@ public class ScreensTest {
         assertNotNull("first asset row", find(root(), description("Позиция 1.")));
     }
 
+    @Test public void theHomeHeaderIsAsTallAsItsTextNotItsPicture() throws Exception {
+        fixture.seed();
+        fixture.set("selectedSection", "portfolio");
+        fixture.invoke("render");
+        idle();
+        View picture = find(root(), v -> v instanceof HeroArtView);
+        assertNotNull("the home header picture", picture);
+        ViewGroup header = (ViewGroup) picture.getParent();
+        View text = header.getChildAt(header.getChildCount() - 1);
+        // The text's own height, measured on its own at the header's width.
+        text.measure(View.MeasureSpec.makeMeasureSpec(header.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        assertTrue("The header has its text", text.getMeasuredHeight() > 0);
+        assertEquals(text.getMeasuredHeight(), header.getHeight());
+        assertTrue("The picture covers the header", picture.getHeight() >= header.getHeight());
+    }
+
     @Test public void addPurchaseFormHasItsFourFields() throws Exception {
         fixture.seed();
         fixture.invoke("render");
