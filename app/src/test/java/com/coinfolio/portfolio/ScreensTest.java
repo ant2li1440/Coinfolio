@@ -210,7 +210,9 @@ public class ScreensTest {
         fixture.set("selectedSection", "analytics");
         fixture.invoke("render");
         idle();
-        assertNotNull(find(root(), text("Аналитика")));
+        // The page's title, whether a TextView or Compose shows it.
+        View page = (View) fixture.get("content");
+        assertTrue(UiNodes.texts(page).stream().anyMatch(t -> t.getValue().equals("Аналитика")));
         assertNotNull(find(root(), v -> v instanceof androidx.compose.ui.platform.ComposeView));
         assertNotNull(fixture.get("analyticsHost"));
     }

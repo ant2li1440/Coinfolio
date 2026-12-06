@@ -7,10 +7,14 @@ import android.widget.LinearLayout;
 
 import androidx.activity.ComponentActivity;
 
+import com.coinfolio.portfolio.ui.kit.Heading;
+import com.coinfolio.portfolio.ui.kit.HeadingButton;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.settings.SettingsHost;
 import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 
+import java.util.Collections;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -23,7 +27,7 @@ final class SettingsPage {
     interface Host {
         SettingsViewModel settings();
         /** The control that shows or hides all amounts. */
-        View eye();
+        HeadingEye eye();
         void back();
         /** The settings list is on screen: its cloud status line is filled in. */
         void shown();
@@ -83,12 +87,9 @@ final class SettingsPage {
 
     /** Draws the page into [content]; an empty space below a short list fills the screen. */
     void render(LinearLayout content) {
-        LinearLayout header = kit.horizontal();
-        kit.addIcon(header, "back", "К портфелю", host::back);
-        header.addView(kit.glyph("settings", kit.accent), new LinearLayout.LayoutParams(kit.dp(30), kit.dp(32)));
-        header.addView(kit.text("Настройки", 22, kit.ink, true), new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(host.eye(), new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
-        content.addView(header);
+        HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
+        Heading heading = new Heading("Настройки", 22, back, "settings", host.eye(), Collections.emptyList());
+        content.addView(kit.heading(heading));
         settingsHost().attach(content, kit.palette);
         shown = true;
         host.shown();

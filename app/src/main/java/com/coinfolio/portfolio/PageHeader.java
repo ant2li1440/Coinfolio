@@ -7,6 +7,11 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.coinfolio.portfolio.ui.kit.Heading;
+import com.coinfolio.portfolio.ui.kit.HeadingButton;
+
+import java.util.Collections;
+
 /**
  * The top of a page: the «Coinfolio» row with the theme switch, search, the portfolio menu and
  * the eye; the «Назад» row of an inner page; the picture over the sign-in form.
@@ -90,10 +95,8 @@ final class PageHeader {
 
     /** The back button and the title of an inner page. */
     void addBack(LinearLayout content, String title) {
-        LinearLayout row = kit.horizontal();
-        kit.addIcon(row, "back", "Назад", host::back);
-        row.addView(kit.text(title, 20, kit.ink, true), new LinearLayout.LayoutParams(0, -2, 1));
-        content.addView(row);
+        HeadingButton back = new HeadingButton("back", "Назад", host::back);
+        content.addView(kit.heading(new Heading(title, 20, back, null, null, Collections.emptyList())));
     }
 
     /** The picture above the sign-in form, with an optional caption. */

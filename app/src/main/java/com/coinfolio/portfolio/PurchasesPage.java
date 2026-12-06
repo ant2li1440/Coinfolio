@@ -8,10 +8,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.Heading;
+import com.coinfolio.portfolio.ui.kit.HeadingButton;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +35,7 @@ final class PurchasesPage {
         Portfolio.Asset asset(String coin);
         PurchasesViewModel model();
         /** The control that shows or hides all amounts. */
-        View eye();
+        HeadingEye eye();
         void back();
         void chooseExport();
         void addPurchase();
@@ -76,13 +80,10 @@ final class PurchasesPage {
 
     /** Draws the page: [content] becomes the first item of the Compose list. */
     void render(LinearLayout content) {
-        LinearLayout header = kit.horizontal();
-        kit.addIcon(header, "back", "К портфелю", host::back);
-        header.addView(kit.text("Покупки", 22, kit.ink, true), new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(host.eye(), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        kit.addIcon(header, "filter", "Порядок покупок", this::showOrder);
-        kit.addIcon(header, "download", "Экспорт", host::chooseExport);
-        content.addView(header);
+        HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
+        content.addView(kit.heading(new Heading("Покупки", 22, back, null, host.eye(), Arrays.asList(
+                new HeadingButton("filter", "Порядок покупок", this::showOrder),
+                new HeadingButton("download", "Экспорт", host::chooseExport)))));
         List<Portfolio.Purchase> purchases = host.purchases();
         Map<String, String> symbols = new HashMap<>();
         for (Portfolio.Purchase p : purchases) symbols.put(p.coin, host.asset(p.coin).symbol);

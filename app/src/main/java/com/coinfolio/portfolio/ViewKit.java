@@ -15,6 +15,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.Heading;
+import com.coinfolio.portfolio.ui.kit.HeadingColors;
+import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
@@ -215,6 +218,11 @@ final class ViewKit {
     View icon(String name, String description, Runnable action) {
         IconLook look = new IconLook(name, accent, palette.raised);
         return IconButtons.iconButtonView(context, look, description, motion::enabled, action);
+    }
+
+    /** A page's heading row ([Heading]) in the current palette. */
+    View heading(Heading heading) {
+        return Headings.headingView(context, heading, new HeadingColors(ink, accent, palette.raised), motion::enabled);
     }
 
     void addIcon(LinearLayout parent, String name, String description, Runnable action) {

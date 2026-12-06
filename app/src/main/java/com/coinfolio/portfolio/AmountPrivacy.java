@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.view.View;
 
 import com.coinfolio.portfolio.ui.kit.EyeLook;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.Eyes;
 
 /**
@@ -56,6 +57,11 @@ final class AmountPrivacy {
     /** The eye that shows or hides every amount; [compact] for the home header. */
     View eyeButton(boolean compact) {
         return Eyes.eyeView(a, new EyeLook(balancesHidden, compact, a.kit.accent), a.motion::enabled, this::toggle);
+    }
+
+    /** The eye of a page's heading. */
+    HeadingEye headingEye() {
+        return new HeadingEye(new EyeLook(balancesHidden, false, a.kit.accent), this::toggle);
     }
 
     private void toggle() {

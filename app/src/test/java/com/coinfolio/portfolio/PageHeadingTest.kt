@@ -1,0 +1,248 @@
+package com.coinfolio.portfolio
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.google.firebase.FirebaseApp
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Duration
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowAlertDialog
+
+/**
+ * The heading row of every inner page (the back button, the title, the eye and the page's own buttons)
+ * in the real MainActivity, as a screen reader, a finger and the screen meet it: its controls in order with
+ * the title among them, what each control does, and its pixels in the light and dark themes and in
+ * English, drawn exactly as recorded in headings/headings.png.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, so the pixels can be compared
+class PageHeadingTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private var controller: ActivityController<MainActivity>? = null
+    private val fixture = ScreensVisualTest()
+
+    /**
+     * A page: its [section] (and the [coin] whose history it shows), the control its heading row is found
+     * by, its [title] and the controls of the row in order.
+     */
+    private class Page(
+        val section: String,
+        val coin: String?,
+        val first: String,
+        val title: String,
+        val controls: List<String>,
+    )
+
+    /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio. */
+    private fun start(theme: String, english: Boolean) {
+        controller?.pause()?.stop()?.destroy()
+        val app = RuntimeEnvironment.getApplication()
+        if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
+        I18n.use(english)
+        AuroraTheme.setMode(app, theme)
+        OfflineQuotes.install(app)
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        fixture.activity = controller!!.get()
+        fixture.seed()
+    }
+
+    /**
+     * The activity goes and what it left scheduled runs: work left pending at the end of a test keeps every
+     * later Compose test in this JVM from getting idle (see AnalyticsPageTest).
+     */
+    @After fun stop() {
+        controller?.pause()?.stop()?.destroy()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
+        I18n.use(false)
+    }
+
+    /** Draws [page] and lets what it started settle; the window it is drawn in. */
+    private fun show(page: Page): View {
+        fixture.set("selectedCoinId", null)
+        fixture.set("assetHistoryCoin", page.coin)
+        fixture.set("selectedSection", page.section)
+        fixture.invoke("render")
+        settle()
+        return fixture.activity.window.decorView
+    }
+
+    /** Runs what is due, with the clock moved on so a page's motion ends. */
+    private fun settle() {
+        repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun spoken(label: String) = I18n.tr(label) ?: label
+
+    /** The heading row of [page]: the screen lines from the top to the bottom of the control it is found by. */
+    private fun band(root: View, page: Page): IntRange {
+        val first = UiNodes.find(root, spoken(page.first))
+        assertNotNull("${page.section}: «${page.first}» is on screen", first)
+        return first!!.bounds.top until first.bounds.bottom
+    }
+
+    private fun controls(root: View, band: IntRange) = UiNodes.all(root).filter { it.bounds.centerY() in band }
+
+    private fun tap(page: Page, label: String) {
+        val root = show(page)
+        val control = controls(root, band(root, page)).firstOrNull { it.description == label }
+        assertNotNull("${page.section}: «$label» is in the heading", control)
+        assertTrue("${page.section}: «$label» handled the tap", control!!.click())
+        settle()
+    }
+
+    @Test fun everyHeadingHasItsControlsInOrderAndItsTitle() {
+        start("light", english = false)
+        val density = fixture.activity.resources.displayMetrics.density
+        val button = Math.round(BUTTON_DP * density)
+        for (page in PAGES) {
+            val root = show(page)
+            val band = band(root, page)
+            val controls = controls(root, band)
+            assertEquals(page.section, page.controls, controls.map { it.description })
+            for (control in controls) {
+                assertEquals("${page.section}: «${control.description}» is 48dp wide", button, control.bounds.width())
+                assertEquals("${page.section}: «${control.description}» is 48dp high", button, control.bounds.height())
+                if (control.description != EYE) assertTrue("«${control.description}» is a button", control.button)
+            }
+            val texts = UiNodes.texts(root).filter { it.bounds.centerY() in band }
+            assertEquals(page.section, listOf(page.title), texts.map { it.value })
+            val title = texts.single().bounds
+            val before = controls.lastOrNull { it.bounds.right <= title.left }
+            val after = controls.firstOrNull { it.bounds.left >= title.right }
+            // Settings has its icon between the back button and the title.
+            val glyph = if (page.section == "settings") Math.round(GLYPH_DP * density) else 0
+            val start = (before?.bounds?.right ?: title.left) + glyph
+            assertEquals("${page.section}: the title starts after the back button", start, title.left)
+            val end = after?.bounds?.left ?: title.right
+            assertEquals("${page.section}: the title ends at the eye", end, title.right)
+        }
+    }
+
+    @Test fun theBackButtonOpensThePortfolioOrTheCoinWhoseHistoryWasShown() {
+        start("light", english = false)
+        for (page in PAGES.filter { it.first != EYE }) {
+            tap(page, page.first)
+            assertEquals(page.section, "portfolio", fixture.get("selectedSection"))
+            assertEquals(page.section, page.coin, fixture.get("selectedCoinId"))
+            assertEquals(page.section, null, fixture.get("assetHistoryCoin"))
+        }
+    }
+
+    @Test fun theEyeInAHeadingHidesTheAmountsAndShowsThemAgain() {
+        start("light", english = false)
+        val settings = PAGES.first { it.section == "settings" }
+        tap(settings, EYE)
+        assertEquals(true, fixture.get("balancesHidden"))
+        tap(settings, "Показать все суммы")
+        assertEquals(false, fixture.get("balancesHidden"))
+        val analytics = PAGES.first { it.section == "analytics" }
+        tap(analytics, EYE)
+        assertEquals(true, fixture.get("balancesHidden"))
+    }
+
+    @Test fun thePurchasesHeadingOffersTheOrderAndTheExport() {
+        start("light", english = false)
+        val purchases = PAGES.first { it.section == "purchases" }
+        tap(purchases, "Порядок покупок")
+        assertEquals("Порядок покупок", shadowOf(ShadowAlertDialog.getLatestAlertDialog()).title.toString())
+        ShadowAlertDialog.getLatestAlertDialog().dismiss()
+        tap(purchases, "Экспорт")
+        assertEquals("Экспорт", shadowOf(ShadowAlertDialog.getLatestAlertDialog()).title.toString())
+        ShadowAlertDialog.getLatestAlertDialog().dismiss()
+    }
+
+    @Test fun everyHeadingIsDrawnAsRecorded() {
+        val bands = mutableListOf<Pair<String, Bitmap>>()
+        for ((theme, english) in RUNS) {
+            start(theme, english)
+            for (page in PAGES) {
+                val root = show(page)
+                val band = band(root, page)
+                val screen = drawn(root)
+                val name = "$theme${if (english) " en" else ""} ${page.section}"
+                bands += name to Bitmap.createBitmap(screen, 0, band.first, screen.width, band.last - band.first + 1)
+            }
+        }
+        val height = bands.sumOf { it.second.height }
+        val drawn = Bitmap.createBitmap(bands[0].second.width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(drawn)
+        var top = 0
+        for ((_, band) in bands) {
+            canvas.drawBitmap(band, 0f, top.toFloat(), null)
+            top += band.height
+        }
+        System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let { dir ->
+            FileOutputStream(File(dir, "headings.png")).use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val stream = javaClass.classLoader!!.getResourceAsStream(RECORDED)
+        assertNotNull("$RECORDED is missing: run with SCREENS_OUT=<dir> and copy headings.png", stream)
+        val recorded = stream.use { BitmapFactory.decodeStream(it) }
+        assertEquals("Every heading is as wide as recorded", recorded.width, drawn.width)
+        assertEquals("Every heading is as high as recorded", recorded.height, drawn.height)
+        val wrong = mutableListOf<String>()
+        top = 0
+        for ((name, band) in bands) {
+            val differs = (top until top + band.height).any { y ->
+                (0 until drawn.width).any { x -> recorded.getPixel(x, y) != drawn.getPixel(x, y) }
+            }
+            if (differs) wrong += name
+            top += band.height
+        }
+        assertEquals("Headings drawn differently", emptyList<String>(), wrong)
+    }
+
+    /** The whole window, drawn as it is on screen. */
+    private fun drawn(root: View): Bitmap {
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, root.width, root.height)
+        shadowOf(Looper.getMainLooper()).idle()
+        return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+    }
+
+    private companion object {
+        const val RECORDED = "headings/headings.png"
+        const val EYE = "Скрыть все суммы"
+        const val BUTTON_DP = 48
+        const val GLYPH_DP = 30
+        const val SETTLE_STEPS = 20
+        const val STEP_MS = 100L
+        const val DRAIN_MS = 500L
+        val RUNS = listOf("light" to false, "dark" to false, "light" to true)
+        val PAGES = listOf(
+            Page("settings", null, "К портфелю", "Настройки", listOf("К портфелю", EYE)),
+            Page("purchases", null, "К портфелю", "Покупки", listOf("К портфелю", EYE, "Порядок покупок", "Экспорт")),
+            Page("analytics", null, EYE, "Аналитика", listOf(EYE)),
+            Page("history", null, "Назад", "История портфеля", listOf("Назад")),
+            Page("portfolio", "bitcoin", "Назад", "История · BTC", listOf("Назад")),
+            Page("today", null, "Назад", "Что произошло сегодня", listOf("Назад")),
+            Page("insights", null, "Назад", "Анализ портфеля", listOf("Назад")),
+            Page("exchanges", null, "Назад", "Биржи", listOf("Назад")),
+            Page("other", null, "Назад", "Другие активы", listOf("Назад")),
+        )
+    }
+}

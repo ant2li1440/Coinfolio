@@ -5,6 +5,7 @@ import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.domain.*;
@@ -121,7 +122,7 @@ final class PageGraph {
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public PurchasesViewModel model(){return a.models.purchasesModel();}
-            @Override public View eye(){return a.amounts.eyeButton(false);}
+            @Override public HeadingEye eye(){return a.amounts.headingEye();}
             @Override public void back(){a.go.returnToPreviousScreen();}
             @Override public void chooseExport(){a.services.backupActions().chooseExport();}
             @Override public void addPurchase(){a.services.forms().showPurchase(null);}
@@ -153,7 +154,7 @@ final class PageGraph {
         if (settingsPage != null) return settingsPage;
         settingsPage = new SettingsPage(a, a.kit, a.motion, new SettingsPage.Host() {
             @Override public SettingsViewModel settings() { return a.models.settings(); }
-            @Override public View eye() { return a.amounts.eyeButton(false); }
+            @Override public HeadingEye eye() { return a.amounts.headingEye(); }
             @Override public void back() { a.go.returnToPreviousScreen(); }
             @Override public void shown() { a.updateCloudStatus(); }
             @Override public void openPrices() { a.services.quoteControls().showSettings(); }
@@ -204,7 +205,7 @@ final class PageGraph {
             }
             @Override public boolean home() { return a.nav.home(); }
             @Override public boolean touching() { return a.renders.touching(); }
-            @Override public View eye() { return a.amounts.eyeButton(false); }
+            @Override public HeadingEye eye() { return a.amounts.headingEye(); }
             @Override public void addChart(LinearLayout panel) { a.services.history().addChart(panel, null); }
             @Override public void openAsset(String coin) { a.go.openAsset(coin); }
         });

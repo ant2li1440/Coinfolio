@@ -53,12 +53,17 @@ class IconButtonTest {
     /** Labels are checked in Russian unless a test switches, whatever language an earlier test left. */
     @Before fun russian() = I18n.use(false)
 
-    /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
+    /**
+     * Lets Compose finish what the test started, closes the activity and runs what closing it left
+     * scheduled (see InsightsScreenTest): left pending, it stopped Compose from drawing anything new in
+     * later tests in this JVM (PageHeadingTest found it).
+     */
     @After fun close() {
         I18n.use(false)
         compose.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
     }
 
     /** [views] side by side on screen, [width] by [height] dp each, translated as a page is. */
@@ -186,6 +191,7 @@ class IconButtonTest {
         const val GLYPH_WIDTH_DP = 30
         const val GLYPH_HEIGHT_DP = 32
         const val HELD_MS = 200L
+        const val DRAIN_MS = 500L
         const val ALPHA_SHIFT = 24
         const val OPAQUE = 0xff
         const val BYTE = 0xff
