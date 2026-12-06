@@ -10,6 +10,11 @@ import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.LedgerLine;
+import com.coinfolio.portfolio.ui.others.AssetRow;
+import com.coinfolio.portfolio.ui.others.OtherAssetsPage;
+import com.coinfolio.portfolio.ui.others.OtherAssetsState;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -51,6 +56,7 @@ final class OtherAssetsScreen {
     private final ViewKit kit;
     private final AuroraMotion motion;
     private final Host host;
+    private final OtherAssetsPage page;
     private boolean closedExpanded;
 
     OtherAssetsScreen(Activity activity, ViewKit kit, AuroraMotion motion, Host host) {
@@ -58,6 +64,7 @@ final class OtherAssetsScreen {
         this.kit = kit;
         this.motion = motion;
         this.host = host;
+        this.page = new OtherAssetsPage(activity, () -> showEditor(null));
     }
 
     private String money(double value) {
@@ -75,30 +82,25 @@ final class OtherAssetsScreen {
         return sum;
     }
 
-    /** The «Другие активы» page: the list, the add button and the total capital. */
+    /** The «Другие активы» page: the list, the add button and the total capital (Compose). */
     void render(LinearLayout content) {
         if (!host.ledgerReady()) return;
-        kit.addText(content, "Наличные, вклады, золото, недвижимость. Входят в общий капитал, но не в криптоаналитику.",
-                13, kit.muted, false);
-        content.addView(kit.styledButton("+  Добавить актив", () -> showEditor(null), 1, false));
-        List<Portfolio.OtherAsset> assets = host.otherAssets();
-        if (assets.isEmpty()) return;
-        Double total = totalUsd();
-        for (Portfolio.OtherAsset a : assets) {
+        List<AssetRow> rows = new ArrayList<>();
+        for (Portfolio.OtherAsset a : host.otherAssets()) {
             Double usd = Formats.toUsd(a.value, a.currency);
             String converted = "USD".equals(a.currency) && "USD".equals(Formats.getCurrency()) ? ""
                     : usd == null ? "курс не загружен" : money(usd);
             String value = host.amountsHidden() ? PRIVATE_VALUE : Formats.moneyIn(a.value, a.currency);
-            kit.ledgerRow(content, a.name, a.currency, value, converted, kit.ink, () -> showEditor(a));
+            String spoken = a.name + " " + a.currency + ". " + value + ". Изменить или удалить";
+            rows.add(new AssetRow(new LedgerLine(a.name, a.currency, value, converted, kit.ink, spoken),
+                    () -> showEditor(a)));
         }
+        Double total = rows.isEmpty() ? null : totalUsd();
         PortfolioAnalytics.Snapshot snapshot = host.snapshot();
-        if (total != null && snapshot != null && snapshot.complete) {
-            LinearLayout row = kit.horizontal();
-            row.setPadding(0, kit.dp(12), 0, kit.dp(4));
-            row.addView(kit.overline("Общий капитал"), new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(kit.text(money(snapshot.totalValue + total), 17, kit.ink, true));
-            content.addView(row);
-        }
+        String capital = total != null && snapshot != null && snapshot.complete
+                ? money(snapshot.totalValue + total) : null;
+        content.addView(page.view(new OtherAssetsState(rows, capital), KitColors.from(kit.palette), motion.enabled()),
+                new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** Home: one row with the other assets' total that opens their page; easy to find. */
