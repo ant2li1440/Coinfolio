@@ -10,6 +10,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.EyeLook
+import com.coinfolio.portfolio.ui.kit.eyeView
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs
@@ -17,6 +19,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +47,9 @@ class EyeButtonTest {
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private var taps = 0
 
+    /** The labels are checked in Russian, whatever language an earlier test left. */
+    @Before fun russian() = I18n.use(false)
+
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
         compose.waitForIdle()
@@ -53,7 +59,7 @@ class EyeButtonTest {
 
     /** The eye as the pages get it; [hidden] says whether amounts are hidden. */
     private fun eye(hidden: Boolean, compact: Boolean = false): View =
-        EyeButton(activity, kit, motion, { hidden }, { taps++ }, compact)
+        eyeView(activity, EyeLook(hidden, compact, kit.accent), motion::enabled) { taps++ }
 
     /** [eyes] side by side on screen, each in a 48dp square as every page places it. */
     private fun shown(vararg eyes: View): ViewGroup {
