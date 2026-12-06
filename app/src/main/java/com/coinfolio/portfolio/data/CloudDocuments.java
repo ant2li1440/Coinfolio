@@ -9,9 +9,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The Firestore document format of users/{uid}/purchases, assets and balanceOperations: the
- * fields each write stores and how a stored document is read and checked. Changing a field
- * here changes the saved data of every user, so CloudDocumentsContractTest pins each one.
+ * The Firestore document format of users/{uid}/purchases, assets, balanceOperations and otherAssets:
+ * the fields each write stores and how a stored document is read and checked. Changing a field
+ * here changes the saved data of every user, so CloudDocumentsContractTest pins each one (other
+ * assets: CloudWritesTest and CloudListenersTest).
  */
 final class CloudDocuments {
     private CloudDocuments() {}
@@ -88,6 +89,29 @@ final class CloudDocuments {
         Portfolio.Asset asset = new Portfolio.Asset(document.getId(), (String) symbol,
                 (String) name, "◈");
         Portfolio.validateAsset(asset);
+        return asset;
+    }
+
+    /** users/{uid}/otherAssets: the name without the spaces around it, the value and its currency. */
+    static Map<String, Object> otherAssetFields(Portfolio.OtherAsset asset) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("name", asset.name.trim());
+        result.put("value", asset.value);
+        result.put("currency", asset.currency);
+        result.put("updatedAt", FieldValue.serverTimestamp());
+        return result;
+    }
+
+    static Portfolio.OtherAsset parseOtherAsset(DocumentSnapshot document) {
+        Object name = document.get("name");
+        Object value = document.get("value");
+        Object currency = document.get("currency");
+        if (!(name instanceof String) || !(value instanceof Number) || !(currency instanceof String)) {
+            throw new IllegalArgumentException("Некорректный другой актив.");
+        }
+        Portfolio.OtherAsset asset = new Portfolio.OtherAsset(document.getId(), (String) name,
+                ((Number) value).doubleValue(), (String) currency);
+        Portfolio.validate(asset);
         return asset;
     }
 
