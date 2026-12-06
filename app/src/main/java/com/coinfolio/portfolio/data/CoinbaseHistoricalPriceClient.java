@@ -8,13 +8,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InterruptedIOException;
-import java.net.HttpURLConnection;
-import java.net.SocketTimeoutException;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -29,6 +24,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
+import com.coinfolio.portfolio.data.CoinbaseRequests.ServiceException;
+
 /**
  * Optional keyless Coinbase Exchange USD daily candles. A candle's close is the
  * last traded price within THAT UTC day, rather than CoinGecko's next-midnight
@@ -39,8 +36,6 @@ public final class CoinbaseHistoricalPriceClient {
     private static final long DAY = HistoricalPriceClient.DAY;
     private static final long DAY_SECONDS = DAY / 1000L;
     private static final int PAGE_DAYS = 299;
-    private static final long SPACING_MS = 400L;
-    private static final String API = "https://api.exchange.coinbase.com";
     private static final String INVALID_RESPONSE = "Coinbase Exchange вернул некорректные исторические котировки.";
     private static final String INVALID_IDENTITY =
         "Coinbase Exchange: идентичность монеты или пары USD не подтверждена; котировки не загружены.";
@@ -102,9 +97,9 @@ public final class CoinbaseHistoricalPriceClient {
     public static boolean hasMapping(String id) { return ASSETS.containsKey(id); }
 
     public static final class HistorySession {
-        private final Requests requests;
+        private final CoinbaseRequests requests;
         private final Set<String> verified = new LinkedHashSet<>();
-        public HistorySession(HistoricalPriceClient.Cancellation cancel) { requests = new Requests(cancel); }
+        public HistorySession(HistoricalPriceClient.Cancellation cancel) { requests = new CoinbaseRequests(cancel); }
         private Asset verify(String id) throws IOException {
             Asset asset = ASSETS.get(id);
             if (asset == null) throw new IOException(INVALID_IDENTITY);
@@ -155,7 +150,7 @@ public final class CoinbaseHistoricalPriceClient {
         List<String> ids = new ArrayList<>(unique);
         Map<String, Map<String, Double>> prices = new LinkedHashMap<>();
         Map<String, String> failures = new LinkedHashMap<>();
-        Requests requests = new Requests(token);
+        CoinbaseRequests requests = new CoinbaseRequests(token);
         int completed = 0, points = 0;
         for (String id : ids) {
             token.check();
@@ -304,76 +299,6 @@ public final class CoinbaseHistoricalPriceClient {
             + "). Возможны поздний листинг, дни без сделок или пробелы источника; пропуски не заполняются.";
     }
 
-    private static final class Requests {
-        public final HistoricalPriceClient.Cancellation token;
-        public boolean requested;
-        public Requests(HistoricalPriceClient.Cancellation token) { this.token = token; }
-
-        public String get(String path) throws IOException {
-            token.check();
-            if (requested) token.pause(SPACING_MS);
-            requested = true;
-            HttpURLConnection connection = null;
-            try {
-                token.check();
-                // Every path is constructed from the fixed allowlist and dates.
-                connection = (HttpURLConnection) new URL(API + path).openConnection();
-                connection.setConnectTimeout(12_000);
-                connection.setReadTimeout(20_000);
-                connection.setInstanceFollowRedirects(false);
-                connection.setUseCaches(false);
-                connection.setRequestMethod("GET");
-                connection.setRequestProperty("Accept", "application/json");
-                connection.setRequestProperty("Accept-Encoding", "identity");
-                connection.setRequestProperty("User-Agent", "Coinfolio-Android/1.10");
-                token.attach(connection);
-                int status = connection.getResponseCode();
-                token.check();
-                if (status == 429)
-                    throw HistoryRateLimit.from(connection);
-                if (status == 404)
-                    throw new ServiceException(
-                        "Coinbase Exchange: торговая пара или валюта недоступна (HTTP 404).", false, status);
-                if (status != HttpURLConnection.HTTP_OK)
-                    throw new ServiceException(
-                        "Coinbase Exchange временно недоступен (HTTP " + status + ").", false, status);
-                if (connection.getContentLengthLong() > HistoricalPriceClient.MAX_BYTES)
-                    throw new ServiceException("Ответ Coinbase Exchange слишком велик.", false);
-                try (InputStream input = connection.getInputStream();
-                        ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                    byte[] buffer = new byte[8192];
-                    while (true) {
-                        token.check();
-                        int count = input.read(buffer);
-                        token.check();
-                        if (count == -1) break;
-                        if (count > HistoricalPriceClient.MAX_BYTES - output.size())
-                            throw new ServiceException("Ответ Coinbase Exchange слишком велик.", false);
-                        output.write(buffer, 0, count);
-                    }
-                    return new String(output.toByteArray(), StandardCharsets.UTF_8);
-                }
-            } catch (InterruptedIOException interrupted) {
-                token.check();
-                if (interrupted instanceof SocketTimeoutException)
-                    throw new ServiceException(
-                        "Coinbase Exchange не ответил вовремя. Повторите загрузку позже.", false);
-                throw new InterruptedIOException("Загрузка истории отменена.");
-            } catch (HistoryRateLimit | ServiceException safe) {
-                throw safe;
-            } catch (IOException untrusted) {
-                token.check();
-                throw new ServiceException(
-                    "Не удалось соединиться с Coinbase Exchange. Проверьте интернет и повторите.", false);
-            } finally {
-                if (connection != null) {
-                    token.detach(connection);
-                    connection.disconnect();
-                }
-            }
-        }
-    }
-
     private static boolean positive(Object raw) {
         return raw instanceof Number && Double.isFinite(((Number) raw).doubleValue())
             && ((Number) raw).doubleValue() > 0;
@@ -413,13 +338,5 @@ public final class CoinbaseHistoricalPriceClient {
         if (raw == null || raw.length() > HistoricalPriceClient.MAX_BYTES
                 || raw.getBytes(StandardCharsets.UTF_8).length > HistoricalPriceClient.MAX_BYTES)
             throw new IOException("Ответ Coinbase Exchange слишком велик.");
-    }
-
-    private static final class ServiceException extends AutomaticHistory.ProviderFailure {
-        public final boolean stopBatch;
-        public ServiceException(String message, boolean stopBatch) { this(message,stopBatch,0); }
-        public ServiceException(String message,boolean stopBatch,int status){
-            super(message,status);this.stopBatch=stopBatch;
-        }
     }
 }
