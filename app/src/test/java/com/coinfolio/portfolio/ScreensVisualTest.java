@@ -211,7 +211,7 @@ public class ScreensVisualTest {
                 BalanceRecorder.class, CoinPage.class, AnalyticsPage.class, SettingsPage.class, PageGraph.class,
                 ServiceGraph.class, OpenLedger.class, ScreenRenderer.class,
                 AccountSwitch.class, AmountPrivacy.class, ViewModels.class,
-                LedgerEvents.class}) {
+                LedgerEvents.class, PageActions.class}) {
             try {
                 Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -228,11 +228,11 @@ public class ScreensVisualTest {
         if (owner == PageGraph.class || owner == ServiceGraph.class || owner == OpenLedger.class
                 || owner == ScreenRenderer.class || owner == AccountSwitch.class
                 || owner == AmountPrivacy.class || owner == ViewModels.class
-                || owner == LedgerEvents.class) {
+                || owner == LedgerEvents.class || owner == PageActions.class) {
             String holder = owner == PageGraph.class ? "pages" : owner == ServiceGraph.class ? "services"
                     : owner == OpenLedger.class ? "records" : owner == ScreenRenderer.class ? "screen"
                     : owner == AccountSwitch.class ? "switcher" : owner == AmountPrivacy.class ? "amounts"
-                    : owner == ViewModels.class ? "models" : "events";
+                    : owner == ViewModels.class ? "models" : owner == LedgerEvents.class ? "events" : "go";
             Field graph = MainActivity.class.getDeclaredField(holder);
             graph.setAccessible(true);
             return graph.get(activity);
@@ -261,7 +261,7 @@ public class ScreensVisualTest {
             // by their old names.
             m = null;
             for (String holder : new String[]{"pages", "services", "records", "screen", "switcher", "amounts",
-                    "models", "events"}) {
+                    "models", "events", "go"}) {
                 Field graph = MainActivity.class.getDeclaredField(holder);
                 try {
                     m = graph.getType().getDeclaredMethod(name, types);
