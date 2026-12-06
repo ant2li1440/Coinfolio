@@ -239,11 +239,15 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];
-            // A View control with AuroraMotion.press on the home page; press feedback of Views is what is tested.
+            // A View control with AuroraMotion.press at the top of the home page (the open portfolio's
+            // name), wholly on screen on any phone; press feedback of Views is what is tested.
             onMain(()->{
-                View view=requiredDescription("Сортировка активов");
+                View view=requiredDescriptionStarting(BOOK);
                 assertTrue(view.hasOnClickListeners());
                 assertTrue(view.getWidth()>0);
+                android.graphics.Rect shown=new android.graphics.Rect();
+                assertTrue("The pressed control is wholly on screen",view.getGlobalVisibleRect(shown)
+                        &&shown.width()==view.getWidth()&&shown.height()==view.getHeight());
                 view.getLocationOnScreen(center);
                 center[0]+=view.getWidth()/2;
                 center[1]+=view.getHeight()/2;
@@ -254,7 +258,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             try{
                 await(()->{
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescription("Сортировка активов"));
+                            control.get(),requiredDescriptionStarting(BOOK));
                     return control.get().getScaleX()<.9901f;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
@@ -284,6 +288,15 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     private static boolean hasText(String expected,View view){
         return view instanceof TextView&&expected.contentEquals(((TextView)view).getText());
+    }
+
+    /** The open portfolio's name on the home page is described as «Портфель: <name>. Сменить». */
+    private static final String BOOK="Портфель: ";
+
+    private View requiredDescriptionStarting(String start){
+        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));
+        assertNotNull(start,view);
+        return view;
     }
 
     private View requiredDescription(String text){
