@@ -79,13 +79,16 @@ final class CloudBooks {
         List<Task<com.google.firebase.firestore.QuerySnapshot>> reads = new ArrayList<>();
         for (String n : names) reads.add(base.collection(n).get());
         Tasks.whenAllComplete(reads).addOnCompleteListener(all -> {
-            List<Task<Void>> queued = new ArrayList<>();
-            WriteBatch batch = database.batch(); int size = 0;
+            // Every read is checked before the first delete, so a failed read leaves the portfolio whole.
             for (Task<com.google.firebase.firestore.QuerySnapshot> read : reads) {
                 if (!read.isSuccessful() || read.getResult() == null) {
                     done(completion, "Не удалось прочитать портфель. Проверьте подключение.");
                     return;
                 }
+            }
+            List<Task<Void>> queued = new ArrayList<>();
+            WriteBatch batch = database.batch(); int size = 0;
+            for (Task<com.google.firebase.firestore.QuerySnapshot> read : reads) {
                 for (DocumentSnapshot doc : read.getResult().getDocuments()) {
                     batch.delete(doc.getReference());
                     if (++size == 450) { queued.add(batch.commit()); batch = database.batch(); size = 0; }
