@@ -83,9 +83,9 @@ class PageHeaderTest {
     }
 
     /** The labels of the controls in [parent], in order, as a screen reader finds them. */
-    private fun described(parent: LinearLayout) = UiNodes.all(parent).map { it.description }
+    private fun described(parent: View) = UiNodes.all(parent).map { it.description }
 
-    private fun tap(parent: LinearLayout, description: String) =
+    private fun tap(parent: View, description: String) =
         assertTrue(description, UiNodes.find(parent, description)!!.click())
 
     @Test fun theHomeRowHasTheThemeSwitchSearchAndMenu() {
@@ -136,9 +136,11 @@ class PageHeaderTest {
 
     @Test fun anInnerPageHasABackButtonAndItsTitle() {
         header.addBack(content, "Биржи")
-        val back = row()
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+        val back = content.getChildAt(content.childCount - 1)
         assertEquals(listOf("Назад"), described(back))
-        assertEquals("Shown in the app's language", I18n.tr("Биржи"), (back.getChildAt(1) as TextView).text.toString())
+        assertEquals("Shown in the app's language", listOf(I18n.tr("Биржи")), UiNodes.texts(back).map { it.value })
         tap(back, "Назад")
         assertEquals(listOf("back"), calls)
     }

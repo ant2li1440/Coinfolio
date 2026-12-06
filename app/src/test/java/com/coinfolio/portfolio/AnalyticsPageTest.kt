@@ -4,7 +4,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -72,13 +71,11 @@ class AnalyticsPageTest {
         idleFor(500)
     }
 
-    private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
-        out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
-        return out
+    /** The texts under [v] in drawing order, whether a TextView or Compose shows them. */
+    private fun texts(v: View): List<String> {
+        shadowOf(Looper.getMainLooper()).idle()
+        return UiNodes.texts(v).map { it.value }
     }
-
-    private fun texts(v: View) = views(v).filterIsInstance<TextView>().map { it.text.toString() }
 
     private fun shown(): LinearLayout {
         val content = LinearLayout(activity)

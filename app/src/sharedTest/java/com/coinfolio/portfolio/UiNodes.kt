@@ -4,6 +4,8 @@ import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.TextView
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -39,6 +41,25 @@ object UiNodes {
     @JvmStatic fun find(root: View, description: String): Node? =
         all(root).firstOrNull { it.description == description }
 
+    /** A text on screen: what it says and where it is. */
+    class Text(val value: String, val bounds: Rect)
+
+    /** Every visible text under [root], from a TextView or a Compose text alike, in drawing order. */
+    @JvmStatic fun texts(root: View): List<Text> = mutableListOf<Text>().also { collectTexts(root, it) }
+
+    private fun collectTexts(view: View, out: MutableList<Text>) {
+        if (view.visibility != View.VISIBLE) return
+        if (view is ViewRootForTest) {
+            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
+                if (!text.isNullOrEmpty()) out += Text(text, onScreen(view, node.boundsInRoot))
+            }
+        } else if (view is TextView && view.text.isNotEmpty()) {
+            out += Text(view.text.toString(), screenBounds(view))
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) collectTexts(view.getChildAt(i), out)
+    }
+
     private fun collect(view: View, out: MutableList<Node>) {
         if (view.visibility != View.VISIBLE) return
         val description = view.contentDescription?.toString()
@@ -53,22 +74,26 @@ object UiNodes {
     }
 
     private fun composeNodes(root: ViewRootForTest, out: MutableList<Node>) {
-        val origin = IntArray(2).also { root.view.getLocationOnScreen(it) }
         val holder = root.view.parent as? View ?: root.view
         for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)) {
             val click = node.config.getOrNull(SemanticsActions.OnClick)?.action
             val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
             if (click == null || description.isNullOrEmpty()) continue
-            val box = node.boundsInRoot
-            val bounds = Rect(
-                origin[0] + box.left.roundToInt(), origin[1] + box.top.roundToInt(),
-                origin[0] + box.right.roundToInt(), origin[1] + box.bottom.roundToInt(),
-            )
+            val bounds = onScreen(root, node.boundsInRoot)
             val selected = node.config.getOrNull(SemanticsProperties.Selected) == true
             // Compose tells a screen reader a Role.Button node is an android.widget.Button.
             val button = node.config.getOrNull(SemanticsProperties.Role) == Role.Button
             out += Node(description, selected, button, bounds, holder, click)
         }
+    }
+
+    /** [box], in the pixels of a Compose [root], where it is on screen. */
+    private fun onScreen(root: ViewRootForTest, box: ComposeRect): Rect {
+        val origin = IntArray(2).also { root.view.getLocationOnScreen(it) }
+        return Rect(
+            origin[0] + box.left.roundToInt(), origin[1] + box.top.roundToInt(),
+            origin[0] + box.right.roundToInt(), origin[1] + box.bottom.roundToInt(),
+        )
     }
 
     private fun screenBounds(view: View): Rect {
