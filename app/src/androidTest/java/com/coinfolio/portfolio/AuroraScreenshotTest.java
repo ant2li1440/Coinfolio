@@ -303,18 +303,30 @@ public class AuroraScreenshotTest {
         assertEquals(search.getHeight(),filter.getHeight());
     }
 
-    /** Every source fails at once, as with no connection; the emulator's own network is not relied on. */
-    private static final QuoteSources NO_CONNECTION = new QuoteSources() {
-        @Override public CoinGeckoClient.MarketSnapshot markets(java.util.Set<String> ids) throws java.io.IOException {
-            throw new java.io.IOException("offline");
-        }
-        @Override public Map<String, Double> exchangePrices(java.util.Set<String> ids) {
-            return java.util.Collections.emptyMap();
-        }
-        @Override public Map<String, Double> fiatRates() throws java.io.IOException {
-            throw new java.io.IOException("offline");
-        }
-    };
+    /**
+     * Every source fails, as with no connection; the emulator's own network is not relied on. The
+     * failure waits for [answer], as a real request takes a while: an instant one can finish inside
+     * loadQuotes itself (withContext returns without suspending), before the test sees it running.
+     */
+    private static QuoteSources noConnection(java.util.concurrent.CountDownLatch answer) {
+        return new QuoteSources() {
+            @Override public CoinGeckoClient.MarketSnapshot markets(java.util.Set<String> ids)
+                    throws java.io.IOException {
+                try {
+                    answer.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                throw new java.io.IOException("offline");
+            }
+            @Override public Map<String, Double> exchangePrices(java.util.Set<String> ids) {
+                return java.util.Collections.emptyMap();
+            }
+            @Override public Map<String, Double> fiatRates() throws java.io.IOException {
+                throw new java.io.IOException("offline");
+            }
+        };
+    }
 
     /** Everything QuoteControls.refresh checks before it starts a refresh, for a failure message. */
     private String refreshState() throws Exception {
@@ -328,7 +340,8 @@ public class AuroraScreenshotTest {
 
     @Test public void offlineRefreshRetainsPersistedQuoteAndTimestamp() throws Exception {
         Context context = instrumentation.getTargetContext();
-        AppContainer.of(context).replaceQuoteSources(NO_CONNECTION);
+        java.util.concurrent.CountDownLatch answer = new java.util.concurrent.CountDownLatch(1);
+        AppContainer.of(context).replaceQuoteSources(noConnection(answer));
         activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
@@ -361,6 +374,7 @@ public class AuroraScreenshotTest {
                 assertTrue("The refresh did not start: " + refreshState(), quotesModel().getBusy());
                 invoke("loadQuotes", new Class<?>[0]);
             });
+            answer.countDown();
             long deadline = SystemClock.elapsedRealtime() + 30000;
             java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean(true);
             while (busy.get() && SystemClock.elapsedRealtime() < deadline) {
@@ -380,6 +394,7 @@ public class AuroraScreenshotTest {
             prefs.edit().putString("quotes", previous).commit();
             onMain(() -> activity.finish());
             instrumentation.waitForIdleSync();
+            answer.countDown();
             AppContainer.of(context).replaceQuoteSources(LiveQuoteSources.INSTANCE);
         }
     }
