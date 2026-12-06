@@ -55,25 +55,35 @@ object LivingArt {
     @JvmStatic fun all(): List<Art> = catalog
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
     @JvmStatic fun enabled(c: Context) = prefs(c).getBoolean("enabled", true)
+
     @JvmStatic fun setEnabled(c: Context, on: Boolean) {
         prefs(c).edit().putBoolean("enabled", on).apply(); chosen.clear()
     }
+
     @JvmStatic fun mode(c: Context): String = prefs(c).getString("mode", MODE_LAUNCH) ?: MODE_LAUNCH
+
     @JvmStatic fun setMode(c: Context, mode: String) {
         prefs(c).edit().putString("mode", mode).apply(); chosen.clear()
     }
+
     @JvmStatic fun fixed(c: Context): String? = prefs(c).getString("fixed", null)
+
     @JvmStatic fun setFixed(c: Context, name: String?) {
         prefs(c).edit().putString("fixed", name).apply(); chosen.clear()
     }
+
     /** 10–80: how strongly the artwork shows through. */
     @JvmStatic fun intensity(c: Context): Int = prefs(c).getInt("intensity", 45)
+
     @JvmStatic fun setIntensity(c: Context, value: Int) {
         prefs(c).edit().putInt("intensity", value.coerceIn(10, 80)).apply()
     }
+
     @JvmStatic fun categories(c: Context): Set<String> =
         prefs(c).getStringSet("categories", null)?.toSet() ?: CATEGORIES.keys
+
     @JvmStatic fun setCategories(c: Context, ids: Set<String>) {
         prefs(c).edit().putStringSet("categories", HashSet(ids)).apply(); chosen.clear()
     }
@@ -162,6 +172,7 @@ class LivingArtView(
         canvas.drawBitmap(image, src, RectF(0f, 0f, w.toFloat(), h.toFloat()), draw)
         val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         fun fade(shader: Shader) { mask.shader = shader; canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), mask) }
+
         // Dissolve into the page: towards the content, the bottom, the far edge and the top.
         // Transparent at the first point, opaque from the second one on.
         fun ramp(x0: Float, y0: Float, x1: Float, y1: Float) =

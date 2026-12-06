@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.data
 
 import android.content.Context
+import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -11,7 +12,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.io.IOException
 
 /** Quote refresh (CoinGecko, then exchanges) and the device cache, with fake sources. */
 @OptIn(ExperimentalCoroutinesApi::class)

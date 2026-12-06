@@ -1,12 +1,11 @@
 package com.coinfolio.portfolio
 
-import com.coinfolio.portfolio.data.*
-
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import com.coinfolio.portfolio.data.XlsxExport
 import java.io.File
 import java.time.LocalDate
 import java.util.zip.ZipFile
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class XlsxExportTest {
     @Test fun writesAWorkbookWithSheetsDatesAndNumbers() {
@@ -20,11 +19,13 @@ class XlsxExportTest {
         }
         ZipFile(file).use { zip ->
             val names = zip.entries().toList().map { it.name }
-            assertTrue(names.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml")))
-            val sheet = zip.getInputStream(zip.getEntry("xl/worksheets/sheet1.xml")).readBytes().toString(Charsets.UTF_8)
-            assertTrue(sheet, sheet.contains("<v>46032</v>"))           // 2026-01-10 as an Excel date serial
+            assertTrue(names.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml",
+                "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml")))
+            val sheet = zip.getInputStream(zip.getEntry("xl/worksheets/sheet1.xml")).readBytes()
+                .toString(Charsets.UTF_8)
+            assertTrue(sheet, sheet.contains("<v>46032</v>")) // 2026-01-10 as an Excel date serial
             assertTrue(sheet, sheet.contains("Bitcoin &lt;BTC&gt; &amp; co"))
-            assertTrue(sheet, sheet.contains("<v>0.00000001</v>"))     // no scientific notation
+            assertTrue(sheet, sheet.contains("<v>0.00000001</v>")) // no scientific notation
             assertTrue(sheet, sheet.contains("<v>10100.0</v>"))
             val book = zip.getInputStream(zip.getEntry("xl/workbook.xml")).readBytes().toString(Charsets.UTF_8)
             assertTrue(book, book.contains("name=\"Позиции   все \""))

@@ -11,6 +11,8 @@ import com.coinfolio.portfolio.data.BackupJson
 import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
+import java.io.File
+import java.util.zip.ZipFile
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,8 +34,6 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowToast
-import java.io.File
-import java.util.zip.ZipFile
 
 /**
  * Golden tests of the copies made from inside the app: the JSON export holds the ledger on screen,
@@ -44,6 +44,7 @@ import java.util.zip.ZipFile
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
 class BackupFlowTest {
     @get:Rule val compose = createEmptyComposeRule()
+
     @get:Rule val folder = TemporaryFolder()
 
     private lateinit var controller: ActivityController<MainActivity>
@@ -108,6 +109,7 @@ class BackupFlowTest {
         idle()
         @Suppress("UNCHECKED_CAST")
         val imported = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.Purchase>>
+
         @Suppress("UNCHECKED_CAST")
         val importedOps = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.BalanceOperation>>
         verify(cloud).importPortfolio(imported.capture(), any(), importedOps.capture(), any())
@@ -136,7 +138,7 @@ class BackupFlowTest {
             for (sheet in listOf("Позиции", "Покупки", "Операции", "Другие активы"))
                 assertTrue(sheet, workbook.contains("name=\"$sheet\""))
             val purchases = zip.getInputStream(zip.getEntry("xl/worksheets/sheet2.xml")).bufferedReader().readText()
-            assertEquals(1 + 7, Regex("<row ").findAll(purchases).count())   // the header and seven purchases
+            assertEquals(1 + 7, Regex("<row ").findAll(purchases).count()) // the header and seven purchases
         }
     }
 }

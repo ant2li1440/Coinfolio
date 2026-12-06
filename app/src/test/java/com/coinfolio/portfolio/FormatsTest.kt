@@ -48,7 +48,7 @@ class FormatsTest {
             assertEquals(100.0, Formats.toUsd(9000.0, "RUB")!!, 1e-9)
             Formats.rates = emptyMap()
             Formats.currency = "RUB"
-            assertEquals("$100,00", Formats.money(100.0))       // no rate yet: stays in USD
+            assertEquals("$100,00", Formats.money(100.0)) // no rate yet: stays in USD
         } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
     }
 }

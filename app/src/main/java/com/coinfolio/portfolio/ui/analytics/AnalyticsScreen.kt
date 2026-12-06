@@ -1,8 +1,5 @@
 package com.coinfolio.portfolio.ui.analytics
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
 import android.content.Context
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -36,8 +33,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,8 +58,10 @@ import com.coinfolio.portfolio.VogueType
 interface AnalyticsActions {
     fun openCoin(id: String)
     fun bindLogo(image: ImageView, fallback: TextView, id: String, glyph: String)
+
     /** A logo already loaded, or null. */
     fun cachedLogo(id: String): android.graphics.Bitmap? = null
+
     /** Loads a logo in the background; [done] runs on the main thread. */
     fun loadLogo(id: String, done: (android.graphics.Bitmap) -> Unit) {}
 }

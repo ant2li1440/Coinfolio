@@ -1,8 +1,5 @@
 package com.coinfolio.portfolio.ui.analytics
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,9 +31,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -320,8 +319,6 @@ private fun Logo(c: AnalyticsCoin, p: AuroraTheme.Palette, actions: AnalyticsAct
         val image = bitmap
         if (image != null) {
             androidx.compose.foundation.Image(remember(image) { image.asImageBitmap() }, null, Modifier.fillMaxSize())
-        }
-        else Text(c.glyph, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.accent))
+        } else Text(c.glyph, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.accent))
     }
 }
-

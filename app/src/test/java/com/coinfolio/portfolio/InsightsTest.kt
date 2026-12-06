@@ -8,7 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InsightsTest {
-    private fun coin(id: String, symbol: String, value: Double, invested: Double, change: Double? = null, pc: Double? = null) =
+    private fun coin(
+        id: String, symbol: String, value: Double, invested: Double, change: Double? = null, pc: Double? = null,
+    ) =
         Insights.Coin(id, symbol, value, invested, value - invested, change, pc)
 
     @Test fun concentratedAltcoinPortfolioIsAggressiveAndUnbalanced() {

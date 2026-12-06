@@ -121,8 +121,9 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
         private const val HIDDEN = "••••"
         private const val SAME_PRICE_SHARE = 0.10
 
-        private fun overview(h: Portfolio.Holding?, quote: Double?, value: Double?, f: Fmt)
-                : List<Pair<Figure, Figure>> {
+        private fun overview(
+            h: Portfolio.Holding?, quote: Double?, value: Double?, f: Fmt,
+        ): List<Pair<Figure, Figure>> {
             if (h == null) return emptyList()
             val profit = h.totalProfit(value)
             val change = if (profit == null || !(h.grossCost > 0)) null else profit / h.grossCost * 100

@@ -8,6 +8,8 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.domain.Portfolio
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,8 +22,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
-import java.util.function.BooleanSupplier
-import java.util.function.Consumer
 
 /** Choosing a coin and adding one by hand: what is saved, and what a refused save brings back. */
 @RunWith(RobolectricTestRunner::class)

@@ -41,10 +41,13 @@ class CloudBooksTest {
     private val user = mock(FirebaseUser::class.java)
     private val database = mock(FirebaseFirestore::class.java)
     private val home = mock(DocumentReference::class.java)
+
     /** Every set() as "path" to its fields and options. */
     private val sets = mutableListOf<Triple<String, Map<String, Any?>, SetOptions>>()
+
     /** Each batch as the list of paths it deletes, in order. */
     private val batches = mutableListOf<MutableList<String>>()
+
     /** What reading "portfolio/collection" gives; a missing entry is an empty collection. */
     private val contents = mutableMapOf<String, Task<QuerySnapshot>>()
     private val reads = mutableListOf<String>()

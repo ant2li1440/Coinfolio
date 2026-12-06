@@ -1,9 +1,5 @@
 package com.coinfolio.portfolio
 
-import com.coinfolio.portfolio.data.*
-
-import com.coinfolio.portfolio.domain.*
-
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -29,14 +25,15 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import org.json.JSONArray
-import org.json.JSONObject
+import com.coinfolio.portfolio.data.CoinGeckoClient
 import java.io.IOException
 import java.time.Duration
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Daily summary notification and the home-screen widget. Both work from a small snapshot of
@@ -66,11 +63,14 @@ object DailySummary {
     // ---- settings
 
     @JvmStatic fun enabled(c: Context) = prefs(c).getBoolean("enabled", false)
+
     @JvmStatic fun time(c: Context): LocalTime = LocalTime.of(prefs(c).getInt("hour", 9), prefs(c).getInt("minute", 0))
+
     @JvmStatic fun setEnabled(c: Context, on: Boolean) {
         prefs(c).edit().putBoolean("enabled", on).apply()
         schedule(c, true)
     }
+
     @JvmStatic fun setTime(c: Context, hour: Int, minute: Int) {
         prefs(c).edit().putInt("hour", hour).putInt("minute", minute).apply(); schedule(c, true)
     }

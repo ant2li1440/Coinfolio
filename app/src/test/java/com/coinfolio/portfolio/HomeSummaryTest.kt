@@ -46,7 +46,7 @@ class HomeSummaryTest {
         override fun quotes() = quotes
         override fun quoteTime() = 0L
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
-        override fun uid(): String? = null                 // nothing is published for the widget
+        override fun uid(): String? = null // nothing is published for the widget
         override fun now() = 1_770_000_000_000L
         override fun priceAt(coin: String, at: Long): Double? = null
         override fun portfolioAllTime(): PerformanceSeries.Frame? = null

@@ -4,13 +4,13 @@ import android.content.Context
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.coinfolio.portfolio.I18n
+import java.util.function.Consumer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.function.Consumer
 
 /** The exchange calls the screen makes; the tests use fakes. Both block and save what they load. */
 interface ExchangeGateway {

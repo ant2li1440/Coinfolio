@@ -14,6 +14,8 @@ import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel
+import java.util.function.BooleanSupplier
+import java.util.function.LongSupplier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -34,8 +36,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
-import java.util.function.BooleanSupplier
-import java.util.function.LongSupplier
 
 /** The quote refresh as the screens use it: what is fetched, the status line, the button and settings. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,7 +47,7 @@ class QuoteControlsTest {
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
         .apply { setPalette(AuroraTheme.palette(activity)) }
-    private val now = System.currentTimeMillis()   // the status line compares with the real clock
+    private val now = System.currentTimeMillis() // the status line compares with the real clock
 
     private class Fake(var prices: Map<String, Double>) : QuoteSources {
         var calls = 0

@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
+import java.util.function.LongSupplier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,9 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.function.BooleanSupplier
-import java.util.function.Consumer
-import java.util.function.LongSupplier
 
 /**
  * The quotes on screen: coin prices and market ranks with the time of the last successful

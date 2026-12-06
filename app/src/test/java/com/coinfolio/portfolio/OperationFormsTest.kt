@@ -115,7 +115,7 @@ class OperationFormsTest {
         date.setText("01-02-2026")
         price.setText("50000")
         quantity.setText("0,1")
-        assertEquals("5000.0", invested.text.toString())   // price × quantity until typed over
+        assertEquals("5000.0", invested.text.toString()) // price × quantity until typed over
         invested.setText("5010")
         all(form.window!!.decorView, Button::class.java).single { it.text.toString().contains("Добавить") }
             .performClick()
@@ -129,7 +129,7 @@ class OperationFormsTest {
         fixture.activity.services.forms().showSale(null, "bitcoin")
         val form = alert()
         val (date, sold, price, received, note) = fields(form)
-        assertEquals("68400.0", price.text.toString())   // today's quote as the default price
+        assertEquals("68400.0", price.text.toString()) // today's quote as the default price
         date.setText("15-03-2026")
         sold.setText("0.1")
         price.setText("70000")
@@ -193,7 +193,7 @@ class OperationFormsTest {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", false)
         val form = alert()
         val (date, amount, note) = fields(form)
-        assertEquals("0.4496", amount.text.toString())   // the current balance as the default
+        assertEquals("0.4496", amount.text.toString()) // the current balance as the default
         amount.setText("0.5")
         note.setText("сверка")
         save(form)
@@ -220,12 +220,13 @@ class OperationFormsTest {
         spinner.setSelection(eth)
         save(chooser)
         given.setText("0.1")
-        assertEquals("6840.00", value.text.toString())   // given × today's quote until typed over
+        assertEquals("6840.00", value.text.toString()) // given × today's quote until typed over
         value.setText("6800")
         received.setText("2")
         save(form)
         @Suppress("UNCHECKED_CAST")
         val buys = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.Purchase>>
+
         @Suppress("UNCHECKED_CAST")
         val ops = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.BalanceOperation>>
         verify(cloud).importPortfolio(buys.capture(), any(), ops.capture(), any())

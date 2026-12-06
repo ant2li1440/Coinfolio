@@ -2,6 +2,8 @@ package com.coinfolio.portfolio
 
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import java.util.concurrent.Callable
+import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,8 +12,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
-import java.util.concurrent.Callable
-import java.util.function.Consumer
 
 /** Coroutines for the Java screens: background work whose answer comes back on the main thread. */
 object Background {

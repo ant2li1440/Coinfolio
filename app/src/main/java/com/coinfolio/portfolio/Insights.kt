@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio
 
-import com.coinfolio.portfolio.domain.*
-
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -221,8 +219,8 @@ object Insights {
         var text = if (I18n.english) {
             (if (rising) "The portfolio rose" else "The portfolio fell") + ", driven mostly by " + names(main) + "."
         } else {
-            (if (rising) "Портфель вырос" else "Портфель снизился") + ": сильнее всего " +  // ru-only
-                (if (main.size == 1) "повлияла " else "повлияли ") + names(main) + "."  // ru-only
+            (if (rising) "Портфель вырос" else "Портфель снизился") + ": сильнее всего " + // ru-only
+                (if (main.size == 1) "повлияла " else "повлияли ") + names(main) + "." // ru-only
         }
         if (against.isNotEmpty()) text += t(" В другую сторону — ", " Moving the other way: ") + names(against) + "."
         return text

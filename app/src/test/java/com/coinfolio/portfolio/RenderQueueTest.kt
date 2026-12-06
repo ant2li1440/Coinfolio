@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +12,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.Duration
 
 /** Background rebuilds are merged and never happen under a finger; a waiting one follows the click. */
 @RunWith(RobolectricTestRunner::class)
