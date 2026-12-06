@@ -43,11 +43,18 @@ class AppContainer(context: Context) {
     /** Coin search of the add-coin dialog. */
     val coinSearch: CoinSearch by lazy { CoinSearch() }
 
-    private var quoteSources: QuoteSources = LiveQuoteSources
+    @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 
-    val quotes: QuotesRepository by lazy { QuotesRepository(app, quoteSources) }
+    /** Asks whichever sources are current at each refresh, so a test can swap them at any time. */
+    private val currentQuoteSources = object : QuoteSources {
+        override fun markets(ids: Set<String>) = quoteSources.markets(ids)
+        override fun exchangePrices(ids: Set<String>) = quoteSources.exchangePrices(ids)
+        override fun fiatRates() = quoteSources.fiatRates()
+    }
 
-    /** Tests that must not reach CoinGecko or the exchanges put fakes here before the first refresh. */
+    val quotes: QuotesRepository by lazy { QuotesRepository(app, currentQuoteSources) }
+
+    /** Tests that must not reach CoinGecko or the exchanges put fakes here; the next refresh uses them. */
     @VisibleForTesting fun replaceQuoteSources(sources: QuoteSources) { quoteSources = sources }
 
     private val firebaseAuth: AuthGateway by lazy { FirebaseAuthGateway { FirebaseAuth.getInstance() } }
