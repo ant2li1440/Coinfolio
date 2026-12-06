@@ -3,6 +3,9 @@ package com.coinfolio.portfolio;
 import android.content.SharedPreferences;
 import android.view.View;
 
+import com.coinfolio.portfolio.ui.kit.EyeLook;
+import com.coinfolio.portfolio.ui.kit.Eyes;
+
 /**
  * The eye that hides every amount: whether amounts are hidden, how a hidden amount reads,
  * and the refusals of actions that would show them. The choice is kept in the activity's
@@ -52,7 +55,7 @@ final class AmountPrivacy {
 
     /** The eye that shows or hides every amount; [compact] for the home header. */
     View eyeButton(boolean compact) {
-        return new EyeButton(a, a.kit, a.motion, () -> balancesHidden, this::toggle, compact);
+        return Eyes.eyeView(a, new EyeLook(balancesHidden, compact, a.kit.accent), a.motion::enabled, this::toggle);
     }
 
     private void toggle() {

@@ -80,6 +80,13 @@ public class ScreensTest {
 
     private void idle() { shadowOf(Looper.getMainLooper()).idle(); }
 
+    /** Taps the control a screen reader calls [description], whether it is a View or a Compose node. */
+    private void tap(String description) {
+        UiNodes.Node node = UiNodes.find(root(), description);
+        assertNotNull("Expected control is present: " + description, node);
+        assertTrue("Its click handler ran", node.click());
+    }
+
     private static View find(View v, Predicate<View> match) {
         if (match.test(v)) return v;
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
@@ -171,12 +178,12 @@ public class ScreensTest {
         fixture.set("selectedSection", "analytics");
         fixture.invoke("render");
         idle();
-        find(root(), description("Скрыть все суммы")).performClick();
+        tap("Скрыть все суммы");
         idle();
         assertEquals(true, fixture.get("balancesHidden"));
         assertEquals(true, fixture.activity.getPreferences(android.content.Context.MODE_PRIVATE)
                 .getBoolean("balancesHidden", false));
-        find(root(), description("Показать все суммы")).performClick();
+        tap("Показать все суммы");
         idle();
         assertEquals(false, fixture.get("balancesHidden"));
     }

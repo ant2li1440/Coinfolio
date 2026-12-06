@@ -82,11 +82,17 @@ public class AuroraScreenshotTest {
                     assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
                     requireView(root, v -> description(v).startsWith("Цена одной ETH: $3\u202F140,00"));
                     View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
-                    View eye = requireView(root, v -> description(v).equals("Скрыть все суммы"));
-                    assertSame(balance.getParent(), eye.getParent());
-                    click(v -> description(v).equals("Скрыть все суммы"));
+                    // The eye sits on the balance's line, whether it is a View or a Compose node.
+                    UiNodes.Node eye = UiNodes.find(root, "Скрыть все суммы");
+                    assertNotNull("The eye is on the home page", eye);
+                    View line = (View) balance.getParent();
+                    int[] at = new int[2];
+                    line.getLocationOnScreen(at);
+                    assertTrue("The eye is on the balance's line", new android.graphics.Rect(at[0], at[1],
+                            at[0] + line.getWidth(), at[1] + line.getHeight()).contains(eye.getBounds()));
+                    tap("Скрыть все суммы");
                     requireView(activity.getWindow().getDecorView(), v -> description(v).equals("Цена одной ETH: ••••"));
-                    click(v -> description(v).equals("Показать все суммы"));
+                    tap("Показать все суммы");
 
                 });
                 instrumentation.waitForIdleSync();
