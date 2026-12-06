@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.nav.BottomBar;
+
 import java.util.Objects;
 
 /**
@@ -32,7 +34,7 @@ final class Navigator {
 
     /** A bottom tab is on display. */
     boolean mainTab() {
-        return noCoin() && AuroraBottomNavigation.isTab(selectedSection);
+        return noCoin() && BottomBar.isTab(selectedSection);
     }
 
     /** A page reached from the portfolio, so the «Портфель» tab stays lit under it. */
@@ -69,7 +71,7 @@ final class Navigator {
     /** The page drawn last was a bottom tab; its name, or null. */
     String renderedTab() {
         boolean tab = lastRenderedCoin == null && lastRenderedAssetHistoryCoin == null
-                && AuroraBottomNavigation.isTab(lastRenderedSection);
+                && BottomBar.isTab(lastRenderedSection);
         return tab ? lastRenderedSection : null;
     }
 
@@ -89,7 +91,7 @@ final class Navigator {
 
     /** A tap on a bottom tab; false when it is not a tab or already on display. */
     boolean tab(String section) {
-        if (!AuroraBottomNavigation.isTab(section)) return false;
+        if (!BottomBar.isTab(section)) return false;
         if (noCoin() && section.equals(selectedSection)) return false;
         open(section);
         return true;

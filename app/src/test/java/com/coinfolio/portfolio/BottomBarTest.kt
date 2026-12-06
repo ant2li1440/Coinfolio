@@ -3,10 +3,12 @@ package com.coinfolio.portfolio
 import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -21,6 +23,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
 class BottomBarTest {
+    @get:Rule val compose = createEmptyComposeRule()
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
@@ -43,16 +46,19 @@ class BottomBarTest {
 
     @Before fun russian() = I18n.use(false)
 
+    /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
+        compose.waitForIdle()
         I18n.use(false)
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
 
-    /** The bar with [tab] open, laid out on the whole screen. */
+    /** The bar with [tab] open, laid out on the whole screen, once Compose (if it draws it) is idle. */
     private fun bar(tab: String?): View {
         frame.attach(frame.begin(theme, false, false), theme, true, tab)
         shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
         val decor = activity.window.decorView
         val metrics = activity.resources.displayMetrics
         decor.measure(
