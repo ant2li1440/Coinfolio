@@ -326,9 +326,12 @@ public class AuroraScreenshotTest {
         String previous = prefs.getString("quotes", null);
         try {
             prefs.edit().putString("quotes", "{\"time\":12345678,\"values\":{\"ethereum\":1.2e-15},\"ranks\":{\"ethereum\":2}}").commit();
-            onMain(this::seedInMemoryFixture);
+            // Automatic refresh is off before the fixture makes the ledger ready, in the same main-thread
+            // turn: otherwise a pending tick could try (and, offline, at once fail) a refresh of these coins,
+            // and the next automatic one would then wait out the interval instead of starting.
             onMain(() -> {
                 quotesModel().setAuto(false);
+                seedInMemoryFixture();
                 setQuoteTime(0L);
                 activity.services.quoteControls().loadCache();
             });
@@ -342,6 +345,7 @@ public class AuroraScreenshotTest {
             onMain(() -> {
                 assertEquals(12345678L, quotesModel().getTime());
                 assertFalse(quotesModel().getBusy());
+                quotesModel().forgetAttempts(); // no earlier attempt may hold back the refresh under test
                 quotesModel().setAuto(true);
                 invoke("loadQuotes", new Class<?>[0]);
                 assertTrue(quotesModel().getBusy());
