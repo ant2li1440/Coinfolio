@@ -4,10 +4,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+
+import com.coinfolio.portfolio.domain.LedgerReplay.Flows;
 
 /**
  * Portfolio performance over time, built only from the ledger and market quotes.
@@ -230,7 +231,7 @@ public final class PerformanceSeries {
         Map<String, Double> livePrices = live == null ? Collections.emptyMap() : live;
 
         // ---- daily points: one per completed UTC day, then the live point for today
-        Ledger ledger = new Ledger(buys, changes);
+        LedgerReplay ledger = new LedgerReplay(buys, changes);
         Chain chain = new Chain();
         List<Point> days = new ArrayList<>();
         for (LocalDate day = LocalDate.parse(first); day.isBefore(today); day = day.plusDays(1)) {
@@ -240,7 +241,7 @@ public final class PerformanceSeries {
             for (String c : ledger.coins()) quotes.put(c, dailyQuote(dailyPrices.get(c), day));
             days.add(chain.point((day.toEpochDay() + 1) * DAY_MS - 1, ledger, quotes, cash, coin, false));
         }
-        Ledger todayLedger = ledger;
+        LedgerReplay todayLedger = ledger;
         Flows todayCash = todayLedger.advanceThrough(today.toString());
         Map<String, Quote> todayQuotes = new HashMap<>();
         boolean freshLive = quoteTime > 0 && now - quoteTime <= LIVE_FRESH_MS;
@@ -267,7 +268,7 @@ public final class PerformanceSeries {
         // ---- hourly points for the last 24 hours (ledger dates apply from 00:00 UTC)
         List<Point> hours = new ArrayList<>();
         long lastClose = Math.floorDiv(now, HOUR_MS) * HOUR_MS;
-        Ledger hourLedger = new Ledger(buys, changes);
+        LedgerReplay hourLedger = new LedgerReplay(buys, changes);
         Chain hourChain = new Chain();
         for (long close = lastClose - 23 * HOUR_MS; close <= lastClose; close += HOUR_MS) {
             String date = LocalDate.ofEpochDay(Math.floorDiv(close - 1, DAY_MS)).toString();
@@ -350,78 +351,6 @@ public final class PerformanceSeries {
         return null;
     }
 
-    /** Cash and trades of the events applied in one step, per coin. */
-    private static final class Flows {
-        public final Map<String, Double> cash = new HashMap<>();
-        public final Map<String, Double> bought = new HashMap<>();
-        public final Map<String, Double> tradeValue = new HashMap<>();
-
-        public final Map<String, Double> sold = new HashMap<>();
-        public final Map<String, Double> saleValue = new HashMap<>();
-
-        /** Quantity-weighted price of today's buys, else of today's sales, or null. */
-        public Double tradePrice(String coin) {
-            Double quantity = bought.get(coin), value = tradeValue.get(coin);
-            if (quantity != null && quantity > 0 && value != null && value > 0) return value / quantity;
-            quantity = sold.get(coin); value = saleValue.get(coin);
-            return quantity == null || !(quantity > 0) || value == null || !(value > 0) ? null : value / quantity;
-        }
-    }
-
-    /** Running per-coin totals, advanced one date at a time. */
-    private static final class Ledger {
-        private final List<Portfolio.Purchase> buys;
-        private final List<Portfolio.BalanceOperation> changes;
-        private final Map<String, CoinTotals> totals = new LinkedHashMap<>();
-        private final Map<String, Portfolio.Holding> holdings = new LinkedHashMap<>();
-        private int nextBuy, nextChange;
-        /** Realised profit of all coins so far, from sales at average cost. */
-        public double realized() {
-            double sum = 0;
-            for (Portfolio.Holding h : holdings.values()) sum += h.realized;
-            return sum;
-        }
-
-        public Ledger(List<Portfolio.Purchase> buys, List<Portfolio.BalanceOperation> changes) {
-            this.buys = buys; this.changes = changes;
-        }
-
-        /** Applies every event dated on or before {@code date}, in date order. */
-        public Flows advanceThrough(String date) {
-            Flows flows = new Flows();
-            java.util.Set<String> changed = new java.util.HashSet<>();
-            while (true) {
-                Portfolio.Purchase p = nextBuy < buys.size() && buys.get(nextBuy).date.compareTo(date) <= 0
-                        ? buys.get(nextBuy) : null;
-                Portfolio.BalanceOperation o = nextChange < changes.size()
-                        && changes.get(nextChange).date.compareTo(date) <= 0 ? changes.get(nextChange) : null;
-                if (p == null && o == null) break;
-                if (p != null && (o == null || p.date.compareTo(o.date) <= 0)) {   // buys first on a date
-                    nextBuy++;
-                    totals.computeIfAbsent(p.coin, k -> new CoinTotals()).add(p);
-                    flows.cash.merge(p.coin, p.invested, Double::sum);
-                    flows.bought.merge(p.coin, p.quantity, Double::sum);
-                    flows.tradeValue.merge(p.coin, p.quantity * p.price, Double::sum);
-                    changed.add(p.coin);
-                } else {
-                    nextChange++;
-                    totals.computeIfAbsent(o.coin, k -> new CoinTotals()).add(o);
-                    if (o.isSale()) {
-                        flows.cash.merge(o.coin, -o.proceeds, Double::sum);
-                        flows.sold.merge(o.coin, o.soldQuantity(), Double::sum);
-                        flows.saleValue.merge(o.coin, o.soldQuantity() * o.price, Double::sum);
-                    }
-                    changed.add(o.coin);
-                }
-            }
-            for (String c : changed) holdings.put(c, totals.get(c).holding(c));
-            return flows;
-        }
-
-        public Iterable<String> coins() { return holdings.keySet(); }
-        public Portfolio.Holding holding(String coin) { return holdings.get(coin); }
-    }
-
     /**
      * Chains time-weighted returns. A step with purchases is split at the purchase: the
      * bought coin's existing units are revalued at the known trade price, other coins at
@@ -433,7 +362,8 @@ public final class PerformanceSeries {
         private final Map<String, Double> previousValue = new HashMap<>();
         private final Map<String, Double> previousQuantity = new HashMap<>();
 
-        public Point point(long at, Ledger ledger, Map<String, Quote> quotes, Flows flows, String scope, boolean live) {
+        public Point point(long at, LedgerReplay ledger, Map<String, Quote> quotes, Flows flows, String scope,
+                           boolean live) {
             double value = 0, invested = 0, gross = 0, v0 = 0, v1 = 0, middle = 0, flow = 0;
             boolean anyHeld = false, anyValued = false;
             TreeSet<String> excluded = new TreeSet<>(), estimated = new TreeSet<>();
