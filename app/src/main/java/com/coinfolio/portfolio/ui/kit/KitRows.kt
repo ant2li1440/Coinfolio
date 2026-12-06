@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -21,25 +22,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
+import com.coinfolio.portfolio.VogueType
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /*
- * ViewKit's tappable rows for pages moved to Compose: the same surfaces, sizes and press motion as
- * ViewKit.ledgerRow and AuroraMotion.press.
+ * ViewKit's tappable rows and buttons for pages moved to Compose: the same surfaces, sizes and press
+ * motion as ViewKit.ledgerRow, ViewKit.styledButton and AuroraMotion.press.
  */
 
-/** A held row shrinks to this (AuroraMotion.press), when the app's motion is on. */
+/** A held row or button shrinks to this (AuroraMotion.press), when the app's motion is on. */
 private const val PRESSED_SCALE = .97f
 private const val PRESS_MILLIS = 120
 private const val RELEASE_MILLIS = 150
@@ -47,17 +56,23 @@ private const val RELEASE_MILLIS = 150
 /** Every ViewKit surface has 14dp corners (ViewKit.lightSurface caps the radius at 14). */
 private val SURFACE = RoundedCornerShape(14.dp)
 
-/** The colours ViewKit took from the palette for its rows (ViewKit.setPalette). */
+/** The colours ViewKit took from the palette for its rows and buttons (ViewKit.setPalette). */
 data class KitColors(
     val ink: Int,
     val muted: Int,
     val line: Int,
     val raised: Int,
     val accent: Int,
+    val primaryStart: Int,
+    val primaryEnd: Int,
+    val primaryPressed: Int,
+    val primaryText: Int,
 ) {
     companion object {
         @JvmStatic fun from(p: AuroraTheme.Palette) = KitColors(
             ink = p.text, muted = kitMuted(p.dark, p.muted), line = p.border, raised = p.raised, accent = p.accent,
+            primaryStart = p.primaryStart, primaryEnd = p.primaryEnd, primaryPressed = p.primaryPressed,
+            primaryText = p.primaryText,
         )
     }
 }
@@ -124,4 +139,46 @@ fun KitLedgerRow(line: LedgerLine, c: KitColors, press: Boolean, open: () -> Uni
         }
     }
     KitHairline(c.line)
+}
+
+/**
+ * The filled primary button (ViewKit.styledButton, kind 1): full width, at least 48dp high, 4dp
+ * above and below, the primary gradient that darkens while held, and its title centred as a
+ * Button centres it (with the font's own padding, which a Button keeps).
+ */
+@Composable
+fun KitButton(title: String, c: KitColors, press: Boolean, action: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val scale = pressScale(press, pressed)
+    val fill = if (pressed) {
+        SolidColor(Color(c.primaryPressed))
+    } else {
+        Brush.linearGradient(listOf(Color(c.primaryStart), Color(c.primaryEnd)))
+    }
+    val style = VogueType.text(14.sp, FontWeight.SemiBold).copy(
+        fontFeatureSettings = null,
+        letterSpacing = 0.02.em,
+        platformStyle = PlatformTextStyle(includeFontPadding = true),
+    )
+    Box(
+        Modifier.padding(vertical = 4.dp).fillMaxWidth().heightIn(min = 48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .background(fill, SURFACE)
+            .border(edge(), if (focused && !pressed) Color(c.accent) else Color.Transparent, SURFACE)
+            .clickable(interaction, indication = null, role = Role.Button, onClick = action)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        KitLabel(title, style, c.primaryText, Modifier.align(KitCenter), align = TextAlign.Center)
+    }
+}
+
+/** Gravity.CENTER as a TextView applies it: an odd pixel of free space goes below and to the right. */
+private val KitCenter = Alignment { size, space, _ ->
+    IntOffset((space.width - size.width) / 2, (space.height - size.height) / 2)
 }
