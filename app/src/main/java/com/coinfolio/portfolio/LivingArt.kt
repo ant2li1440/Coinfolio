@@ -12,8 +12,18 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
-import android.view.View
-import android.view.animation.DecelerateInterpolator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.AbstractComposeView
 import java.time.LocalDate
 import kotlin.random.Random
 
@@ -137,24 +147,23 @@ class LivingArtView(
     context: Context,
     private val art: LivingArt.Art?,
     private val fadeToStart: Boolean = true,
-) : View(context) {
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+) : AbstractComposeView(context) {
     private val strength = LivingArt.intensity(context)
-    private var composed: Bitmap? = null
-    private var shown = 1f
 
     init {
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         isClickable = false
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        composed = if (art == null || w <= 0 || h <= 0) null else compose(w, h)
+    @Composable override fun Content() {
+        // Screens are rebuilt often (quotes, sync); only a newly chosen artwork fades in.
+        val fresh = remember { art != null && revealed.add(art.name + "/" + fadeToStart) }
+        FadingPicture(fresh, ART_FADE_MS) { w, h -> if (art == null) null else compose(w, h) }
     }
 
     private fun compose(w: Int, h: Int): Bitmap? {
-        val key = "${art!!.res}/$w/$h/$fadeToStart/$strength"
+        val art = art ?: return null
+        val key = "${art.res}/$w/$h/$fadeToStart/$strength"
         cache.get(key)?.let { return it }
         val image = LivingArt.bitmap(context, art) ?: return null
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -184,27 +193,6 @@ class LivingArtView(
         fade(ramp(0f, 0f, 0f, h * .18f))
         cache.put(key, out)
         return out
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        // Screens are rebuilt often (quotes, sync); only a newly chosen artwork fades in.
-        if (art == null || !revealed.add(art.name + "/" + fadeToStart) || !ValueAnimator.areAnimatorsEnabled()) {
-            return
-        }
-        shown = 0f
-        ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 320
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { shown = it.animatedValue as Float; invalidate() }
-            start()
-        }
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        val image = composed ?: return
-        paint.alpha = (255 * shown).toInt().coerceIn(0, 255)
-        canvas.drawBitmap(image, 0f, 0f, paint)
     }
 
     companion object {
@@ -270,16 +258,16 @@ object HeroArt {
  * colour that is strongest at the bottom (the picture flows into the page) and light at the top.
  * Composed once per size and cached.
  */
-class HeroArtView(context: Context, private val hero: HeroArt.Hero, private val page: Int) : View(context) {
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private var composed: Bitmap? = null
-    private var shown = 1f
+class HeroArtView(
+    context: Context,
+    private val hero: HeroArt.Hero,
+    private val page: Int,
+) : AbstractComposeView(context) {
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
 
-    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        composed = if (w <= 0 || h <= 0) null else compose(w, h)
+    @Composable override fun Content() {
+        val fresh = remember { revealed.add(hero.name) }
+        FadingPicture(fresh, HERO_FADE_MS, ::compose)
     }
 
     private fun compose(w: Int, h: Int): Bitmap? {
@@ -314,27 +302,39 @@ class HeroArtView(context: Context, private val hero: HeroArt.Hero, private val 
         return out
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (!revealed.add(hero.name) || !ValueAnimator.areAnimatorsEnabled()) return
-        shown = 0f
-        ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 420; interpolator = DecelerateInterpolator()
-            addUpdateListener { shown = it.animatedValue as Float; invalidate() }
-            start()
-        }
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        val image = composed ?: return
-        paint.alpha = (255 * shown).toInt().coerceIn(0, 255)
-        canvas.drawBitmap(image, 0f, 0f, paint)
-    }
-
     companion object {
         private val revealed = HashSet<String>()
         private val cache = object : android.util.LruCache<String, Bitmap>(12 * 1024 * 1024) {
             override fun sizeOf(key: String, value: Bitmap) = value.byteCount
         }
     }
+}
+
+/** How long a newly shown artwork takes to fade in. */
+private const val ART_FADE_MS = 320
+
+/** How long a newly shown home header picture takes to fade in. */
+private const val HERO_FADE_MS = 420
+
+/** Quick at first, then slowing down (DecelerateInterpolator). */
+private val Decelerate = Easing { 1f - (1f - it) * (1f - it) }
+
+/**
+ * A picture filling its place, made by [picture] for its size in pixels (null: nothing to show).
+ * When [fresh] (new to the screen) and animations are on, it fades in over [fadeMillis]; otherwise
+ * it is there at once.
+ */
+@Composable
+private fun FadingPicture(fresh: Boolean, fadeMillis: Int, picture: (Int, Int) -> Bitmap?) {
+    val fades = fresh && ValueAnimator.areAnimatorsEnabled()
+    val shown = remember { Animatable(if (fades) 0f else 1f) }
+    LaunchedEffect(fades) { if (fades) shown.animateTo(1f, tween(fadeMillis, easing = Decelerate)) }
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            val w = size.width.toInt()
+            val h = size.height.toInt()
+            val image = if (w <= 0 || h <= 0) null else picture(w, h)?.asImageBitmap()
+            onDrawBehind { if (image != null) drawImage(image, alpha = shown.value) }
+        },
+    )
 }
