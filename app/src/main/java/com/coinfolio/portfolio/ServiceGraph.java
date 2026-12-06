@@ -56,7 +56,7 @@ final class ServiceGraph {
             @Override public void writeExport(Uri uri){a.services.backupActions().writeExport(uri);}
             @Override public void readImport(Uri uri){a.services.backupActions().readImport(uri,null);}
             @Override public void writeExcel(Uri uri){a.services.backupActions().writeExcel(uri);}
-            @Override public void keepAccess(Uri uri,int flags){a.takeUriPermission(uri,flags);}
+            @Override public void keepAccess(Uri uri,int flags){a.results.keepAccess(uri,flags);}
             @Override public void toast(String message){a.toast(message);}
         });
         return files;
@@ -84,7 +84,7 @@ final class ServiceGraph {
     LoginHost loginHost() {
         if (loginHost == null) loginHost = new LoginHost(a, a.signIn.loginModel(),
                 () -> {
-                    a.startActivityForResult(a.signIn.googleClient().getSignInIntent(), MainActivity.LOGIN);
+                    a.startActivityForResult(a.signIn.googleClient().getSignInIntent(), ActivityResults.LOGIN);
                     return kotlin.Unit.INSTANCE;
                 },
                 message -> { a.toast(message); return kotlin.Unit.INSTANCE; });

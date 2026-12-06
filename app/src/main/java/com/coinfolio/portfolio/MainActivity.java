@@ -1,34 +1,18 @@
 package com.coinfolio.portfolio;
 
-import com.coinfolio.portfolio.data.*;
-import com.coinfolio.portfolio.data.LedgerState;
-import com.coinfolio.portfolio.ui.settings.SettingsItem;
-import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
-import com.coinfolio.portfolio.ui.settings.Tone;
-import androidx.lifecycle.ViewModelProvider;
-import com.coinfolio.portfolio.ui.asset.AssetTab;
-import com.coinfolio.portfolio.ui.asset.AssetViewModel;
-import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
-import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
-import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
-
-import com.coinfolio.portfolio.domain.*;
-
-import android.content.res.Configuration;
-import android.app.AlertDialog;
 import android.content.Intent;
-import android.net.Uri;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.View;
-import android.widget.*;
-import com.google.firebase.auth.*;
-import java.util.*;
+import android.widget.Toast;
+import com.coinfolio.portfolio.data.CloudRepository;
+import com.coinfolio.portfolio.ui.settings.SettingsItem;
+import com.google.firebase.auth.FirebaseAuth;
+import java.util.Map;
 
 /** Native Android screen. Firestore owns the persistent, account-scoped cache. */
 public class MainActivity extends androidx.activity.ComponentActivity {
-    static final int LOGIN=10, EXPORT=BackupActions.EXPORT, IMPORT=BackupActions.IMPORT, EXCEL=BackupActions.EXCEL;
     /** The light or dark look and its colors. */
     final Appearance look=new Appearance(this);
     boolean assetDetailsExpanded=false;
@@ -95,6 +79,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final PageActions go=new PageActions(this);
     /** Sets the screen up and tears it down with the activity. */
     final ScreenLifecycle life=new ScreenLifecycle(this);
+    /** Answers from the screens the app started for a result. */
+    final ActivityResults results=new ActivityResults(this);
 
     FirebaseAuth auth;
     FirebaseAuth.AuthStateListener authListener;
@@ -165,21 +151,10 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     void operation(java.util.function.Consumer<CloudRepository.Completion> action){services.sync().operation(account.repository,action);}
 
 
-    @Override protected void onActivityResult(int request,int result,Intent data){
-        super.onActivityResult(request,result,data);
-        if (request == BackupFolder.REQUEST) {
-            folder.answered(result, data);
-            return;
-        }
-        if (request == LOGIN) {
-            signIn.answered(data);
-            return;
-        }
-        services.files().answered(request,result,data);
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        results.answered(request, result, data);
     }
-    /** The flags come from the result Intent, masked to the read/write grants it actually carries. */
-    @android.annotation.SuppressLint("WrongConstant")
-    void takeUriPermission(Uri uri,int readWriteFlags){getContentResolver().takePersistableUriPermission(uri,readWriteFlags);}
 
     void loadQuotes(){services.quoteControls().load();}
 
