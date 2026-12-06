@@ -53,6 +53,7 @@ import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.kitLineSpaced
 import com.coinfolio.portfolio.ui.kit.kitMuted
 import com.coinfolio.portfolio.ui.kit.kitPixels
+import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
 import kotlin.math.max
 import kotlin.math.min
@@ -248,7 +249,7 @@ private const val FULL_SCORE = 100f
 @Composable
 private fun RiskScale(score: Int, c: InsightsColors, modifier: Modifier) {
     val description = "Риск " + score + " из 100"
-    Canvas(modifier.semantics { contentDescription = description }) {
+    Canvas(modifier.semantics { contentDescription = kitSpoken(description) }) {
         fun px(dp: Int) = (dp * density).roundToInt().toFloat()
         val w = size.width
         val y = size.height / 2f
@@ -299,7 +300,7 @@ private fun MoverRow(line: MoverLine, c: InsightsColors, press: Boolean, open: (
             .background(if (pressed) Color(c.pressed) else Color.Transparent, shape)
             .border(edge, if (pressed || focused) Color(c.accent) else Color.Transparent, shape)
             .clickable(interaction, indication = null, onClick = open)
-            .semantics { contentDescription = line.description }
+            .semantics { contentDescription = kitSpoken(line.description) }
             .padding(vertical = 10.dp),
         verticalAlignment = KitCenterVertically,
     ) {

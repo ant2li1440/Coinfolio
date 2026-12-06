@@ -184,9 +184,14 @@ class InsightsScreenTest {
         I18n.use(true)
         val page = page()
         screen.renderToday(page, twoMovers(), 3)
+        I18n.translateTree(page)
         val shown = texts(page)
         assertTrue(shown.toString(), shown.none(::hasCyrillic))
         assertEquals(I18n.tr("Изменение за 24 часа")!!.uppercase(Locale("ru")), shown.first())
+        val read = descriptions(page)
+        assertEquals(2, read.size)
+        assertTrue("A screen reader hears English: $read", read.none(::hasCyrillic))
+        assertTrue(read.toString(), read.all { it.endsWith(". Open coin") })
     }
 
     @Test fun analysisShowsTheScoreAndEveryParagraph() {
@@ -207,9 +212,11 @@ class InsightsScreenTest {
         I18n.use(true)
         val page = page()
         screen.renderAnalysis(page, report(), false)
+        I18n.translateTree(page)
         val shown = texts(page)
         assertTrue(shown.contains(I18n.tr("Профиль риска: умеренный")))
         assertTrue(shown.containsAll(listOf(I18n.tr("консервативный"), I18n.tr("агрессивный"))))
         assertFalse(hasCyrillic(shown.first()))
+        assertEquals(listOf("Risk 64 of 100"), descriptions(page))
     }
 }
