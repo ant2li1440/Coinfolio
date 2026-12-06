@@ -4,7 +4,6 @@ import com.coinfolio.portfolio.data.*;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
-import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
@@ -22,9 +21,20 @@ import java.util.*;
 final class PageGraph {
     private final MainActivity a;
 
+    /** The home page and the parts reached from it; built there, handed out here under the same names. */
+    private final HomeGraph home;
+
     PageGraph(MainActivity a) {
         this.a = a;
+        home = new HomeGraph(a);
     }
+
+    HomePage homePage() { return home.homePage(); }
+    HomeSummary homeSummary() { return home.homeSummary(); }
+    PortfolioRows portfolioRows() { return home.portfolioRows(); }
+    OtherAssetsScreen others() { return home.others(); }
+    InsightsScreen insights() { return home.insights(); }
+    ExchangesScreen exchanges() { return home.exchanges(); }
 
     /** The top of each page; created with the activity. */
     private PageHeader header;
@@ -78,135 +88,6 @@ final class PageGraph {
         return historyPage;
     }
 
-    /** The home page; created with the activity. */
-    private HomePage homePage;
-
-    HomePage homePage(){
-        if(homePage!=null)return homePage;
-        homePage=new HomePage(a,a.kit,new HomePage.Host(){
-            @Override public HomeSummary summary(){return homeSummary();}
-            @Override public OtherAssetsScreen others(){return PageGraph.this.others();}
-            @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
-            @Override public PortfolioRows rows(){return portfolioRows();}
-            @Override public boolean ledgerReady(){return a.services.sync().ready();}
-            @Override public boolean hasRecords(){
-                return !a.records.purchases.isEmpty()||!a.records.balanceOperations.isEmpty();
-            }
-            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
-            @Override public ListView list(){return a.services.frame().rowsList;}
-            @Override public void warmAnalytics(){analyticsPage().scheduleWarm();}
-            @Override public void openExchanges(){a.nav.selectedSection="exchanges";render();}
-            @Override public void render(){a.render();}
-        });
-        return homePage;
-    }
-
-    /** The «Биржи» page; created with the activity. */
-    private ExchangesScreen exchangesScreen;
-
-    ExchangesScreen exchanges(){
-        if(exchangesScreen==null)exchangesScreen=new ExchangesScreen(a,a.kit,new ExchangesScreen.Host(){
-            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public Map<String,Double> recordedByTicker(){
-                Map<String,Double> recorded=new HashMap<>();
-                try{for(PortfolioAnalytics.Row row:a.records.analyticsSnapshot().rows)if(row.holding!=null)
-                    recorded.merge(a.records.asset(row.coin).symbol.toUpperCase(Locale.ROOT),row.holding.quantity,
-                            Double::sum);}
-                catch(IllegalArgumentException ignored){}
-                return recorded;
-            }
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
-            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
-            @Override public long generation(){return a.account.accountGeneration;}
-            @Override public boolean showingExchanges(){return "exchanges".equals(a.nav.selectedSection);}
-            @Override public boolean showingHome(){return a.nav.home();}
-            @Override public void render(){a.render();}
-            @Override public void requestRender(){a.requestRender();}
-            @Override public void post(Runnable action){a.timers.post(action);}
-        });
-        return exchangesScreen;
-    }
-
-    /** The top of the home page and the coins' 24-hour moves; created with the activity. */
-    private HomeSummary homeSummary;
-
-    HomeSummary homeSummary(){
-        if(homeSummary==null)homeSummary=new HomeSummary(a,a.kit,a.motion,new HomeSummary.Host(){
-            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.services.sync().ready();}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
-            @Override public Map<String,Double> quotes(){return a.models.quotes();}
-            @Override public long quoteTime(){return a.models.quotesModel().getTime();}
-            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public String uid(){return a.account.activeUid;}
-            @Override public long now(){return a.services.history().now();}
-            @Override public Double priceAt(String coin,long at){return a.services.history().priceAt(coin,at);}
-            @Override public PerformanceSeries.Frame portfolioAllTime(){return a.services.history().portfolioAllTime();}
-            @Override public View eye(boolean compact){return a.amounts.eyeButton(compact);}
-            @Override public String bookName() {
-                return BooksScreen.name(a.account.books, a.account.activeBook);
-            }
-            @Override public void showBooks(){a.pages.booksScreen().showList();}
-            @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
-            @Override public void setDisplayCurrency(String code){a.currency.setDisplayCurrency(code);}
-            @Override public void openHistory(){a.go.openHistory();}
-            @Override public void openToday(){a.nav.selectedSection="today";a.render();}
-            @Override public void openInsights(){
-                a.screen.insightsFresh=true;
-                a.nav.selectedSection="insights";
-                a.render();
-            }
-        });
-        return homeSummary;
-    }
-
-    /** «Сегодня» and «Анализ портфеля»; created with the activity. */
-    private InsightsScreen insightsScreen;
-
-    InsightsScreen insights(){
-        if(insightsScreen==null)insightsScreen=new InsightsScreen(a,a.kit,a.motion,new InsightsScreen.Host(){
-            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public String assetName(String coin){return a.records.asset(coin).name;}
-            @Override public void openAsset(String coin){a.go.openAsset(coin);}
-        });
-        return insightsScreen;
-    }
-
-    /** «Другие активы», their home row and the coins sold out; created with the activity. */
-    private OtherAssetsScreen otherAssetsScreen;
-
-    OtherAssetsScreen others(){
-        if(otherAssetsScreen!=null)return otherAssetsScreen;
-        otherAssetsScreen=new OtherAssetsScreen(a,a.kit,a.motion,new OtherAssetsScreen.Host(){
-            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.services.sync().ready();}
-            @Override public List<Portfolio.OtherAsset> otherAssets(){return a.records.otherAssets;}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){
-                try{return a.records.analyticsSnapshot();}catch(IllegalArgumentException ex){return null;}
-            }
-            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public void openOperations(String coin){
-                a.go.openAsset(coin);a.models.assetModel().setTab(AssetTab.OPERATIONS);a.render();
-            }
-            @Override public void openOtherAssets(){a.nav.selectedSection="other";a.render();}
-            @Override public void render(){a.render();}
-            @Override public boolean canEdit(){
-                return a.amounts.requireRevealed()&&a.account.repository!=null&&a.requireLedgerReady();
-            }
-            @Override public java.util.function.BooleanSupplier session(){
-                return a.account.session();
-            }
-            @Override public void save(Portfolio.OtherAsset asset){
-                a.operation(done->a.account.repository.upsertOtherAsset(asset,done));
-            }
-            @Override public void delete(String id){a.operation(done->a.account.repository.deleteOtherAsset(id,done));}
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
-            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
-        });
-        return otherAssetsScreen;
-    }
-
     /** The «Портфели» dialogs; created with the activity. */
     private BooksScreen booksScreen;
 
@@ -228,33 +109,6 @@ final class PageGraph {
             @Override public void post(Runnable action){a.timers.post(action);}
         });
         return booksScreen;
-    }
-
-    /** The asset rows of the home page; created with the activity. */
-    private PortfolioRows portfolioRows;
-
-    PortfolioRows portfolioRows(){
-        if(portfolioRows==null)portfolioRows=new PortfolioRows(a,a.kit,a.motion,new PortfolioRows.Host(){
-            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public boolean ledgerReady(){return a.services.sync().ready();}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
-            @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
-            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public Map<String,Double> quotes(){return a.models.quotes();}
-            @Override public BalanceRecorder.AssetHistoryState history(String coin) {
-                return a.services.recorder().forAsset(coin);
-            }
-            @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
-            @Override public ListView list(){return a.services.frame().rowsList;}
-            @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
-                a.services.frame().showRows(count,makeRow,a.nav.home()?0:a.kit.dp(2));
-            }
-            @Override public View screenRoot(){return a.services.frame().screenRoot;}
-            @Override public boolean scrollIdle(){return a.services.frame().listIdle();}
-            @Override public void openAsset(String coin){a.go.openAsset(coin);}
-            @Override public void render(){a.render();}
-        });
-        return portfolioRows;
     }
 
     /** «Покупки»; created with the activity. */
