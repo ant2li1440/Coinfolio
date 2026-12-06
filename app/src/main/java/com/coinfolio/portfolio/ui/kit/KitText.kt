@@ -83,6 +83,12 @@ fun KitLabel(value: String, style: TextStyle, color: Int, modifier: Modifier = M
     Text(text, Modifier.clipToBounds().then(modifier).fillMaxWidth(), Color(color), textAlign = align, style = style)
 }
 
+/**
+ * What a screen reader says for [value] (a content description): translated, as I18n.translateTree
+ * translated a View's description when the screen was drawn. Compose descriptions do not pass through it.
+ */
+fun kitSpoken(value: String): String = I18n.tr(value) ?: value
+
 /** A text with 5dp above and below (ViewKit.addText). */
 @Composable
 fun KitSpaced(value: String, size: TextUnit, color: Int) =
