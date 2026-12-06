@@ -192,15 +192,14 @@ class CloudBooksTest {
             FirebaseFirestoreException("x", FirebaseFirestoreException.Code.UNAVAILABLE))
         assertEquals("Не удалось прочитать портфель. Проверьте подключение.",
             run { repository.deleteBookForever("b1", it) })
-        assertEquals("the prepared batch was never committed", listOf(listOf("p/1")), batches)
+        assertEquals("no batch is even started", listOf<List<String>>(), batches)
     }
 
     /**
-     * Pinned as it is today: the reads are checked one by one while batches are already being sent,
-     * so a portfolio with more than 450 records in an earlier collection loses those records even though
-     * the user is told that the portfolio could not be read.
+     * Every read is checked before the first delete: a failed read in a later collection leaves a large
+     * earlier collection whole (before 3z11 the first full batch of 450 had already been deleted).
      */
-    @Test fun aFailedReadAfterAFullBatchHasAlreadyDeletedThatBatch() {
+    @Test fun aFailedReadDeletesNothingEvenAfterAFullBatch() {
         val committed = mutableListOf<Int>()
         `when`(database.batch()).thenAnswer {
             val deletes = mutableListOf<String>()
@@ -221,6 +220,6 @@ class CloudBooksTest {
             FirebaseFirestoreException("x", FirebaseFirestoreException.Code.UNAVAILABLE))
         assertEquals("Не удалось прочитать портфель. Проверьте подключение.",
             run { repository.deleteBookForever("b1", it) })
-        assertEquals(listOf(450), committed)
+        assertEquals(listOf<Int>(), committed)
     }
 }
