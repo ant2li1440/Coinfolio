@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.os.Handler;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -49,18 +48,17 @@ final class AnalyticsPage {
     private final Activity activity;
     private final ViewKit kit;
     private final CoinLogoLoader logos;
-    private final Handler handler;
+    private final MainTimer warm;
     private final Host host;
     private AnalyticsHost analyticsHost;
     private LinearLayout warmHolder;
     private boolean analyticsWarm;
-    private final Runnable warm = this::warm;
 
-    AnalyticsPage(Activity activity, ViewKit kit, CoinLogoLoader logos, Handler handler, Host host) {
+    AnalyticsPage(Activity activity, ViewKit kit, CoinLogoLoader logos, MainTimers timers, Host host) {
         this.activity = activity;
         this.kit = kit;
         this.logos = logos;
-        this.handler = handler;
+        this.warm = timers.timer(this::warm);
         this.host = host;
     }
 
@@ -92,7 +90,7 @@ final class AnalyticsPage {
         analyticsHost = null;
         host.model().reset();
         analyticsWarm = false;
-        handler.removeCallbacks(warm);
+        warm.cancel();
         if (warmHolder != null) {
             warmHolder.removeAllViews();
             if (warmHolder.getParent() != null) ((ViewGroup) warmHolder.getParent()).removeView(warmHolder);
@@ -142,8 +140,7 @@ final class AnalyticsPage {
     /** The home screen was drawn: prepares the analytics screen a moment later, once. */
     void scheduleWarm() {
         if (analyticsWarm) return;
-        handler.removeCallbacks(warm);
-        handler.postDelayed(warm, WARM_DELAY);
+        warm.schedule(WARM_DELAY);
     }
 
     /**
@@ -155,7 +152,7 @@ final class AnalyticsPage {
         if (analyticsWarm || activity.isFinishing() || activity.isDestroyed() || !host.home()
                 || !host.ledgerReady()) return;
         if (host.touching()) {
-            handler.postDelayed(warm, WARM_RETRY);
+            warm.schedule(WARM_RETRY);
             return;
         }
         AnalyticsHost compose = analyticsHost();

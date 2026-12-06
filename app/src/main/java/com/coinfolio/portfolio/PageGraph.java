@@ -123,7 +123,7 @@ final class PageGraph {
             @Override public boolean showingHome(){return a.nav.home();}
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}
-            @Override public void post(Runnable action){a.handler.post(action);}
+            @Override public void post(Runnable action){a.timers.post(action);}
         });
         return exchangesScreen;
     }
@@ -225,7 +225,7 @@ final class PageGraph {
             }
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void toast(String message){a.toast(message);}
-            @Override public void post(Runnable action){a.handler.post(action);}
+            @Override public void post(Runnable action){a.timers.post(action);}
         });
         return booksScreen;
     }
@@ -334,7 +334,7 @@ final class PageGraph {
 
     AnalyticsPage analyticsPage() {
         if (analyticsPage != null) return analyticsPage;
-        analyticsPage = new AnalyticsPage(a, a.kit, a.logos, a.handler, new AnalyticsPage.Host() {
+        analyticsPage = new AnalyticsPage(a, a.kit, a.logos, a.timers, new AnalyticsPage.Host() {
             @Override public boolean ledgerReady() { return a.services.sync().ready(); }
             @Override public boolean amountsHidden() { return a.amounts.balancesHidden; }
             @Override public PortfolioAnalytics.Snapshot snapshot() { return a.records.analyticsSnapshot(); }

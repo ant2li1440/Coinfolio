@@ -1,9 +1,10 @@
 package com.coinfolio.portfolio
 
-import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,7 +19,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33])
 class RenderQueueTest {
     private var renders = 0
-    private val queue = RenderQueue(Handler(Looper.getMainLooper())) { renders++ }
+    private val queue = RenderQueue(MainTimers(CoroutineScope(SupervisorJob()))) { renders++ }
 
     private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
