@@ -32,8 +32,10 @@ public final class HistoricalQuoteCache {
             in.readFully(bytes);
             CRC32 crc=new CRC32();crc.update(bytes);
             if(in.read()!=-1||crc.getValue()!=checksum)throw new IOException("Повреждение кэша");
-            HistoricalPriceClient.Result result=HistoricalPriceClient.parsePriceFile(new String(bytes,StandardCharsets.UTF_8));
-            return new HistoricalPriceClient.Result(result.prices,provider,at,result.failures,result.completed,result.total);
+            HistoricalPriceClient.Result result =
+                HistoricalPriceClient.parsePriceFile(new String(bytes, StandardCharsets.UTF_8));
+            return new HistoricalPriceClient.Result(
+                result.prices, provider, at, result.failures, result.completed, result.total);
         }
     }
 

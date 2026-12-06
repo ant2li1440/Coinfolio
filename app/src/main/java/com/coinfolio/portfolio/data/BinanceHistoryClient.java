@@ -154,7 +154,8 @@ public final class BinanceHistoryClient {
             if (status == 400)  // unknown or retired symbol
                 throw new AutomaticHistory.ProviderFailure("Binance: пара недоступна.", 404);
             if (status != HttpURLConnection.HTTP_OK)
-                throw new AutomaticHistory.ProviderFailure("Binance временно недоступен (HTTP " + status + ").", status);
+                throw new AutomaticHistory.ProviderFailure(
+                    "Binance временно недоступен (HTTP " + status + ").", status);
             try (InputStream input = connection.getInputStream();
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];

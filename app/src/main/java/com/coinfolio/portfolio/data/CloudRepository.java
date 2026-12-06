@@ -37,9 +37,11 @@ public final class CloudRepository implements LedgerSource {
         public void onError(String message);
         public default void onAssets(List<Portfolio.Asset> assets, boolean fromCache, boolean pendingWrites) {}
         public default void onAssetsError(String message) { onError(message); }
-        public default void onBalanceOperations(List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
+        public default void onBalanceOperations(
+                List<Portfolio.BalanceOperation> operations, boolean fromCache, boolean pendingWrites) {}
         public default void onBalanceOperationsError(String message) { onError(message); }
-        public default void onOtherAssets(List<Portfolio.OtherAsset> assets, boolean fromCache, boolean pendingWrites) {}
+        public default void onOtherAssets(
+                List<Portfolio.OtherAsset> assets, boolean fromCache, boolean pendingWrites) {}
         /** The user's extra portfolios (the main one is implicit and not listed). */
         public default void onBooks(List<Book> books, boolean fromCache) {}
     }
@@ -50,7 +52,11 @@ public final class CloudRepository implements LedgerSource {
         /** Archived portfolios keep all records and can be restored; only the archive deletes for good. */
         public final boolean archived;
         public Book(String id, String name) { this(id, name, false); }
-        public Book(String id, String name, boolean archived) { this.id = id; this.name = name; this.archived = archived; }
+        public Book(String id, String name, boolean archived) {
+            this.id = id;
+            this.name = name;
+            this.archived = archived;
+        }
     }
 
     public interface Completion {
@@ -81,7 +87,9 @@ public final class CloudRepository implements LedgerSource {
         this(uid, book, FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
     }
 
-    public CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) { this(uid, null, auth, database); }
+    public CloudRepository(String uid, FirebaseAuth auth, FirebaseFirestore database) {
+        this(uid, null, auth, database);
+    }
 
     public CloudRepository(String uid, String book, FirebaseAuth auth, FirebaseFirestore database) {
         if (uid == null || uid.isEmpty() || uid.contains("/")) {
@@ -106,7 +114,10 @@ public final class CloudRepository implements LedgerSource {
     public void upsertBook(String id, String name, Completion completion) {
         if (!authorize(completion)) return;
         String clean = name == null ? "" : name.trim();
-        if (!validId(id) || clean.isEmpty() || clean.length() > 60) { done(completion, "Название портфеля: от 1 до 60 символов."); return; }
+        if (!validId(id) || clean.isEmpty() || clean.length() > 60) {
+            done(completion, "Название портфеля: от 1 до 60 символов.");
+            return;
+        }
         Map<String, Object> fields = new HashMap<>();
         fields.put("name", clean);
         fields.put("updatedAt", FieldValue.serverTimestamp());
@@ -135,7 +146,10 @@ public final class CloudRepository implements LedgerSource {
             List<Task<Void>> queued = new ArrayList<>();
             WriteBatch batch = database.batch(); int size = 0;
             for (Task<com.google.firebase.firestore.QuerySnapshot> read : reads) {
-                if (!read.isSuccessful() || read.getResult() == null) { done(completion, "Не удалось прочитать портфель. Проверьте подключение."); return; }
+                if (!read.isSuccessful() || read.getResult() == null) {
+                    done(completion, "Не удалось прочитать портфель. Проверьте подключение.");
+                    return;
+                }
                 for (DocumentSnapshot doc : read.getResult().getDocuments()) {
                     batch.delete(doc.getReference());
                     if (++size == 450) { queued.add(batch.commit()); batch = database.batch(); size = 0; }
@@ -220,8 +234,10 @@ public final class CloudRepository implements LedgerSource {
             List<Book> result = new ArrayList<>();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
                 Object name = document.get("name");
-                if (name instanceof String && validId(document.getId()))
-                    result.add(new Book(document.getId(), (String) name, Boolean.TRUE.equals(document.get("archived"))));
+                if (name instanceof String && validId(document.getId())) {
+                    boolean archived = Boolean.TRUE.equals(document.get("archived"));
+                    result.add(new Book(document.getId(), (String) name, archived));
+                }
             }
             result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
             observer.onBooks(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache());
@@ -234,7 +250,10 @@ public final class CloudRepository implements LedgerSource {
                 if (!(name instanceof String) || !(value instanceof Number) || !(currency instanceof String)) continue;
                 Portfolio.OtherAsset asset = new Portfolio.OtherAsset(document.getId(), (String) name,
                         ((Number) value).doubleValue(), (String) currency);
-                try { Portfolio.validate(asset); result.add(asset); } catch (IllegalArgumentException skipped) { /* left out */ }
+                try {
+                    Portfolio.validate(asset);
+                    result.add(asset);
+                } catch (IllegalArgumentException skipped) { /* left out */ }
             }
             result.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
             observer.onOtherAssets(Collections.unmodifiableList(result), snapshot.getMetadata().isFromCache(),
@@ -282,7 +301,8 @@ public final class CloudRepository implements LedgerSource {
             }
         });
         ParsedSnapshot<Portfolio.BalanceOperation> parsedOperations = new ParsedSnapshot<>();
-        balanceOperationsRegistration = balanceOperations.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
+        balanceOperationsRegistration = balanceOperations.addSnapshotListener(MetadataChanges.INCLUDE,
+                (snapshot, error) -> {
             if (generation != activeGeneration) return;
             if (!isSignedIn()) {
                 stop();
