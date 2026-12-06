@@ -230,7 +230,7 @@ public final class CoinbaseHistoricalPriceClient {
     private static Map<Long, Double> parseCloses(String raw,long start,long end,long step) throws IOException {
         checkBodySize(raw);
         try {
-            new HistoricalPriceClient.JsonSyntax(raw).validate();
+            new JsonSyntax(raw).validate();
             JSONArray rows = new JSONArray(raw);
             if (rows.length() > 300) throw new IOException(INVALID_RESPONSE);
             Map<Long, Double> out = new TreeMap<>();
@@ -280,7 +280,7 @@ public final class CoinbaseHistoricalPriceClient {
     private static JSONObject object(String raw) throws IOException {
         checkBodySize(raw);
         try {
-            new HistoricalPriceClient.JsonSyntax(raw).validate();
+            new JsonSyntax(raw).validate();
             return new JSONObject(raw);
         } catch (JSONException | IllegalArgumentException invalid) {
             throw new IOException(INVALID_RESPONSE);
