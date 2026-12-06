@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import java.util.function.BooleanSupplier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -13,7 +14,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.function.BooleanSupplier
 
 /** The balance history on the device: what a fresh quote records, and starting a history again. */
 @RunWith(RobolectricTestRunner::class)
@@ -86,7 +86,7 @@ class BalanceRecorderTest {
         assertTrue(coin.records.isEmpty())
         assertEquals("The portfolio history stays", 1, recorder.records().size)
         recorder.reset()
-        recorder.clearPortfolio(store)   // a store of the previous session: ignored
+        recorder.clearPortfolio(store) // a store of the previous session: ignored
         assertNull(recorder.portfolioStore())
         assertTrue(recorder.records().isEmpty())
         assertNull("Nothing of the coin stays in memory", recorder.forAsset("bitcoin")!!.warning)

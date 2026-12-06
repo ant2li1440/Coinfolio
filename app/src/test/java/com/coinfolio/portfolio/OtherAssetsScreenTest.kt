@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import java.util.function.BooleanSupplier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +20,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.function.BooleanSupplier
 
 /** «Другие активы»: the home row, the page with the total, and the form that saves an asset. */
 @RunWith(RobolectricTestRunner::class)

@@ -4,13 +4,13 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import org.json.JSONObject
 
 /** API keys encrypted with an AES-GCM key that never leaves the Android Keystore. */
 object ExchangeKeys {
@@ -53,5 +53,6 @@ object ExchangeKeys {
     }
 
     @JvmStatic fun has(c: Context, exchange: String) = prefs(c).contains(exchange)
+
     @JvmStatic fun delete(c: Context, exchange: String) { prefs(c).edit().remove(exchange).apply() }
 }

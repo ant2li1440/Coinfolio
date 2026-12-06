@@ -12,12 +12,13 @@ import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
+import java.time.Duration
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +26,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.Duration
 
 /** «Аналитика»: the page before and after the ledger loads, updates in place and preparing it ahead. */
 @RunWith(RobolectricTestRunner::class)
@@ -120,7 +120,7 @@ class AnalyticsPageTest {
     }
 
     @Test fun theHomeScreenPreparesTheComposeScreenAheadOnce() {
-        activity.setContentView(LinearLayout(activity))   // the window's lifecycle owners, as in MainActivity
+        activity.setContentView(LinearLayout(activity)) // the window's lifecycle owners, as in MainActivity
         val before = decor().childCount
         touching = true
         page.scheduleWarm()

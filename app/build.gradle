@@ -179,6 +179,14 @@ tasks.register('ktlintCheck', JavaExec) {
     mainClass = 'com.pinterest.ktlint.Main'
     args '--relative', '--baseline=config/ktlint-baseline.xml', 'src/**/*.kt'
 }
+// Fixes what ktlint can fix by itself (indents, import order, spaces); review the diff afterwards.
+tasks.register('ktlintFormat', JavaExec) {
+    group = 'formatting'
+    description = 'Rewrites the Kotlin sources to the ktlint style where ktlint can do it by itself.'
+    classpath = configurations.ktlint
+    mainClass = 'com.pinterest.ktlint.Main'
+    args '--relative', '--format', 'src/**/*.kt'
+}
 tasks.register('detektCheck', JavaExec) {
     group = 'verification'
     description = 'Checks the Kotlin sources with detekt.'

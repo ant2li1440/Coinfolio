@@ -8,6 +8,8 @@ import com.coinfolio.portfolio.data.BackupJson
 import com.coinfolio.portfolio.data.XlsxExport
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
@@ -25,8 +27,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.File
-import java.io.IOException
 
 /** JSON and Excel copies read and written through [BackupFiles], off the main thread. */
 @RunWith(RobolectricTestRunner::class)

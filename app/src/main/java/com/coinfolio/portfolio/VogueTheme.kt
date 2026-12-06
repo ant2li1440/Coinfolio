@@ -46,6 +46,7 @@ object VogueTheme {
     /** Allocation colours: one per coin, from the brand palette (burgundy, gold, rose, slate …). */
     @JvmField val LIGHT_SERIES = intArrayOf(0xFF781E2D.toInt(), 0xFFB39A5B.toInt(), 0xFFB87A7A.toInt(),
         0xFF4A4F59.toInt(), 0xFF1F4D3A.toInt(), 0xFFDDD0AC.toInt())
+
     @JvmField val DARK_SERIES = intArrayOf(0xFFD2B47C.toInt(), 0xFF9E4A55.toInt(), 0xFF8CB69B.toInt(),
         0xFFB87A7A.toInt(), 0xFF8A8F99.toInt(), 0xFF6B5A3A.toInt())
 
@@ -55,11 +56,14 @@ object VogueTheme {
 
     /** Manrope: interface text. */
     @JvmStatic fun body(context: Context): Typeface = font(context, 0, R.font.manrope)
+
     /** Cormorant Garamond: headings and large financial figures. */
     @JvmStatic fun display(context: Context): Typeface = font(context, 1, R.font.cormorant)
+
     /** Cormorant Garamond italic: editorial accents. */
     @JvmStatic fun displayItalic(context: Context): Typeface =
         Typeface.create(display(context), Typeface.ITALIC)
+
     /** Bodoni Moda: the Coinfolio logotype only (Latin). */
     @JvmStatic fun logo(context: Context): Typeface = font(context, 3, R.font.bodoni_moda_medium)
 

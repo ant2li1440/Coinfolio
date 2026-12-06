@@ -3,13 +3,13 @@ package com.coinfolio.portfolio.data
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.coinfolio.portfolio.domain.Portfolio
+import java.io.IOException
+import java.util.function.BiConsumer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.util.function.BiConsumer
 
 /** Finds coins by name or ticker; blocks and may throw [IOException]. The tests use fakes. */
 fun interface CoinFinder {

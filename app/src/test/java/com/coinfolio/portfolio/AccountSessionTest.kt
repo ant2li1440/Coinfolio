@@ -32,7 +32,7 @@ class AccountSessionTest {
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         account.activeUid = "a"
-        account.repository = CloudRepository("a")   // constructor only: no listeners, no writes
+        account.repository = CloudRepository("a") // constructor only: no listeners, no writes
     }
 
     @Test fun theOpenSignedInAccountIsTheSameAccount() {

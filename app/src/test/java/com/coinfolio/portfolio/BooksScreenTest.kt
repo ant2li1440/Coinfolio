@@ -5,6 +5,8 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CloudRepository
 import com.google.firebase.FirebaseApp
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,8 +20,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
-import java.util.function.BooleanSupplier
-import java.util.function.Consumer
 
 /** «Портфели»: names, the list with the archive, switching, and no edits while amounts are hidden. */
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +52,7 @@ class BooksScreenTest {
         I18n.use(false)
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        repository = CloudRepository("books-test")   // constructor only: no listeners, no writes
+        repository = CloudRepository("books-test") // constructor only: no listeners, no writes
     }
 
     private fun latest(): AlertDialog {

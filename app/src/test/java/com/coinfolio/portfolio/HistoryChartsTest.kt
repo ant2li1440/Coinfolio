@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
+import java.util.function.BooleanSupplier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -22,7 +23,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.function.BooleanSupplier
 
 /** The value history panel without the activity: what it shows while waiting, the chart, and its switches. */
 @RunWith(RobolectricTestRunner::class)
@@ -49,7 +49,7 @@ class HistoryChartsTest {
         override fun amountsHidden() = hidden
         override fun ledgerReady() = ready
         override fun session() = BooleanSupplier { true }
-        override fun backups(): LocalBackups? = null       // no account files: nothing is downloaded
+        override fun backups(): LocalBackups? = null // no account files: nothing is downloaded
         override fun uid() = "history-test"
         override fun purchases() = purchases
         override fun operations() = emptyList<Portfolio.BalanceOperation>()

@@ -53,10 +53,12 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
     /** Coin table order: 0 result, 1 return, 2 value, 3 invested. */
     var sort by saved("sort", 0)
     var sortAscending by saved("sortAscending", false)
+
     /** The donut shows invested money instead of current value. */
     var investedMode by saved("investedMode", false)
     var selectedSlice by saved<String?>("selectedSlice", null)
     var othersOpen by saved("othersOpen", false)
+
     /** Best and worst coin by money instead of by percent. */
     var extremesInMoney by saved("extremesInMoney", false)
     var returnsExplained by saved("returnsExplained", false)

@@ -1,12 +1,7 @@
 package com.coinfolio.portfolio.data
 
-import com.coinfolio.portfolio.*
-import com.coinfolio.portfolio.domain.*
-
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
+import com.coinfolio.portfolio.I18n
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -19,6 +14,9 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * Read-only exchange connections (Binance, OKX).
@@ -31,6 +29,7 @@ import javax.crypto.spec.SecretKeySpec
 object Exchanges {
     const val BINANCE = "binance"
     const val OKX = "okx"
+
     @JvmField val ALL = arrayOf(BINANCE, OKX)
 
     @JvmStatic fun title(id: String) = if (id == OKX) "OKX" else "Binance"

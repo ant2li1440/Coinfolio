@@ -82,7 +82,7 @@ class BackupStagerTest {
     @Test fun aFailedWriteIsRetriedWithTheNextPass() {
         stager.open(archive)
         pass()
-        archive.failures.single().run()   // the archive's background thread
+        archive.failures.single().run() // the archive's background thread
         idle()
         pass()
         assertEquals(2, archive.snapshots.size)

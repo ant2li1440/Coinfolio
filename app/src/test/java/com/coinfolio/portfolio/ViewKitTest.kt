@@ -2,13 +2,13 @@ package com.coinfolio.portfolio
 
 import android.app.Activity
 import android.content.Context
-import androidx.activity.ComponentActivity
 import android.widget.LinearLayout
+import androidx.activity.ComponentActivity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /** The shared View building blocks keep the rules the screens relied on inside MainActivity. */
@@ -48,6 +48,6 @@ class ViewKitTest {
         assertEquals(kit.dp(16), card.paddingLeft)
         val field = kit.input(card, "Количество", "0.5", android.text.InputType.TYPE_CLASS_NUMBER)
         assertEquals("0.5", field.text.toString())
-        assertEquals(2, card.childCount)  // label and field
+        assertEquals(2, card.childCount) // label and field
     }
 }

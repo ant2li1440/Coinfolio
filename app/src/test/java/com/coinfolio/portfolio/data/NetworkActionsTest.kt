@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.Background
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.Portfolio
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -19,7 +20,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.IOException
 
 /** Exchange keys, balances and coin search: the messages the screens show, off the main thread. */
 @RunWith(RobolectricTestRunner::class)

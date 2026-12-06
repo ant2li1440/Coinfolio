@@ -3,12 +3,12 @@ package com.coinfolio.portfolio
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.LedgerRepository
 import com.coinfolio.portfolio.data.LedgerRepositoryTest
 import com.coinfolio.portfolio.data.LedgerState
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,9 +50,14 @@ class LedgerFlowTest {
         fixture.activity = controller.get()
         fixture.seed()
         // Keep the fixture's records, then empty the screen so they arrive only through the ledger.
-        @Suppress("UNCHECKED_CAST") val p = fixture.get("purchases") as MutableList<Portfolio.Purchase>
-        @Suppress("UNCHECKED_CAST") val o = fixture.get("balanceOperations") as MutableList<Portfolio.BalanceOperation>
-        @Suppress("UNCHECKED_CAST") val x = fixture.get("otherAssets") as MutableList<Portfolio.OtherAsset>
+        @Suppress("UNCHECKED_CAST")
+        val p = fixture.get("purchases") as MutableList<Portfolio.Purchase>
+
+        @Suppress("UNCHECKED_CAST")
+        val o = fixture.get("balanceOperations") as MutableList<Portfolio.BalanceOperation>
+
+        @Suppress("UNCHECKED_CAST")
+        val x = fixture.get("otherAssets") as MutableList<Portfolio.OtherAsset>
         buys = ArrayList(p); ops = ArrayList(o); others = ArrayList(x)
         p.clear(); o.clear(); x.clear()
         for (f in listOf("purchasesLoaded", "assetsLoaded", "operationsLoaded")) fixture.set(f, false)

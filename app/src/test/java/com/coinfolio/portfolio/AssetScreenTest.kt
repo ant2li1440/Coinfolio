@@ -56,7 +56,7 @@ class AssetScreenTest {
     private fun model() = ViewModelProvider(fixture.activity).get(AssetViewModel::class.java)
 
     @Test fun overviewShowsTheCoinsFigures() {
-        compose.onNodeWithText("0,4496").assertExists()                 // quantity without the ticker
+        compose.onNodeWithText("0,4496").assertExists() // quantity without the ticker
         // Average buy price and break-even differ by less than 10%: one figure.
         compose.onNodeWithText("СРЕДНЯЯ ЦЕНА ПОКУПКИ").assertExists()
         compose.onNodeWithText("БЕЗУБЫТОЧНОСТЬ").assertDoesNotExist()

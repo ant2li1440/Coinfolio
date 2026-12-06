@@ -5,12 +5,12 @@ import com.coinfolio.portfolio.data.LedgerSection
 import com.coinfolio.portfolio.data.LedgerState
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.settings.Tone
+import java.util.function.BooleanSupplier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.Mockito.mock
-import java.util.function.BooleanSupplier
 
 /** How cloud snapshots reach the shared lists, the sync line, and how writes are counted. */
 class LedgerSyncTest {

@@ -16,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
 /** The eye: its spoken label follows the state, a tap toggles, and a slash is drawn only while hidden. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
-@GraphicsMode(GraphicsMode.Mode.NATIVE)   // real drawing, so the pixels can be compared
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, so the pixels can be compared
 class EyeButtonTest {
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))

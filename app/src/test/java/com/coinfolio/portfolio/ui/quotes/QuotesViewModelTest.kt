@@ -5,6 +5,7 @@ import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
+import java.util.function.LongSupplier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,7 +26,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.util.function.LongSupplier
 
 /** When quotes are fetched, what a refresh leaves on screen and when the timer runs, without the activity. */
 @OptIn(ExperimentalCoroutinesApi::class)

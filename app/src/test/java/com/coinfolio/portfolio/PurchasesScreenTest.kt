@@ -87,11 +87,11 @@ class PurchasesScreenTest {
             androidx.lifecycle.ViewModelProvider(it)
                 .get(com.coinfolio.portfolio.ui.purchases.PurchasesViewModel::class.java)
         }
-        assertEquals("v2", model.state.value.lines.first().purchase.id)   // 2026-04-01
+        assertEquals("v2", model.state.value.lines.first().purchase.id) // 2026-04-01
         model.setNewestFirst(false)
         fixture.invoke("render")
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("v1", model.state.value.lines.first().purchase.id)   // 2025-10-01
+        assertEquals("v1", model.state.value.lines.first().purchase.id) // 2025-10-01
     }
 
     @Test fun tappingARowOpensItsActions() {

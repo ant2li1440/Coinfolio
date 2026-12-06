@@ -1,10 +1,10 @@
 package com.coinfolio.portfolio
 
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class I18nTest {
     @After fun russian() { I18n.use(false) }
@@ -32,7 +32,8 @@ class I18nTest {
         val second = "Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии."
         assertEquals(I18n.tr(first) + I18n.tr(second), I18n.tr(first + second))
         assertEquals("Read-only connection: Coinfolio sees balances but cannot trade, transfer or withdraw funds. " +
-            "Keys are stored encrypted only on this phone — not in the cloud and not in backups.", I18n.tr(first + second))
+            "Keys are stored encrypted only on this phone — not in the cloud and not in backups.",
+            I18n.tr(first + second))
     }
 
     @Test fun userDataIsNotTranslatedWordByWord() {
@@ -59,7 +60,8 @@ class I18nTest {
             if (file.name.startsWith("I18n")) continue
             for (line in joinedLines(file.readLines())) {
                 val code = line.trim()
-                if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*") || "Log." in code || "ru-only" in code) continue
+                val comment = code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")
+                if (comment || "Log." in code || "ru-only" in code) continue
                 val found = literal.findAll(line).toList()
                 var i = 0
                 while (i < found.size) {
@@ -70,17 +72,19 @@ class I18nTest {
                     val run = found.subList(i, end + 1)
                     i = end + 1
                     val pieces = run.map { it.groupValues[1] }
-                    if (pieces.none { raw -> raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } }) continue
+                    if (pieces.none(::hasCyrillic)) continue
                     // The Russian half of I18n.t("…", "…") / t("…", "…") needs no dictionary entry.
                     val before = line.substring(0, run.first().range.first)
                     val after = line.substring(run.last().range.last + 1)
-                    if (Regex("(?:I18n\\.)?t\\($").containsMatchIn(before) && after.trimStart().startsWith(",")) continue
+                    val russianHalf = Regex("(?:I18n\\.)?t\\($").containsMatchIn(before)
+                    if (russianHalf && after.trimStart().startsWith(",")) continue
                     // Kotlin template: chosen with t()
                     fun template(raw: String) = file.name.endsWith(".kt") && Regex("\\$[{a-zA-Z]").containsMatchIn(raw)
                     // At run time the whole text is looked up first, then the known fragments inside it.
-                    if (pieces.none(::template) && I18nDictionary.EN[unescape(pieces.joinToString(""))] != null) continue
+                    val whole = I18nDictionary.EN[unescape(pieces.joinToString(""))]
+                    if (pieces.none(::template) && whole != null) continue
                     for (raw in pieces) {
-                        if (!raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } || template(raw)) continue
+                        if (!hasCyrillic(raw) || template(raw)) continue
                         if (I18nDictionary.EN[unescape(raw)] == null) missing += "${file.name}: $raw"
                     }
                 }
@@ -88,6 +92,8 @@ class I18nTest {
         }
         assertTrue("Missing English for:\n" + missing.joinToString("\n"), missing.isEmpty())
     }
+
+    private fun hasCyrillic(raw: String) = raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }
 
     private fun unescape(raw: String) =
         raw.replace("\\n", "\n").replace("\\\"", "\"").replace("\\u2212", "\u2212").replace("\\\\", "\\")

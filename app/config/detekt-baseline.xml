@@ -3,9 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:I18n.kt$I18n$text == null || !english || text.isEmpty() || !cyrillic.matcher(text).find()</ID>
-    <ID>ComplexCondition:I18nTest.kt$I18nTest$!raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } || template(raw)</ID>
-    <ID>ComplexCondition:I18nTest.kt$I18nTest$code.startsWith("//") || code.startsWith("*") || code.startsWith("/*") || "Log." in code || "ru-only" in code</ID>
-    <ID>ComplexCondition:I18nTest.kt$I18nTest$pieces.none { raw -&gt; raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } }</ID>
     <ID>CyclomaticComplexMethod:AnalyticsDetails.kt$@Composable private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions)</ID>
     <ID>CyclomaticComplexMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
     <ID>CyclomaticComplexMethod:AssetViewModel.kt$AssetViewModel.Companion$@JvmStatic fun ledger(coin: String, purchases: List&lt;Portfolio.Purchase&gt;, operations: List&lt;Portfolio.BalanceOperation&gt;, symbols: Symbols, hidden: Boolean): List&lt;LedgerLine&gt;</ID>
@@ -46,7 +43,7 @@
     <ID>LongParameterList:AssetViewModelTest.kt$AssetViewModelTest$(id: String, coin: String, quantity: Double, price: Double, date: String, invested: Double)</ID>
     <ID>LongParameterList:BackupFiles.kt$BackupFiles$(owner: LifecycleOwner, uri: Uri, backup: BackupJson, savedAt: String, stillWanted: BooleanSupplier, done: Consumer&lt;Exception?&gt;)</ID>
     <ID>LongParameterList:DailySummary.kt$DailySummary$( c: Context, uid: String, coins: List&lt;Coin&gt;, changes: Map&lt;String, Double&gt;, hidden: Boolean, updatedAt: Long, )</ID>
-    <ID>LongParameterList:InsightsTest.kt$InsightsTest$(id: String, symbol: String, value: Double, invested: Double, change: Double? = null, pc: Double? = null)</ID>
+    <ID>LongParameterList:InsightsTest.kt$InsightsTest$( id: String, symbol: String, value: Double, invested: Double, change: Double? = null, pc: Double? = null, )</ID>
     <ID>LongParameterList:VogueTheme.kt$VogueTheme.Tokens$( val background: Int, val surface: Int, val surfaceSecondary: Int, val textPrimary: Int, val textSecondary: Int, val divider: Int, val primary: Int, val primaryPressed: Int, val onPrimary: Int, val gold: Int, val goldSoft: Int, val burgundy: Int, val emerald: Int, val success: Int, val danger: Int, val successBackground: Int, val dangerBackground: Int, val chartPrimary: Int, val chartSecondary: Int, val chartGrid: Int, val warning: Int, val disabled: Int, )</ID>
     <ID>LoopWithTooManyJumpStatements:I18nTest.kt$I18nTest$while</ID>
     <ID>MagicNumber:AnalyticsDetails.kt$.13f</ID>
@@ -191,18 +188,6 @@
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$26</ID>
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$31</ID>
     <ID>MatchingDeclarationName:LoginScreen.kt$LoginHost</ID>
-    <ID>MaxLineLength:ExchangesTest.kt$ExchangesTest$Exchanges</ID>
-    <ID>MaxLineLength:ExchangesTest.kt$ExchangesTest$Exchanges.okxSignature("2020-12-08T09:08:57.715Z", "GET", "/api/v5/account/balance?ccy=BTC", "", "22582BD0CFF14C41EDBF1AB98506286D")</ID>
-    <ID>MaxLineLength:ExchangesTest.kt$ExchangesTest$assertFalse(Exchanges.binanceReadOnly(JSONObject("""{"enableReading":true,"enableSpotAndMarginTrading":true}""")))</ID>
-    <ID>MaxLineLength:I18nTest.kt$I18nTest$"Keys are stored encrypted only on this phone — not in the cloud and not in backups."</ID>
-    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (!raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } || template(raw)) continue</ID>
-    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (Regex("(?:I18n\\.)?t\\($").containsMatchIn(before) &amp;&amp; after.trimStart().startsWith(",")) continue</ID>
-    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*") || "Log." in code || "ru-only" in code) continue</ID>
-    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (pieces.none { raw -&gt; raw.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' } }) continue</ID>
-    <ID>MaxLineLength:I18nTest.kt$I18nTest$if (pieces.none(::template) &amp;&amp; I18nDictionary.EN[unescape(pieces.joinToString(""))] != null) continue</ID>
-    <ID>MaxLineLength:InsightsTest.kt$InsightsTest$private</ID>
-    <ID>MaxLineLength:XlsxExportTest.kt$XlsxExportTest$assertTrue(names.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml")))</ID>
-    <ID>MaxLineLength:XlsxExportTest.kt$XlsxExportTest$val sheet = zip.getInputStream(zip.getEntry("xl/worksheets/sheet1.xml")).readBytes().toString(Charsets.UTF_8)</ID>
     <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$@JvmStatic fun prices(ids: Collection&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$private fun get(url: String): String</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
@@ -253,14 +238,5 @@
     <ID>UnusedPrivateMember:Exchanges.kt$Exchanges$private fun enc(s: String)</ID>
     <ID>UseCheckOrError:CloudImportTest.kt$CloudImportTest$throw IllegalStateException("broken")</ID>
     <ID>UseRequire:HomeSummaryTest.kt$HomeSummaryTest.&lt;no name provided&gt;$throw IllegalArgumentException("broken")</ID>
-    <ID>WildcardImport:DailySummary.kt$import com.coinfolio.portfolio.data.*</ID>
-    <ID>WildcardImport:DailySummary.kt$import com.coinfolio.portfolio.domain.*</ID>
-    <ID>WildcardImport:Exchanges.kt$import com.coinfolio.portfolio.*</ID>
-    <ID>WildcardImport:Exchanges.kt$import com.coinfolio.portfolio.domain.*</ID>
-    <ID>WildcardImport:ExchangesTest.kt$import com.coinfolio.portfolio.data.*</ID>
-    <ID>WildcardImport:Insights.kt$import com.coinfolio.portfolio.domain.*</ID>
-    <ID>WildcardImport:XlsxExport.kt$import com.coinfolio.portfolio.*</ID>
-    <ID>WildcardImport:XlsxExport.kt$import com.coinfolio.portfolio.domain.*</ID>
-    <ID>WildcardImport:XlsxExportTest.kt$import com.coinfolio.portfolio.data.*</ID>
   </CurrentIssues>
 </SmellBaseline>

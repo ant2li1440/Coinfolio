@@ -35,8 +35,10 @@ class CloudImportTest {
     private val auth = mock(FirebaseAuth::class.java)
     private val user = mock(FirebaseUser::class.java)
     private val database = mock(FirebaseFirestore::class.java)
+
     /** Each batch as the list of "collection/id" it was given, in order. */
     private val batches = mutableListOf<MutableList<String>>()
+
     /** The batches sent to the server. */
     private val committed = mutableListOf<List<String>>()
     private val commits = ArrayDeque<Task<Void>>()

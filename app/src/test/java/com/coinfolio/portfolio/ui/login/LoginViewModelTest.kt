@@ -40,7 +40,7 @@ class LoginViewModelTest {
 
     @Test fun tokenSignsInOnceAndIsBusyUntilFirebaseAnswers() = runTest(dispatcher) {
         model.onGoogleAccount("token-1")
-        model.onGoogleAccount("token-2")      // a second tap while busy is ignored
+        model.onGoogleAccount("token-2") // a second tap while busy is ignored
         advanceUntilIdle()
         assertTrue(model.state.value.busy)
         assertEquals(listOf("token-1"), gateway.tokens)

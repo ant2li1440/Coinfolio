@@ -10,6 +10,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
+import java.util.function.IntFunction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.function.IntFunction
 
 /** The home asset rows: order, texts, hidden amounts, search, sort and the long-list switch. */
 @RunWith(RobolectricTestRunner::class)

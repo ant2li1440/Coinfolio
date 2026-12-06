@@ -1,11 +1,11 @@
 package com.coinfolio.portfolio.data
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Live prices from public exchange tickers (no keys) for coins CoinGecko did not price.
