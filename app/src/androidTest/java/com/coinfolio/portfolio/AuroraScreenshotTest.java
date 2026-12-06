@@ -101,7 +101,7 @@ public class AuroraScreenshotTest {
                     assertTrue("The artwork fits the balance header",requireView(root,v->v instanceof LivingArtView).getHeight() < root.getHeight()/2);
                 });
                 capture(mode + "-01-portfolio");
-                onMain(() -> click(v -> description(v).equals("Аналитика")));
+                onMain(() -> tap("Аналитика"));
                 awaitHistoricalChart();
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
@@ -110,7 +110,7 @@ public class AuroraScreenshotTest {
                     assertNotNull(get("analyticsHost"));
                 });
                 capture(mode+"-08-analytics");
-                onMain(() -> click(v -> description(v).equals("Портфель")));
+                onMain(() -> tap("Портфель"));
 
                 onMain(() -> {
                     click(v -> description(v).endsWith(". Открыть историю стоимости"));
@@ -134,7 +134,7 @@ public class AuroraScreenshotTest {
                 capture(mode + "-02-asset");
                 onMain(() -> {
                     click(v -> description(v).equals("К портфелю"));
-                    click(v -> description(v).equals("Покупки"));
+                    tap("Покупки");
                 });
                 // 3.0 ledger: a small-caps count line above the table. The page is a Compose list
                 // that takes the header in its next frame, so wait for it.
@@ -142,7 +142,7 @@ public class AuroraScreenshotTest {
                 capture(mode + "-03-purchases");
                 onMain(() -> {
                     click(v -> description(v).equals("К портфелю"));
-                    click(v -> description(v).equals("Настройки"));
+                    tap("Настройки");
                     // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
                     activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.BACKUP);
                 });
@@ -202,7 +202,7 @@ public class AuroraScreenshotTest {
                     assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
                 });
                 capture(mode+"-11-large-portfolio");
-                onMain(()->click(v->description(v).equals("Аналитика")));
+                onMain(()->tap("Аналитика"));
                 awaitHistoricalChart();
                 onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0));
                 capture(mode+"-12-large-analytics");
@@ -258,7 +258,7 @@ public class AuroraScreenshotTest {
                 onMain(this::seedInMemoryFixture);
                 instrumentation.waitForIdleSync();
                 onMain(this::assertAssetHeadingSpacing);
-                onMain(()->click(v->description(v).equals("Аналитика")));
+                onMain(()->tap("Аналитика"));
                 instrumentation.waitForIdleSync();
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
@@ -524,6 +524,13 @@ public class AuroraScreenshotTest {
     private void openEthereum() {
         click(v -> description(v).contains("Ethereum, ETH")
                 && description(v).endsWith("Открыть актив"));
+    }
+
+    /** Taps the control a screen reader calls [description], whether it is a View or a Compose node. */
+    void tap(String description) {
+        UiNodes.Node node = UiNodes.find(activity.getWindow().getDecorView(), description);
+        assertNotNull("Expected control is present: " + description, node);
+        assertTrue("The production navigation listener handled the click", node.click());
     }
 
     void click(Predicate<View> selector) {

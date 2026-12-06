@@ -51,7 +51,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             onMain(()->{
                 assertEquals("portfolio",get("selectedSection"));
-                click(v->description(v).equals("Настройки"));
+                tap("Настройки");
                 assertEquals("settings",get("selectedSection"));
                 assertTrue(((View)get("scroll")).getTranslationY()>0f);
                 // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
@@ -125,7 +125,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             await(()->!motion().enabled());
             onMain(()->{
                 seedInMemoryFixture();
-                click(v->description(v).equals("Настройки"));
+                tap("Настройки");
                 assertEquals(0f,((View)get("scroll")).getTranslationY(),0);
                 assertTrue(motion().preferenceEnabled());
             });
@@ -176,7 +176,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 onMain(()->motion().setEnabled(enabled));
                 frames.clear();
                 for(int i=0;i<3;i++){
-                    onMain(()->click(v->description(v).equals("Настройки")));
+                    onMain(()->tap("Настройки"));
                     SystemClock.sleep(275);
                     onMain(()->activity.onBackPressed());
                     SystemClock.sleep(275);
@@ -239,8 +239,9 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];
+            // A View control with AuroraMotion.press on the home page; press feedback of Views is what is tested.
             onMain(()->{
-                View view=requiredDescription("Аналитика");
+                View view=requiredDescription("Сортировка активов");
                 assertTrue(view.hasOnClickListeners());
                 assertTrue(view.getWidth()>0);
                 view.getLocationOnScreen(center);
@@ -253,7 +254,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             try{
                 await(()->{
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescription("Аналитика"));
+                            control.get(),requiredDescription("Сортировка активов"));
                     return control.get().getScaleX()<.9901f;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
