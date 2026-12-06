@@ -149,20 +149,17 @@ class CloudImportTest {
         assertEquals(listOf(200), committed.map { it.size })
     }
 
-    /**
-     * Tasks.whenAll wraps the failure, so the reason the user reads is the general one, not the
-     * Firestore code. Pinned as it is today; telling the real reason is a separate fix.
-     */
-    @Test fun aFailedSingleBatchGivesTheGeneralReason() {
+    /** Tasks.whenAll wraps the failure; the user still reads the Firestore reason (until 3z12: the general one). */
+    @Test fun aFailedSingleBatchGivesTheRealReason() {
         commits += failed
-        assertEquals("Не удалось синхронизировать портфель. Проверьте подключение и повторите попытку.",
+        assertEquals("Нет связи с облаком. Изменения на телефоне ожидают синхронизации.",
             import(listOf(purchase("a"))))
     }
 
     @Test fun aFailureAcrossSeveralBatchesSaysPartOfItMayBeSaved() {
         commits += Tasks.forResult<Void>(null)
         commits += failed
-        assertEquals(partial + "Не удалось синхронизировать портфель. Проверьте подключение и повторите попытку.",
+        assertEquals(partial + "Нет связи с облаком. Изменения на телефоне ожидают синхронизации.",
             import((1..201).map { purchase("p$it") }))
     }
 
