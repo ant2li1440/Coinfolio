@@ -49,6 +49,7 @@ class BackupVersionsTest {
         override fun requireLedgerReady() = true
         override fun exportReady() = true
         override fun session() = session.session()
+        override fun sessionScope() = session.scope()
         override fun amountsHidden() = false
         override fun bookName(): String? = null
         override fun purchases() = emptyList<Portfolio.Purchase>()

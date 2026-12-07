@@ -15,6 +15,7 @@ import java.io.File
 import java.util.zip.ZipFile
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -116,6 +117,13 @@ class BackupFlowTest {
         assertEquals(buys.map { it.id }, imported.value.map { it.id })
         assertEquals(ops.map { it.id }, importedOps.value.map { it.id })
         assertEquals(buys.sumOf { it.invested }, imported.value.sumOf { it.invested }, 0.0)
+    }
+
+    @Test fun theCopiesWorkInTheOpenAccountsSession() {
+        val actions = fixture.activity.services.backupActions()
+        val host = BackupActions::class.java.getDeclaredField("host").apply { isAccessible = true }
+            .get(actions) as BackupActions.Host
+        assertSame("The open account's work", fixture.activity.account.scope(), host.sessionScope())
     }
 
     @Test fun anImportThatWouldSellMoreThanIsHeldIsRefused() {
