@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.data
 import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
 import com.coinfolio.portfolio.Background
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.Portfolio
@@ -60,16 +61,17 @@ class NetworkActionsTest {
         assertEquals("Could not read the exchange response.", exchanges(IOException()).refresh(Exchanges.BINANCE))
     }
 
-    @Test fun activityVariantsAnswerOnTheMainThread() {
+    @Test fun scopeVariantsAnswerOnTheMainThreadThenEnd() {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val gateway = Gateway(null)
         val repository = ExchangeRepository(context, gateway, Dispatchers.Unconfined)
         val messages = mutableListOf<String?>()
-        repository.connectIn(activity, Exchanges.OKX, Exchanges.Credentials("k", "s", "p")) { messages += it }
-        repository.refreshIn(activity, Exchanges.OKX) { messages += it }
+        repository.connectIn(activity.lifecycleScope, Exchanges.OKX, Exchanges.Credentials("k", "s", "p"),
+            { messages += it }, { messages += "ended" })
+        repository.refreshIn(activity.lifecycleScope, Exchanges.OKX, { messages += it }, { messages += "ended" })
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf("connect ${Exchanges.OKX} k", "refresh ${Exchanges.OKX}"), gateway.calls)
-        assertEquals(listOf<String?>(null, null), messages)
+        assertEquals(listOf<String?>(null, "ended", null, "ended"), messages)
     }
 
     @Test fun searchGivesCoinsOrTheReason() {

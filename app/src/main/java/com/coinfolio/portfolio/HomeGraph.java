@@ -60,7 +60,7 @@ final class HomeGraph {
             }
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
-            @Override public long generation(){return a.account.accountGeneration;}
+            @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public boolean showingExchanges(){return "exchanges".equals(a.nav.selectedSection);}
             @Override public boolean showingHome(){return a.nav.home();}
             @Override public void render(){a.render();}

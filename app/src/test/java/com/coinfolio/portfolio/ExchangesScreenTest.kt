@@ -50,7 +50,7 @@ class ExchangesScreenTest {
         override fun recordedByTicker() = mapOf("BTC" to 0.5)
         override fun dialog() = AlertDialog.Builder(activity)
         override fun showForm(dialog: AlertDialog) = dialog.show()
-        override fun generation() = session.accountGeneration
+        override fun sessionScope() = session.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false
         override fun render() {

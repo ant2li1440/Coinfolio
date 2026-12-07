@@ -4,9 +4,15 @@ import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CloudRepository
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -63,6 +69,32 @@ class AccountSessionTest {
         account.repository = CloudRepository("a")
         controller.pause().stop().destroy()
         assertFalse("The screen is gone", account.sameAccount("a"))
+    }
+
+    /** Work of the open session that waits for ever, as a slow exchange or disk would. */
+    private fun waiting(): Job = account.scope().launch { awaitCancellation() }
+
+    @Test fun aNewSessionCancelsTheWorkOfTheEarlierOne() {
+        val earlier = account.scope()
+        assertSame("One scope for the whole session", earlier, account.scope())
+        val work = waiting()
+        account.next()
+        assertTrue("The earlier session's work is cancelled", work.isCancelled)
+        assertFalse(earlier.isActive)
+        assertNotSame(earlier, account.scope())
+        assertTrue("The new session's work runs", waiting().isActive)
+    }
+
+    @Test fun closingTheAccountCancelsItsWork() {
+        val work = waiting()
+        account.close()
+        assertTrue(work.isCancelled)
+    }
+
+    @Test fun theSessionsWorkEndsWithTheScreen() {
+        val work = waiting()
+        controller.pause().stop().destroy()
+        assertTrue(work.isCancelled)
     }
 
     @Test fun localCachesAreKeptPerPortfolio() {
