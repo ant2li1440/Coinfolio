@@ -260,11 +260,11 @@ final class HistoryCharts {
         addHorizons(panel);
         if (!compactChart) addChartTypes(panel, coin);
         if (host.amountsHidden()) {
-            kit.addText(panel, "История скрыта", 13, kit.muted, false);
+            kit.addNote(panel, "История скрыта", 13, kit.muted);
             return;
         }
         if (!host.ledgerReady()) {
-            kit.addText(panel, "Загружаем портфель…", 13, kit.muted, false);
+            kit.addNote(panel, "Загружаем портфель…", 13, kit.muted);
             return;
         }
         String scope = coin == null ? "portfolio" : "asset/" + coin;
@@ -272,12 +272,12 @@ final class HistoryCharts {
         if (!host.purchases().isEmpty() || !host.operations().isEmpty()) requestAutomatic();
         PreparedChart ready = prepare(scope, coin);
         if (ready == null) {
-            kit.addText(panel, "Подготавливаем историю…", 12, kit.muted, false);
+            kit.addNote(panel, "Подготавливаем историю…", 12, kit.muted);
             return;
         }
         PerformanceSeries.Frame frame = ready.frames.get(historicalHorizon);
         if (frame == null) {
-            kit.addText(panel, "Не удалось рассчитать историю", 13, kit.negative, false);
+            kit.addNote(panel, "Не удалось рассчитать историю", 13, kit.negative);
             return;
         }
         PerformanceChartView.Type type = compactChart ? PerformanceChartView.Type.VALUE

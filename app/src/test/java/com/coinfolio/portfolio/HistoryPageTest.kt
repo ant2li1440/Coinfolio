@@ -5,7 +5,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import java.time.Duration
 import java.util.function.BooleanSupplier
@@ -78,13 +77,8 @@ class HistoryPageTest {
         assertTrue("The disk answered", done)
     }
 
-    private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
-        out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
-        return out
-    }
-
-    private fun texts(v: View) = views(v).filterIsInstance<TextView>().map { it.text.toString() }
+    /** The texts [content] shows, whether Views or Compose draw them (it is put on screen for that). */
+    private fun texts(content: View) = UiNodes.texts(onScreen(content)).map { it.value }
 
     private fun shown(coin: String?) = LinearLayout(activity).also { page.render(it, coin) }
 
