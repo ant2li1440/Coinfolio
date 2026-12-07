@@ -15,7 +15,6 @@ import android.view.View;
 import android.view.Window;
 import android.widget.ListView;
 import android.widget.Switch;
-import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
@@ -227,14 +226,16 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         Object data=invoke("analyticsSnapshot",new Class<?>[0]);
         double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
         invoke("render",new Class<?>[0]);
-        var display=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
+        // The amount's View (a TextView, or the ComposeView it is drawn in): its text read as on screen.
+        View display=findView((View)get("content"),v->description(v).endsWith(HISTORY));
         assertNotNull(display);
-        assertEquals(invoke("money",new Class<?>[]{double.class},exact),display.getText().toString());
+        String shown=shownText(display);
+        assertEquals(invoke("money",new Class<?>[]{double.class},exact),shown);
         assertTrue("An actual change fades the exact amount",display.getAlpha()<1f);
         invoke("render",new Class<?>[0]);
-        var stable=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
+        View stable=findView((View)get("content"),v->description(v).endsWith(HISTORY));
         assertEquals(1f,stable.getAlpha(),0);
-        assertEquals(display.getText().toString(),stable.getText().toString());
+        assertEquals(shown,shownText(stable));
     }
 
     @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {
@@ -298,6 +299,13 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     /** The portfolio's value on the home page is described as «<amount>. Открыть историю стоимости». */
     private static final String HISTORY=". Открыть историю стоимости";
+
+    /** What [view] shows, from a TextView or a Compose text alike. */
+    private static String shownText(View view){
+        StringBuilder shown=new StringBuilder();
+        for(UiNodes.Text text:UiNodes.texts(view))shown.append(text.getValue());
+        return shown.toString();
+    }
 
     private View requiredDescriptionEnding(String end){
         View view=findView(root(),v->v.hasOnClickListeners()&&description(v).endsWith(end));
