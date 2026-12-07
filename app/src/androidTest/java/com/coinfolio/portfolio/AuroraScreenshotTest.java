@@ -112,7 +112,7 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
                     requireView(root,v -> v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
-                    requireView(root,v -> hasText(v,"История портфеля"));
+                    assertTrue("«История портфеля» is on the page", shows(root, "История портфеля"));
                     assertNotNull(get("analyticsHost"));
                 });
                 capture(mode+"-08-analytics");
@@ -569,6 +569,12 @@ public class AuroraScreenshotTest {
 
     static String description(View view) {
         return view.getContentDescription() == null ? "" : view.getContentDescription().toString();
+    }
+
+    /** True when [text] is shown under [root], by a TextView or by Compose. */
+    static boolean shows(View root, String text) {
+        for (UiNodes.Text shown : UiNodes.texts(root)) if (text.equals(shown.getValue())) return true;
+        return false;
     }
 
     private static boolean hasText(View view, String expected) {

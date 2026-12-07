@@ -7,7 +7,6 @@ import com.coinfolio.portfolio.domain.*;
 import android.content.Context;
 import android.content.Intent;
 import android.view.View;
-import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -52,7 +51,7 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                     awaitHistoricalChart();
                     onMain(()->{
                         View root=activity.getWindow().getDecorView();
-                        assertNotNull(findView(root,v->textIs(v,"История портфеля")));
+                        assertTrue(AuroraScreenshotTest.shows(root,"История портфеля"));
                         assertTrue(isChosen("Период: ",labels[index]));
                         Object chart=findView(root,v->v instanceof PerformanceChartView);
                         java.lang.reflect.Field frameField=chart.getClass().getDeclaredField("frame");
@@ -123,7 +122,4 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
         }
     }
 
-    private static boolean textIs(View v,String label) {
-        return v instanceof TextView && label.contentEquals(((TextView)v).getText());
-    }
 }
