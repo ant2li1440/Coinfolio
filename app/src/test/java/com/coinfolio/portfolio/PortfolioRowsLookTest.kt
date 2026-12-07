@@ -10,7 +10,12 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
@@ -215,18 +220,48 @@ class PortfolioRowsLookTest {
         else -> emptyList()
     }
 
+    /** The texts Compose draws in [view] and the views it holds (none when the rows have no Compose text). */
+    private fun composedTexts(view: View): List<SemanticsNode> = when (view) {
+        is ViewRootForTest -> view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
+            .filter { SemanticsActions.GetTextLayoutResult in it.config }
+        is ViewGroup -> (0 until view.childCount).flatMap { composedTexts(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /** A text of the rows as laid out: what it says, and whether it is whole on its one line. */
+    private class Laid(val text: String, val whole: Boolean)
+
+    /** The texts of the rows on screen, drawn by TextViews and by Compose alike. */
+    private fun laid(column: View): List<Laid> {
+        val views = texts(column).map { view ->
+            val layout = view.layout
+            val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
+            val whole = layout.lineCount == 1 && layout.getEllipsisCount(0) == 0 &&
+                layout.getLineEnd(0) == view.text.length && ceil(layout.getLineWidth(0)) <= room
+            Laid(view.text.toString(), whole)
+        }
+        val composed = composedTexts(column).map { node ->
+            val results = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            val result = results.single()
+            val text = result.layoutInput.text.text
+            // Not hasVisualOverflow: the result semantics hand over lays the line out in all the room there is (see
+            // HomeBalanceLookTest). What counts is that the line fits the room and is whole.
+            val room = result.layoutInput.constraints.maxWidth
+            val whole = result.lineCount == 1 && result.getLineEnd(0) == text.length &&
+                !result.isLineEllipsized(0) && ceil(result.multiParagraph.getLineWidth(0)) <= room &&
+                !result.didOverflowHeight
+            Laid(text, whole)
+        }
+        return views + composed
+    }
+
     /**
      * The amounts of the rows on screen (every text with a digit: prices, values and results; tickers and names may
      * be cut with an ellipsis) that are not whole on their one line, shown [where].
      */
-    private fun cutAmounts(column: View, where: String): List<String> = texts(column)
-        .filter { view -> view.text.any(Char::isDigit) }
-        .filterNot { view ->
-            val layout = view.layout
-            val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
-            layout.lineCount == 1 && layout.getEllipsisCount(0) == 0 && layout.getLineEnd(0) == view.text.length &&
-                ceil(layout.getLineWidth(0)) <= room
-        }
+    private fun cutAmounts(column: View, where: String): List<String> = laid(column)
+        .filter { laid -> laid.text.any(Char::isDigit) && !laid.whole }
         .map { "$where: «${it.text}» is cut" }
 
     /** In every state but [left], in Russian and in English, no amount of the rows is cut. */

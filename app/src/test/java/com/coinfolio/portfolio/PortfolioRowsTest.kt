@@ -5,7 +5,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
@@ -83,8 +82,6 @@ class PortfolioRowsTest {
     private fun descriptions(v: View) = views(v).mapNotNull { it.contentDescription?.toString() }
         .filter { it.startsWith("Позиция ") }
 
-    private fun texts(v: View) = views(v).filterIsInstance<TextView>().map { it.text.toString() }
-
     /** The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. */
     private fun shownTexts(v: View): List<String> {
         activity.setContentView(v)
@@ -105,14 +102,14 @@ class PortfolioRowsTest {
         assertEquals("Позиция 1. Bitcoin, BTC. Стоимость " + Formats.money(34200.0) + ". Результат "
             + Formats.signedMoney(4200.0) + ". Открыть актив", lines[0])
         assertTrue(lines[1].startsWith("Позиция 2. Ethereum, ETH. Стоимость " + Formats.money(6280.0)))
-        assertTrue(texts(content).contains(Formats.signedMoney(4200.0) + " · " + Formats.signedPercent(14.0)))
+        assertTrue(shownTexts(content).contains(Formats.signedMoney(4200.0) + " · " + Formats.signedPercent(14.0)))
         views(content).first { it.contentDescription?.startsWith("Позиция 2.") == true }.performClick()
         assertEquals(listOf("ethereum"), opened)
     }
 
     @Test fun hiddenAmountsLoadingAndAnEmptySearch() {
         hidden = true
-        assertFalse(texts(shown()).any { it.contains("34") || it.contains("68") })
+        assertFalse(shownTexts(shown()).any { it.contains("34") || it.contains("68") })
         hidden = false
         ready = false
         assertEquals(listOf("Загружаем портфель…"), shownTexts(shown()))
