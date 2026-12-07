@@ -76,13 +76,14 @@ class PageButtonsTest {
     private class PageButton(val said: String, val label: String = said, val used: Boolean = true)
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio and a Binance key. */
-    private fun start(theme: String, english: Boolean) {
+    private fun start(theme: String, english: Boolean, motion: Boolean = true) {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         I18n.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
+        app.getSharedPreferences("MainActivity", 0).edit().putBoolean(AuroraMotion.PREFERENCE, motion).commit()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
         fixture.seed()
@@ -335,6 +336,23 @@ class PageButtonsTest {
         assertNotEquals("A tap on it downloads the history again", EARLIER_KEY, fixture.get("downloadedHistoryKey"))
     }
 
+    @Test fun withTheAppsMotionOffAHeldButtonOnlyDarkens() {
+        start("light", english = false, motion = false)
+        show(COIN)
+        val buy = onScreen("Купить")
+        val lines = lines(buy)
+        val rest = crop(lines)
+        hold("Купить")
+        val held = crop(lines)
+        release()
+        val y = rest.height / 2
+        val inside = buy.bounds.left + INSIDE_PX
+        assertNotEquals("Held, «Купить» darkens", rest.getPixel(inside, y), held.getPixel(inside, y))
+        // A button shrunk under the finger would leave the page showing just inside its edge.
+        val edge = buy.bounds.left + EDGE_PX
+        assertEquals("Held, «Купить» keeps its size", held.getPixel(inside, y), held.getPixel(edge, y))
+    }
+
     @Test fun everyButtonIsDrawnAsRecorded() {
         val bands = mutableListOf<Pair<String, Bitmap>>()
         for ((theme, english) in RUNS) {
@@ -408,6 +426,10 @@ class PageButtonsTest {
         val button = UiNodes.find(root(), said(text))!!
         touch(MotionEvent.ACTION_DOWN, button.bounds.exactCenterX(), button.bounds.exactCenterY())
         settle()
+        // A scrolling page waits a moment before a touch shows as a press: a View counts it on the looper's
+        // clock, Compose on the test's frame clock, which only moves by itself while something animates.
+        compose.mainClock.advanceTimeBy(PRESS_WAIT_MS)
+        settle()
     }
 
     /** The held finger leaves the screen without tapping. */
@@ -441,6 +463,9 @@ class PageButtonsTest {
         const val STEP_MS = 100L
         const val DRAIN_MS = 500L
         const val WAIT_STEPS = 1000
+        const val EDGE_PX = 2
+        const val PRESS_WAIT_MS = 300L
+        const val INSIDE_PX = 40
         const val WAIT_MS = 10L
         const val EARLIER_ERROR = "an earlier error"
         const val EARLIER_KEY = "an earlier download"
