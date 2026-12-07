@@ -229,12 +229,12 @@ class PortfolioRowsLookTest {
         }
         .map { "$where: «${it.text}» is cut" }
 
-    /** In every state, in Russian and in English, no amount of the rows is cut. */
-    private fun assertAmountsWhole(kind: String) {
+    /** In every state but [left], in Russian and in English, no amount of the rows is cut. */
+    private fun assertAmountsWhole(kind: String, left: Set<String> = emptySet()) {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
             I18n.use(english)
-            for (shown in SCENES) {
+            for (shown in SCENES.filterNot { it.name in left }) {
                 show(shown, AuroraTheme.light())
                 wrong += cutAmounts(column!!, "$kind${shown.name} (${if (english) "en" else "ru"})")
             }
@@ -251,6 +251,27 @@ class PortfolioRowsLookTest {
     @Config(fontScale = LARGER_TYPE)
     @Test
     fun amountsAreWholeWithLargerType() = assertAmountsWhole("type 1.3 ")
+
+    /** From 1.5 times the price goes under the coin's name, and the value and result have more room. */
+    @Config(sdk = [ANDROID_14], fontScale = LARGE_TYPE)
+    @Test
+    fun amountsAreWholeWithLargeType() = assertAmountsWhole("type 1.5 ")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGE_TYPE, qualifiers = "w320dp-h640dp-xxhdpi")
+    @Test
+    fun amountsAreWholeWithLargeTypeOnASmallPhone() = assertAmountsWhole("small type 1.5 ")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun amountsAreWholeWithTheLargestType() = assertAmountsWhole("type 2 ")
+
+    /**
+     * All but a billion dollars in one coin: on a 320dp phone with twice the type its value and result do not fit
+     * even at their smallest, and are cut. The one case left.
+     */
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE, qualifiers = "w320dp-h640dp-xxhdpi")
+    @Test
+    fun amountsAreWholeWithTheLargestTypeOnASmallPhone() = assertAmountsWhole("small type 2 ", left = setOf("huge"))
 
     private companion object {
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-gain.png`. */
