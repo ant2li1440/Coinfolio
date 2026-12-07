@@ -11,6 +11,9 @@ import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
+import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
 import com.coinfolio.portfolio.ui.portfolio.TodayCard;
 import com.coinfolio.portfolio.ui.portfolio.TodayLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayMover;
@@ -183,17 +186,12 @@ final class HomeSummary {
         if (snapshot != null && !snapshot.invalidBalances.isEmpty())
             kit.addNote(balancePanel, "Отрицательный остаток. Проверьте операции.", 12, kit.negative);
 
-        LinearLayout metrics = kit.horizontal();
-        metrics.setBaselineAligned(false);
-        metrics.setGravity(Gravity.FILL_VERTICAL);
-        addMetric(metrics, "Инвестировано", snapshot == null ? "—" : money(snapshot.invested), kit.ink);
-        addMetric(metrics, "Результат", signedMoney(pnl), resultColor);
-        addMetric(metrics, "Доходность", signedPercent(change), resultColor);
-        LinearLayout.LayoutParams metricsParams = new LinearLayout.LayoutParams(-1, -2);
-        metricsParams.topMargin = dp(14);
-        kit.hairline(content);
-        content.addView(metrics, metricsParams);
-        kit.hairline(content);
+        List<HomeFigure> figures = java.util.Arrays.asList(
+                new HomeFigure("Инвестировано", snapshot == null ? "—" : money(snapshot.invested), kit.tone(kit.ink)),
+                new HomeFigure("Результат", signedMoney(pnl), kit.tone(resultColor)),
+                new HomeFigure("Доходность", signedPercent(change), kit.tone(resultColor)));
+        content.addView(HomeFigures.view(activity, figures, KitColors.from(kit.palette)),
+                new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** «Стоимость портфеля» and the display currency, which switches to the next one on a tap. */
@@ -232,32 +230,6 @@ final class HomeSummary {
             lastAmountEffect = now;
         }
         lastPortfolioAmount = amount;
-    }
-
-    /** One figure of the home summary: small-caps label over the value, thin rules between figures. */
-    private void addMetric(LinearLayout metrics, String label, String value, int color) {
-        if (metrics.getChildCount() > 0) {
-            View rule = new View(activity);
-            rule.setBackgroundColor(kit.line);
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(Math.max(1, dp(1) * 3 / 4), dp(34));
-            rp.gravity = Gravity.CENTER_VERTICAL;
-            metrics.addView(rule, rp);
-        }
-        LinearLayout cell = new LinearLayout(activity);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setGravity(Gravity.CENTER);
-        cell.setPadding(dp(4), dp(10), dp(4), dp(10));
-        TextView caption = kit.overline(label);
-        caption.setGravity(Gravity.CENTER);
-        // One line on narrow phones: shrink the small caps instead of breaking a word.
-        caption.setMaxLines(1);
-        caption.setAutoSizeTextTypeUniformWithConfiguration(7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        cell.addView(caption);
-        TextView number = kit.text(value, 15, color, true);
-        number.setGravity(Gravity.CENTER);
-        number.setPadding(0, dp(4), 0, 0);
-        cell.addView(number);
-        metrics.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
     /** Coins with their 24-hour move on the quantity held now (top-ups never count as a move). */

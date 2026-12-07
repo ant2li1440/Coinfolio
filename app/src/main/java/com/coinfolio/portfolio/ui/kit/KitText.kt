@@ -2,6 +2,8 @@ package com.coinfolio.portfolio.ui.kit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -28,6 +31,7 @@ import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import java.util.Locale
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -95,7 +99,8 @@ fun kitSpoken(value: String): String = I18n.tr(value) ?: value
 fun KitSpaced(value: String, size: TextUnit, color: Int, bold: Boolean = false) =
     KitLabel(value, kitType(size, bold), color, Modifier.padding(vertical = 5.dp))
 
-private val OVERLINE = kitType(10.sp, bold = true).copy(letterSpacing = 0.16.em)
+private const val OVERLINE_SP = 10
+private val OVERLINE = kitType(OVERLINE_SP.sp, bold = true).copy(letterSpacing = 0.16.em)
 
 /**
  * Small spaced capitals above a section (ViewKit.overline), as wide as their column; or, [wrapped], only
@@ -121,6 +126,55 @@ fun KitOverline(
         KitLabel(text, OVERLINE, color, modifier.width(with(LocalDensity.current) { pixels.toDp() }), align)
     } else {
         KitLabel(text, OVERLINE, color, modifier, align)
+    }
+}
+
+/**
+ * An overline on one line that shrinks to fit, as a TextView with uniform auto-size from [smallest] sp up to its
+ * 10sp: the text at the size chosen (kitFittedSize), centred in the height its line has at 10sp (the TextView kept
+ * the height it measured before shrinking its text), and only its first line when even [smallest] is too large.
+ */
+@Composable
+fun KitFittedOverline(value: String, color: Int, smallest: Int, align: TextAlign? = null) {
+    val text = (I18n.tr(value) ?: value).uppercase(Locale("ru"))
+    val shown = I18n.tr(text) ?: text
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth
+        val size = kitFittedSize(shown, OVERLINE, smallest, OVERLINE_SP, width)
+        val full = remember(shown, width, measurer) {
+            measurer.measure(shown, OVERLINE, maxLines = 1, constraints = Constraints(maxWidth = width)).size.height
+        }
+        val height = with(LocalDensity.current) { full.toDp() }
+        Row(Modifier.fillMaxWidth().height(height), verticalAlignment = KitCenterVertically) {
+            // KitLabel's text, cut after its first line as the TextView's single line was.
+            val style = OVERLINE.copy(fontSize = size)
+            val cut = Modifier.clipToBounds().fillMaxWidth()
+            Text(shown, cut, Color(color), textAlign = align, maxLines = 1, style = style)
+        }
+    }
+}
+
+/**
+ * The size TextView's uniform auto-size (setAutoSizeTextTypeUniformWithConfiguration([smallest], [largest], 1, SP))
+ * gives [text] in [style] on one line [width] pixels wide: of its steps, [smallest] sp and a sp more each up to
+ * [largest], each rounded to whole pixels, the largest at which the text is not broken; the smallest when none is.
+ */
+@Composable
+fun kitFittedSize(text: String, style: TextStyle, smallest: Int, largest: Int, width: Int): TextUnit {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    return remember(text, style, smallest, largest, width, density, measurer) {
+        // In pixels, as TextView works them out: TypedValue.applyDimension, then each step rounded.
+        val step = density.fontScale * density.density
+        val from = smallest * step
+        val count = floor((largest * step - from) / step).toInt() + 1
+        val steps = List(count) { (from + it * step).roundToInt() }.distinct()
+        val fits = { pixels: Int ->
+            val sized = style.copy(fontSize = with(density) { pixels.toSp() })
+            measurer.measure(text, sized, constraints = Constraints(maxWidth = width)).lineCount == 1
+        }
+        with(density) { (steps.lastOrNull(fits) ?: steps.first()).toSp() }
     }
 }
 

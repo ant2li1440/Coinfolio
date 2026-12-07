@@ -104,7 +104,7 @@ class HomeSummaryTest {
         assertTrue(top.toString(), top.contains(Formats.money(34200.0)))
         assertTrue(top.contains("↗ " + Formats.signedPercent(14.0)))
         assertTrue(top.contains(Formats.signedMoney(4200.0) + " за всё время"))
-        val figures = texts(content)
+        val figures = shownTexts(content)
         assertTrue(figures.toString(), figures.contains(Formats.money(30000.0)))
         assertTrue(figures.contains(Formats.signedMoney(4200.0)))
         assertTrue(figures.contains(Formats.signedPercent(14.0)))
