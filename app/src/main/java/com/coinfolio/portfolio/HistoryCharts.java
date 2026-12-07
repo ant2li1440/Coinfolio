@@ -232,8 +232,10 @@ final class HistoryCharts {
         Map<String, Map<String, Double>> daily = downloads.daily();
         Map<String, Map<Long, Double>> hourly = downloads.hourly();
         Map<String, Double> live = new HashMap<>(host.quotes());
-        long at = host.quoteTime(), version = historicalRevision;
-        BooleanSupplier session = host.session();
+        long at = host.quoteTime();
+        // Every change that makes this chart stale cancels the calculation: another ledger or account
+        // (invalidate, resetAccount), another chart (here), a page without it (afterRender), the screen (destroy).
+        // A cancelled calculation never answers, so its answer needs no checks.
         chartCalculation = reconstructionWork.submit(owner(), () -> {
             Map<String, PerformanceSeries.Frame> frames = new HashMap<>();
             try {
@@ -246,7 +248,6 @@ final class HistoryCharts {
             }
             return frames;
         }, frames -> {
-            if (!session.getAsBoolean() || version != historicalRevision || !key.equals(pendingChart)) return;
             pendingChart = null;
             readyCharts.put(scope, new PreparedChart(key, frames));
             if (scope.equals(scopeInView)) host.requestRender();
