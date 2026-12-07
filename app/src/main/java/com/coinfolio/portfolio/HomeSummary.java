@@ -157,7 +157,9 @@ final class HomeSummary {
         animateAmount(balance, amount, !hidden() && snapshot != null && snapshot.complete);
         LinearLayout amountLine = kit.horizontal();
         balance.setAutoSizeTextTypeUniformWithConfiguration(20, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        balance.setSingleLine(true);
+        // One line, not setSingleLine: a single-line TextView scrolls sideways, and its auto-size then only
+        // fits the height, cutting a long amount at the end instead of making it smaller.
+        balance.setMaxLines(1);
         amountLine.addView(balance, new LinearLayout.LayoutParams(0, dp(62), 1));
         amountLine.addView(host.eye(true), new LinearLayout.LayoutParams(dp(48), dp(48)));
         values.addView(amountLine);
