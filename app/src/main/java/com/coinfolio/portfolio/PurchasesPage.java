@@ -2,16 +2,19 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
+import com.coinfolio.portfolio.ui.purchases.PurchasesTable;
+import com.coinfolio.portfolio.ui.purchases.PurchasesTableState;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 
 import java.util.ArrayList;
@@ -59,10 +62,6 @@ final class PurchasesPage {
         this.host = host;
     }
 
-    private int dp(int n) {
-        return kit.dp(n);
-    }
-
     /** The Compose rows, created on first use. */
     PurchasesHost purchasesHost() {
         if (purchasesHost == null) purchasesHost = new PurchasesHost(activity, host.model(),
@@ -89,52 +88,23 @@ final class PurchasesPage {
         for (Portfolio.Purchase p : purchases) symbols.put(p.coin, host.asset(p.coin).symbol);
         boolean ready = host.ledgerReady();
         host.model().show(new ArrayList<>(purchases), symbols, host.amountsHidden(), ready);
-        View button = null;
+        PageAction add = new PageAction(new ButtonLabel("+  Добавить покупку", null), kit.pageButtonLook(1), true,
+                host::addPurchase);
+        PurchasesTableState table;
+        PageAction below = null;
         if (!ready) {
-            kit.addText(content, "Загружаем портфель…", 14, kit.muted, false);
+            table = new PurchasesTableState(true, "", false, null);
         } else {
             int count = purchases.size();
-            LinearLayout table = new LinearLayout(activity);
-            table.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams tableParams = new LinearLayout.LayoutParams(-1, -2);
-            tableParams.topMargin = dp(10);
-            content.addView(table, tableParams);
-            TextView label = kit.overline(count + " " + Formats.plural(count, "покупка", "покупки", "покупок"));
-            label.setPadding(0, 0, 0, dp(8));
-            table.addView(label);
-            if (count == 0) {
-                kit.addText(table, "Покупок пока нет", 14, kit.muted, false);
-            } else {
-                addLabels(table);
-            }
+            String label = count + " " + Formats.plural(count, "покупка", "покупки", "покупок");
             // A long table keeps the button above the rows, a short one below them (as before).
-            if (count > 12) table.addView(kit.pageButton("+  Добавить покупку", host::addPurchase, 1));
-            else button = kit.pageButton("+  Добавить покупку", host::addPurchase, 1);
+            boolean above = count > 12;
+            table = new PurchasesTableState(false, label, count == 0, above ? add : null);
+            if (!above) below = add;
         }
+        content.addView(new PurchasesTable(activity).view(table, KitColors.from(kit.palette), kit.motion()));
         host.showComposePage(purchasesHost().getView());
-        purchasesHost().attach(content, button, kit.palette, 12);
-    }
-
-    /** «Дата», «Цена, USD», «Кол-во», «Вложено» over a thin rule. */
-    private void addLabels(LinearLayout table) {
-        LinearLayout labels = kit.horizontal();
-        labels.setPadding(dp(4), dp(3), dp(4), dp(3));
-        labels.setBackground(kit.interactiveSurface(0, 0, 0));
-        addLabel(labels, "Дата", 1.1f, false);
-        addLabel(labels, "Цена, USD", 1f, true);
-        addLabel(labels, "Кол-во", 1f, true);
-        addLabel(labels, "Вложено", 1f, true);
-        table.addView(labels);
-        View rule = new View(activity);
-        rule.setBackgroundColor(kit.line);
-        table.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
-    }
-
-    private void addLabel(LinearLayout row, String value, float weight, boolean right) {
-        TextView cell = kit.overline(value);
-        cell.setGravity(right ? Gravity.RIGHT : Gravity.LEFT);
-        cell.setPadding(dp(2), dp(6), dp(2), dp(6));
-        row.addView(cell, new LinearLayout.LayoutParams(0, -2, weight));
+        purchasesHost().attach(content, below, kit.palette, 12, kit.motion());
     }
 
     /** «Сначала новые» or «Сначала старые». */

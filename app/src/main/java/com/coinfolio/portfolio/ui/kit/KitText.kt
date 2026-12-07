@@ -102,19 +102,26 @@ private val OVERLINE = kitType(10.sp, bold = true).copy(letterSpacing = 0.16.em)
  * Small spaced capitals above a section (ViewKit.overline), as wide as their column; or, [wrapped], only
  * as wide as their text, as a wrap_content TextView is: the text's width rounded up to a whole pixel.
  * (Compose would make a spaced text half a pixel wider first, so an overline at the end of a row would
- * start a pixel further left than the View did.)
+ * start a pixel further left than the View did.) [modifier] goes round the text (its padding); [align]
+ * places it in its width.
  */
 @Composable
-fun KitOverline(value: String, color: Int, wrapped: Boolean = false) {
+fun KitOverline(
+    value: String,
+    color: Int,
+    modifier: Modifier = Modifier,
+    wrapped: Boolean = false,
+    align: TextAlign? = null,
+) {
     // Translated first, as ViewKit.overline did; KitLabel's own translation then leaves the capitals.
     val text = (I18n.tr(value) ?: value).uppercase(Locale("ru"))
     if (wrapped) {
         val measurer = rememberTextMeasurer()
         val shown = I18n.tr(text) ?: text
         val pixels = remember(shown, measurer) { ceil(measurer.measure(shown, OVERLINE).getLineRight(0)).toInt() }
-        KitLabel(text, OVERLINE, color, Modifier.width(with(LocalDensity.current) { pixels.toDp() }))
+        KitLabel(text, OVERLINE, color, modifier.width(with(LocalDensity.current) { pixels.toDp() }), align)
     } else {
-        KitLabel(text, OVERLINE, color)
+        KitLabel(text, OVERLINE, color, modifier, align)
     }
 }
 
