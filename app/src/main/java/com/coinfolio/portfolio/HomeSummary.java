@@ -5,15 +5,16 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.portfolio.AmountLook;
 import com.coinfolio.portfolio.ui.portfolio.BrandLook;
 import com.coinfolio.portfolio.ui.portfolio.CurrencyLook;
+import com.coinfolio.portfolio.ui.portfolio.HomeAmount;
 import com.coinfolio.portfolio.ui.portfolio.HomeBrand;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
@@ -151,9 +152,8 @@ final class HomeSummary {
         values.addView(HomeValue.label(activity, currency, KitColors.from(kit.palette), motion::enabled),
                 new LinearLayout.LayoutParams(-1, -2));
         boolean partial = snapshot != null && !snapshot.complete && !hidden();
-        TextView balance = kit.text(amount, partial ? 19 : 37, kit.ink, false);
-        balance.setMinHeight(dp(60));
-        balance.setGravity(Gravity.CENTER_VERTICAL);
+        // Compose draws the amount; its View keeps what the amount does, as the TextView did.
+        View balance = HomeAmount.view(activity, new AmountLook(amount, partial, kit.tone(kit.ink)));
         balance.setFocusable(true);
         balance.setContentDescription(hidden() ? "Стоимость портфеля скрыта. Открыть историю стоимости"
                 : amount + ". Открыть историю стоимости");
@@ -161,10 +161,6 @@ final class HomeSummary {
         balance.setOnClickListener(v -> host.openHistory());
         animateAmount(balance, amount, !hidden() && snapshot != null && snapshot.complete);
         LinearLayout amountLine = kit.horizontal();
-        balance.setAutoSizeTextTypeUniformWithConfiguration(20, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        // One line, not setSingleLine: a single-line TextView scrolls sideways, and its auto-size then only
-        // fits the height, cutting a long amount at the end instead of making it smaller.
-        balance.setMaxLines(1);
         amountLine.addView(balance, new LinearLayout.LayoutParams(0, dp(62), 1));
         amountLine.addView(host.eye(true), new LinearLayout.LayoutParams(dp(48), dp(48)));
         values.addView(amountLine);
@@ -195,7 +191,7 @@ final class HomeSummary {
     }
 
     /** The first amount enters; a changed one later pulses, at most every 400 ms. */
-    private void animateAmount(TextView balance, String amount, boolean shown) {
+    private void animateAmount(View balance, String amount, boolean shown) {
         if (!shown) {
             lastPortfolioAmount = null;
             return;

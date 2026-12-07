@@ -9,7 +9,10 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
@@ -36,8 +39,9 @@ import org.robolectric.annotation.GraphicsMode
  * amount beside the eye, and the result for all time), whole and pixel for pixel as the screen shows it: after a
  * gain and a loss, with the amounts hidden, while loading, without a full valuation, with large, very large and
  * absurdly large amounts and with a negative balance; on a usual phone and on a narrower page. In the light and
- * dark themes and in English. Each is recorded in home-balance/, so the value can be drawn another way (by Compose)
- * and shown to look the same. And in every state the amount is whole on its line.
+ * dark themes and in English; and with the system's type made larger. Each is recorded in home-balance/, so the
+ * value can be drawn another way (by Compose) and shown to look the same. And in every state the amount is whole on
+ * its line.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -159,20 +163,37 @@ class HomeBalanceLookTest {
         return if (kept == null) null else "$name: drawn differently"
     }
 
-    @Test fun everyStateIsDrawnAsRecorded() {
+    /** Every state in each of [runs] (a look and whether in English) as recorded, under names begun by [type]. */
+    private fun assertDrawnAsRecorded(runs: List<Pair<String, Boolean>>, type: String = "") {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
-        for ((theme, english) in RUNS) {
+        for ((theme, english) in runs) {
             I18n.use(english)
             val palette = if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light()
             for (shown in SCENES) {
-                val name = "$theme-${if (english) "en" else "ru"}-${shown.name.replace(' ', '-')}"
+                val name = "$type$theme-${if (english) "en" else "ru"}-${shown.name.replace(' ', '-')}"
                 compare(name, shown, palette, out)?.let { wrong += it }
             }
         }
         // A state not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to home-balance/.
         assertEquals("States not drawn as recorded", emptyList<String>(), wrong)
     }
+
+    @Test fun everyStateIsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS)
+
+    /**
+     * With the system's type made larger, as people set it, the value has less room for its size, and the amount
+     * is sized by its height as well as by its width. On Android 13 type grows evenly; on Android 14 large type grows
+     * less than small type, up to twice. In the light look, in Russian.
+     */
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun largerTypeIsDrawnAsRecorded() = assertDrawnAsRecorded(listOf("light" to false), "type-130-")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun largestTypeOnAndroid14IsDrawnAsRecorded() =
+        assertDrawnAsRecorded(listOf("light" to false), "type-200-android-14-")
 
     /** Every text in [view] and the views it holds. */
     private fun texts(view: View): List<TextView> = when (view) {
@@ -181,14 +202,39 @@ class HomeBalanceLookTest {
         else -> emptyList()
     }
 
+    /** A text of the value as laid out: what it says, its size in pixels, and whether it is whole on one line. */
+    private class Laid(val text: String, val size: Float, val whole: Boolean)
+
+    /** The texts of the value on screen, drawn by TextViews and by Compose alike. */
+    private fun laid(): List<Laid> {
+        val views = texts(hero!!).map { view ->
+            val layout = view.layout
+            val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
+            val whole = layout.lineCount == 1 && layout.getLineEnd(0) == view.text.length &&
+                ceil(layout.getLineWidth(0)) <= room
+            Laid(view.text.toString(), view.textSize, whole)
+        }
+        // Only the value is on screen: the figures the summary adds go to a panel that is not.
+        val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        val composed = compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val results = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            val result = results.single()
+            val text = result.layoutInput.text.text
+            // Not hasVisualOverflow: the result semantics hand over lays the line out in all the room there is, so it
+            // reads as wider than a text as wide as itself. What counts is that the line fits the room and is whole.
+            val room = result.layoutInput.constraints.maxWidth
+            val whole = result.lineCount == 1 && result.getLineEnd(0) == text.length &&
+                ceil(result.multiParagraph.getLineWidth(0)) <= room && !result.didOverflowHeight
+            Laid(text, with(result.layoutInput.density) { result.layoutInput.style.fontSize.toPx() }, whole)
+        }
+        return views + composed
+    }
+
     /** What is wrong with the amount on screen, shown [where]: null when it is whole on its one line. */
     private fun cut(where: String): String? {
-        val amount = texts(hero!!).maxBy { it.textSize } // the amount is the largest text of the value
-        val layout = amount.layout
-        val room = amount.width - amount.totalPaddingLeft - amount.totalPaddingRight
-        val whole = layout.lineCount == 1 && layout.getLineEnd(0) == amount.text.length &&
-            ceil(layout.getLineWidth(0)) <= room
-        return if (whole) null else "$where: «${amount.text}» is cut"
+        val amount = laid().maxBy { it.size } // the amount is the largest text of the value
+        return if (amount.whole) null else "$where: «${amount.text}» is cut"
     }
 
     @Test fun theAmountIsWholeOnItsLine() {
@@ -218,6 +264,11 @@ class HomeBalanceLookTest {
         const val NARROW_DP = 288
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
+
+        /** The system's type 1.3 times larger, and twice as large: the largest Android 14 offers. */
+        const val LARGER_TYPE = 1.3f
+        const val LARGEST_TYPE = 2f
+        const val ANDROID_14 = 34
 
         const val NOW = 1_770_000_000_000L
 

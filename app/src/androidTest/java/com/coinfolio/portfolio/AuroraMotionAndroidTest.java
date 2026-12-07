@@ -15,7 +15,6 @@ import android.view.View;
 import android.view.Window;
 import android.widget.ListView;
 import android.widget.Switch;
-import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
@@ -68,10 +67,8 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 activity.onBackPressed();
                 assertEquals(0f,((View)get("rowsList")).getTranslationY(),0);
             });
-            onMain(()->{
-                motion().setEnabled(true);
-                verifyExactMoneyWhenUpdated();
-            });
+            onMain(()->motion().setEnabled(true));
+            verifyExactMoneyWhenUpdated();
             await(()->((View)get("screenRoot")).getWidth()>0);
             AtomicReference<View> previousPalette=new AtomicReference<>();
             onMain(()->{
@@ -220,21 +217,35 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         invoke("render",new Class<?>[0]);
     }
 
+    /**
+     * A new price shows the exact new amount, fading in; the same amount drawn again does not fade. The amount's
+     * View (a TextView, or the ComposeView it is drawn in) is read as on screen once it has drawn: a ComposeView
+     * composes its text on the next frame, not during the render that adds it.
+     */
     @SuppressWarnings("unchecked")
     private void verifyExactMoneyWhenUpdated() throws Exception {
-        putQuotes(java.util.Collections.singletonMap("bitcoin",quotesModel().getPrices().get("bitcoin")+100));
-        set("calculatedAnalytics",null);
-        Object data=invoke("analyticsSnapshot",new Class<?>[0]);
-        double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
-        invoke("render",new Class<?>[0]);
-        var display=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
-        assertNotNull(display);
-        assertEquals(invoke("money",new Class<?>[]{double.class},exact),display.getText().toString());
-        assertTrue("An actual change fades the exact amount",display.getAlpha()<1f);
-        invoke("render",new Class<?>[0]);
-        var stable=(TextView)findView((View)get("content"),v->description(v).endsWith(". Открыть историю стоимости"));
-        assertEquals(1f,stable.getAlpha(),0);
-        assertEquals(display.getText().toString(),stable.getText().toString());
+        AtomicReference<View> display=new AtomicReference<>();
+        AtomicReference<String> money=new AtomicReference<>();
+        onMain(()->{
+            putQuotes(java.util.Collections.singletonMap("bitcoin",quotesModel().getPrices().get("bitcoin")+100));
+            set("calculatedAnalytics",null);
+            Object data=invoke("analyticsSnapshot",new Class<?>[0]);
+            double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
+            money.set((String)invoke("money",new Class<?>[]{double.class},exact));
+            invoke("render",new Class<?>[0]);
+            View shown=findView((View)get("content"),v->description(v).endsWith(HISTORY));
+            assertNotNull(shown);
+            assertTrue("An actual change fades the exact amount",shown.getAlpha()<1f);
+            display.set(shown);
+        });
+        await("The exact new amount is shown",()->money.get().equals(shownText(display.get())));
+        AtomicReference<View> stable=new AtomicReference<>();
+        onMain(()->{
+            invoke("render",new Class<?>[0]);
+            stable.set(findView((View)get("content"),v->description(v).endsWith(HISTORY)));
+            assertEquals(1f,stable.get().getAlpha(),0);
+        });
+        await("The same amount is shown again",()->money.get().equals(shownText(stable.get())));
     }
 
     @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {
@@ -298,6 +309,13 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     /** The portfolio's value on the home page is described as «<amount>. Открыть историю стоимости». */
     private static final String HISTORY=". Открыть историю стоимости";
+
+    /** What [view] shows, from a TextView or a Compose text alike. */
+    private static String shownText(View view){
+        StringBuilder shown=new StringBuilder();
+        for(UiNodes.Text text:UiNodes.texts(view))shown.append(text.getValue());
+        return shown.toString();
+    }
 
     private View requiredDescriptionEnding(String end){
         View view=findView(root(),v->v.hasOnClickListeners()&&description(v).endsWith(end));
