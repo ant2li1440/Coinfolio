@@ -3,23 +3,31 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputType;
-import android.view.Gravity;
-import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.data.Exchanges;
+import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
+import com.coinfolio.portfolio.ui.exchanges.ExchangeBlock;
+import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
+import com.coinfolio.portfolio.ui.exchanges.ExchangesPage;
+import com.coinfolio.portfolio.ui.exchanges.Holdings;
+import com.coinfolio.portfolio.ui.exchanges.PageAction;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * The «Биржи» page: Binance and OKX connected read-only, their balances next to what the
  * portfolio records, and the connect / refresh / disconnect actions. Never part of the total.
+ * Compose draws the page ([ExchangesPage]); the forms for connecting and disconnecting are Views.
  */
 final class ExchangesScreen {
     /** What the page needs from the activity that shows it. */
@@ -45,11 +53,13 @@ final class ExchangesScreen {
     private final Host host;
     private final Set<String> busy = new HashSet<>();
     private final Map<String, String> errors = new HashMap<>();
+    private final ExchangesPage page;
 
     ExchangesScreen(Activity activity, ViewKit kit, Host host) {
         this.activity = activity;
         this.kit = kit;
         this.host = host;
+        this.page = new ExchangesPage(activity);
     }
 
     private String money(double value) {
@@ -62,58 +72,50 @@ final class ExchangesScreen {
 
     void render(LinearLayout content) {
         boolean hidden = host.amountsHidden();
-        kit.addText(content, "Подключение только для чтения: Coinfolio видит балансы, "
-                + "но не может торговать, переводить или выводить средства. "
-                + "Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.",
-                13, kit.muted, false);
+        List<ExchangeBlock> blocks = new ArrayList<>();
         for (String e : Exchanges.ALL) {
-            LinearLayout block = new LinearLayout(activity);
-            block.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
-            bp.topMargin = kit.dp(18);
-            content.addView(block, bp);
-            kit.hairline(block);
-            LinearLayout head = kit.horizontal();
-            head.setPadding(0, kit.dp(12), 0, 0);
-            head.addView(kit.text(Exchanges.title(e), 24, kit.ink, false), new LinearLayout.LayoutParams(0, -2, 1));
-            boolean on = Exchanges.connected(activity, e);
-            TextView state = kit.overline(on ? "Подключена · только чтение" : "Не подключена");
-            if (on) state.setTextColor(kit.positive);
-            head.addView(state);
-            block.addView(head);
+            String title = Exchanges.title(e);
             String error = errors.get(e);
-            if (error != null) kit.addText(block, error, 12, kit.negative, false);
-            if (!on) {
-                block.addView(kit.pageButton("Подключить " + Exchanges.title(e), () -> showConnect(e), 0));
+            if (!Exchanges.connected(activity, e)) {
+                PageAction connect = new PageAction(new ButtonLabel("Подключить " + title, null),
+                        kit.pageButtonLook(0), true, () -> showConnect(e));
+                blocks.add(new ExchangeBlock(title, error, connect, null));
                 continue;
             }
-            Exchanges.Snapshot snap = Exchanges.last(activity, e);
-            boolean loading = busy.contains(e);
-            boolean stale = snap != null && System.currentTimeMillis() - snap.getAt() > 5 * 60_000L;
-            if ((snap == null || stale) && !loading && error == null) {
-                refresh(e);
-                loading = true;
-            }
-            if (snap != null) {
-                TextView total = kit.text(money(snap.getTotal()), 30, kit.ink, false);
-                total.setPadding(0, kit.dp(6), 0, 0);
-                block.addView(total);
-                kit.addText(block, (loading ? I18n.t("Обновляем… · ", "Refreshing… · ") : "")
-                        + I18n.t("обновлено ", "updated ") + clock(snap.getAt())
-                        + (snap.getUnpriced().isEmpty() ? ""
-                        : I18n.t(" · без цены: ", " · no price: ") + String.join(", ", snap.getUnpriced())),
-                        12, kit.muted, false);
-            } else if (loading) kit.addText(block, "Загружаем балансы…", 13, kit.muted, false);
-            LinearLayout actions = kit.horizontal();
-            View refresh = kit.pageButton("Обновить", () -> refresh(e), 0);
-            refresh.setEnabled(!loading);
-            View off = kit.pageButton("Отключить", () -> confirmDisconnect(e), 0);
-            LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, -2, 1);
-            half.rightMargin = kit.dp(8);
-            actions.addView(refresh, half);
-            actions.addView(off, new LinearLayout.LayoutParams(0, -2, 1));
-            block.addView(actions);
-            if (snap == null) continue;
+            blocks.add(new ExchangeBlock(title, error, null, holdings(e, error, hidden)));
+        }
+        ExchangesColors colors = new ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive,
+                hidden ? kit.muted : kit.negative);
+        content.addView(page.view(blocks, colors, kit.motion()));
+    }
+
+    /**
+     * What connected [exchange] shows: its last snapshot, refreshed first when there is none or it is
+     * older than five minutes (unless a refresh is under way or the last one failed).
+     */
+    private Holdings holdings(String exchange, String error, boolean hidden) {
+        Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
+        boolean loading = busy.contains(exchange);
+        boolean stale = snap != null && System.currentTimeMillis() - snap.getAt() > 5 * 60_000L;
+        if ((snap == null || stale) && !loading && error == null) {
+            refresh(exchange);
+            loading = true;
+        }
+        String total = null;
+        String note = null;
+        if (snap != null) {
+            total = money(snap.getTotal());
+            note = (loading ? I18n.t("Обновляем… · ", "Refreshing… · ") : "")
+                    + I18n.t("обновлено ", "updated ") + clock(snap.getAt())
+                    + (snap.getUnpriced().isEmpty() ? ""
+                    : I18n.t(" · без цены: ", " · no price: ") + String.join(", ", snap.getUnpriced()));
+        } else if (loading) note = "Загружаем балансы…";
+        PageAction refresh = new PageAction(new ButtonLabel("Обновить", null), kit.pageButtonLook(0), !loading,
+                () -> refresh(exchange));
+        PageAction off = new PageAction(new ButtonLabel("Отключить", null), kit.pageButtonLook(0), true,
+                () -> confirmDisconnect(exchange));
+        List<BalanceLine> balances = new ArrayList<>();
+        if (snap != null) {
             // Each balance next to what the portfolio records for the same ticker, for a quick check.
             Map<String, Double> recorded = host.recordedByTicker();
             for (Exchanges.Balance b : snap.getBalances()) {
@@ -122,33 +124,13 @@ final class ExchangesScreen {
                         : I18n.t("в портфеле ", "in portfolio ") + quantity(mine);
                 String value = hidden ? PRIVATE_VALUE
                         : b.getValue() == null ? I18n.t("нет цены", "no price") : money(b.getValue());
-                LinearLayout row = new LinearLayout(activity);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setPadding(0, kit.dp(9), 0, kit.dp(9));
-                LinearLayout left = new LinearLayout(activity);
-                left.setOrientation(LinearLayout.VERTICAL);
-                left.addView(kit.text(b.getAsset(), 14, kit.ink, true));
-                left.addView(kit.text(quantity(b.getQuantity()), 12, kit.muted, false));
-                row.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
-                LinearLayout right = new LinearLayout(activity);
-                right.setOrientation(LinearLayout.VERTICAL);
-                right.setGravity(Gravity.END);
-                TextView v = kit.text(value, 14, kit.ink, true);
-                v.setGravity(Gravity.END);
-                right.addView(v);
-                TextView d = kit.text(hidden ? "" : detail, 12, kit.muted, false);
-                d.setGravity(Gravity.END);
-                right.addView(d);
-                row.addView(right);
-                row.setFocusable(true);
-                row.setContentDescription(b.getAsset() + ": "
-                        + (hidden ? PRIVATE_VALUE : quantity(b.getQuantity()) + ", " + value + ", " + detail));
-                block.addView(row);
-                kit.hairline(block);
+                String spoken = b.getAsset() + ": "
+                        + (hidden ? PRIVATE_VALUE : quantity(b.getQuantity()) + ", " + value + ", " + detail);
+                balances.add(new BalanceLine(b.getAsset(), quantity(b.getQuantity()), value, hidden ? "" : detail,
+                        spoken));
             }
         }
-        kit.addText(content, "Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: "
-                + "купленные там монеты уже учитываются вашими покупками.", 12, kit.muted, false);
+        return new Holdings(total, note, refresh, off, balances);
     }
 
     static String clock(long at) {

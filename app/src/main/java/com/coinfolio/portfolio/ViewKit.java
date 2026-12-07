@@ -188,11 +188,21 @@ final class ViewKit {
 
     /** A page button a screen reader says by [description] instead of its title. */
     View pageButton(String title, String description, Runnable action, int kind) {
+        return new PageButtonView(context, new ButtonLabel(title, description), pageButtonLook(kind), motion(),
+                action);
+    }
+
+    /** The look of a page button of [kind] (as [pageButton]), with a surface of its own for its own states. */
+    ButtonLook pageButtonLook(int kind) {
         StateListDrawable surface = kind == 1 ? primarySurface() : kind == 2
                 ? interactiveSurface(palette.goldSoft, palette.goldSoft, 0)
                 : interactiveSurface(palette.background, palette.background, line);
-        ButtonLook look = new ButtonLook(surface, kind == 1 ? palette.primaryText : ink, muted);
-        return new PageButtonView(context, new ButtonLabel(title, description), look, motion::enabled, action);
+        return new ButtonLook(surface, kind == 1 ? palette.primaryText : ink, muted);
+    }
+
+    /** Whether the app's motion is on now: a held button shrinks only then. */
+    BooleanSupplier motion() {
+        return motion::enabled;
     }
 
     /** A button in a dialog, from Views: [kind] 0 outlined, 1 filled primary, 2 gold; [active] fills one outlined. */
