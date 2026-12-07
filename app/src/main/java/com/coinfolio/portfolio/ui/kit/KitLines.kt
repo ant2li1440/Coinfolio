@@ -1,15 +1,26 @@
 package com.coinfolio.portfolio.ui.kit
 
+import android.util.TypedValue.COMPLEX_UNIT_SP
+import android.util.TypedValue.applyDimension
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import kotlin.math.roundToInt
 
-/* TextView's extra space between the lines of a text, for texts moved from Views to Compose. */
+/* TextView's text size and extra space between the lines of a text, for texts moved from Views to Compose. */
+
+/** ViewKit.text's [sp], in pixels as TextView works them out (TypedValue.applyDimension), as Compose's size. */
+@Composable
+fun kitViewSize(sp: Int): TextUnit {
+    val metrics = LocalContext.current.resources.displayMetrics
+    return with(LocalDensity.current) { applyDimension(COMPLEX_UNIT_SP, sp.toFloat(), metrics).toSp() }
+}
 
 /**
  * [style] with TextView's setLineSpacing(extra, 1): every line [extra] (whole pixels) taller, the

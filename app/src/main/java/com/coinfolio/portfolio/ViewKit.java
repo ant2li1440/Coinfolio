@@ -153,6 +153,11 @@ final class ViewKit {
         return amountsHidden.getAsBoolean() && signed ? muted : resolved;
     }
 
+    /** Where the coins' logos come from, for a sign drawn by Compose (KitCoinSign). */
+    CoinLogoLoader logos() {
+        return logos;
+    }
+
     FrameLayout coinIcon(Portfolio.Asset asset, int size) {
         FrameLayout badge = new FrameLayout(context);
         GradientDrawable disc = new GradientDrawable();
