@@ -122,7 +122,11 @@ class SerialWorkTest {
         return WeakReference(held)
     }
 
-    /** Waits for the collector to drop what only [gone] still refers to. */
+    /**
+     * Waits for the collector to drop what only [gone] still refers to. The test asks for the collector itself:
+     * only it can tell that nothing keeps an object.
+     */
+    @Suppress("ExplicitGarbageCollectionCall")
     private fun collected(gone: WeakReference<Any>): Boolean {
         val end = System.currentTimeMillis() + DEADLINE_MS
         while (gone.get() != null && System.currentTimeMillis() < end) {
