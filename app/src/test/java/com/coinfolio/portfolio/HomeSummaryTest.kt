@@ -1,8 +1,10 @@
 package com.coinfolio.portfolio
 
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -23,6 +25,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The top of the home page: value, result, the three figures, the currency switch and «Сегодня». */
 @RunWith(RobolectricTestRunner::class)
@@ -153,6 +156,29 @@ class HomeSummaryTest {
         assertEquals(listOf("books", "theme"), opened)
     }
 
+    // Real text measuring: without it every letter is a pixel wide.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun aLongPortfolioNameGivesWayToTheBrandAndTheThemeSwitch() {
+        book = "Долгосрочные накопления на пенсию"
+        val hero = panel()
+        home.addBrand(hero)
+        // A narrow phone's column.
+        val width = (NARROW_DP * activity.resources.displayMetrics.density).toInt()
+        activity.setContentView(FrameLayout(activity).apply { addView(hero, FrameLayout.LayoutParams(width, -2)) })
+        shadowOf(Looper.getMainLooper()).idle()
+        val row = Rect().also { hero.getGlobalVisibleRect(it) }
+        val brand = UiNodes.texts(hero).first { it.value == "Coinfolio" }.bounds
+        assertTrue("«Coinfolio» stays on one line: $brand", brand.width() > brand.height())
+        val name = UiNodes.find(hero, "Портфель: Долгосрочные накопления на пенсию. Сменить")!!.bounds
+        val switch = UiNodes.find(hero, "Включить тёмную тему")!!.bounds
+        assertTrue("The name follows «Coinfolio»: $brand, $name", name.left >= brand.right)
+        assertTrue("The theme switch follows the name: $name, $switch", switch.left >= name.right)
+        assertTrue("The theme switch is in the row: $switch, $row", switch.right <= row.right)
+        val label = UiNodes.texts(hero).first { it.value.startsWith("ДОЛГОСРОЧНЫЕ") }.bounds
+        assertTrue("The name is on one line: $label", label.height() < brand.height())
+    }
+
     @Test fun todayWaitsForYesterdayThenShowsTheMove() {
         val waiting = panel()
         home.addToday(waiting)
@@ -173,5 +199,10 @@ class HomeSummaryTest {
         assertTrue("«Анализ портфеля» handled the tap", analysis.click())
         assertEquals(listOf("today", "insights"), opened)
         assertNull("No chart yet: no time-weighted return", home.facts(snapshot).portfolioReturn)
+    }
+
+    private companion object {
+        /** The column of a 320dp phone. */
+        const val NARROW_DP = 288
     }
 }
