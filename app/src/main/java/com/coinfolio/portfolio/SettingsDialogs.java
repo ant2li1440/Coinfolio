@@ -9,6 +9,7 @@ import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 
@@ -161,7 +162,10 @@ final class SettingsDialogs {
         appearance.addView(currencies[0], new LinearLayout.LayoutParams(-1, -2));
         kit.addText(appearance, "Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, kit.muted, false);
         addLivingArt(appearance);
-        AlertDialog dialog = host.dialog().setTitle("Внешний вид").setView(appearance)
+        // Taller than a phone's screen: it scrolls between the title and «Закрыть».
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(appearance);
+        AlertDialog dialog = host.dialog().setTitle("Внешний вид").setView(scroll)
                 .setNegativeButton("Закрыть", null).create();
         themes.setOnCheckedChangeListener((choices, id) -> {
             for (int i = 0; i < choices.getChildCount(); i++) if (choices.getChildAt(i).getId() == id) {

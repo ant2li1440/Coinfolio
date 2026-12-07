@@ -196,7 +196,7 @@ class DialogOptionsTest {
         assertDrawnAs("DialogOptionsTest-form-restyled", expected, drawn)
     }
 
-    /** On a screen tall enough for the whole of «Внешний вид», which does not scroll. */
+    /** On a screen tall enough for the whole of «Внешний вид», so that no part of the row is scrolled away. */
     @Config(qualifiers = "h1600dp")
     @Test
     fun appearanceCurrenciesAreDrawnAsOnAPage() {
