@@ -18,6 +18,9 @@ import com.coinfolio.portfolio.ui.others.OtherAssetsEntry;
 import com.coinfolio.portfolio.ui.others.OtherAssetsPage;
 import com.coinfolio.portfolio.ui.others.OtherAssetsState;
 import com.coinfolio.portfolio.ui.others.OtherEntryLook;
+import com.coinfolio.portfolio.ui.portfolio.HomeSections;
+import com.coinfolio.portfolio.ui.portfolio.SectionRow;
+import com.coinfolio.portfolio.ui.portfolio.SoldCoins;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -146,34 +149,33 @@ final class OtherAssetsScreen {
             if (row.holding != null && row.holding.balanceValid && row.holding.quantity == 0
                     && row.holding.purchasedQuantity > 0) closed.add(row);
         if (closed.isEmpty()) return;
-        LinearLayout heading = kit.horizontal();
-        heading.addView(kit.text("Проданные монеты", 19, kit.ink, false), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView toggle = kit.text(closedExpanded ? I18n.t("Свернуть", "Collapse")
-                : I18n.t("Показать · ", "Show · ") + closed.size(), 13, kit.accent, true);
-        toggle.setPadding(kit.dp(8), kit.dp(10), 0, kit.dp(10));
-        toggle.setFocusable(true);
-        motion.press(toggle);
-        toggle.setOnClickListener(v -> {
+        String link = closedExpanded ? I18n.t("Свернуть", "Collapse")
+                : I18n.t("Показать · ", "Show · ") + closed.size();
+        List<SectionRow> rows = new ArrayList<>();
+        if (closedExpanded) {
+            for (PortfolioAnalytics.Row row : closed) rows.add(soldRow(row));
+        }
+        SoldCoins sold = new SoldCoins(link, () -> {
             closedExpanded = !closedExpanded;
             host.render();
-        });
-        heading.addView(toggle);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.topMargin = kit.dp(22);
-        content.addView(heading, hp);
-        if (!closedExpanded) return;
-        for (PortfolioAnalytics.Row row : closed) {
-            Portfolio.Asset a = host.asset(row.coin);
-            String coin = row.coin;
-            double r = row.holding.realized;
-            String result = host.amountsHidden() ? PRIVATE_VALUE : Formats.signedMoney(r);
-            String sold = I18n.t("продано ", "sold ")
-                    + (host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(row.holding.soldQuantity));
-            kit.ledgerRow(content, a.symbol, a.name, result, sold, r < 0 ? kit.negative : kit.positive,
-                    () -> host.openOperations(coin))
-                    .setContentDescription(a.name + ": " + I18n.t("продана, результат ", "sold, result ") + result
-                            + ". " + I18n.t("Открыть операции", "Open operations"));
-        }
+        }, rows);
+        content.addView(HomeSections.sold(activity, sold, KitColors.from(kit.palette), motion.enabled()),
+                new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** A coin sold out: its realised result and how much was sold; it opens its operations. */
+    private SectionRow soldRow(PortfolioAnalytics.Row row) {
+        Portfolio.Asset a = host.asset(row.coin);
+        String coin = row.coin;
+        double r = row.holding.realized;
+        String result = host.amountsHidden() ? PRIVATE_VALUE : Formats.signedMoney(r);
+        String sold = I18n.t("продано ", "sold ")
+                + (host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(row.holding.soldQuantity));
+        String spoken = a.name + ": " + I18n.t("продана, результат ", "sold, result ") + result + ". "
+                + I18n.t("Открыть операции", "Open operations");
+        LedgerLine line = new LedgerLine(a.symbol, a.name, result, sold, kit.tone(r < 0 ? kit.negative : kit.positive),
+                spoken);
+        return new SectionRow(line, () -> host.openOperations(coin));
     }
 
     /** The add / edit form; [existing] is null for a new asset. */
