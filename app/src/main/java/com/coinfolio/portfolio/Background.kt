@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -28,6 +30,20 @@ object Background {
     /** Stops [job] if there is one; its [done] is then never called. */
     @JvmStatic fun cancel(job: Job?) {
         job?.cancel(null)
+    }
+
+    /**
+     * Work that lives no longer than [owner] and can be ended sooner with [end]; one task failing does not
+     * end the others. Answers come on the main thread.
+     */
+    @JvmStatic fun scope(owner: LifecycleOwner): CoroutineScope {
+        val parent = owner.lifecycleScope.coroutineContext
+        return CoroutineScope(parent + SupervisorJob(parent[Job]))
+    }
+
+    /** Cancels every task of [scope], if there is one. */
+    @JvmStatic fun end(scope: CoroutineScope?) {
+        scope?.cancel(null)
     }
 }
 
