@@ -2,10 +2,12 @@ package com.coinfolio.portfolio.ui.kit
 
 import android.content.Context
 import android.view.View
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.R
 
 /**
  * A note in a column or panel that is still made of Views, drawn by Compose as ViewKit.addText drew it with a
@@ -15,8 +17,25 @@ import androidx.compose.ui.unit.sp
 object KitNote {
     @JvmStatic
     @JvmOverloads
-    fun view(context: Context, value: String?, size: Int, color: Int, bold: Boolean = false): View =
-        ComposeView(context).apply { setContent { KitSpaced(value.orEmpty(), size.sp, color, bold) } }
+    fun view(context: Context, value: String?, size: Int, color: Int, bold: Boolean = false): View {
+        val shown = mutableStateOf(color)
+        return ComposeView(context).apply {
+            setTag(R.id.kit_note_color, shown)
+            setContent { KitSpaced(value.orEmpty(), size.sp, shown.value, bold) }
+        }
+    }
+
+    /**
+     * Gives the note drawn by [view] a new [color]: a dialog restyled when the theme changed while it was on screen
+     * (AccountDialogs). Any other view stays as it is. The restyle comes from outside Compose, so the colour is
+     * written in a snapshot of its own and applied at once (see [KitLiveNote]).
+     */
+    @JvmStatic
+    fun recolor(view: View, color: Int) {
+        @Suppress("UNCHECKED_CAST")
+        val shown = view.getTag(R.id.kit_note_color) as? MutableState<Int> ?: return
+        Snapshot.withMutableSnapshot { shown.value = color }
+    }
 }
 
 /**

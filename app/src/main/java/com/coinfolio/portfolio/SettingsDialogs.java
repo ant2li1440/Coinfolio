@@ -96,8 +96,8 @@ final class SettingsDialogs {
         daily.setMinHeight(kit.dp(48));
         daily.setChecked(DailySummary.enabled(activity) && DailySummary.permitted(activity));
         box.addView(daily, new LinearLayout.LayoutParams(-1, -2));
-        kit.addText(box, "Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
-                + "Если суммы скрыты, в уведомлении будут только проценты.", 12, kit.muted, false);
+        kit.addNote(box, "Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
+                + "Если суммы скрыты, в уведомлении будут только проценты.", 12, kit.muted);
         Button time = kit.styledButton("Время: " + DailySummary.time(activity), null, 0, false);
         time.setOnClickListener(v -> new TimePickerDialog(activity, (picker, h, m) -> {
             host.settings().setDailySummaryTime(h, m);
@@ -139,7 +139,7 @@ final class SettingsDialogs {
         toggle.setChecked(motion.preferenceEnabled());
         toggle.setOnCheckedChangeListener((button, checked) -> motion.setEnabled(checked));
         appearance.addView(toggle, new LinearLayout.LayoutParams(-1, -2));
-        kit.addText(appearance, "Плавные переходы и эффекты", 12, kit.muted, false);
+        kit.addNote(appearance, "Плавные переходы и эффекты", 12, kit.muted);
         Switch rounding = new Switch(activity);
         rounding.setText("Округлять суммы");
         rounding.setTextColor(kit.ink);
@@ -150,8 +150,8 @@ final class SettingsDialogs {
             host.formatChanged();
         });
         appearance.addView(rounding, new LinearLayout.LayoutParams(-1, -2));
-        kit.addText(appearance, "$12 836 вместо $12 835,50 и −60% вместо −59,98%", 12, kit.muted, false);
-        kit.addText(appearance, "Валюта отображения", 12, kit.muted, true);
+        kit.addNote(appearance, "$12 836 вместо $12 835,50 и −60% вместо −59,98%", 12, kit.muted);
+        kit.addNote(appearance, "Валюта отображения", 12, kit.muted, true);
         int currency = Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency());
         OptionsView[] currencies = new OptionsView[1];
         currencies[0] = kit.options(Formats.CURRENCIES, currency, "Валюта: ", index -> {
@@ -160,7 +160,7 @@ final class SettingsDialogs {
             currencies[0].showChosen(Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency()));
         });
         appearance.addView(currencies[0], new LinearLayout.LayoutParams(-1, -2));
-        kit.addText(appearance, "Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, kit.muted, false);
+        kit.addNote(appearance, "Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, kit.muted);
         addLivingArt(appearance);
         // Taller than a phone's screen: it scrolls between the title and «Закрыть».
         ScrollView scroll = new ScrollView(activity);
@@ -179,7 +179,7 @@ final class SettingsDialogs {
 
     /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
     private void addLivingArt(LinearLayout box) {
-        kit.addText(box, "Художественные изображения", 19, kit.ink, false);
+        kit.addNote(box, "Художественные изображения", 19, kit.ink);
         Switch enabled = new Switch(activity);
         enabled.setText("Показывать изображения");
         enabled.setTextColor(kit.ink);
@@ -210,7 +210,7 @@ final class SettingsDialogs {
             });
         }
         box.addView(when);
-        kit.addText(box, "Категории", 12, kit.muted, true);
+        kit.addNote(box, "Категории", 12, kit.muted, true);
         Set<String> chosen = new HashSet<>(LivingArt.categories(activity));
         Set<String> available = new HashSet<>();
         for (LivingArt.Art art : LivingArt.all()) available.add(art.getCategory());
@@ -229,7 +229,7 @@ final class SettingsDialogs {
             });
             box.addView(check);
         }
-        kit.addText(box, "Интенсивность", 12, kit.muted, true);
+        kit.addNote(box, "Интенсивность", 12, kit.muted, true);
         SeekBar strength = new SeekBar(activity);
         strength.setMax(70);
         strength.setProgress(LivingArt.intensity(activity) - 10);

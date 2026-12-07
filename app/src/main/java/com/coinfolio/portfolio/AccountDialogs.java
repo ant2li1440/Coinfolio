@@ -15,11 +15,13 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
+import androidx.compose.ui.platform.ComposeView;
 import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 
 import java.util.ArrayList;
@@ -203,7 +205,10 @@ final class AccountDialogs {
                 button.setBackground(kit.interactiveSurface(palette.card, palette.card, kit.line));
             }
         } else if (view instanceof TextView) {
-            styleLabel((TextView) view, role);
+            TextView label = (TextView) view;
+            label.setTextColor(labelColor(role, label.getCurrentTextColor()));
+        } else if (view instanceof ComposeView) {
+            KitNote.recolor(view, labelColor(role, 0));
         }
         if (view instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) view;
@@ -211,15 +216,16 @@ final class AccountDialogs {
         }
     }
 
-    /** Gains and losses keep their colour (muted while amounts are hidden); other labels follow the role. */
-    private void styleLabel(TextView label, Object role) {
-        int old = label.getCurrentTextColor();
+    /**
+     * The new colour of a label (a TextView, or a note drawn by Compose) whose colour was [old]: gains and losses
+     * keep their colour (muted while amounts are hidden); other labels follow the role.
+     */
+    private int labelColor(Object role, int old) {
         boolean hidden = amountsHidden.getAsBoolean();
-        if ("aurora.negative".equals(role) || old == 0xffc84d62) label.setTextColor(hidden ? kit.muted : kit.negative);
-        else if ("aurora.positive".equals(role) || old == 0xff258665) {
-            label.setTextColor(hidden ? kit.muted : kit.positive);
-        } else if ("aurora.muted".equals(role)) label.setTextColor(kit.muted);
-        else if ("aurora.accent".equals(role)) label.setTextColor(kit.accent);
-        else label.setTextColor(kit.ink);
+        if ("aurora.negative".equals(role) || old == 0xffc84d62) return hidden ? kit.muted : kit.negative;
+        if ("aurora.positive".equals(role) || old == 0xff258665) return hidden ? kit.muted : kit.positive;
+        if ("aurora.muted".equals(role)) return kit.muted;
+        if ("aurora.accent".equals(role)) return kit.accent;
+        return kit.ink;
     }
 }

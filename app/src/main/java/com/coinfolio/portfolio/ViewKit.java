@@ -88,8 +88,7 @@ final class ViewKit {
         v.setIncludeFontPadding(false);
         int resolved = resolved(color);
         v.setTextColor(shown(resolved));
-        v.setTag(resolved == positive ? "aurora.positive" : resolved == negative ? "aurora.negative"
-                : resolved == muted ? "aurora.muted" : resolved == accent ? "aurora.accent" : "aurora.text");
+        v.setTag(role(resolved));
         applyType(v, size, bold);
         return v;
     }
@@ -120,8 +119,17 @@ final class ViewKit {
 
     /** A note or title as [addText] adds one, semi-bold when [bold], drawn by Compose. */
     void addNote(LinearLayout parent, String value, int size, int color, boolean bold) {
-        parent.addView(KitNote.view(context, value, size, shown(resolved(color)), bold),
-                new LinearLayout.LayoutParams(-1, -2));
+        int resolved = resolved(color);
+        View note = KitNote.view(context, value, size, shown(resolved), bold);
+        // Its role, as a TextView's: a dialog restyled when the theme changes colours it by it (AccountDialogs).
+        note.setTag(role(resolved));
+        parent.addView(note, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** What a label in [resolved] colour is: the tag a restyled dialog colours it by. */
+    private String role(int resolved) {
+        return resolved == positive ? "aurora.positive" : resolved == negative ? "aurora.negative"
+                : resolved == muted ? "aurora.muted" : resolved == accent ? "aurora.accent" : "aurora.text";
     }
 
     /** A line drawn by Compose whose text changes on screen, as a [text] (not bold) whose text was set again. */
