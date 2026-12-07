@@ -249,6 +249,26 @@ class HomeBalanceLookTest {
         assertEquals("Amounts cut", emptyList<String>(), wrong)
     }
 
+    /**
+     * The display currency beside «Стоимость портфеля» stays whole on its line with the largest type, in every
+     * state and both languages: the label gives way to it and breaks between its words instead.
+     */
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun theCurrencyIsWholeWithTheLargestType() {
+        val wrong = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            I18n.use(english)
+            for (shown in SCENES) {
+                show(shown, AuroraTheme.light())
+                val currency = laid().single { it.text.endsWith("▾") }
+                val where = "${shown.name} (${if (english) "en" else "ru"})"
+                if (!currency.whole) wrong += "$where: «${currency.text}» is broken"
+            }
+        }
+        assertEquals("Currencies broken", emptyList<String>(), wrong)
+    }
+
     private companion object {
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-gain.png`. */
         const val FOLDER = "home-balance"
