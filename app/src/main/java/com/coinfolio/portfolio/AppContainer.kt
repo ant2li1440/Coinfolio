@@ -34,8 +34,14 @@ class AppContainer(context: Context) {
      */
     val historyDisk: SerialWork = SerialWork.io()
 
+    private val liveFiles: BackupFiles by lazy { BackupFiles(app.contentResolver) }
+    private var filesOverride: BackupFiles? = null
+
     /** The user's JSON and Excel copies, read and written off the main thread. */
-    val files: BackupFiles by lazy { BackupFiles(app.contentResolver) }
+    val files: BackupFiles get() = filesOverride ?: liveFiles
+
+    /** Tests that decide when the disk answers put their own copies here. */
+    @VisibleForTesting fun replaceFiles(files: BackupFiles) { filesOverride = files }
 
     private val liveExchanges: ExchangeRepository by lazy { ExchangeRepository(app) }
     private var exchangesOverride: ExchangeRepository? = null
