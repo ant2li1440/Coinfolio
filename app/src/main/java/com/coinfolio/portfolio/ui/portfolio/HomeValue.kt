@@ -73,11 +73,15 @@ private const val PILL_ENDS_DP = 4
 private const val PILL_CORNER_DP = 14
 private const val AMOUNT_START_DP = 10
 
-/** As the row of Views was: the two overlines side by side, centred on each other, as wide as themselves. */
+/**
+ * The two overlines side by side, centred on each other, as wide as themselves. When they do not fit on the line
+ * (with the system's type made large), the label gives way: the currency is laid out whole first, and the label
+ * breaks between its words in the room left.
+ */
 @Composable
 private fun ValueLabel(look: CurrencyLook, colors: KitColors, motion: BooleanSupplier) {
     Row(verticalAlignment = KitCenterVertically) {
-        KitOverline("Стоимость портфеля", colors.muted, wrapped = true)
+        KitOverline("Стоимость портфеля", colors.muted, Modifier.weight(1f, fill = false), wrapped = true)
         Currency(look, colors, motion)
     }
 }
