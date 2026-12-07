@@ -178,8 +178,9 @@ final class QuoteControls {
     /** The status line and «↻ Обновить цены и историю» under a history chart. */
     void addRefresh(LinearLayout panel) {
         priceStatus = kit.liveNote(12, kit.muted);
-        panel.addView(priceStatus.getView(), new LinearLayout.LayoutParams(-1, -2));
+        // Told before it is on the page: Compose would show it only from the next frame, a line shorter until then.
         updateStatus();
+        panel.addView(priceStatus.getView(), new LinearLayout.LayoutParams(-1, -2));
         priceButton = kit.pageButton("↻ Обновить цены и историю", () -> {
             refresh(true);
             host.retryHistory();
