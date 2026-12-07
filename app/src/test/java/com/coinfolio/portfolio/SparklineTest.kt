@@ -9,13 +9,19 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ListView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
+import com.coinfolio.portfolio.ui.portfolio.SPARKLINE_TAG
 import java.util.function.IntFunction
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -82,8 +88,18 @@ class SparklineTest {
     private fun history(vararg points: Pair<Int, Double>) =
         points.map { (day, value) -> BalanceHistory.Record((DAY_ZERO + day) * DAY + DAY / 2, value, 1.0) }
 
-    /** The bitcoin row's sparkline (after the coin and its name), or null when the row has none. */
-    private fun sparkline(): View? {
+    /** The Compose roots in [view] and the views it holds. */
+    private fun roots(view: View): List<ViewRootForTest> = when (view) {
+        is ViewRootForTest -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { roots(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /**
+     * The bitcoin row's sparkline as drawn, on its own (whether its own view or a part of what Compose draws in the
+     * row), or null when the row has none.
+     */
+    private fun sparkline(): Bitmap? {
         val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         rows.addTo(content)
         activity.setContentView(content)
@@ -93,15 +109,17 @@ class SparklineTest {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         content.layout(0, 0, content.measuredWidth, content.measuredHeight)
-        val box = (content.getChildAt(0) as ViewGroup).getChildAt(0) as ViewGroup
-        val line = box.getChildAt(0) as ViewGroup
-        return if (line.childCount == LINE_WITH_SPARKLINE) line.getChildAt(2) else null
-    }
-
-    private fun drawn(view: View): Bitmap {
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
-        return bitmap
+        for (root in roots(content)) {
+            val tagged = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
+                .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == SPARKLINE_TAG } ?: continue
+            val whole = Bitmap.createBitmap(root.view.width, root.view.height, Bitmap.Config.ARGB_8888)
+            root.view.draw(Canvas(whole))
+            val at = tagged.boundsInRoot
+            return Bitmap.createBitmap(
+                whole, at.left.roundToInt(), at.top.roundToInt(), at.width.roundToInt(), at.height.roundToInt(),
+            )
+        }
+        return null
     }
 
     private fun Bitmap.column(x: Int) = (0 until height).map { getPixel(x, it) }
@@ -110,17 +128,16 @@ class SparklineTest {
 
     @Test fun aRisingHistoryIsDrawnInTheGainColourInItsPlace() {
         records = history(0 to 100.0, 1 to 150.0, 2 to 200.0, 5 to 300.0, 6 to 400.0)
-        val view = sparkline()!!
-        assertEquals(kit.dp(42), view.width)
-        assertEquals(kit.dp(24), view.height)
-        val image = drawn(view)
+        val image = sparkline()!!
+        assertEquals(kit.dp(42), image.width)
+        assertEquals(kit.dp(24), image.height)
         assertTrue("A line in the gain colour", image.solid(theme.positiveText) > MIN_LINE_PIXELS)
         assertEquals("No loss colour", 0, image.solid(theme.negativeText))
     }
 
     @Test fun aFallingHistoryIsDrawnInTheLossColourWithShadingBelowTheLine() {
         records = history(0 to 400.0, 1 to 350.0, 2 to 300.0, 5 to 150.0, 6 to 100.0)
-        val image = drawn(sparkline()!!)
+        val image = sparkline()!!
         assertTrue("A line in the loss colour", image.solid(theme.negativeText) > MIN_LINE_PIXELS)
         // Day 1 is at x = 2dp + 1/6 of the width less 4dp; its value is 1/6 of the way down.
         val x = kit.dp(2) + (image.width - 2 * kit.dp(2)) / 6
@@ -133,7 +150,7 @@ class SparklineTest {
 
     @Test fun aMissingDayBreaksTheLineAndItsShading() {
         records = history(0 to 400.0, 1 to 350.0, 2 to 300.0, 5 to 150.0, 6 to 100.0)
-        val image = drawn(sparkline()!!)
+        val image = sparkline()!!
         val inset = kit.dp(2)
         val step = (image.width - 2 * inset) / 6.0
         // Between day 2 and day 5, clear of the line's round ends.
@@ -146,7 +163,7 @@ class SparklineTest {
 
     @Test fun aFlatHistoryIsALevelLineInTheMutedColour() {
         records = history(0 to 250.0, 1 to 250.0, 2 to 250.0)
-        val image = drawn(sparkline()!!)
+        val image = sparkline()!!
         val middle = image.width / 2
         val rows = (0 until image.height).filter { y -> image.getPixel(middle, y) == (theme.muted or OPAQUE) }
         assertTrue("A line in the muted colour", rows.isNotEmpty())
@@ -190,8 +207,6 @@ class SparklineTest {
         const val OPAQUE = 0xff shl 24
         const val RGB = 0xffffff
 
-        /** Coin, name, sparkline, price, value and result. */
-        const val LINE_WITH_SPARKLINE = 5
         const val MIN_LINE_PIXELS = 20
 
         /** The shading starts at 40% opacity at the top and fades to none at the bottom. */

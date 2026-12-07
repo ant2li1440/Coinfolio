@@ -54,6 +54,23 @@ object UiNodes {
     /** Every visible text under [root], from a TextView or a Compose text alike, in drawing order. */
     @JvmStatic fun texts(root: View): List<Text> = mutableListOf<Text>().also { collectTexts(root, it) }
 
+    /** Every visible content description under [root], of a View or a Compose node alike, in drawing order. */
+    @JvmStatic fun descriptions(root: View): List<String> =
+        mutableListOf<String>().also { collectDescriptions(root, it) }
+
+    private fun collectDescriptions(view: View, out: MutableList<String>) {
+        if (view.visibility != View.VISIBLE) return
+        if (view is ViewRootForTest) {
+            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+                val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+                if (!said.isNullOrEmpty()) out += said
+            }
+        } else {
+            view.contentDescription?.toString()?.takeIf { it.isNotEmpty() }?.let { out += it }
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) collectDescriptions(view.getChildAt(i), out)
+    }
+
     private fun collectTexts(view: View, out: MutableList<Text>) {
         if (view.visibility != View.VISIBLE) return
         if (view is ViewRootForTest) {

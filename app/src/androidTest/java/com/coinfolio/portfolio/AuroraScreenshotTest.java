@@ -80,7 +80,8 @@ public class AuroraScreenshotTest {
                     assertNull(findView(root, v -> description(v).equals("История портфеля")));
                     assertNull(UiNodes.find(root, "Действия портфеля"));
                     assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
-                    requireView(root, v -> description(v).startsWith("Цена одной ETH: $3\u202F140,00"));
+                    assertTrue("ETH's price", UiNodes.descriptions(root).stream()
+                            .anyMatch(said -> said.startsWith("Цена одной ETH: $3\u202F140,00")));
                     View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
                     // The eye sits on the balance's line, whether it is a View or a Compose node.
                     UiNodes.Node eye = UiNodes.find(root, "Скрыть все суммы");
@@ -91,9 +92,13 @@ public class AuroraScreenshotTest {
                     assertTrue("The eye is on the balance's line", new android.graphics.Rect(at[0], at[1],
                             at[0] + line.getWidth(), at[1] + line.getHeight()).contains(eye.getBounds()));
                     tap("Скрыть все суммы");
-                    requireView(activity.getWindow().getDecorView(), v -> description(v).equals("Цена одной ETH: ••••"));
+                });
+                // The rows are built again; a row drawn by Compose has its texts once composed, by the next frame.
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
+                    assertTrue("ETH's price hidden", UiNodes.descriptions(activity.getWindow().getDecorView())
+                            .contains("Цена одной ETH: ••••"));
                     tap("Показать все суммы");
-
                 });
                 instrumentation.waitForIdleSync();
                 onMain(() -> {
