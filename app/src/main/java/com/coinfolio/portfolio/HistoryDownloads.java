@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.net.ConnectivityManager;
 import android.os.SystemClock;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.lifecycle.LifecycleOwner;
 
@@ -13,6 +12,7 @@ import com.coinfolio.portfolio.data.HistoricalPriceClient;
 import com.coinfolio.portfolio.data.HistoryQuoteStore;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.KitLiveNote;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -58,7 +58,7 @@ final class HistoryDownloads {
     private long pricesRevision, historyRetryAt;
     private AutomaticHistory.Status historyStatus = AutomaticHistory.Status.DONE;
     private int historyPages;
-    private TextView historyProgressLabel;
+    private KitLiveNote historyProgressLabel;
     private boolean historyOffline;
     private Map<String, Map<String, Double>> dailyHistory = Collections.emptyMap();
     private Map<String, Map<Long, Double>> hourlyHistory = Collections.emptyMap();
@@ -180,7 +180,7 @@ final class HistoryDownloads {
                         Background.post(owner(), () -> {
                             if (token != historyDownload || !session.getAsBoolean()) return;
                             historyPages = loaded;
-                            if (historyProgressLabel != null) historyProgressLabel.setText(progress());
+                            if (historyProgressLabel != null) historyProgressLabel.show(progress());
                         });
                         publish(loader, starts, now, session, token, published);
                     }, token);
@@ -225,8 +225,8 @@ final class HistoryDownloads {
     /** Under the chart: gaps in the quotes, the sources and how the download is going. */
     void showStatus(LinearLayout panel, PerformanceSeries.Frame frame, boolean hourly) {
         PerformanceSeries.Point first = frame.firstValued();
-        if (first == null) kit.addText(panel, hourly ? "За 24 часа пока нет котировок. Дневная история — в 7д."
-                : "За выбранный период пока нет котировок", 12, kit.muted, false);
+        if (first == null) kit.addNote(panel, hourly ? "За 24 часа пока нет котировок. Дневная история — в 7д."
+                : "За выбранный период пока нет котировок", 12, kit.muted);
         Set<String> estimated = new TreeSet<>(), excluded = new TreeSet<>();
         int estimatedPoints = 0, excludedPoints = 0;
         for (PerformanceSeries.Point p : frame.points) {
@@ -239,20 +239,21 @@ final class HistoryDownloads {
                 excluded.addAll(p.excluded);
             }
         }
-        if (excludedPoints > 0) kit.addText(panel, I18n.t("Нет котировок для "
+        if (excludedPoints > 0) kit.addNote(panel, I18n.t("Нет котировок для "
                 + host.symbols(new ArrayList<>(excluded)) + " в " + excludedPoints
                 + " " + (hourly ? "ч." : "дн.") + " — эти дни посчитаны без них (и стоимость, и вложения).",
                 "No quotes for " + host.symbols(new ArrayList<>(excluded)) + " in " + excludedPoints + " "
                         + (hourly ? "h" : "d") + " — those days are counted without them (both value and invested)."),
-                12, kit.muted, false);
-        else if (estimatedPoints > 0) kit.addText(panel,
+                12, kit.muted);
+        else if (estimatedPoints > 0) kit.addNote(panel,
                 "Пропуски котировок до 7 дней заполнены последней известной ценой ("
-                + host.symbols(new ArrayList<>(estimated)) + ").", 11, kit.muted, false);
-        if (!hourly && first != null) kit.addText(panel, "Источники: Binance, Coinbase, CoinGecko · дни по UTC", 11,
-                kit.muted, false);
+                + host.symbols(new ArrayList<>(estimated)) + ").", 11, kit.muted);
+        if (!hourly && first != null) kit.addNote(panel, "Источники: Binance, Coinbase, CoinGecko · дни по UTC", 11,
+                kit.muted);
         if (historyDownload != null && !historyOffline) {
-            historyProgressLabel = kit.text(progress(), 11, kit.muted, false);
-            panel.addView(historyProgressLabel);
+            historyProgressLabel = kit.liveNote(11, kit.muted);
+            historyProgressLabel.show(progress());
+            panel.addView(historyProgressLabel.getView(), new LinearLayout.LayoutParams(-1, -2));
             return;
         }
         String status;
@@ -262,11 +263,11 @@ final class HistoryDownloads {
             case RETRY: status = "Источник временно недоступен. Загруженные даты сохранены."; break;
             case CONTINUE: status = "Часть диапазонов ещё не проверена. Загруженные даты сохранены."; break;
             default:
-                kit.addText(panel, excludedPoints > 0 ? "Доступные котировки загружены" : "История загружена", 11,
-                        kit.muted, false);
+                kit.addNote(panel, excludedPoints > 0 ? "Доступные котировки загружены" : "История загружена", 11,
+                        kit.muted);
                 return;
         }
-        kit.addText(panel, status, 11, kit.muted, false);
+        kit.addNote(panel, status, 11, kit.muted);
         panel.addView(kit.pageButton("Повторить загрузку", () -> {
             if (historyStatus == AutomaticHistory.Status.LIMIT && System.currentTimeMillis() < historyRetryAt) {
                 host.toast("Следующая попытка после " + ChartPanel.historyTime(historyRetryAt));

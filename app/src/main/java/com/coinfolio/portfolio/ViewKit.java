@@ -22,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+import com.coinfolio.portfolio.ui.kit.KitLiveNote;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
@@ -116,6 +117,11 @@ final class ViewKit {
     void addNote(LinearLayout parent, String value, int size, int color) {
         parent.addView(KitNote.view(context, value, size, shown(resolved(color))),
                 new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** A line drawn by Compose whose text changes on screen, as a [text] (not bold) whose text was set again. */
+    KitLiveNote liveNote(int size, int color) {
+        return new KitLiveNote(context, size, shown(resolved(color)));
     }
 
     /** [color] in this palette: the gain and loss colours of the first version become the palette's own. */
