@@ -1,3 +1,5 @@
 <resources>
     <item name="aurora_coin_row" type="id" />
+    <!-- The colour of a note drawn by Compose (KitNote), which a restyled dialog changes. -->
+    <item name="kit_note_color" type="id" />
 </resources>
