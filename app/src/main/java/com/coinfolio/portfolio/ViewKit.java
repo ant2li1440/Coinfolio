@@ -22,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
@@ -84,9 +85,8 @@ final class ViewKit {
         v.setText(value);
         v.setTextSize(size);
         v.setIncludeFontPadding(false);
-        int resolved = color == LEGACY_NEGATIVE ? negative : color == LEGACY_POSITIVE ? positive : color;
-        boolean signed = resolved == positive || resolved == negative;
-        v.setTextColor(amountsHidden.getAsBoolean() && signed ? muted : resolved);
+        int resolved = resolved(color);
+        v.setTextColor(shown(resolved));
         v.setTag(resolved == positive ? "aurora.positive" : resolved == negative ? "aurora.negative"
                 : resolved == muted ? "aurora.muted" : resolved == accent ? "aurora.accent" : "aurora.text");
         applyType(v, size, bold);
@@ -110,6 +110,23 @@ final class ViewKit {
         TextView t = text(value, size, color, bold);
         t.setPadding(0, dp(5), 0, dp(5));
         parent.addView(t);
+    }
+
+    /** A note as [addText] adds one (not bold), drawn by Compose. */
+    void addNote(LinearLayout parent, String value, int size, int color) {
+        parent.addView(KitNote.view(context, value, size, shown(resolved(color))),
+                new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** [color] in this palette: the gain and loss colours of the first version become the palette's own. */
+    private int resolved(int color) {
+        return color == LEGACY_NEGATIVE ? negative : color == LEGACY_POSITIVE ? positive : color;
+    }
+
+    /** A [resolved] colour as a text shows it: a gain or a loss is muted while the amounts are hidden. */
+    private int shown(int resolved) {
+        boolean signed = resolved == positive || resolved == negative;
+        return amountsHidden.getAsBoolean() && signed ? muted : resolved;
     }
 
     FrameLayout coinIcon(Portfolio.Asset asset, int size) {
