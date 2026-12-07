@@ -30,11 +30,14 @@ class SettingsDialogsTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private val model = SettingsViewModel(SettingsRepository(activity))
+
+    /** Shows a dialog as the app does (PageGraph): translated, styled, and with what Compose needs in a dialog. */
+    private val shower = AccountDialogs(activity, kit, motion) { false }
     private val calls = mutableListOf<String>()
     private val dialogs = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
         override fun settings() = model
-        override fun dialog() = AlertDialog.Builder(activity)
-        override fun show(dialog: AlertDialog) = dialog.show()
+        override fun dialog(): AlertDialog.Builder = shower.builder()
+        override fun show(dialog: AlertDialog) = shower.show(dialog)
         override fun render() { calls += "render" }
         override fun recreate() { calls += "recreate" }
         override fun requestNotifications() { calls += "permission" }
@@ -47,7 +50,10 @@ class SettingsDialogsTest {
 
     @Before fun russian() = I18n.use(false)
 
-    @After fun restore() { Formats.rounded = rounded }
+    @After fun restore() {
+        shower.dismissAll()
+        Formats.rounded = rounded
+    }
 
     private fun latest(): AlertDialog {
         shadowOf(Looper.getMainLooper()).idle()

@@ -2,10 +2,10 @@
 
 package com.coinfolio.portfolio.ui.kit
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.HapticFeedbackConstants
-import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +43,8 @@ import kotlin.math.roundToInt
 
 /*
  * A row of options with one chosen (the coin page's tabs, the history panel's periods, chart types and
- * profit units), drawn as ViewKit.segmented drew it from Views.
+ * profit units, the currencies of «Внешний вид» and of the «Другой актив» form), drawn as the row of Views
+ * (ViewKit.segmented) drew it before.
  */
 
 /** Every option is this high; the row's ground shows this much around them. */
@@ -171,11 +172,23 @@ private fun SharedRow(modifier: Modifier, content: @Composable () -> Unit) = Lay
     }
 }
 
-/** The row for pages built from Views, which give it its width. */
-fun optionsView(
+/**
+ * The row for pages and dialogs built from Views, which give it its width. A dialog's row takes new [colors]
+ * when the dialog is restyled (AccountDialogs): the theme changed while it was on screen. Only made from code
+ * (ViewKit.options), never from a layout file, so it needs no layout constructors.
+ */
+@SuppressLint("ViewConstructor")
+class OptionsView(
     context: Context,
-    row: OptionRow,
+    private val row: OptionRow,
     colors: OptionColors,
-    motion: BooleanSupplier,
-    choose: IntConsumer,
-): View = ComposeView(context).apply { setContent { KitOptions(row, colors, motion) { choose.accept(it) } } }
+    private val motion: BooleanSupplier,
+    private val choose: IntConsumer,
+) : AbstractComposeView(context) {
+    var colors by mutableStateOf(colors)
+
+    @Composable
+    override fun Content() {
+        KitOptions(row, colors, motion) { choose.accept(it) }
+    }
+}

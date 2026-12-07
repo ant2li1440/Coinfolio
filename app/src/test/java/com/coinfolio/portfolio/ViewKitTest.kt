@@ -31,7 +31,7 @@ class ViewKitTest {
      */
     @Test fun inEnglishAnOptionOfAPageIsSaidWhollyInEnglish() {
         I18n.use(true)
-        val row = kit.segmented(arrayOf("24ч", "Всё"), 1, "Период: ") {}
+        val row = kit.options(arrayOf("24ч", "Всё"), 1, "Период: ") {}
         (context as Activity).setContentView(row)
         I18n.translateTree(row) // as ScreenRenderer translates a page
         shadowOf(Looper.getMainLooper()).idle()

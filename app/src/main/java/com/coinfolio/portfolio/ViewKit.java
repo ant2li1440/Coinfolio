@@ -5,7 +5,6 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -25,7 +24,7 @@ import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
-import com.coinfolio.portfolio.ui.kit.Options;
+import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 
 import java.util.Arrays;
@@ -343,48 +342,19 @@ final class ViewKit {
         return field;
     }
 
-    /**
-     * A row of options on a page ([OptionRow]), drawn by Compose in the current palette; [onSelect] gets the
-     * index of a newly chosen option.
-     */
-    View options(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
-        OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
-        OptionColors colors = new OptionColors(palette.raised, palette.accent, palette.primaryText, muted);
-        return Options.optionsView(context, row, colors, motion::enabled, onSelect);
+    /** The colours of a row of options ([OptionColors]) in the current palette. */
+    OptionColors optionColors() {
+        return new OptionColors(palette.raised, palette.accent, palette.primaryText, muted);
     }
 
     /**
-     * The row of options of a dialog, from Views: a dialog recolours its texts when it is shown, so its rows
-     * move to Compose with the dialog. [onSelect] gets the index of a newly chosen option. An option is
-     * said as [descriptionPrefix] and its label, with «, выбрано» after the chosen one, each part translated
-     * by itself: a short label such as «Всё» is not translated inside a longer text, and a row drawn again
-     * in a dialog that was already translated is not translated again.
+     * A row of options ([OptionRow]) on a page or in a dialog, drawn by Compose in the current palette;
+     * [onSelect] gets the index of a newly chosen option. A dialog takes the new palette into its rows when
+     * it is restyled (AccountDialogs).
      */
-    LinearLayout segmented(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
-        LinearLayout row = horizontal();
-        row.setBackground(lightSurface(palette.raised, palette.raised, 0, 12));
-        row.setPadding(dp(3), dp(3), dp(3), dp(3));
-        for (int i = 0; i < labels.length; i++) {
-            int index = i;
-            boolean on = i == selected;
-            TextView option = text(labels[i], 12, on ? palette.primaryText : muted, on);
-            option.setGravity(Gravity.CENTER);
-            option.setMinimumHeight(dp(40));
-            option.setSelected(on);
-            option.setFocusable(true);
-            String said = I18n.tr(descriptionPrefix) + I18n.tr(labels[i]);
-            option.setContentDescription(on ? said + I18n.tr(", выбрано") : said);
-            option.setBackground(on ? lightSurface(palette.accent, palette.accent, 0, 10) : null);
-            motion.press(option);
-            option.setOnClickListener(v -> {
-                if (index != selected) {
-                    v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                    onSelect.accept(index);
-                }
-            });
-            row.addView(option, new LinearLayout.LayoutParams(0, dp(40), 1));
-        }
-        return row;
+    OptionsView options(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
+        OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
+        return new OptionsView(context, row, optionColors(), motion::enabled, onSelect);
     }
 
     /** A decorative icon that screen readers and touches pass over. */
