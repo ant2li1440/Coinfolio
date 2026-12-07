@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.os.Looper
+import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -10,6 +11,7 @@ import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +87,26 @@ class SyncLineTest {
         column.addView(line.view, at)
         settle()
         assertEquals(listOf("✓ Синхронизировано"), shown(line))
+    }
+
+    /**
+     * A page drawn again keeps where it was scrolled before its first frame, so the line must already say what it
+     * says, as tall as it stays, in that frame (a TextView did; Compose shows a change only from the next frame).
+     */
+    @Test fun aPageDrawnAgainShowsItsLineFromTheFirstFrame() {
+        val tree = fixture.activity.window.decorView.viewTreeObserver
+        var first: List<String>? = null
+        tree.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                tree.removeOnPreDrawListener(this)
+                // The page drawn again is in a column of its own.
+                first = UiNodes.texts(fixture.get("content") as LinearLayout).map { it.value }
+                return true
+            }
+        })
+        fixture.invoke("render")
+        settle()
+        assertTrue(first.toString(), first!!.contains("◷ Сохраняем…"))
     }
 
     private companion object {

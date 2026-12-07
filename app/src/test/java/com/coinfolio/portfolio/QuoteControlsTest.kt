@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Switch
@@ -158,6 +159,27 @@ class QuoteControlsTest {
     private fun button(panel: View): UiNodes.Node {
         onScreen(panel)
         return UiNodes.find(panel, REFRESH)!!
+    }
+
+    /**
+     * A page drawn again keeps where it was scrolled before its first frame, so the status line must already say
+     * what it says, as tall as it stays, in that frame (a TextView did; Compose shows a change only from the next).
+     */
+    @Test fun theStatusIsShownFromTheFirstFrame() = quotes {
+        val panel = LinearLayout(activity)
+        activity.setContentView(panel)
+        shadowOf(Looper.getMainLooper()).idle()
+        var first: List<String>? = null
+        panel.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                panel.viewTreeObserver.removeOnPreDrawListener(this)
+                first = UiNodes.texts(panel).map { it.value }
+                return true
+            }
+        })
+        controls.addRefresh(panel)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(first.toString(), first!!.contains("Цены не загружены"))
     }
 
     @Test fun aManualRefreshShowsProgressThenThePricesAndRecordsThem() = quotes {
