@@ -37,8 +37,14 @@ class AppContainer(context: Context) {
     /** The user's JSON and Excel copies, read and written off the main thread. */
     val files: BackupFiles by lazy { BackupFiles(app.contentResolver) }
 
+    private val liveExchanges: ExchangeRepository by lazy { ExchangeRepository(app) }
+    private var exchangesOverride: ExchangeRepository? = null
+
     /** Binance and OKX keys and balances. */
-    val exchanges: ExchangeRepository by lazy { ExchangeRepository(app) }
+    val exchanges: ExchangeRepository get() = exchangesOverride ?: liveExchanges
+
+    /** Tests that must not reach the exchanges put a fake here before the screen asks for it. */
+    @VisibleForTesting fun replaceExchanges(repository: ExchangeRepository) { exchangesOverride = repository }
 
     /** Coin search of the add-coin dialog. */
     val coinSearch: CoinSearch by lazy { CoinSearch() }
