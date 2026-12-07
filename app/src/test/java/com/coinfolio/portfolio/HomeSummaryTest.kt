@@ -1,8 +1,10 @@
 package com.coinfolio.portfolio
 
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -23,6 +25,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The top of the home page: value, result, the three figures, the currency switch and «Сегодня». */
 @RunWith(RobolectricTestRunner::class)
@@ -35,6 +38,7 @@ class HomeSummaryTest {
     private var hidden = false
     private var ready = true
     private var failing = false
+    private var book = "Основной"
     private val currencies = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
@@ -54,7 +58,7 @@ class HomeSummaryTest {
         override fun priceAt(coin: String, at: Long): Double? = null
         override fun portfolioAllTime(): PerformanceSeries.Frame? = null
         override fun eye(compact: Boolean) = View(activity)
-        override fun bookName() = "Основной"
+        override fun bookName() = book
         override fun showBooks() { opened += "books" }
         override fun toggleTheme() { opened += "theme" }
         override fun setDisplayCurrency(code: String) { currencies += code }
@@ -141,8 +145,38 @@ class HomeSummaryTest {
     @Test fun brandShowsThePortfolioAndItsSwitch() {
         val hero = panel()
         home.addBrand(hero)
-        described(hero, "Портфель: Основной").performClick()
-        assertEquals(listOf("books"), opened)
+        // On screen, where Compose and Views alike can be read and tapped.
+        val shown = shownTexts(hero)
+        assertTrue(shown.toString(), shown.contains("Coinfolio"))
+        assertTrue(shown.toString(), shown.joinToString("").replace(" ", "") == "CoinfolioОСНОВНОЙ▾")
+        val controls = UiNodes.all(hero).map { it.description }
+        assertEquals(listOf("Портфель: Основной. Сменить", "Включить тёмную тему"), controls)
+        assertTrue("The portfolio's name handled the tap", UiNodes.find(hero, controls[0])!!.click())
+        assertTrue("The theme switch handled the tap", UiNodes.find(hero, controls[1])!!.click())
+        assertEquals(listOf("books", "theme"), opened)
+    }
+
+    // Real text measuring: without it every letter is a pixel wide.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun aLongPortfolioNameGivesWayToTheBrandAndTheThemeSwitch() {
+        book = "Долгосрочные накопления на пенсию"
+        val hero = panel()
+        home.addBrand(hero)
+        // A narrow phone's column.
+        val width = (NARROW_DP * activity.resources.displayMetrics.density).toInt()
+        activity.setContentView(FrameLayout(activity).apply { addView(hero, FrameLayout.LayoutParams(width, -2)) })
+        shadowOf(Looper.getMainLooper()).idle()
+        val row = Rect().also { hero.getGlobalVisibleRect(it) }
+        val brand = UiNodes.texts(hero).first { it.value == "Coinfolio" }.bounds
+        assertTrue("«Coinfolio» stays on one line: $brand", brand.width() > brand.height())
+        val name = UiNodes.find(hero, "Портфель: Долгосрочные накопления на пенсию. Сменить")!!.bounds
+        val switch = UiNodes.find(hero, "Включить тёмную тему")!!.bounds
+        assertTrue("The name follows «Coinfolio»: $brand, $name", name.left >= brand.right)
+        assertTrue("The theme switch follows the name: $name, $switch", switch.left >= name.right)
+        assertTrue("The theme switch is in the row: $switch, $row", switch.right <= row.right)
+        val label = UiNodes.texts(hero).first { it.value.startsWith("ДОЛГОСРОЧНЫЕ") }.bounds
+        assertTrue("The name is on one line: $label", label.height() < brand.height())
     }
 
     @Test fun todayWaitsForYesterdayThenShowsTheMove() {
@@ -165,5 +199,10 @@ class HomeSummaryTest {
         assertTrue("«Анализ портфеля» handled the tap", analysis.click())
         assertEquals(listOf("today", "insights"), opened)
         assertNull("No chart yet: no time-weighted return", home.facts(snapshot).portfolioReturn)
+    }
+
+    private companion object {
+        /** The column of a 320dp phone. */
+        const val NARROW_DP = 288
     }
 }

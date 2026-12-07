@@ -61,6 +61,8 @@ final class HomeSummary {
     }
 
     static final String PRIVATE_VALUE = "••••";
+    /** After the open portfolio's name: it opens the list of portfolios. */
+    private static final String ARROW = " ▾";
 
     private final Activity activity;
     private final ViewKit kit;
@@ -115,20 +117,41 @@ final class HomeSummary {
         TextView title = kit.text("Coinfolio", 27, kit.ink, false);
         title.setTypeface(VogueTheme.logo(activity));
         title.setTextSize(28);
-        toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        String name = host.bookName();
-        TextView book = kit.overline(name + " ▾");
-        book.setTextColor(kit.accent);
-        book.setPadding(dp(10), dp(12), dp(6), dp(12));
-        book.setFocusable(true);
-        book.setContentDescription(I18n.t("Портфель: ", "Portfolio: ") + name + I18n.t(". Сменить", ". Change"));
-        motion.press(book);
-        book.setOnClickListener(v -> host.showBooks());
-        toolbar.addView(book);
+        // The brand keeps its width; a long portfolio name gives way instead.
+        toolbar.addView(title);
+        toolbar.addView(book(host.bookName()), new LinearLayout.LayoutParams(0, -2, 1));
         boolean dark = kit.palette.dark;
         kit.addIcon(toolbar, dark ? "sun" : "moon", dark ? "Включить светлую тему" : "Включить тёмную тему",
                 host::toggleTheme);
         hero.addView(toolbar);
+    }
+
+    /**
+     * The open portfolio's name and «▾» (tap to switch) at the end of the room between «Coinfolio» and the theme
+     * switch: on one line, a name too long for it cut with «…» before the arrow.
+     */
+    private View book(String name) {
+        // Translated and in capitals as a whole, as ViewKit.overline did, then the arrow is set apart.
+        String shown = I18n.tr(name + ARROW).toUpperCase(new java.util.Locale("ru"));
+        if (shown.endsWith(ARROW)) shown = shown.substring(0, shown.length() - ARROW.length());
+        LinearLayout book = kit.horizontal();
+        book.setPadding(dp(10), dp(12), dp(6), dp(12));
+        TextView label = kit.overline(shown);
+        label.setTextColor(kit.accent);
+        label.setMaxLines(1);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // Wraps its name, and narrows to the room left when the name is longer.
+        book.addView(label, new LinearLayout.LayoutParams(-2, -2, 1));
+        TextView arrow = kit.overline(ARROW);
+        arrow.setTextColor(kit.accent);
+        book.addView(arrow);
+        book.setFocusable(true);
+        book.setContentDescription(I18n.t("Портфель: ", "Portfolio: ") + name + I18n.t(". Сменить", ". Change"));
+        motion.press(book);
+        book.setOnClickListener(v -> host.showBooks());
+        FrameLayout room = new FrameLayout(activity);
+        room.addView(book, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
+        return room;
     }
 
     /** The portfolio's value and result in [hero], then three figures between rules in [content]. */
