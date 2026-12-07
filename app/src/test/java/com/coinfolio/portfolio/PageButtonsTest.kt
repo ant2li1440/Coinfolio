@@ -194,8 +194,10 @@ class PageButtonsTest {
     private fun onScreen(text: String): UiNodes.Node {
         val found = UiNodes.find(root(), said(text))
         assertNotNull("«${said(text)}» is on the page", found)
+        // The button's own rectangle, in its holder: the holder can be a whole page drawn by Compose.
         val holder = found!!.holder
-        holder.requestRectangleOnScreen(Rect(0, 0, holder.width, holder.height), true)
+        val at = IntArray(2).also { holder.getLocationOnScreen(it) }
+        holder.requestRectangleOnScreen(Rect(found.bounds).apply { offset(-at[0], -at[1]) }, true)
         settle()
         return UiNodes.find(root(), said(text))!!
     }
