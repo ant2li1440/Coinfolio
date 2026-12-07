@@ -144,8 +144,8 @@ public class AuroraScreenshotTest {
                     tap("Покупки");
                 });
                 // 3.0 ledger: a small-caps count line above the table. The page is a Compose list
-                // that takes the header in its next frame, so wait for it.
-                awaitView(v -> v instanceof TextView && "6 покупок".equalsIgnoreCase(((TextView) v).getText().toString()));
+                // that shows it in its next frame, so wait for it.
+                awaitText("6 покупок");
                 capture(mode + "-03-purchases");
                 onMain(() -> {
                     tap("К портфелю");
@@ -821,17 +821,15 @@ public class AuroraScreenshotTest {
     private static void write(File file, String content) throws Exception {
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
     }
-    /** Waits up to five seconds for a view to appear (Compose places hosted views a frame later). */
-    private void awaitView(Predicate<View> selector) throws Exception {
+    /** Waits up to five seconds for [text] (in any case) on screen, from a TextView or a Compose text alike. */
+    private void awaitText(String text) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 5_000;
-        AtomicReference<View> found = new AtomicReference<>();
+        java.util.concurrent.atomic.AtomicBoolean found = new java.util.concurrent.atomic.AtomicBoolean();
         while (true) {
-            onMain(() -> found.set(findView(activity.getWindow().getDecorView(), selector)));
-            if (found.get() != null) return;
-            if (SystemClock.uptimeMillis() > deadline) {
-                onMain(() -> requireView(activity.getWindow().getDecorView(), selector));
-                return;
-            }
+            onMain(() -> found.set(UiNodes.texts(activity.getWindow().getDecorView()).stream()
+                    .anyMatch(shown -> text.equalsIgnoreCase(shown.getValue()))));
+            if (found.get()) return;
+            if (SystemClock.uptimeMillis() > deadline) throw new AssertionError("«" + text + "» is not on screen");
             SystemClock.sleep(50);
         }
     }
