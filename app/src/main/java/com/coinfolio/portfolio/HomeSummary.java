@@ -13,9 +13,12 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.portfolio.BrandLook;
+import com.coinfolio.portfolio.ui.portfolio.CurrencyLook;
 import com.coinfolio.portfolio.ui.portfolio.HomeBrand;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
+import com.coinfolio.portfolio.ui.portfolio.HomeValue;
+import com.coinfolio.portfolio.ui.portfolio.ResultLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayCard;
 import com.coinfolio.portfolio.ui.portfolio.TodayLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayMover;
@@ -144,7 +147,9 @@ final class HomeSummary {
         LinearLayout balanceRow = kit.horizontal();
         LinearLayout values = new LinearLayout(activity);
         values.setOrientation(LinearLayout.VERTICAL);
-        values.addView(valueLabel());
+        CurrencyLook currency = new CurrencyLook(Formats.getCurrency(), this::nextCurrency);
+        values.addView(HomeValue.label(activity, currency, KitColors.from(kit.palette), motion::enabled),
+                new LinearLayout.LayoutParams(-1, -2));
         boolean partial = snapshot != null && !snapshot.complete && !hidden();
         TextView balance = kit.text(amount, partial ? 19 : 37, kit.ink, false);
         balance.setMinHeight(dp(60));
@@ -163,19 +168,12 @@ final class HomeSummary {
         amountLine.addView(balance, new LinearLayout.LayoutParams(0, dp(62), 1));
         amountLine.addView(host.eye(true), new LinearLayout.LayoutParams(dp(48), dp(48)));
         values.addView(amountLine);
-        LinearLayout resultLine = kit.horizontal();
         String arrow = pnl == null ? "" : pnl < 0 ? "↘ " : "↗ ";
-        TextView pill = kit.text(arrow + signedPercent(change), 13, resultColor, true);
-        pill.setPadding(dp(10), dp(4), dp(10), dp(4));
-        if (pnl != null && !hidden()) {
-            int surface = pnl < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
-            pill.setBackground(kit.lightSurface(surface, surface, 0, 14));
-        }
-        resultLine.addView(pill);
-        TextView absolute = kit.text(signedMoney(pnl) + " за всё время", 13, kit.muted, false);
-        absolute.setPadding(dp(10), 0, 0, 0);
-        resultLine.addView(absolute);
-        values.addView(resultLine);
+        Integer surface = pnl == null || hidden() ? null
+                : pnl < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
+        ResultLook result = new ResultLook(arrow + signedPercent(change), signedMoney(pnl) + " за всё время",
+                kit.tone(resultColor), kit.tone(kit.muted), surface);
+        values.addView(HomeValue.result(activity, result), new LinearLayout.LayoutParams(-1, -2));
         balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));
         balancePanel.addView(balanceRow);
         if (snapshot != null && !snapshot.invalidBalances.isEmpty())
@@ -189,24 +187,11 @@ final class HomeSummary {
                 new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** «Стоимость портфеля» and the display currency, which switches to the next one on a tap. */
-    private LinearLayout valueLabel() {
-        LinearLayout label = kit.horizontal();
-        label.addView(kit.overline("Стоимость портфеля"));
-        TextView unit = kit.overline(Formats.getCurrency() + " ▾");
-        unit.setTextColor(kit.accent);
-        unit.setPadding(dp(10), dp(6), dp(10), dp(6));
-        unit.setContentDescription("Валюта отображения: " + Formats.getCurrency() + ". Сменить");
-        unit.setFocusable(true);
-        motion.press(unit);
-        unit.setOnClickListener(v -> {
-            List<String> all = java.util.Arrays.asList(Formats.CURRENCIES);
-            int next = (all.indexOf(Formats.getCurrency()) + 1) % Formats.CURRENCIES.length;
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-            host.setDisplayCurrency(Formats.CURRENCIES[next]);
-        });
-        label.addView(unit);
-        return label;
+    /** Shows amounts in the display currency after the current one. */
+    private void nextCurrency() {
+        List<String> all = java.util.Arrays.asList(Formats.CURRENCIES);
+        int next = (all.indexOf(Formats.getCurrency()) + 1) % Formats.CURRENCIES.length;
+        host.setDisplayCurrency(Formats.CURRENCIES[next]);
     }
 
     /** The first amount enters; a changed one later pulses, at most every 400 ms. */
