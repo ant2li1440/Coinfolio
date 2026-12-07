@@ -2,10 +2,12 @@ package com.coinfolio.portfolio;
 
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.settings.Tone;
+import com.coinfolio.portfolio.ui.sync.SyncLine;
 import com.google.firebase.auth.FirebaseUser;
 
 /**
@@ -23,7 +25,7 @@ final class ScreenRenderer {
     /** The column the page is being drawn into: the frame's column, or a footer for a while. */
     LinearLayout content;
     /** The sync line under the page, when the page shows one. */
-    TextView cloudStatus;
+    SyncLine cloudStatus;
 
     ScreenRenderer(MainActivity a) {
         this.a = a;
@@ -139,12 +141,14 @@ final class ScreenRenderer {
     /** The sync line under the page, and a way to the account when the sync failed. */
     private void addSyncLine() {
         ViewKit kit = a.kit;
-        cloudStatus = kit.text("", 12, a.look.MUTED, false);
-        cloudStatus.setPadding(0, kit.dp(12), 0, kit.dp(4));
-        content.addView(cloudStatus);
+        PageAction account = a.services.sync().failed()
+                ? new PageAction(new ButtonLabel("Аккаунт и синхронизация", null), kit.pageButtonLook(0), true,
+                        () -> a.go.navigate("settings"))
+                : null;
+        // The button is cut at its edges as the column cut its View (the home page's column does not cut).
+        cloudStatus = new SyncLine(a, account, kit.motion(), content.getClipChildren());
+        content.addView(cloudStatus.getView());
         updateCloudStatus();
-        if (a.services.sync().failed())
-            content.addView(kit.pageButton("Аккаунт и синхронизация", () -> a.go.navigate("settings"), 0));
     }
 
     private void renderToday() {
@@ -194,10 +198,9 @@ final class ScreenRenderer {
         String line = status.line;
         Tone tone = status.tone;
         if (cloudStatus != null) {
-            cloudStatus.setText(line);
             int color = tone == Tone.NEGATIVE ? a.look.NEGATIVE : tone == Tone.ACCENT ? a.look.PURPLE
                     : tone == Tone.POSITIVE ? a.look.POSITIVE : a.look.MUTED;
-            cloudStatus.setTextColor(color);
+            cloudStatus.show(line, color);
         }
         if (a.pages.settingsPage().shown()) a.models.settings().setCloudStatus(line, tone);
     }
