@@ -244,15 +244,20 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];
-            // A View control with AuroraMotion.press at the top of the home page (the display currency
-            // switch), wholly on screen on any phone; press feedback of Views is what is tested.
+            // A View control with AuroraMotion.press at the top of the home page (the portfolio's value,
+            // which opens its history on a tap, not on the cancelled touch below), wholly on screen on any
+            // phone; press feedback of Views is what is tested. The value enters with a short motion when the
+            // portfolio is first shown (AuroraMotion.enter): the touch waits until it stands in its place.
+            await("The pressed control is wholly on screen",()->{
+                View view=requiredDescriptionEnding(HISTORY);
+                android.graphics.Rect shown=new android.graphics.Rect();
+                return view.getGlobalVisibleRect(shown)&&shown.width()==view.getWidth()
+                        &&shown.height()==view.getHeight();
+            });
             onMain(()->{
-                View view=requiredDescriptionStarting(CURRENCY);
+                View view=requiredDescriptionEnding(HISTORY);
                 assertTrue(view.hasOnClickListeners());
                 assertTrue(view.getWidth()>0);
-                android.graphics.Rect shown=new android.graphics.Rect();
-                assertTrue("The pressed control is wholly on screen",view.getGlobalVisibleRect(shown)
-                        &&shown.width()==view.getWidth()&&shown.height()==view.getHeight());
                 view.getLocationOnScreen(center);
                 center[0]+=view.getWidth()/2;
                 center[1]+=view.getHeight()/2;
@@ -263,7 +268,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             try{
                 await(()->{
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescriptionStarting(CURRENCY));
+                            control.get(),requiredDescriptionEnding(HISTORY));
                     return control.get().getScaleX()<.9901f;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
@@ -291,12 +296,12 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     private View root(){return activity.getWindow().getDecorView();}
 
-    /** The display currency switch on the home page is described as «Валюта отображения: <code>. Сменить». */
-    private static final String CURRENCY="Валюта отображения: ";
+    /** The portfolio's value on the home page is described as «<amount>. Открыть историю стоимости». */
+    private static final String HISTORY=". Открыть историю стоимости";
 
-    private View requiredDescriptionStarting(String start){
-        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));
-        assertNotNull(start,view);
+    private View requiredDescriptionEnding(String end){
+        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).endsWith(end));
+        assertNotNull(end,view);
         return view;
     }
 
@@ -320,6 +325,11 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     }
 
     private void await(java.util.concurrent.Callable<Boolean> check) throws Exception {
+        await("The expected motion state did not arrive",check);
+    }
+
+    /** Waits up to ten seconds for [check] to hold on the main thread; fails with [what] if it never does. */
+    private void await(String what,java.util.concurrent.Callable<Boolean> check) throws Exception {
         long until=SystemClock.elapsedRealtime()+10_000;
         while(SystemClock.elapsedRealtime()<until){
             AtomicReference<Boolean> met=new AtomicReference<>(false);
@@ -327,6 +337,6 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             if(met.get())return;
             SystemClock.sleep(60);
         }
-        fail("The expected motion state did not arrive");
+        fail(what);
     }
 }
