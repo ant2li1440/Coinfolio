@@ -11,6 +11,9 @@ import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.portfolio.TodayCard;
+import com.coinfolio.portfolio.ui.portfolio.TodayLook;
+import com.coinfolio.portfolio.ui.portfolio.TodayMover;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -337,16 +340,7 @@ final class HomeSummary {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(14), dp(16), dp(14));
         card.addView(body, new FrameLayout.LayoutParams(-1, -2));
-        body.addView(kit.overline("За 24 часа"));
-        TextView title = kit.text("Что произошло сегодня", 20, kit.ink, false);
-        title.setPadding(0, dp(2), 0, dp(6));
-        body.addView(title);
-        if (today == null) {
-            kit.addNote(body, "Ждём вчерашние котировки — сводка появится, как только загрузится история цен.",
-                    13, kit.muted);
-        } else {
-            addMoves(body, today);
-        }
+        body.addView(TodayCard.view(activity, todayLook(today)), new LinearLayout.LayoutParams(-1, -2));
         card.setFocusable(true);
         card.setClickable(true);
         card.setContentDescription("Что произошло сегодня"
@@ -363,25 +357,21 @@ final class HomeSummary {
         content.addView(analysis, ap);
     }
 
-    /** The day's change, then up to three coins that moved most. */
-    private void addMoves(LinearLayout body, Insights.Today today) {
-        int color = today.getChange() < 0 ? kit.negative : kit.positive;
-        LinearLayout line = kit.horizontal();
-        line.addView(kit.text(hidden() ? PRIVATE_VALUE : signedMoney(today.getChange()), 17, color, true));
-        if (today.getPercent() != null)
-            line.addView(kit.text("  " + signedPercent(today.getPercent()), 13, color, true));
-        body.addView(line);
-        int shown = 0;
+    /**
+     * What the card says: the day's change, then up to three coins that moved most; or, with no change known yet
+     * ([today] null), that yesterday's quotes are awaited.
+     */
+    private TodayLook todayLook(Insights.Today today) {
+        if (today == null) return new TodayLook(kit.ink, kit.muted, null, null, kit.muted, new ArrayList<>());
+        List<TodayMover> movers = new ArrayList<>();
         for (Insights.Coin c : today.getMovers()) {
-            if (shown++ == 3) break;
-            LinearLayout row = kit.horizontal();
-            row.setPadding(0, dp(6), 0, 0);
-            row.addView(kit.text(c.getSymbol(), 13, kit.ink, true), new LinearLayout.LayoutParams(dp(64), -2));
+            if (movers.size() == 3) break;
             double pc = c.getChangeTodayPercent() == null ? 0 : c.getChangeTodayPercent();
-            row.addView(kit.text(signedPercent(pc), 13, pc < 0 ? kit.negative : kit.positive, false),
-                    new LinearLayout.LayoutParams(dp(72), -2));
-            row.addView(kit.text(hidden() ? PRIVATE_VALUE : signedMoney(c.getChangeToday()), 13, kit.muted, false));
-            body.addView(row);
+            movers.add(new TodayMover(c.getSymbol(), signedPercent(pc), kit.tone(pc < 0 ? kit.negative : kit.positive),
+                    hidden() ? PRIVATE_VALUE : signedMoney(c.getChangeToday())));
         }
+        String percent = today.getPercent() == null ? null : "  " + signedPercent(today.getPercent());
+        return new TodayLook(kit.ink, kit.muted, hidden() ? PRIVATE_VALUE : signedMoney(today.getChange()), percent,
+                kit.tone(today.getChange() < 0 ? kit.negative : kit.positive), movers);
     }
 }
