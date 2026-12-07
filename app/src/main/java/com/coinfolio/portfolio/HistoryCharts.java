@@ -74,7 +74,7 @@ final class HistoryCharts {
     private final ViewKit kit;
     private final Host host;
     /** Chart calculations run one at a time; cancelling interrupts the thread. */
-    private final SerialWork reconstructionWork = SerialWork.cpu();
+    private final SerialWork reconstructionWork;
     private final HistoryDownloads downloads;
 
     // The emulator tests read and set the fields below by name.
@@ -97,9 +97,15 @@ final class HistoryCharts {
     };
 
     HistoryCharts(Activity activity, ViewKit kit, Host host) {
+        this(activity, kit, host, SerialWork.cpu());
+    }
+
+    /** Tests hand in [reconstructionWork] on a dispatcher they hold, so the calculation answers when they say. */
+    HistoryCharts(Activity activity, ViewKit kit, Host host, SerialWork reconstructionWork) {
         this.activity = activity;
         this.kit = kit;
         this.host = host;
+        this.reconstructionWork = reconstructionWork;
         downloads = new HistoryDownloads(activity, kit, host, () -> scopeInView != null, () -> chartClock.getAsLong());
     }
 
