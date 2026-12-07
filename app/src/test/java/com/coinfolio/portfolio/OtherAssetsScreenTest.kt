@@ -49,6 +49,9 @@ class OtherAssetsScreenTest {
     private var shownForm: AlertDialog? = null
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
         .apply { setPalette(AuroraTheme.palette(activity)) }
+
+    /** Shows the form as the app does (HomeGraph): translated, styled, and with what Compose needs in a dialog. */
+    private val shower = AccountDialogs(activity, kit, motion) { false }
     private val screen = OtherAssetsScreen(activity, kit, motion, object : OtherAssetsScreen.Host {
         override fun amountsHidden() = hidden
         override fun ledgerReady() = ready
@@ -66,10 +69,10 @@ class OtherAssetsScreenTest {
             saved += asset
         }
         override fun delete(id: String) = Unit
-        override fun dialog() = AlertDialog.Builder(activity)
+        override fun dialog(): AlertDialog.Builder = shower.builder()
         override fun showForm(dialog: AlertDialog) {
             shownForm = dialog
-            dialog.show()
+            shower.showForm(dialog)
         }
     })
 
@@ -81,6 +84,7 @@ class OtherAssetsScreenTest {
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
+        shower.dismissAll()
         compose.waitForIdle()
         I18n.use(false)
         Formats.rates = emptyMap()
@@ -297,15 +301,14 @@ class OtherAssetsScreenTest {
     }
 
     /**
-     * The form draws its currencies again when one is chosen, after the dialog was translated: the new
-     * options are said in English all the same.
+     * The form draws its currencies again when one is chosen, after the dialog was translated as it was shown:
+     * the new options are said in English all the same.
      */
     @Test fun inEnglishTheFormsCurrenciesAreSaidInEnglishAfterAChoice() {
         I18n.use(true)
         screen.showEditor(null)
         idle()
         val form = shownForm!!.window!!.decorView
-        I18n.translateTree(form) // as AccountDialogs translates a dialog it shows
         val codes = listOf("USD", "RUB", "EUR")
         fun currencies() = UiNodes.all(form).map { it.description }.filter { d -> codes.any { d.contains(": $it") } }
         assertEquals(listOf("Currency: USD, selected", "Currency: RUB", "Currency: EUR"), currencies())
