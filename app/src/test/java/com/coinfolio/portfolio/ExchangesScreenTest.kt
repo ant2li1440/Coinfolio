@@ -96,8 +96,11 @@ class ExchangesScreenTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** What [screen] shows now, as a fresh page. */
-    private fun shownNow(): List<String> = texts(LinearLayout(activity).also { screen.render(it) })
+    /** What [screen] shows now, as a fresh page on the screen. */
+    private fun shownNow(): List<String> = shown(LinearLayout(activity).also { screen.render(it) })
+
+    /** The texts of [page] on the screen, Views or Compose, as a screen reader finds them. */
+    private fun shown(page: View): List<String> = UiNodes.texts(onScreen(page)).map { it.value }
 
     /**
      * The page leaves the screen and what it left scheduled runs: a Compose page left with a frame pending
@@ -123,6 +126,7 @@ class ExchangesScreenTest {
         return out
     }
 
+    /** The texts of a form, which is drawn with Views. */
     private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
         if (v is TextView) out += v.text.toString()
         if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
@@ -141,7 +145,7 @@ class ExchangesScreenTest {
     }
 
     @Test fun unconnectedExchangesOfferOnlyTheConnectButton() {
-        val shown = UiNodes.texts(onScreen(page())).map { it.value }
+        val shown = shown(page())
         assertTrue(shown.contains("Подключить Binance"))
         assertTrue(shown.contains("Подключить OKX"))
         assertEquals(2, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
@@ -152,13 +156,13 @@ class ExchangesScreenTest {
     @Test fun balancesSitNextToWhatThePortfolioRecords() {
         connectBinance()
         val root = page()
-        val shown = texts(root)
+        val shown = shown(root)
         assertTrue(shown.contains("ПОДКЛЮЧЕНА · ТОЛЬКО ЧТЕНИЕ"))
         assertTrue(shown.contains(Formats.money(15100.0)))
         assertTrue(shown.contains("в портфеле " + Formats.quantity(0.5)))
         assertTrue(shown.contains("нет в портфеле"))
         // A fresh snapshot is not reloaded: the refresh button stays enabled.
-        assertTrue(UiNodes.find(onScreen(root), "Обновить")!!.enabled)
+        assertTrue(UiNodes.find(root, "Обновить")!!.enabled)
     }
 
     @Test fun anErrorFromTheExchangeIsShownForTheSameAccount() {
@@ -228,7 +232,7 @@ class ExchangesScreenTest {
     @Test fun hiddenAmountsHideBalancesAndPortfolioQuantities() {
         connectBinance()
         hidden = true
-        val shown = texts(page())
+        val shown = shown(page())
         assertFalse(shown.contains(Formats.money(15100.0)))
         assertFalse(shown.any { it.startsWith("в портфеле") })
         assertTrue(shown.count { it == ExchangesScreen.PRIVATE_VALUE } >= 3)

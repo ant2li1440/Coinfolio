@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -94,13 +96,27 @@ fun kitSpoken(value: String): String = I18n.tr(value) ?: value
 fun KitSpaced(value: String, size: TextUnit, color: Int) =
     KitLabel(value, kitType(size), color, Modifier.padding(vertical = 5.dp))
 
-/** Small spaced capitals above a section (ViewKit.overline). */
+private val OVERLINE = kitType(10.sp, bold = true).copy(letterSpacing = 0.16.em)
+
+/**
+ * Small spaced capitals above a section (ViewKit.overline), as wide as their column; or, [wrapped], only
+ * as wide as their text, as a wrap_content TextView is: the text's width rounded up to a whole pixel.
+ * (Compose would make a spaced text half a pixel wider first, so an overline at the end of a row would
+ * start a pixel further left than the View did.)
+ */
 @Composable
-fun KitOverline(value: String, muted: Int) = KitLabel(
-    (I18n.tr(value) ?: value).uppercase(Locale("ru")),
-    kitType(10.sp, bold = true).copy(letterSpacing = 0.16.em),
-    muted,
-)
+fun KitOverline(value: String, color: Int, wrapped: Boolean = false) {
+    // Translated first, as ViewKit.overline did; KitLabel's own translation then leaves the capitals.
+    val text = (I18n.tr(value) ?: value).uppercase(Locale("ru"))
+    if (wrapped) {
+        val measurer = rememberTextMeasurer()
+        val shown = I18n.tr(text) ?: text
+        val pixels = remember(shown, measurer) { ceil(measurer.measure(shown, OVERLINE).getLineRight(0)).toInt() }
+        KitLabel(text, OVERLINE, color, Modifier.width(with(LocalDensity.current) { pixels.toDp() }))
+    } else {
+        KitLabel(text, OVERLINE, color)
+    }
+}
 
 /** A thin full-width rule (ViewKit.hairline): three quarters of a whole dp in pixels, at least one. */
 @Composable
