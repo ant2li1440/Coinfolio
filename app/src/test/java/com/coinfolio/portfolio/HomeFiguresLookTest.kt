@@ -7,7 +7,10 @@ import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
@@ -31,7 +34,8 @@ import org.robolectric.annotation.GraphicsMode
  * between thin rules), whole and pixel for pixel as the screen shows them: after a gain and a loss, with the amounts
  * hidden, while loading, without a full valuation and with large amounts; on a usual phone and on narrower and wider
  * pages, where the small capitals shrink to stay on one line. In the light and dark themes and in English. Each is
- * recorded in home-figures/, so the figures can be drawn another way (by Compose) and shown to look the same.
+ * recorded in home-figures/, so the figures can be drawn another way (by Compose) and shown to look the same. And
+ * in every state each label and each amount is whole on one line, the three amounts at one size.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w600dp-h852dp-xxhdpi")
@@ -155,6 +159,39 @@ class HomeFiguresLookTest {
         assertEquals("States not drawn as recorded", emptyList<String>(), wrong)
     }
 
+    /** The texts the figures draw, label and value in turn, as they were laid out. */
+    private fun texts(): List<TextLayoutResult> {
+        // Only the figures are on screen: what else the summary adds is in a panel that is not.
+        val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        return compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val laid = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(laid)
+            laid.single()
+        }
+    }
+
+    /** What is wrong with the figures on screen, shown [where]: a text not whole on one line, amounts at two sizes. */
+    private fun unfit(where: String): List<String> {
+        val texts = texts()
+        assertEquals("$where: a label and a value for each figure", FIGURES * 2, texts.size)
+        val broken = texts.filter { it.lineCount > 1 || it.hasVisualOverflow }
+            .map { "$where: «${it.layoutInput.text}» is not whole on one line" }
+        val sizes = texts.filterIndexed { index, _ -> index % 2 == 1 }.map { it.layoutInput.style.fontSize }
+        return if (sizes.distinct().size > 1) broken + "$where: the amounts are at different sizes $sizes" else broken
+    }
+
+    @Test fun everyLabelAndAmountIsWholeOnOneLine() {
+        val wrong = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            I18n.use(english)
+            for (shown in SCENES) {
+                show(shown, AuroraTheme.light())
+                wrong += unfit("${shown.name} (${if (english) "en" else "ru"})")
+            }
+        }
+        assertEquals("Figures not whole on one line", emptyList<String>(), wrong)
+    }
+
     private companion object {
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-gain.png`. */
         const val FOLDER = "home-figures"
@@ -164,6 +201,7 @@ class HomeFiguresLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val SIDE_DP = 16
+        const val FIGURES = 3
 
         /** The column of a 393dp phone, and of narrower and wider pages (the window is 600dp wide to hold them). */
         const val USUAL_DP = 361
