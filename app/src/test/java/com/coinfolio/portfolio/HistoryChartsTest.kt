@@ -3,9 +3,7 @@ package com.coinfolio.portfolio
 import android.content.SharedPreferences
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -83,11 +81,8 @@ class HistoryChartsTest {
         prefs.edit().clear().commit()
     }
 
-    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
-        if (v is TextView) out += v.text.toString()
-        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
-        return out
-    }
+    /** The texts [panel] shows, whether Views or Compose draw them (it is put on screen for that). */
+    private fun texts(panel: View) = shownTexts(panel)
 
     /**
      * [panel] put on screen, so the options in it are there whether Views or Compose draw them: what a
