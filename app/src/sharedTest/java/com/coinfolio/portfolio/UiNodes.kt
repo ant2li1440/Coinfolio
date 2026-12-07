@@ -16,25 +16,32 @@ import kotlin.math.roundToInt
 
 /**
  * The tappable controls of a window as a screen reader finds them, whether a control is a View or
- * a Compose node: its description, whether it is selected, whether a screen reader calls it a
- * button, where it is on screen, the View that holds it, and its tap. Robolectric and device tests
+ * a Compose node: its description (a button without one is said by its text), whether it is
+ * selected, whether a screen reader calls it a button, whether it can be used, where it is on
+ * screen, the View that holds it, and its tap. Robolectric and device tests
  * use it on the main thread, so a screen can move to Compose without rewriting them.
  */
 object UiNodes {
+    /** What a screen reader says of a control besides its description. */
+    class Traits(val selected: Boolean, val button: Boolean, val enabled: Boolean)
+
     /** A control; [holder] is the View the page placed: the control itself, or the ComposeView it is drawn in. */
     class Node(
         val description: String,
-        val selected: Boolean,
-        val button: Boolean,
+        traits: Traits,
         val bounds: Rect,
         val holder: View,
         private val tap: () -> Boolean,
     ) {
+        val selected = traits.selected
+        val button = traits.button
+        val enabled = traits.enabled
+
         /** Taps the control as its click handler would be called; true when it was handled. */
         fun click(): Boolean = tap()
     }
 
-    /** Every visible tappable control with a description under [root], in drawing order. */
+    /** Every visible tappable control with a description (or a button's text) under [root], in drawing order. */
     @JvmStatic fun all(root: View): List<Node> = mutableListOf<Node>().also { collect(root, it) }
 
     /** The control described exactly as [description], or null. */
@@ -62,12 +69,15 @@ object UiNodes {
 
     private fun collect(view: View, out: MutableList<Node>) {
         if (view.visibility != View.VISIBLE) return
+        val button = view.accessibilityClassName == Button::class.java.name
+        // A button without a description is said by its text.
         val description = view.contentDescription?.toString()
+            ?: if (button) (view as? TextView)?.text?.toString() else null
         if (view is ViewRootForTest) {
             composeNodes(view, out)
         } else if (view.isClickable && !description.isNullOrEmpty()) {
-            val button = view.accessibilityClassName == Button::class.java.name
-            out += Node(description, view.isSelected, button, screenBounds(view), view) { view.performClick() }
+            val tap = { view.performClick() }
+            out += Node(description, Traits(view.isSelected, button, view.isEnabled), screenBounds(view), view, tap)
         }
         // A Compose root also holds the Views it shows (AndroidView), like the purchases page's header.
         if (view is ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i), out)
@@ -77,13 +87,15 @@ object UiNodes {
         val holder = root.view.parent as? View ?: root.view
         for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)) {
             val click = node.config.getOrNull(SemanticsActions.OnClick)?.action
-            val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+            // Compose tells a screen reader a Role.Button node is an android.widget.Button.
+            val button = node.config.getOrNull(SemanticsProperties.Role) == Role.Button
+            val text = if (button) node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") else null
+            val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: text
             if (click == null || description.isNullOrEmpty()) continue
             val bounds = onScreen(root, node.boundsInRoot)
             val selected = node.config.getOrNull(SemanticsProperties.Selected) == true
-            // Compose tells a screen reader a Role.Button node is an android.widget.Button.
-            val button = node.config.getOrNull(SemanticsProperties.Role) == Role.Button
-            out += Node(description, selected, button, bounds, holder, click)
+            val enabled = SemanticsProperties.Disabled !in node.config
+            out += Node(description, Traits(selected, button, enabled), bounds, holder, click)
         }
     }
 
