@@ -15,6 +15,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingColors;
 import com.coinfolio.portfolio.ui.kit.Headings;
@@ -24,6 +26,7 @@ import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.Options;
+import com.coinfolio.portfolio.ui.kit.PageButtonView;
 
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
@@ -175,7 +178,25 @@ final class ViewKit {
         return states;
     }
 
-    /** [kind]: 0 outlined, 1 filled primary, 2 gold; [active] fills an outlined button. */
+    /**
+     * A button on a page, drawn by Compose ([PageButtonView]) as [styledButton] draws one from Views: [kind] 0
+     * outlined, 1 filled primary, 2 gold. A screen reader says it by its [title]; setEnabled makes it usable or
+     * not.
+     */
+    View pageButton(String title, Runnable action, int kind) {
+        return pageButton(title, null, action, kind);
+    }
+
+    /** A page button a screen reader says by [description] instead of its title. */
+    View pageButton(String title, String description, Runnable action, int kind) {
+        StateListDrawable surface = kind == 1 ? primarySurface() : kind == 2
+                ? interactiveSurface(palette.goldSoft, palette.goldSoft, 0)
+                : interactiveSurface(palette.background, palette.background, line);
+        ButtonLook look = new ButtonLook(surface, kind == 1 ? palette.primaryText : ink, muted);
+        return new PageButtonView(context, new ButtonLabel(title, description), look, motion::enabled, action);
+    }
+
+    /** A button in a dialog, from Views: [kind] 0 outlined, 1 filled primary, 2 gold; [active] fills one outlined. */
     Button styledButton(String title, Runnable action, int kind, boolean active) {
         Button b = new Button(context);
         b.setText(title);

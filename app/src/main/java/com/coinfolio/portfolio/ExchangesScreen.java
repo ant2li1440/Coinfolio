@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputType;
 import android.view.Gravity;
-import android.widget.Button;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -86,7 +86,7 @@ final class ExchangesScreen {
             String error = errors.get(e);
             if (error != null) kit.addText(block, error, 12, kit.negative, false);
             if (!on) {
-                block.addView(kit.styledButton("Подключить " + Exchanges.title(e), () -> showConnect(e), 0, false));
+                block.addView(kit.pageButton("Подключить " + Exchanges.title(e), () -> showConnect(e), 0));
                 continue;
             }
             Exchanges.Snapshot snap = Exchanges.last(activity, e);
@@ -107,9 +107,9 @@ final class ExchangesScreen {
                         12, kit.muted, false);
             } else if (loading) kit.addText(block, "Загружаем балансы…", 13, kit.muted, false);
             LinearLayout actions = kit.horizontal();
-            Button refresh = kit.styledButton("Обновить", () -> refresh(e), 0, false);
+            View refresh = kit.pageButton("Обновить", () -> refresh(e), 0);
             refresh.setEnabled(!loading);
-            Button off = kit.styledButton("Отключить", () -> confirmDisconnect(e), 0, false);
+            View off = kit.pageButton("Отключить", () -> confirmDisconnect(e), 0);
             LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, -2, 1);
             half.rightMargin = kit.dp(8);
             actions.addView(refresh, half);

@@ -46,10 +46,10 @@ final class HistoryPage {
         host.addChart(panel, coin);
         if (coin == null && recorder.warning() != null) {
             kit.addText(panel, "Ошибка локальной истории. Запись приостановлена.", 14, kit.negative, false);
-            panel.addView(kit.styledButton("Начать историю заново", this::confirmClear, 0, false));
+            panel.addView(kit.pageButton("Начать историю заново", this::confirmClear, 0));
         } else if (saved != null && saved.warning != null) {
             kit.addText(panel, "Ошибка истории актива. Запись приостановлена.", 14, kit.negative, false);
-            panel.addView(kit.styledButton("Начать историю актива заново", () -> confirmClear(coin), 0, false));
+            panel.addView(kit.pageButton("Начать историю актива заново", () -> confirmClear(coin), 0));
         }
         host.addRefresh(panel);
     }
