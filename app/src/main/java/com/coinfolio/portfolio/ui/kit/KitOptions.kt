@@ -180,12 +180,18 @@ private fun SharedRow(modifier: Modifier, content: @Composable () -> Unit) = Lay
 @SuppressLint("ViewConstructor")
 class OptionsView(
     context: Context,
-    private val row: OptionRow,
+    row: OptionRow,
     colors: OptionColors,
     private val motion: BooleanSupplier,
     private val choose: IntConsumer,
 ) : AbstractComposeView(context) {
     var colors by mutableStateOf(colors)
+    private var row by mutableStateOf(row)
+
+    /** Shows option [index] as chosen: a dialog stays open after a choice, while a page draws its rows anew. */
+    fun showChosen(index: Int) {
+        row = OptionRow(row.labels, index, row.prefix)
+    }
 
     @Composable
     override fun Content() {

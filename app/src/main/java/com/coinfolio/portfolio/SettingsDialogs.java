@@ -12,6 +12,7 @@ import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Switch;
 
+import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 
 import java.util.Arrays;
@@ -151,8 +152,13 @@ final class SettingsDialogs {
         kit.addText(appearance, "$12 836 вместо $12 835,50 и −60% вместо −59,98%", 12, kit.muted, false);
         kit.addText(appearance, "Валюта отображения", 12, kit.muted, true);
         int currency = Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency());
-        appearance.addView(kit.options(Formats.CURRENCIES, currency, "Валюта: ",
-                index -> host.setDisplayCurrency(Formats.CURRENCIES[index])), new LinearLayout.LayoutParams(-1, -2));
+        OptionsView[] currencies = new OptionsView[1];
+        currencies[0] = kit.options(Formats.CURRENCIES, currency, "Валюта: ", index -> {
+            host.setDisplayCurrency(Formats.CURRENCIES[index]);
+            // The dialog stays open: its row shows the currency now chosen, even before its rate comes.
+            currencies[0].showChosen(Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency()));
+        });
+        appearance.addView(currencies[0], new LinearLayout.LayoutParams(-1, -2));
         kit.addText(appearance, "Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, kit.muted, false);
         addLivingArt(appearance);
         AlertDialog dialog = host.dialog().setTitle("Внешний вид").setView(appearance)
