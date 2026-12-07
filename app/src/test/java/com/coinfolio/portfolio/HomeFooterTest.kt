@@ -5,12 +5,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ListView
 import android.widget.TextView
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
 import java.time.Duration
@@ -35,7 +37,8 @@ import org.robolectric.annotation.Config
  * What the sections under the coins on the home page do, in the real MainActivity with the fixture's portfolio
  * (Dogecoin sold out) and a connected Binance: «Показать» opens the sold coins and «Свернуть» folds them, a sold
  * coin opens its operations, the exchange opens «Биржи», and with the amounts hidden no sum is said. Under a long
- * portfolio's list (more than twelve coins) the sections come after the last coin and work the same.
+ * portfolio's list (more than twelve coins) the sections come after the last coin and work the same, also when the
+ * coin rows have their sparklines.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -166,8 +169,39 @@ class HomeFooterTest {
         assertEquals("dogecoin", fixture.get("selectedCoinId"))
     }
 
+    /** [view] and every view it holds. */
+    private fun views(view: View): List<View> = listOf(view) +
+        if (view is ViewGroup) (0 until view.childCount).flatMap { views(view.getChildAt(it)) } else emptyList()
+
+    /**
+     * On a phone 430dp wide each coin row of a long portfolio has its sparkline, drawn by Compose: the list scrolls
+     * to its end, the rows it brings in have their sparklines, and the sections are under the last coin. (A row put
+     * into a slot the list recycled failed: «Composed into the View which doesn't propagate ViewTreeLifecycleOwner».)
+     */
+    @Test
+    @Config(qualifiers = "w430dp-h900dp")
+    fun aLongPortfolioWithSparklinesScrollsToItsEnd() {
+        @Suppress("UNCHECKED_CAST")
+        val buys = fixture.get("purchases") as MutableList<Portfolio.Purchase>
+        for ((i, coin) in MORE.withIndex()) buys += Portfolio.Purchase("m$i", coin, 1.0, 10.0, "2026-01-05", 10.0)
+        val recorder = fixture.invoke("recorder") as BalanceRecorder
+        val days = listOf(
+            BalanceHistory.Record(FIRST_DAY, 10.0, 10.0),
+            BalanceHistory.Record(FIRST_DAY + DAY_MS, 11.0, 10.0),
+        )
+        for (coin in buys.map { it.coin }.distinct()) recorder.forAsset(coin)?.records = days
+        home(opened = false)
+        val list = end()
+        val rows = views(list).filter { it.contentDescription?.startsWith("Позиция ") == true }
+        assertTrue("Coin rows on screen", rows.isNotEmpty())
+        assertTrue("Each with its sparkline", rows.all { row -> views(row).any { it is ComposeView } })
+        assertTrue("Under the last coin", texts(list).contains("Проданные монеты"))
+    }
+
     private companion object {
         const val DRAIN_MS = 500L
+        const val FIRST_DAY = 1_767_571_200_000L // 2026-01-05
+        const val DAY_MS = 86_400_000L
         const val SCROLL_STEPS = 20
         const val SOLD = "Dogecoin: продана"
 
