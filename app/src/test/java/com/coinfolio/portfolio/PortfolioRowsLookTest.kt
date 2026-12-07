@@ -189,7 +189,8 @@ class PortfolioRowsLookTest {
 
     /**
      * With the system's type made larger the values have less room for their size: 1.3 times on Android 13, where
-     * type grows evenly, and twice on Android 14, where large type grows less than small type.
+     * type grows evenly, and 1.5 times and twice on Android 14, where large type grows less than small type; twice on a
+     * small phone too.
      */
     @Config(fontScale = LARGER_TYPE)
     @Test
@@ -198,6 +199,14 @@ class PortfolioRowsLookTest {
     @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
     @Test
     fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(LIGHT, "type-200-android-14-")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGE_TYPE)
+    @Test
+    fun largeTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(LIGHT, "type-150-android-14-")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE, qualifiers = "w320dp-h640dp-xxhdpi")
+    @Test
+    fun largestTypeOnASmallPhoneIsDrawnAsRecorded() = assertDrawnAsRecorded(LIGHT, "small-type-200-android-14-")
 
     /** Every text in [view] and the views it holds. */
     private fun texts(view: View): List<TextView> = when (view) {
@@ -256,8 +265,12 @@ class PortfolioRowsLookTest {
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         val LIGHT = listOf("light" to false)
 
-        /** The system's type 1.3 times larger, and twice as large: the largest Android 14 offers. */
+        /**
+         * The system's type 1.3 times larger; 1.5 times, the smallest of Android 14's large sizes; and twice as large,
+         * the largest it offers.
+         */
         const val LARGER_TYPE = 1.3f
+        const val LARGE_TYPE = 1.5f
         const val LARGEST_TYPE = 2f
         const val ANDROID_14 = 34
 
