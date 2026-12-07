@@ -14,6 +14,7 @@ import android.widget.ListView;
 import com.coinfolio.portfolio.domain.BalanceHistory;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
 import com.coinfolio.portfolio.ui.portfolio.CoinAmounts;
 import com.coinfolio.portfolio.ui.portfolio.CoinLine;
 import com.coinfolio.portfolio.ui.portfolio.CoinLineLook;
@@ -226,10 +227,6 @@ final class PortfolioRows {
                 ColorStateList.valueOf((kit.accent & 0x00ffffff) | 0x21000000), null,
                 new ColorDrawable(Color.WHITE)));
 
-        LinearLayout line = kit.horizontal();
-        line.setMinimumHeight(dp(48));
-        line.setPadding(dp(2), 0, dp(2), 0);
-        line.addView(kit.coinIcon(definition, 32));
         Configuration screen = activity.getResources().getConfiguration();
         boolean largeType = screen.fontScale >= LARGE_TYPE;
         List<BalanceHistory.Record> sparkline = null;
@@ -244,9 +241,10 @@ final class PortfolioRows {
         CoinAmounts amounts = new CoinAmounts(row.value == null ? "—" : money(row.value),
                 signedMoney(row.profit) + " · " + signedPercent(row.profitPercent),
                 kit.ink, kit.muted, hidden() ? kit.muted : gain);
-        line.addView(CoinLine.view(activity, new CoinLineLook(names, amounts, sparkline, largeType,
-                screen.screenWidthDp < 360 ? 99 : 113)), new LinearLayout.LayoutParams(0, -2, 1));
-        box.addView(line);
+        KitCoinSignLook sign = new KitCoinSignLook(definition.id, definition.name, definition.glyph,
+                kit.palette.raised, kit.accent, kit.logos());
+        box.addView(CoinLine.view(activity, new CoinLineLook(sign, names, amounts, sparkline, largeType,
+                screen.screenWidthDp < 360 ? 99 : 113)));
 
         if (!row.holding.balanceValid) kit.addNote(box, "Проверьте остаток", 11, kit.negative);
         if (drawDivider) {

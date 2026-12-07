@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio.ui.portfolio
 
 import android.content.Context
-import android.util.TypedValue.COMPLEX_UNIT_SP
-import android.util.TypedValue.applyDimension
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,15 +27,17 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
+import com.coinfolio.portfolio.ui.kit.KitCoinSign
+import com.coinfolio.portfolio.ui.kit.KitCoinSignLook
 import com.coinfolio.portfolio.ui.kit.kitFittedSize
 import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
+import com.coinfolio.portfolio.ui.kit.kitViewSize
 
 /** The coin's [ticker] and [name], and its [quote] (the price of one coin) with what a screen reader says of it. */
 class CoinNames(val ticker: String, val name: String, val quote: String, val quoteSaid: String)
@@ -48,11 +49,12 @@ class CoinNames(val ticker: String, val name: String, val quote: String, val quo
 class CoinAmounts(val value: String, val result: String, val ink: Int, val muted: Int, val tone: Int)
 
 /**
- * A coin row's line after the coin's sign, as PortfolioRows works it out: its [names] and [amounts]; the days of its
+ * A coin row's line, as PortfolioRows works it out: the coin's [sign]; its [names] and [amounts]; the days of its
  * [sparkline], or null for none; whether the system's type is large ([largeType]: the price goes under the name, and
- * the amounts take three fifths of the line); and otherwise the amounts' width ([valuesWidth], in dp).
+ * the amounts take three fifths of what the sign leaves); and otherwise the amounts' width ([valuesWidth], in dp).
  */
 class CoinLineLook(
+    val sign: KitCoinSignLook,
     val names: CoinNames,
     val amounts: CoinAmounts,
     val sparkline: List<BalanceHistory.Record>?,
@@ -61,13 +63,18 @@ class CoinLineLook(
 )
 
 /**
- * The line of a coin row on the home page after the coin's sign, drawn by Compose: the ticker over the name, the
- * sparkline, the price, and the value over the result. What the row does stays with its Views.
+ * The line of a coin row on the home page, drawn by Compose: the coin's sign, the ticker over the name, the
+ * sparkline, the price, and the value over the result. What the row does stays with its View.
  */
 object CoinLine {
     @JvmStatic
     fun view(context: Context, look: CoinLineLook): View = ComposeView(context).apply { setContent { Line(look) } }
 }
+
+/** The line is at least 48dp tall, 2dp in from each side; the sign 32dp across. */
+private val LINE_HEIGHT = 48.dp
+private val LINE_SIDE = 2.dp
+private const val SIGN_DP = 32
 
 private const val TICKER_SP = 15
 private const val NAME_SP = 11
@@ -90,22 +97,31 @@ private val SPARKLINE_WIDTH = 42.dp
 private val SPARKLINE_HEIGHT = 24.dp
 
 /**
- * The parts side by side, each centred in the line's height as the row's LinearLayout centred its Views: the ticker
- * and name take what the others leave, or, with large type, two fifths of the line (LinearLayout's weights: its share
- * cut to whole pixels, the amounts the rest). The row's LinearLayout first measures the line with no bound on its
- * width (to align baselines) and then with its share; in that first pass the parts take what they need.
+ * The sign and, in what it leaves, the other parts, each centred in the line's height as the row's LinearLayout
+ * centred its Views (the sign and the parts together; each part in the parts' own height).
  */
 @Composable
 private fun Line(look: CoinLineLook) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = LINE_HEIGHT).padding(horizontal = LINE_SIDE),
+        verticalAlignment = KitCenterVertically,
+    ) {
+        KitCoinSign(look.sign, SIGN_DP)
+        Parts(look, Modifier.weight(1f))
+    }
+}
+
+/**
+ * The parts side by side: the ticker and name take what the others leave, or, with large type, two fifths of the
+ * room (LinearLayout's weights: its share cut to whole pixels, the amounts the rest).
+ */
+@Composable
+private fun Parts(look: CoinLineLook, modifier: Modifier) {
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier) {
         val width = constraints.maxWidth
-        val bounded = constraints.hasBoundedWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
-            if (look.largeType && !bounded) {
-                Identity(look, Modifier)
-                Values(look, Modifier)
-            } else if (look.largeType) {
+            if (look.largeType) {
                 val identity = (width / (1 + VALUES_SHARE)).toInt()
                 Identity(look, Modifier.width(with(density) { identity.toDp() }))
                 Values(look, Modifier.width(with(density) { (width - identity).toDp() }))
@@ -144,7 +160,7 @@ private fun Quote(look: CoinLineLook, modifier: Modifier) {
     val names = look.names
     val shown = I18n.tr(names.quote) ?: names.quote
     val said = Modifier.semantics { contentDescription = kitSpoken(names.quoteSaid) }
-    Text(shown, modifier.then(said), Color(look.amounts.muted), style = kitType(viewSize(QUOTE_SP)))
+    Text(shown, modifier.then(said), Color(look.amounts.muted), style = kitType(kitViewSize(QUOTE_SP)))
 }
 
 /** The value over the result, each at the right of the column. */
@@ -155,13 +171,6 @@ private fun Values(look: CoinLineLook, modifier: Modifier) {
         Fitted(amounts.value, VALUE_SIZES, amounts.ink, bold = true, TextAlign.End)
         Fitted(amounts.result, RESULT_SIZES, amounts.tone, bold = true, TextAlign.End)
     }
-}
-
-/** ViewKit.text's [sp], in pixels as TextView works them out (TypedValue.applyDimension), as Compose's size. */
-@Composable
-private fun viewSize(sp: Int): TextUnit {
-    val metrics = LocalContext.current.resources.displayMetrics
-    return with(LocalDensity.current) { applyDimension(COMPLEX_UNIT_SP, sp.toFloat(), metrics).toSp() }
 }
 
 /** A single-line TextView's text: as wide as its column, cut with an ellipsis at its end when too long. */
@@ -175,7 +184,7 @@ private fun OneLine(text: String, sp: Int, color: Int, bold: Boolean = false) {
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
-        style = kitType(viewSize(sp), bold),
+        style = kitType(kitViewSize(sp), bold),
     )
 }
 
@@ -188,7 +197,7 @@ private fun OneLine(text: String, sp: Int, color: Int, bold: Boolean = false) {
 private fun Fitted(amount: String, sizes: IntRange, color: Int, bold: Boolean, align: TextAlign) {
     val shown = I18n.tr(amount) ?: amount
     val density = LocalDensity.current
-    val style = kitType(viewSize(sizes.last), bold)
+    val style = kitType(kitViewSize(sizes.last), bold)
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
