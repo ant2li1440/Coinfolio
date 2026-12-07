@@ -396,7 +396,8 @@ public class AuroraScreenshotTest {
                 assertNotNull(quotesModel().getError());
                 assertEquals(12345678L, quotesModel().getTime());
                 assertEquals(1.2e-15, quotesModel().getPrices().get("ethereum"), 0);
-                assertEquals("$1.2E-15", invoke("unitPrice", new Class<?>[]{Double.class}, 1.2e-15));
+                assertEquals(Formats.getEnglish() ? "$1.2E-15" : "$1,2E-15",
+                        invoke("unitPrice", new Class<?>[]{Double.class}, 1.2e-15));
                 invoke("loadQuotes", new Class<?>[0]);
                 assertFalse("Unchanged ledger notification must not start another request", quotesModel().getBusy());
             });
