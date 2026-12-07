@@ -13,7 +13,11 @@ import android.widget.ListView;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.LedgerLine;
+import com.coinfolio.portfolio.ui.portfolio.HomeSections;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
+import com.coinfolio.portfolio.ui.portfolio.SectionRow;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -173,18 +177,17 @@ final class HomePage {
         List<String> shown = new ArrayList<>();
         for (String exchange : Exchanges.ALL) if (Exchanges.connected(activity, exchange)) shown.add(exchange);
         if (shown.isEmpty()) return;
-        LinearLayout heading = kit.horizontal();
-        heading.addView(kit.text("Биржи", 19, kit.ink, false), new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
-        size.topMargin = kit.dp(22);
-        footer.addView(heading, size);
+        List<SectionRow> rows = new ArrayList<>();
         for (String exchange : shown) {
             Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
             String amount = snap == null ? "—" : host.amountsHidden() ? PRIVATE_VALUE : Formats.money(snap.getTotal());
             String when = snap == null ? I18n.t("ещё не загружено", "not loaded yet")
                     : I18n.t("обновлено ", "updated ") + ExchangesScreen.clock(snap.getAt());
-            kit.ledgerRow(footer, Exchanges.title(exchange), when, amount, "", kit.ink, host::openExchanges)
-                    .setContentDescription(Exchanges.title(exchange) + ": " + amount + ". " + when);
+            String title = Exchanges.title(exchange);
+            LedgerLine line = new LedgerLine(title, when, amount, "", kit.ink, title + ": " + amount + ". " + when);
+            rows.add(new SectionRow(line, host::openExchanges));
         }
+        footer.addView(HomeSections.exchanges(activity, rows, KitColors.from(kit.palette), kit.motion().getAsBoolean()),
+                new LinearLayout.LayoutParams(-1, -2));
     }
 }

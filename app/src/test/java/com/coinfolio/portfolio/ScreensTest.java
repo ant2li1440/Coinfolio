@@ -262,9 +262,11 @@ public class ScreensTest {
         app.getSharedPreferences("coinfolio_exchange_keys_v1", Context.MODE_PRIVATE).edit()
                 .putString("binance", "sealed").commit();
         showHome();
-        View row = find(root(), description("Binance: "));
+        // A View or a Compose row alike (HomeSections draws it).
+        UiNodes.Node row = UiNodes.all(root()).stream()
+                .filter(node -> node.getDescription().startsWith("Binance: ")).findFirst().orElse(null);
         assertNotNull("The exchange row is under the assets", row);
-        row.performClick();
+        assertTrue(row.click());
         idle();
         assertEquals("exchanges", fixture.get("selectedSection"));
     }
