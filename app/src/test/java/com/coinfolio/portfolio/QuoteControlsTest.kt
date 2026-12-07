@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import android.app.AlertDialog
 import android.content.Context
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -14,6 +15,7 @@ import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel
+import java.time.Duration
 import java.util.function.BooleanSupplier
 import java.util.function.LongSupplier
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 
@@ -108,7 +111,11 @@ class QuoteControlsTest {
         })
     }
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    @After fun tearDown() {
+        activity.setContentView(View(activity))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        Dispatchers.resetMain()
+    }
 
     /** Runs [body], then stops the refresh timer: it reschedules itself, so the test would never go idle. */
     private fun quotes(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
@@ -129,14 +136,20 @@ class QuoteControlsTest {
 
     private fun status(panel: View) = views(panel).filterIsInstance<TextView>().first { it !is Button }.text.toString()
 
-    private fun button(panel: View) = views(panel).filterIsInstance<Button>().single()
+    /** The panel's «↻ Обновить цены и историю», on the screen, as a screen reader finds it (a View or Compose). */
+    private fun button(panel: View): UiNodes.Node {
+        if (panel.parent == null) activity.setContentView(panel)
+        // A frame, so a Compose button shows a change made since the last one.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+        return UiNodes.find(panel, "↻ Обновить цены и историю")!!
+    }
 
     @Test fun aManualRefreshShowsProgressThenThePricesAndRecordsThem() = quotes {
         val panel = panel()
         assertEquals("Цены не загружены", status(panel))
-        button(panel).performClick()
+        assertTrue(button(panel).click())
         assertEquals("Обновляем цены…", status(panel))
-        assertFalse(button(panel).isEnabled)
+        assertFalse(button(panel).enabled)
         assertEquals(listOf("history"), saved)
         runCurrent()
         assertEquals(mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0), model.prices)
@@ -144,7 +157,7 @@ class QuoteControlsTest {
         assertEquals(listOf(model.prices to setOf("bitcoin", "ethereum")), fresh)
         assertEquals(listOf(true), shown)
         assertEquals(1, changes)
-        assertTrue(button(panel).isEnabled)
+        assertTrue(button(panel).enabled)
         assertTrue(status(panel), status(panel).startsWith("Цены: "))
     }
 
@@ -192,5 +205,9 @@ class QuoteControlsTest {
         assertFalse(model.auto)
         assertFalse(interval.isEnabled)
         assertEquals(listOf("auto=false"), saved)
+    }
+
+    private companion object {
+        const val FRAME_MS = 100L
     }
 }

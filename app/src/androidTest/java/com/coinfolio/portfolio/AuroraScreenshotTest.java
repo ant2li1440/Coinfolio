@@ -173,7 +173,7 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     tap("К портфелю");
                     openEthereum();
-                    click(v -> hasText(v, "Купить"));
+                    tap("Купить");
                     Dialog dialog = latestDialog();
                     List<EditText> inputs = new ArrayList<>();
                     collectInputs(dialog.getWindow().getDecorView(), inputs);

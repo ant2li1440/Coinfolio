@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -9,6 +10,7 @@ import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The top of the home page: value, result, the three figures, the currency switch and «Сегодня». */
@@ -63,6 +66,15 @@ class HomeSummaryTest {
     @Before fun russian() = I18n.use(false)
 
     @After fun forgetMarketMoves() { CoinGeckoClient.CHANGE_24H.remove("bitcoin") }
+
+    /**
+     * The page leaves the screen and what it left scheduled runs: a Compose page left with a frame pending
+     * would hold up Compose in the tests that follow.
+     */
+    @After fun drain() {
+        activity.setContentView(View(activity))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+    }
 
     private fun panel() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 
@@ -140,7 +152,10 @@ class HomeSummaryTest {
         home.addToday(content)
         assertTrue(texts(content).contains(Formats.signedMoney(expected)))
         described(content, "Что произошло сегодня").performClick()
-        described(content, "Анализ портфеля").performClick()
+        activity.setContentView(content)
+        shadowOf(Looper.getMainLooper()).idle()
+        val analysis = UiNodes.all(content).first { it.description.startsWith("Анализ портфеля") }
+        assertTrue("«Анализ портфеля» handled the tap", analysis.click())
         assertEquals(listOf("today", "insights"), opened)
         assertNull("No chart yet: no time-weighted return", home.facts(snapshot).portfolioReturn)
     }

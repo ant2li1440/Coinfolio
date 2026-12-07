@@ -106,7 +106,10 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             onMain(()->{
                 click(v->description(v).startsWith("Позиция 1."));
                 assertNotNull(get("selectedCoinId"));
-                click(v->hasText("Купить",v));
+                // «Купить» is found as a screen reader finds it, whether a View or a Compose button.
+                UiNodes.Node buy=UiNodes.find(root(),"Купить");
+                assertNotNull("«Купить» is on the coin page",buy);
+                assertTrue("Its click handler ran",buy.click());
                 assertEquals(R.style.AuroraMotionWindow,activeDialog().getWindow().getAttributes().windowAnimations);
             });
             capture("dark-purchase");
@@ -287,10 +290,6 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     }
 
     private View root(){return activity.getWindow().getDecorView();}
-
-    private static boolean hasText(String expected,View view){
-        return view instanceof TextView&&expected.contentEquals(((TextView)view).getText());
-    }
 
     /** The open portfolio's name on the home page is described as «Портфель: <name>. Сменить». */
     private static final String BOOK="Портфель: ";

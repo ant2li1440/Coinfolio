@@ -177,7 +177,7 @@ public class ScreensTest {
         tap("Вкладка: Операции");
         idle();
         assertNotNull("the ledger tab is selected", UiNodes.find(root(), "Вкладка: Операции, выбрано"));
-        find(root(), text("Операция")).performClick();
+        tap("Операция");
         idle();
         android.app.AlertDialog menu =
                 (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();

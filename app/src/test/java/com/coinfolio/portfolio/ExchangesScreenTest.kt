@@ -2,14 +2,16 @@ package com.coinfolio.portfolio
 
 import android.app.AlertDialog
 import android.content.Context
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import java.time.Duration
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The «Биржи» page on its own: what it shows for connected and unconnected exchanges. */
@@ -43,7 +46,23 @@ class ExchangesScreenTest {
 
     @Before fun russian() = I18n.use(false)
 
+    /**
+     * The page leaves the screen and what it left scheduled runs: a Compose page left with a frame pending
+     * would hold up Compose in the tests that follow.
+     */
+    @After fun drain() {
+        activity.setContentView(View(activity))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+    }
+
     private fun page(): LinearLayout = LinearLayout(activity).also { ExchangesScreen(activity, kit, host).render(it) }
+
+    /** [page] on the screen: its texts and buttons, Views or Compose, as a screen reader finds them. */
+    private fun onScreen(page: View): View {
+        activity.setContentView(page)
+        shadowOf(Looper.getMainLooper()).idle()
+        return page
+    }
 
     private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
         if (v is TextView) out += v.text.toString()
@@ -63,7 +82,7 @@ class ExchangesScreenTest {
     }
 
     @Test fun unconnectedExchangesOfferOnlyTheConnectButton() {
-        val shown = texts(page())
+        val shown = UiNodes.texts(onScreen(page())).map { it.value }
         assertTrue(shown.contains("Подключить Binance"))
         assertTrue(shown.contains("Подключить OKX"))
         assertEquals(2, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
@@ -80,13 +99,7 @@ class ExchangesScreenTest {
         assertTrue(shown.contains("в портфеле " + Formats.quantity(0.5)))
         assertTrue(shown.contains("нет в портфеле"))
         // A fresh snapshot is not reloaded: the refresh button stays enabled.
-        val buttons = mutableListOf<Button>()
-        fun collect(v: View) {
-            if (v is Button) buttons += v
-            if (v is ViewGroup) for (i in 0 until v.childCount) collect(v.getChildAt(i))
-        }
-        collect(root)
-        assertTrue(buttons.first { it.text == "Обновить" }.isEnabled)
+        assertTrue(UiNodes.find(onScreen(root), "Обновить")!!.enabled)
     }
 
     @Test fun hiddenAmountsHideBalancesAndPortfolioQuantities() {

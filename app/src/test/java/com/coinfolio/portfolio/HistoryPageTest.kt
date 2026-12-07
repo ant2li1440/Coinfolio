@@ -7,9 +7,11 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import java.time.Duration
 import java.util.function.BooleanSupplier
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -55,10 +57,26 @@ class HistoryPageTest {
     @Before fun open() {
         I18n.use(false)
         recorder.open(uid!!)
-        idle()
+        diskRead()
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /**
+     * Waits until what the recorder read from the disk has reached it (the disk works one task at a time, in
+     * order), so a read that ends late cannot undo a warning the test sets.
+     */
+    private fun diskRead() {
+        val app = AppContainer.of(activity)
+        var done = false
+        app.historyDisk.submit(app.scope, { 0 }) { done = true }
+        var waited = 0
+        while (!done && waited++ < 500) {
+            idle()
+            Thread.sleep(10)
+        }
+        assertTrue("The disk answered", done)
+    }
 
     private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
         out += v
@@ -70,6 +88,26 @@ class HistoryPageTest {
 
     private fun shown(coin: String?) = LinearLayout(activity).also { page.render(it, coin) }
 
+    /** [content] on the screen, so its buttons (Views or Compose) are found as a screen reader finds them. */
+    private fun onScreen(content: View): View {
+        activity.setContentView(content)
+        idle()
+        return content
+    }
+
+    /** Taps the button a screen reader calls [description] in [content]. */
+    private fun tap(content: View, description: String) {
+        val button = UiNodes.find(onScreen(content), description)
+        assertNotNull("«$description» is shown", button)
+        assertTrue("«$description» handled the tap", button!!.click())
+    }
+
+    /** The page leaves the screen and what it left scheduled runs, so the next test starts clean. */
+    @After fun settle() {
+        activity.setContentView(View(activity))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+    }
+
     private fun warn(name: String, value: String?) = BalanceRecorder::class.java.getDeclaredField(name)
         .apply { isAccessible = true }.set(recorder, value)
 
@@ -79,7 +117,7 @@ class HistoryPageTest {
         val content = shown(null)
         assertEquals(listOf<String?>(null), charts)
         assertEquals(1, refreshes)
-        assertFalse(texts(content).contains("Начать историю заново"))
+        assertNull(UiNodes.find(onScreen(content), "Начать историю заново"))
         shown("bitcoin")
         assertEquals(listOf(null, "bitcoin"), charts)
     }
@@ -88,7 +126,7 @@ class HistoryPageTest {
         warn("historyWarning", "Файл истории повреждён")
         val content = shown(null)
         assertTrue(texts(content).contains("Ошибка локальной истории. Запись приостановлена."))
-        views(content).first { it is TextView && it.text.toString() == "Начать историю заново" }.performClick()
+        tap(content, "Начать историю заново")
         val question = latest()
         assertEquals("Начать историю заново?", shadowOf(question).title.toString())
         question.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
@@ -101,11 +139,12 @@ class HistoryPageTest {
     }
 
     @Test fun aCoinHistoryAsksWithTheCoinsNameAndIgnoresAnotherAccount() {
+        recorder.forAsset("bitcoin")
+        diskRead()
         recorder.forAsset("bitcoin")!!.warning = "Файл истории повреждён"
         val content = shown("bitcoin")
         assertTrue(texts(content).contains("Ошибка истории актива. Запись приостановлена."))
-        views(content).first { it is TextView && it.text.toString() == "Начать историю актива заново" }
-            .performClick()
+        tap(content, "Начать историю актива заново")
         val question = latest()
         assertEquals(
             "История Bitcoin (BTC) будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.",
