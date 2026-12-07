@@ -3,11 +3,9 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -150,56 +148,55 @@ final class ChartPanel {
      */
     void render(LinearLayout panel, PerformanceSeries.Frame frame, String coin, String selectionKey,
                 PerformanceChartView.Type type, boolean compact) {
-        LinearLayout headings = kit.horizontal();
-        TextView stamp = kit.text("", 12, kit.muted, true);
-        stamp.setGravity(Gravity.CENTER_VERTICAL);
-        headings.addView(stamp, new LinearLayout.LayoutParams(0, kit.dp(48), 1));
-        View dayPicker = kit.icon("calendar", "Выбрать дату", () -> pickDay(stamp, frame, selectionKey));
-        headings.addView(dayPicker, new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
-        dayPicker.setVisibility(frame.hourly || type == PerformanceChartView.Type.BARS ? View.GONE : View.VISIBLE);
-        TextView value = kit.text("", 20, kit.ink, true), detail = kit.text("", 12, kit.muted, false);
-        detail.setLineSpacing(0, 1.15f);
-        if (!compact) {
-            panel.addView(headings);
-            panel.addView(value);
-            panel.addView(detail);
-        }
+        ChartReadout readout = new ChartReadout(activity, kit.muted, kit.ink);
         long selected = dates.getOrDefault(selectionKey, 0L);
         String symbol = coin == null ? "" : " " + host.symbol(coin);
         PerformanceChartView chart = new PerformanceChartView(activity, frame, type, kit.palette, selected,
                 (point, bar) -> {
-            if (point != null) stamp.setTag(point.at);
+            if (point != null) readout.setAt(point.at);
             if (bar != null) {
-                stamp.setText(barTitle(bar));
-                value.setText(signedMoney(bar.profit));
-                value.setTextColor(bar.profit < 0 ? kit.negative : kit.positive);
-                detail.setText(point == null ? "" : "На конец периода: " + pointFacts(point, frame, coin, symbol));
+                readout.show(barTitle(bar), signedMoney(bar.profit), bar.profit < 0 ? kit.negative : kit.positive,
+                        point == null ? "" : "На конец периода: " + pointFacts(point, frame, coin, symbol));
                 return;
             }
             if (point == null) return;
-            stamp.setText(point.live ? "Сейчас · " + historyTime(point.at) : axisTime(point.at, frame.hourly));
+            String stamp = point.live ? "Сейчас · " + historyTime(point.at) : axisTime(point.at, frame.hourly);
             Double profit = point.profit();
+            String value;
+            int color;
             switch (type) {
                 case PROFIT:
-                    value.setText(profit == null ? "Нет оценки" : signedMoney(profit));
-                    value.setTextColor(profit == null ? kit.muted : profit < 0 ? kit.negative : kit.positive);
+                    value = profit == null ? "Нет оценки" : signedMoney(profit);
+                    color = profit == null ? kit.muted : profit < 0 ? kit.negative : kit.positive;
                     break;
                 case RETURN:
-                    value.setText(point.roi() == null ? "Нет оценки" : signedPercent(point.roi()));
-                    value.setTextColor(point.roi() == null ? kit.muted : point.roi() < 0 ? kit.negative : kit.positive);
+                    value = point.roi() == null ? "Нет оценки" : signedPercent(point.roi());
+                    color = point.roi() == null ? kit.muted : point.roi() < 0 ? kit.negative : kit.positive;
                     break;
                 case PRICE:
-                    value.setText(point.price == null ? "Нет цены" : unitPrice(point.price));
-                    value.setTextColor(kit.ink);
+                    value = point.price == null ? "Нет цены" : unitPrice(point.price);
+                    color = kit.ink;
                     break;
                 default:
-                    value.setText(point.value == null ? "Нет оценки" : money(point.value));
-                    value.setTextColor(kit.ink);
+                    value = point.value == null ? "Нет оценки" : money(point.value);
+                    color = kit.ink;
             }
-            detail.setText(pointFacts(point, frame, coin, symbol));
+            readout.show(stamp, value, color, pointFacts(point, frame, coin, symbol));
         });
+        // The chart has told the readout its first date: on the page from now on, the readout shows it from its
+        // first frame, as tall as it stays (a page drawn again keeps its scroll before that frame).
+        LinearLayout headings = kit.horizontal();
+        headings.addView(readout.getStamp(), new LinearLayout.LayoutParams(0, kit.dp(48), 1));
+        View dayPicker = kit.icon("calendar", "Выбрать дату", () -> pickDay(readout, frame, selectionKey));
+        headings.addView(dayPicker, new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
+        dayPicker.setVisibility(frame.hourly || type == PerformanceChartView.Type.BARS ? View.GONE : View.VISIBLE);
+        if (!compact) {
+            panel.addView(headings);
+            panel.addView(readout.getValue(), new LinearLayout.LayoutParams(-1, -2));
+            panel.addView(readout.getFacts(), new LinearLayout.LayoutParams(-1, -2));
+        }
         chart.setOnClickListener(view -> {
-            if (stamp.getTag() != null) dates.put(selectionKey, (long) stamp.getTag());
+            if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
         });
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, kit.dp(220));
         chartParams.topMargin = kit.dp(6);
@@ -225,10 +222,11 @@ final class ChartPanel {
         }
     }
 
-    /** The calendar: a day of [frame] around the one shown in [stamp]; the chart is drawn again at the picked day. */
-    private void pickDay(TextView stamp, PerformanceSeries.Frame frame, String selectionKey) {
-        if (stamp.getTag() == null) return;
-        LocalDate date = Instant.ofEpochMilli((long) stamp.getTag()).atOffset(ZoneOffset.UTC).toLocalDate();
+    /** The calendar: a day of [frame] around the one [readout] shows; the chart is drawn again at the picked day. */
+    private void pickDay(ChartReadout readout, PerformanceSeries.Frame frame, String selectionKey) {
+        Long shown = readout.getAt();
+        if (shown == null) return;
+        LocalDate date = Instant.ofEpochMilli(shown).atOffset(ZoneOffset.UTC).toLocalDate();
         DatePickerDialog picker = new DatePickerDialog(activity, (dp, y, m, d) -> {
             long at = (LocalDate.of(y, m + 1, d).toEpochDay() + 1) * 86_400_000L - 1;
             dates.put(selectionKey, at);

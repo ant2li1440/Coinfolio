@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.content.DialogInterface
 import android.os.Looper
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -107,6 +108,29 @@ class ChartPanelTest {
         assertEquals(1, compact.childCount)
         assertTrue(compact.getChildAt(0) is PerformanceChartView)
         assertFalse(texts(compact).contains(ChartPanel.explanation(PerformanceChartView.Type.VALUE)))
+    }
+
+    /**
+     * A page drawn again (another period, new prices) keeps where it was scrolled before its first frame: what is
+     * above the chart must be as tall as it will stay from that frame on, so it already shows the date picked.
+     */
+    @Test fun theDatePickedIsShownFromTheFirstFrame() {
+        val full = LinearLayout(activity)
+        activity.setContentView(full)
+        idle()
+        var first: List<String>? = null
+        full.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                full.viewTreeObserver.removeOnPreDrawListener(this)
+                first = UiNodes.texts(full).map { it.value }
+                return true
+            }
+        })
+        panel.render(full, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE, false)
+        idle()
+        val shown = first!!
+        assertTrue(shown.toString(), shown.contains("Сейчас · 01.03.2025 12:00 UTC"))
+        assertTrue(shown.toString(), shown.any { it.startsWith("Стоимость $100,00 · Вложено $90,00") })
     }
 
     @Test fun theCalendarPicksADayOfTheLineAndTheBarsHaveNone() {

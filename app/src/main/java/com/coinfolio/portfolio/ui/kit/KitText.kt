@@ -18,7 +18,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -136,21 +135,3 @@ fun KitHairline(line: Int) {
 /** [dp] rounded to whole pixels as ViewKit.dp did, at least one pixel. */
 @Composable
 fun kitPixels(dp: Int): Dp = with(LocalDensity.current) { max(1, (dp * density).roundToInt()).toDp() }
-
-/**
- * [style] with TextView's setLineSpacing(extra, 1): every line [extra] (whole pixels) taller, the
- * space under the line and none under the last.
- */
-@Composable
-fun kitLineSpaced(style: TextStyle, extra: Dp): TextStyle {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    return remember(style, density) {
-        val natural = measurer.measure("Ag", style).size.height
-        val added = (extra.value * density.density).roundToInt()
-        style.copy(
-            lineHeight = with(density) { (natural + added).toSp() },
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.LastLineBottom),
-        )
-    }
-}

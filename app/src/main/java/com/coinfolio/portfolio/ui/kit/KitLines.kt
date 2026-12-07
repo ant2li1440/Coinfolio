@@ -1,0 +1,47 @@
+package com.coinfolio.portfolio.ui.kit
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
+
+/* TextView's extra space between the lines of a text, for texts moved from Views to Compose. */
+
+/**
+ * [style] with TextView's setLineSpacing(extra, 1): every line [extra] (whole pixels) taller, the
+ * space under the line and none under the last.
+ */
+@Composable
+fun kitLineSpaced(style: TextStyle, extra: Dp): TextStyle {
+    val density = LocalDensity.current
+    return kitLines(style) { (extra.value * density.density).roundToInt() }
+}
+
+/**
+ * [style] with TextView's setLineSpacing(0, [multiplier]): every line taller by its height times the multiplier
+ * less one, rounded to whole pixels as StaticLayout rounds it, the space under the line and none under the last.
+ */
+@Composable
+fun kitLineScaled(style: TextStyle, multiplier: Float): TextStyle =
+    kitLines(style) { natural -> (natural * (multiplier - 1) + HALF).toInt() }
+
+/** [style] with every line but the last [added] pixels taller, given the line's natural height in pixels. */
+@Composable
+private fun kitLines(style: TextStyle, added: (Int) -> Int): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(style, density) {
+        val natural = measurer.measure("Ag", style).size.height
+        style.copy(
+            lineHeight = with(density) { (natural + added(natural)).toSp() },
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.LastLineBottom),
+        )
+    }
+}
+
+/** StaticLayout rounds the added space half up. */
+private const val HALF = 0.5f
