@@ -30,6 +30,19 @@ class FormatsTest {
         assertEquals("$0,0012", Formats.price(0.00123))
     }
 
+    @Test fun coinPricesKeepTheirPrecision() {
+        assertEquals("$68\u202F400,00", Formats.unitPrice(68400.0))
+        assertEquals("$0,0123", Formats.unitPrice(0.0123))
+        assertEquals("—", Formats.unitPrice(null))
+        assertEquals("—", Formats.unitPrice(Double.NaN))
+        assertEquals("—", Formats.unitPrice(0.0))
+        Formats.english = true
+        try {
+            assertEquals("$0.00001234", Formats.unitPrice(0.000012344))
+            assertEquals("$1.2E-15", Formats.unitPrice(1.2e-15))
+        } finally { Formats.english = false }
+    }
+
     @Test fun compactAmounts() {
         assertEquals("$12,8K", Formats.compact(12835.0))
         assertEquals("−$1,6K", Formats.compact(-1600.0))
