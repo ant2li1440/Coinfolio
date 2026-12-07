@@ -14,8 +14,10 @@ import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.others.AssetRow;
+import com.coinfolio.portfolio.ui.others.OtherAssetsEntry;
 import com.coinfolio.portfolio.ui.others.OtherAssetsPage;
 import com.coinfolio.portfolio.ui.others.OtherAssetsState;
+import com.coinfolio.portfolio.ui.others.OtherEntryLook;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -116,13 +118,9 @@ final class OtherAssetsScreen {
         LinearLayout row = kit.horizontal();
         row.setPadding(kit.dp(14), kit.dp(12), kit.dp(14), kit.dp(12));
         row.setBackground(kit.lightSurface(kit.palette.card, kit.line, 1, 14));
-        LinearLayout left = new LinearLayout(activity);
-        left.setOrientation(LinearLayout.VERTICAL);
-        left.addView(kit.text("Другие активы", 15, kit.ink, true));
-        left.addView(kit.text(detail, 12, kit.muted, false));
-        row.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(kit.text(amount, 15, assets.isEmpty() ? kit.accent : kit.ink, true));
-        row.addView(kit.glyph("chevron", kit.ink), new LinearLayout.LayoutParams(kit.dp(20), kit.dp(28)));
+        OtherEntryLook look = new OtherEntryLook(detail, amount, assets.isEmpty() ? kit.accent : kit.ink, kit.ink,
+                kit.muted);
+        row.addView(OtherAssetsEntry.view(activity, look), new LinearLayout.LayoutParams(-1, -2));
         row.setFocusable(true);
         motion.press(row);
         row.setContentDescription(I18n.t("Другие активы: ", "Other assets: ") + amount + ". "

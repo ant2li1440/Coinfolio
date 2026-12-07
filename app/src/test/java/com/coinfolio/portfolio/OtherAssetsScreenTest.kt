@@ -183,9 +183,14 @@ class OtherAssetsScreenTest {
 
     private fun hasCyrillic(text: String) = text.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }
 
+    /** The home row on screen: Compose draws its text only there. */
+    private fun home() = LinearLayout(activity).apply {
+        activity.setContentView(this)
+        screen.renderEntry(this)
+    }
+
     @Test fun withoutAssetsTheHomeRowOffersToAddOne() {
-        val home = LinearLayout(activity)
-        screen.renderEntry(home)
+        val home = home()
         val shown = texts(home)
         assertTrue(shown.contains("Другие активы"))
         assertTrue(shown.contains("Добавить"))
@@ -196,8 +201,7 @@ class OtherAssetsScreenTest {
     @Test fun theHomeRowAndThePageShowTheTotalUnlessHidden() {
         assets = twoAssets()
         assertEquals(2000.0, screen.totalUsd()!!, 0.0)
-        val home = LinearLayout(activity)
-        screen.renderEntry(home)
+        val home = home()
         assertTrue(texts(home).contains(Formats.money(2000.0)))
         assertTrue(texts(home).contains("2 актива"))
         val page = page()
