@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -62,15 +59,6 @@ class CoinLineLook(
     val valuesWidth: Int,
 )
 
-/**
- * The line of a coin row on the home page, drawn by Compose: the coin's sign, the ticker over the name, the
- * sparkline, the price, and the value over the result. What the row does stays with its View.
- */
-object CoinLine {
-    @JvmStatic
-    fun view(context: Context, look: CoinLineLook): View = ComposeView(context).apply { setContent { Line(look) } }
-}
-
 /** The line is at least 48dp tall, 2dp in from each side; the sign 32dp across. */
 private val LINE_HEIGHT = 48.dp
 private val LINE_SIDE = 2.dp
@@ -97,11 +85,13 @@ private val SPARKLINE_WIDTH = 42.dp
 private val SPARKLINE_HEIGHT = 24.dp
 
 /**
- * The sign and, in what it leaves, the other parts, each centred in the line's height as the row's LinearLayout
- * centred its Views (the sign and the parts together; each part in the parts' own height).
+ * The line of a coin row on the home page (CoinRow): the coin's sign, the ticker over the name, the sparkline, the
+ * price, and the value over the result. The sign and, in what it leaves, the other parts are each centred in the
+ * line's height as the row's LinearLayout centred its Views (the sign and the parts together; each part in the parts'
+ * own height).
  */
 @Composable
-private fun Line(look: CoinLineLook) {
+internal fun CoinLine(look: CoinLineLook) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = LINE_HEIGHT).padding(horizontal = LINE_SIDE),
         verticalAlignment = KitCenterVertically,
