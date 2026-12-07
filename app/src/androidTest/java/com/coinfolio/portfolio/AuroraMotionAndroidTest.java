@@ -244,10 +244,11 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];
-            // A View control with AuroraMotion.press at the top of the home page (the display currency
-            // switch), wholly on screen on any phone; press feedback of Views is what is tested.
+            // A View control with AuroraMotion.press at the top of the home page (the portfolio's value,
+            // which opens its history on a tap, not on the cancelled touch below), wholly on screen on any
+            // phone; press feedback of Views is what is tested.
             onMain(()->{
-                View view=requiredDescriptionStarting(CURRENCY);
+                View view=requiredDescriptionEnding(HISTORY);
                 assertTrue(view.hasOnClickListeners());
                 assertTrue(view.getWidth()>0);
                 android.graphics.Rect shown=new android.graphics.Rect();
@@ -263,7 +264,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             try{
                 await(()->{
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescriptionStarting(CURRENCY));
+                            control.get(),requiredDescriptionEnding(HISTORY));
                     return control.get().getScaleX()<.9901f;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
@@ -291,12 +292,12 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     private View root(){return activity.getWindow().getDecorView();}
 
-    /** The display currency switch on the home page is described as «Валюта отображения: <code>. Сменить». */
-    private static final String CURRENCY="Валюта отображения: ";
+    /** The portfolio's value on the home page is described as «<amount>. Открыть историю стоимости». */
+    private static final String HISTORY=". Открыть историю стоимости";
 
-    private View requiredDescriptionStarting(String start){
-        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));
-        assertNotNull(start,view);
+    private View requiredDescriptionEnding(String end){
+        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).endsWith(end));
+        assertNotNull(end,view);
         return view;
     }
 

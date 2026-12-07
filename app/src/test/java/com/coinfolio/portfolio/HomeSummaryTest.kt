@@ -104,7 +104,7 @@ class HomeSummaryTest {
         val hero = panel()
         val content = panel()
         home.addBalance(hero, content)
-        val top = texts(hero)
+        val top = shownTexts(hero)
         assertTrue(top.toString(), top.contains(Formats.money(34200.0)))
         assertTrue(top.contains("↗ " + Formats.signedPercent(14.0)))
         assertTrue(top.contains(Formats.signedMoney(4200.0) + " за всё время"))
@@ -120,24 +120,27 @@ class HomeSummaryTest {
         hidden = true
         val hero = panel()
         home.addBalance(hero, panel())
-        assertFalse(texts(hero).any { it.contains("34") })
+        assertFalse(shownTexts(hero).any { it.contains("34") })
         described(hero, "Стоимость портфеля скрыта. Открыть историю стоимости")
         hidden = false
         ready = false
         val loading = panel()
         home.addBalance(loading, panel())
-        assertTrue(texts(loading).contains("Загрузка…"))
+        assertTrue(shownTexts(loading).contains("Загрузка…"))
         ready = true
         failing = true
         val broken = panel()
         home.addBalance(broken, panel())
-        assertTrue("A ledger that cannot be valued shows no amount", texts(broken).contains("Загрузка…"))
+        assertTrue("A ledger that cannot be valued shows no amount", shownTexts(broken).contains("Загрузка…"))
     }
 
     @Test fun theCurrencySwitchesToTheNextOne() {
         val hero = panel()
         home.addBalance(hero, panel())
-        described(hero, "Валюта отображения: ").performClick()
+        shownTexts(hero) // on screen, where Compose and Views alike can be tapped
+        val switch = UiNodes.all(hero).single { it.description.startsWith("Валюта отображения: ") }
+        assertEquals("Валюта отображения: ${Formats.currency}. Сменить", switch.description)
+        assertTrue("The currency switch handled the tap", switch.click())
         val all = Formats.CURRENCIES.toList()
         assertEquals(listOf(all[(all.indexOf(Formats.currency) + 1) % all.size]), currencies)
     }
