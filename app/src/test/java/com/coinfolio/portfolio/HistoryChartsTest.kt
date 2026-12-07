@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import java.time.Duration
 import java.util.function.BooleanSupplier
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,7 +47,7 @@ class HistoryChartsTest {
         override fun render() {}
         override fun show(dialog: android.app.Dialog) {}
     })
-    private val history = HistoryCharts(activity, kit, object : HistoryCharts.Host {
+    private val host = object : HistoryCharts.Host {
         override fun foreground() = true
         override fun amountsHidden() = hidden
         override fun ledgerReady() = ready
@@ -63,10 +64,16 @@ class HistoryChartsTest {
         override fun render() { renders++ }
         override fun requestRender() { renders++ }
         override fun toast(message: String) {}
-    })
+    }
+    private val history = HistoryCharts(activity, kit, host)
+
+    /** Where [held] calculates its charts: the calculation waits there until the test lets it answer. */
+    private val work = StandardTestDispatcher()
+    private val held = HistoryCharts(activity, kit, host, SerialWork(work))
 
     /** Takes the panel and the Compose in it off screen and lets them finish, so the next test draws. */
     @After fun settle() {
+        held.destroy()
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
     }
@@ -138,6 +145,65 @@ class HistoryChartsTest {
         history.beforeRender()
         history.afterRender()
         assertFalse(history.inView())
+    }
+
+    /** A page with [held]'s portfolio chart is drawn: the chart is asked for. */
+    private fun drawThePortfolioChart(): LinearLayout {
+        held.beforeRender()
+        val panel = panel()
+        held.addChart(panel, null)
+        held.afterRender()
+        return panel
+    }
+
+    /** The calculation answers what was asked so far, and the panel hears it. */
+    private fun calculate() {
+        work.scheduler.runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test fun aChartIsDrawnWhenItsCalculationAnswers() {
+        assertTrue(texts(drawThePortfolioChart()).contains("Подготавливаем историю…"))
+        assertEquals("Nothing to redraw before the answer", 0, renders)
+        calculate()
+        assertEquals("The finished calculation asks for one redraw", 1, renders)
+        assertNotNull(held.portfolioAllTime())
+        assertFalse(texts(drawThePortfolioChart()).contains("Подготавливаем историю…"))
+    }
+
+    @Test fun aChartOfTheLedgerBeforeItChangedIsNotShownAndTheNewOneIsCalculated() {
+        drawThePortfolioChart()
+        held.invalidate()
+        calculate()
+        assertEquals("Nothing is redrawn for the earlier ledger", 0, renders)
+        assertNull(held.portfolioAllTime())
+
+        assertTrue(texts(drawThePortfolioChart()).contains("Подготавливаем историю…"))
+        calculate()
+        assertEquals(1, renders)
+        assertNotNull(held.portfolioAllTime())
+    }
+
+    @Test fun aChartOfTheAccountBeforeItChangedIsNotShownAndTheNewOneIsCalculated() {
+        drawThePortfolioChart()
+        held.resetAccount()
+        calculate()
+        assertEquals("Nothing is redrawn for the earlier account", 0, renders)
+        assertNull(held.portfolioAllTime())
+
+        assertTrue(texts(drawThePortfolioChart()).contains("Подготавливаем историю…"))
+        calculate()
+        assertEquals(1, renders)
+        assertNotNull(held.portfolioAllTime())
+    }
+
+    @Test fun aChartThatLeftTheScreenIsNotKept() {
+        drawThePortfolioChart()
+        held.beforeRender()
+        held.afterRender()
+        calculate()
+        assertEquals("A page without the chart is not redrawn", 0, renders)
+        assertNull(held.portfolioAllTime())
     }
 
     @Test fun periodAndChartTypeSwitchesAreRemembered() {
