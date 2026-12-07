@@ -223,12 +223,6 @@ final class PortfolioRows {
     /** One asset row; [count] is its position for the screen reader. */
     View row(PortfolioAnalytics.Row row, int count, boolean drawDivider) {
         Portfolio.Asset definition = host.asset(row.coin);
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf((kit.accent & 0x00ffffff) | 0x21000000), null,
-                new ColorDrawable(Color.WHITE)));
-
         Configuration screen = activity.getResources().getConfiguration();
         boolean largeType = screen.fontScale >= LARGE_TYPE;
         List<BalanceHistory.Record> sparkline = null;
@@ -250,8 +244,10 @@ final class PortfolioRows {
         Integer divider = drawDivider ? (kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000) : null;
         CoinFooter footer = new CoinFooter(row.holding.balanceValid ? null : "Проверьте остаток",
                 kit.tone(kit.negative), divider);
-        box.addView(CoinRow.view(activity, new CoinRowLook(line, footer)));
-
+        View box = CoinRow.view(activity, new CoinRowLook(line, footer));
+        box.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf((kit.accent & 0x00ffffff) | 0x21000000), null,
+                new ColorDrawable(Color.WHITE)));
         box.setTag(R.id.aurora_coin_row, row.coin);
         motion.press(box);
         box.setOnClickListener(v -> host.openAsset(row.coin));
