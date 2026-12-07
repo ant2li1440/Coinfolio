@@ -246,7 +246,7 @@ public class HomeWiringTest {
         assertEquals(150, recorded.remove("LINK"), 1e-12);
         assertEquals("a sold-out coin is listed with nothing left", 0.0, recorded.remove("DOGE"), 1e-12);
         assertTrue("nothing else: " + recorded, recorded.isEmpty());
-        assertEquals(100L, exchanges.generation());
+        assertSame("The open account's work", a.account.scope(), exchanges.sessionScope());
         assertTrue(exchanges.showingHome());
         assertFalse(exchanges.showingExchanges());
         show("exchanges");

@@ -1,12 +1,11 @@
 package com.coinfolio.portfolio.data
 
 import android.content.Context
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
 import com.coinfolio.portfolio.I18n
 import java.util.function.Consumer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -50,12 +49,29 @@ class ExchangeRepository(
             gateway.refresh(app, exchange)
         }
 
-    fun connectIn(owner: LifecycleOwner, exchange: String, credentials: Exchanges.Credentials,
-                  done: Consumer<String?>): Job =
-        owner.lifecycleScope.launch { done.accept(connect(exchange, credentials)) }
+    /**
+     * [connect] in [scope]: [done] gets the message, unless [scope] is cancelled first; [ended] runs either
+     * way, after [done].
+     */
+    fun connectIn(scope: CoroutineScope, exchange: String, credentials: Exchanges.Credentials,
+                  done: Consumer<String?>, ended: Runnable): Job =
+        scope.launch {
+            try {
+                done.accept(connect(exchange, credentials))
+            } finally {
+                ended.run()
+            }
+        }
 
-    fun refreshIn(owner: LifecycleOwner, exchange: String, done: Consumer<String?>): Job =
-        owner.lifecycleScope.launch { done.accept(refresh(exchange)) }
+    /** [refresh] in [scope], answered as [connectIn]. */
+    fun refreshIn(scope: CoroutineScope, exchange: String, done: Consumer<String?>, ended: Runnable): Job =
+        scope.launch {
+            try {
+                done.accept(refresh(exchange))
+            } finally {
+                ended.run()
+            }
+        }
 
     private suspend fun attempt(general: String?, call: () -> Unit): String? = withContext(io) {
         try {

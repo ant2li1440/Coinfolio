@@ -10,8 +10,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.lifecycle.LifecycleOwner;
-
 import com.coinfolio.portfolio.data.Exchanges;
 
 import java.util.HashMap;
@@ -31,8 +29,8 @@ final class ExchangesScreen {
         Map<String, Double> recordedByTicker();
         AlertDialog.Builder dialog();
         void showForm(AlertDialog dialog);
-        /** Changes when the account changes; answers for an older account are dropped. */
-        long generation();
+        /** Where the open account's work runs: another account cancels it, and its answers never come. */
+        kotlinx.coroutines.CoroutineScope sessionScope();
         boolean showingExchanges();
         boolean showingHome();
         void render();
@@ -160,13 +158,10 @@ final class ExchangesScreen {
     void refresh(String exchange) {
         if (!busy.add(exchange)) return;
         errors.remove(exchange);
-        long generation = host.generation();
-        AppContainer.of(activity).getExchanges().refreshIn((LifecycleOwner) activity, exchange, message -> {
-            busy.remove(exchange);
-            if (generation != host.generation()) return;
+        AppContainer.of(activity).getExchanges().refreshIn(host.sessionScope(), exchange, message -> {
             if (message != null) errors.put(exchange, message);
             if (host.showingExchanges() || host.showingHome()) host.requestRender();
-        });
+        }, () -> busy.remove(exchange));
         if (host.showingExchanges()) host.post(host::render);
     }
 
@@ -205,19 +200,18 @@ final class ExchangesScreen {
         container.addView(box);
         AlertDialog dialog = host.dialog().setTitle(I18n.t("Подключить ", "Connect ") + Exchanges.title(exchange))
                 .setView(container).setNegativeButton("Отмена", null).setPositiveButton("Подключить", null).create();
-        long generation = host.generation();
+        // The form belongs to the account open now: its check is cancelled, and the form closed, by another one.
+        kotlinx.coroutines.CoroutineScope session = host.sessionScope();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             Exchanges.Credentials credentials = new Exchanges.Credentials(key.getText().toString().trim(),
                     secret.getText().toString().trim(), pass == null ? "" : pass.getText().toString());
             v.setEnabled(false);
             status.setTextColor(kit.muted);
             status.setText("Проверяем ключ…");
-            AppContainer.of(activity).getExchanges().connectIn((LifecycleOwner) activity, exchange, credentials,
+            boolean[] answered = {false};
+            AppContainer.of(activity).getExchanges().connectIn(session, exchange, credentials,
                     message -> {
-                        if (generation != host.generation()) {
-                            dialog.dismiss();
-                            return;
-                        }
+                        answered[0] = true;
                         if (message == null) {
                             dialog.dismiss();
                             errors.remove(exchange);
@@ -227,6 +221,8 @@ final class ExchangesScreen {
                         v.setEnabled(true);
                         status.setTextColor(kit.negative);
                         status.setText(message);
+                    }, () -> {
+                        if (!answered[0]) dialog.dismiss();
                     });
         }));
         host.showForm(dialog);
