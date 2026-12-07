@@ -27,6 +27,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
+import kotlinx.coroutines.CoroutineDispatcher;
+import kotlinx.coroutines.Dispatchers;
+
 /**
  * Copies of the portfolio: the JSON backup (export, import, local versions, a chosen folder) and
  * the Excel workbook. The activity starts the system file pickers and brings their answers back
@@ -77,10 +80,18 @@ final class BackupActions {
 
     private final Activity activity;
     private final Host host;
+    /** Where the local versions are read. */
+    private final CoroutineDispatcher disk;
 
     BackupActions(Activity activity, Host host) {
+        this(activity, host, Dispatchers.getIO());
+    }
+
+    /** Tests hold [disk] to answer when they choose. */
+    BackupActions(Activity activity, Host host, CoroutineDispatcher disk) {
         this.activity = activity;
         this.host = host;
+        this.disk = disk;
     }
 
     private AppContainer app() {
@@ -111,7 +122,7 @@ final class BackupActions {
         LocalBackups store = host.backups();
         if (!host.requireRevealed() || !host.requireLedgerReady() || store == null) return;
         BooleanSupplier session = host.session();
-        Background.load((LifecycleOwner) activity, store::versions, versions -> {
+        Background.load((LifecycleOwner) activity, disk, store::versions, versions -> {
             if (!session.getAsBoolean() || host.amountsHidden()) return;
             if (versions.length == 0) {
                 host.toast("Локальных копий пока нет.");

@@ -21,7 +21,12 @@ import kotlinx.coroutines.withContext
 object Background {
     /** Short disk work on the IO pool. Cancelled with [owner]; then [done] is not called. */
     @JvmStatic fun <T> load(owner: LifecycleOwner, work: Callable<T>, done: Consumer<T>): Job =
-        owner.lifecycleScope.launch { done.accept(withContext(Dispatchers.IO) { work.call() }) }
+        load(owner, Dispatchers.IO, work, done)
+
+    /** Same, with the work on [on]. */
+    @JvmStatic
+    fun <T> load(owner: LifecycleOwner, on: CoroutineDispatcher, work: Callable<T>, done: Consumer<T>): Job =
+        owner.lifecycleScope.launch { done.accept(withContext(on) { work.call() }) }
 
     /** Runs [action] on the main thread while [owner] is alive; safe to call from any thread. */
     @JvmStatic fun post(owner: LifecycleOwner, action: Runnable): Job =
