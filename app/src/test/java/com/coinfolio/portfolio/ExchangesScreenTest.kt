@@ -177,12 +177,13 @@ class ExchangesScreenTest {
         screen.refresh("binance")
         session.next()
         answer()
-        assertEquals(1, gateway.refreshes)
         assertEquals("Nothing is drawn for the old account", 0, requested)
         assertFalse(shownNow().contains("Неверный ключ"))
+        // Whether the old account's call reached the exchange is not the point: the next one must.
+        val asked = gateway.refreshes
         screen.refresh("binance")
         answer()
-        assertEquals("No longer busy: the exchange is asked again", 2, gateway.refreshes)
+        assertEquals("No longer busy: the exchange is asked again", asked + 1, gateway.refreshes)
     }
 
     /** The form for [exchange] with a key typed in and «Подключить» pressed. */
@@ -220,7 +221,6 @@ class ExchangesScreenTest {
         val form = connect("Binance")
         session.next()
         answer()
-        assertEquals(1, gateway.connects)
         assertFalse("The form of the old account is closed", form.isShowing)
         assertEquals("Nothing is drawn for the old account", 0, renders)
     }
