@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.BalanceHistoryStore
 import com.coinfolio.portfolio.domain.BalanceHistory
+import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -112,6 +113,33 @@ class SerialWorkTest {
         lane.submit(activity, { "second" }) { answers += it }
         idleUntil { answers.size == 2 }
         assertEquals(listOf("first", "second"), answers)
+    }
+
+    /** Hands [lane] a task that holds an object of its own, and returns a weak reference to that object. */
+    private fun submitHolding(lane: SerialWork, answers: MutableList<Int>): WeakReference<Any> {
+        val held = Any()
+        lane.submit(activity, { held.hashCode() }) { answers += 1 }
+        return WeakReference(held)
+    }
+
+    /** Waits for the collector to drop what only [gone] still refers to. */
+    private fun collected(gone: WeakReference<Any>): Boolean {
+        val end = System.currentTimeMillis() + DEADLINE_MS
+        while (gone.get() != null && System.currentTimeMillis() < end) {
+            System.gc()
+            Thread.sleep(10)
+        }
+        return gone.get() == null
+    }
+
+    /** The lane does not keep answered tasks: the queue of the app's disk lives as long as the app. */
+    @Test fun answeredTasksAreNotKept() {
+        val lane = SerialWork(Dispatchers.IO)
+        val answers = mutableListOf<Int>()
+        val tasks = List(3) { submitHolding(lane, answers) }
+        idleUntil { answers.size == 3 }
+        assertEquals(3, answers.size)
+        tasks.forEachIndexed { i, task -> assertTrue("Task ${i + 1} of 3 is still kept", collected(task)) }
     }
 
     /** A history write started on a screen still lands on disk after the screen is gone. */
