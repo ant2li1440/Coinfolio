@@ -158,7 +158,7 @@ final class CoinPage {
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, -2);
         chartParams.topMargin = dp(20);
         content.addView(chart, chartParams);
-        kit.addText(chart, "История", 21, kit.ink, true);
+        kit.addNote(chart, "История", 21, kit.ink, true);
         host.addChart(chart, id);
 
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);

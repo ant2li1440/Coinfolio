@@ -113,7 +113,7 @@ final class AnalyticsPage {
     void render(LinearLayout content) {
         content.addView(kit.heading(new Heading("Аналитика", 23, null, null, host.eye(), Collections.emptyList())));
         if (!host.ledgerReady()) {
-            kit.addText(content, "Загружаем портфель…", 14, kit.muted, false);
+            kit.addNote(content, "Загружаем портфель…", 14, kit.muted);
             return;
         }
         AnalyticsHost compose = analyticsHost();
@@ -125,7 +125,7 @@ final class AnalyticsPage {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.topMargin = kit.dp(22);
         content.addView(history, hp);
-        kit.addText(history, "История портфеля", 21, kit.ink, true);
+        kit.addNote(history, "История портфеля", 21, kit.ink, true);
         host.addChart(history);
         content.addView(compose.getDetails(), new LinearLayout.LayoutParams(-1, -2));
     }

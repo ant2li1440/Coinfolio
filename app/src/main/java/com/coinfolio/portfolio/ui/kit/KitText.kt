@@ -90,10 +90,10 @@ fun KitLabel(value: String, style: TextStyle, color: Int, modifier: Modifier = M
  */
 fun kitSpoken(value: String): String = I18n.tr(value) ?: value
 
-/** A text with 5dp above and below (ViewKit.addText). */
+/** A text with 5dp above and below (ViewKit.addText), semi-bold when [bold]. */
 @Composable
-fun KitSpaced(value: String, size: TextUnit, color: Int) =
-    KitLabel(value, kitType(size), color, Modifier.padding(vertical = 5.dp))
+fun KitSpaced(value: String, size: TextUnit, color: Int, bold: Boolean = false) =
+    KitLabel(value, kitType(size, bold), color, Modifier.padding(vertical = 5.dp))
 
 private val OVERLINE = kitType(10.sp, bold = true).copy(letterSpacing = 0.16.em)
 

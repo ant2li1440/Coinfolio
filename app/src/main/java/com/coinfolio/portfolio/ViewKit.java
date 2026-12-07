@@ -115,7 +115,12 @@ final class ViewKit {
 
     /** A note as [addText] adds one (not bold), drawn by Compose. */
     void addNote(LinearLayout parent, String value, int size, int color) {
-        parent.addView(KitNote.view(context, value, size, shown(resolved(color))),
+        addNote(parent, value, size, color, false);
+    }
+
+    /** A note or title as [addText] adds one, semi-bold when [bold], drawn by Compose. */
+    void addNote(LinearLayout parent, String value, int size, int color, boolean bold) {
+        parent.addView(KitNote.view(context, value, size, shown(resolved(color)), bold),
                 new LinearLayout.LayoutParams(-1, -2));
     }
 
