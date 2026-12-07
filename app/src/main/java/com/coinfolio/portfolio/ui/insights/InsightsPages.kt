@@ -100,8 +100,24 @@ class InsightsPages(private val context: Context, private val actions: InsightsA
     fun analysis(report: Insights.Report, animate: Boolean, colors: InsightsColors): View =
         ComposeView(context).apply { setContent { AnalysisPage(report, animate, colors) } }
 
+    /**
+     * The note either page shows in place of its figures: the portfolio still loading ([LOADING]), the amounts
+     * hidden ([HIDDEN]), or why the portfolio could not be counted ([failed]), in the negative tone unless the
+     * amounts are [hidden] (ViewKit.text muted a signed colour while they were).
+     */
+    fun note(text: String?, failed: Boolean, hidden: Boolean, colors: InsightsColors): View {
+        val tone = if (failed && !hidden) colors.negative else colors.muted
+        return ComposeView(context).apply { setContent { NotePage(text.orEmpty(), tone) } }
+    }
+
     companion object {
         const val PRIVATE_VALUE = "••••"
+
+        /** The note while the portfolio loads. */
+        const val LOADING = "Загружаем портфель…"
+
+        /** The analysis's note while the amounts are hidden. */
+        const val HIDDEN = "Суммы скрыты. Откройте их, чтобы увидеть анализ."
     }
 }
 
@@ -167,6 +183,12 @@ fun TodayPage(state: TodayState, c: InsightsColors, press: Boolean, actions: Ins
         for (line in moverLines(state, c, actions::assetName)) MoverRow(line, c, press) { actions.openAsset(line.coin) }
         KitSpaced(todayNote(state.coinCount - today.movers.size), 12.sp, c.muted)
     }
+}
+
+/** A page's note in place of its figures, in [tone] (ViewKit.addText at 14sp). */
+@Composable
+fun NotePage(text: String, tone: Int) {
+    Column(Modifier.fillMaxWidth()) { KitSpaced(text, 14.sp, tone) }
 }
 
 @Composable
