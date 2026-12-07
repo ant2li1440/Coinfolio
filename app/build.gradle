@@ -76,6 +76,10 @@ android {
             test.systemProperty 'robolectric.offline', 'true'
             test.systemProperty 'robolectric.dependency.dir', deps
             test.environment 'SCREENS_OUT', System.getenv('SCREENS_OUT') ?: ''
+            // Gradle gives a test JVM 512 MB. All the tests run in one JVM, and what an earlier test leaves behind
+            // (its Robolectric application and activity, their themes and timers) is not all freed: by the price
+            // client's limit checks, near the end, over 500 MB is still in use and they run out of memory.
+            test.maxHeapSize = '1g'
         }
     }
 }
