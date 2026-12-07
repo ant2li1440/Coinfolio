@@ -96,17 +96,12 @@ class PageButtonsTest {
         diskRead()
     }
 
-    /**
-     * Waits until what was read from the disk has arrived: the disk works one task at a time, in order. A task
-     * as short as this one may answer at once, before an earlier task's answer waiting on the main thread:
-     * that answer runs last.
-     */
+    /** Waits until what was read from the disk has arrived: the disk works one task at a time, in order. */
     private fun diskRead() {
         val app = AppContainer.of(fixture.activity)
         var done = false
         app.historyDisk.submit(app.scope, { 0 }) { done = true }
         waitFor { done }
-        shadowOf(Looper.getMainLooper()).idle()
     }
 
     /** Runs the main thread until [ready], in real time: the history is read and calculated off it. */

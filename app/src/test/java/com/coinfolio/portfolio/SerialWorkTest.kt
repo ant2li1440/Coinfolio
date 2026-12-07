@@ -4,9 +4,13 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.BalanceHistoryStore
 import com.coinfolio.portfolio.domain.BalanceHistory
+import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -75,6 +79,73 @@ class SerialWorkTest {
         assertEquals(listOf("next"), answers)
     }
 
+    /**
+     * Runs the lane's tasks on a thread of their own or, once [atOnce], right where they are handed over: as a
+     * task that ends before the main thread has finished handing it over.
+     */
+    private class HandOver : CoroutineDispatcher() {
+        @Volatile var atOnce = false
+        private val threads = mutableListOf<Thread>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (atOnce) block.run() else synchronized(threads) { threads += thread { block.run() } }
+        }
+
+        /** Every task given to a thread of its own has ended. */
+        fun awaitThreads() = synchronized(threads) { threads.toList() }.forEach { it.join(DEADLINE_MS) }
+    }
+
+    @Test fun answersComeInTheOrderOfTheTasksWhenALaterTaskEndsAtOnce() {
+        val handOver = HandOver()
+        val lane = SerialWork(handOver)
+        val answers = mutableListOf<String>()
+        val release = CountDownLatch(1)
+        // The first task ends on its own thread once the main thread has handed it over; its answer then
+        // waits for the main thread.
+        lane.submit(activity, {
+            release.await(DEADLINE_MS, TimeUnit.MILLISECONDS)
+            "first"
+        }) { answers += it }
+        release.countDown()
+        handOver.awaitThreads()
+        // The second ends at once, before the main thread has taken the first answer.
+        handOver.atOnce = true
+        lane.submit(activity, { "second" }) { answers += it }
+        idleUntil { answers.size == 2 }
+        assertEquals(listOf("first", "second"), answers)
+    }
+
+    /** Hands [lane] a task that holds an object of its own, and returns a weak reference to that object. */
+    private fun submitHolding(lane: SerialWork, answers: MutableList<Int>): WeakReference<Any> {
+        val held = Any()
+        lane.submit(activity, { held.hashCode() }) { answers += 1 }
+        return WeakReference(held)
+    }
+
+    /**
+     * Waits for the collector to drop what only [gone] still refers to. The test asks for the collector itself:
+     * only it can tell that nothing keeps an object.
+     */
+    @Suppress("ExplicitGarbageCollectionCall")
+    private fun collected(gone: WeakReference<Any>): Boolean {
+        val end = System.currentTimeMillis() + DEADLINE_MS
+        while (gone.get() != null && System.currentTimeMillis() < end) {
+            System.gc()
+            Thread.sleep(10)
+        }
+        return gone.get() == null
+    }
+
+    /** The lane does not keep answered tasks: the queue of the app's disk lives as long as the app. */
+    @Test fun answeredTasksAreNotKept() {
+        val lane = SerialWork(Dispatchers.IO)
+        val answers = mutableListOf<Int>()
+        val tasks = List(3) { submitHolding(lane, answers) }
+        idleUntil { answers.size == 3 }
+        assertEquals(3, answers.size)
+        tasks.forEachIndexed { i, task -> assertTrue("Task ${i + 1} of 3 is still kept", collected(task)) }
+    }
+
     /** A history write started on a screen still lands on disk after the screen is gone. */
     @Test fun historyWritesOutliveTheActivity() {
         val app = AppContainer.of(activity)
@@ -99,5 +170,9 @@ class SerialWorkTest {
         assertEquals(1, back.size)
         assertEquals(120.0, back[0].totalValue, 0.0)
         assertEquals(100.0, back[0].invested, 0.0)
+    }
+
+    private companion object {
+        const val DEADLINE_MS = 5000L
     }
 }
