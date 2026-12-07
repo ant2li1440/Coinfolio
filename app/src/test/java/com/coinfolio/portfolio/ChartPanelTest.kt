@@ -4,9 +4,7 @@ import android.app.DatePickerDialog
 import android.content.DialogInterface
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -59,10 +57,11 @@ class ChartPanelTest {
         compose.waitForIdle()
     }
 
-    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
-        if (v is TextView) out += v.text.toString()
-        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
-        return out
+    /** The texts [v] shows, whether Views or Compose draw them (it is put on screen for that). */
+    private fun texts(v: View): List<String> {
+        if (v.parent == null) activity.setContentView(v)
+        idle()
+        return UiNodes.texts(v).map { it.value }
     }
 
     private fun frame(): PerformanceSeries.Frame {
