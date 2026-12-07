@@ -4,13 +4,16 @@ import android.app.AlertDialog
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.CoinSearch
 import com.coinfolio.portfolio.domain.Portfolio
 import java.time.Duration
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -40,6 +43,15 @@ class CoinPickerTest {
     private var renders = 0
     private val picked = mutableListOf<Portfolio.Asset>()
 
+    /** The open account, as the app keeps it; [AccountSession.next] is what opening another one does. */
+    private val account = AccountSession(activity) { null }
+
+    /** What CoinGecko finds for any term. */
+    private val coin = Portfolio.asset("solana")!!
+
+    /** Where CoinGecko is asked: the search waits there until the test lets it answer. */
+    private val coinGecko = StandardTestDispatcher()
+
     private val picker = CoinPicker(activity, kit, object : CoinPicker.Host {
         override fun session() = BooleanSupplier { sameSession }
         override fun canSave() = canSave
@@ -54,7 +66,10 @@ class CoinPickerTest {
         override fun render() { renders++ }
     })
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() {
+        I18n.use(false)
+        AppContainer.of(activity).replaceCoinSearch(CoinSearch({ listOf(coin) }, coinGecko))
+    }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -138,6 +153,52 @@ class CoinPickerTest {
         assertTrue(saved.isEmpty())
         val shown = texts(form.window!!.decorView)
         assertTrue(shown.toString(), shown.contains("Укажите корректный идентификатор CoinGecko."))
+    }
+
+    /** «Добавить монету» opened, [term] typed and «Найти» pressed. */
+    private fun searchFor(term: String): AlertDialog {
+        picker.search { picked += it }
+        idle()
+        val dialog = latest()
+        fields(dialog.window!!.decorView).single().setText(term)
+        findButton(dialog).performClick()
+        return dialog
+    }
+
+    private fun findButton(dialog: AlertDialog): Button =
+        buttons(dialog.window!!.decorView).single { it.text.toString() == "Найти" }
+
+    private fun buttons(v: View, out: MutableList<Button> = mutableListOf()): MutableList<Button> {
+        if (v is Button) out += v
+        if (v is ViewGroup) for (i in 0 until v.childCount) buttons(v.getChildAt(i), out)
+        return out
+    }
+
+    /** CoinGecko answers the searches made so far, and the dialog hears it. */
+    private fun answer() {
+        coinGecko.scheduler.runCurrent()
+        idle()
+    }
+
+    private fun listed(dialog: AlertDialog) =
+        texts(dialog.window!!.decorView).any { it.startsWith("${coin.name} · ${coin.symbol}") }
+
+    @Test fun theCoinsFoundAreListedForTheSameAccount() {
+        val dialog = searchFor("sol")
+        assertTrue(texts(dialog.window!!.decorView).contains("Ищем монеты…"))
+        assertFalse("One search at a time", findButton(dialog).isEnabled)
+        answer()
+        assertTrue("The coin found is listed", listed(dialog))
+        assertFalse(texts(dialog.window!!.decorView).contains("Ищем монеты…"))
+        assertTrue("Another search can start", findButton(dialog).isEnabled)
+    }
+
+    @Test fun coinsFoundAfterTheAccountChangedAreNotListed() {
+        val dialog = searchFor("sol")
+        sameSession = false
+        account.next()
+        answer()
+        assertFalse("Nothing found for the old account is listed", listed(dialog))
     }
 
     @Test fun nothingIsSavedForAnotherAccountOrWithoutTheCloud() {
