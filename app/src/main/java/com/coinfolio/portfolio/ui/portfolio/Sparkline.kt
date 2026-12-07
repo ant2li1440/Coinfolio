@@ -18,11 +18,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.domain.BalanceHistory
 
 private const val DAY_MILLIS = 86_400_000L
+
+/** The sparkline's tag, by which tests find it among what a row draws. */
+const val SPARKLINE_TAG = "sparkline"
 
 /** Under the line the shading starts this opaque (0x66 of 0xff) and fades to nothing at the bottom. */
 private const val SHADE_ALPHA = 0x66 / 255f
@@ -38,7 +42,7 @@ private val INSET = 2.dp
 fun Sparkline(records: List<BalanceHistory.Record>, palette: AuroraTheme.Palette, modifier: Modifier = Modifier) {
     val observations = remember(records) { BalanceHistory.normalize(records) }
     val color = Color(sparklineColor(observations, palette))
-    Canvas(modifier) {
+    Canvas(modifier.testTag(SPARKLINE_TAG)) {
         val inset = INSET.toPx()
         val runs = sparklineRuns(observations, size, inset)
         if (runs.isNotEmpty()) {

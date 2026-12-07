@@ -103,10 +103,13 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         assertTrue(visible.height() >= Math.round(48 * activity.getResources().getDisplayMetrics().density) - 1);
         assertTrue(bitcoin.getBackground() instanceof RippleDrawable);
         assertEquals(1, bitcoin.getChildAt(bitcoin.getChildCount()-1).getHeight());
-        assertNotNull(findView(bitcoin, v -> textIs(v, "Bitcoin")));
-        assertNotNull(findView(bitcoin, v -> textIs(v, "BTC")));
-        assertNotNull(findView(bitcoin, v -> description(v).startsWith("Цена одной BTC: $")));
-        assertNull(findView(bitcoin, v -> v instanceof TextView && ((TextView) v).getText().toString().contains("#")));
+        // Its texts and the price's description, whether Views or Compose show them.
+        List<String> texts = new java.util.ArrayList<>();
+        for (UiNodes.Text shown : UiNodes.texts(bitcoin)) texts.add(shown.getValue());
+        assertTrue(texts.toString(), texts.contains("Bitcoin"));
+        assertTrue(texts.toString(), texts.contains("BTC"));
+        assertTrue(UiNodes.descriptions(bitcoin).stream().anyMatch(said -> said.startsWith("Цена одной BTC: $")));
+        assertTrue(texts.toString(), texts.stream().noneMatch(text -> text.contains("#")));
     }
 
     @SuppressWarnings("unchecked")
