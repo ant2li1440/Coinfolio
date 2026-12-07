@@ -244,10 +244,10 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];
-            // A View control with AuroraMotion.press at the top of the home page (the open portfolio's
-            // name), wholly on screen on any phone; press feedback of Views is what is tested.
+            // A View control with AuroraMotion.press at the top of the home page (the display currency
+            // switch), wholly on screen on any phone; press feedback of Views is what is tested.
             onMain(()->{
-                View view=requiredDescriptionStarting(BOOK);
+                View view=requiredDescriptionStarting(CURRENCY);
                 assertTrue(view.hasOnClickListeners());
                 assertTrue(view.getWidth()>0);
                 android.graphics.Rect shown=new android.graphics.Rect();
@@ -263,7 +263,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             try{
                 await(()->{
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescriptionStarting(BOOK));
+                            control.get(),requiredDescriptionStarting(CURRENCY));
                     return control.get().getScaleX()<.9901f;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
@@ -291,8 +291,8 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     private View root(){return activity.getWindow().getDecorView();}
 
-    /** The open portfolio's name on the home page is described as «Портфель: <name>. Сменить». */
-    private static final String BOOK="Портфель: ";
+    /** The display currency switch on the home page is described as «Валюта отображения: <code>. Сменить». */
+    private static final String CURRENCY="Валюта отображения: ";
 
     private View requiredDescriptionStarting(String start){
         View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));

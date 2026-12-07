@@ -102,6 +102,9 @@ fun KitSpaced(value: String, size: TextUnit, color: Int, bold: Boolean = false) 
 private const val OVERLINE_SP = 10
 private val OVERLINE = kitType(OVERLINE_SP.sp, bold = true).copy(letterSpacing = 0.16.em)
 
+/** ViewKit.overline's type: 10sp semi-bold spaced capitals, for an overline drawn other than by KitOverline. */
+val KitOverlineType: TextStyle = OVERLINE
+
 /**
  * Small spaced capitals above a section (ViewKit.overline), as wide as their column; or, [wrapped], only
  * as wide as their text, as a wrap_content TextView is: the text's width rounded up to a whole pixel.
