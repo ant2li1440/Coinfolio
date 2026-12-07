@@ -67,10 +67,8 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 activity.onBackPressed();
                 assertEquals(0f,((View)get("rowsList")).getTranslationY(),0);
             });
-            onMain(()->{
-                motion().setEnabled(true);
-                verifyExactMoneyWhenUpdated();
-            });
+            onMain(()->motion().setEnabled(true));
+            verifyExactMoneyWhenUpdated();
             await(()->((View)get("screenRoot")).getWidth()>0);
             AtomicReference<View> previousPalette=new AtomicReference<>();
             onMain(()->{
@@ -219,23 +217,35 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         invoke("render",new Class<?>[0]);
     }
 
+    /**
+     * A new price shows the exact new amount, fading in; the same amount drawn again does not fade. The amount's
+     * View (a TextView, or the ComposeView it is drawn in) is read as on screen once it has drawn: a ComposeView
+     * composes its text on the next frame, not during the render that adds it.
+     */
     @SuppressWarnings("unchecked")
     private void verifyExactMoneyWhenUpdated() throws Exception {
-        putQuotes(java.util.Collections.singletonMap("bitcoin",quotesModel().getPrices().get("bitcoin")+100));
-        set("calculatedAnalytics",null);
-        Object data=invoke("analyticsSnapshot",new Class<?>[0]);
-        double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
-        invoke("render",new Class<?>[0]);
-        // The amount's View (a TextView, or the ComposeView it is drawn in): its text read as on screen.
-        View display=findView((View)get("content"),v->description(v).endsWith(HISTORY));
-        assertNotNull(display);
-        String shown=shownText(display);
-        assertEquals(invoke("money",new Class<?>[]{double.class},exact),shown);
-        assertTrue("An actual change fades the exact amount",display.getAlpha()<1f);
-        invoke("render",new Class<?>[0]);
-        View stable=findView((View)get("content"),v->description(v).endsWith(HISTORY));
-        assertEquals(1f,stable.getAlpha(),0);
-        assertEquals(shown,shownText(stable));
+        AtomicReference<View> display=new AtomicReference<>();
+        AtomicReference<String> money=new AtomicReference<>();
+        onMain(()->{
+            putQuotes(java.util.Collections.singletonMap("bitcoin",quotesModel().getPrices().get("bitcoin")+100));
+            set("calculatedAnalytics",null);
+            Object data=invoke("analyticsSnapshot",new Class<?>[0]);
+            double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
+            money.set((String)invoke("money",new Class<?>[]{double.class},exact));
+            invoke("render",new Class<?>[0]);
+            View shown=findView((View)get("content"),v->description(v).endsWith(HISTORY));
+            assertNotNull(shown);
+            assertTrue("An actual change fades the exact amount",shown.getAlpha()<1f);
+            display.set(shown);
+        });
+        await("The exact new amount is shown",()->money.get().equals(shownText(display.get())));
+        AtomicReference<View> stable=new AtomicReference<>();
+        onMain(()->{
+            invoke("render",new Class<?>[0]);
+            stable.set(findView((View)get("content"),v->description(v).endsWith(HISTORY)));
+            assertEquals(1f,stable.get().getAlpha(),0);
+        });
+        await("The same amount is shown again",()->money.get().equals(shownText(stable.get())));
     }
 
     @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {
