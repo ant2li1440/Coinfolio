@@ -36,9 +36,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The notes of the home page, pixel for pixel as the screen shows them: in the list of coins while the portfolio
  * loads, when it cannot be counted, when it is empty and when the search finds nothing, under a coin whose balance
- * went below zero, in the summary when a balance is negative, and in «Что произошло сегодня» while yesterday's
- * quotes are awaited. In the light and dark themes and in English. Each note is recorded in home-notes/, so it can
- * be drawn another way (by Compose) and shown to look the same.
+ * went below zero, and in the summary when a balance is negative. In the light and dark themes and in English. Each
+ * note is recorded in home-notes/, so it can be drawn another way (by Compose) and shown to look the same. The note
+ * of «Что произошло сегодня» is drawn with its whole card (TodayCardLookTest).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -137,8 +137,6 @@ class HomeNotesLookTest {
         buys = BUYS
         operations = emptyList()
         model.query = ""
-        // The same artwork behind «Сегодня» in every run (one is otherwise chosen at random).
-        LivingArt.setMode(activity, LivingArt.MODE_FIXED)
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }.apply { setPalette(palette) }
         val page = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -207,7 +205,6 @@ class HomeNotesLookTest {
 
         const val NOW = 1_770_000_000_000L
         const val BROKEN = "Суммарный размер портфеля слишком велик или некорректен."
-        const val WAITING = "Ждём вчерашние котировки — сводка появится, как только загрузится история цен."
 
         val BUYS = listOf(
             Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0),
@@ -243,7 +240,6 @@ class HomeNotesLookTest {
                 operations = OVERDRAWN
                 summary(kit).addBalance(page, LinearLayout(activity))
             },
-            Scene("today waiting", WAITING) { kit, page -> summary(kit).addToday(page) },
         )
     }
 }

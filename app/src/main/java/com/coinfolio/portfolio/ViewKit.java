@@ -137,6 +137,11 @@ final class ViewKit {
         return new KitLiveNote(context, size, shown(resolved(color)));
     }
 
+    /** [color] as a text in it shows it: in this palette, a gain or a loss muted while the amounts are hidden. */
+    int tone(int color) {
+        return shown(resolved(color));
+    }
+
     /** [color] in this palette: the gain and loss colours of the first version become the palette's own. */
     private int resolved(int color) {
         return color == LEGACY_NEGATIVE ? negative : color == LEGACY_POSITIVE ? positive : color;

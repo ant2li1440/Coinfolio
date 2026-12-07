@@ -157,7 +157,7 @@ class HomeSummaryTest {
         assertEquals(10.0, coin.changeTodayPercent!!, 1e-9)
         val content = panel()
         home.addToday(content)
-        assertTrue(texts(content).contains(Formats.signedMoney(expected)))
+        assertTrue(shownTexts(content).contains(Formats.signedMoney(expected)))
         described(content, "Что произошло сегодня").performClick()
         activity.setContentView(content)
         shadowOf(Looper.getMainLooper()).idle()
