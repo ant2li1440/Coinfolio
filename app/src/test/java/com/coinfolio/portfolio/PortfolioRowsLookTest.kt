@@ -5,8 +5,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -18,6 +20,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
 import java.util.function.IntFunction
+import kotlin.math.ceil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
  * large and very large holdings, with a price of a fraction of a cent, with a long custom coin and with a negative
  * balance. In the light and dark themes and in English; on a small phone, where the values have less room; on a
  * wide screen, where each row has its 30-day sparkline; and with the system's type made larger. Each is recorded in
- * coin-rows/, so the rows can be drawn another way (by Compose) and shown to look the same.
+ * coin-rows/, so the rows can be drawn another way (by Compose) and shown to look the same. And no amount is cut.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -54,6 +57,7 @@ class PortfolioRowsLookTest {
         .apply { sort = PortfolioAnalytics.SORT_SHARE }
 
     private var scene = SCENES.first()
+    private var column: View? = null
 
     /**
      * A state of the rows: the purchases and the operations on balances behind them, the quotes, and whether the
@@ -124,6 +128,7 @@ class PortfolioRowsLookTest {
         }
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         page.addView(column, LinearLayout.LayoutParams(-1, -2))
+        this.column = column
         activity.setContentView(page)
         rows(kit).addTo(column)
         settle()
@@ -193,6 +198,50 @@ class PortfolioRowsLookTest {
     @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
     @Test
     fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(LIGHT, "type-200-android-14-")
+
+    /** Every text in [view] and the views it holds. */
+    private fun texts(view: View): List<TextView> = when (view) {
+        is TextView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /**
+     * The amounts of the rows on screen (every text with a digit: prices, values and results; tickers and names may
+     * be cut with an ellipsis) that are not whole on their one line, shown [where].
+     */
+    private fun cutAmounts(column: View, where: String): List<String> = texts(column)
+        .filter { view -> view.text.any(Char::isDigit) }
+        .filterNot { view ->
+            val layout = view.layout
+            val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
+            layout.lineCount == 1 && layout.getEllipsisCount(0) == 0 && layout.getLineEnd(0) == view.text.length &&
+                ceil(layout.getLineWidth(0)) <= room
+        }
+        .map { "$where: «${it.text}» is cut" }
+
+    /** In every state, in Russian and in English, no amount of the rows is cut. */
+    private fun assertAmountsWhole(kind: String) {
+        val wrong = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            I18n.use(english)
+            for (shown in SCENES) {
+                show(shown, AuroraTheme.light())
+                wrong += cutAmounts(column!!, "$kind${shown.name} (${if (english) "en" else "ru"})")
+            }
+        }
+        assertEquals("Amounts cut", emptyList<String>(), wrong)
+    }
+
+    @Test fun amountsAreWhole() = assertAmountsWhole("")
+
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    @Test
+    fun amountsAreWholeOnASmallPhone() = assertAmountsWhole("small ")
+
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun amountsAreWholeWithLargerType() = assertAmountsWhole("type 1.3 ")
 
     private companion object {
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-gain.png`. */
