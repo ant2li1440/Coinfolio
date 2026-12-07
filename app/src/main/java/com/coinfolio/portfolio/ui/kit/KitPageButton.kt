@@ -136,12 +136,14 @@ fun KitPageButton(label: ButtonLabel, look: ButtonLook, usable: Boolean, motion:
 class PageAction(val label: ButtonLabel, val look: ButtonLook, val usable: Boolean, val tap: Runnable)
 
 /**
- * [action]'s button on a page drawn by Compose, cut at its edges as a page cuts each View: where the surface's
- * rounded edge meets them it is smoothed as it was on the pages of Views. [modifier] places it (its margins first).
+ * [action]'s button on a page drawn by Compose, [cut] at its edges as a layout of Views cuts each of its Views:
+ * where the surface's rounded edge meets them it is smoothed as it was there. Where the button's View stood in
+ * a layout that did not cut its Views (setClipChildren(false)), it is not cut. [modifier] places it (its
+ * margins first).
  */
 @Composable
-fun KitPageAction(action: PageAction, motion: BooleanSupplier, modifier: Modifier = Modifier) {
-    Box(modifier.clipToBounds()) {
+fun KitPageAction(action: PageAction, motion: BooleanSupplier, modifier: Modifier = Modifier, cut: Boolean = true) {
+    Box(if (cut) modifier.clipToBounds() else modifier) {
         KitPageButton(action.label, action.look, action.usable, motion) { action.tap.run() }
     }
 }
