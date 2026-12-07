@@ -60,6 +60,15 @@ final class PortfolioRows {
 
     static final String PRIVATE_VALUE = "••••";
 
+    /**
+     * From this size of the system's type (Android 14 offers 1.5, 1.8 and 2 times) the price goes under the coin's
+     * name and the value and result take three fifths of the row: beside the price their column is too narrow for
+     * them, and even at their smallest they would be cut.
+     */
+    static final float LARGE_TYPE = 1.5f;
+    /** With [LARGE_TYPE], the weight of the value and result against the coin's 1: three fifths of the row. */
+    private static final float VALUES_SHARE = 1.5f;
+
     private final Activity activity;
     private final ViewKit kit;
     private final AuroraMotion motion;
@@ -222,14 +231,23 @@ final class PortfolioRows {
         line.setMinimumHeight(dp(48));
         line.setPadding(dp(2), 0, dp(2), 0);
         line.addView(kit.coinIcon(definition, 32));
-        line.addView(identity(definition), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout identity = identity(definition);
+        line.addView(identity, new LinearLayout.LayoutParams(0, -2, 1));
+        Configuration screen = activity.getResources().getConfiguration();
+        boolean largeType = screen.fontScale >= LARGE_TYPE;
 
         String formattedQuote = unitPrice(host.quotes().get(row.coin));
         TextView quote = kit.text(formattedQuote, 11, kit.muted, false);
         quote.setContentDescription("Цена одной " + definition.symbol + ": " + formattedQuote);
-        quote.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        quote.setPadding(dp(2), 0, dp(3), 0);
-        line.addView(quote, new LinearLayout.LayoutParams(-2, -2));
+        if (largeType) {
+            fitted(quote, 6, 11);
+            quote.setGravity(Gravity.START);
+            identity.addView(quote);
+        } else {
+            quote.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            quote.setPadding(dp(2), 0, dp(3), 0);
+            line.addView(quote, new LinearLayout.LayoutParams(-2, -2));
+        }
 
         LinearLayout values = new LinearLayout(activity);
         values.setOrientation(LinearLayout.VERTICAL);
@@ -241,9 +259,9 @@ final class PortfolioRows {
         TextView result = kit.text(signedMoney(row.profit) + " · " + signedPercent(row.profitPercent), 11, gain, true);
         fitted(result, 6, 11);
         values.addView(result);
-        Configuration screen = activity.getResources().getConfiguration();
         int valueWidth = screen.screenWidthDp < 360 ? 99 : 113;
-        line.addView(values, new LinearLayout.LayoutParams(dp(valueWidth), -2));
+        line.addView(values, largeType ? new LinearLayout.LayoutParams(0, -2, VALUES_SHARE)
+                : new LinearLayout.LayoutParams(dp(valueWidth), -2));
         box.addView(line);
 
         if (!hidden() && screen.screenWidthDp >= 425 && screen.fontScale <= 1.15f) {
