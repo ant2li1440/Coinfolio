@@ -1,0 +1,155 @@
+package com.coinfolio.portfolio
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.BackupJson
+import com.coinfolio.portfolio.data.CloudRepository
+import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.test.StandardTestDispatcher
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
+
+/**
+ * «Локальные версии» in «Резервная копия»: the device's copies of the open portfolio, read from disk, and what
+ * becomes of that list when it comes after the account changed.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class BackupVersionsTest {
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private val user = mock(FirebaseUser::class.java).also { `when`(it.uid).thenReturn("a") }
+
+    /** The open account, as the app keeps it; [AccountSession.next] is what opening another one does. */
+    private val session = AccountSession(activity) { user }.apply {
+        activeUid = "a"
+        repository = mock(CloudRepository::class.java)
+    }
+    private val backups = LocalBackups(activity, "a")
+    private var actions: Array<Runnable> = emptyArray()
+    private val toasts = mutableListOf<String>()
+
+    private val host = object : BackupActions.Host {
+        override fun requireRevealed() = true
+        override fun requireLedgerReady() = true
+        override fun exportReady() = true
+        override fun session() = session.session()
+        override fun sessionScope() = session.scope()
+        override fun amountsHidden() = false
+        override fun bookName(): String? = null
+        override fun purchases() = emptyList<Portfolio.Purchase>()
+        override fun operations() = emptyList<Portfolio.BalanceOperation>()
+        override fun customAssets() = emptyList<Portfolio.Asset>()
+        override fun otherAssets() = emptyList<Portfolio.OtherAsset>()
+        override fun snapshot(): PortfolioAnalytics.Snapshot = error("not used here")
+        override fun asset(coin: String): Portfolio.Asset = error("not used here")
+        override fun quote(coin: String): Double? = null
+        override fun checkBalances(
+            purchases: List<Portfolio.Purchase>,
+            operations: List<Portfolio.BalanceOperation>,
+        ) = Unit
+        override fun importPortfolio(
+            purchases: List<Portfolio.Purchase>,
+            assets: List<Portfolio.Asset>,
+            operations: List<Portfolio.BalanceOperation>,
+        ) = Unit
+        override fun backups() = backups
+        override fun requestFile(kind: Int, intent: Intent) = Unit
+        override fun requestFolder(intent: Intent) = Unit
+        override fun dialog() = AlertDialog.Builder(activity)
+        override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) {
+            this@BackupVersionsTest.actions = actions
+        }
+        override fun toast(message: String) {
+            toasts += message
+        }
+        override fun privateMessage(message: String) = message
+    }
+
+    /** Where the copies are read from disk: the reading waits there until the test lets it answer. */
+    private val disk = StandardTestDispatcher()
+    private val copies = BackupActions(activity, host, disk)
+
+    @Before fun russian() = I18n.use(false)
+
+    @After fun close() {
+        ShadowAlertDialog.getLatestAlertDialog()?.dismiss()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** «Резервная копия» → «Локальные версии». */
+    private fun openVersions() {
+        copies.showSettings()
+        actions[0].run()
+    }
+
+    /** The disk answers what was asked so far, and the screen hears it. */
+    private fun answer() {
+        disk.scheduler.runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** One copy of an empty portfolio on the device, as the daily backup leaves it. */
+    private fun oneCopy() {
+        backups.stageIfChanged(BackupJson(mutableListOf(), mutableListOf(), mutableListOf()))
+        backups.archive()
+        assertEquals(1, backups.versions().size)
+    }
+
+    private fun shownList(): AlertDialog? = ShadowAlertDialog.getLatestAlertDialog()
+
+    @Test fun theSameAccountIsToldThereAreNoCopiesYet() {
+        openVersions()
+        answer()
+        assertEquals(listOf("Локальных копий пока нет."), toasts)
+        assertNull(shownList())
+    }
+
+    @Test fun theSameAccountGetsTheListOfItsCopies() {
+        oneCopy()
+        openVersions()
+        answer()
+        val list = shownList()
+        assertTrue("The list is shown", list != null && list.isShowing)
+        assertEquals("Восстановить локальную копию", shadowOf(list).title.toString())
+        assertEquals(1, shadowOf(list).items.size)
+        assertEquals(emptyList<String>(), toasts)
+    }
+
+    @Test fun aListThatComesAfterTheAccountChangedIsDroppedAndCanBeAskedForAgain() {
+        oneCopy()
+        openVersions()
+        session.next()
+        answer()
+        assertNull("Nothing is shown for the old account", shownList())
+        assertEquals(emptyList<String>(), toasts)
+
+        openVersions()
+        answer()
+        val list = shownList()
+        assertTrue("The list is shown for the account open now", list != null && list.isShowing)
+        assertEquals(1, shadowOf(list).items.size)
+    }
+
+    @Test fun noCopiesThatComeAfterTheAccountChangedAreNotReported() {
+        openVersions()
+        session.next()
+        answer()
+        assertEquals("Nothing is said for the old account", emptyList<String>(), toasts)
+    }
+}

@@ -27,6 +27,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
+import kotlinx.coroutines.CoroutineDispatcher;
+import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.Dispatchers;
+
 /**
  * Copies of the portfolio: the JSON backup (export, import, local versions, a chosen folder) and
  * the Excel workbook. The activity starts the system file pickers and brings their answers back
@@ -44,6 +48,8 @@ final class BackupActions {
         boolean exportReady();
         /** True while the account that started an action is still the signed-in one. */
         BooleanSupplier session();
+        /** Where the open account's work runs; cancelled when another account or portfolio is opened. */
+        CoroutineScope sessionScope();
         boolean amountsHidden();
         /** The open portfolio's name; null for the main one. */
         String bookName();
@@ -77,10 +83,18 @@ final class BackupActions {
 
     private final Activity activity;
     private final Host host;
+    /** Where the local versions are read. */
+    private final CoroutineDispatcher disk;
 
     BackupActions(Activity activity, Host host) {
+        this(activity, host, Dispatchers.getIO());
+    }
+
+    /** Tests hold [disk] to answer when they choose. */
+    BackupActions(Activity activity, Host host, CoroutineDispatcher disk) {
         this.activity = activity;
         this.host = host;
+        this.disk = disk;
     }
 
     private AppContainer app() {
@@ -111,8 +125,9 @@ final class BackupActions {
         LocalBackups store = host.backups();
         if (!host.requireRevealed() || !host.requireLedgerReady() || store == null) return;
         BooleanSupplier session = host.session();
-        Background.load((LifecycleOwner) activity, store::versions, versions -> {
-            if (!session.getAsBoolean() || host.amountsHidden()) return;
+        // Read in the account's own work: a list read for an account no longer open never comes.
+        Background.load(host.sessionScope(), disk, store::versions, versions -> {
+            if (host.amountsHidden()) return;
             if (versions.length == 0) {
                 host.toast("Локальных копий пока нет.");
                 return;
