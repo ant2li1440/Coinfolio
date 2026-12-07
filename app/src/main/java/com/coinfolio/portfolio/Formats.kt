@@ -44,6 +44,9 @@ object Formats {
 
     const val MINUS = '−'
 
+    /** From this price in bitcoin [price]'s eight decimals still give four significant digits. */
+    private const val BTC_FOUR_DIGITS = .0001
+
     /** English interface: `$12,835.50`; Russian: `$12 835,50` (narrow no-break space never wraps). */
     @JvmStatic
     @Volatile
@@ -135,16 +138,19 @@ object Formats {
     }
 
     /**
-     * A coin's price as the asset screen shows it: [price] from one cent, four significant digits
-     * below it (`$0.0001234`), and a dash without a usable quote.
+     * A coin's price as the asset screen shows it: [price] from one cent (from ₿0,0001 in bitcoin), four significant
+     * digits below it (`$0,00001234`, `0,001111 ₽`), and a dash without a usable quote. In the display currency and
+     * with its decimal mark, as every other amount.
      */
     @JvmStatic
     fun unitPrice(quote: Double?): String {
         if (quote == null || !quote.isFinite() || quote <= 0) return "—"
-        if (quote >= .01) return price(quote)
-        val precise = java.math.BigDecimal.valueOf(quote).round(java.math.MathContext(4)).stripTrailingZeros()
-        val value = precise.toPlainString()
-        return "$" + (if (value.length <= 12) value else precise.toEngineeringString())
+        val code = active()
+        val shown = quote * (rate() ?: 1.0)
+        if (shown >= if (code == "BTC") BTC_FOUR_DIGITS else .01) return price(quote)
+        val precise = java.math.BigDecimal.valueOf(shown).round(java.math.MathContext(4)).stripTrailingZeros()
+        val value = precise.toPlainString().takeIf { it.length <= 12 } ?: precise.toEngineeringString()
+        return wrap(code, value.replace('.', DECIMAL))
     }
 
     /** Coin quantities keep every significant digit (up to 12 decimals), with a comma. */

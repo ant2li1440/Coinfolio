@@ -30,6 +30,39 @@ class FormatsTest {
         assertEquals("$0,0012", Formats.price(0.00123))
     }
 
+    @Test fun coinPricesKeepTheirPrecision() {
+        assertEquals("$68\u202F400,00", Formats.unitPrice(68400.0))
+        assertEquals("$0,0123", Formats.unitPrice(0.0123))
+        assertEquals("—", Formats.unitPrice(null))
+        assertEquals("—", Formats.unitPrice(Double.NaN))
+        assertEquals("—", Formats.unitPrice(0.0))
+        Formats.english = true
+        try {
+            assertEquals("$0.00001234", Formats.unitPrice(0.000012344))
+            assertEquals("$1.2E-15", Formats.unitPrice(1.2e-15))
+        } finally { Formats.english = false }
+    }
+
+    @Test fun pricesBelowACentAreInTheDisplayCurrencyWithItsDecimalMark() {
+        assertEquals("$0,00001234", Formats.unitPrice(0.000012344))
+        assertEquals("$1,2E-15", Formats.unitPrice(1.2e-15))
+        Formats.rates = mapOf("RUB" to 90.0, "EUR" to 0.9, "BTC" to 1 / 50000.0)
+        try {
+            Formats.currency = "RUB"
+            assertEquals("0,001111 ₽", Formats.unitPrice(0.000012344))
+            assertEquals("0,4500 ₽", Formats.unitPrice(0.005))
+            Formats.currency = "EUR"
+            assertEquals("€0,00001111", Formats.unitPrice(0.000012344))
+            Formats.currency = "BTC"
+            assertEquals("₿0,00012345", Formats.unitPrice(6.1725))
+            assertEquals("₿0,00002469", Formats.unitPrice(1.2345))
+            assertEquals("₿246,9E-12", Formats.unitPrice(0.000012344))
+            Formats.english = true
+            Formats.currency = "RUB"
+            assertEquals("0.001111 ₽", Formats.unitPrice(0.000012344))
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.english = false }
+    }
+
     @Test fun compactAmounts() {
         assertEquals("$12,8K", Formats.compact(12835.0))
         assertEquals("−$1,6K", Formats.compact(-1600.0))
