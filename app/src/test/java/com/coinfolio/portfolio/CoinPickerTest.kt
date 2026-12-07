@@ -6,6 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ListView
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CoinSearch
@@ -23,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
@@ -107,6 +110,35 @@ class CoinPickerTest {
         latest().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         idle()
         assertEquals(listOf("bitcoin"), picked.map { it.id })
+    }
+
+    /**
+     * The list of «Выберите монету» opens over the dialog in a window of its own: each coin named with its ID, as
+     * the rows show it, and the coin tapped there is the one passed on.
+     */
+    @Test fun theCoinTappedInTheOpenListIsPassedOn() {
+        picker.choose { picked += it }
+        idle()
+        val dialog = latest()
+        val spinner = views(dialog.window!!.decorView).filterIsInstance<Spinner>().single()
+        assertTrue(spinner.performClick())
+        pass(FRAME_MS)
+        val list = shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow.contentView
+            .let { views(it) }.filterIsInstance<ListView>().single()
+        val named = texts(list).filter { " · " in it }
+        assertEquals(listOf("Bitcoin · BTC\nID: bitcoin", "Ethereum · ETH\nID: ethereum"), named)
+
+        val ethereum = list.getChildAt(1)
+        list.performItemClick(ethereum, 1, list.getItemIdAtPosition(1))
+        pass(FRAME_MS)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertEquals(listOf("ethereum"), picked.map { it.id })
+    }
+
+    private fun views(view: View): List<View> {
+        val group = view as? ViewGroup ?: return listOf(view)
+        return listOf(view) + (0 until group.childCount).flatMap { views(group.getChildAt(it)) }
     }
 
     @Test fun aCoinAddedByHandIsShownAtOnceAndRemovedWhenTheCloudRefusesIt() {
@@ -221,5 +253,8 @@ class CoinPickerTest {
     private companion object {
         /** The preview waits this long after the last change of the id. */
         const val PREVIEW_PAUSE = 800L
+
+        /** Long enough for a window just opened to be laid out. */
+        const val FRAME_MS = 100L
     }
 }
