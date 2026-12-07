@@ -147,8 +147,9 @@ final class ScreenRenderer {
                 : null;
         // The button is cut at its edges as the column cut its View (the home page's column does not cut).
         cloudStatus = new SyncLine(a, account, kit.motion(), content.getClipChildren());
-        content.addView(cloudStatus.getView());
+        // Told before it is on the page: Compose would show it only from the next frame, a line shorter until then.
         updateCloudStatus();
+        content.addView(cloudStatus.getView());
     }
 
     private void renderToday() {
