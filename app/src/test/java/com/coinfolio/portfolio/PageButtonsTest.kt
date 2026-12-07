@@ -250,6 +250,15 @@ class PageButtonsTest {
         assertTrue("«$text» handled the tap", onScreen(text).click())
     }
 
+    @Test fun whileSavingTheSyncLineOffersNoWayToTheAccount() {
+        start("light", english = false)
+        fixture.set("pendingWrites", true)
+        show(HOME)
+        val line = UiNodes.texts(root()).map { it.value }
+        assertTrue("The sync line says it is saving: $line", "◷ Сохраняем…" in line)
+        assertButtons(HOME)
+    }
+
     @Test fun eachButtonDoesWhatItSays() {
         start("light", english = false)
         show(HOME)
