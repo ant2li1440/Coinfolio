@@ -235,11 +235,11 @@ final class PortfolioRows {
         values.setOrientation(LinearLayout.VERTICAL);
         values.setGravity(Gravity.RIGHT);
         TextView total = kit.text(row.value == null ? "—" : money(row.value), 16, kit.ink, true);
-        oneLine(total);
+        fitted(total, 9, 16);
         values.addView(total);
         int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
         TextView result = kit.text(signedMoney(row.profit) + " · " + signedPercent(row.profitPercent), 11, gain, true);
-        oneLine(result);
+        fitted(result, 6, 11);
         values.addView(result);
         Configuration screen = activity.getResources().getConfiguration();
         int valueWidth = screen.screenWidthDp < 360 ? 99 : 113;
@@ -286,9 +286,15 @@ final class PortfolioRows {
         return identity;
     }
 
-    private static void oneLine(TextView text) {
+    /**
+     * An amount on one line at the right of its column: too long for it, smaller, from [largest] down to [smallest]
+     * sp (an amount cut short would read as another), and cut with an ellipsis only when even that is too long. One
+     * line, not setSingleLine: a single-line TextView scrolls sideways, and its auto-size then only fits the height.
+     */
+    private static void fitted(TextView text, int smallest, int largest) {
         text.setGravity(Gravity.RIGHT);
-        text.setSingleLine(true);
+        text.setMaxLines(1);
         text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.setAutoSizeTextTypeUniformWithConfiguration(smallest, largest, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     }
 }
