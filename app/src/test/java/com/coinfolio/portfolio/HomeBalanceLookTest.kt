@@ -5,7 +5,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -16,6 +18,7 @@ import com.coinfolio.portfolio.ui.kit.eyeView
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
+import kotlin.math.ceil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,10 +34,10 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The portfolio's value at the top of the home page («Стоимость портфеля» with the display currency switch, the
  * amount beside the eye, and the result for all time), whole and pixel for pixel as the screen shows it: after a
- * gain and a loss, with the amounts hidden, while loading, without a full valuation, with large and very large
- * amounts and with a negative balance; on a usual phone and on a narrower page. In the light and dark themes and in
- * English. Each is recorded in home-balance/, so the value can be drawn another way (by Compose) and shown to look
- * the same.
+ * gain and a loss, with the amounts hidden, while loading, without a full valuation, with large, very large and
+ * absurdly large amounts and with a negative balance; on a usual phone and on a narrower page. In the light and
+ * dark themes and in English. Each is recorded in home-balance/, so the value can be drawn another way (by Compose)
+ * and shown to look the same. And in every state the amount is whole on its line.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -47,6 +50,7 @@ class HomeBalanceLookTest {
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
 
     private var scene = SCENES.first()
+    private var hero: View? = null
 
     /** The purchases and the operations on balances of a portfolio. */
     private class Ledger(
@@ -124,6 +128,7 @@ class HomeBalanceLookTest {
         // The top of the home page's header: only the value goes in it (the figures go to a panel off screen).
         val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         page.addView(hero, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
+        this.hero = hero
         activity.setContentView(page)
         summary(kit).addBalance(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
         settle()
@@ -169,6 +174,35 @@ class HomeBalanceLookTest {
         assertEquals("States not drawn as recorded", emptyList<String>(), wrong)
     }
 
+    /** Every text in [view] and the views it holds. */
+    private fun texts(view: View): List<TextView> = when (view) {
+        is TextView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /** What is wrong with the amount on screen, shown [where]: null when it is whole on its one line. */
+    private fun cut(where: String): String? {
+        val amount = texts(hero!!).maxBy { it.textSize } // the amount is the largest text of the value
+        val layout = amount.layout
+        val room = amount.width - amount.totalPaddingLeft - amount.totalPaddingRight
+        val whole = layout.lineCount == 1 && layout.getLineEnd(0) == amount.text.length &&
+            ceil(layout.getLineWidth(0)) <= room
+        return if (whole) null else "$where: «${amount.text}» is cut"
+    }
+
+    @Test fun theAmountIsWholeOnItsLine() {
+        val wrong = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            I18n.use(english)
+            for (shown in SCENES) {
+                show(shown, AuroraTheme.light())
+                cut("${shown.name} (${if (english) "en" else "ru"})")?.let { wrong += it }
+            }
+        }
+        assertEquals("Amounts cut", emptyList<String>(), wrong)
+    }
+
     private companion object {
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-gain.png`. */
         const val FOLDER = "home-balance"
@@ -212,6 +246,12 @@ class HomeBalanceLookTest {
             Portfolio.Purchase("p2", "ethereum", 90_000.0, 3000.0, "2025-10-01", 270_000_000.0),
         )
 
+        /**
+         * Amounts in the quadrillions, longer than any portfolio: only at the smallest sizes does the value hold
+         * them on one line, where they could as well break onto two.
+         */
+        val VAST = listOf(Portfolio.Purchase("p1", "bitcoin", 1.5e10, 60000.0, "2025-10-01", 9e14))
+
         /** A fee larger than the Solana held: a negative balance. */
         val OVERDRAWN = listOf(Portfolio.BalanceOperation("o1", "solana", "fee", -12.0, "2025-11-01", ""))
 
@@ -226,6 +266,7 @@ class HomeBalanceLookTest {
             Scene("gain narrow", width = NARROW_DP),
             Scene("large narrow", Ledger(LARGE), width = NARROW_DP),
             Scene("huge narrow", Ledger(HUGE), width = NARROW_DP),
+            Scene("vast narrow", Ledger(VAST), width = NARROW_DP),
         )
     }
 }
