@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -357,8 +356,8 @@ final class HomeSummary {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
         cp.topMargin = dp(18);
         content.addView(card, cp);
-        Button analysis = kit.styledButton("✦  Анализ портфеля", host::openInsights, 0, false);
-        analysis.setContentDescription("Анализ портфеля: структура, риск и главные факторы результата");
+        View analysis = kit.pageButton("✦  Анализ портфеля",
+                "Анализ портфеля: структура, риск и главные факторы результата", host::openInsights, 0);
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
         ap.topMargin = dp(10);
         content.addView(analysis, ap);

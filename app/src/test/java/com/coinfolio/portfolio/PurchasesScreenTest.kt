@@ -72,7 +72,7 @@ class PurchasesScreenTest {
         assertNotNull(findText(fixture.activity.window.decorView, "Дата"))
         for (p in purchases()) compose.onNodeWithTag("purchase." + p.id).assertExists()
         // Seven purchases: the add button follows the rows.
-        assertNotNull(findText(fixture.activity.window.decorView, "+  Добавить покупку"))
+        assertNotNull(UiNodes.find(fixture.activity.window.decorView, "+  Добавить покупку"))
     }
 
     @Test fun newestFirstByDefaultAndOldestFirstOnRequest() {
@@ -113,7 +113,7 @@ class PurchasesScreenTest {
         open()
         assertNotNull(findText(fixture.activity.window.decorView, "Покупок пока нет"))
         assertNotNull(findText(fixture.activity.window.decorView, "0 покупок"))
-        assertNotNull(findText(fixture.activity.window.decorView, "+  Добавить покупку"))
+        assertNotNull(UiNodes.find(fixture.activity.window.decorView, "+  Добавить покупку"))
     }
 
     @Test fun aLongTableBuildsRowsLazily() {

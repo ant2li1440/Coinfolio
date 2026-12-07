@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -211,9 +210,9 @@ final class CoinPage {
     /** «Купить» and «Операция» side by side. */
     private LinearLayout actions(String id) {
         LinearLayout actions = kit.horizontal();
-        actions.addView(kit.styledButton("Купить", () -> host.forms().showPurchaseFor(null, id), 1, false),
+        actions.addView(kit.pageButton("Купить", () -> host.forms().showPurchaseFor(null, id), 1),
                 new LinearLayout.LayoutParams(0, -2, 1));
-        Button more = kit.styledButton("Операция", () -> showOperationMenu(id), 0, false);
+        View more = kit.pageButton("Операция", () -> showOperationMenu(id), 0);
         LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(0, -2, 1);
         moreParams.setMargins(dp(10), 0, 0, 0);
         actions.addView(more, moreParams);

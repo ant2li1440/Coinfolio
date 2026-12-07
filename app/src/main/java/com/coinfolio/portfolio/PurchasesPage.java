@@ -108,11 +108,8 @@ final class PurchasesPage {
                 addLabels(table);
             }
             // A long table keeps the button above the rows, a short one below them (as before).
-            if (count > 12) table.addView(kit.styledButton("+  Добавить покупку", host::addPurchase, 1, false));
-            else {
-                button = kit.styledButton("+  Добавить покупку", host::addPurchase, 1, false);
-                I18n.translateTree(button);
-            }
+            if (count > 12) table.addView(kit.pageButton("+  Добавить покупку", host::addPurchase, 1));
+            else button = kit.pageButton("+  Добавить покупку", host::addPurchase, 1);
         }
         host.showComposePage(purchasesHost().getView());
         purchasesHost().attach(content, button, kit.palette, 12);

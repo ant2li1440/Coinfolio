@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -63,7 +64,7 @@ final class QuoteControls {
     private final ViewKit kit;
     private final Host host;
     private TextView priceStatus, dialogPriceStatus;
-    private Button priceButton;
+    private View priceButton;
 
     QuoteControls(Context context, ViewKit kit, Host host) {
         this.context = context;
@@ -177,10 +178,10 @@ final class QuoteControls {
         priceStatus = kit.text("", 12, kit.muted, false);
         panel.addView(priceStatus);
         updateStatus();
-        priceButton = kit.styledButton("↻ Обновить цены и историю", () -> {
+        priceButton = kit.pageButton("↻ Обновить цены и историю", () -> {
             refresh(true);
             host.retryHistory();
-        }, 2, false);
+        }, 2);
         priceButton.setEnabled(!host.model().getBusy());
         panel.addView(priceButton);
     }

@@ -267,13 +267,13 @@ final class HistoryDownloads {
                 return;
         }
         kit.addText(panel, status, 11, kit.muted, false);
-        panel.addView(kit.styledButton("Повторить загрузку", () -> {
+        panel.addView(kit.pageButton("Повторить загрузку", () -> {
             if (historyStatus == AutomaticHistory.Status.LIMIT && System.currentTimeMillis() < historyRetryAt) {
                 host.toast("Следующая попытка после " + ChartPanel.historyTime(historyRetryAt));
                 return;
             }
             downloadedHistoryKey = null;
             host.render();
-        }, 0, false));
+        }, 0));
     }
 }
