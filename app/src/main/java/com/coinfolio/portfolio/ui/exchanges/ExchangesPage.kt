@@ -3,7 +3,6 @@ package com.coinfolio.portfolio.ui.exchanges
 import android.content.Context
 import android.view.View
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -14,20 +13,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import com.coinfolio.portfolio.ui.kit.ButtonLabel
-import com.coinfolio.portfolio.ui.kit.ButtonLook
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
-import com.coinfolio.portfolio.ui.kit.KitPageButton
+import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.KitSpaced
+import com.coinfolio.portfolio.ui.kit.PageAction
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
@@ -54,9 +51,6 @@ private const val BUTTON_MARGIN_DP = 4
  * connected exchange, and the colour of an exchange's [error] (muted while amounts are hidden).
  */
 class ExchangesColors(val ink: Int, val muted: Int, val line: Int, val positive: Int, val error: Int)
-
-/** A page button: what it says, its look, whether it can be [usable] now and what a [tap] does. */
-class PageAction(val label: ButtonLabel, val look: ButtonLook, val usable: Boolean, val tap: Runnable)
 
 /**
  * A balance on the exchange: its [asset] and [quantity] on the left, its [value] and what the portfolio
@@ -123,7 +117,7 @@ private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSuppl
             )
         }
         block.error?.let { KitSpaced(it, 12.sp, c.error) }
-        block.connect?.let { PageButton(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
+        block.connect?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
         block.holdings?.let { HoldingsPart(it, c, motion) }
     }
 }
@@ -134,22 +128,11 @@ private fun HoldingsPart(holdings: Holdings, c: ExchangesColors, motion: Boolean
     holdings.note?.let { KitSpaced(it, if (holdings.total != null) 12.sp else 13.sp, c.muted) }
     // Two halves with a gap between them: the gap is not part of either half (a LinearLayout margin).
     Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
-        PageButton(holdings.refresh, motion, Modifier.weight(1f))
+        KitPageAction(holdings.refresh, motion, Modifier.weight(1f))
         Spacer(Modifier.width(kitPixels(GAP_DP)))
-        PageButton(holdings.disconnect, motion, Modifier.weight(1f))
+        KitPageAction(holdings.disconnect, motion, Modifier.weight(1f))
     }
     for (line in holdings.balances) Balance(line, c)
-}
-
-/**
- * A button cut at its edges, as a page cuts each View: where the surface's rounded edge meets them it is
- * smoothed as it was on the page of Views.
- */
-@Composable
-private fun PageButton(action: PageAction, motion: BooleanSupplier, modifier: Modifier) {
-    Box(modifier.clipToBounds()) {
-        KitPageButton(action.label, action.look, action.usable, motion) { action.tap.run() }
-    }
 }
 
 /** A balance and a rule under it; a screen reader stops on the whole row and hears [BalanceLine.spoken]. */

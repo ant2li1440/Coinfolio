@@ -3,8 +3,6 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,7 +25,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
-/** The purchases page in the real MainActivity: header from Views, rows from a lazy Compose list. */
+/** The purchases page in the real MainActivity: the heading, the table above the rows and the rows of its lazy list. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
 class PurchasesScreenTest {
@@ -56,11 +54,9 @@ class PurchasesScreenTest {
         compose.waitForIdle()
     }
 
-    private fun findText(v: View, text: String): View? {
-        if (v is TextView && text.equals(v.text.toString(), ignoreCase = true)) return v
-        if (v is ViewGroup) for (i in 0 until v.childCount) findText(v.getChildAt(i), text)?.let { return it }
-        return null
-    }
+    /** [text] on screen under [v], in any case: from a TextView or a Compose text alike (UiNodes). */
+    private fun findText(v: View, text: String): UiNodes.Text? =
+        UiNodes.texts(v).firstOrNull { it.value.equals(text, ignoreCase = true) }
 
     @Suppress("UNCHECKED_CAST")
     private fun purchases() = fixture.get("purchases") as MutableList<Portfolio.Purchase>

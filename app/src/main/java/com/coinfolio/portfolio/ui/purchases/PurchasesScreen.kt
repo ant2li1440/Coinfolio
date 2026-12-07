@@ -50,6 +50,10 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.KitPageAction
+import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.kit.kitPixels
+import java.util.function.BooleanSupplier
 
 /** Colours of the table; the activity passes its current palette. */
 data class PurchasesColors(val text: Int, val muted: Int, val line: Int, val pressed: Int, val page: Int) {
@@ -63,13 +67,15 @@ data class PurchasesColors(val text: Int, val muted: Int, val line: Int, val pre
 }
 
 /**
- * The purchases page: a lazy list whose first item is the page's View header (built by the
- * activity, as before) and whose rows are Compose. One instance per activity.
+ * The purchases page: a lazy list whose first item is the page's column (the activity's Views with
+ * the Compose table above the rows), then the rows and, after a short table, the button to add one.
+ * One instance per activity.
  */
 class PurchasesHost(context: Context, private val model: PurchasesViewModel,
                     private val open: (Portfolio.Purchase) -> Unit) {
     private val top = mutableStateOf<View?>(null)
-    private val bottom = mutableStateOf<View?>(null)
+    private val bottom = mutableStateOf<PageAction?>(null)
+    private var motion = BooleanSupplier { false }
     private val colors = mutableStateOf<PurchasesColors?>(null)
     private val side = mutableStateOf(12)
     private val list = model.listPosition.let { LazyListState(it[0], it[1]) }
@@ -84,14 +90,16 @@ class PurchasesHost(context: Context, private val model: PurchasesViewModel,
 
     /**
      * Fills the page (already placed by the activity) with [header] (the activity's content column)
-     * on top and [button] after the rows (null when the button is in the header or the ledger is
-     * still loading).
+     * on top and the button [add] after the rows (null when the button is in the header or the ledger
+     * is still loading); [motion] (the app's motion) shrinks it while held.
      */
-    fun attach(header: View, button: View?, palette: AuroraTheme.Palette, sidePaddingDp: Int) {
+    fun attach(header: View, add: PageAction?, palette: AuroraTheme.Palette, sidePaddingDp: Int,
+               motion: BooleanSupplier) {
         colors.value = PurchasesColors.from(palette)
         side.value = sidePaddingDp
         top.value = header
-        bottom.value = button
+        this.motion = motion
+        bottom.value = add
     }
 
     /** Back to the first row, as after switching accounts. */
@@ -112,12 +120,19 @@ class PurchasesHost(context: Context, private val model: PurchasesViewModel,
             items(state.lines, key = { it.purchase.id }) { line ->
                 Line(line, c, Modifier.padding(horizontal = side.value.dp)) { open(line.purchase) }
             }
-            bottom.value?.let { button ->
-                item(key = "add") { Hosted(button, Modifier.padding(horizontal = side.value.dp)) }
+            bottom.value?.let { add ->
+                item(key = "add") {
+                    // 4dp above and below, as the button's View had.
+                    KitPageAction(add, motion, Modifier.padding(horizontal = side.value.dp)
+                        .padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
+                }
             }
         }
     }
 }
+
+/** Space above and below the button to add a purchase (dp). */
+private const val BUTTON_MARGIN_DP = 4
 
 /** A View built by the activity, moved into this list item. */
 @Composable

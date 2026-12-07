@@ -14,8 +14,8 @@ import com.coinfolio.portfolio.ui.exchanges.ExchangeBlock;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesPage;
 import com.coinfolio.portfolio.ui.exchanges.Holdings;
-import com.coinfolio.portfolio.ui.exchanges.PageAction;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 
 import java.util.ArrayList;
 import java.util.HashMap;

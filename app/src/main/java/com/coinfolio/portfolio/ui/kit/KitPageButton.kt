@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -128,6 +129,20 @@ fun KitPageButton(label: ButtonLabel, look: ButtonLook, usable: Boolean, motion:
     ) {
         val color = if (usable) look.text else look.muted
         KitLabel(label.title, titleType(), color, Modifier.align(KitCenter), align = TextAlign.Center)
+    }
+}
+
+/** A page button as a page holds it: what it says, its look, whether it can be [usable] now and what a [tap] does. */
+class PageAction(val label: ButtonLabel, val look: ButtonLook, val usable: Boolean, val tap: Runnable)
+
+/**
+ * [action]'s button on a page drawn by Compose, cut at its edges as a page cuts each View: where the surface's
+ * rounded edge meets them it is smoothed as it was on the pages of Views. [modifier] places it (its margins first).
+ */
+@Composable
+fun KitPageAction(action: PageAction, motion: BooleanSupplier, modifier: Modifier = Modifier) {
+    Box(modifier.clipToBounds()) {
+        KitPageButton(action.label, action.look, action.usable, motion) { action.tap.run() }
     }
 }
 
