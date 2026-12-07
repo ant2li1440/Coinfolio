@@ -163,17 +163,17 @@ final class ScreenFrame {
             @Override public int getCount() { return count; }
             @Override public Object getItem(int position) { return position; }
             @Override public long getItemId(int position) { return position; }
+            /**
+             * Each row gets a new slot. A slot the list recycles is out of the list but still attached to the
+             * window, so a Compose view added to it (a coin's sparkline) would find no lifecycle among its parents
+             * and fail; the recycled slot only lets its old row go.
+             */
             @Override public View getView(int position, View recycled, ViewGroup parent) {
-                FrameLayout slot;
-                if (recycled instanceof FrameLayout) {
-                    slot = (FrameLayout) recycled;
-                    slot.removeAllViews();
-                } else {
-                    slot = new FrameLayout(activity);
-                    slot.setLayoutParams(new AbsListView.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                    slot.setPadding(kit.dp(12), 0, kit.dp(12), rowGap);
-                }
+                if (recycled instanceof ViewGroup) ((ViewGroup) recycled).removeAllViews();
+                FrameLayout slot = new FrameLayout(activity);
+                slot.setLayoutParams(new AbsListView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                slot.setPadding(kit.dp(12), 0, kit.dp(12), rowGap);
                 slot.addView(makeRow.apply(position));
                 I18n.translateTree(slot);
                 return slot;
