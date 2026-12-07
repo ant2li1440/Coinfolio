@@ -74,7 +74,7 @@ final class HistoryCharts {
     private final ViewKit kit;
     private final Host host;
     /** Chart calculations run one at a time; cancelling interrupts the thread. */
-    private final SerialWork reconstructionWork = SerialWork.cpu();
+    private final SerialWork reconstructionWork;
     private final HistoryDownloads downloads;
 
     // The emulator tests read and set the fields below by name.
@@ -97,9 +97,15 @@ final class HistoryCharts {
     };
 
     HistoryCharts(Activity activity, ViewKit kit, Host host) {
+        this(activity, kit, host, SerialWork.cpu());
+    }
+
+    /** Tests hand in [reconstructionWork] on a dispatcher they hold, so the calculation answers when they say. */
+    HistoryCharts(Activity activity, ViewKit kit, Host host, SerialWork reconstructionWork) {
         this.activity = activity;
         this.kit = kit;
         this.host = host;
+        this.reconstructionWork = reconstructionWork;
         downloads = new HistoryDownloads(activity, kit, host, () -> scopeInView != null, () -> chartClock.getAsLong());
     }
 
@@ -226,8 +232,10 @@ final class HistoryCharts {
         Map<String, Map<String, Double>> daily = downloads.daily();
         Map<String, Map<Long, Double>> hourly = downloads.hourly();
         Map<String, Double> live = new HashMap<>(host.quotes());
-        long at = host.quoteTime(), version = historicalRevision;
-        BooleanSupplier session = host.session();
+        long at = host.quoteTime();
+        // Every change that makes this chart stale cancels the calculation: another ledger or account
+        // (invalidate, resetAccount), another chart (here), a page without it (afterRender), the screen (destroy).
+        // A cancelled calculation never answers, so its answer needs no checks.
         chartCalculation = reconstructionWork.submit(owner(), () -> {
             Map<String, PerformanceSeries.Frame> frames = new HashMap<>();
             try {
@@ -240,7 +248,6 @@ final class HistoryCharts {
             }
             return frames;
         }, frames -> {
-            if (!session.getAsBoolean() || version != historicalRevision || !key.equals(pendingChart)) return;
             pendingChart = null;
             readyCharts.put(scope, new PreparedChart(key, frames));
             if (scope.equals(scopeInView)) host.requestRender();
