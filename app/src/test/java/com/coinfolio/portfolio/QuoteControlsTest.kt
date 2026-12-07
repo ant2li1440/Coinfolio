@@ -10,6 +10,8 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
@@ -32,6 +34,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -45,6 +48,8 @@ import org.robolectric.shadows.ShadowAlertDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class QuoteControlsTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
     private val dispatcher = StandardTestDispatcher()
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
@@ -139,8 +144,11 @@ class QuoteControlsTest {
     /** The panel's «↻ Обновить цены и историю», on the screen, as a screen reader finds it (a View or Compose). */
     private fun button(panel: View): UiNodes.Node {
         if (panel.parent == null) activity.setContentView(panel)
-        // A frame, so a Compose button shows a change made since the last one.
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+        // The button is drawn by Compose, which shows a change on its next frame: the test's own clock gives
+        // that frame (an earlier test of the run can leave Compose's shared one silent under Robolectric), and
+        // the change is sent to it first (see PerformanceChartTest.settle).
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
         return UiNodes.find(panel, "↻ Обновить цены и историю")!!
     }
 
@@ -205,9 +213,5 @@ class QuoteControlsTest {
         assertFalse(model.auto)
         assertFalse(interval.isEnabled)
         assertEquals(listOf("auto=false"), saved)
-    }
-
-    private companion object {
-        const val FRAME_MS = 100L
     }
 }
