@@ -1,9 +1,11 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -126,6 +128,28 @@ class SettingsDialogsTest {
         choose("USD")
         assertEquals(listOf("currency EUR", "currency USD"), calls)
         assertEquals(listOf("Валюта: USD, выбрано"), chosen())
+    }
+
+    /** The whole of [view] is on screen, inside the dialogs around it. */
+    private fun wholeOnScreen(view: View): Boolean {
+        val shown = Rect()
+        return view.getGlobalVisibleRect(shown) && shown.width() == view.width && shown.height() == view.height
+    }
+
+    /**
+     * «Внешний вид» is taller than a phone's screen (Robolectric's is 320×470 dp): its end, the strength of
+     * the artworks, can be brought into the dialog, and «Закрыть» stays on screen.
+     */
+    @Test fun theEndOfAppearanceCanBeScrolledIntoViewOnAPhone() {
+        dialogs.showAppearance()
+        val dialog = latest()
+        compose.waitForIdle() // laid out
+        val strength = find(dialog.window!!.decorView, SeekBar::class.java).single()
+        assertTrue("The strength of the artworks is laid out", strength.height > 0)
+        strength.requestRectangleOnScreen(Rect(0, 0, strength.width, strength.height), true)
+        compose.waitForIdle()
+        assertTrue("The strength of the artworks is on screen", wholeOnScreen(strength))
+        assertTrue("«Закрыть» is on screen", wholeOnScreen(dialog.getButton(AlertDialog.BUTTON_NEGATIVE)))
     }
 
     @Test fun turningTheDailySummaryOnAsksForPermission() {
