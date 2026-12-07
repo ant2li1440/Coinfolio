@@ -16,6 +16,8 @@ import android.widget.TextView;
 import com.coinfolio.portfolio.domain.BalanceHistory;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.portfolio.CoinValues;
+import com.coinfolio.portfolio.ui.portfolio.CoinValuesLook;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.portfolio.Sparklines;
 
@@ -249,16 +251,10 @@ final class PortfolioRows {
             line.addView(quote, new LinearLayout.LayoutParams(-2, -2));
         }
 
-        LinearLayout values = new LinearLayout(activity);
-        values.setOrientation(LinearLayout.VERTICAL);
-        values.setGravity(Gravity.RIGHT);
-        TextView total = kit.text(row.value == null ? "—" : money(row.value), 16, kit.ink, true);
-        fitted(total, 9, 16);
-        values.addView(total);
         int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
-        TextView result = kit.text(signedMoney(row.profit) + " · " + signedPercent(row.profitPercent), 11, gain, true);
-        fitted(result, 6, 11);
-        values.addView(result);
+        View values = CoinValues.view(activity, new CoinValuesLook(row.value == null ? "—" : money(row.value),
+                signedMoney(row.profit) + " · " + signedPercent(row.profitPercent), kit.ink,
+                hidden() ? kit.muted : gain));
         int valueWidth = screen.screenWidthDp < 360 ? 99 : 113;
         line.addView(values, largeType ? new LinearLayout.LayoutParams(0, -2, VALUES_SHARE)
                 : new LinearLayout.LayoutParams(dp(valueWidth), -2));
