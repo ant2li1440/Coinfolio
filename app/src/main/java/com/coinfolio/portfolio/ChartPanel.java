@@ -208,7 +208,7 @@ final class ChartPanel {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) motion.finishChart(chart);
             return false;
         });
-        if (!compact) kit.addText(panel, explanation(type), 11, kit.muted, false);
+        if (!compact) kit.addNote(panel, explanation(type), 11, kit.muted);
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);
         displayedSignature = signature;
