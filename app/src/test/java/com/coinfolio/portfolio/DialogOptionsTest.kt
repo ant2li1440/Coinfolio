@@ -112,8 +112,8 @@ class DialogOptionsTest {
     /** The options of [root] said as a currency. */
     private fun currencies(root: View) = UiNodes.all(root).filter { it.description.startsWith(PREFIX) }
 
-    /** The row of currencies in [root] as it is drawn there: its options and the ground around them. */
-    private fun drawnRow(root: View, count: Int): Bitmap {
+    /** The row of currencies in [root] as drawn there, and its place in [root]: its options and the ground around. */
+    private fun drawnRow(root: View, count: Int): Pair<Rect, Bitmap> {
         settle()
         val options = currencies(root)
         assertEquals("The options of the row: ${options.map { it.description }}", count, options.size)
@@ -128,20 +128,26 @@ class DialogOptionsTest {
         box.offset(-at[0], -at[1])
         val whole = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(whole))
-        return Bitmap.createBitmap(whole, box.left, box.top, box.width(), box.height())
+        return box to Bitmap.createBitmap(whole, box.left, box.top, box.width(), box.height())
     }
 
-    /** The same row on a page, [width] wide, over the card colour a dialog is drawn on. */
-    private fun pageRow(labels: Array<String>, chosen: Int, width: Int): Bitmap {
-        val page = FrameLayout(activity)
+    /**
+     * The same row on a page over the card colour a dialog is drawn on, at the place [box] it has in the dialog. The
+     * place matters to the edge of a rounded fill: the same row on a page 20 px further right is smoothed differently
+     * at two pixels of the chosen option's corner, by a few steps of colour.
+     */
+    private fun pageRow(labels: Array<String>, chosen: Int, box: Rect): Bitmap {
+        val page = FrameLayout(activity).apply { setBackgroundColor(kit.palette.card) }
         activity.setContentView(page)
         val row = kit.options(labels, chosen, PREFIX) { }
-        page.addView(row, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val place = FrameLayout.LayoutParams(box.width(), ViewGroup.LayoutParams.WRAP_CONTENT)
+        place.leftMargin = box.left
+        place.topMargin = box.top
+        page.addView(row, place)
         settle()
-        return Bitmap.createBitmap(row.width, row.height, Bitmap.Config.ARGB_8888).also {
-            it.eraseColor(kit.palette.card)
-            row.draw(Canvas(it))
-        }
+        val whole = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+        page.draw(Canvas(whole))
+        return Bitmap.createBitmap(whole, row.left, row.top, row.width, row.height)
     }
 
     private fun pixels(bitmap: Bitmap) = IntArray(bitmap.width * bitmap.height).also {
@@ -158,8 +164,8 @@ class DialogOptionsTest {
     }
 
     private fun formRow(chosen: Int): Pair<Bitmap, Bitmap> {
-        val drawn = drawnRow(form!!.window!!.decorView, FORM.size)
-        return pageRow(FORM, chosen, drawn.width) to drawn
+        val (box, drawn) = drawnRow(form!!.window!!.decorView, FORM.size)
+        return pageRow(FORM, chosen, box) to drawn
     }
 
     @Test fun theFormsCurrenciesAreDrawnAsOnAPage() {
@@ -197,8 +203,8 @@ class DialogOptionsTest {
         for (mode in listOf("light", "dark")) {
             theme(mode)
             settings.showAppearance()
-            val drawn = drawnRow(appearance!!.window!!.decorView, Formats.CURRENCIES.size)
-            val expected = pageRow(Formats.CURRENCIES, 0, drawn.width)
+            val (box, drawn) = drawnRow(appearance!!.window!!.decorView, Formats.CURRENCIES.size)
+            val expected = pageRow(Formats.CURRENCIES, 0, box)
             assertDrawnAs("DialogOptionsTest-appearance-$mode", expected, drawn)
             dialogs.dismissAll()
         }
