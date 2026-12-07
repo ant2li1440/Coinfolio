@@ -54,6 +54,7 @@ class CoinPickerTest {
 
     private val picker = CoinPicker(activity, kit, object : CoinPicker.Host {
         override fun session() = BooleanSupplier { sameSession }
+        override fun sessionScope() = account.scope()
         override fun canSave() = canSave
         override fun assets() = listOf(Portfolio.asset("bitcoin"), Portfolio.asset("ethereum"))
         override fun customAssets() = custom

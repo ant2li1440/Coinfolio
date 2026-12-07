@@ -24,6 +24,8 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import kotlinx.coroutines.CoroutineScope;
+
 /**
  * Choosing the coin of an operation: the list of known coins, the CoinGecko search and the form
  * for a coin's id, name and ticker. A new coin is shown at once and saved through the activity;
@@ -34,6 +36,8 @@ final class CoinPicker {
     interface Host {
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
+        /** Where the open account's work runs; cancelled when another account or portfolio is opened. */
+        CoroutineScope sessionScope();
         /** False without a cloud repository: coins cannot be added then. */
         boolean canSave();
         /** Every coin the portfolio knows: the built-in ones, the added ones and those in the ledger. */
@@ -105,6 +109,8 @@ final class CoinPicker {
     void search(Consumer<Portfolio.Asset> picked) {
         if (!host.canSave()) return;
         BooleanSupplier session = host.session();
+        // The search is the work of the account that opened the dialog: when another one opens, it is cancelled.
+        CoroutineScope work = host.sessionScope();
         LinearLayout box = box(10);
         EditText query = kit.input(box, "Название или тикер монеты", "", InputType.TYPE_CLASS_TEXT);
         TextView status = kit.text("", 13, kit.muted, false);
@@ -130,8 +136,8 @@ final class CoinPicker {
             search.setEnabled(false);
             results.removeAllViews();
             status.setText("Ищем монеты…");
-            AppContainer.of(activity).getCoinSearch().searchIn(activity, term, (found, problem) -> {
-                if (!session.getAsBoolean() || !dialog.isShowing()) return;
+            AppContainer.of(activity).getCoinSearch().searchIn(work, term, (found, problem) -> {
+                if (!dialog.isShowing()) return;
                 search.setEnabled(true);
                 if (found == null) {
                     status.setText(problem);

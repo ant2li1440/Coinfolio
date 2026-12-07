@@ -245,6 +245,7 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
+            @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public boolean canSave(){return a.account.repository!=null;}
             @Override public List<Portfolio.Asset> assets(){return a.records.allAssets();}
             @Override public Map<String,Portfolio.Asset> customAssets(){return a.records.customAssets;}
