@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+import com.coinfolio.portfolio.ui.kit.OptionsView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -167,9 +168,16 @@ final class AccountDialogs {
         }
     }
 
-    /** Colours each view by its role tag; a date picker keeps the platform's own. */
+    /**
+     * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options draws
+     * its own texts in the colours it is given.
+     */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
+        if (view instanceof OptionsView) {
+            ((OptionsView) view).setColors(kit.optionColors());
+            return;
+        }
         AuroraTheme.Palette palette = kit.palette;
         Object role = view.getTag();
         if ("aurora.purchasePage".equals(role)) view.setBackgroundColor(kit.page);

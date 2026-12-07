@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputType;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -192,11 +193,11 @@ final class OtherAssetsScreen {
         String shown = Formats.getCurrency();
         String[] currency = {existing != null ? existing.currency
                 : "RUB".equals(shown) || "EUR".equals(shown) ? shown : "USD"};
-        LinearLayout[] holder = new LinearLayout[1];
+        View[] holder = new View[1];
         Runnable[] draw = new Runnable[1];
         draw[0] = () -> {
             if (holder[0] != null) box.removeView(holder[0]);
-            holder[0] = kit.segmented(codes, Arrays.asList(codes).indexOf(currency[0]), "Валюта: ", i -> {
+            holder[0] = kit.options(codes, Arrays.asList(codes).indexOf(currency[0]), "Валюта: ", i -> {
                 currency[0] = codes[i];
                 draw[0].run();
             });

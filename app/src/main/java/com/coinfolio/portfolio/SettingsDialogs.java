@@ -151,7 +151,7 @@ final class SettingsDialogs {
         kit.addText(appearance, "$12 836 вместо $12 835,50 и −60% вместо −59,98%", 12, kit.muted, false);
         kit.addText(appearance, "Валюта отображения", 12, kit.muted, true);
         int currency = Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency());
-        appearance.addView(kit.segmented(Formats.CURRENCIES, currency, "Валюта: ",
+        appearance.addView(kit.options(Formats.CURRENCIES, currency, "Валюта: ",
                 index -> host.setDisplayCurrency(Formats.CURRENCIES[index])), new LinearLayout.LayoutParams(-1, -2));
         kit.addText(appearance, "Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, kit.muted, false);
         addLivingArt(appearance);

@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The rows of options on the pages (ViewKit.segmented): the coin page's tabs and the history panel's periods,
+ * The rows of options on the pages (ViewKit.options): the coin page's tabs and the history panel's periods,
  * chart types and profit units, in the real MainActivity, as a screen reader, a finger and the screen meet
  * them: the options in order, the chosen one selected and said to be, what a tap on another one or on the
  * chosen one does, the words in English, and the pixels in the light and dark themes, in English, while a
