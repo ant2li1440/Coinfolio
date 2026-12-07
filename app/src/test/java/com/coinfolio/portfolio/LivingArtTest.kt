@@ -108,6 +108,7 @@ class LivingArtTest {
         val stream = javaClass.classLoader!!.getResourceAsStream(RECORDED)
         assertNotNull("$RECORDED is missing: run with SCREENS_OUT=<dir> and copy pictures.png", stream)
         val recorded = stream.use { BitmapFactory.decodeStream(it) }
+        DrawnPictures.keepIfDifferent("LivingArtTest", recorded, drawn)
         assertEquals(recorded.width, drawn.width)
         assertEquals(recorded.height, drawn.height)
         val expected = pixels(recorded)
