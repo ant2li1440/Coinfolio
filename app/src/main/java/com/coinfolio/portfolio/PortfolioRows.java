@@ -5,21 +5,20 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.BalanceHistory;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
-import com.coinfolio.portfolio.ui.portfolio.CoinValues;
-import com.coinfolio.portfolio.ui.portfolio.CoinValuesLook;
+import com.coinfolio.portfolio.ui.portfolio.CoinAmounts;
+import com.coinfolio.portfolio.ui.portfolio.CoinLine;
+import com.coinfolio.portfolio.ui.portfolio.CoinLineLook;
+import com.coinfolio.portfolio.ui.portfolio.CoinNames;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
-import com.coinfolio.portfolio.ui.portfolio.Sparklines;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -68,8 +67,6 @@ final class PortfolioRows {
      * them, and even at their smallest they would be cut.
      */
     static final float LARGE_TYPE = 1.5f;
-    /** With [LARGE_TYPE], the weight of the value and result against the coin's 1: three fifths of the row. */
-    private static final float VALUES_SHARE = 1.5f;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -233,39 +230,24 @@ final class PortfolioRows {
         line.setMinimumHeight(dp(48));
         line.setPadding(dp(2), 0, dp(2), 0);
         line.addView(kit.coinIcon(definition, 32));
-        LinearLayout identity = identity(definition);
-        line.addView(identity, new LinearLayout.LayoutParams(0, -2, 1));
         Configuration screen = activity.getResources().getConfiguration();
         boolean largeType = screen.fontScale >= LARGE_TYPE;
-
-        String formattedQuote = unitPrice(host.quotes().get(row.coin));
-        TextView quote = kit.text(formattedQuote, 11, kit.muted, false);
-        quote.setContentDescription("Цена одной " + definition.symbol + ": " + formattedQuote);
-        if (largeType) {
-            fitted(quote, 6, 11);
-            quote.setGravity(Gravity.START);
-            identity.addView(quote);
-        } else {
-            quote.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-            quote.setPadding(dp(2), 0, dp(3), 0);
-            line.addView(quote, new LinearLayout.LayoutParams(-2, -2));
-        }
-
-        int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
-        View values = CoinValues.view(activity, new CoinValuesLook(row.value == null ? "—" : money(row.value),
-                signedMoney(row.profit) + " · " + signedPercent(row.profitPercent), kit.ink,
-                hidden() ? kit.muted : gain));
-        int valueWidth = screen.screenWidthDp < 360 ? 99 : 113;
-        line.addView(values, largeType ? new LinearLayout.LayoutParams(0, -2, VALUES_SHARE)
-                : new LinearLayout.LayoutParams(dp(valueWidth), -2));
-        box.addView(line);
-
+        List<BalanceHistory.Record> sparkline = null;
         if (!hidden() && screen.screenWidthDp >= 425 && screen.fontScale <= 1.15f) {
             BalanceRecorder.AssetHistoryState history = host.history(row.coin);
-            if (history != null && sparklineAvailable(history.records))
-                line.addView(Sparklines.sparklineView(activity, history.records), 2,
-                        new LinearLayout.LayoutParams(dp(42), dp(24)));
+            if (history != null && sparklineAvailable(history.records)) sparkline = history.records;
         }
+        String formattedQuote = unitPrice(host.quotes().get(row.coin));
+        int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
+        CoinNames names = new CoinNames(definition.symbol, definition.name, formattedQuote,
+                "Цена одной " + definition.symbol + ": " + formattedQuote);
+        CoinAmounts amounts = new CoinAmounts(row.value == null ? "—" : money(row.value),
+                signedMoney(row.profit) + " · " + signedPercent(row.profitPercent),
+                kit.ink, kit.muted, hidden() ? kit.muted : gain);
+        line.addView(CoinLine.view(activity, new CoinLineLook(names, amounts, sparkline, largeType,
+                screen.screenWidthDp < 360 ? 99 : 113)), new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(line);
+
         if (!row.holding.balanceValid) kit.addNote(box, "Проверьте остаток", 11, kit.negative);
         if (drawDivider) {
             View divider = new View(activity);
@@ -282,33 +264,5 @@ final class PortfolioRows {
                 + ". Стоимость " + (row.value == null ? "недоступна" : money(row.value))
                 + ". Результат " + signedMoney(row.profit) + ". Открыть актив");
         return box;
-    }
-
-    /** Ticker over the coin's name, both cut with an ellipsis. */
-    private LinearLayout identity(Portfolio.Asset definition) {
-        LinearLayout identity = new LinearLayout(activity);
-        identity.setOrientation(LinearLayout.VERTICAL);
-        identity.setPadding(dp(8), 0, dp(4), 0);
-        TextView ticker = kit.text(definition.symbol, 15, kit.ink, true);
-        ticker.setSingleLine(true);
-        ticker.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(ticker);
-        TextView name = kit.text(definition.name, 11, kit.muted, false);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(name);
-        return identity;
-    }
-
-    /**
-     * An amount on one line at the right of its column: too long for it, smaller, from [largest] down to [smallest]
-     * sp (an amount cut short would read as another), and cut with an ellipsis only when even that is too long. One
-     * line, not setSingleLine: a single-line TextView scrolls sideways, and its auto-size then only fits the height.
-     */
-    private static void fitted(TextView text, int smallest, int largest) {
-        text.setGravity(Gravity.RIGHT);
-        text.setMaxLines(1);
-        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        text.setAutoSizeTextTypeUniformWithConfiguration(smallest, largest, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     }
 }
