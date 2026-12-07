@@ -46,8 +46,14 @@ class AppContainer(context: Context) {
     /** Tests that must not reach the exchanges put a fake here before the screen asks for it. */
     @VisibleForTesting fun replaceExchanges(repository: ExchangeRepository) { exchangesOverride = repository }
 
+    private val liveCoinSearch: CoinSearch by lazy { CoinSearch() }
+    private var coinSearchOverride: CoinSearch? = null
+
     /** Coin search of the add-coin dialog. */
-    val coinSearch: CoinSearch by lazy { CoinSearch() }
+    val coinSearch: CoinSearch get() = coinSearchOverride ?: liveCoinSearch
+
+    /** Tests that must not reach CoinGecko put a fake here before the dialog searches. */
+    @VisibleForTesting fun replaceCoinSearch(search: CoinSearch) { coinSearchOverride = search }
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 

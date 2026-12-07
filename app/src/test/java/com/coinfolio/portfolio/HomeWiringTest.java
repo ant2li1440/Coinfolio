@@ -236,6 +236,11 @@ public class HomeWiringTest {
         assertEquals("ethereum", a.nav.selectedCoinId);
     }
 
+    @Test public void theCoinSearchWorksInTheOpenAccountsSession() throws Exception {
+        CoinPicker.Host picker = host(a.pages.coinPicker());
+        assertSame("The open account's work", a.account.scope(), picker.sessionScope());
+    }
+
     @Test public void exchangesKnowWhatIsRecordedAndWhetherTheyAreShowing() throws Exception {
         ExchangesScreen.Host exchanges = host(a.pages.exchanges());
         Map<String, Double> recorded = new HashMap<>(exchanges.recordedByTicker());

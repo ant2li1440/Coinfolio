@@ -1,11 +1,10 @@
 package com.coinfolio.portfolio.data
 
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
 import com.coinfolio.portfolio.domain.Portfolio
 import java.io.IOException
 import java.util.function.BiConsumer
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -25,9 +24,12 @@ class CoinSearch(
     /** The coins found, in the source's order. */
     suspend fun search(term: String): List<Portfolio.Asset> = withContext(io) { finder.search(term) }
 
-    /** [done] gets the coins found and null, or null and the reason the search failed. */
-    fun searchIn(owner: LifecycleOwner, term: String, done: BiConsumer<List<Portfolio.Asset>?, String?>): Job =
-        owner.lifecycleScope.launch {
+    /**
+     * [done] gets the coins found and null, or null and the reason the search failed, on [scope]'s thread;
+     * when [scope] is cancelled first, it gets nothing.
+     */
+    fun searchIn(scope: CoroutineScope, term: String, done: BiConsumer<List<Portfolio.Asset>?, String?>): Job =
+        scope.launch {
             val found = try {
                 search(term)
             } catch (e: IOException) {

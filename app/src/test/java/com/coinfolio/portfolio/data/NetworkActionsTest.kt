@@ -82,8 +82,8 @@ class NetworkActionsTest {
             listOf(btc)
         }, Dispatchers.Unconfined)
         val answers = mutableListOf<Pair<List<Portfolio.Asset>?, String?>>()
-        search.searchIn(activity, "btc") { found, problem -> answers += found to problem }
-        search.searchIn(activity, "too long") { found, problem -> answers += found to problem }
+        search.searchIn(activity.lifecycleScope, "btc") { found, problem -> answers += found to problem }
+        search.searchIn(activity.lifecycleScope, "too long") { found, problem -> answers += found to problem }
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf(listOf(btc) to null, null to "Для поиска CoinGecko укажите не более 100 символов."),
             answers)
