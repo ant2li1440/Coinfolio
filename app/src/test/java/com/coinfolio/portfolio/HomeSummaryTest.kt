@@ -35,6 +35,7 @@ class HomeSummaryTest {
     private var hidden = false
     private var ready = true
     private var failing = false
+    private var book = "Основной"
     private val currencies = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
@@ -54,7 +55,7 @@ class HomeSummaryTest {
         override fun priceAt(coin: String, at: Long): Double? = null
         override fun portfolioAllTime(): PerformanceSeries.Frame? = null
         override fun eye(compact: Boolean) = View(activity)
-        override fun bookName() = "Основной"
+        override fun bookName() = book
         override fun showBooks() { opened += "books" }
         override fun toggleTheme() { opened += "theme" }
         override fun setDisplayCurrency(code: String) { currencies += code }
@@ -141,8 +142,15 @@ class HomeSummaryTest {
     @Test fun brandShowsThePortfolioAndItsSwitch() {
         val hero = panel()
         home.addBrand(hero)
-        described(hero, "Портфель: Основной").performClick()
-        assertEquals(listOf("books"), opened)
+        // On screen, where Compose and Views alike can be read and tapped.
+        val shown = shownTexts(hero)
+        assertTrue(shown.toString(), shown.contains("Coinfolio"))
+        assertTrue(shown.toString(), shown.joinToString("").replace(" ", "") == "CoinfolioОСНОВНОЙ▾")
+        val controls = UiNodes.all(hero).map { it.description }
+        assertEquals(listOf("Портфель: Основной. Сменить", "Включить тёмную тему"), controls)
+        assertTrue("The portfolio's name handled the tap", UiNodes.find(hero, controls[0])!!.click())
+        assertTrue("The theme switch handled the tap", UiNodes.find(hero, controls[1])!!.click())
+        assertEquals(listOf("books", "theme"), opened)
     }
 
     @Test fun todayWaitsForYesterdayThenShowsTheMove() {
