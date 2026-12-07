@@ -152,43 +152,43 @@ final class ScreenRenderer {
     }
 
     private void renderToday() {
-        ViewKit kit = a.kit;
+        InsightsScreen insights = a.pages.insights();
         if (!a.services.sync().ready()) {
-            kit.addText(content, "Загружаем портфель…", 14, a.look.MUTED, false);
+            insights.renderLoading(content);
             return;
         }
         PortfolioAnalytics.Snapshot data;
         try {
             data = a.records.analyticsSnapshot();
         } catch (IllegalArgumentException ex) {
-            kit.addText(content, ex.getMessage(), 14, a.look.NEGATIVE, false);
+            insights.renderFailed(content, ex.getMessage());
             return;
         }
         if (!a.records.purchases.isEmpty() || !a.records.balanceOperations.isEmpty())
             a.services.history().requestAutomatic();
-        a.pages.insights().renderToday(content, Insights.today(a.pages.homeSummary().coins(data)), data.rows.size());
+        insights.renderToday(content, Insights.today(a.pages.homeSummary().coins(data)), data.rows.size());
     }
 
     private void renderInsights() {
-        ViewKit kit = a.kit;
+        InsightsScreen insights = a.pages.insights();
         if (!a.services.sync().ready()) {
-            kit.addText(content, "Загружаем портфель…", 14, a.look.MUTED, false);
+            insights.renderLoading(content);
             return;
         }
         if (a.amounts.balancesHidden) {
-            kit.addText(content, "Суммы скрыты. Откройте их, чтобы увидеть анализ.", 14, a.look.MUTED, false);
+            insights.renderHidden(content);
             return;
         }
         PortfolioAnalytics.Snapshot data;
         try {
             data = a.records.analyticsSnapshot();
         } catch (IllegalArgumentException ex) {
-            kit.addText(content, ex.getMessage(), 14, a.look.NEGATIVE, false);
+            insights.renderFailed(content, ex.getMessage());
             return;
         }
         boolean compose = insightsFresh;
         insightsFresh = false;
-        a.pages.insights().renderAnalysis(content, Insights.analyze(a.pages.homeSummary().facts(data)), compose);
+        insights.renderAnalysis(content, Insights.analyze(a.pages.homeSummary().facts(data)), compose);
     }
 
     /** Writes the sync state into the line under the page and into the settings list. */
