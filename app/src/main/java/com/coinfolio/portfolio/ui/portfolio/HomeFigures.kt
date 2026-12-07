@@ -109,7 +109,8 @@ private fun Figure(figure: HomeFigure, colors: KitColors, size: TextUnit) {
 private fun valueSize(figures: List<HomeFigure>, room: Int): TextUnit {
     val sides = with(LocalDensity.current) { kitPixels(CELL_SIDES_DP).roundToPx() } * 2
     val sizes = figures.zip(shares(room, figures.size)) { figure, share ->
-        kitFittedSize(I18n.tr(figure.value) ?: figure.value, VALUE, VALUE_SMALLEST_SP, VALUE_SP, share - sides)
+        val shown = I18n.tr(figure.value) ?: figure.value
+        kitFittedSize(shown, VALUE, VALUE_SMALLEST_SP, VALUE_SP, Constraints(maxWidth = share - sides))
     }
     return sizes.minByOrNull { it.value } ?: VALUE.fontSize
 }
