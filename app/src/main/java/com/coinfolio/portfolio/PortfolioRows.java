@@ -122,20 +122,20 @@ final class PortfolioRows {
         if (rows == null) return;
         rows.removeAllViews();
         if (!host.ledgerReady()) {
-            kit.addText(rows, "Загружаем портфель…", 14, kit.muted, false);
+            kit.addNote(rows, "Загружаем портфель…", 14, kit.muted);
             return;
         }
         PortfolioAnalytics.Snapshot snapshot;
         try {
             snapshot = host.snapshot();
         } catch (IllegalArgumentException ex) {
-            kit.addText(rows, host.privateMessage(ex.getMessage()), 14, kit.negative, false);
+            kit.addNote(rows, host.privateMessage(ex.getMessage()), 14, kit.negative);
             return;
         }
         PortfolioViewModel model = host.model();
         List<PortfolioAnalytics.Row> filtered = model.rows(snapshot, host::asset);
         if (filtered.isEmpty())
-            kit.addText(rows, PortfolioViewModel.emptyMessage(model.getQuery()), 16, kit.muted, false);
+            kit.addNote(rows, PortfolioViewModel.emptyMessage(model.getQuery()), 16, kit.muted);
         IntFunction<View> makeRow = index -> row(filtered.get(index), index + 1, index + 1 < filtered.size());
         if (snapshot.rows.size() > 12 || host.list() != null) host.showRows(filtered.size(), makeRow);
         else for (int index = 0; index < filtered.size(); index++) rows.addView(makeRow.apply(index));
@@ -252,7 +252,7 @@ final class PortfolioRows {
                 line.addView(Sparklines.sparklineView(activity, history.records), 2,
                         new LinearLayout.LayoutParams(dp(42), dp(24)));
         }
-        if (!row.holding.balanceValid) kit.addText(box, "Проверьте остаток", 11, kit.negative, false);
+        if (!row.holding.balanceValid) kit.addNote(box, "Проверьте остаток", 11, kit.negative);
         if (drawDivider) {
             View divider = new View(activity);
             divider.setBackgroundColor((kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000));

@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -10,7 +11,9 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
+import java.time.Duration
 import java.util.function.IntFunction
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The home asset rows: order, texts, hidden amounts, search, sort and the long-list switch. */
@@ -81,6 +85,19 @@ class PortfolioRowsTest {
 
     private fun texts(v: View) = views(v).filterIsInstance<TextView>().map { it.text.toString() }
 
+    /** The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. */
+    private fun shownTexts(v: View): List<String> {
+        activity.setContentView(v)
+        shadowOf(Looper.getMainLooper()).idle()
+        return UiNodes.texts(v).map { it.value }
+    }
+
+    /** What was put on screen goes, and what it left scheduled runs (see HomeSummaryTest). */
+    @After fun drain() {
+        activity.setContentView(View(activity))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
+    }
+
     @Test fun rowsAreOrderedByShareWithValueAndResult() {
         val content = shown()
         val lines = descriptions(content)
@@ -98,10 +115,10 @@ class PortfolioRowsTest {
         assertFalse(texts(shown()).any { it.contains("34") || it.contains("68") })
         hidden = false
         ready = false
-        assertEquals(listOf("Загружаем портфель…"), texts(shown()))
+        assertEquals(listOf("Загружаем портфель…"), shownTexts(shown()))
         ready = true
         model.query = "zzz"
-        assertEquals(listOf(PortfolioViewModel.emptyMessage("zzz")), texts(shown()))
+        assertEquals(listOf(PortfolioViewModel.emptyMessage("zzz")), shownTexts(shown()))
     }
 
     @Test fun anotherSortRedrawsAndTheSameOneDoesNot() {
@@ -119,5 +136,9 @@ class PortfolioRowsTest {
         val content = shown()
         assertEquals(listOf(13), listed)
         assertTrue("No rows in the column", descriptions(content).isEmpty())
+    }
+
+    private companion object {
+        const val DRAIN_MS = 500L
     }
 }

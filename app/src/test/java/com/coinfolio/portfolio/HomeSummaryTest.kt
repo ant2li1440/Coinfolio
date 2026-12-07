@@ -86,6 +86,13 @@ class HomeSummaryTest {
 
     private fun texts(v: View) = views(v).filterIsInstance<TextView>().map { it.text.toString() }
 
+    /** The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. */
+    private fun shownTexts(v: View): List<String> {
+        activity.setContentView(v)
+        shadowOf(Looper.getMainLooper()).idle()
+        return UiNodes.texts(v).map { it.value }
+    }
+
     private fun described(v: View, prefix: String) =
         views(v).first { it.contentDescription?.toString()?.startsWith(prefix) == true }
 
@@ -141,7 +148,7 @@ class HomeSummaryTest {
     @Test fun todayWaitsForYesterdayThenShowsTheMove() {
         val waiting = panel()
         home.addToday(waiting)
-        assertTrue(texts(waiting).contains(
+        assertTrue(shownTexts(waiting).contains(
             "Ждём вчерашние котировки — сводка появится, как только загрузится история цен."))
         CoinGeckoClient.CHANGE_24H["bitcoin"] = 10.0
         val coin = home.coins(snapshot).single()

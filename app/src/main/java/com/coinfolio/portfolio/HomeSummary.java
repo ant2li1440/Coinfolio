@@ -178,7 +178,7 @@ final class HomeSummary {
         balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));
         balancePanel.addView(balanceRow);
         if (snapshot != null && !snapshot.invalidBalances.isEmpty())
-            kit.addText(balancePanel, "Отрицательный остаток. Проверьте операции.", 12, kit.negative, false);
+            kit.addNote(balancePanel, "Отрицательный остаток. Проверьте операции.", 12, kit.negative);
 
         LinearLayout metrics = kit.horizontal();
         metrics.setBaselineAligned(false);
@@ -342,8 +342,8 @@ final class HomeSummary {
         title.setPadding(0, dp(2), 0, dp(6));
         body.addView(title);
         if (today == null) {
-            kit.addText(body, "Ждём вчерашние котировки — сводка появится, как только загрузится история цен.",
-                    13, kit.muted, false);
+            kit.addNote(body, "Ждём вчерашние котировки — сводка появится, как только загрузится история цен.",
+                    13, kit.muted);
         } else {
             addMoves(body, today);
         }
