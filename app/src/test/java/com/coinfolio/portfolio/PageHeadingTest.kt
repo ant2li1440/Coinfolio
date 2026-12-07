@@ -199,6 +199,7 @@ class PageHeadingTest {
         val stream = javaClass.classLoader!!.getResourceAsStream(RECORDED)
         assertNotNull("$RECORDED is missing: run with SCREENS_OUT=<dir> and copy headings.png", stream)
         val recorded = stream.use { BitmapFactory.decodeStream(it) }
+        DrawnPictures.keepIfDifferent("PageHeadingTest", recorded, drawn)
         assertEquals("Every heading is as wide as recorded", recorded.width, drawn.width)
         assertEquals("Every heading is as high as recorded", recorded.height, drawn.height)
         val wrong = mutableListOf<String>()

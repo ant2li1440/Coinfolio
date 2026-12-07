@@ -109,15 +109,17 @@ class IconsTest {
         System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let { dir ->
             FileOutputStream(File(dir, "line-icons.png")).use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        assertAsRecorded(drawn)
+        assertAsRecorded(drawn, "IconsTest")
     }
 
-    @Test fun composeDrawsEveryIconAsRecorded() = assertAsRecorded(composeSheet())
+    @Test fun composeDrawsEveryIconAsRecorded() = assertAsRecorded(composeSheet(), "IconsTest-compose")
 
-    private fun assertAsRecorded(drawn: Bitmap) {
+    /** [drawn] is the recorded sheet; if not, it is kept as [name]. */
+    private fun assertAsRecorded(drawn: Bitmap, name: String) {
         val stream = javaClass.classLoader!!.getResourceAsStream(RECORDED)
         assertNotNull("$RECORDED is missing: run with SCREENS_OUT=<dir> and copy line-icons.png", stream)
         val recorded = stream.use { BitmapFactory.decodeStream(it) }
+        DrawnPictures.keepIfDifferent(name, recorded, drawn)
         assertEquals(recorded.width, drawn.width)
         assertEquals(recorded.height, drawn.height)
         val expected = pixels(recorded)
