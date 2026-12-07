@@ -92,10 +92,13 @@ public class AuroraScreenshotTest {
                     assertTrue("The eye is on the balance's line", new android.graphics.Rect(at[0], at[1],
                             at[0] + line.getWidth(), at[1] + line.getHeight()).contains(eye.getBounds()));
                     tap("Скрыть все суммы");
+                });
+                // The rows are built again; a row drawn by Compose has its texts once composed, by the next frame.
+                instrumentation.waitForIdleSync();
+                onMain(() -> {
                     assertTrue("ETH's price hidden", UiNodes.descriptions(activity.getWindow().getDecorView())
                             .contains("Цена одной ETH: ••••"));
                     tap("Показать все суммы");
-
                 });
                 instrumentation.waitForIdleSync();
                 onMain(() -> {
