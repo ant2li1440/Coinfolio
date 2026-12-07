@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.BackupJson
 import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.domain.Portfolio
@@ -26,8 +27,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 
 /**
- * «Локальные версии» in «Резервная копия»: the device's copies of the open portfolio, read from disk, and what
- * becomes of that list when it comes after the account changed.
+ * «Локальные версии» in «Резервная копия»: the device's copies of the open portfolio and the copy chosen among
+ * them, read from disk, and what becomes of what was read when it comes after the account changed.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -85,7 +86,10 @@ class BackupVersionsTest {
     private val disk = StandardTestDispatcher()
     private val copies = BackupActions(activity, host, disk)
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() {
+        I18n.use(false)
+        AppContainer.of(activity).replaceFiles(BackupFiles(activity.contentResolver, disk))
+    }
 
     @After fun close() {
         ShadowAlertDialog.getLatestAlertDialog()?.dismiss()
@@ -112,6 +116,20 @@ class BackupVersionsTest {
     }
 
     private fun shownList(): AlertDialog? = ShadowAlertDialog.getLatestAlertDialog()
+
+    /** The list of copies is open, and the first copy in it is chosen. */
+    private fun chooseTheCopy() {
+        openVersions()
+        answer()
+        shadowOf(shownList()).clickOnItem(0)
+    }
+
+    /** The question asked before a copy is imported, if one is on screen. */
+    private fun importQuestion(): AlertDialog? = ShadowAlertDialog.getLatestAlertDialog()
+        ?.takeIf { it.isShowing && shadowOf(it).title.toString() == "Импортировать портфель?" }
+
+    /** The device's copy no longer matches its name: it was damaged. */
+    private fun damage() = backups.versions().single().writeText("{}")
 
     @Test fun theSameAccountIsToldThereAreNoCopiesYet() {
         openVersions()
@@ -144,6 +162,42 @@ class BackupVersionsTest {
         val list = shownList()
         assertTrue("The list is shown for the account open now", list != null && list.isShowing)
         assertEquals(1, shadowOf(list).items.size)
+    }
+
+    @Test fun aChosenCopyIsReadAndOfferedForImportToTheSameAccount() {
+        oneCopy()
+        chooseTheCopy()
+        assertNull("Not before the copy is read", importQuestion())
+        answer()
+        assertTrue("The import question is shown", importQuestion() != null)
+        assertEquals(emptyList<String>(), toasts)
+    }
+
+    @Test fun aCopyReadAfterTheAccountChangedIsNotOffered() {
+        oneCopy()
+        chooseTheCopy()
+        session.next()
+        answer()
+        assertNull("No import question for the old account", importQuestion())
+        assertEquals(emptyList<String>(), toasts)
+    }
+
+    @Test fun aDamagedCopyIsReportedToTheSameAccount() {
+        oneCopy()
+        damage()
+        chooseTheCopy()
+        answer()
+        assertEquals(listOf("Импорт не выполнен: Файл повреждён."), toasts)
+        assertNull(importQuestion())
+    }
+
+    @Test fun aDamagedCopyFoundAfterTheAccountChangedIsNotReported() {
+        oneCopy()
+        damage()
+        chooseTheCopy()
+        session.next()
+        answer()
+        assertEquals("Nothing is said for the old account", emptyList<String>(), toasts)
     }
 
     @Test fun noCopiesThatComeAfterTheAccountChangedAreNotReported() {

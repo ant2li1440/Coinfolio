@@ -316,16 +316,17 @@ final class BackupActions {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return;
         BooleanSupplier session = host.session();
         FileCheck check = internal == null ? null : () -> internal.verify(new File(uri.getPath()));
-        app().getFiles().readJsonIn((LifecycleOwner) activity, uri, check, (decoded, e) -> {
+        // Read in the account's own work: a copy read for an account no longer open is neither offered nor reported.
+        app().getFiles().readJsonIn(host.sessionScope(), uri, check, (decoded, e) -> {
             if (e != null) {
-                if (session.getAsBoolean()) host.toast(host.privateMessage("Импорт не выполнен: "
+                host.toast(host.privateMessage("Импорт не выполнен: "
                         + (e.getMessage() == null ? "проверьте JSON-файл" : e.getMessage())));
                 return;
             }
             List<Portfolio.Purchase> imported = decoded.purchases;
             List<Portfolio.Asset> importedAssets = decoded.assets;
             List<Portfolio.BalanceOperation> importedOperations = decoded.operations;
-            if (!session.getAsBoolean() || !host.requireRevealed() || !host.requireLedgerReady()) return;
+            if (!host.requireRevealed() || !host.requireLedgerReady()) return;
             try {
                 checkMerged(imported, importedOperations);
             } catch (IllegalArgumentException ex) {

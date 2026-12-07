@@ -12,6 +12,7 @@ import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -65,10 +66,13 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
     fun writeXlsxIn(owner: LifecycleOwner, uri: Uri, sheets: List<XlsxExport.Sheet>, done: Consumer<Exception?>): Job =
         owner.lifecycleScope.launch { done.accept(attempt { writeXlsx(uri, sheets) }) }
 
-    /** [done] gets the decoded backup, or null and the reason it could not be read. */
-    fun readJsonIn(owner: LifecycleOwner, uri: Uri, check: FileCheck?,
+    /**
+     * [done] gets the decoded backup, or null and the reason it could not be read, on [scope]'s thread; when
+     * [scope] is cancelled first, it gets nothing.
+     */
+    fun readJsonIn(scope: CoroutineScope, uri: Uri, check: FileCheck?,
                    done: BiConsumer<BackupJson?, Exception?>): Job =
-        owner.lifecycleScope.launch {
+        scope.launch {
             var backup: BackupJson? = null
             val error = attempt { backup = readJson(uri, check) }
             done.accept(backup, error)

@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
 import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.BackupJson
 import com.coinfolio.portfolio.data.XlsxExport
@@ -114,12 +115,12 @@ class BackupFilesTest {
 
         var read: BackupJson? = null
         var failure: Exception? = null
-        files.readJsonIn(activity, uri, null) { b, e -> read = b; failure = e }
+        files.readJsonIn(activity.lifecycleScope, uri, null) { b, e -> read = b; failure = e }
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(failure)
         assertEquals(GoldenLedgerTest.purchases().size, read!!.purchases.size)
 
-        files.readJsonIn(activity, file("broken.json", "{"), null) { b, e -> read = b; failure = e }
+        files.readJsonIn(activity.lifecycleScope, file("broken.json", "{"), null) { b, e -> read = b; failure = e }
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(read)
         assertTrue(failure is org.json.JSONException)
