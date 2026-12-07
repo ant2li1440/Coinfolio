@@ -10,6 +10,7 @@ import android.widget.TextView;
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
+import com.coinfolio.portfolio.ui.kit.KitLiveNote;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.util.Date;
@@ -63,7 +64,8 @@ final class QuoteControls {
     private final Context context;
     private final ViewKit kit;
     private final Host host;
-    private TextView priceStatus, dialogPriceStatus;
+    private KitLiveNote priceStatus;
+    private TextView dialogPriceStatus;
     private View priceButton;
 
     QuoteControls(Context context, ViewKit kit, Host host) {
@@ -149,7 +151,7 @@ final class QuoteControls {
     void updateStatus() {
         if (priceStatus == null && dialogPriceStatus == null) return;
         String message = status();
-        if (priceStatus != null) priceStatus.setText(message);
+        if (priceStatus != null) priceStatus.show(message);
         if (dialogPriceStatus != null) dialogPriceStatus.setText(message);
     }
 
@@ -175,8 +177,8 @@ final class QuoteControls {
 
     /** The status line and «↻ Обновить цены и историю» under a history chart. */
     void addRefresh(LinearLayout panel) {
-        priceStatus = kit.text("", 12, kit.muted, false);
-        panel.addView(priceStatus);
+        priceStatus = kit.liveNote(12, kit.muted);
+        panel.addView(priceStatus.getView(), new LinearLayout.LayoutParams(-1, -2));
         updateStatus();
         priceButton = kit.pageButton("↻ Обновить цены и историю", () -> {
             refresh(true);

@@ -8,7 +8,6 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Switch
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -139,17 +138,26 @@ class QuoteControlsTest {
 
     private fun panel() = LinearLayout(activity).also { controls.addRefresh(it) }
 
-    private fun status(panel: View) = views(panel).filterIsInstance<TextView>().first { it !is Button }.text.toString()
+    /** Puts [panel] on the screen and lets Compose draw what changed in it. */
+    private fun onScreen(panel: View) {
+        if (panel.parent == null) activity.setContentView(panel)
+        // Compose shows a change on its next frame: the test's own clock gives that frame (an earlier test of the
+        // run can leave Compose's shared one silent under Robolectric), and the change is sent to it first (see
+        // PerformanceChartTest.settle).
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
+    }
+
+    /** The panel's status line, on the screen, as it reads there (a View or Compose). */
+    private fun status(panel: View): String {
+        onScreen(panel)
+        return UiNodes.texts(panel).first { it.value != REFRESH }.value
+    }
 
     /** The panel's «↻ Обновить цены и историю», on the screen, as a screen reader finds it (a View or Compose). */
     private fun button(panel: View): UiNodes.Node {
-        if (panel.parent == null) activity.setContentView(panel)
-        // The button is drawn by Compose, which shows a change on its next frame: the test's own clock gives
-        // that frame (an earlier test of the run can leave Compose's shared one silent under Robolectric), and
-        // the change is sent to it first (see PerformanceChartTest.settle).
-        Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
-        return UiNodes.find(panel, "↻ Обновить цены и историю")!!
+        onScreen(panel)
+        return UiNodes.find(panel, REFRESH)!!
     }
 
     @Test fun aManualRefreshShowsProgressThenThePricesAndRecordsThem() = quotes {
@@ -213,5 +221,9 @@ class QuoteControlsTest {
         assertFalse(model.auto)
         assertFalse(interval.isEnabled)
         assertEquals(listOf("auto=false"), saved)
+    }
+
+    private companion object {
+        const val REFRESH = "↻ Обновить цены и историю"
     }
 }
