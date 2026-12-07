@@ -39,7 +39,10 @@ class SerialWork(base: CoroutineDispatcher) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val lane = base.limitedParallelism(1)
 
-    /** The last task handed over: the next one answers only after it has answered or been dropped. */
+    /**
+     * The last task handed over, until it ends: the next one answers only after it has answered or been
+     * dropped.
+     */
     private val last = AtomicReference<Job?>(null)
 
     /** [done] gets the result on the main thread, unless the task was cancelled or [owner] destroyed. */
@@ -60,6 +63,11 @@ class SerialWork(base: CoroutineDispatcher) {
             done.accept(result)
         }
         earlier = last.getAndSet(task)
+        // Otherwise every task would keep the one before it, and the queue every task it ever had.
+        task.invokeOnCompletion {
+            earlier = null
+            last.compareAndSet(task, null)
+        }
         task.start()
         return task
     }
