@@ -64,7 +64,8 @@ class HistoryPageTest {
 
     /**
      * Waits until what the recorder read from the disk has reached it (the disk works one task at a time, in
-     * order), so a read that ends late cannot undo a warning the test sets.
+     * order), so a read that ends late cannot undo a warning the test sets. A task as short as this one may
+     * answer at once, before an earlier task's answer waiting on the main thread: that answer runs last.
      */
     private fun diskRead() {
         val app = AppContainer.of(activity)
@@ -76,6 +77,7 @@ class HistoryPageTest {
             Thread.sleep(10)
         }
         assertTrue("The disk answered", done)
+        idle()
     }
 
     private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
