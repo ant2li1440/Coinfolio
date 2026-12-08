@@ -227,11 +227,27 @@ class HomeFooterTest {
         )
         for (coin in buys.map { it.coin }.distinct()) recorder.forAsset(coin)?.records = days
         home(opened = false)
-        val list = end()
+        val log = StringBuilder()
+        val start = list()
+        log.append("start count=${start.count} h=${start.height} last=${start.lastVisiblePosition}; ")
+        var steps = 0
+        var lists = 0
+        var seen = list()
+        while (list().lastVisiblePosition < list().count - 1 && steps++ < SCROLL_STEPS) {
+            val l = list()
+            log.append("[$steps h=${l.height} f=${l.firstVisiblePosition} last=${l.lastVisiblePosition}/${l.count} ch=${l.childCount}]")
+            l.scrollListBy(l.height)
+            idle()
+            if (list() !== seen) { lists++; seen = list(); log.append("NEWLIST ") }
+        }
+        val list = list()
+        log.append(" end steps=$steps lists=$lists h=${list.height} f=${list.firstVisiblePosition} last=${list.lastVisiblePosition}/${list.count} attached=${list.isAttachedToWindow} shown=${list.isShown}")
+        log.append(" texts=${texts(list).takeLast(12)}")
+        log.append(" page=${texts(page()).takeLast(8)}")
         val rows = views(list).filter { it.contentDescription?.startsWith("Позиция ") == true }
         assertTrue("Coin rows on screen", rows.isNotEmpty())
         assertTrue("Each with its sparkline", rows.all { row -> views(row).any { it is ComposeView } })
-        assertTrue("Under the last coin", texts(list).contains("Проданные монеты"))
+        assertTrue("Under the last coin: $log", texts(list).contains("Проданные монеты"))
     }
 
     private companion object {
