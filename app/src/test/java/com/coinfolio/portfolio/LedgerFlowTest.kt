@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio
 
 import android.os.Looper
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.LedgerRepository
 import com.coinfolio.portfolio.data.LedgerRepositoryTest
@@ -74,15 +72,9 @@ class LedgerFlowTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun find(v: View, match: (View) -> Boolean): View? {
-        if (match(v)) return v
-        if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i), match)?.let { return it }
-        return null
-    }
-
-    private fun shows(prefix: String) = find(fixture.activity.window.decorView) {
-        it.contentDescription?.toString()?.startsWith(prefix) == true
-    } != null
+    /** Whether a control on screen, a View or a Compose node alike, is described as starting with [prefix]. */
+    private fun shows(prefix: String) =
+        UiNodes.all(fixture.activity.window.decorView).any { it.description.startsWith(prefix) }
 
     private fun deliver(purchases: List<Portfolio.Purchase> = buys, pending: Boolean = false) {
         source.observer!!.onData(purchases, false, pending)

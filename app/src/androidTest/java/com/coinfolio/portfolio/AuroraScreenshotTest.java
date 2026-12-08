@@ -82,15 +82,14 @@ public class AuroraScreenshotTest {
                     assertNull(findView(root, v -> description(v).startsWith("Ваши активы")));
                     assertTrue("ETH's price", UiNodes.descriptions(root).stream()
                             .anyMatch(said -> said.startsWith("Цена одной ETH: $3\u202F140,00")));
-                    View balance = requireView(root, v -> description(v).endsWith(". Открыть историю стоимости"));
-                    // The eye sits on the balance's line, whether it is a View or a Compose node.
+                    UiNodes.Node balance = ending(root, ". Открыть историю стоимости");
+                    assertNotNull("The portfolio's value is on the home page", balance);
+                    // The eye sits on the value's line, at its end: within the amount's height, after it.
                     UiNodes.Node eye = UiNodes.find(root, "Скрыть все суммы");
                     assertNotNull("The eye is on the home page", eye);
-                    View line = (View) balance.getParent();
-                    int[] at = new int[2];
-                    line.getLocationOnScreen(at);
-                    assertTrue("The eye is on the balance's line", new android.graphics.Rect(at[0], at[1],
-                            at[0] + line.getWidth(), at[1] + line.getHeight()).contains(eye.getBounds()));
+                    android.graphics.Rect value = balance.getBounds(), at = eye.getBounds();
+                    assertTrue("The eye is on the balance's line",
+                            at.top >= value.top && at.bottom <= value.bottom && at.left >= value.right);
                     tap("Скрыть все суммы");
                 });
                 // The rows are built again; a row drawn by Compose has its texts once composed, by the next frame.
@@ -123,7 +122,7 @@ public class AuroraScreenshotTest {
                 capture(mode+"-08-analytics");
                 onMain(() -> tap("Портфель"));
 
-                onMain(() -> click(v -> description(v).endsWith(". Открыть историю стоимости")));
+                onMain(() -> tapEnding(". Открыть историю стоимости"));
                 instrumentation.waitForIdleSync();
                 for (String range : new String[]{"24ч", "7д", "1м", "1г", "Всё"}) {
                     onMain(() -> choose("Период: ", range));
@@ -567,6 +566,19 @@ public class AuroraScreenshotTest {
     boolean isChosen(String prefix, String label) {
         UiNodes.Node node = UiNodes.find(activity.getWindow().getDecorView(), prefix + label + ", выбрано");
         return node != null && node.getSelected();
+    }
+
+    /** The control under [root] whose description ends with [end], a View or a Compose node alike; or null. */
+    static UiNodes.Node ending(View root, String end) {
+        for (UiNodes.Node node : UiNodes.all(root)) if (node.getDescription().endsWith(end)) return node;
+        return null;
+    }
+
+    /** Taps the control whose description ends with [end], a View or a Compose node alike. */
+    void tapEnding(String end) {
+        UiNodes.Node node = ending(activity.getWindow().getDecorView(), end);
+        assertNotNull("Expected control is present: …" + end, node);
+        assertTrue("The production navigation listener handled the click", node.click());
     }
 
     void click(Predicate<View> selector) {

@@ -10,16 +10,19 @@ import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitResultLook;
 import com.coinfolio.portfolio.ui.portfolio.AmountLook;
+import com.coinfolio.portfolio.ui.portfolio.AmountMotion;
+import com.coinfolio.portfolio.ui.portfolio.BalanceActions;
+import com.coinfolio.portfolio.ui.portfolio.BalanceLook;
 import com.coinfolio.portfolio.ui.portfolio.BrandLook;
 import com.coinfolio.portfolio.ui.portfolio.CurrencyLook;
-import com.coinfolio.portfolio.ui.portfolio.HomeAmount;
+import com.coinfolio.portfolio.ui.portfolio.HomeBalance;
 import com.coinfolio.portfolio.ui.portfolio.HomeBrand;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
-import com.coinfolio.portfolio.ui.portfolio.HomeValue;
 import com.coinfolio.portfolio.ui.portfolio.TodayCard;
 import com.coinfolio.portfolio.ui.portfolio.TodayLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayMover;
@@ -54,8 +57,8 @@ final class HomeSummary {
         Double priceAt(String coin, long at);
         /** The prepared all-time portfolio chart; null until calculated. */
         PerformanceSeries.Frame portfolioAllTime();
-        /** The control that shows or hides all amounts. */
-        View eye(boolean compact);
+        /** The eye that shows or hides all amounts, the smaller one of the home page's value. */
+        HeadingEye eye();
         /** The open portfolio's name. */
         String bookName();
         void showBooks();
@@ -141,39 +144,23 @@ final class HomeSummary {
         String amount = hidden() ? PRIVATE_VALUE : snapshot == null ? "Загрузка…"
                 : snapshot.complete ? money(snapshot.totalValue) : "Нет полной оценки";
 
-        LinearLayout balancePanel = new LinearLayout(activity);
-        balancePanel.setOrientation(LinearLayout.VERTICAL);
-        balancePanel.setPadding(0, dp(4), 0, dp(4));
-        hero.addView(balancePanel, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout balanceRow = kit.horizontal();
-        LinearLayout values = new LinearLayout(activity);
-        values.setOrientation(LinearLayout.VERTICAL);
         CurrencyLook currency = new CurrencyLook(Formats.getCurrency(), this::nextCurrency);
-        values.addView(HomeValue.label(activity, currency, KitColors.from(kit.palette), motion::enabled),
-                new LinearLayout.LayoutParams(-1, -2));
         boolean partial = snapshot != null && !snapshot.complete && !hidden();
-        // Compose draws the amount; its View keeps what the amount does, as the TextView did.
-        View balance = HomeAmount.view(activity, new AmountLook(amount, partial, kit.tone(kit.ink)));
-        balance.setFocusable(true);
-        balance.setContentDescription(hidden() ? "Стоимость портфеля скрыта. Открыть историю стоимости"
-                : amount + ". Открыть историю стоимости");
-        motion.press(balance);
-        balance.setOnClickListener(v -> host.openHistory());
-        animateAmount(balance, amount, !hidden() && snapshot != null && snapshot.complete);
-        LinearLayout amountLine = kit.horizontal();
-        amountLine.addView(balance, new LinearLayout.LayoutParams(0, dp(62), 1));
-        amountLine.addView(host.eye(true), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        values.addView(amountLine);
+        AmountLook shown = new AmountLook(amount, partial, kit.tone(kit.ink));
+        String spoken = hidden() ? "Стоимость портфеля скрыта. Открыть историю стоимости"
+                : amount + ". Открыть историю стоимости";
         String arrow = pnl == null ? "" : pnl < 0 ? "↘ " : "↗ ";
         Integer surface = pnl == null || hidden() ? null
                 : pnl < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
         KitResultLook result = new KitResultLook(arrow + signedPercent(change), signedMoney(pnl) + " за всё время",
                 kit.tone(resultColor), kit.tone(kit.muted), surface);
-        values.addView(HomeValue.result(activity, result), new LinearLayout.LayoutParams(-1, -2));
-        balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));
-        balancePanel.addView(balanceRow);
-        if (snapshot != null && !snapshot.invalidBalances.isEmpty())
-            kit.addNote(balancePanel, "Отрицательный остаток. Проверьте операции.", 12, kit.negative);
+        String warning = snapshot != null && !snapshot.invalidBalances.isEmpty()
+                ? "Отрицательный остаток. Проверьте операции." : null;
+        BalanceLook look = new BalanceLook(currency, shown, spoken, result, warning, kit.tone(kit.negative));
+        AmountMotion moving = amountMotion(amount, !hidden() && snapshot != null && snapshot.complete);
+        BalanceActions actions = new BalanceActions(host::openHistory, moving, host.eye());
+        hero.addView(HomeBalance.view(activity, look, actions, KitColors.from(kit.palette), motion::enabled),
+                new LinearLayout.LayoutParams(-1, -2));
 
         List<HomeFigure> figures = java.util.Arrays.asList(
                 new HomeFigure("Инвестировано", snapshot == null ? "—" : money(snapshot.invested), kit.tone(kit.ink)),
@@ -191,21 +178,23 @@ final class HomeSummary {
     }
 
     /** The first amount enters; a changed one later pulses, at most every 400 ms. */
-    private void animateAmount(View balance, String amount, boolean shown) {
+    private AmountMotion amountMotion(String amount, boolean shown) {
         if (!shown) {
             lastPortfolioAmount = null;
-            return;
+            return AmountMotion.STILL;
         }
         long now = android.os.SystemClock.uptimeMillis();
+        AmountMotion moving = AmountMotion.STILL;
         if (firstHomeAmount) {
             firstHomeAmount = false;
-            motion.enter(balance, 4, 255);
+            moving = AmountMotion.ENTERS;
         } else if (lastPortfolioAmount != null && !amount.equals(lastPortfolioAmount)
                 && now - lastAmountEffect >= 400) {
-            motion.updateAmount(balance);
+            moving = AmountMotion.CHANGES;
             lastAmountEffect = now;
         }
         lastPortfolioAmount = amount;
+        return moving;
     }
 
     /** Coins with their 24-hour move on the quantity held now (top-ups never count as a move). */

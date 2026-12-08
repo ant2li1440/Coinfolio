@@ -12,6 +12,8 @@ import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.kit.EyeLook
+import com.coinfolio.portfolio.ui.kit.HeadingEye
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,7 +59,7 @@ class HomeSummaryTest {
         override fun now() = 1_770_000_000_000L
         override fun priceAt(coin: String, at: Long): Double? = null
         override fun portfolioAllTime(): PerformanceSeries.Frame? = null
-        override fun eye(compact: Boolean) = View(activity)
+        override fun eye() = HeadingEye(EyeLook(hidden, true, 0)) {}
         override fun bookName() = book
         override fun showBooks() { opened += "books" }
         override fun toggleTheme() { opened += "theme" }
@@ -100,19 +102,24 @@ class HomeSummaryTest {
     private fun described(v: View, prefix: String) =
         views(v).first { it.contentDescription?.toString()?.startsWith(prefix) == true }
 
+    /** The control under [root] on screen described as starting with [start]: a View or a Compose node alike. */
+    private fun control(root: View, start: String) = UiNodes.all(root).single { it.description.startsWith(start) }
+
     @Test fun valueResultAndFigures() {
         val hero = panel()
         val content = panel()
         home.addBalance(hero, content)
-        val top = shownTexts(hero)
-        assertTrue(top.toString(), top.contains(Formats.money(34200.0)))
-        assertTrue(top.contains("↗ " + Formats.signedPercent(14.0)))
-        assertTrue(top.contains(Formats.signedMoney(4200.0) + " за всё время"))
         val figures = shownTexts(content)
         assertTrue(figures.toString(), figures.contains(Formats.money(30000.0)))
         assertTrue(figures.contains(Formats.signedMoney(4200.0)))
         assertTrue(figures.contains(Formats.signedPercent(14.0)))
-        described(hero, Formats.money(34200.0)).performClick()
+        val top = shownTexts(hero)
+        assertTrue(top.toString(), top.contains(Formats.money(34200.0)))
+        assertTrue(top.contains("↗ " + Formats.signedPercent(14.0)))
+        assertTrue(top.contains(Formats.signedMoney(4200.0) + " за всё время"))
+        val value = control(hero, Formats.money(34200.0))
+        assertEquals(Formats.money(34200.0) + ". Открыть историю стоимости", value.description)
+        assertTrue("The value handled the tap", value.click())
         assertEquals(listOf("history"), opened)
     }
 
@@ -121,7 +128,7 @@ class HomeSummaryTest {
         val hero = panel()
         home.addBalance(hero, panel())
         assertFalse(shownTexts(hero).any { it.contains("34") })
-        described(hero, "Стоимость портфеля скрыта. Открыть историю стоимости")
+        control(hero, "Стоимость портфеля скрыта. Открыть историю стоимости")
         hidden = false
         ready = false
         val loading = panel()

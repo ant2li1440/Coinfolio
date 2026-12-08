@@ -17,6 +17,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.kit.EyeLook
+import com.coinfolio.portfolio.ui.kit.HeadingEye
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -110,7 +112,7 @@ class HomeNotesLookTest {
         override fun now() = NOW
         override fun priceAt(coin: String, at: Long): Double? = null
         override fun portfolioAllTime(): PerformanceSeries.Frame? = null
-        override fun eye(compact: Boolean) = View(activity)
+        override fun eye() = HeadingEye(EyeLook(false, true, 0)) {}
         override fun bookName() = "Основной"
         override fun showBooks() = Unit
         override fun toggleTheme() = Unit

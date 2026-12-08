@@ -83,7 +83,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             capture("dark-portfolio");
             onMain(()->{
-                click(v->description(v).endsWith(". Открыть историю стоимости"));
+                tapEnding(HISTORY);
             });
             awaitHistoricalChart();
             for(String range:new String[]{"24ч","7д","1г","Всё","1м"}){
@@ -218,13 +218,11 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     }
 
     /**
-     * A new price shows the exact new amount, fading in; the same amount drawn again does not fade. The amount's
-     * View (a TextView, or the ComposeView it is drawn in) is read as on screen once it has drawn: a ComposeView
-     * composes its text on the next frame, not during the render that adds it.
+     * A new price shows the exact new amount, and the same amount drawn again stays. The amount is read as on screen
+     * once it has drawn: Compose composes its text on the next frame, not during the render that adds it.
      */
     @SuppressWarnings("unchecked")
     private void verifyExactMoneyWhenUpdated() throws Exception {
-        AtomicReference<View> display=new AtomicReference<>();
         AtomicReference<String> money=new AtomicReference<>();
         onMain(()->{
             putQuotes(java.util.Collections.singletonMap("bitcoin",quotesModel().getPrices().get("bitcoin")+100));
@@ -233,19 +231,12 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             double exact=((PortfolioAnalytics.Snapshot)data).totalValue;
             money.set((String)invoke("money",new Class<?>[]{double.class},exact));
             invoke("render",new Class<?>[0]);
-            View shown=findView((View)get("content"),v->description(v).endsWith(HISTORY));
-            assertNotNull(shown);
-            assertTrue("An actual change fades the exact amount",shown.getAlpha()<1f);
-            display.set(shown);
         });
-        await("The exact new amount is shown",()->money.get().equals(shownText(display.get())));
-        AtomicReference<View> stable=new AtomicReference<>();
-        onMain(()->{
-            invoke("render",new Class<?>[0]);
-            stable.set(findView((View)get("content"),v->description(v).endsWith(HISTORY)));
-            assertEquals(1f,stable.get().getAlpha(),0);
-        });
-        await("The same amount is shown again",()->money.get().equals(shownText(stable.get())));
+        // How a changed amount pulses (and the same one keeps still) is HomeBalanceLookTest's: the value is drawn by
+        // Compose, whose motion a View's alpha no longer shows.
+        await("The exact new amount is shown",()->shows((View)get("content"),money.get()));
+        onMain(()->invoke("render",new Class<?>[0]));
+        await("The same amount is shown again",()->shows((View)get("content"),money.get()));
     }
 
     @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {
@@ -255,18 +246,21 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];
-            // A View control with AuroraMotion.press at the top of the home page (the portfolio's value,
-            // which opens its history on a tap, not on the cancelled touch below), wholly on screen on any
-            // phone; press feedback of Views is what is tested. The value enters with a short motion when the
-            // portfolio is first shown (AuroraMotion.enter): the touch waits until it stands in its place.
+            // A View control with AuroraMotion.press on the home page: «Что произошло сегодня», which opens the
+            // day's summary on a tap, not on the cancelled touch below; press feedback of Views is what is tested.
+            // It is scrolled wholly on screen first, and the touch waits until it stands still there.
+            onMain(()->{
+                View view=requiredDescriptionStarting(TODAY);
+                view.requestRectangleOnScreen(new android.graphics.Rect(0,0,view.getWidth(),view.getHeight()),true);
+            });
             await("The pressed control is wholly on screen",()->{
-                View view=requiredDescriptionEnding(HISTORY);
+                View view=requiredDescriptionStarting(TODAY);
                 android.graphics.Rect shown=new android.graphics.Rect();
                 return view.getGlobalVisibleRect(shown)&&shown.width()==view.getWidth()
                         &&shown.height()==view.getHeight();
             });
             onMain(()->{
-                View view=requiredDescriptionEnding(HISTORY);
+                View view=requiredDescriptionStarting(TODAY);
                 assertTrue(view.hasOnClickListeners());
                 assertTrue(view.getWidth()>0);
                 view.getLocationOnScreen(center);
@@ -279,7 +273,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             try{
                 await(()->{
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescriptionEnding(HISTORY));
+                            control.get(),requiredDescriptionStarting(TODAY));
                     return control.get().getScaleX()<.9901f;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
@@ -310,16 +304,12 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     /** The portfolio's value on the home page is described as «<amount>. Открыть историю стоимости». */
     private static final String HISTORY=". Открыть историю стоимости";
 
-    /** What [view] shows, from a TextView or a Compose text alike. */
-    private static String shownText(View view){
-        StringBuilder shown=new StringBuilder();
-        for(UiNodes.Text text:UiNodes.texts(view))shown.append(text.getValue());
-        return shown.toString();
-    }
+    /** «Что произошло сегодня» on the home page is described as beginning so. */
+    private static final String TODAY="Что произошло сегодня";
 
-    private View requiredDescriptionEnding(String end){
-        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).endsWith(end));
-        assertNotNull(end,view);
+    private View requiredDescriptionStarting(String start){
+        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));
+        assertNotNull(start,view);
         return view;
     }
 

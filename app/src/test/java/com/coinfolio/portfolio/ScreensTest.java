@@ -117,8 +117,9 @@ public class ScreensTest {
         idle();
         assertNotNull(find(root(), text("Активы")));
         // Fixture: 0.4496 BTC·68 400 + 4.5 ETH·3 140 + 45 SOL·152 + 540 TON·4.85 + 150 LINK·18.7.
-        View balance = find(root(), description("$57 146,64"));
-        assertNotNull("balance with its exact value", balance);
+        // The portfolio's value is drawn by Compose: it is a node on screen, not a View.
+        assertTrue("balance with its exact value",
+                UiNodes.all(root()).stream().anyMatch(n -> n.getDescription().startsWith("$57 146,64")));
         assertNotNull("first asset row", find(root(), description("Позиция 1.")));
     }
 
