@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.asset
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
@@ -41,13 +38,6 @@ class CoinHeroLook(
     val sign: KitCoinSignLook,
 )
 
-/** The row at the top of a coin's page, drawn by Compose. */
-object CoinHero {
-    @JvmStatic
-    fun view(context: Context, look: CoinHeroLook, colors: KitColors): View =
-        ComposeView(context).apply { setContent { Hero(look, colors) } }
-}
-
 /** The tag of the row (Modifier.testTag), for tests to find it on the page. */
 const val COIN_HERO_TAG = "coin.hero"
 
@@ -60,8 +50,8 @@ private const val SIGN_DP = 64
  * and the coin's sign at the end, all from the top. The ticker on one line, cut with «…» when it is too long.
  */
 @Composable
-private fun Hero(look: CoinHeroLook, colors: KitColors) {
-    Row(Modifier.fillMaxWidth().testTag(COIN_HERO_TAG), verticalAlignment = Alignment.Top) {
+internal fun Hero(look: CoinHeroLook, colors: KitColors, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().testTag(COIN_HERO_TAG), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             KitOverline(look.name, colors.muted)
             val ticker = I18n.tr(look.ticker) ?: look.ticker
