@@ -61,13 +61,17 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -138,6 +142,19 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
      * typed ([take]).
      */
     SIGNED(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Decimal)),
+
+    /**
+     * A key shown as it is typed, as a password one may see: the keyboard suggesting no words for it
+     * (TYPE_TEXT_VARIATION_VISIBLE_PASSWORD and TYPE_TEXT_FLAG_NO_SUGGESTIONS, which no keyboard of Compose asks for:
+     * the field adds them, [input]); in letters all as wide ([fixedWidth]).
+     */
+    VISIBLE_PASSWORD(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text)),
+
+    /**
+     * A secret hidden as it is typed, a dot for each letter ([showing]), as a password (TYPE_TEXT_VARIATION_PASSWORD);
+     * in letters all as wide ([fixedWidth]).
+     */
+    PASSWORD(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)),
     ;
 
     /**
@@ -152,14 +169,30 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
 
     /**
      * What the system's keyboard is asked for besides what Compose asks it for: the sign of [SIGNED], no suggestions
-     * for [NO_SUGGESTIONS].
+     * for [NO_SUGGESTIONS], a password shown as it is typed and no suggestions for [VISIBLE_PASSWORD].
      */
     internal val input: Int get() = when (this) {
         SIGNED -> InputType.TYPE_NUMBER_FLAG_SIGNED
         NO_SUGGESTIONS -> InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        VISIBLE_PASSWORD -> InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         else -> 0
     }
+
+    /** How what is typed is shown: as it is, or for [PASSWORD] a dot for each letter, as an EditText hid a password. */
+    internal val showing: VisualTransformation get() = if (this == PASSWORD) DOTS else VisualTransformation.None
+
+    /** [text] as the field shows it, and so lays it out: a hidden one's dots, as an EditText laid out a password's. */
+    internal fun shown(text: String): String = showing.filter(AnnotatedString(text)).text.text
+
+    /**
+     * Whether what is typed is shown in letters all as wide (monospace), as an EditText showed a password, seen or not
+     * (TextView.setInputType).
+     */
+    internal val fixedWidth: Boolean get() = this == PASSWORD || this == VISIBLE_PASSWORD
 }
+
+/** A password's dots ([KitKeyboard.showing]). */
+private val DOTS = PasswordVisualTransformation()
 
 /** An edit of a field's text: what was there from [from] until [until] replaced by [put]. */
 private class TextEdit(val from: Int, val until: Int, val put: String)
@@ -297,12 +330,15 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
         value = value.copy(selection = TextRange(value.text.length))
     }
 
-    internal fun shownBy(requester: FocusRequester?) {
-        focus = requester
-    }
-
-    internal fun gone(requester: FocusRequester) {
-        if (focus === requester) focus = null
+    /** What gives the cursor to the field that shows this state, while it is shown ([takeCursor]). */
+    @Composable
+    internal fun cursorRequester(): FocusRequester {
+        val requester = remember { FocusRequester() }
+        DisposableEffect(this, requester) {
+            focus = requester
+            onDispose { if (focus === requester) focus = null }
+        }
+        return requester
     }
 }
 
@@ -313,13 +349,14 @@ private const val SELECTION_ALPHA = .4f
 private const val VERY_WIDE = 1024 * 1024
 
 /**
- * An EditText's type in [fit]: Manrope at its size, in the interface's ordinary figures, with the font's own padding.
- * A form's field takes its 18sp from the theme, in whole pixels; a purchase row's value has its 15sp set
- * (setTextSize), in pixels as they come, and ends at the end of its line (Gravity.RIGHT).
+ * An EditText's type in [fit]: Manrope at its size, in the interface's ordinary figures, with the font's own padding;
+ * for a password, seen or not ([KitKeyboard.fixedWidth]), the system's monospace in its place, as setInputType gave a
+ * password's EditText. A form's field takes its 18sp from the theme, in whole pixels; a purchase row's value has its
+ * 15sp set (setTextSize), in pixels as they come, and ends at the end of its line (Gravity.RIGHT).
  */
 @Composable
-private fun fieldType(fit: KitFieldFit): TextStyle = TextStyle(
-    fontFamily = VogueType.body,
+private fun fieldType(fit: KitFieldFit, keyboard: KitKeyboard): TextStyle = TextStyle(
+    fontFamily = if (keyboard.fixedWidth) FontFamily.Monospace else VogueType.body,
     fontWeight = FontWeight.Normal,
     fontSize = if (fit == KitFieldFit.ROW) kitViewSize(fit.sp) else kitStyleSize(fit.sp),
     textAlign = if (fit == KitFieldFit.ROW) TextAlign.End else TextAlign.Unspecified,
@@ -489,10 +526,10 @@ private fun states(pressed: Boolean, focused: Boolean): IntArray = when {
  * ([editableLine]) or its hint, whichever is higher, and 10dp above and below. That is a form's field
  * ([KitFieldFit.FORM]); a value in a row of the purchase form sits as that row's EditText did ([KitFieldFit.ROW]):
  * 15sp, flush with the sides, 4dp above and below, at least 48dp, at its end. A screen reader calls it by [words]'
- * spoken name. It asks for the [keyboard] its EditText's input type asked for. The cursor, when it comes, goes after
- * the text, as the first tap put it in a NumberField, but where it was when [state] puts it back after a redraw.
- * Delete with the cursor at the very start deletes what is after it, as in a NumberField, however the keyboard
- * deletes.
+ * spoken name. It asks for the [keyboard] its EditText's input type asked for, and shows what is typed as that
+ * EditText showed it: a password in monospace, a hidden one as dots. The cursor, when it comes, goes after the text,
+ * as the first tap put it in a NumberField, but where it was when [state] puts it back after a redraw. Delete with
+ * the cursor at the very start deletes what is after it, as in a NumberField, however the keyboard deletes.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -503,11 +540,7 @@ fun KitField(
     modifier: Modifier = Modifier,
     keyboard: KitKeyboard = KitKeyboard.TEXT,
 ) {
-    val requester = remember { FocusRequester() }
-    DisposableEffect(state, requester) {
-        state.shownBy(requester)
-        onDispose { state.gone(requester) }
-    }
+    val requester = state.cursorRequester()
     val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -516,8 +549,8 @@ fun KitField(
     val spoken = kitSpoken(words.spoken)
     val accent = Color(look.accent)
     val selection = TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = SELECTION_ALPHA))
-    val type = fieldType(look.fit)
-    val sizing = fieldSize(state.value.text, words.hint, type, look.fit)
+    val type = fieldType(look.fit, keyboard)
+    val sizing = fieldSize(keyboard.shown(state.value.text), words.hint, type, look.fit)
     val input = remember(state, keyboard) { FieldInput(state, keyboard) }
     CompositionLocalProvider(LocalTextSelectionColors provides selection) {
         InterceptPlatformTextInput(input) {
@@ -536,6 +569,7 @@ fun KitField(
                     .semantics { if (spoken.isNotEmpty()) contentDescription = spoken },
                 textStyle = type.copy(color = Color(look.ink)),
                 keyboardOptions = keyboard.options,
+                visualTransformation = keyboard.showing,
                 singleLine = true,
                 interactionSource = interaction,
                 cursorBrush = SolidColor(accent),

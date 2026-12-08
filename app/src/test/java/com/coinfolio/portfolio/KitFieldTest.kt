@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.KitField
 import com.coinfolio.portfolio.ui.kit.KitFieldLook
 import com.coinfolio.portfolio.ui.kit.KitFieldState
 import com.coinfolio.portfolio.ui.kit.KitFieldWords
+import com.coinfolio.portfolio.ui.kit.KitKeyboard
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,11 +33,13 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * A form field drawn by Compose (KitField): a tap gives it the cursor after the text, as the first tap did in a
  * NumberField; given the cursor back after a redraw, it keeps the cursor where it was; what is typed is told on, and
- * only a new text; the hint shows while it is empty; a screen reader calls it by its name.
+ * only a new text; the hint shows while it is empty; a screen reader calls it by its name; a hidden field is as high
+ * as the dots it shows.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -53,12 +57,22 @@ class KitFieldTest {
         controller.pause().stop().destroy()
     }
 
-    /** The field on its own, in Russian, showing [text] in a state that records what is typed. */
-    private fun show(text: String): KitFieldState {
+    /**
+     * The field on its own, in Russian, saying [words] and asking for [keyboard], showing [text] in a state that
+     * records what is typed. It is as high as it makes itself, at the top of the screen.
+     */
+    private fun show(
+        text: String,
+        keyboard: KitKeyboard = KitKeyboard.TEXT,
+        words: KitFieldWords = WORDS,
+    ): KitFieldState {
         I18n.use(false)
         val state = KitFieldState(text) { typed += it }
         val look = KitFieldLook(INK, MUTED, ACCENT, ColorDrawable(SURFACE))
-        activity.setContentView(ComposeView(activity).apply { setContent { KitField(state, WORDS, look) } })
+        val field = ComposeView(activity).apply {
+            setContent { Box { KitField(state, words, look, keyboard = keyboard) } }
+        }
+        activity.setContentView(field)
         settle()
         return state
     }
@@ -115,7 +129,30 @@ class KitFieldTest {
         assertEquals(listOf(WORDS.spoken), said)
     }
 
+    /** How high the field is, in pixels. */
+    private fun height(): Int = field().fetchSemanticsNode().size.height
+
+    /**
+     * A hidden field is laid out by the dots it shows, as a password's EditText was: letters that need a higher font
+     * (Chinese ones, from the system's fallback font) make it no higher than as many Latin ones, while a field showing
+     * them grows. With large type (200%), where the line, not the field's least height, sets how high it is; and real
+     * drawing, which lays the letters out in their fonts.
+     */
+    @Config(fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun aHiddenFieldIsAsHighAsTheDotsItShows() {
+        val heights = listOf(KitKeyboard.VISIBLE_PASSWORD, KitKeyboard.PASSWORD).map { keyboard ->
+            listOf(LATIN, CHINESE).map { show(it, keyboard, NO_WORDS); height() }
+        }
+        assertTrue("Shown, the Chinese letters are higher: $heights", heights[0][1] > heights[0][0])
+        assertEquals("Hidden, they are dots as high as any", heights[1][0], heights[1][1])
+    }
+
     private companion object {
+        val NO_WORDS = KitFieldWords("", "")
+        const val LATIN = "abcd"
+        const val CHINESE = "密码密码"
         val WORDS = KitFieldWords("Название или тикер", "Поиск по названию или тикеру актива")
         val INK = 0xff191713.toInt()
         val MUTED = 0xff5f6880.toInt()

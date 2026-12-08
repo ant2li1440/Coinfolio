@@ -2,8 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.text.InputType;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -15,6 +13,8 @@ import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesPage;
 import com.coinfolio.portfolio.ui.exchanges.Holdings;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 
 import java.util.ArrayList;
@@ -170,12 +170,12 @@ final class ExchangesScreen {
                 : "На Binance: Профиль → Управление API → Создать API (системный ключ). "
                         + "Оставьте включённым только «Включить чтение» (Enable Reading).", 13, kit.ink, false);
         kit.addText(box, "Ключ с правом торговли или вывода Coinfolio не примет.", 12, kit.muted, false);
-        EditText key = kit.input(box, "API Key", "", InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        EditText secret = kit.input(box, "Secret Key", "",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        EditText pass = okx ? kit.input(box, "Passphrase", "",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD) : null;
+        KitFieldState key = new KitFieldState("");
+        kit.field(box, "API Key", key, FormParts.NO_WORDS, KitKeyboard.VISIBLE_PASSWORD);
+        KitFieldState secret = new KitFieldState("");
+        kit.field(box, "Secret Key", secret, FormParts.NO_WORDS, KitKeyboard.PASSWORD);
+        KitFieldState pass = okx ? new KitFieldState("") : null;
+        if (pass != null) kit.field(box, "Passphrase", pass, FormParts.NO_WORDS, KitKeyboard.PASSWORD);
         TextView status = kit.text("", 12, kit.negative, false);
         box.addView(status);
         ScrollView container = new ScrollView(activity);
@@ -185,8 +185,8 @@ final class ExchangesScreen {
         // The form belongs to the account open now: its check is cancelled, and the form closed, by another one.
         kotlinx.coroutines.CoroutineScope session = host.sessionScope();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            Exchanges.Credentials credentials = new Exchanges.Credentials(key.getText().toString().trim(),
-                    secret.getText().toString().trim(), pass == null ? "" : pass.getText().toString());
+            Exchanges.Credentials credentials = new Exchanges.Credentials(key.getText().trim(),
+                    secret.getText().trim(), pass == null ? "" : pass.getText());
             v.setEnabled(false);
             kit.recolorText(status, kit.muted);
             status.setText("Проверяем ключ…");
