@@ -207,8 +207,9 @@ class OtherAssetFormTest {
 
     /**
      * A key pressed with the cursor inside the value: a digit goes in there, the cursor after it; what the value does
-     * not take (a letter, a second point) changes nothing, the cursor staying where it was. A piece put in at once, as
-     * pasted, keeps its digits and, where the rest of the value has no point, the last of its points.
+     * not take (a letter, a second point, also just before or after the point or at the end) changes nothing, the
+     * cursor staying where it was. A piece put in at once, as pasted, keeps its digits and, where the rest of the value
+     * has no point, the last of its points.
      */
     @Test fun inTheMiddleAndPastedTheValueKeepsWhatItTakes() {
         val dialog = open(SAFE)
@@ -219,6 +220,13 @@ class OtherAssetFormTest {
             press(dialog, key)
             assertEquals("«$key» pressed", kept, fields(dialog)[VALUE].let { it.text to it.cursor })
         }
+        for (at in listOf(4, 5, 6)) {
+            fields(dialog)[VALUE].place(at)
+            settle()
+            press(dialog, ".")
+            assertEquals("A second point at $at", "5900.0" to at, fields(dialog)[VALUE].let { it.text to it.cursor })
+        }
+        // Put in at once with the cursor at the end: all of the value replaced, not a piece added after it.
         fields(dialog)[VALUE].type("1.2.3x4")
         settle()
         assertEquals("12.34" to 5, fields(dialog)[VALUE].let { it.text to it.cursor })
