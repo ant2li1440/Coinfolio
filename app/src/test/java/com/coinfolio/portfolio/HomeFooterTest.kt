@@ -20,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -38,7 +39,7 @@ import org.robolectric.annotation.Config
  * (Dogecoin sold out) and a connected Binance: «Показать» opens the sold coins and «Свернуть» folds them, a sold
  * coin opens its operations, the exchange opens «Биржи», and with the amounts hidden no sum is said. Under a long
  * portfolio's list (more than twelve coins) the sections come after the last coin and work the same, also when the
- * coin rows have their sparklines.
+ * coin rows have their sparklines, and the list keeps its place when the page is drawn anew while it is scrolled.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -142,15 +143,50 @@ class HomeFooterTest {
         assertTrue(exchange.description.startsWith("Binance: ••••. "))
     }
 
-    /** The long portfolio's list, scrolled to its end: the sections under the last coin. */
+    /** The list on screen now: a page drawn anew has a new one. */
+    private fun list() = fixture.get("rowsList") as ListView
+
+    /**
+     * The long portfolio's list, scrolled to its end: the sections under the last coin. Prices or a history
+     * arriving can draw the page anew while it scrolls, and the new list starts where the old one was; so each
+     * step scrolls the list on screen, never the one the page had before.
+     */
     private fun end(): ListView {
-        val list = fixture.get("rowsList") as ListView
         var steps = 0
-        while (list.lastVisiblePosition < list.count - 1 && steps++ < SCROLL_STEPS) {
-            list.scrollListBy(list.height)
+        while (list().lastVisiblePosition < list().count - 1 && steps++ < SCROLL_STEPS) {
+            list().scrollListBy(list().height)
             idle()
         }
-        return list
+        return list()
+    }
+
+    /** Draws the page anew, as prices or a history arriving in the background have it drawn. */
+    private fun drawnAnew() {
+        fixture.invoke("requestRender")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RenderQueue.MERGE_MS * 2))
+        idle()
+    }
+
+    /**
+     * A long portfolio's list drawn anew while it is scrolled (prices or a history came): the new list starts at
+     * the coin and the place the old one was at, and scrolls on to its end, with the sections under the last coin.
+     */
+    @Test fun aLongListDrawnAnewWhileScrolledKeepsItsPlace() {
+        @Suppress("UNCHECKED_CAST")
+        val buys = fixture.get("purchases") as MutableList<Portfolio.Purchase>
+        for ((i, coin) in MORE.withIndex()) buys += Portfolio.Purchase("m$i", coin, 1.0, 10.0, "2026-01-05", 10.0)
+        home(opened = false)
+        list().scrollListBy(list().height / 2)
+        idle()
+        val before = list()
+        val first = before.firstVisiblePosition
+        val top = before.getChildAt(0).top
+        assertTrue("Scrolled into the list", first > 0 || top < 0)
+        drawnAnew()
+        assertNotSame("The page has a new list", before, list())
+        assertEquals("At the same row", first, list().firstVisiblePosition)
+        assertEquals("At the same place in it", top, list().getChildAt(0).top)
+        assertTrue("Under the last coin", texts(end()).contains("Проданные монеты"))
     }
 
     @Test fun underALongPortfolioTheSectionsFollowItsList() {
