@@ -1,0 +1,21 @@
+package com.coinfolio.portfolio.ui.kit
+
+/**
+ * How a field ([KitField]) sits in its place, as the EditText it stands for did: its type at [sp], [sideDp] in from
+ * its sides and [endsDp] from its top and bottom, at least [leastDp] high.
+ */
+@Suppress("MagicNumber") // each size is the EditText's own, as each entry says
+enum class KitFieldFit(val sp: Int, val sideDp: Int, val endsDp: Int, val leastDp: Int) {
+    /**
+     * A form's field (ViewKit.input's NumberField): 18sp as the theme gives it, 12dp in from the sides, 10dp from the
+     * top and bottom, at least 52dp high, on a surface of its own; what is typed at its start.
+     */
+    FORM(18, 12, 10, 52),
+
+    /**
+     * The value in a row of the purchase form (PurchaseForm's NumberField): 15sp as setTextSize sets it, flush with
+     * the sides, 4dp from the top and bottom, at least 48dp high, on the row (no surface of its own); what is typed,
+     * and the hint, at its end.
+     */
+    ROW(15, 0, 4, 48),
+}

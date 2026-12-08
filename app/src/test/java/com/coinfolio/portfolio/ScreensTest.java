@@ -16,11 +16,9 @@ import android.content.Context;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 
 import com.google.firebase.FirebaseApp;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -148,15 +146,10 @@ public class ScreensTest {
         Dialog form = null;
         for (Dialog d : dialogs) if (d.isShowing()) form = d;
         assertNotNull("purchase form", form);
-        List<EditText> inputs = new ArrayList<>();
-        collect(form.getWindow().getDecorView(), inputs);
+        // Its text fields, EditTexts or fields drawn by Compose alike.
+        List<UiFields.Field> inputs = UiFields.all(form.getWindow().getDecorView());
         assertEquals("date, price, quantity, invested", 4, inputs.size());
         form.dismiss();
-    }
-
-    private static void collect(View v, List<EditText> out) {
-        if (v instanceof EditText) out.add((EditText) v);
-        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collect(((ViewGroup) v).getChildAt(i), out);
     }
 
     @Test public void coinScreenShowsItsFigures() throws Exception {
