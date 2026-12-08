@@ -11,7 +11,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.RippleDrawable;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -141,10 +140,11 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         // The search input sits in a fixed header and attaches on the next ListView layout.
         awaitNextLayout();
         onMain(() -> {
-            EditText field = (EditText) findView(root(),v -> description(v).equals("Поиск по названию или тикеру актива"));
+            UiFields.Field field = searchField();
             assertNotNull(field);
-            field.clearFocus();
-            field.setText("sOL");
+            View focused = root().findFocus();
+            if (focused != null) focused.clearFocus();
+            field.type("sOL");
         });
         awaitNextLayout();
         revealRows();
@@ -152,8 +152,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             assertEquals(3, list().getCount());
             assertNotNull(row("Solana, SOL"));
             assertNull(row("Bitcoin, BTC"));
-            EditText field = (EditText) findView(root(),v -> description(v).equals("Поиск по названию или тикеру актива"));
-            field.setText("bitcoin");
+            searchField().type("bitcoin");
         });
         awaitNextLayout();
         revealRows();
@@ -164,6 +163,13 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         });
         awaitNextLayout();
         onMain(() -> assertEquals(42, list().getCount()));
+    }
+
+    /** The home search, an EditText or a field drawn by Compose alike (UiFields); null while it is closed. */
+    private UiFields.Field searchField() {
+        return UiFields.all(root()).stream()
+                .filter(field -> field.getDescription().equals("Поиск по названию или тикеру актива"))
+                .findFirst().orElse(null);
     }
 
     private void checkEndOfList() throws Exception {
