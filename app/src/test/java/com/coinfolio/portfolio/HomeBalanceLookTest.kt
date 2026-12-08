@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -269,7 +270,28 @@ class HomeBalanceLookTest {
         assertEquals("Currencies broken", emptyList<String>(), wrong)
     }
 
+    /**
+     * With the system's type made larger on Android 13, the result for all time under the value — the change on its
+     * pill and the amount — is the size its TextViews gave it: 13sp grown evenly, in pixels as TypedValue works them
+     * out. Not as Compose grows it, which on every Android grows 13sp a little more than evenly at this scale.
+     */
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun theResultIsTheSizeItsTextViewsGaveIt() {
+        I18n.use(false)
+        show(SCENES.first { it.name == "gain" }, AuroraTheme.light())
+        val result = laid().filter { it.text.startsWith("↗ ") || it.text.endsWith(" за всё время") }
+        val metrics = activity.resources.displayMetrics
+        val expected = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, RESULT_SP, metrics)
+        assertEquals("the change and the amount", 2, result.size)
+        for (text in result) assertEquals("«${text.text}»", expected, text.size, SIZE_TOLERANCE)
+    }
+
     private companion object {
+        /** The result's size in sp, as ViewKit.text was given it, and how far a size in pixels may be off. */
+        const val RESULT_SP = 13f
+        const val SIZE_TOLERANCE = 0.01f
+
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-gain.png`. */
         const val FOLDER = "home-balance"
         val PNG = Bitmap.CompressFormat.PNG
