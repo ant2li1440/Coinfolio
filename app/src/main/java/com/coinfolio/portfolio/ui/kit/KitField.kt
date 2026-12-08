@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.text.InputType
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.view.KeyEvent
@@ -102,11 +103,27 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
      * and one point of what is typed ([take]).
      */
     DECIMAL(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Decimal)),
+
+    /**
+     * Digits with a decimal point and a sign (and TYPE_NUMBER_FLAG_SIGNED, which no keyboard of Compose asks for: the
+     * field adds it, [input]); the field takes only the digits, one point, and a sign at the very start of what is
+     * typed ([take]).
+     */
+    SIGNED(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Decimal)),
     ;
 
-    /** What a field asking for this keyboard keeps of [next], an edit of [now]: all of it, but for [DECIMAL]. */
-    internal fun take(now: TextFieldValue, next: TextFieldValue): TextFieldValue =
-        if (this == DECIMAL) decimalOnly(now, next) else next
+    /**
+     * What a field asking for this keyboard keeps of [next], an edit of [now]: all of it, but for [DECIMAL] and
+     * [SIGNED] ([numberOnly]).
+     */
+    internal fun take(now: TextFieldValue, next: TextFieldValue): TextFieldValue = when (this) {
+        DECIMAL -> numberOnly(now, next, signed = false)
+        SIGNED -> numberOnly(now, next, signed = true)
+        else -> next
+    }
+
+    /** What the system's keyboard is asked for besides what Compose asks it for: the sign of [SIGNED]. */
+    internal val input: Int get() = if (this == SIGNED) InputType.TYPE_NUMBER_FLAG_SIGNED else 0
 }
 
 /** An edit of a field's text: what was there from [from] until [until] replaced by [put]. */
@@ -132,31 +149,47 @@ private fun textEdit(now: TextFieldValue, next: TextFieldValue): TextEdit {
     return TextEdit(start, was.length - end, text.substring(start, text.length - end))
 }
 
+/** The signs a number may start with. */
+private const val SIGNS = "+-"
+
 /**
- * [next], an edit of [now] ([textEdit]), keeping of what the edit put in only the digits, and its last point where the
- * rest of the text has none: as an EditText of TYPE_NUMBER_FLAG_DECIMAL took it (DigitsKeyListener, a key at a time or
- * a piece pasted). The cursor after what was put in stays after what was kept of it.
+ * What a number field keeps of [put], put in between [before] and [after], as an EditText of TYPE_NUMBER_FLAG_DECIMAL
+ * (and TYPE_NUMBER_FLAG_SIGNED where [signed]) kept it (DigitsKeyListener, a key at a time or a piece pasted): the
+ * digits, and its last point where the rest of the text has none; where [signed], a sign put in at the very start of
+ * the text (the first of what is kept), and nothing at all put in before a sign.
  */
-private fun decimalOnly(now: TextFieldValue, next: TextFieldValue): TextFieldValue {
+private fun numberKept(put: String, before: String, after: String, signed: Boolean): String {
+    if (signed && after.any { it in SIGNS }) return ""
+    val taken = put.filter { it in '0'..'9' || it == '.' || signed && it in SIGNS }
+    val point = if ('.' in before || '.' in after) -1 else taken.lastIndexOf('.')
+    return taken.filterIndexed { i, c -> c in '0'..'9' || i == point || i == 0 && before.isEmpty() && c in SIGNS }
+}
+
+/**
+ * [next], an edit of [now] ([textEdit]), keeping of what the edit put in only what a number is typed with
+ * ([numberKept]). The cursor after what was put in stays after what was kept of it.
+ */
+private fun numberOnly(now: TextFieldValue, next: TextFieldValue, signed: Boolean): TextFieldValue {
     val edit = textEdit(now, next)
-    val was = now.text
-    val rest = was.substring(0, edit.from) + was.substring(edit.until)
-    val point = if ('.' in rest) -1 else edit.put.lastIndexOf('.')
-    val kept = edit.put.filterIndexed { i, c -> c in '0'..'9' || i == point }
+    val before = now.text.substring(0, edit.from)
+    val after = now.text.substring(edit.until)
+    val kept = numberKept(edit.put, before, after, signed)
     if (kept.length == edit.put.length) return next
     val dropped = edit.put.length - kept.length
-    val after = edit.from + edit.put.length
-    fun moved(at: Int) = if (at >= after) at - dropped else minOf(at, edit.from + kept.length)
+    val end = edit.from + edit.put.length
+    fun moved(at: Int) = if (at >= end) at - dropped else minOf(at, edit.from + kept.length)
     val selection = TextRange(moved(next.selection.start), moved(next.selection.end))
-    return TextFieldValue(was.substring(0, edit.from) + kept + was.substring(edit.until), selection)
+    return TextFieldValue(before + kept + after, selection)
 }
 
 /**
  * What is typed in a field and where its cursor is, kept outside the view that shows the field: a page drawn again
  * (with a new view) shows the field as it was, and [takeCursor] puts the cursor back in it. [changed] hears each new
- * text as it is typed.
+ * text as it is typed, and so does what [hear] is given.
  */
-class KitFieldState @JvmOverloads constructor(text: String, private val changed: Consumer<String> = Consumer {}) {
+class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<String> = Consumer {}) {
+    private val heard = mutableListOf(changed)
+
     internal var value by mutableStateOf(TextFieldValue(text, TextRange(text.length)))
         private set
 
@@ -173,6 +206,19 @@ class KitFieldState @JvmOverloads constructor(text: String, private val changed:
     /** What is typed in the field. */
     val text: String get() = value.text
 
+    /** [changed] hears each new text from now on too, after what heard it before. */
+    fun hear(changed: Consumer<String>) {
+        heard += changed
+    }
+
+    /**
+     * Fills the field with [text] in place of what is typed, as a form fills it (EditText.setText): as it is, by no
+     * keyboard's rule, the cursor at the start of it. What hears the field hears it.
+     */
+    fun fill(text: String) {
+        edit(TextFieldValue(text, TextRange.Zero))
+    }
+
     /** Gives the field shown now the cursor, where it was (after the text when nothing moved it). */
     fun takeCursor() {
         val requester = focus ?: return
@@ -187,7 +233,7 @@ class KitFieldState @JvmOverloads constructor(text: String, private val changed:
     internal fun edit(next: TextFieldValue) {
         val was = value.text
         value = next
-        if (next.text != was) changed.accept(next.text)
+        if (next.text != was) heard.forEach { it.accept(next.text) }
     }
 
     /**
@@ -312,16 +358,23 @@ private class DeletesAtStart(base: InputConnection, private val state: KitFieldS
     }
 }
 
-/** Gives the system keyboard [state]'s field through [DeletesAtStart]. */
+/**
+ * Gives the system keyboard [state]'s field through [DeletesAtStart], asking it for [keyboard] with what Compose does
+ * not ask for ([KitKeyboard.input]).
+ */
 @OptIn(ExperimentalComposeUiApi::class)
-private class DeletingAtStart(private val state: KitFieldState) : PlatformTextInputInterceptor {
+private class FieldInput(private val state: KitFieldState, private val keyboard: KitKeyboard) :
+    PlatformTextInputInterceptor {
     override suspend fun interceptStartInputMethod(
         request: PlatformTextInputMethodRequest,
         nextHandler: PlatformTextInputSession,
     ): Nothing = nextHandler.startInputMethod(
         object : PlatformTextInputMethodRequest {
-            override fun createInputConnection(outAttributes: EditorInfo): InputConnection =
-                DeletesAtStart(request.createInputConnection(outAttributes), state)
+            override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
+                val connection = request.createInputConnection(outAttributes)
+                outAttributes.inputType = outAttributes.inputType or keyboard.input
+                return DeletesAtStart(connection, state)
+            }
         },
     )
 }
@@ -374,9 +427,9 @@ fun KitField(
     val selection = TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = SELECTION_ALPHA))
     val type = fieldType()
     val sizing = fieldSize(state.value.text, words.hint, type)
-    val deleting = remember(state) { DeletingAtStart(state) }
+    val input = remember(state, keyboard) { FieldInput(state, keyboard) }
     CompositionLocalProvider(LocalTextSelectionColors provides selection) {
-        InterceptPlatformTextInput(deleting) {
+        InterceptPlatformTextInput(input) {
             BasicTextField(
                 value = state.value,
                 onValueChange = { state.edit(keyboard.take(state.value, it)) },

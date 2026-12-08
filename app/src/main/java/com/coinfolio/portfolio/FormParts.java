@@ -11,12 +11,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * What the operation forms share: amounts that follow «hide amounts», number and date fields,
@@ -26,6 +29,9 @@ import java.util.UUID;
 final class FormParts {
     static final String PRIVATE_VALUE = "••••";
     static final int DECIMAL = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+
+    /** What a form's fields say: no hint, and a screen reader reads each as it is, as it read their EditTexts. */
+    static final KitFieldWords NO_WORDS = new KitFieldWords("", "");
 
     final Activity activity;
     final ViewKit kit;
@@ -62,6 +68,10 @@ final class FormParts {
         return ViewKit.number(field);
     }
 
+    static double number(KitFieldState field) {
+        return ViewKit.number(field.getText());
+    }
+
     static TextWatcher watch(Runnable after) {
         return new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int afterCount) {}
@@ -84,7 +94,15 @@ final class FormParts {
     }
 
     static String date(EditText field) {
-        return Portfolio.parseDisplayDate(field.getText().toString().trim());
+        return date(field.getText().toString());
+    }
+
+    static String date(KitFieldState field) {
+        return date(field.getText());
+    }
+
+    private static String date(String typed) {
+        return Portfolio.parseDisplayDate(typed.trim());
     }
 
     boolean canEdit() {
@@ -111,13 +129,23 @@ final class FormParts {
 
     /** Opens the date picker on the date in [field] (today if it does not parse); writes the choice back. */
     void pickDate(EditText field) {
+        pickDate(field.getText().toString(), field::setText);
+    }
+
+    /** Opens the date picker on the date in [field] (today if it does not parse); fills the field with the choice. */
+    void pickDate(KitFieldState field) {
+        pickDate(field.getText(), field::fill);
+    }
+
+    /** Opens the date picker on the date [typed] (today if it does not parse); gives the choice to [picked]. */
+    private void pickDate(String typed, Consumer<String> picked) {
         LocalDate selected = LocalDate.now();
         try {
-            selected = LocalDate.parse(date(field));
+            selected = LocalDate.parse(date(typed));
         } catch (IllegalArgumentException ignored) {
         }
         DatePickerDialog picker = new DatePickerDialog(activity,
-                (view, y, m, day) -> field.setText(String.format(Locale.ROOT, "%02d-%02d-%04d", day, m + 1, y)),
+                (view, y, m, day) -> picked.accept(String.format(Locale.ROOT, "%02d-%02d-%04d", day, m + 1, y)),
                 selected.getYear(), selected.getMonthValue() - 1, selected.getDayOfMonth());
         picker.getDatePicker().setMaxDate(System.currentTimeMillis());
         host.show(picker);

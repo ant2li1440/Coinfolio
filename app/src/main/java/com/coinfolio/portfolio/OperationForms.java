@@ -3,13 +3,13 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.text.InputType;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -154,18 +154,20 @@ final class OperationForms {
         boolean actualBalance = existing == null && !fee;
         LinearLayout box = parts.box();
         box.addView(kit.assetRow(definition, 17, false, 0));
-        EditText date = kit.input(box, "Дата, ДД-ММ-ГГГГ",
-                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
-                InputType.TYPE_CLASS_TEXT);
+        KitFieldState date = new KitFieldState(
+                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
+        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
         box.addView(kit.styledButton("Выбрать дату", () -> parts.pickDate(date), 0, false));
         String label = fee ? "Списать монет, " + definition.symbol : actualBalance
                 ? "Фактический остаток, " + definition.symbol
                 : "Изменение количества со знаком + или −, " + definition.symbol;
         String value = existing != null ? Double.toString(fee ? -existing.quantity : existing.quantity)
                 : actualBalance ? Double.toString(parts.currentQuantity(coinId)) : "";
-        EditText amount = kit.input(box, label, value,
-                FormParts.DECIMAL | (!fee && !actualBalance ? InputType.TYPE_NUMBER_FLAG_SIGNED : 0));
-        EditText note = kit.input(box, "Комментарий", existing == null ? "" : existing.note, InputType.TYPE_CLASS_TEXT);
+        KitFieldState amount = new KitFieldState(value);
+        KitKeyboard keyboard = fee || actualBalance ? KitKeyboard.DECIMAL : KitKeyboard.SIGNED;
+        kit.field(box, label, amount, FormParts.NO_WORDS, keyboard);
+        KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
+        kit.field(box, "Комментарий", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
         TextView preview = parts.preview(box);
         TextView error = parts.error(box);
         Runnable updatePreview = () -> {
@@ -182,7 +184,7 @@ final class OperationForms {
                 preview.setText("Укажите количество монет.");
             }
         };
-        amount.addTextChangedListener(FormParts.watch(updatePreview));
+        amount.hear(typed -> updatePreview.run());
         updatePreview.run();
         AlertDialog dialog = host.dialog()
                 .setTitle(fee ? (existing == null ? "Списать комиссию" : "Изменить комиссию")
@@ -208,7 +210,7 @@ final class OperationForms {
                         "Остаток уже соответствует указанному. Корректировка не требуется.");
                 String id = existing == null ? FormParts.newId() : existing.id;
                 Portfolio.BalanceOperation o = new Portfolio.BalanceOperation(id, coinId, fee ? "fee" : "adjustment",
-                        delta, FormParts.date(date), note.getText().toString().trim());
+                        delta, FormParts.date(date), note.getText().trim());
                 Portfolio.validate(o);
                 host.checkBalances(host.purchases(), parts.changedOperations(o, null));
                 updatePreview.run();
