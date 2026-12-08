@@ -158,10 +158,14 @@ final class ViewKit {
         return logos;
     }
 
+    /** How the sign of [asset] looks: its disc, its letter's colour and where its logo comes from (KitCoinSign). */
+    KitCoinSignLook coinSign(Portfolio.Asset asset) {
+        return new KitCoinSignLook(asset.id, asset.name, asset.glyph, palette.raised, accent, logos);
+    }
+
     /** The sign of [asset], [size] dp across: its logo, or its letter until the logo comes (KitCoinSign). */
     View coinIcon(Portfolio.Asset asset, int size) {
-        KitCoinSignLook look = new KitCoinSignLook(asset.id, asset.name, asset.glyph, palette.raised, accent, logos);
-        View sign = KitCoinSigns.view(context, look, size);
+        View sign = KitCoinSigns.view(context, coinSign(asset), size);
         sign.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
         return sign;
     }
