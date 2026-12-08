@@ -155,6 +155,8 @@ final class CoinPicker {
                                 Consumer<Portfolio.Asset> picked) {
         LinearLayout result = kit.assetRow(a, 14, true, 0);
         result.setPadding(dp(8), dp(10), dp(8), dp(10));
+        // Its role, so the open dialog gives it the new theme's colour (AccountDialogs.styleView).
+        result.setTag("aurora.raisedRow");
         result.setBackground(kit.background(kit.palette.raised));
         result.setClickable(true);
         result.setFocusable(true);
