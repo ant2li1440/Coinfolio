@@ -136,7 +136,7 @@ class OperationFormsTest {
         date.type("15-03-2026")
         sold.type("0.1")
         price.type("70000")
-        idle()
+        compose.waitForIdle() // what the form filled in, drawn (a Compose field shows it a frame later)
         val received = typing(form)[3]
         assertEquals("7000.00", received.text)
         received.type("6990")
