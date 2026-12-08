@@ -9,6 +9,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -179,18 +181,20 @@ final class TradeForms {
         Portfolio.Asset definition = host.asset(coinId);
         LinearLayout box = parts.box();
         box.addView(kit.assetRow(definition, 17, false, 0));
-        EditText date = kit.input(box, "Дата, ДД-ММ-ГГГГ",
-                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
-                InputType.TYPE_CLASS_TEXT);
+        KitFieldState date = new KitFieldState(
+                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
+        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
         box.addView(kit.styledButton("Выбрать дату", () -> parts.pickDate(date), 0, false));
         Double quote = host.quote(coinId);
-        EditText amount = kit.input(box, "Продано, " + definition.symbol,
-                existing == null ? "" : Double.toString(existing.soldQuantity()), FormParts.DECIMAL);
-        EditText price = kit.input(box, "Цена за 1 " + definition.symbol + ", USD",
-                FormParts.defaultPrice(existing, quote), FormParts.DECIMAL);
-        EditText received = kit.input(box, "Получено на счёт, USD (после комиссии биржи)",
-                existing == null ? "" : Double.toString(existing.proceeds), FormParts.DECIMAL);
-        EditText note = kit.input(box, "Комментарий", existing == null ? "" : existing.note, InputType.TYPE_CLASS_TEXT);
+        KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.soldQuantity()));
+        kit.field(box, "Продано, " + definition.symbol, amount, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
+        KitFieldState price = new KitFieldState(FormParts.defaultPrice(existing, quote));
+        kit.field(box, "Цена за 1 " + definition.symbol + ", USD", price, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
+        KitFieldState received = new KitFieldState(existing == null ? "" : Double.toString(existing.proceeds));
+        kit.field(box, "Получено на счёт, USD (после комиссии биржи)", received, FormParts.NO_WORDS,
+                KitKeyboard.DECIMAL);
+        KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
+        kit.field(box, "Комментарий", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
         TextView preview = parts.preview(box);
         TextView error = parts.error(box);
         boolean[] receivedEdited = {existing != null};
@@ -200,7 +204,7 @@ final class TradeForms {
                 double sold = FormParts.number(amount), unit = FormParts.number(price);
                 if (!receivedEdited[0] && Double.isFinite(sold * unit)) {
                     filling[0] = true;
-                    received.setText(Formats.getRounded() ? String.format(Locale.ROOT, "%.0f", sold * unit)
+                    received.fill(Formats.getRounded() ? String.format(Locale.ROOT, "%.0f", sold * unit)
                             : String.format(Locale.ROOT, "%.2f", sold * unit));
                     filling[0] = false;
                 }
@@ -222,14 +226,14 @@ final class TradeForms {
                 preview.setText("Укажите количество, цену и полученную сумму.");
             }
         };
-        amount.addTextChangedListener(FormParts.watch(updatePreview));
-        price.addTextChangedListener(FormParts.watch(updatePreview));
+        amount.hear(typed -> updatePreview.run());
+        price.hear(typed -> updatePreview.run());
         // A value the form fills itself is not an edit, and re-running the preview from it would loop.
-        received.addTextChangedListener(FormParts.watch(() -> {
+        received.hear(typed -> {
             if (filling[0]) return;
             receivedEdited[0] = true;
             updatePreview.run();
-        }));
+        });
         updatePreview.run();
         AlertDialog dialog = host.dialog()
                 .setTitle(existing == null ? "Продажа " + definition.symbol : "Изменить продажу")
@@ -248,7 +252,7 @@ final class TradeForms {
                     throw new IllegalArgumentException("Количество проданных монет должно быть больше нуля.");
                 String id = existing == null ? FormParts.newId() : existing.id;
                 Portfolio.BalanceOperation o = Portfolio.BalanceOperation.sale(id, coinId, sold, unit, proceeds,
-                        FormParts.date(date), note.getText().toString().trim());
+                        FormParts.date(date), note.getText().trim());
                 Portfolio.validate(o);
                 host.checkBalances(host.purchases(), parts.changedOperations(o, null));
                 host.saveOperation(o);
