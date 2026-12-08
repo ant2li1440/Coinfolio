@@ -69,8 +69,8 @@ class HomeSearchTest {
         idle()
     }
 
-    private fun type(value: String) {
-        field()!!.type(value)
+    private fun type(value: String, at: Int = value.length) {
+        field()!!.type(value, at)
         idle()
     }
 
@@ -106,13 +106,14 @@ class HomeSearchTest {
 
     @Test fun aRedrawKeepsTheTextTheCursorAndItsPlace() {
         tapSearch()
-        type("bit")
+        // The cursor put back into the middle of what is typed: at the end is where a field puts it by itself.
+        type("bit", at = 1)
         a.render()
         idle()
         val field = field()!!
         assertEquals("bit", field.text)
         assertTrue("The field still has the cursor", field.focused)
-        assertEquals("The cursor stays after what was typed", 3, field.cursor)
+        assertEquals("The cursor stays where it was", 1, field.cursor)
         assertTrue(coins().toString(), coins().single().contains("Bitcoin"))
     }
 
