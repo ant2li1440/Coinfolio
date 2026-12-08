@@ -2,14 +2,14 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.text.InputType;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 
 import java.time.LocalDate;
@@ -41,13 +41,17 @@ final class TradeForms {
         Portfolio.Asset[] to = {null};
         LinearLayout box = parts.box();
         kit.addText(box, "Отдаёте " + from.symbol, 19, kit.ink, false);
-        EditText date = kit.input(box, "Дата, ДД-ММ-ГГГГ", Portfolio.displayDate(LocalDate.now().toString()),
-                InputType.TYPE_CLASS_TEXT);
-        EditText given = kit.input(box, "Отдано, " + from.symbol, "", FormParts.DECIMAL);
+        KitFieldState date = new KitFieldState(Portfolio.displayDate(LocalDate.now().toString()));
+        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
+        KitFieldState given = new KitFieldState("");
+        kit.field(box, "Отдано, " + from.symbol, given, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
         Button target = kit.styledButton("Выбрать монету, которую получаете", () -> {}, 0, false);
         box.addView(target);
-        EditText received = kit.input(box, "Получено монет", "", FormParts.DECIMAL);
-        EditText value = kit.input(box, "Стоимость сделки, USD", "", FormParts.DECIMAL);
+        KitFieldState received = new KitFieldState("");
+        KitFormFieldView receivedField = kit.field(box, "Получено монет", received, FormParts.NO_WORDS,
+                KitKeyboard.DECIMAL);
+        KitFieldState value = new KitFieldState("");
+        kit.field(box, "Стоимость сделки, USD", value, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
         TextView preview = parts.preview(box);
         TextView error = parts.error(box);
         boolean[] valueEdited = {false}, filling = {false};
@@ -57,7 +61,7 @@ final class TradeForms {
                 Double quote = host.quote(coinId);
                 if (!valueEdited[0] && quote != null && Double.isFinite(give * quote)) {
                     filling[0] = true;
-                    value.setText(String.format(Locale.ROOT, "%.2f", give * quote));
+                    value.fill(String.format(Locale.ROOT, "%.2f", give * quote));
                     filling[0] = false;
                 }
                 double deal = FormParts.number(value);
@@ -73,19 +77,19 @@ final class TradeForms {
         };
         target.setOnClickListener(v -> host.chooseAsset(picked -> {
             to[0] = picked;
-            // Set after the form was translated (AccountDialogs), so translated here.
+            // Set after the form was translated (AccountDialogs), so translated here; the field translates its hint.
             target.setText(I18n.tr("Получаете: " + picked.symbol));
-            received.setHint(I18n.tr("Получено, " + picked.symbol));
+            receivedField.reword(new KitFieldWords("Получено, " + picked.symbol, ""));
             update.run();
         }));
-        given.addTextChangedListener(FormParts.watch(update));
-        received.addTextChangedListener(FormParts.watch(update));
+        given.hear(typed -> update.run());
+        received.hear(typed -> update.run());
         // A value the form fills itself is not an edit, and re-running the preview from it would loop.
-        value.addTextChangedListener(FormParts.watch(() -> {
+        value.hear(typed -> {
             if (filling[0]) return;
             valueEdited[0] = true;
             update.run();
-        }));
+        });
         update.run();
         AlertDialog dialog = host.dialog().setTitle("Обмен " + from.symbol).setView(parts.scroll(box))
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
