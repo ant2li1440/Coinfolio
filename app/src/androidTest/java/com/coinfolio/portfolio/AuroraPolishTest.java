@@ -81,10 +81,6 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private View root() { return activity.getWindow().getDecorView(); }
 
-    private static boolean textIs(View v, String label) {
-        return v instanceof TextView && label.contentEquals(((TextView) v).getText());
-    }
-
     private ListView list() throws Exception { return (ListView) get("rowsList"); }
 
     private View row(String coin) {
@@ -93,7 +89,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private void verifyPortfolio() throws Exception {
         assertAssetHeadingSpacing();
-        assertNotNull(findView(root(), v -> textIs(v, "Активы")));
+        assertTrue("«Активы» over the coins", shows(root(), "Активы"));
         assertNull(findView(root(), v -> v instanceof TextView && (((TextView)v).getText().toString().startsWith("Цены: ")
                 || ((TextView)v).getText().toString().startsWith("Ваши активы"))));
         assertEquals(42, list().getCount());  // 40 assets, header, footer

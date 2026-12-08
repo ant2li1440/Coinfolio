@@ -72,7 +72,7 @@ public class AuroraScreenshotTest {
                 onMain(this::seedInMemoryFixture);
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
-                    requireView(root, v -> hasText(v, "Активы"));
+                    assertTrue("«Активы» on the home page", shows(root, "Активы"));
                     // «Что произошло сегодня» draws its artwork by Compose.
                     assertNotNull("The home page's artwork", artwork(root));
                 });
@@ -209,7 +209,7 @@ public class AuroraScreenshotTest {
                 revealRows();
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
-                    requireView(root,v->hasText(v,"Активы"));
+                    assertTrue("«Активы» over the coins",shows(root,"Активы"));
                     // 40 assets, the page header and the footer (other assets, exchanges).
                     assertEquals(42, ((android.widget.ListView)get("rowsList")).getCount());
                     View first=requireView(root,v->description(v).startsWith("Позиция 1."));
@@ -308,8 +308,10 @@ public class AuroraScreenshotTest {
         UiNodes.Node filter=UiNodes.find(root,"Сортировка активов");
         assertNotNull("Поиск в портфеле",search);
         assertNotNull("Сортировка активов",filter);
-        View heading=(View)search.getHolder().getParent();
-        assertSame("Both buttons are in the «Активы» row",heading,filter.getHolder().getParent());
+        // The «Активы» row is one Compose view: the title and both buttons are drawn in it.
+        View heading=search.getHolder();
+        assertSame("Both buttons are in the «Активы» row",heading,filter.getHolder());
+        assertTrue("«Активы» in the row",shows(heading,"Активы"));
         android.widget.LinearLayout header=(android.widget.LinearLayout)heading.getParent();
         View above=header.getChildAt(header.indexOfChild(heading)-1);
         float density=activity.getResources().getDisplayMetrics().density;
