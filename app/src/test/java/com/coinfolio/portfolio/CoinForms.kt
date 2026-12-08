@@ -9,14 +9,21 @@ import java.util.function.Consumer
 
 /**
  * The forms of a coin (OperationForms) as the app shows them on [activity], for tests: those of its balance
- * (showBalanceOperation), the sale (showSale) and income (showIncome). Bitcoin held at [HELD] coins that cost [COST],
- * quoted today at [QUOTE]; the ledger ready, every operation a form writes kept in [saved] (no balance is checked: what
- * a form does is tested, not the ledger's rules). Its dialogs are the app's (AccountDialogs: translated, styled, full
- * screen).
+ * (showBalanceOperation), the sale (showSale), income (showIncome) and the swap for another coin (showSwap). Bitcoin
+ * held at [HELD] coins that cost [COST], quoted today at [QUOTE]; the ledger ready, every operation a form writes kept
+ * in [saved] and every swap in [swaps] (no balance is checked: what a form does is tested, not the ledger's rules). The
+ * coin a form asks to be chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: translated, styled,
+ * full screen).
  */
 class CoinForms(private val activity: ComponentActivity) {
     /** Each operation written. */
     val saved = mutableListOf<Portfolio.BalanceOperation>()
+
+    /** Each swap written: the purchase of the coin received and the sale of the coin given, under one id. */
+    val swaps = mutableListOf<Pair<Portfolio.Purchase, Portfolio.BalanceOperation>>()
+
+    /** Whom to tell of the coin chosen, as the coin picker a form opened tells it ([pick]); null when none is open. */
+    private var choosing: Consumer<Portfolio.Asset>? = null
 
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
 
@@ -49,9 +56,13 @@ class CoinForms(private val activity: ComponentActivity) {
         }
 
         override fun deleteOperation(id: String) = Unit
-        override fun saveSwap(`in`: Portfolio.Purchase, out: Portfolio.BalanceOperation) = Unit
+        override fun saveSwap(`in`: Portfolio.Purchase, out: Portfolio.BalanceOperation) {
+            swaps += `in` to out
+        }
         override fun deleteSwap(id: String) = Unit
-        override fun chooseAsset(picked: Consumer<Portfolio.Asset>) = Unit
+        override fun chooseAsset(picked: Consumer<Portfolio.Asset>) {
+            choosing = picked
+        }
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
         override fun show(dialog: Dialog) = dialogs.show(dialog)
@@ -66,6 +77,19 @@ class CoinForms(private val activity: ComponentActivity) {
 
     /** Shows the form of the income [existing] (null: a new income) of Bitcoin. */
     fun income(existing: Portfolio.BalanceOperation?) = forms.showIncome(existing, COIN)
+
+    /** Shows the form of a swap of Bitcoin for another coin. */
+    fun swap() = forms.showSwap(COIN)
+
+    /** Whether a form asked for a coin to be chosen (the coin picker open) and none has been yet. */
+    val choosingCoin: Boolean get() = choosing != null
+
+    /** The coin [id] chosen in the coin picker a form opened: the form is told of it. */
+    fun pick(id: String) {
+        val told = checkNotNull(choosing) { "No coin is being chosen" }
+        choosing = null
+        told.accept(Portfolio.asset(id))
+    }
 
     /** The app in [theme], as Appearance hands the palette to the kit. */
     fun theme(theme: String) {

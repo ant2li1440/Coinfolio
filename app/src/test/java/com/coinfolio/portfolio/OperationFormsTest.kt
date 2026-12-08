@@ -214,8 +214,7 @@ class OperationFormsTest {
     @Test fun swapWritesASaleAndAPurchaseUnderOneId() {
         fixture.activity.services.forms().showSwap("bitcoin")
         val form = alert()
-        val (date, given, received, value) = fields(form)
-        date.setText("20-05-2026")
+        typing(form)[0].type("20-05-2026")
         all(form.window!!.decorView, Button::class.java).single { it.text.toString().startsWith("Выбрать монету") }
             .performClick()
         val chooser = alert()
@@ -224,10 +223,13 @@ class OperationFormsTest {
             .first { (spinner.adapter.getItem(it) as Portfolio.Asset).id == "ethereum" }
         spinner.setSelection(eth)
         save(chooser)
-        given.setText("0.1")
-        assertEquals("6840.00", value.text.toString()) // given × today's quote until typed over
-        value.setText("6800")
-        received.setText("2")
+        typing(form)[1].type("0.1")
+        compose.waitForIdle() // what the form filled in, drawn (a Compose field shows it a frame later)
+        val (_, _, received) = typing(form)
+        val value = typing(form)[3]
+        assertEquals("6840.00", value.text) // given × today's quote until typed over
+        value.type("6800")
+        received.type("2")
         save(form)
         @Suppress("UNCHECKED_CAST")
         val buys = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.Purchase>>
