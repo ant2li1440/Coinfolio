@@ -11,6 +11,7 @@ import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.KitResultLook;
 import com.coinfolio.portfolio.ui.portfolio.AmountLook;
 import com.coinfolio.portfolio.ui.portfolio.BrandLook;
 import com.coinfolio.portfolio.ui.portfolio.CurrencyLook;
@@ -19,7 +20,6 @@ import com.coinfolio.portfolio.ui.portfolio.HomeBrand;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
 import com.coinfolio.portfolio.ui.portfolio.HomeValue;
-import com.coinfolio.portfolio.ui.portfolio.ResultLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayCard;
 import com.coinfolio.portfolio.ui.portfolio.TodayLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayMover;
@@ -167,7 +167,7 @@ final class HomeSummary {
         String arrow = pnl == null ? "" : pnl < 0 ? "↘ " : "↗ ";
         Integer surface = pnl == null || hidden() ? null
                 : pnl < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
-        ResultLook result = new ResultLook(arrow + signedPercent(change), signedMoney(pnl) + " за всё время",
+        KitResultLook result = new KitResultLook(arrow + signedPercent(change), signedMoney(pnl) + " за всё время",
                 kit.tone(resultColor), kit.tone(kit.muted), surface);
         values.addView(HomeValue.result(activity, result), new LinearLayout.LayoutParams(-1, -2));
         balanceRow.addView(values, new LinearLayout.LayoutParams(0, -2, 1));

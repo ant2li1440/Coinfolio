@@ -6,7 +6,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
@@ -14,7 +13,10 @@ import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.asset.CoinHero;
 import com.coinfolio.portfolio.ui.asset.CoinHeroLook;
+import com.coinfolio.portfolio.ui.asset.CoinValue;
+import com.coinfolio.portfolio.ui.asset.CoinValueLook;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.KitResultLook;
 
 import java.util.List;
 import java.util.Map;
@@ -115,28 +117,17 @@ final class CoinPage {
         int tone = profit == null ? kit.muted : profit < 0 ? kit.negative : kit.positive;
 
         LinearLayout heroBlock = hero(content, definition, id, q);
-        heroBlock.addView(kit.overline("Стоимость позиции"));
+        // «Стоимость позиции», the amount and the result: Compose (CoinValue).
         double shown = value == null && h == null ? 0 : value == null ? Double.NaN : value;
         String displayed = !ready ? "Загрузка…" : money(shown);
-        TextView amount = kit.text(displayed, 36, kit.ink, false);
-        // One line, not setSingleLine: a single-line TextView scrolls sideways, and its auto-size then only fits the
-        // height, cutting a long amount at the end instead of making it smaller (as on the home page).
-        amount.setMaxLines(1);
-        amount.setAutoSizeTextTypeUniformWithConfiguration(20, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        heroBlock.addView(amount, new LinearLayout.LayoutParams(-1, dp(60)));
-        LinearLayout resultLine = kit.horizontal();
         String arrow = profit == null ? "" : profit < 0 ? "↘ " : "↗ ";
-        TextView pill = kit.text(arrow + signedPercent(change), 13, tone, true);
-        pill.setPadding(dp(10), dp(4), dp(10), dp(4));
-        if (profit != null && !host.amountsHidden()) {
-            int surface = profit < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
-            pill.setBackground(kit.lightSurface(surface, surface, 0, 14));
-        }
-        resultLine.addView(pill);
-        TextView absolute = kit.text(signedMoney(profit) + " за всё время", 13, kit.muted, false);
-        absolute.setPadding(dp(10), 0, 0, 0);
-        resultLine.addView(absolute);
-        heroBlock.addView(resultLine);
+        Integer surface = profit == null || host.amountsHidden() ? null
+                : profit < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
+        KitResultLook result = new KitResultLook(arrow + signedPercent(change),
+                signedMoney(profit) + " за всё время", kit.tone(tone), kit.tone(kit.muted), surface);
+        CoinValueLook look = new CoinValueLook(displayed, kit.tone(kit.ink), result);
+        heroBlock.addView(CoinValue.view(activity, look, KitColors.from(kit.palette)),
+                new LinearLayout.LayoutParams(-1, -2));
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
