@@ -9,9 +9,10 @@ import java.util.function.Consumer
 
 /**
  * The forms of a coin (OperationForms) as the app shows them on [activity], for tests: those of its balance
- * (showBalanceOperation) and the sale (showSale). Bitcoin held at [HELD] coins that cost [COST], quoted today at
- * [QUOTE]; the ledger ready, every operation a form writes kept in [saved] (no balance is checked: what a form does is
- * tested, not the ledger's rules). Its dialogs are the app's (AccountDialogs: translated, styled, full screen).
+ * (showBalanceOperation), the sale (showSale) and income (showIncome). Bitcoin held at [HELD] coins that cost [COST],
+ * quoted today at [QUOTE]; the ledger ready, every operation a form writes kept in [saved] (no balance is checked: what
+ * a form does is tested, not the ledger's rules). Its dialogs are the app's (AccountDialogs: translated, styled, full
+ * screen).
  */
 class CoinForms(private val activity: ComponentActivity) {
     /** Each operation written. */
@@ -63,6 +64,9 @@ class CoinForms(private val activity: ComponentActivity) {
     /** Shows the form of the sale [existing] (null: a new sale) of Bitcoin. */
     fun sale(existing: Portfolio.BalanceOperation?) = forms.showSale(existing, COIN)
 
+    /** Shows the form of the income [existing] (null: a new income) of Bitcoin. */
+    fun income(existing: Portfolio.BalanceOperation?) = forms.showIncome(existing, COIN)
+
     /** The app in [theme], as Appearance hands the palette to the kit. */
     fun theme(theme: String) {
         AuroraTheme.setMode(activity, theme)
@@ -89,5 +93,8 @@ class CoinForms(private val activity: ComponentActivity) {
 
         /** A sale written before: 0.1 BTC at $50,000 on 15 March 2026, $4,990 received, on Binance. */
         val SALE = Portfolio.BalanceOperation.sale("sale1", COIN, 0.1, 50_000.0, 4_990.0, "2026-03-15", "Binance")
+
+        /** Income written before: 0.02 BTC on 15 March 2026 at $50,000 (worth $1,000), from Earn. */
+        val INCOME = Portfolio.BalanceOperation.income("inc1", COIN, 0.02, 50_000.0, 1_000.0, "2026-03-15", "Earn")
     }
 }

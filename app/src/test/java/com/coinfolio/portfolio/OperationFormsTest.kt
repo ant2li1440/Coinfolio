@@ -162,11 +162,11 @@ class OperationFormsTest {
     @Test fun incomeFormWritesTheIncomeAtItsValue() {
         fixture.activity.services.forms().showIncome(null, "ethereum")
         val form = alert()
-        val (date, amount, price, note) = fields(form)
-        date.setText("10-04-2026")
-        amount.setText("0.5")
-        price.setText("3000")
-        note.setText("стейкинг")
+        val (date, amount, price) = typing(form)
+        date.type("10-04-2026")
+        amount.type("0.5")
+        price.type("3000")
+        typing(form)[3].type("стейкинг")
         save(form)
         val saved = savedOperation()
         assertSame(Portfolio.BalanceOperation.income(saved.id, "ethereum", 0.5, 3000.0, 1500.0, "2026-04-10",
