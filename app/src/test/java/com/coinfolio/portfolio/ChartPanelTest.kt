@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import android.app.DatePickerDialog
 import android.content.DialogInterface
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewTreeObserver
@@ -142,6 +143,13 @@ class ChartPanelTest {
         val calendar = UiNodes.find(full, "Выбрать дату")
         assertNotNull("The line has a calendar", calendar)
         assertTrue(calendar!!.button)
+        // A 48dp square at the end of the date's line, the first line of the readout; the date takes the rest.
+        val at = IntArray(2).also { full.getLocationOnScreen(it) }
+        val square = Math.round(CALENDAR_DP * activity.resources.displayMetrics.density)
+        assertEquals(Rect(at[0] + full.width - square, at[1], at[0] + full.width, at[1] + square), calendar.bounds)
+        val date = UiNodes.texts(full).first()
+        assertEquals("Сейчас · 01.03.2025 12:00 UTC", date.value)
+        assertEquals("The date goes up to the calendar", calendar.bounds.left, date.bounds.right)
         assertTrue(calendar.click())
         val picker = dialogs.single() as DatePickerDialog
         // It opens on the chosen day (the latest), within the chart's first and last days.
@@ -161,5 +169,12 @@ class ChartPanelTest {
         panel.render(bars, frame, null, "portfolio/1m/bars", PerformanceChartView.Type.BARS, false)
         idle()
         assertNull("Bars have no calendar", UiNodes.find(bars, "Выбрать дату"))
+        bars.getLocationOnScreen(at)
+        assertEquals("The period takes the line", at[0] + bars.width, UiNodes.texts(bars).first().bounds.right)
+    }
+
+    private companion object {
+        /** The calendar is an icon button: a 48dp square. */
+        const val CALENDAR_DP = 48
     }
 }
