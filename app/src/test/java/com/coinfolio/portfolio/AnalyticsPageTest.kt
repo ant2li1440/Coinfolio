@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -12,6 +14,8 @@ import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import java.io.File
+import java.io.FileOutputStream
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +31,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** «Аналитика»: the page before and after the ledger loads, updates in place and preparing it ahead. */
+/**
+ * «Аналитика»: the page before and after the ledger loads, updates in place, preparing it ahead, and the coins'
+ * logos in its coin table.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AnalyticsPageTest {
@@ -46,8 +53,11 @@ class AnalyticsPageTest {
         PortfolioAnalytics.calculate(Portfolio.holdings(buys), mapOf("bitcoin" to 68400.0), emptyMap())
     private val model = ViewModelProvider(activity)[AnalyticsViewModel::class.java]
 
-    private val page = AnalyticsPage(activity, kit, CoinLogoLoader(activity), MainTimers(activity),
-        object : AnalyticsPage.Host {
+    /** Where the page's coin table takes the coins' logos from; set before the page is first used. */
+    private var logos = CoinLogoLoader(activity)
+
+    private val page by lazy {
+        AnalyticsPage(activity, kit, logos, MainTimers(activity), object : AnalyticsPage.Host {
             override fun ledgerReady() = ready
             override fun amountsHidden() = false
             override fun snapshot() = snapshot
@@ -61,6 +71,7 @@ class AnalyticsPageTest {
             override fun addChart(panel: LinearLayout) { charts += panel }
             override fun openAsset(coin: String) {}
         })
+    }
 
     @Before fun english() = I18n.use(false)
 
@@ -71,6 +82,7 @@ class AnalyticsPageTest {
     @After fun close() {
         controller.pause().stop().destroy()
         idleFor(500)
+        logos.close()
     }
 
     /** The texts under [v] in drawing order, whether a TextView or Compose shows them. */
@@ -142,5 +154,39 @@ class AnalyticsPageTest {
         page.scheduleWarm()
         idleFor(AnalyticsPage.WARM_DELAY)
         assertFalse(page.warmed())
+    }
+
+    /** The texts of the details, the coin table's among them, with what is due run. */
+    private fun details(): List<String> = texts(page.analyticsHost().details)
+
+    @Test fun theCoinTableShowsTheCoinsLetterWhileItHasNoLogo() {
+        logos.close()
+        logos = CoinLogoLoader(activity).apply { close() }
+        shown()
+        assertTrue("₿" in details())
+    }
+
+    @Test fun theCoinTableShowsTheLogoInPlaceOfTheLetterOnceItIsLoaded() {
+        // The logo as the loader keeps it after a download: in its cache on disk, so no network is needed.
+        val cache = File(activity.cacheDir, "coinfolio-logos-v1").apply { mkdirs() }
+        val logo = Bitmap.createBitmap(LOGO_PIXELS, LOGO_PIXELS, Bitmap.Config.ARGB_8888)
+            .apply { eraseColor(Color.MAGENTA) }
+        FileOutputStream(File(cache, "bitcoin.img")).use { logo.compress(Bitmap.CompressFormat.PNG, FULL, it) }
+        shown()
+        var waited = 0
+        while ("₿" in details() && waited < WAIT_STEPS) {
+            Thread.sleep(STEP_MS)
+            idleFor(STEP_MS)
+            waited++
+        }
+        assertFalse("the letter gives way to the logo", "₿" in details())
+        assertTrue("the row is still there", "BTC" in details())
+    }
+
+    private companion object {
+        const val LOGO_PIXELS = 64
+        const val FULL = 100
+        const val STEP_MS = 20L
+        const val WAIT_STEPS = 250
     }
 }

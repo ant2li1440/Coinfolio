@@ -10,9 +10,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.SystemClock;
 import android.util.LruCache;
-import android.view.View;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -20,23 +17,17 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.Iterator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.RejectedExecutionException;
 
 /** Derived public logos only; neither Firebase records nor signing/auth data are changed. */
@@ -45,16 +36,13 @@ public final class CoinLogoLoader implements AutoCloseable {
     private static final int DISPLAY_PIXELS = 256;
     private static final long FAILURE_COOLDOWN = 300_000L;
     private static final long DISK_TTL = 30L * 24 * 60 * 60 * 1000;
-    private static final long ATTACH_GRACE = 500L;
-    private static final int MAX_PENDING = 100;
     private final MainTimers main = new MainTimers();
     private final ExecutorService workers = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
         new ArrayBlockingQueue<>(48), new ThreadPoolExecutor.AbortPolicy());
     private final LruCache<String, Bitmap> memory = new LruCache<String, Bitmap>(4 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
     };
-    // Accessed on the main thread only; targets never hold an Activity strongly.
-    private final Map<String, Request> pending = new HashMap<>();
+    // Accessed on the main thread only.
     private final Map<String, Long> failedUntil = new HashMap<>();
     private final File directory;
     private final SharedPreferences urls;
@@ -64,34 +52,6 @@ public final class CoinLogoLoader implements AutoCloseable {
         Context app = context.getApplicationContext();
         directory = new File(app.getCacheDir(), "coinfolio-logos-v1");
         urls = app.getSharedPreferences("coinfolio-public-logo-urls-v1", Context.MODE_PRIVATE);
-    }
-
-    /** Bind only these private ImageViews: their ordinary tag is the expected coin ID. */
-    public void bind(ImageView image, TextView fallback, String id, String glyph) {
-        image.setTag(id);
-        image.setImageDrawable(null);
-        image.setVisibility(View.GONE);
-        fallback.setText(glyph == null || glyph.isEmpty() ? "◈" : glyph);
-        fallback.setVisibility(View.VISIBLE);
-        if (closed || !Portfolio.validCoinId(id)) return;
-        Bitmap cached = memory.get(id);
-        if (cached != null) { apply(new Target(image, fallback), id, cached); return; }
-        Long retryAt = failedUntil.get(id);
-        if (retryAt != null && retryAt > SystemClock.elapsedRealtime()) return;
-        Target target = new Target(image, fallback);
-        Request request = pending.get(id);
-        if (request != null) {
-            targetState(request);
-            if (request.targets.size() >= 64) request.targets.remove(0);
-            request.targets.add(target);
-            return;
-        }
-        if (pending.size() >= MAX_PENDING) return;
-        request = new Request(id, target);
-        pending.put(id, request);
-        final Request queued = request;
-        // Rows are bound before addView()/dialog.show(); wait for the UI turn to finish.
-        main.post(() -> schedule(queued));
     }
 
     /** A logo already in memory, or null. Main thread. */
@@ -131,86 +91,6 @@ public final class CoinLogoLoader implements AutoCloseable {
                 });
             });
         } catch (RejectedExecutionException busy) { waiting.remove(id); }
-    }
-
-    private boolean current(Request request) {
-        return !closed && pending.get(request.id) == request;
-    }
-
-    /** Main thread only: 1=attached target, 2=fresh target awaiting layout, 0=unused. */
-    private int targetState(Request request) {
-        boolean attached = false, fresh = false;
-        long now = SystemClock.elapsedRealtime();
-        Iterator<Target> iterator = request.targets.iterator();
-        while (iterator.hasNext()) {
-            Target target = iterator.next();
-            ImageView image = target.image.get();
-            if (image == null || target.fallback.get() == null || !request.id.equals(image.getTag())) {
-                iterator.remove();
-            } else if (image.isAttachedToWindow()) {
-                attached = true;
-            } else if (now - target.boundAt < ATTACH_GRACE) {
-                fresh = true;
-            } else {
-                iterator.remove();
-            }
-        }
-        return attached ? 1 : fresh ? 2 : 0;
-    }
-
-    private void schedule(Request request) {
-        if (!current(request)) return;
-        int state = targetState(request);
-        if (state == 0) { pending.remove(request.id); return; }
-        if (state == 2) { main.later(60L, () -> schedule(request)); return; }
-        try { workers.execute(() -> run(request)); }
-        catch (RejectedExecutionException ignored) {
-            // Queue saturation is not a failed network request. A later bind may retry.
-            if (current(request)) pending.remove(request.id);
-        }
-    }
-
-    private void run(Request request) {
-        AtomicInteger state = new AtomicInteger();
-        CountDownLatch checked = new CountDownLatch(1);
-        // A queued row may have disappeared since submission; inspect views on the UI thread.
-        main.post(() -> {
-            try { if (current(request)) state.set(targetState(request)); }
-            finally { checked.countDown(); }
-        });
-        try {
-            if (!checked.await(1500L, TimeUnit.MILLISECONDS) || state.get() != 1) {
-                if (!closed) main.post(() -> schedule(request));
-                return;
-            }
-        } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return; }
-        Bitmap result = null;
-        try { if (!closed) result = load(request.id); }
-        catch (IOException | RuntimeException ignored) { /* Keep the ID's placeholder. */ }
-        final Bitmap bitmap = result;
-        if (!closed) main.post(() -> finish(request, bitmap));
-    }
-
-    private void finish(Request request, Bitmap bitmap) {
-        if (!current(request)) return;
-        pending.remove(request.id);
-        if (bitmap == null) {
-            if (failedUntil.size() >= 512) failedUntil.clear();
-            failedUntil.put(request.id, SystemClock.elapsedRealtime() + FAILURE_COOLDOWN);
-            return;
-        }
-        failedUntil.remove(request.id);
-        memory.put(request.id, bitmap);
-        for (Target target : request.targets) apply(target, request.id, bitmap);
-    }
-
-    private void apply(Target target, String id, Bitmap bitmap) {
-        ImageView image = target.image.get();
-        TextView fallback = target.fallback.get();
-        if (closed || image == null || fallback == null || !id.equals(image.getTag())) return;
-        image.setImageBitmap(bitmap);
-        image.setVisibility(View.VISIBLE);
-        fallback.setVisibility(View.GONE);
     }
 
     private Bitmap load(String id) throws IOException {
@@ -351,24 +231,7 @@ public final class CoinLogoLoader implements AutoCloseable {
         closed = true;
         workers.shutdownNow();
         main.close();
-        pending.clear();
         failedUntil.clear();
         memory.evictAll();
-    }
-
-    private static final class Request {
-        final String id;
-        final List<Target> targets = new ArrayList<>();
-        Request(String id, Target first) { this.id = id; targets.add(first); }
-    }
-
-    private static final class Target {
-        final long boundAt = SystemClock.elapsedRealtime();
-        final WeakReference<ImageView> image;
-        final WeakReference<TextView> fallback;
-        Target(ImageView image, TextView fallback) {
-            this.image = new WeakReference<>(image);
-            this.fallback = new WeakReference<>(fallback);
-        }
     }
 }
