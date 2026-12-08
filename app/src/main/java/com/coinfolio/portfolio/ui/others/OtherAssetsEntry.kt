@@ -1,22 +1,37 @@
 package com.coinfolio.portfolio.ui.others
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.view.View
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.kitBackground
+import com.coinfolio.portfolio.ui.kit.kitPixels
+import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
+import com.coinfolio.portfolio.ui.kit.pressScale
+import java.util.function.BooleanSupplier
 
 /**
  * What the row «Другие активы» on the home page shows, worked out by OtherAssetsScreen: [detail] under its title
@@ -24,11 +39,44 @@ import com.coinfolio.portfolio.ui.kit.kitType
  */
 class OtherEntryLook(val detail: String, val amount: String, val tone: Int, val ink: Int, val muted: Int)
 
-/** The text and arrow of the home row «Другие активы», drawn by Compose; its frame, press and tap stay Views. */
+/**
+ * The rest of the row: its [frame] (ViewKit.lightSurface); a tap [opens] the page «Другие активы», and a screen
+ * reader hears [spoken].
+ */
+class OtherEntryFrame(val frame: Drawable, val spoken: String, val opens: Runnable)
+
+/** The row «Другие активы» on the home page, drawn by Compose as one view. */
 object OtherAssetsEntry {
     @JvmStatic
-    fun view(context: Context, look: OtherEntryLook): View =
-        ComposeView(context).apply { setContent { EntryText(look) } }
+    fun view(context: Context, look: OtherEntryLook, frame: OtherEntryFrame, motion: BooleanSupplier): View =
+        ComposeView(context).apply { setContent { Entry(look, frame, motion) } }
+}
+
+/** The row's room around its text: 14dp at the sides, 12dp above and below. */
+private const val SIDE_DP = 14
+private const val ENDS_DP = 12
+
+/**
+ * As the row's Views were: the frame drawn behind the whole row and the text in it. Held, the whole row shrinks a
+ * little while the app's [motion] is on (AuroraMotion.press).
+ */
+@Composable
+private fun Entry(look: OtherEntryLook, frame: OtherEntryFrame, motion: BooleanSupplier) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale = pressScale(motion.asBoolean, pressed)
+    val spoken = kitSpoken(frame.spoken)
+    val row = Modifier
+        .fillMaxWidth()
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .kitBackground(frame.frame)
+        .clickable(interaction, indication = null) { frame.opens.run() }
+        .semantics { contentDescription = spoken }
+        .padding(horizontal = kitPixels(SIDE_DP), vertical = kitPixels(ENDS_DP))
+    EntryText(look, row)
 }
 
 /** ViewKit's place for the arrow (a glyph): the icon is drawn in its middle. */
@@ -40,8 +88,8 @@ private const val ARROW_HEIGHT_DP = 28
  * its text, as a wrap_content TextView) and the arrow leave.
  */
 @Composable
-private fun EntryText(look: OtherEntryLook) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
+private fun EntryText(look: OtherEntryLook, modifier: Modifier) {
+    Row(modifier, verticalAlignment = KitCenterVertically) {
         Column(Modifier.weight(1f)) {
             KitLabel("Другие активы", kitType(15.sp, bold = true), look.ink)
             KitLabel(look.detail, kitType(12.sp), look.muted)
