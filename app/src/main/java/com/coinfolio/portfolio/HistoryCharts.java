@@ -9,6 +9,10 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
+import com.coinfolio.portfolio.ui.history.ChartTypeRows;
+import com.coinfolio.portfolio.ui.history.HistoryControlRows;
+import com.coinfolio.portfolio.ui.history.HistoryControls;
+import com.coinfolio.portfolio.ui.kit.OptionRow;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -257,8 +261,7 @@ final class HistoryCharts {
 
     /** The history panel: periods, chart types, the chart of [coin] (null for the portfolio) and its status. */
     void addChart(LinearLayout panel, String coin) {
-        addHorizons(panel);
-        if (!compactChart) addChartTypes(panel, coin);
+        addControls(panel, coin);
         if (host.amountsHidden()) {
             kit.addNote(panel, "История скрыта", 13, kit.muted);
             return;
@@ -289,18 +292,22 @@ final class HistoryCharts {
         if (!compactChart) downloads.showStatus(panel, frame, frame.hourly);
     }
 
-    private void addHorizons(LinearLayout panel) {
+    /** The periods and, unless the chart is compact, the chart types: one view (HistoryControls). */
+    private void addControls(LinearLayout panel, String coin) {
         int selected = Math.max(0, Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
-        View row = kit.options(HISTORY_LABELS, selected, "Период: ", index -> {
+        OptionRow periods = new OptionRow(Arrays.asList(HISTORY_LABELS), selected, "Период: ");
+        HistoryControlRows rows = new HistoryControlRows(periods, index -> {
             historicalHorizon = HISTORY_HORIZONS[index];
             host.render();
-        });
+        }, compactChart ? null : chartTypes(coin));
+        View controls = HistoryControls.view(activity, rows, kit.optionColors(), kit.motion());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = kit.dp(8);
-        panel.addView(row, lp);
+        panel.addView(controls, lp);
     }
 
-    private void addChartTypes(LinearLayout panel, String coin) {
+    /** The chart types of the portfolio's or a coin's chart, and the profit units while profit is shown. */
+    private ChartTypeRows chartTypes(String coin) {
         PerformanceChartView.Type[] types = coin == null ? PORTFOLIO_CHARTS : COIN_CHARTS;
         PerformanceChartView.Type current = coin == null ? portfolioChart : coinChart;
         String[] labels = new String[types.length];
@@ -309,8 +316,10 @@ final class HistoryCharts {
             labels[i] = ChartPanel.title(types[i]);
             if (types[i] == current) selected = i;
         }
-        LinearLayout line = kit.horizontal();
-        View row = kit.options(labels, selected, "График: ", index -> {
+        OptionRow charts = new OptionRow(Arrays.asList(labels), selected, "График: ");
+        OptionRow units = current != PerformanceChartView.Type.PROFIT ? null
+                : new OptionRow(Arrays.asList("$", "%"), profitPercent ? 1 : 0, "Единицы прибыли: ");
+        return new ChartTypeRows(charts, units, index -> {
             PerformanceChartView.Type type = types[index];
             if (coin == null) {
                 portfolioChart = type;
@@ -320,21 +329,10 @@ final class HistoryCharts {
                 host.preferences().edit().putString("chartCoin", type.name()).apply();
             }
             host.render();
+        }, index -> {
+            profitPercent = index == 1;
+            host.preferences().edit().putBoolean("profitPercent", profitPercent).apply();
+            host.render();
         });
-        line.addView(row, new LinearLayout.LayoutParams(0, -2, 1));
-        if (current == PerformanceChartView.Type.PROFIT) {
-            View units = kit.options(new String[]{"$", "%"}, profitPercent ? 1 : 0, "Единицы прибыли: ",
-                    index -> {
-                        profitPercent = index == 1;
-                        host.preferences().edit().putBoolean("profitPercent", profitPercent).apply();
-                        host.render();
-                    });
-            LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(kit.dp(96), -2);
-            up.leftMargin = kit.dp(8);
-            line.addView(units, up);
-        }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = kit.dp(8);
-        panel.addView(line, lp);
     }
 }

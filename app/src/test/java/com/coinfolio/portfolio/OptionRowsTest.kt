@@ -33,9 +33,10 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The rows of options on the pages (ViewKit.options): the coin page's tabs and the history panel's periods,
  * chart types and profit units, in the real MainActivity, as a screen reader, a finger and the screen meet
- * them: the options in order, the chosen one selected and said to be, what a tap on another one or on the
- * chosen one does, the words in English, and the pixels in the light and dark themes, in English, while a
- * finger is held on an option and after it left, drawn exactly as recorded in options/options.png.
+ * them: the options in order, the chosen one selected and said to be, where the chart types and the profit
+ * units stand, what a tap on another one or on the chosen one does, the words in English, and the pixels in
+ * the light and dark themes, in English, while a finger is held on an option and after it left, drawn exactly
+ * as recorded in options/options.png.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -175,6 +176,27 @@ class OptionRowsTest {
         assertRows(COIN.name, listOf(Row("Вкладка: ", TABS.labels, 1)))
         tap("Вкладка: Обзор")
         assertRows(COIN.name, listOf(TABS, week, COIN_CHARTS))
+    }
+
+    @Test fun theChartTypesAreUnderThePeriodsAndTheProfitUnitsAtTheirEnd() {
+        start("light", english = false)
+        show(HISTORY)
+        tap("График: Прибыль")
+        val edge = Math.round(EDGE_DP * density())
+        val periods = options("Период: ")
+        val charts = options("График: ")
+        val units = options("Единицы прибыли: ")
+        val unitsLeft = units.minOf { it.bounds.left } - edge
+        val unitsRight = units.maxOf { it.bounds.right } + edge
+        assertEquals("The chart types start where the periods do", periods.minOf { it.bounds.left },
+            charts.minOf { it.bounds.left })
+        assertEquals("The chart types are 8dp under the periods", Math.round(GAP_DP * density()),
+            charts.minOf { it.bounds.top } - edge - (periods.maxOf { it.bounds.bottom } + edge))
+        assertEquals("The units end where the periods do", periods.maxOf { it.bounds.right } + edge, unitsRight)
+        assertEquals("The units are 96dp wide", Math.round(UNITS_DP * density()), unitsRight - unitsLeft)
+        assertEquals("8dp between the chart types and the units", Math.round(GAP_DP * density()),
+            unitsLeft - (charts.maxOf { it.bounds.right } + edge))
+        assertEquals("The two rows are in one line", charts[0].bounds.top, units[0].bounds.top)
     }
 
     @Test fun aTapOnAnotherOptionTicksAndOnTheChosenOneNothingHappens() {
@@ -327,6 +349,8 @@ class OptionRowsTest {
         const val RECORDED = "options/options.png"
         const val OPTION_DP = 40
         const val EDGE_DP = 3
+        const val UNITS_DP = 96
+        const val GAP_DP = 8
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val DRAIN_MS = 500L

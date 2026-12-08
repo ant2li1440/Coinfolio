@@ -88,12 +88,19 @@ data class OptionColors(val ground: Int, val fill: Int, val chosenText: Int, val
  * bold. A screen reader hears each option as the [OptionRow.prefix] and its label, «выбрано» after the
  * chosen one, each part translated. A tap on another option ticks and passes its index to [choose]; a tap
  * on the chosen one does nothing. Held, an option shrinks a little while [motion] (the app's motion) is on.
+ * The row is as wide as [modifier] lets it be.
  */
 @Composable
-fun KitOptions(row: OptionRow, colors: OptionColors, motion: BooleanSupplier, choose: (Int) -> Unit) {
+fun KitOptions(
+    row: OptionRow,
+    colors: OptionColors,
+    motion: BooleanSupplier,
+    modifier: Modifier = Modifier,
+    choose: (Int) -> Unit,
+) {
     val view = LocalView.current
     SharedRow(
-        Modifier.fillMaxWidth()
+        modifier.fillMaxWidth()
             .surface(colors.ground, ROW_CORNER_DP)
             .padding(kitPixels(EDGE_DP)),
     ) {
