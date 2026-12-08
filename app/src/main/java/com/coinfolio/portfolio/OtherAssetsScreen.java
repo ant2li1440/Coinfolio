@@ -15,6 +15,7 @@ import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.others.AssetRow;
 import com.coinfolio.portfolio.ui.others.OtherAssetsEntry;
+import com.coinfolio.portfolio.ui.others.OtherEntryFrame;
 import com.coinfolio.portfolio.ui.others.OtherAssetsPage;
 import com.coinfolio.portfolio.ui.others.OtherAssetsState;
 import com.coinfolio.portfolio.ui.others.OtherEntryLook;
@@ -118,20 +119,14 @@ final class OtherAssetsScreen {
                 : total == null ? I18n.t("курс не загружен", "rate not loaded") : money(total);
         String detail = assets.isEmpty() ? I18n.t("наличные, вклады, золото", "cash, deposits, gold")
                 : assets.size() + " " + Formats.plural(assets.size(), "актив", "актива", "активов");
-        LinearLayout row = kit.horizontal();
-        row.setPadding(kit.dp(14), kit.dp(12), kit.dp(14), kit.dp(12));
-        row.setBackground(kit.lightSurface(kit.palette.card, kit.line, 1, 14));
         OtherEntryLook look = new OtherEntryLook(detail, amount, assets.isEmpty() ? kit.accent : kit.ink, kit.ink,
                 kit.muted);
-        row.addView(OtherAssetsEntry.view(activity, look), new LinearLayout.LayoutParams(-1, -2));
-        row.setFocusable(true);
-        motion.press(row);
-        row.setContentDescription(I18n.t("Другие активы: ", "Other assets: ") + amount + ". "
-                + I18n.t("Открыть", "Open"));
-        row.setOnClickListener(v -> host.openOtherAssets());
+        String spoken = I18n.t("Другие активы: ", "Other assets: ") + amount + ". " + I18n.t("Открыть", "Open");
+        OtherEntryFrame frame = new OtherEntryFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), spoken,
+                host::openOtherAssets);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = kit.dp(10);
-        content.addView(row, lp);
+        content.addView(OtherAssetsEntry.view(activity, look, frame, motion::enabled), lp);
     }
 
     /** Opens or folds the list of coins sold out, as its «Показать» / «Свернуть» link does. */

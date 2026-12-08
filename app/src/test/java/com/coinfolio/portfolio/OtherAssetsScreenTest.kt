@@ -10,10 +10,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import java.util.function.BooleanSupplier
@@ -194,8 +196,47 @@ class OtherAssetsScreenTest {
         val shown = texts(home)
         assertTrue(shown.contains("Другие активы"))
         assertTrue(shown.contains("Добавить"))
-        home.getChildAt(0).performClick()
+        tapRow(home, "Другие активы: Добавить. Открыть")
         assertEquals(1, opened)
+    }
+
+    @Test fun theHomeRowIsAnnouncedAsOneSentenceInEitherLanguage() {
+        assets = twoAssets()
+        assertEquals(listOf("Другие активы: " + Formats.money(2000.0) + ". Открыть"), descriptions(home()))
+        hidden = true
+        assertEquals(listOf("Другие активы: ${OtherAssetsScreen.PRIVATE_VALUE}. Открыть"), descriptions(home()))
+        hidden = false
+        I18n.use(true)
+        assertEquals(listOf("Other assets: " + Formats.money(2000.0) + ". Open"), descriptions(home()))
+        tapRow(home(), "Other assets: " + Formats.money(2000.0) + ". Open")
+        assertEquals(1, opened)
+    }
+
+    /** Held, the home row shrinks a little while the app's motion is on (AuroraMotion.press); let go, it is whole. */
+    @Test fun theHomeRowShrinksWhileHeldOnlyWithMotion() {
+        fun width(row: SemanticsNodeInteraction) = row.fetchSemanticsNode().boundsInRoot.width
+        fun heldWidth(): Pair<Float, Float> {
+            home()
+            val row = compose.onNode(hasContentDescription("Другие активы: Добавить. Открыть"))
+            val whole = width(row)
+            row.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(SETTLE_MS)
+            val held = width(row)
+            row.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(SETTLE_MS)
+            assertEquals("Whole again once let go", whole, width(row), 1f)
+            return whole to held
+        }
+        val (still, stillHeld) = heldWidth()
+        assertEquals("Without motion it keeps its size", still, stillHeld, 0f)
+        motion.start()
+        try {
+            val (whole, held) = heldWidth()
+            assertEquals("Held, it shrinks to 97%", whole * PRESSED, held, 1f)
+        } finally {
+            motion.stop()
+        }
+        assertEquals("Each tap opened the page", 2, opened)
     }
 
     @Test fun theHomeRowAndThePageShowTheTotalUnlessHidden() {
@@ -327,5 +368,13 @@ class OtherAssetsScreenTest {
         assertEquals(1234.5, read("1,234.5"), 0.0)
         assertEquals(1234.5, read("1 234.5"), 0.0)
         assertEquals(0.25, read(" 0,25 "), 0.0)
+    }
+
+    private companion object {
+        /** Longer than the press and the release take. */
+        const val SETTLE_MS = 500L
+
+        /** How much of its size a held row keeps (AuroraMotion.press). */
+        const val PRESSED = .97f
     }
 }
