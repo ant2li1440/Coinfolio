@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
@@ -38,6 +37,7 @@ import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
+import com.coinfolio.portfolio.ui.kit.kitViewSize
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
 import kotlin.math.ceil
@@ -114,19 +114,20 @@ private fun Currency(look: CurrencyLook, colors: KitColors, motion: BooleanSuppl
 /**
  * As the row of Views was: the change in semi-bold 13sp, 10dp aside and 4dp above and below, on its pill with
  * corners of 14dp; then, 10dp on, the amount in 13sp, as wide as itself or, too long, over as many lines as it
- * takes in the room left; the two centred on each other.
+ * takes in the room left; the two centred on each other. The 13sp as TextView made them in pixels (kitViewSize):
+ * with the system's type made larger, Compose grows them a little more on Androids before 14.
  */
 @Composable
 private fun Result(look: ResultLook) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
-        val bold = kitType(RESULT_SP.sp, bold = true)
+        val bold = kitType(kitViewSize(RESULT_SP), bold = true)
         val corner = with(LocalDensity.current) { kitPixels(PILL_CORNER_DP).toPx() }
         val pill = look.surface?.let { Modifier.surface(it, corner) } ?: Modifier
         val change = pill
             .padding(horizontal = kitPixels(PILL_SIDES_DP), vertical = kitPixels(PILL_ENDS_DP))
             .widthIn(max = textWidth(look.change, bold))
         KitLabel(look.change, bold, look.tone, change)
-        val plain = kitType(RESULT_SP.sp)
+        val plain = kitType(kitViewSize(RESULT_SP))
         val amount = Modifier
             .weight(1f, fill = false)
             .padding(start = kitPixels(AMOUNT_START_DP))
