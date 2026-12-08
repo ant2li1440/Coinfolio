@@ -52,19 +52,27 @@ fun KitFormField(
 /**
  * A form field ([KitFormField]) for pages and dialogs built from Views (ViewKit.field). What is typed and the cursor
  * live in [state], kept by the page or the form. A dialog's field takes a new look when the dialog is restyled
- * (AccountDialogs): the theme changed while it was on screen. Only made from code, so it needs no layout
- * constructors.
+ * (AccountDialogs): the theme changed while it was on screen; and new words when the form says so ([reword]). Only
+ * made from code, so it needs no layout constructors.
  */
 @SuppressLint("ViewConstructor")
 class KitFormFieldView(
     context: Context,
     private val label: String?,
     private val state: KitFieldState,
-    private val words: KitFieldWords,
+    words: KitFieldWords,
     look: KitFormFieldLook,
     private val keyboard: KitKeyboard,
 ) : AbstractComposeView(context) {
+    private var words by mutableStateOf(words)
     private var look by mutableStateOf(look)
+
+    /**
+     * Says [words] from now on: its hint while it is empty, and what a screen reader calls it (as EditText.setHint).
+     */
+    fun reword(words: KitFieldWords) {
+        this.words = words
+    }
 
     /** Draws the field in [look] from now on. */
     fun restyle(look: KitFormFieldLook) {
