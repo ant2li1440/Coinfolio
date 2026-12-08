@@ -1,0 +1,86 @@
+package com.coinfolio.portfolio
+
+import android.app.AlertDialog
+import android.app.Dialog
+import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.domain.Portfolio
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
+
+/**
+ * The forms of a coin's balance (OperationForms.showBalanceOperation) as the app shows them on [activity], for tests:
+ * Bitcoin held at [HELD] coins, the ledger ready, every operation a form writes kept in [saved] (no balance is checked:
+ * what a form does is tested, not the ledger's rules). Its dialogs are the app's (AccountDialogs: translated, styled,
+ * full screen).
+ */
+class BalanceForms(private val activity: ComponentActivity) {
+    /** Each operation written. */
+    val saved = mutableListOf<Portfolio.BalanceOperation>()
+
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+
+    // No logos: the coin's sign shows its letter, as before a logo comes (a logo fetched would come at any time).
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
+    private val dialogs = AccountDialogs(activity, kit, motion) { false }
+
+    private val forms = OperationForms(activity, kit, object : OperationForms.Host {
+        override fun amountsHidden() = false
+        override fun requireRevealed() = true
+        override fun requireLedgerReady() = true
+        override fun signedIn() = true
+        override fun session() = BooleanSupplier { true }
+        override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
+        override fun holding(coin: String) = if (coin == COIN) Portfolio.Holding(COIN, HELD, COST) else null
+        override fun quote(coin: String): Double? = null
+        override fun selectedCoin() = COIN
+        override fun purchases() = emptyList<Portfolio.Purchase>()
+        override fun operations() = emptyList<Portfolio.BalanceOperation>()
+        override fun checkBalances(
+            purchases: List<Portfolio.Purchase>,
+            operations: List<Portfolio.BalanceOperation>,
+        ) = Unit
+
+        override fun savePurchase(purchase: Portfolio.Purchase) = Unit
+        override fun deletePurchase(id: String) = Unit
+        override fun saveOperation(operation: Portfolio.BalanceOperation) {
+            saved += operation
+        }
+
+        override fun deleteOperation(id: String) = Unit
+        override fun saveSwap(`in`: Portfolio.Purchase, out: Portfolio.BalanceOperation) = Unit
+        override fun deleteSwap(id: String) = Unit
+        override fun chooseAsset(picked: Consumer<Portfolio.Asset>) = Unit
+        override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
+        override fun show(dialog: Dialog) = dialogs.show(dialog)
+        override fun toast(message: String) = Unit
+    })
+
+    /** Shows the form of [existing] (null: a new fee if [fee], else the actual balance) of Bitcoin. */
+    fun show(existing: Portfolio.BalanceOperation?, fee: Boolean) = forms.showBalanceOperation(existing, COIN, fee)
+
+    /** The app in [theme], as Appearance hands the palette to the kit. */
+    fun theme(theme: String) {
+        AuroraTheme.setMode(activity, theme)
+        kit.setPalette(AuroraTheme.palette(activity))
+    }
+
+    /** The theme changed under the forms on screen: they take its colours, as the app has them do. */
+    fun restyle() = dialogs.restyle()
+
+    /** Closes every form and dialog shown. */
+    fun dismissAll() = dialogs.dismissAll()
+
+    companion object {
+        const val COIN = "bitcoin"
+        const val HELD = 0.5
+        const val COST = 20_000.0
+
+        /** A fee written before: 0.001 BTC on 15 March 2026, for the network. */
+        val FEE = Portfolio.BalanceOperation("fee1", COIN, "fee", -0.001, "2026-03-15", "сеть")
+
+        /** An adjustment written before: +0.01 BTC on 15 March 2026, after a check. */
+        val ADJUSTMENT = Portfolio.BalanceOperation("adj1", COIN, "adjustment", 0.01, "2026-03-15", "сверка")
+    }
+}

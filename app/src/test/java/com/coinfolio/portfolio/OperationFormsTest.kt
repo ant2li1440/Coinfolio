@@ -76,6 +76,9 @@ class OperationFormsTest {
     private fun fields(dialog: Dialog) = all(dialog.window!!.decorView, EditText::class.java)
     private fun texts(dialog: Dialog) = all(dialog.window!!.decorView, TextView::class.java).map { it.text.toString() }
 
+    /** The form's text fields, an EditText or a Compose field alike; each is typed in as a person would. */
+    private fun typing(dialog: Dialog) = UiFields.all(dialog.window!!.decorView)
+
     private fun save(dialog: AlertDialog) {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         idle()
@@ -171,10 +174,10 @@ class OperationFormsTest {
     @Test fun feeFormWritesANegativeFee() {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", true)
         val form = alert()
-        val (date, amount, note) = fields(form)
-        date.setText("15-03-2026")
-        amount.setText("0.001")
-        note.setText("сеть")
+        val (date, amount, note) = typing(form)
+        date.type("15-03-2026")
+        amount.type("0.001")
+        note.type("сеть")
         save(form)
         val saved = savedOperation()
         assertSame(Portfolio.BalanceOperation(saved.id, "bitcoin", "fee", -0.001, "2026-03-15", "сеть"), saved)
@@ -183,7 +186,7 @@ class OperationFormsTest {
     @Test fun zeroFeeWritesNothing() {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", true)
         val form = alert()
-        fields(form)[1].setText("0")
+        typing(form)[1].type("0")
         save(form)
         assertTrue(texts(form).contains("Комиссия должна быть больше нуля."))
         verifyNoInteractions(cloud)
@@ -192,10 +195,10 @@ class OperationFormsTest {
     @Test fun actualBalanceWritesTheDifferenceAfterConfirmation() {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", false)
         val form = alert()
-        val (date, amount, note) = fields(form)
-        assertEquals("0.4496", amount.text.toString()) // the current balance as the default
-        amount.setText("0.5")
-        note.setText("сверка")
+        val (date, amount, note) = typing(form)
+        assertEquals("0.4496", amount.text) // the current balance as the default
+        amount.type("0.5")
+        note.type("сверка")
         save(form)
         verify(cloud, never()).upsertBalanceOperation(any(), any())
         val confirmation = alert()
@@ -203,7 +206,7 @@ class OperationFormsTest {
         val saved = savedOperation()
         val delta = Portfolio.quantityDifference(0.5, 0.4496)
         assertSame(Portfolio.BalanceOperation(saved.id, "bitcoin", "adjustment", delta,
-            Portfolio.parseDisplayDate(date.text.toString()), "сверка"), saved)
+            Portfolio.parseDisplayDate(date.text), "сверка"), saved)
     }
 
     @Test fun swapWritesASaleAndAPurchaseUnderOneId() {
