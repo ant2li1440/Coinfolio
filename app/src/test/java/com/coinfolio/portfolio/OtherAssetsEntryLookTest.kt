@@ -30,8 +30,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The row «Другие активы» on the home page, whole and pixel for pixel as the screen shows it: with no assets
  * (it offers to add one), with two assets and their total, with the amounts hidden, and with an asset whose
- * currency's rate is not loaded. In the light and dark themes and in English. Each is recorded in
- * other-entry/, so the row can be drawn another way (by Compose) and shown to look the same.
+ * currency's rate is not loaded. In the light and dark themes and in English, and with the system's type made
+ * larger. Each is recorded in other-entry/, so the row can be drawn another way (by Compose) and shown to look the
+ * same.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -127,20 +128,30 @@ class OtherAssetsEntryLookTest {
         return if (kept == null) null else "$name: drawn differently"
     }
 
-    @Test fun everyStateIsDrawnAsRecorded() {
+    private fun assertDrawnAsRecorded(runs: List<Pair<String, Boolean>>, type: String = "") {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
-        for ((theme, english) in RUNS) {
+        for ((theme, english) in runs) {
             I18n.use(english)
             val palette = if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light()
             for (scene in SCENES) {
-                val name = "$theme-${if (english) "en" else "ru"}-${scene.name.replace(' ', '-')}"
+                val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name.replace(' ', '-')}"
                 compare(name, scene, palette, out)?.let { wrong += it }
             }
         }
         // A state not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to other-entry/.
         assertEquals("States not drawn as recorded", emptyList<String>(), wrong)
     }
+
+    @Test fun everyStateIsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS)
+
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun largerTypeIsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS.take(1), "type-130-")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS.take(1), "type-200-android-14-")
 
     private companion object {
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-empty.png`. */
@@ -151,6 +162,10 @@ class OtherAssetsEntryLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val SIDE_DP = 16
+
+        const val LARGER_TYPE = 1.3f
+        const val LARGEST_TYPE = 2f
+        const val ANDROID_14 = 34
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
