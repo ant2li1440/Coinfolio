@@ -203,8 +203,14 @@ class CoinValueLookTest {
         else -> emptyList()
     }
 
-    /** A text of the value as laid out: what it says, its size in pixels, and whether it is whole on one line. */
-    private class Laid(val text: String, val size: Float, val whole: Boolean)
+    /**
+     * A text of the value as laid out: what it says, its size in pixels, whether it is whole on one line, and its
+     * [lines]. Its words are whole when its lines break only between them: each line but the last ends in a space.
+     */
+    private class Laid(val text: String, val size: Float, val whole: Boolean, val lines: List<String>) {
+        val wordsWhole get() = lines.dropLast(1).all { it.endsWith(' ') }
+        val shownLines get() = lines.joinToString(" / ") { "«$it»" }
+    }
 
     /** The value's texts in [block], drawn by TextViews and by Compose alike (read as HomeBalanceLookTest does). */
     private fun laid(block: ViewGroup): List<Laid> {
@@ -213,7 +219,10 @@ class CoinValueLookTest {
             val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
             val whole = layout.lineCount == 1 && layout.getLineEnd(0) == view.text.length &&
                 ceil(layout.getLineWidth(0)) <= room
-            Laid(view.text.toString(), view.textSize, whole)
+            val text = view.text.toString()
+            val lines = (0 until layout.lineCount)
+                .map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+            Laid(text, view.textSize, whole, lines)
         }
         // Only Compose's texts in the value: the row above it and the rest of the page are Compose too.
         val at = IntArray(2).also { block.getLocationInWindow(it) }
@@ -230,7 +239,10 @@ class CoinValueLookTest {
                 val room = result.layoutInput.constraints.maxWidth
                 val whole = result.lineCount == 1 && result.getLineEnd(0) == text.length &&
                     ceil(result.multiParagraph.getLineWidth(0)) <= room && !result.didOverflowHeight
-                Laid(text, with(result.layoutInput.density) { result.layoutInput.style.fontSize.toPx() }, whole)
+                val lines = (0 until result.lineCount)
+                    .map { text.substring(result.getLineStart(it), result.getLineEnd(it)) }
+                val size = with(result.layoutInput.density) { result.layoutInput.style.fontSize.toPx() }
+                Laid(text, size, whole, lines)
             }
         return views + composed
     }
@@ -256,6 +268,33 @@ class CoinValueLookTest {
     @Config(fontScale = LARGER_TYPE)
     @Test
     fun theAmountIsWholeWithLargerType() = assertAmountsWhole()
+
+    /**
+     * In every state, in Russian and in English, each text of the value breaks only between its words: an amount is
+     * never split inside its figures, as «+$83 209 815 800 0» over «00,00».
+     */
+    private fun assertWordsWhole() {
+        val wrong = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            I18n.use(english)
+            for (shown in SCENES) {
+                val where = "${shown.name} (${if (english) "en" else "ru"})"
+                val broken = laid(show(shown, AuroraTheme.light())).filter { !it.wordsWhole }
+                wrong += broken.map { "$where: ${it.shownLines}" }
+            }
+        }
+        assertEquals("Words broken", emptyList<String>(), wrong)
+    }
+
+    @Test fun theWordsAreWhole() = assertWordsWhole()
+
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun theWordsAreWholeWithLargerType() = assertWordsWhole()
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun theWordsAreWholeWithTheLargestType() = assertWordsWhole()
 
     /** What the value says, in order: the overline, the amount, the change and the result in money (as Formats). */
     @Test fun theValueSaysTheAmountTheChangeAndTheResult() {
