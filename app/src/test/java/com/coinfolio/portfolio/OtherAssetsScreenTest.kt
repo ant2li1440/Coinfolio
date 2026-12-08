@@ -168,11 +168,8 @@ class OtherAssetsScreenTest {
         find(page)!!.performClick()
     }
 
-    private fun fields(v: View, out: MutableList<EditText> = mutableListOf()): List<EditText> {
-        if (v is EditText) out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) fields(v.getChildAt(i), out)
-        return out
-    }
+    /** The form's text fields: the name, then the value. */
+    private fun fields(v: View): List<UiFields.Field> = UiFields.all(v)
 
     private fun twoAssets() = listOf(
         Portfolio.OtherAsset("cash", "Наличные", 1500.0, "USD"),
@@ -341,14 +338,14 @@ class OtherAssetsScreenTest {
         val page = page()
         tapText(page, "+  Добавить актив")
         idle()
-        assertEquals("", fields(shownForm!!.window!!.decorView)[0].text.toString())
+        assertEquals("", fields(shownForm!!.window!!.decorView)[0].text)
         assertEquals(1, ShadowAlertDialog.getShownDialogs().size)
         shownForm!!.dismiss()
         tapRow(page, "Сейф USD. " + Formats.moneyIn(500.0, "USD") + ". Изменить или удалить")
         idle()
         val (name, value) = fields(shownForm!!.window!!.decorView)
-        assertEquals("Сейф", name.text.toString())
-        assertEquals("500.0", value.text.toString())
+        assertEquals("Сейф", name.text)
+        assertEquals("500.0", value.text)
     }
 
     @Test fun thePageIsShownInEnglish() {
@@ -366,13 +363,13 @@ class OtherAssetsScreenTest {
         idle()
         val dialog = shownForm!!
         val (name, value) = fields(dialog.window!!.decorView)
-        name.setText("Вклад")
-        value.setText("abc")
+        name.type("Вклад")
+        value.type("abc")
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         idle()
         assertTrue(saved.isEmpty())
         assertTrue(texts(dialog.window!!.decorView).contains("Укажите стоимость числом."))
-        value.setText("1 234,5")
+        value.type("1234.5")
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         assertEquals(1, saved.size)
         assertEquals("Вклад", saved[0].name)

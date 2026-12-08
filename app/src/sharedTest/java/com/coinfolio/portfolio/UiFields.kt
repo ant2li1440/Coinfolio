@@ -43,7 +43,10 @@ object UiFields {
         /** Whether the field has the cursor. */
         val focused: Boolean get() = cursor != null
 
-        /** Puts [value] in the field in place of what was there, the cursor after it, as typing it would. */
+        /**
+         * Puts [value] in the field in place of what was there, the cursor after it, as typing it would: what the
+         * field does not take (a number field takes no letters) is left out.
+         */
         fun type(value: String) = hands.type(value)
 
         /** Puts the cursor [at] that place in what is typed (once it is drawn), as a tap there would. */
@@ -92,6 +95,16 @@ object UiFields {
         return if (focused.onCreateInputConnection(info) == null) null else info.inputType
     }
 
+    /**
+     * Presses a key of the system's keyboard that types [key] at the cursor of the text field with the cursor under
+     * [root], as the keyboard sends it (commitText); false when no text field there has the cursor or takes the
+     * keyboard. What the field kept of it shows in what is typed.
+     */
+    @JvmStatic fun press(root: View, key: String): Boolean {
+        val focused = root.findFocus()?.takeIf { it.onCheckIsTextEditor() }
+        return focused?.onCreateInputConnection(EditorInfo())?.commitText(key, 1) == true
+    }
+
     /** How a keyboard deletes what is before the cursor. */
     enum class Deleting {
         /** The system's keyboard asks the field to delete the character before the cursor (deleteSurroundingText). */
@@ -125,8 +138,9 @@ object UiFields {
     private fun field(view: EditText): Field {
         val hands = object : Hands {
             override fun type(value: String) {
-                view.setText(value)
-                view.setSelection(value.length)
+                // Through the field's filters, as typing goes (setText would put in what the field does not take).
+                view.text.replace(0, view.text.length, value)
+                view.setSelection(view.text.length)
             }
 
             override fun place(at: Int) = view.setSelection(at)
