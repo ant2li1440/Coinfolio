@@ -184,7 +184,8 @@ final class AccountDialogs {
             return;
         }
         if (view instanceof KitFormFieldView) {
-            ((KitFormFieldView) view).restyle(kit.formFieldLook());
+            KitFormFieldView field = (KitFormFieldView) view;
+            field.restyle(kit.formFieldLook(field.getFit()));
             return;
         }
         if (view instanceof KitCoinSignView) {
@@ -208,9 +209,7 @@ final class AccountDialogs {
             EditText field = (EditText) view;
             field.setTextColor(kit.ink);
             field.setHintTextColor(kit.muted);
-            if (!"aurora.purchaseField".equals(role)) {
-                field.setBackground(kit.interactiveSurface(palette.raised, palette.raised, kit.line));
-            }
+            field.setBackground(kit.interactiveSurface(palette.raised, palette.raised, kit.line));
         } else if (view instanceof Button) {
             Button button = (Button) view;
             boolean primary = "aurora.primary".equals(role);

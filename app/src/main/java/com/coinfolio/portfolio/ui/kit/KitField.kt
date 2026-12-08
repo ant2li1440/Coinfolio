@@ -49,6 +49,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
@@ -65,18 +68,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import java.util.function.Consumer
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * A field's colours: what is typed in it ([ink]), its hint ([muted]), its cursor and what is selected ([accent]); and
- * its [surface] for each state (ViewKit.interactiveSurface, a StateListDrawable): at rest, and with the cursor in it
- * or while it is held.
+ * A field's colours: what is typed in it ([ink]), its hint ([muted]), its cursor and what is selected ([accent]); its
+ * [surface] for each state (ViewKit.interactiveSurface, a StateListDrawable): at rest, and with the cursor in it or
+ * while it is held; and how it sits in its place ([fit]).
  */
-class KitFieldLook(val ink: Int, val muted: Int, val accent: Int, val surface: Drawable)
+class KitFieldLook @JvmOverloads constructor(
+    val ink: Int,
+    val muted: Int,
+    val accent: Int,
+    val surface: Drawable,
+    val fit: KitFieldFit = KitFieldFit.FORM,
+)
 
 /**
  * What a field says: its [hint] while it is empty, and what a screen reader calls it ([spoken]); both translated, and
@@ -219,6 +232,15 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
         edit(TextFieldValue(text, TextRange.Zero))
     }
 
+    /**
+     * Gives the field shown now the cursor after its text, wherever it was, as a tap on a purchase form's row put it
+     * in the row's EditText (PurchaseForm).
+     */
+    fun takeCursorAtEnd() {
+        takeCursor()
+        toEnd()
+    }
+
     /** Gives the field shown now the cursor, where it was (after the text when nothing moved it). */
     fun takeCursor() {
         val requester = focus ?: return
@@ -262,11 +284,6 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
     }
 }
 
-private const val MIN_HEIGHT_DP = 52
-private const val SIDE_DP = 12
-private const val ENDS_DP = 10
-private const val TEXT_SP = 18
-
 /** How strongly a selection is tinted with the accent (the theme's highlight colour, #66 of the accent). */
 private const val SELECTION_ALPHA = .4f
 
@@ -274,25 +291,34 @@ private const val SELECTION_ALPHA = .4f
 private const val VERY_WIDE = 1024 * 1024
 
 /**
- * An EditText's type: Manrope at 18sp, in the whole pixels an EditText takes it in from the theme, in the
- * interface's ordinary figures, with the font's own padding.
+ * An EditText's type in [fit]: Manrope at its size, in the interface's ordinary figures, with the font's own padding.
+ * A form's field takes its 18sp from the theme, in whole pixels; a purchase row's value has its 15sp set
+ * (setTextSize), in pixels as they come, and ends at the end of its line (Gravity.RIGHT).
  */
 @Composable
-private fun fieldType(): TextStyle = TextStyle(
+private fun fieldType(fit: KitFieldFit): TextStyle = TextStyle(
     fontFamily = VogueType.body,
     fontWeight = FontWeight.Normal,
-    fontSize = kitStyleSize(TEXT_SP),
+    fontSize = if (fit == KitFieldFit.ROW) kitViewSize(fit.sp) else kitStyleSize(fit.sp),
+    textAlign = if (fit == KitFieldFit.ROW) TextAlign.End else TextAlign.Unspecified,
     platformStyle = PlatformTextStyle(includeFontPadding = true),
 )
 
 /**
- * How high an EditText lays out [text] typed in it, in [style]: a DynamicLayout, made by StaticLayout's rules (the
- * fonts' own heights rounded), which at some sizes is a pixel lower than the one-line layout Compose draws the text
- * in, and with nothing typed lower still (one empty line, by the first font's heights alone). The EditText puts what
- * is typed in the middle by that height, so the field does too. (Its hint it lays out as Compose does.)
+ * How an EditText laid out what is typed in it ([editableLine]): one line [height] high, its baseline [baseline] below
+ * its top, [width] wide.
+ */
+private class EditableLine(val height: Int, val baseline: Int, val width: Float)
+
+/**
+ * How an EditText lays out [text] typed in it, in [style] ([EditableLine]): a DynamicLayout, made by StaticLayout's
+ * rules (the fonts' own heights rounded), which at some sizes is a pixel or two lower than the one-line layout
+ * Compose draws the text in, and with nothing typed lower still (one empty line, by the first font's heights alone).
+ * The EditText puts what is typed in the middle by that height, so the field does too. (Its hint it lays out as
+ * Compose does.)
  */
 @Composable
-private fun editableHeight(text: String, style: TextStyle): Int {
+private fun editableLine(text: String, style: TextStyle): EditableLine {
     val typeface = LocalFontFamilyResolver.current.resolve(style.fontFamily, FontWeight.Normal).value as Typeface
     val size = with(LocalDensity.current) { style.fontSize.toPx() }
     return remember(text, typeface, size) {
@@ -302,32 +328,73 @@ private fun editableHeight(text: String, style: TextStyle): Int {
         }
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, VERY_WIDE).setIncludePad(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) layout.setUseLineSpacingFromFallbacks(true)
-        layout.build().height
+        val laid = layout.build()
+        EditableLine(laid.height, laid.getLineBaseline(0), laid.getLineWidth(0))
     }
 }
 
 /**
- * Where a field's text sits ([line], for [startMiddle]), how high its surface is ([height]) and whether its hint shows
- * ([hinting]).
+ * Where a field's text sits ([line], for [startMiddle] and [placing]; at the end of its place: [atEnd]), how high its
+ * surface is ([height]), the space inside it ([inside]) and whether its hint shows ([hinting]).
  */
-private class FieldSize(val line: Int?, val height: Modifier, val hinting: Boolean)
+private class FieldSize(
+    val line: EditableLine?,
+    val height: Modifier,
+    val inside: Modifier,
+    val hinting: Boolean,
+    val atEnd: Boolean,
+) {
+    /** As wide as the place where what is typed ends at its end ([placing]); else as wide as what it holds. */
+    val filling: Modifier get() = if (atEnd) Modifier.fillMaxWidth() else Modifier
+
+    /**
+     * Places a text field as its EditText laid out its line. What is typed stands on the line's baseline: Compose lays
+     * the same line out with its baseline there too, but at some sizes (Android 14's largest type) a pixel lower.
+     *
+     * [atEnd], what is typed ends at the end of the place, as the EditText put it while it fitted there or while it
+     * was being typed ([focused]: the field has the cursor). What does not fit, the field without the cursor shows
+     * from its start, as the EditText showed what a form filled in. Compose's text field is at least ten letters wide,
+     * wider than a row's place with large type, and would scroll within that width by how it was measured before
+     * (a dialog measures it at several widths): so the field is laid out as wide as it likes, scrolling nothing, and
+     * placed so.
+     */
+    fun Modifier.placing(focused: Boolean): Modifier = layout { measurable, constraints ->
+        val wide = atEnd && constraints.hasBoundedWidth
+        val placeable = measurable.measure(if (wide) constraints.copy(maxWidth = Constraints.Infinity) else constraints)
+        val drawn = placeable[FirstBaseline]
+        val lower = if (line == null || drawn == AlignmentLine.Unspecified) 0 else drawn - line.baseline
+        val width = if (wide) constraints.maxWidth else placeable.width
+        val typed = line?.width ?: 0f
+        val x = when {
+            !wide -> 0
+            typed <= width || focused -> width - placeable.width
+            else -> ceil(typed).toInt() - placeable.width
+        }
+        layout(width, placeable.height) { placeable.place(x, -lower) }
+    }
+}
 
 /**
- * The [FieldSize] of a field's EditText with [typed] in it, in [type]. It put what is typed in the middle by how high
- * it laid it out ([editableHeight]) and was as high as that, 10dp above and below, at least 52dp. While its [hint] (if
- * it had one) showed, it put the hint in the middle by the hint's own height. With a hint it was as high as the hint
- * where that was higher, which is as high as Compose makes the field: then the surface takes Compose's height.
+ * The [FieldSize] of a field's EditText with [typed] in it, in [type], sitting as [fit] says. It put what is typed in
+ * the middle by how high it laid it out ([editableLine]) and was as high as that, the fit's space above and below,
+ * at least the fit's height. While its [hint] (if it had one) showed, it put the hint in the middle by the hint's own
+ * height. With a hint it was as high as the hint where that was higher, which is as high as Compose makes the field:
+ * then the surface takes Compose's height.
  */
 @Composable
-private fun fieldSize(typed: String, hint: String, type: TextStyle): FieldSize {
-    val least = kitPixels(MIN_HEIGHT_DP)
+private fun fieldSize(typed: String, hint: String, type: TextStyle, fit: KitFieldFit): FieldSize {
+    val least = kitPixels(fit.leastDp)
+    val atEnd = fit == KitFieldFit.ROW
+    // kitPixels gives at least a pixel, as ViewKit.dp does; a row's EditText had no space at its sides at all.
+    val side = if (fit.sideDp == 0) 0.dp else kitPixels(fit.sideDp)
+    val inside = Modifier.padding(horizontal = side, vertical = kitPixels(fit.endsDp))
     if (hint.isNotEmpty()) {
-        val line = if (typed.isEmpty()) null else editableHeight(typed, type)
-        return FieldSize(line, Modifier.heightIn(min = least), hinting = typed.isEmpty())
+        val line = if (typed.isEmpty()) null else editableLine(typed, type)
+        return FieldSize(line, Modifier.heightIn(min = least), inside, hinting = typed.isEmpty(), atEnd)
     }
-    val line = editableHeight(typed, type)
-    val high = with(LocalDensity.current) { maxOf(least, line.toDp() + kitPixels(ENDS_DP) * 2) }
-    return FieldSize(line, Modifier.height(high), hinting = false)
+    val line = editableLine(typed, type)
+    val high = with(LocalDensity.current) { maxOf(least, line.height.toDp() + kitPixels(fit.endsDp) * 2) }
+    return FieldSize(line, Modifier.height(high), inside, hinting = false, atEnd)
 }
 
 /**
@@ -397,7 +464,9 @@ private fun states(pressed: Boolean, focused: Boolean): IntArray = when {
  * A one-line form field drawn by Compose as ViewKit.input drew its EditText (a NumberField): what is typed, at 18sp,
  * 12dp in from the sides and 10dp from the top and bottom, in the middle of a surface at least 52dp high; the hint in
  * the muted colour while it is empty. With large type the surface is as high as the EditText's: what it lays out
- * ([editableHeight]) or its hint, whichever is higher, and 10dp above and below. A screen reader calls it by [words]'
+ * ([editableLine]) or its hint, whichever is higher, and 10dp above and below. That is a form's field
+ * ([KitFieldFit.FORM]); a value in a row of the purchase form sits as that row's EditText did ([KitFieldFit.ROW]):
+ * 15sp, flush with the sides, 4dp above and below, at least 48dp, at its end. A screen reader calls it by [words]'
  * spoken name. It asks for the [keyboard] its EditText's input type asked for. The cursor, when it comes, goes after
  * the text, as the first tap put it in a NumberField, but where it was when [state] puts it back after a redraw.
  * Delete with the cursor at the very start deletes what is after it, as in a NumberField, however the keyboard
@@ -425,8 +494,8 @@ fun KitField(
     val spoken = kitSpoken(words.spoken)
     val accent = Color(look.accent)
     val selection = TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = SELECTION_ALPHA))
-    val type = fieldType()
-    val sizing = fieldSize(state.value.text, words.hint, type)
+    val type = fieldType(look.fit)
+    val sizing = fieldSize(state.value.text, words.hint, type, look.fit)
     val input = remember(state, keyboard) { FieldInput(state, keyboard) }
     CompositionLocalProvider(LocalTextSelectionColors provides selection) {
         InterceptPlatformTextInput(input) {
@@ -456,14 +525,20 @@ fun KitField(
                                 look.surface.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
                                 drawIntoCanvas { look.surface.draw(it.nativeCanvas) }
                             }
-                            .padding(horizontal = kitPixels(SIDE_DP), vertical = kitPixels(ENDS_DP)),
-                        contentAlignment = startMiddle(sizing.line),
+                            .then(sizing.inside),
+                        contentAlignment = startMiddle(sizing.line?.height),
                     ) {
+                        // A row's value ends at the right edge of its place, as its EditText's line did (a RIGHT
+                        // gravity): the line's start where its width, fractions and all, takes it. So the field is
+                        // laid out at least as wide as the place, what is typed at its end ([FieldSize.placing]).
                         if (sizing.hinting) {
                             val hint = I18n.tr(words.hint) ?: words.hint
-                            BasicText(hint, style = type.copy(color = Color(look.muted)), maxLines = 1)
+                            // A row's hint wider than its place shows its start, cut at the end, as its EditText
+                            // showed it, not its first words.
+                            val hintType = type.copy(color = Color(look.muted))
+                            BasicText(hint, sizing.filling, hintType, softWrap = !sizing.atEnd, maxLines = 1)
                         }
-                        field()
+                        Box(with(sizing) { filling.placing(focused) }, propagateMinConstraints = true) { field() }
                     }
                 },
             )

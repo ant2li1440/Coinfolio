@@ -2,21 +2,19 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.graphics.Color;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 
 import java.time.LocalDate;
 import java.util.function.BooleanSupplier;
@@ -74,17 +72,16 @@ final class PurchaseForm {
         selection.addView(coin, new LinearLayout.LayoutParams(0, -2, 1));
 
         LinearLayout dateRow = formRow(box);
-        EditText date = formField(dateRow, "calendar", "Дата покупки",
+        KitFieldState date = formField(dateRow, "calendar", "Дата покупки", "ДД-ММ-ГГГГ",
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
-                InputType.TYPE_CLASS_TEXT);
-        date.setHint("ДД-ММ-ГГГГ");
+                KitKeyboard.TEXT);
         kit.addIcon(dateRow, "calendar", "Выбрать дату", () -> parts.pickDate(date));
-        EditText price = formField(formRow(box), "currency", "Цена за 1 " + definition.symbol + " (USD)",
-                existing == null ? "" : Double.toString(existing.price), FormParts.DECIMAL);
-        EditText qty = formField(formRow(box), "coins", "Количество (" + definition.symbol + ")",
-                existing == null ? "" : Double.toString(existing.quantity), FormParts.DECIMAL);
-        EditText amount = formField(formRow(box), "fee", "Вложено с комиссией (USD)",
-                existing == null ? "" : Double.toString(existing.invested), FormParts.DECIMAL);
+        KitFieldState price = formField(formRow(box), "currency", "Цена за 1 " + definition.symbol + " (USD)", "",
+                existing == null ? "" : Double.toString(existing.price), KitKeyboard.DECIMAL);
+        KitFieldState qty = formField(formRow(box), "coins", "Количество (" + definition.symbol + ")", "",
+                existing == null ? "" : Double.toString(existing.quantity), KitKeyboard.DECIMAL);
+        KitFieldState amount = formField(formRow(box), "fee", "Вложено с комиссией (USD)", "",
+                existing == null ? "" : Double.toString(existing.invested), KitKeyboard.DECIMAL);
         TextView calculation = kit.text("", 12, kit.muted, false);
         box.addView(calculation);
         final boolean[] manual = {existing != null}, programmatic = {false};
@@ -94,7 +91,7 @@ final class PurchaseForm {
                 if (!Double.isFinite(nominal)) return;
                 if (!manual[0]) {
                     programmatic[0] = true;
-                    amount.setText(Double.toString(nominal));
+                    amount.fill(Double.toString(nominal));
                     programmatic[0] = false;
                 }
                 double actual = FormParts.number(amount);
@@ -104,15 +101,14 @@ final class PurchaseForm {
                 calculation.setText("");
             }
         };
-        TextWatcher tradeWatcher = FormParts.watch(recalculate);
-        price.addTextChangedListener(tradeWatcher);
-        qty.addTextChangedListener(tradeWatcher);
-        amount.addTextChangedListener(FormParts.watch(() -> {
+        price.hear(typed -> recalculate.run());
+        qty.hear(typed -> recalculate.run());
+        amount.hear(typed -> {
             if (!programmatic[0]) {
                 manual[0] = true;
                 recalculate.run();
             }
-        }));
+        });
         box.addView(kit.styledButton("Подставить цену × количество", () -> {
             manual[0] = false;
             recalculate.run();
@@ -172,38 +168,32 @@ final class PurchaseForm {
         return row;
     }
 
-    private EditText formField(LinearLayout row, String icon, String title, String value, int type) {
+    /**
+     * A row's icon, its label [title] and its value drawn by Compose (ViewKit.rowField): [value] typed in it, [hint]
+     * shown while it is empty, the [keyboard] asked for, a screen reader calling it by its label. Returns what it
+     * holds.
+     */
+    private KitFieldState formField(LinearLayout row, String icon, String title, String hint, String value,
+            KitKeyboard keyboard) {
         View glyph = kit.glyph(icon, kit.accent);
         glyph.setTag("aurora.purchaseGlyph");
         row.addView(glyph, new LinearLayout.LayoutParams(kit.dp(30), kit.dp(30)));
         TextView label = kit.text(title, 13, kit.ink, false);
         label.setPadding(kit.dp(7), 0, kit.dp(3), 0);
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.15f));
-        EditText field = new NumberField(activity);
-        field.setId(View.generateViewId());
-        field.setTag("aurora.purchaseField");
-        field.setSingleLine(true);
-        field.setInputType(type);
-        field.setTextSize(15);
-        field.setTextColor(kit.ink);
-        field.setHintTextColor(kit.muted);
-        field.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        field.setPadding(0, kit.dp(4), 0, kit.dp(4));
-        field.setMinimumHeight(kit.dp(48));
-        field.setBackgroundColor(Color.TRANSPARENT);
-        field.setText(value);
-        label.setLabelFor(field.getId());
+        KitFieldState state = new KitFieldState(value);
+        View field = kit.rowField(state, new KitFieldWords(hint, title), keyboard);
         row.addView(field, new LinearLayout.LayoutParams(0, -2, 1.3f));
         // A tap anywhere on the row edits the value, with the cursor after the last digit.
         View.OnClickListener edit = v -> {
-            field.requestFocus();
-            field.setSelection(field.length());
-            InputMethodManager keyboard = activity.getSystemService(InputMethodManager.class);
-            if (keyboard != null) keyboard.showSoftInput(field, 0);
+            state.takeCursorAtEnd();
+            View typing = field.findFocus();
+            InputMethodManager keys = activity.getSystemService(InputMethodManager.class);
+            if (keys != null && typing != null) keys.showSoftInput(typing, 0);
         };
         label.setOnClickListener(edit);
         row.setOnClickListener(edit);
-        return field;
+        return state;
     }
 
     void confirmDelete(Portfolio.Purchase p) {

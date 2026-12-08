@@ -236,13 +236,17 @@ class PageButtonsTest {
         }
     }
 
-    /** A dialog [tap] opened, closed again; [check] looks at it first. */
+    /**
+     * A dialog [tap] opened, closed again; [check] looks at it first. Its window is drawn after each layout, as on a
+     * device ([WindowFrames]): a form's text fields drawn by Compose finish their layout as the window is drawn.
+     */
     private fun opens(tap: () -> Unit, check: (android.app.Dialog) -> Unit = {}) {
         val before = ShadowDialog.getLatestDialog()
         tap()
-        settle()
         val shown = ShadowDialog.getLatestDialog()
         assertTrue("A dialog opened", shown !== before && shown.isShowing)
+        WindowFrames.drawAfterLayout(shown.window!!)
+        settle()
         check(shown)
         shown.dismiss()
         settle()

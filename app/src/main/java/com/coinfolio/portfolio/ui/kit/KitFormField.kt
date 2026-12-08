@@ -74,6 +74,9 @@ class KitFormFieldView(
         this.words = words
     }
 
+    /** How the field sits in its place ([KitFieldFit]): a restyled field keeps it. */
+    val fit: KitFieldFit get() = look.field.fit
+
     /** Draws the field in [look] from now on. */
     fun restyle(look: KitFormFieldLook) {
         this.look = look

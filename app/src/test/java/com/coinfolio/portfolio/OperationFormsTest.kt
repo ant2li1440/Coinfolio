@@ -6,7 +6,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -73,7 +72,6 @@ class OperationFormsTest {
     }
 
     private fun alert(): AlertDialog { idle(); return ShadowAlertDialog.getLatestAlertDialog() }
-    private fun fields(dialog: Dialog) = all(dialog.window!!.decorView, EditText::class.java)
     private fun texts(dialog: Dialog) = all(dialog.window!!.decorView, TextView::class.java).map { it.text.toString() }
 
     /** The form's text fields, an EditText or a Compose field alike; each is typed in as a person would. */
@@ -112,14 +110,17 @@ class OperationFormsTest {
 
     @Test fun purchaseFormWritesThePurchase() {
         fixture.activity.services.forms().showPurchaseFor(null, "bitcoin")
-        idle()
         val form = ShadowDialog.getLatestDialog()
-        val (date, price, quantity, invested) = fields(form)
-        date.setText("01-02-2026")
-        price.setText("50000")
-        quantity.setText("0,1")
-        assertEquals("5000.0", invested.text.toString()) // price × quantity until typed over
-        invested.setText("5010")
+        WindowFrames.drawAfterLayout(form.window!!) // a Compose field finishes its layout as the window is drawn
+        idle()
+        val (date, price, quantity) = typing(form)
+        date.type("01-02-2026")
+        price.type("50000")
+        quantity.type("0.1")
+        compose.waitForIdle() // what the form filled in, drawn (a Compose field shows it a frame later)
+        val invested = typing(form)[3]
+        assertEquals("5000.0", invested.text) // price × quantity until typed over
+        invested.type("5010")
         all(form.window!!.decorView, Button::class.java).single { it.text.toString().contains("Добавить") }
             .performClick()
         idle()

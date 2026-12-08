@@ -18,7 +18,6 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -181,14 +180,16 @@ public class AuroraScreenshotTest {
                     tap("К портфелю");
                     openEthereum();
                     tap("Купить");
+                });
+                // The form's fields are drawn by Compose, which shows them in the window's next frame.
+                awaitDialogFields(4, "The real purchase form keeps its four editable fields");
+                onMain(() -> {
                     Dialog dialog = latestDialog();
-                    List<EditText> inputs = new ArrayList<>();
-                    collectInputs(dialog.getWindow().getDecorView(), inputs);
-                    assertEquals("The real purchase form keeps its four editable fields", 4, inputs.size());
-                    inputs.get(0).setText("01-11-2026");
-                    inputs.get(1).setText("3140");
-                    inputs.get(2).setText("0.1");
-                    inputs.get(3).setText("315");
+                    List<UiFields.Field> inputs = UiFields.all(dialog.getWindow().getDecorView());
+                    inputs.get(0).type("01-11-2026");
+                    inputs.get(1).type("3140");
+                    inputs.get(2).type("0.1");
+                    inputs.get(3).type("315");
                     requireView(dialog.getWindow().getDecorView(),
                             v -> v instanceof TextView && ((TextView) v).getText().toString()
                                     .contains("Разница с вложенной суммой"));
@@ -840,10 +841,6 @@ public class AuroraScreenshotTest {
     }
     private Dialog latestDialog() throws Exception { List<Dialog> showing = dialogs(); assertFalse("A real native dialog is showing", showing.isEmpty()); return showing.get(showing.size() - 1); }
     private void dismissDialogs() throws Exception { for (Dialog dialog : dialogs()) dialog.dismiss(); }
-    private static void collectInputs(View view, List<EditText> inputs) {
-        if (view instanceof EditText) inputs.add((EditText) view);
-        if (view instanceof ViewGroup) { ViewGroup group = (ViewGroup) view; for (int i = 0; i < group.getChildCount(); i++) collectInputs(group.getChildAt(i), inputs); }
-    }
     private static void dump(View view, StringBuilder out, String indent) {
         if (view.getVisibility() != View.VISIBLE) return;
         out.append(indent).append(view.getClass().getSimpleName()).append(' ')
@@ -865,6 +862,21 @@ public class AuroraScreenshotTest {
                     .anyMatch(shown -> text.equalsIgnoreCase(shown.getValue()))));
             if (found.get()) return;
             if (SystemClock.uptimeMillis() > deadline) throw new AssertionError("«" + text + "» is not on screen");
+            SystemClock.sleep(50);
+        }
+    }
+
+    /**
+     * Waits until the dialog on top shows [count] text fields, EditTexts or fields drawn by Compose alike (UiFields):
+     * Compose shows a new window's fields in its next frame.
+     */
+    private void awaitDialogFields(int count, String what) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 5_000;
+        AtomicReference<Integer> shown = new AtomicReference<>(0);
+        while (true) {
+            onMain(() -> shown.set(UiFields.all(latestDialog().getWindow().getDecorView()).size()));
+            if (shown.get() == count) return;
+            if (SystemClock.uptimeMillis() > deadline) assertEquals(what, count, (int) shown.get());
             SystemClock.sleep(50);
         }
     }

@@ -2,6 +2,9 @@ package com.coinfolio.portfolio;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
@@ -19,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.HeadingColors;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.KitCoinSigns;
+import com.coinfolio.portfolio.ui.kit.KitFieldFit;
 import com.coinfolio.portfolio.ui.kit.KitFieldLook;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
@@ -381,8 +385,17 @@ final class ViewKit {
      * in ink and the hint muted, the cursor accent, the field raised with a line around it.
      */
     KitFormFieldLook formFieldLook() {
-        return new KitFormFieldLook(muted, new KitFieldLook(ink, muted, accent,
-                interactiveSurface(palette.raised, palette.raised, line)));
+        return formFieldLook(KitFieldFit.FORM);
+    }
+
+    /**
+     * The look of a form field sitting as [fit] says, in the current palette: as [formFieldLook], but a value in a
+     * purchase form's row (KitFieldFit.ROW) has no surface of its own, as its EditText had none.
+     */
+    KitFormFieldLook formFieldLook(KitFieldFit fit) {
+        Drawable surface = fit == KitFieldFit.ROW ? new ColorDrawable(Color.TRANSPARENT)
+                : interactiveSurface(palette.raised, palette.raised, line);
+        return new KitFormFieldLook(muted, new KitFieldLook(ink, muted, accent, surface, fit));
     }
 
     /**
@@ -409,6 +422,14 @@ final class ViewKit {
         lp.setMargins(0, dp(3), 0, dp(10));
         box.addView(field, lp);
         return field;
+    }
+
+    /**
+     * The value of a row in the purchase form drawn by Compose ([KitFormFieldView], KitFieldFit.ROW): what [state]
+     * holds, asking for [keyboard], as the row's EditText showed it. The form places it.
+     */
+    KitFormFieldView rowField(KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
+        return new KitFormFieldView(context, null, state, words, formFieldLook(KitFieldFit.ROW), keyboard);
     }
 
     /** The colours of a row of options ([OptionColors]) in the current palette. */
