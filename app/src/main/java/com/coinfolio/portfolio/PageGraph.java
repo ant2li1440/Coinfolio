@@ -227,7 +227,7 @@ final class PageGraph {
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public AssetViewModel model(){return a.models.assetModel();}
-            @Override public View eye(){return a.amounts.eyeButton(false);}
+            @Override public HeadingEye eye(){return a.amounts.headingEye();}
             @Override public void back(){a.go.returnToPreviousScreen();}
             @Override public void addChart(LinearLayout panel,String coin){a.services.history().addChart(panel,coin);}
             @Override public OperationForms forms(){return a.services.forms();}

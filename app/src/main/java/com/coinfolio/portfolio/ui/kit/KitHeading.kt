@@ -5,6 +5,7 @@ package com.coinfolio.portfolio.ui.kit
 import android.content.Context
 import android.view.View
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -15,7 +16,8 @@ import java.util.function.BooleanSupplier
 
 /*
  * The heading row of an inner page: the back button, a decorative icon, the title, the eye and the
- * page's own icon buttons, laid out as the View row (ViewKit.horizontal) laid them out.
+ * page's own icon buttons, laid out as the View row (ViewKit.horizontal) laid them out. A coin's page
+ * has no title: its back button and eye stand at the two ends of the row.
  */
 
 /** The decorative icon before a title takes this much room (the settings page's cog). */
@@ -30,10 +32,11 @@ class HeadingEye(val look: EyeLook, val toggle: Runnable)
 
 /**
  * A page's heading: its [title] at [size] (ViewKit.text's sp) in bold, after the [back] button and a
- * decorative [glyph], and before the [eye] and the page's [buttons]; each is left out when null or empty.
+ * decorative [glyph], and before the [eye] and the page's [buttons]; each is left out when null or empty,
+ * the room of a left-out title staying empty.
  */
 class Heading(
-    val title: String,
+    val title: String?,
     val size: Int,
     val back: HeadingButton?,
     val glyph: String?,
@@ -55,7 +58,8 @@ fun KitHeading(heading: Heading, colors: HeadingColors, motion: BooleanSupplier)
         heading.glyph?.let {
             KitIcon(it, colors.accent, Modifier.size(kitPixels(GLYPH_WIDTH_DP), kitPixels(GLYPH_HEIGHT_DP)))
         }
-        KitLabel(heading.title, kitType(heading.size.sp, bold = true), colors.ink, Modifier.weight(1f))
+        val room = Modifier.weight(1f)
+        heading.title?.let { KitLabel(it, kitType(heading.size.sp, bold = true), colors.ink, room) } ?: Spacer(room)
         heading.eye?.let { eye -> KitEye(eye.look, motion) { eye.toggle.run() } }
         for (button in heading.buttons) HeadingIcon(button, colors, motion)
     }
