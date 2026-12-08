@@ -2,9 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -164,25 +162,18 @@ final class CoinPage {
     }
 
     /**
-     * The top of the page, one Compose view (CoinTop) over the coin's artwork: the name, ticker, rank and price
-     * beside the coin's sign, a gold line, and the [value].
+     * The top of the page, one Compose view (CoinTop): the name, ticker, rank and price beside the coin's sign, a
+     * gold line, and the [value], over the coin's artwork (55% of the screen wide, at the end).
      */
     private void top(LinearLayout content, Portfolio.Asset definition, String id, Double quote, CoinValueLook value) {
         Integer rank = host.ranks().get(id);
         String about = rank == null ? "Цена " + unitPrice(quote)
                 : "#" + rank + " по капитализации · цена " + unitPrice(quote);
         CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition));
-        CoinTopLook look = new CoinTopLook(hero, kit.palette.gold, value);
-        View top = CoinTop.view(activity, look, KitColors.from(kit.palette));
-        FrameLayout heroFrame = new ArtFrame(activity, top);
-        LivingArt.Art coinArt = LivingArt.pick(activity, "coin", id, kit.palette.dark);
-        if (coinArt != null) {
-            int width = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
-            heroFrame.addView(new LivingArtView(activity, coinArt, true),
-                    new FrameLayout.LayoutParams(width, -1, Gravity.END | Gravity.TOP));
-        }
-        heroFrame.addView(top, new FrameLayout.LayoutParams(-1, -2));
-        content.addView(heroFrame);
+        LivingArt.Art art = LivingArt.pick(activity, "coin", id, kit.palette.dark);
+        int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
+        CoinTopLook look = new CoinTopLook(hero, kit.palette.gold, value, art, artWidth);
+        content.addView(CoinTop.view(activity, look, KitColors.from(kit.palette)));
     }
 
     /** «Купить» and «Операция» side by side (CoinActions). */
