@@ -363,7 +363,7 @@ class CoinPickerFieldsTest {
         assertTrue(texts(search).toString(), texts(search).contains("No coins found"))
         val form = confirm(null)
         assertEquals("Coin details", shadowOf(form).title.toString())
-        assertTrue(texts(form).toString(), texts(form).containsAll(listOf("Coin name", "Ticker")))
+        assertTrue(texts(form).toString(), texts(form).containsAll(listOf("CoinGecko ID", "Coin name", "Ticker")))
         assertEquals("Add", form.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
     }
 
