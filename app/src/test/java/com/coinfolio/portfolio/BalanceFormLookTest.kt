@@ -11,8 +11,8 @@ import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import com.coinfolio.portfolio.BalanceForms.Companion.ADJUSTMENT
-import com.coinfolio.portfolio.BalanceForms.Companion.FEE
+import com.coinfolio.portfolio.CoinForms.Companion.ADJUSTMENT
+import com.coinfolio.portfolio.CoinForms.Companion.FEE
 import com.coinfolio.portfolio.domain.Portfolio
 import java.io.File
 import java.io.FileOutputStream
@@ -50,7 +50,7 @@ class BalanceFormLookTest {
 
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
-    private val balance = BalanceForms(activity)
+    private val balance = CoinForms(activity)
 
     /**
      * A form: the operation it is for (null: a new fee if [fee], else the actual balance), and whether «Сохранить» was

@@ -8,12 +8,12 @@ import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 
 /**
- * The forms of a coin's balance (OperationForms.showBalanceOperation) as the app shows them on [activity], for tests:
- * Bitcoin held at [HELD] coins, the ledger ready, every operation a form writes kept in [saved] (no balance is checked:
- * what a form does is tested, not the ledger's rules). Its dialogs are the app's (AccountDialogs: translated, styled,
- * full screen).
+ * The forms of a coin (OperationForms) as the app shows them on [activity], for tests: those of its balance
+ * (showBalanceOperation) and the sale (showSale). Bitcoin held at [HELD] coins that cost [COST], quoted today at
+ * [QUOTE]; the ledger ready, every operation a form writes kept in [saved] (no balance is checked: what a form does is
+ * tested, not the ledger's rules). Its dialogs are the app's (AccountDialogs: translated, styled, full screen).
  */
-class BalanceForms(private val activity: ComponentActivity) {
+class CoinForms(private val activity: ComponentActivity) {
     /** Each operation written. */
     val saved = mutableListOf<Portfolio.BalanceOperation>()
 
@@ -32,7 +32,7 @@ class BalanceForms(private val activity: ComponentActivity) {
         override fun session() = BooleanSupplier { true }
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
         override fun holding(coin: String) = if (coin == COIN) Portfolio.Holding(COIN, HELD, COST) else null
-        override fun quote(coin: String): Double? = null
+        override fun quote(coin: String): Double? = if (coin == COIN) QUOTE else null
         override fun selectedCoin() = COIN
         override fun purchases() = emptyList<Portfolio.Purchase>()
         override fun operations() = emptyList<Portfolio.BalanceOperation>()
@@ -60,6 +60,9 @@ class BalanceForms(private val activity: ComponentActivity) {
     /** Shows the form of [existing] (null: a new fee if [fee], else the actual balance) of Bitcoin. */
     fun show(existing: Portfolio.BalanceOperation?, fee: Boolean) = forms.showBalanceOperation(existing, COIN, fee)
 
+    /** Shows the form of the sale [existing] (null: a new sale) of Bitcoin. */
+    fun sale(existing: Portfolio.BalanceOperation?) = forms.showSale(existing, COIN)
+
     /** The app in [theme], as Appearance hands the palette to the kit. */
     fun theme(theme: String) {
         AuroraTheme.setMode(activity, theme)
@@ -76,11 +79,15 @@ class BalanceForms(private val activity: ComponentActivity) {
         const val COIN = "bitcoin"
         const val HELD = 0.5
         const val COST = 20_000.0
+        const val QUOTE = 60_000.0
 
         /** A fee written before: 0.001 BTC on 15 March 2026, for the network. */
         val FEE = Portfolio.BalanceOperation("fee1", COIN, "fee", -0.001, "2026-03-15", "сеть")
 
         /** An adjustment written before: +0.01 BTC on 15 March 2026, after a check. */
         val ADJUSTMENT = Portfolio.BalanceOperation("adj1", COIN, "adjustment", 0.01, "2026-03-15", "сверка")
+
+        /** A sale written before: 0.1 BTC at $50,000 on 15 March 2026, $4,990 received, on Binance. */
+        val SALE = Portfolio.BalanceOperation.sale("sale1", COIN, 0.1, 50_000.0, 4_990.0, "2026-03-15", "Binance")
     }
 }
