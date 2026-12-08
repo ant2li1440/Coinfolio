@@ -140,8 +140,10 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     tap("Назад");
                     openEthereum();
-                    // 3.0 editorial header: coin name overline and the ticker set large.
-                    requireView(activity.getWindow().getDecorView(), v -> hasText(v, "ETH"));
+                    // 3.0 editorial header: coin name overline and the ticker set large, whether a TextView or
+                    // Compose shows it.
+                    assertTrue("The ticker is on the coin's page", UiNodes.texts(activity.getWindow().getDecorView())
+                            .stream().anyMatch(t -> t.getValue().equals("ETH")));
                 });
                 capture(mode + "-02-asset");
                 onMain(() -> {
