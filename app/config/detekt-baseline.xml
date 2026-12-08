@@ -160,17 +160,6 @@
     <ID>MagicNumber:LivingArt.kt$LivingArt$80</ID>
     <ID>MagicNumber:LivingArt.kt$LivingArt.&lt;no name provided&gt;$1024</ID>
     <ID>MagicNumber:LivingArt.kt$LivingArt.&lt;no name provided&gt;$24</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$.12f</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$.15f</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$.18f</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$.35f</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$.85f</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$100f</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$255</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$320</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView$4</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView.Companion.&lt;no name provided&gt;$1024</ID>
-    <ID>MagicNumber:LivingArt.kt$LivingArtView.Companion.&lt;no name provided&gt;$16</ID>
     <ID>MagicNumber:LoginScreen.kt$LoginHost$12</ID>
     <ID>MagicNumber:PurchasesScreen.kt$1.1f</ID>
     <ID>MagicNumber:PurchasesScreen.kt$PurchasesHost$12</ID>
@@ -208,7 +197,6 @@
     <ID>ReturnCount:LivingArt.kt$HeroArt$@JvmStatic fun pick(c: Context, dark: Boolean): Hero?</ID>
     <ID>ReturnCount:LivingArt.kt$HeroArtView$private fun compose(w: Int, h: Int): Bitmap?</ID>
     <ID>ReturnCount:LivingArt.kt$LivingArt$@JvmStatic fun pick(c: Context, slot: String, card: String?, dark: Boolean): Art?</ID>
-    <ID>ReturnCount:LivingArt.kt$LivingArtView$private fun compose(w: Int, h: Int): Bitmap?</ID>
     <ID>ReturnCount:PurchasesScreenTest.kt$PurchasesScreenTest$private fun findDescription(v: View, text: String): View?</ID>
     <ID>ReturnCount:PurchasesScreenTest.kt$PurchasesScreenTest$private fun findText(v: View, text: String): View?</ID>
     <ID>ReturnCount:QuotesViewModel.kt$QuotesViewModel$fun refresh(manual: Boolean, ids: Set&lt;String&gt;, tick: Runnable, done: Consumer&lt;QuoteFetch&gt;): Boolean</ID>

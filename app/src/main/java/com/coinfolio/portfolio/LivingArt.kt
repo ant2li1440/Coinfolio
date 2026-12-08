@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalContext
 import java.time.LocalDate
 import kotlin.random.Random
 
@@ -139,44 +140,84 @@ object LivingArt {
 }
 
 /**
- * Draws one artwork that fades into the page towards [fadeToStart] and the bottom, at the
- * user's intensity. The faded image is composed once per size and cached, so redrawing the
- * screen costs one bitmap draw; it fades in only the first time this artwork is shown.
+ * Draws one artwork that fades into the page towards [fadeToStart] and the bottom, at the user's intensity
+ * (LivingArtPicture), for pages built from Views. A screen reader passes over it.
  */
 class LivingArtView(
     context: Context,
     private val art: LivingArt.Art?,
     private val fadeToStart: Boolean = true,
 ) : AbstractComposeView(context) {
-    private val strength = LivingArt.intensity(context)
-
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         isClickable = false
     }
 
     @Composable override fun Content() {
-        // Screens are rebuilt often (quotes, sync); only a newly chosen artwork fades in.
-        val fresh = remember { art != null && revealed.add(art.name + "/" + fadeToStart) }
-        FadingPicture(fresh, ART_FADE_MS) { w, h -> if (art == null) null else compose(w, h) }
+        art?.let { LivingArtPicture(it, fadeToStart) }
+    }
+}
+
+/**
+ * [art] in the room [modifier] gives it, faded into the page towards the start ([fadeToStart]) or the end, and
+ * towards the bottom, at the user's intensity. The faded image is composed once per size and cached, so redrawing
+ * the screen costs one bitmap draw; it fades in only the first time this artwork is shown.
+ */
+@Composable
+fun LivingArtPicture(art: LivingArt.Art, fadeToStart: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    // Screens are rebuilt often (quotes, sync); only a newly chosen artwork fades in.
+    val fresh = remember { ArtPictures.revealed.add(art.name + "/" + fadeToStart) }
+    FadingPicture(fresh, ART_FADE_MS, modifier) { w, h -> ArtPictures.faded(context, art, fadeToStart, w, h) }
+}
+
+/** The artworks shown so far, and their faded images by size, kept from screen to screen. */
+private object ArtPictures {
+    val revealed = HashSet<String>()
+
+    private const val CACHE_BYTES = 16 * 1024 * 1024
+
+    /** Of the height cut off the artwork to fit, this share is cut off above it (the rest below). */
+    private const val CUT_ABOVE = 4
+    private const val OPAQUE = 255
+    private const val PERCENT = 100f
+
+    /** Towards the text, the artwork is clear from this share of its width on (mirrored: up to the other). */
+    private const val CLEAR_FROM = .85f
+    private const val CLEAR_TO = .15f
+
+    /** From the bottom, the artwork is clear from this share of its height up. */
+    private const val CLEAR_ABOVE = .35f
+
+    /** At the far edge it fades over this share of its width, at the top over this share of its height. */
+    private const val EDGE_FADE = .12f
+    private const val TOP_FADE = .18f
+
+    private val cache = object : android.util.LruCache<String, Bitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
-    private fun compose(w: Int, h: Int): Bitmap? {
-        val art = art ?: return null
+    /** [art]'s image for [w] by [h] pixels, faded as LivingArtPicture says, at the user's intensity. */
+    fun faded(context: Context, art: LivingArt.Art, fadeToStart: Boolean, w: Int, h: Int): Bitmap? {
+        val strength = LivingArt.intensity(context)
         val key = "${art.res}/$w/$h/$fadeToStart/$strength"
-        cache.get(key)?.let { return it }
-        val image = LivingArt.bitmap(context, art) ?: return null
+        return cache.get(key) ?: LivingArt.bitmap(context, art)?.let { image ->
+            fade(image, w, h, fadeToStart, strength).also { cache.put(key, it) }
+        }
+    }
+
+    private fun fade(image: Bitmap, w: Int, h: Int, fadeToStart: Boolean, strength: Int): Bitmap {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         // Centre-crop the artwork into the view.
         val scale = maxOf(w / image.width.toFloat(), h / image.height.toFloat())
         val sw = (w / scale).toInt(); val sh = (h / scale).toInt()
         val src = Rect(
-            (image.width - sw) / 2, (image.height - sh) / 4,
-            (image.width + sw) / 2, (image.height - sh) / 4 + sh,
+            (image.width - sw) / 2, (image.height - sh) / CUT_ABOVE,
+            (image.width + sw) / 2, (image.height - sh) / CUT_ABOVE + sh,
         )
         val draw = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            alpha = (255 * strength / 100f).toInt().coerceIn(0, 255)
+            alpha = (OPAQUE * strength / PERCENT).toInt().coerceIn(0, OPAQUE)
         }
         canvas.drawBitmap(image, src, RectF(0f, 0f, w.toFloat(), h.toFloat()), draw)
         val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
@@ -186,20 +227,12 @@ class LivingArtView(
         // Transparent at the first point, opaque from the second one on.
         fun ramp(x0: Float, y0: Float, x1: Float, y1: Float) =
             LinearGradient(x0, y0, x1, y1, 0x00000000, -0x1000000, Shader.TileMode.CLAMP)
-        fade(if (fadeToStart) ramp(0f, 0f, w * .85f, 0f) else ramp(w.toFloat(), 0f, w * .15f, 0f))
-        fade(ramp(0f, h.toFloat(), 0f, h * .35f))
-        val edge = w * .12f
+        fade(if (fadeToStart) ramp(0f, 0f, w * CLEAR_FROM, 0f) else ramp(w.toFloat(), 0f, w * CLEAR_TO, 0f))
+        fade(ramp(0f, h.toFloat(), 0f, h * CLEAR_ABOVE))
+        val edge = w * EDGE_FADE
         fade(if (fadeToStart) ramp(w.toFloat(), 0f, w - edge, 0f) else ramp(0f, 0f, edge, 0f))
-        fade(ramp(0f, 0f, 0f, h * .18f))
-        cache.put(key, out)
+        fade(ramp(0f, 0f, 0f, h * TOP_FADE))
         return out
-    }
-
-    companion object {
-        private val revealed = HashSet<String>()
-        private val cache = object : android.util.LruCache<String, Bitmap>(16 * 1024 * 1024) {
-            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
-        }
     }
 }
 
@@ -267,7 +300,7 @@ class HeroArtView(
 
     @Composable override fun Content() {
         val fresh = remember { revealed.add(hero.name) }
-        FadingPicture(fresh, HERO_FADE_MS, ::compose)
+        FadingPicture(fresh, HERO_FADE_MS, picture = ::compose)
     }
 
     private fun compose(w: Int, h: Int): Bitmap? {
@@ -320,17 +353,22 @@ private const val HERO_FADE_MS = 420
 private val Decelerate = Easing { 1f - (1f - it) * (1f - it) }
 
 /**
- * A picture filling its place, made by [picture] for its size in pixels (null: nothing to show).
+ * A picture filling its place ([modifier]), made by [picture] for its size in pixels (null: nothing to show).
  * When [fresh] (new to the screen) and animations are on, it fades in over [fadeMillis]; otherwise
  * it is there at once.
  */
 @Composable
-private fun FadingPicture(fresh: Boolean, fadeMillis: Int, picture: (Int, Int) -> Bitmap?) {
+private fun FadingPicture(
+    fresh: Boolean,
+    fadeMillis: Int,
+    modifier: Modifier = Modifier,
+    picture: (Int, Int) -> Bitmap?,
+) {
     val fades = fresh && ValueAnimator.areAnimatorsEnabled()
     val shown = remember { Animatable(if (fades) 0f else 1f) }
     LaunchedEffect(fades) { if (fades) shown.animateTo(1f, tween(fadeMillis, easing = Decelerate)) }
     Spacer(
-        Modifier.fillMaxSize().drawWithCache {
+        modifier.fillMaxSize().drawWithCache {
             val w = size.width.toInt()
             val h = size.height.toInt()
             val image = if (w <= 0 || h <= 0) null else picture(w, h)?.asImageBitmap()
