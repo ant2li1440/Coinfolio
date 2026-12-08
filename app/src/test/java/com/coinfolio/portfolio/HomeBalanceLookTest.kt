@@ -250,7 +250,8 @@ class HomeBalanceLookTest {
         return if (amount.whole) null else "$where: «${amount.text}» is cut"
     }
 
-    @Test fun theAmountIsWholeOnItsLine() {
+    /** In every state, in Russian and in English, the amount is whole on its line. */
+    private fun assertAmountsWhole() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
             I18n.use(english)
@@ -261,6 +262,16 @@ class HomeBalanceLookTest {
         }
         assertEquals("Amounts cut", emptyList<String>(), wrong)
     }
+
+    @Test fun theAmountIsWholeOnItsLine() = assertAmountsWhole()
+
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun theAmountIsWholeWithLargerType() = assertAmountsWhole()
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun theAmountIsWholeWithTheLargestType() = assertAmountsWhole()
 
     /**
      * The display currency beside «Стоимость портфеля» stays whole on its line with the largest type, in every
