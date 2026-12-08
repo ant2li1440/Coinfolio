@@ -268,7 +268,7 @@ class HomeNotesLookTest {
             },
             Scene("summary overdrawn", "Отрицательный остаток. Проверьте операции.") { kit, page ->
                 operations = OVERDRAWN
-                summary(kit).addTop(page, LinearLayout(activity))
+                summary(kit).addTop(page, LinearLayout(activity), null)
             },
         )
     }

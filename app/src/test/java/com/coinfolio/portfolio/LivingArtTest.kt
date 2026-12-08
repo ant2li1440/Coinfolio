@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import java.io.File
 import java.io.FileOutputStream
@@ -27,9 +28,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The pictures behind the pages' headers, as the screen and a screen reader meet them: an artwork
- * that dissolves into the page (LivingArtView) and the home header picture (HeroArtView) are drawn
- * exactly as recorded in art/pictures.png, a newly shown picture fades in once, a screen reader
- * passes over them, and an artwork never makes its frame taller than the text in it (ArtFrame).
+ * that dissolves into the page (LivingArtView) and the home header picture (HeroArtPicture) are drawn
+ * exactly as recorded in art/pictures.png, a newly shown picture fades in once, and a screen reader
+ * passes over them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "xxhdpi")
@@ -75,6 +76,10 @@ class LivingArtTest {
         return picture
     }
 
+    /** The home header picture [hero] on a page of the colour PAGE, as a view of its own. */
+    private fun heroPicture(hero: HeroArt.Hero): View =
+        ComposeView(activity).apply { setContent { HeroArtPicture(hero, PAGE) } }
+
     private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     /** How opaque [picture] is drawn a quarter of the way in from its end, a third of the way down. */
@@ -98,7 +103,7 @@ class LivingArtTest {
         val row = shown(
             LivingArtView(activity, art, true),
             LivingArtView(activity, art, false),
-            HeroArtView(activity, hero(), PAGE),
+            heroPicture(hero()),
         )
         after(SETTLED_MS)
         val drawn = drawn(row)
@@ -150,7 +155,7 @@ class LivingArtTest {
         val hero = hero().let { HeroArt.Hero(NEW, it.res, it.focus) }
         val pictures = listOf<Pair<String, () -> View>>(
             "artwork" to { LivingArtView(activity, art, true) },
-            "home header picture" to { HeroArtView(activity, hero, PAGE) },
+            "home header picture" to { heroPicture(hero) },
         )
         for ((name, make) in pictures) {
             val appearing = placed(make())
@@ -163,13 +168,12 @@ class LivingArtTest {
     }
 
     @Test fun aScreenReaderPassesOverThePictures() {
-        val pictures = listOf<View>(
-            LivingArtView(activity, LivingArt.all().first(), true),
-            HeroArtView(activity, hero(), PAGE),
-        )
-        val row = shown(*pictures.toTypedArray())
+        val artwork = LivingArtView(activity, LivingArt.all().first(), true)
+        val row = shown(artwork, heroPicture(hero()))
+        // Neither picture has anything to say or to tap.
         assertEquals(emptyList<String>(), UiNodes.all(row).map { it.description })
-        for (picture in pictures) {
+        // The artwork's own view, on pages of Views, is not for screen readers either.
+        for (picture in listOf<View>(artwork)) {
             assertTrue(
                 "Not for screen readers: ${picture.importantForAccessibility}",
                 picture.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO ||
@@ -179,24 +183,11 @@ class LivingArtTest {
         }
     }
 
-    @Test fun anArtworkNeverMakesItsFrameTallerThanItsText() {
-        val text = View(activity).apply { minimumHeight = TEXT_HEIGHT }
-        val frame = ArtFrame(activity, text)
-        frame.addView(LivingArtView(activity, LivingArt.all().first(), true), FrameLayout.LayoutParams(-1, -1))
-        frame.addView(text, FrameLayout.LayoutParams(-1, -2))
-        activity.setContentView(FrameLayout(activity).apply { addView(frame, FrameLayout.LayoutParams(-1, -2)) })
-        shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
-        assertEquals(TEXT_HEIGHT, frame.height)
-        assertEquals(TEXT_HEIGHT, frame.getChildAt(0).height)
-    }
-
     private companion object {
         const val RECORDED = "art/pictures.png"
         const val NEW = "new-to-the-screen"
         const val CELL_WIDTH = 240
         const val CELL_HEIGHT = 160
-        const val TEXT_HEIGHT = 120
         const val SETTLED_MS = 1000L
         const val ALPHA_SHIFT = 24
 

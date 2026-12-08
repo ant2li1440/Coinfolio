@@ -139,7 +139,7 @@ class HomeBalanceLookTest {
         page.addView(hero, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         this.hero = hero
         activity.setContentView(page)
-        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
+        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, null)
         settle()
         val screen = drawn(activity.window.decorView)
         val value = UiNodes.tagged(hero, HomeTop.BALANCE_TAG).single()
@@ -376,7 +376,7 @@ class HomeBalanceLookTest {
         page.addView(hero, LinearLayout.LayoutParams((USUAL_DP * density).toInt(), -2))
         this.hero = hero
         activity.setContentView(page)
-        home.addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
+        home.addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, null)
         // A frame of the page's own clock lays the page out; Compose's clock, held, keeps the motion at its start.
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
         val first = drawn(activity.window.decorView)

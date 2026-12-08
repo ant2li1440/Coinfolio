@@ -81,8 +81,8 @@ private const val ENDS_DP = 14
 
 /**
  * As the card's Views were: the frame drawn behind the whole card, the artwork at the top of the end, exactly as
- * high as the text with its room (ArtFrame: it never makes the card higher), and the text over it. Held, the whole
- * card shrinks a little while the app's [motion] is on (AuroraMotion.press).
+ * high as the text with its room (as the frame of Views laid it, it never makes the card higher), and the text over
+ * it. Held, the whole card shrinks a little while the app's [motion] is on (AuroraMotion.press).
  */
 @Composable
 private fun Card(look: TodayLook, frame: TodayFrame, motion: BooleanSupplier) {

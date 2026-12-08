@@ -48,8 +48,8 @@ private const val LINE_GAP_DP = 12
 
 /**
  * As the block of Views was, one under another: the row 6dp down (Hero); the line, 36dp by 2dp at the start with
- * 12dp above and below; the value (Value). Behind them, as ArtFrame laid it, the artwork at the top of the end,
- * faded towards the text, exactly as high as they are: it never makes the top higher.
+ * 12dp above and below; the value (Value). Behind them, as the frame of Views laid it, the artwork at the top of
+ * the end, faded towards the text, exactly as high as they are: it never makes the top higher.
  */
 @Composable
 private fun Top(look: CoinTopLook, colors: KitColors) {
