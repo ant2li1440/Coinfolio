@@ -14,6 +14,8 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -21,6 +23,7 @@ import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import com.coinfolio.portfolio.ui.portfolio.HomeTop
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -131,17 +134,17 @@ class HomeBalanceLookTest {
             val side = (SIDE_DP * density).toInt()
             setPadding(side, 0, side, 0)
         }
-        // The top of the home page's header: only the value goes in it (the figures go to a panel off screen).
+        // The top of the home page's header: the brand row, then the value (the figures go to a panel off screen).
         val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         page.addView(hero, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         this.hero = hero
         activity.setContentView(page)
-        summary(kit).addBalance(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
+        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
         settle()
         val screen = drawn(activity.window.decorView)
-        val at = IntArray(2).also { hero.getLocationOnScreen(it) }
-        assertTrue("${shown.name}: the value is on screen", at[1] >= 0 && at[1] + hero.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], hero.width, hero.height)
+        val value = UiNodes.tagged(hero, HomeTop.BALANCE_TAG).single()
+        assertTrue("${shown.name}: the value is on screen", value.top >= 0 && value.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, value.left, value.top, value.width(), value.height())
     }
 
     /** The whole window, drawn as it is on screen. */
@@ -225,8 +228,9 @@ class HomeBalanceLookTest {
                 .map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
             Laid(text, view.textSize, whole, lines)
         }
-        // Only the value is on screen: the figures the summary adds go to a panel that is not.
-        val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        // Only the value's texts: the brand row is over it, and the figures the summary adds go to a panel off screen.
+        val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and
+            hasAnyAncestor(hasTestTag(HomeTop.BALANCE_TAG))
         val composed = compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
             val results = mutableListOf<TextLayoutResult>()
             node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
@@ -372,7 +376,7 @@ class HomeBalanceLookTest {
         page.addView(hero, LinearLayout.LayoutParams((USUAL_DP * density).toInt(), -2))
         this.hero = hero
         activity.setContentView(page)
-        home.addBalance(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
+        home.addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
         // A frame of the page's own clock lays the page out; Compose's clock, held, keeps the motion at its start.
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
         val first = drawn(activity.window.decorView)

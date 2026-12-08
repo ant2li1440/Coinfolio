@@ -29,10 +29,10 @@ private const val CURRENCY_SIDES_DP = 10
 private const val CURRENCY_ENDS_DP = 6
 
 /**
- * «Стоимость портфеля» over the portfolio's value (HomeBalance) and the display currency, which switches to the next
- * one on a tap: the two overlines side by side, centred on each other, as wide as themselves. When they do not fit
- * on the line (with the system's type made large), the label gives way: the currency is laid out whole first, and
- * the label breaks between its words in the room left.
+ * «Стоимость портфеля» over the portfolio's value (HomeBalanceBlock) and the display currency, which switches to the
+ * next one on a tap: the two overlines side by side, centred on each other, as wide as themselves. When they do not
+ * fit on the line (with the system's type made large), the label gives way: the currency is laid out whole first,
+ * and the label breaks between its words in the room left.
  */
 @Composable
 internal fun ValueLabel(look: CurrencyLook, colors: KitColors, motion: BooleanSupplier) {

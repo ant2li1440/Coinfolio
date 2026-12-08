@@ -13,6 +13,7 @@ import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import com.coinfolio.portfolio.ui.portfolio.HomeTop
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -99,16 +100,16 @@ class HomeBrandLookTest {
             val side = (SIDE_DP * density).toInt()
             setPadding(side, 0, side, 0)
         }
-        // The top of the home page's header: only the row goes in it.
+        // The top of the home page's header: the row, then the value (the figures go to a panel off screen).
         val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         page.addView(hero, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         activity.setContentView(page)
-        summary(kit).addBrand(hero)
+        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
         settle()
         val screen = drawn(activity.window.decorView)
-        val at = IntArray(2).also { hero.getLocationOnScreen(it) }
-        assertTrue("${shown.name}: the row is on screen", at[1] >= 0 && at[1] + hero.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], hero.width, hero.height)
+        val row = UiNodes.tagged(hero, HomeTop.BRAND_TAG).single()
+        assertTrue("${shown.name}: the row is on screen", row.top >= 0 && row.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, row.left, row.top, row.width(), row.height())
     }
 
     /** The whole window, drawn as it is on screen. */

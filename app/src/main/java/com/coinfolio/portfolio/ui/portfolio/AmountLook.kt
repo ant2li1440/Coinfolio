@@ -20,9 +20,9 @@ private const val PLAIN_SP = 19
 private val StartCenterVertically = Alignment { size, space, _ -> IntOffset(0, (space.height - size.height) / 2) }
 
 /**
- * The portfolio's value at the top of the home page (HomeBalance), as the TextView was: a 37sp figure (or a 19sp
+ * The portfolio's value at the top of the home page (HomeBalanceBlock), as the TextView was: a 37sp figure (or a 19sp
  * text) as large as fits on one line, from 46sp down to 20sp (KitAmount), centred in the room's height. Only the
- * text: what the value does (its description, its tap, its press and its motion) is HomeBalance's.
+ * text: what the value does (its description, its tap, its press and its motion) is HomeBalanceBlock's.
  */
 @Composable
 internal fun AmountText(look: AmountLook) {
