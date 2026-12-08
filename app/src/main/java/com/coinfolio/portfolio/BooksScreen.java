@@ -2,11 +2,12 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.text.InputType;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.data.CloudRepository;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,9 @@ final class BooksScreen {
     }
 
     static final String ARCHIVE = "~archive";
+
+    /** The name field has no hint and no name of its own for a screen reader, as its EditText had none. */
+    private static final KitFieldWords NAME_WORDS = new KitFieldWords("", "");
 
     private final Activity activity;
     private final ViewKit kit;
@@ -102,8 +106,8 @@ final class BooksScreen {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
-        EditText name = kit.input(box, "Название портфеля", id == null ? "" : name(id),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        KitFieldState name = new KitFieldState(id == null ? "" : name(id));
+        kit.field(box, "Название портфеля", name, NAME_WORDS, KitKeyboard.SENTENCES);
         if (id == null) kit.addText(box,
                 "Отдельный портфель со своими покупками, операциями и другими активами. "
                         + "Переключаться можно в шапке главного экрана.",
@@ -114,7 +118,7 @@ final class BooksScreen {
                 .setPositiveButton("Сохранить", (d, w) -> {
                     if (!session.getAsBoolean()) return;
                     String book = id == null ? UUID.randomUUID().toString().replace("-", "") : id;
-                    String title = name.getText().toString();
+                    String title = name.getText();
                     CloudRepository repo = host.repository();
                     host.operation(done -> repo.upsertBook(book, title, error -> {
                         done.done(error);

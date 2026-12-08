@@ -18,6 +18,12 @@ import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingColors;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
 import com.coinfolio.portfolio.ui.kit.KitCoinSigns;
+import com.coinfolio.portfolio.ui.kit.KitFieldLook;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitFormFieldLook;
+import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
@@ -354,6 +360,29 @@ final class ViewKit {
         field.setText(value);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, dp(3), 0, dp(10));
+        box.addView(field, lp);
+        return field;
+    }
+
+    /**
+     * A form field's look ([KitFormFieldLook]) in the current palette: as input drew it, the label muted, the text
+     * in ink and the hint muted, the cursor accent, the field raised with a line around it.
+     */
+    KitFormFieldLook formFieldLook() {
+        return new KitFormFieldLook(muted, new KitFieldLook(ink, muted, accent,
+                interactiveSurface(palette.raised, palette.raised, line)));
+    }
+
+    /**
+     * A form field drawn by Compose ([KitFormFieldView]): [label] above it and, 3dp under, the field with what
+     * [state] holds, asking for [keyboard]. Placed as input placed its EditText, across [box], 10dp above what
+     * follows.
+     */
+    KitFormFieldView field(LinearLayout box, String label, KitFieldState state, KitFieldWords words,
+            KitKeyboard keyboard) {
+        KitFormFieldView field = new KitFormFieldView(context, label, state, words, formFieldLook(), keyboard);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(10);
         box.addView(field, lp);
         return field;
     }

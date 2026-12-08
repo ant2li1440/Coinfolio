@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
@@ -75,15 +77,33 @@ import kotlin.math.roundToInt
  */
 class KitFieldLook(val ink: Int, val muted: Int, val accent: Int, val surface: Drawable)
 
-/** What a field says: its [hint] while it is empty, and what a screen reader calls it ([spoken]); both translated. */
+/**
+ * What a field says: its [hint] while it is empty, and what a screen reader calls it ([spoken]); both translated, and
+ * either can be empty (no hint; the screen reader reads the field as it is).
+ */
 class KitFieldWords(val hint: String, val spoken: String)
+
+/** The keyboard a field asks for, as an EditText's input type asked for it. */
+enum class KitKeyboard(internal val options: KeyboardOptions) {
+    /** Plain text: no capitals of its own, no corrections (TYPE_CLASS_TEXT). */
+    TEXT(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text)),
+
+    /** Text whose sentences start with a capital, no corrections (and TYPE_TEXT_FLAG_CAP_SENTENCES). */
+    SENTENCES(
+        KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Text,
+        ),
+    ),
+}
 
 /**
  * What is typed in a field and where its cursor is, kept outside the view that shows the field: a page drawn again
  * (with a new view) shows the field as it was, and [takeCursor] puts the cursor back in it. [changed] hears each new
  * text as it is typed.
  */
-class KitFieldState(text: String, private val changed: Consumer<String>) {
+class KitFieldState @JvmOverloads constructor(text: String, private val changed: Consumer<String> = Consumer {}) {
     internal var value by mutableStateOf(TextFieldValue(text, TextRange(text.length)))
         private set
 
@@ -169,8 +189,8 @@ private fun fieldType(): TextStyle = TextStyle(
 /**
  * How high an EditText lays out [text] typed in it, in [style]: a DynamicLayout, made by StaticLayout's rules (the
  * fonts' own heights rounded), which at some sizes is a pixel lower than the one-line layout Compose draws the text
- * in. The EditText puts what is typed in the middle by that height, so the field does too. (Its hint it lays out as
- * Compose does.)
+ * in, and with nothing typed lower still (one empty line, by the first font's heights alone). The EditText puts what
+ * is typed in the middle by that height, so the field does too. (Its hint it lays out as Compose does.)
  */
 @Composable
 private fun editableHeight(text: String, style: TextStyle): Int {
@@ -185,6 +205,30 @@ private fun editableHeight(text: String, style: TextStyle): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) layout.setUseLineSpacingFromFallbacks(true)
         layout.build().height
     }
+}
+
+/**
+ * Where a field's text sits ([line], for [startMiddle]), how high its surface is ([height]) and whether its hint shows
+ * ([hinting]).
+ */
+private class FieldSize(val line: Int?, val height: Modifier, val hinting: Boolean)
+
+/**
+ * The [FieldSize] of a field's EditText with [typed] in it, in [type]. It put what is typed in the middle by how high
+ * it laid it out ([editableHeight]) and was as high as that, 10dp above and below, at least 52dp. While its [hint] (if
+ * it had one) showed, it put the hint in the middle by the hint's own height. With a hint it was as high as the hint
+ * where that was higher, which is as high as Compose makes the field: then the surface takes Compose's height.
+ */
+@Composable
+private fun fieldSize(typed: String, hint: String, type: TextStyle): FieldSize {
+    val least = kitPixels(MIN_HEIGHT_DP)
+    if (hint.isNotEmpty()) {
+        val line = if (typed.isEmpty()) null else editableHeight(typed, type)
+        return FieldSize(line, Modifier.heightIn(min = least), hinting = typed.isEmpty())
+    }
+    val line = editableHeight(typed, type)
+    val high = with(LocalDensity.current) { maxOf(least, line.toDp() + kitPixels(ENDS_DP) * 2) }
+    return FieldSize(line, Modifier.height(high), hinting = false)
 }
 
 /**
@@ -246,13 +290,22 @@ private fun states(pressed: Boolean, focused: Boolean): IntArray = when {
 /**
  * A one-line form field drawn by Compose as ViewKit.input drew its EditText (a NumberField): what is typed, at 18sp,
  * 12dp in from the sides and 10dp from the top and bottom, in the middle of a surface at least 52dp high; the hint in
- * the muted colour while it is empty. A screen reader calls it by [words]' spoken name. The cursor, when it comes, goes
- * after the text, as the first tap put it in a NumberField, but where it was when [state] puts it back after a redraw.
- * Delete with the cursor at the very start deletes what is after it, as in a NumberField, however the keyboard deletes.
+ * the muted colour while it is empty. With large type the surface is as high as the EditText's: what it lays out
+ * ([editableHeight]) or its hint, whichever is higher, and 10dp above and below. A screen reader calls it by [words]'
+ * spoken name. It asks for the [keyboard] its EditText's input type asked for. The cursor, when it comes, goes after
+ * the text, as the first tap put it in a NumberField, but where it was when [state] puts it back after a redraw.
+ * Delete with the cursor at the very start deletes what is after it, as in a NumberField, however the keyboard
+ * deletes.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun KitField(state: KitFieldState, words: KitFieldWords, look: KitFieldLook, modifier: Modifier = Modifier) {
+fun KitField(
+    state: KitFieldState,
+    words: KitFieldWords,
+    look: KitFieldLook,
+    modifier: Modifier = Modifier,
+    keyboard: KitKeyboard = KitKeyboard.TEXT,
+) {
     val requester = remember { FocusRequester() }
     DisposableEffect(state, requester) {
         state.shownBy(requester)
@@ -267,8 +320,7 @@ fun KitField(state: KitFieldState, words: KitFieldWords, look: KitFieldLook, mod
     val accent = Color(look.accent)
     val selection = TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = SELECTION_ALPHA))
     val type = fieldType()
-    val typed = state.value.text
-    val line = if (typed.isEmpty()) null else editableHeight(typed, type)
+    val sizing = fieldSize(state.value.text, words.hint, type)
     val deleting = remember(state) { DeletingAtStart(state) }
     CompositionLocalProvider(LocalTextSelectionColors provides selection) {
         InterceptPlatformTextInput(deleting) {
@@ -284,24 +336,24 @@ fun KitField(state: KitFieldState, words: KitFieldWords, look: KitFieldLook, mod
                         if (gained && !state.placing) view.post { if (state.hasCursor) state.toEnd() }
                     }
                     .deletingAtStart(state)
-                    .semantics { contentDescription = spoken },
+                    .semantics { if (spoken.isNotEmpty()) contentDescription = spoken },
                 textStyle = type.copy(color = Color(look.ink)),
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
+                keyboardOptions = keyboard.options,
                 singleLine = true,
                 interactionSource = interaction,
                 cursorBrush = SolidColor(accent),
                 decorationBox = { field ->
                     Box(
-                        Modifier.fillMaxWidth().heightIn(min = kitPixels(MIN_HEIGHT_DP))
+                        Modifier.fillMaxWidth().then(sizing.height)
                             .drawBehind {
                                 look.surface.state = surface
                                 look.surface.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
                                 drawIntoCanvas { look.surface.draw(it.nativeCanvas) }
                             }
                             .padding(horizontal = kitPixels(SIDE_DP), vertical = kitPixels(ENDS_DP)),
-                        contentAlignment = startMiddle(line),
+                        contentAlignment = startMiddle(sizing.line),
                     ) {
-                        if (typed.isEmpty()) {
+                        if (sizing.hinting) {
                             val hint = I18n.tr(words.hint) ?: words.hint
                             BasicText(hint, style = type.copy(color = Color(look.muted)), maxLines = 1)
                         }
