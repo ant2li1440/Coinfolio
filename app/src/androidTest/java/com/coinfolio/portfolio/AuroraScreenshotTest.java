@@ -67,13 +67,14 @@ public class AuroraScreenshotTest {
                     Object login = get("loginHost");
                     assertNotNull("sign-in card", login);
                     requireView(root, v -> v == ((com.coinfolio.portfolio.ui.login.LoginHost) login).getView());
-                    requireView(root, v -> v instanceof LivingArtView);
+                    assertNotNull("The sign-in page's artwork", artwork(root));
                 });
                 onMain(this::seedInMemoryFixture);
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
                     requireView(root, v -> hasText(v, "Активы"));
-                    requireView(root, v -> v instanceof LivingArtView);
+                    // «Что произошло сегодня» draws its artwork by Compose.
+                    assertNotNull("The home page's artwork", artwork(root));
                 });
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
@@ -108,7 +109,7 @@ public class AuroraScreenshotTest {
                     android.graphics.Rect visible=new android.graphics.Rect();
                     int min=(int)(48*activity.getResources().getDisplayMetrics().density);
                     assertTrue("First asset is tappable once scrolled into view",first.getGlobalVisibleRect(visible) && visible.height()>=min-1);
-                    assertTrue("The artwork fits the balance header",requireView(root,v->v instanceof LivingArtView).getHeight() < root.getHeight()/2);
+                    assertTrue("The artwork fits the balance header",artwork(root).height() < root.getHeight()/2);
                 });
                 capture(mode + "-01-portfolio");
                 onMain(() -> tap("Аналитика"));
@@ -566,6 +567,12 @@ public class AuroraScreenshotTest {
     boolean isChosen(String prefix, String label) {
         UiNodes.Node node = UiNodes.find(activity.getWindow().getDecorView(), prefix + label + ", выбрано");
         return node != null && node.getSelected();
+    }
+
+    /** Where the first artwork under [root] (LivingArtPicture, in a View or in Compose alike) is on screen; or null. */
+    static android.graphics.Rect artwork(View root) {
+        List<android.graphics.Rect> drawn = UiNodes.tagged(root, LivingArt.TAG);
+        return drawn.isEmpty() ? null : drawn.get(0);
     }
 
     /** The control under [root] whose description ends with [end], a View or a Compose node alike; or null. */

@@ -28,6 +28,7 @@ import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
+import com.coinfolio.portfolio.ui.kit.Surfaces;
 
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
@@ -185,11 +186,7 @@ final class ViewKit {
     }
 
     GradientDrawable lightSurface(int from, int to, int stroke, int radius) {
-        GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{from, to});
-        shape.setCornerRadius(dp(Math.min(radius, 14)));
-        if (stroke != 0)
-            shape.setStroke(Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * .75f)), stroke);
-        return shape;
+        return Surfaces.kitLightSurface(from, to, stroke, radius, context.getResources().getDisplayMetrics().density);
     }
 
     StateListDrawable interactiveSurface(int from, int to, int stroke) {

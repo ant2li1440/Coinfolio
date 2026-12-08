@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import java.time.LocalDate
 import kotlin.random.Random
 
@@ -33,6 +34,9 @@ import kotlin.random.Random
  * quiet accents that dissolve into the page. Never generated at run time, never over charts.
  */
 object LivingArt {
+    /** The tag of every artwork drawn (LivingArtPicture's Modifier.testTag), for tests to find it on a page. */
+    const val TAG = "living-art"
+
     const val MODE_LAUNCH = "launch"
     const val MODE_CARD = "card"
     const val MODE_DAILY = "daily"
@@ -168,7 +172,9 @@ fun LivingArtPicture(art: LivingArt.Art, fadeToStart: Boolean, modifier: Modifie
     val context = LocalContext.current
     // Screens are rebuilt often (quotes, sync); only a newly chosen artwork fades in.
     val fresh = remember { ArtPictures.revealed.add(art.name + "/" + fadeToStart) }
-    FadingPicture(fresh, ART_FADE_MS, modifier) { w, h -> ArtPictures.faded(context, art, fadeToStart, w, h) }
+    FadingPicture(fresh, ART_FADE_MS, modifier.testTag(LivingArt.TAG)) { w, h ->
+        ArtPictures.faded(context, art, fadeToStart, w, h)
+    }
 }
 
 /** The artworks shown so far, and their faded images by size, kept from screen to screen. */

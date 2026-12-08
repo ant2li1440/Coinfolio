@@ -1,23 +1,43 @@
 package com.coinfolio.portfolio.ui.portfolio
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.view.View
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.LivingArt
+import com.coinfolio.portfolio.LivingArtPicture
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitSpaced
+import com.coinfolio.portfolio.ui.kit.kitBackground
+import com.coinfolio.portfolio.ui.kit.kitPixels
+import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
+import com.coinfolio.portfolio.ui.kit.pressScale
+import java.util.function.BooleanSupplier
 
 /** A coin that moved the portfolio today, as «Что произошло сегодня» lists it: texts and colour as shown. */
 class TodayMover(val symbol: String, val percent: String, val tone: Int, val change: String)
@@ -36,10 +56,59 @@ class TodayLook(
     val movers: List<TodayMover>,
 )
 
-/** The text of the card «Что произошло сегодня», drawn by Compose; its frame, artwork and tap stay Views. */
+/**
+ * The rest of the card: its [frame] (ViewKit.lightSurface), its artwork ([art], none when null) [artWidth] pixels
+ * wide at the end; a tap [opens] the day's summary, and a screen reader hears [spoken].
+ */
+class TodayFrame(
+    val frame: Drawable,
+    val art: LivingArt.Art?,
+    val artWidth: Int,
+    val spoken: String,
+    val opens: Runnable,
+)
+
+/** The card «Что произошло сегодня» on the home page, drawn by Compose as one view. */
 object TodayCard {
     @JvmStatic
-    fun view(context: Context, look: TodayLook): View = ComposeView(context).apply { setContent { TodayText(look) } }
+    fun view(context: Context, look: TodayLook, frame: TodayFrame, motion: BooleanSupplier): View =
+        ComposeView(context).apply { setContent { Card(look, frame, motion) } }
+}
+
+/** The card's room around its text: 16dp at the sides, 14dp above and below. */
+private const val SIDE_DP = 16
+private const val ENDS_DP = 14
+
+/**
+ * As the card's Views were: the frame drawn behind the whole card, the artwork at the top of the end, exactly as
+ * high as the text with its room (ArtFrame: it never makes the card higher), and the text over it. Held, the whole
+ * card shrinks a little while the app's [motion] is on (AuroraMotion.press).
+ */
+@Composable
+private fun Card(look: TodayLook, frame: TodayFrame, motion: BooleanSupplier) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale = pressScale(motion.asBoolean, pressed)
+    val spoken = kitSpoken(frame.spoken)
+    val card = Modifier
+        .fillMaxWidth()
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .kitBackground(frame.frame)
+        .clickable(interaction, indication = null) { frame.opens.run() }
+        .semantics { contentDescription = spoken }
+    Box(card) {
+        frame.art?.let { art ->
+            val width = with(LocalDensity.current) { frame.artWidth.toDp() }
+            Box(Modifier.matchParentSize()) {
+                LivingArtPicture(art, true, Modifier.align(Alignment.TopEnd).width(width).fillMaxHeight())
+            }
+        }
+        val room = Modifier.padding(horizontal = kitPixels(SIDE_DP), vertical = kitPixels(ENDS_DP))
+        Box(room) { TodayText(look) }
+    }
 }
 
 /** ViewKit's widths of a mover's ticker and percent: its change follows them. */
