@@ -2,8 +2,6 @@ package com.coinfolio.portfolio.ui.analytics
 
 import android.content.Context
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -57,7 +55,6 @@ import com.coinfolio.portfolio.VogueType
 
 interface AnalyticsActions {
     fun openCoin(id: String)
-    fun bindLogo(image: ImageView, fallback: TextView, id: String, glyph: String)
 
     /** A logo already loaded, or null. */
     fun cachedLogo(id: String): android.graphics.Bitmap? = null

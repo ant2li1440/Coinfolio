@@ -4,9 +4,7 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -71,10 +69,6 @@ final class AnalyticsPage {
         if (analyticsHost == null) analyticsHost = new AnalyticsHost(activity, host.model(), new AnalyticsActions() {
             @Override public void openCoin(String id) {
                 if (Portfolio.validCoinId(id)) host.openAsset(id);
-            }
-
-            @Override public void bindLogo(ImageView image, TextView fallback, String id, String glyph) {
-                logos.bind(image, fallback, id, glyph);
             }
 
             @Override public android.graphics.Bitmap cachedLogo(String id) {
