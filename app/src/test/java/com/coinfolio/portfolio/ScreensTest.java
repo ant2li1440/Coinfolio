@@ -166,7 +166,8 @@ public class ScreensTest {
         idle();
         // The ticker at the top, whether a TextView or Compose shows it.
         assertTrue(UiNodes.texts(root()).stream().anyMatch(t -> t.getValue().equals("BTC")));
-        assertNotNull(find(root(), text("$30 752,64")));           // 0.4496 BTC · 68 400
+        // The value of the position (0.4496 BTC · 68 400), whether a TextView or Compose shows it.
+        assertTrue(UiNodes.texts(root()).stream().anyMatch(t -> t.getValue().equals("$30 752,64")));
         // The figures under the hero are Compose: AssetScreenTest checks them.
         assertNotNull(fixture.get("assetHost"));
     }
