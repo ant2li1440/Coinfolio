@@ -5,8 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -176,21 +174,6 @@ class ExchangeConnectLookTest {
     private fun panel(form: AlertDialog): View =
         (form.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0)
 
-    /** Where the texts [said] are in what [capture] takes of [form]. */
-    private fun places(form: AlertDialog, said: List<String>): List<Rect> {
-        val origin = IntArray(2).also { panel(form).getLocationOnScreen(it) }
-        val texts = UiNodes.texts(form.window!!.decorView)
-        return said.map { text -> texts.first { it.value == text }.bounds.apply { offset(-origin[0], -origin[1]) } }
-    }
-
-    /** A copy of [picture] with [places] painted over. */
-    private fun paintedOver(picture: Bitmap, places: List<Rect>): Bitmap =
-        picture.copy(Bitmap.Config.ARGB_8888, true).also { copy ->
-            val canvas = Canvas(copy)
-            val paint = Paint().apply { color = PAINTED_OVER }
-            for (place in places) canvas.drawRect(place, paint)
-        }
-
     /** The form's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
         root.measure(
@@ -202,17 +185,12 @@ class ExchangeConnectLookTest {
         return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
     }
 
-    /**
-     * Holds [drawn] against its recorded picture [name], both with [hidden] painted over: what is wrong, or null. What
-     * is drawn is written to [out] as it is.
-     */
-    private fun compare(name: String, drawn: Bitmap, out: File?, hidden: List<Rect> = emptyList()): String? {
+    /** Holds [drawn] against its recorded picture [name]: what is wrong, or null. What is drawn is written to [out]. */
+    private fun compare(name: String, drawn: Bitmap, out: File?): String? {
         out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
         val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
             ?.use { BitmapFactory.decodeStream(it) } ?: return "$name: not recorded"
-        val kept = DrawnPictures.keepIfDifferent(
-            "ExchangeConnectLookTest-$name", paintedOver(recorded, hidden), paintedOver(drawn, hidden),
-        )
+        val kept = DrawnPictures.keepIfDifferent("ExchangeConnectLookTest-$name", recorded, drawn)
         return if (kept == null) null else "$name: drawn differently"
     }
 
@@ -242,11 +220,9 @@ class ExchangeConnectLookTest {
 
     /**
      * The form stays open while the theme changes under it («Авто» follows the system): it then looks just as the form
-     * opened in the dark theme (`dark-ru-*.png`): what it says, its fields, and what is said under them alike, but for
-     * «Проверяем ключ…» while the exchange checks the key: it turns the red of a refusal, as the form made that line
-     * red at first. That is to be put right in a stage of its own; until then the line is painted over, on the form
-     * drawn and on the one recorded alike, and the rest compared. The test records no pictures: those it is held
-     * against are of the form opened in the dark theme.
+     * opened in the dark theme (`dark-ru-*.png`): what it says, its fields, and what is said under them alike:
+     * «Проверяем ключ…» while the exchange checks the key as muted as the form made it, a refusal as red. The test
+     * records no pictures: those it is held against are of the form opened in the dark theme.
      */
     @Test fun aFormOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
         I18n.use(false)
@@ -255,8 +231,7 @@ class ExchangeConnectLookTest {
             theme("dark")
             dialogs.restyle()
             settle()
-            val checking = if (scene.connected && !scene.answered) listOf(CHECKING) else emptyList()
-            compare("dark-ru-${scene.name}", capture(form), null, places(form, checking))
+            compare("dark-ru-${scene.name}", capture(form), null)
         }
         assertEquals("Not drawn in the new colours", emptyList<String>(), wrong)
     }
@@ -266,9 +241,6 @@ class ExchangeConnectLookTest {
             "Создайте ключ, где включено только «Включить чтение» (Enable Reading)."
         const val REFUSED_EN =
             "This Binance key allows more than reading. Create a key with only “Enable Reading” turned on."
-
-        const val CHECKING = "Проверяем ключ…"
-        const val PAINTED_OVER = 0xFFFF00FF.toInt()
 
         /** Where the pictures are recorded: one for each form, look and language, as `light-ru-binance-new.png`. */
         const val FOLDER = "exchange-connect"

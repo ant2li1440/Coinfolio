@@ -188,7 +188,7 @@ final class ExchangesScreen {
             Exchanges.Credentials credentials = new Exchanges.Credentials(key.getText().toString().trim(),
                     secret.getText().toString().trim(), pass == null ? "" : pass.getText().toString());
             v.setEnabled(false);
-            status.setTextColor(kit.muted);
+            kit.recolorText(status, kit.muted);
             status.setText("Проверяем ключ…");
             boolean[] answered = {false};
             AppContainer.of(activity).getExchanges().connectIn(session, exchange, credentials,
@@ -201,7 +201,7 @@ final class ExchangesScreen {
                             return;
                         }
                         v.setEnabled(true);
-                        status.setTextColor(kit.negative);
+                        kit.recolorText(status, kit.negative);
                         status.setText(message);
                     }, () -> {
                         if (!answered[0]) dialog.dismiss();
