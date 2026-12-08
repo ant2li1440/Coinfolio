@@ -38,6 +38,9 @@ class CoinPickerTest {
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
+
+    /** The dialogs are made and shown as the app makes and shows them. */
+    private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private val custom = LinkedHashMap<String, Portfolio.Asset>()
     private val saved = mutableListOf<Portfolio.Asset>()
     private var answer: Consumer<String?>? = null
@@ -65,8 +68,8 @@ class CoinPickerTest {
             saved += asset
             answer = answered
         }
-        override fun dialog() = AlertDialog.Builder(activity)
-        override fun show(dialog: AlertDialog) = dialog.show()
+        override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun show(dialog: AlertDialog) = dialogs.show(dialog)
         override fun render() { renders++ }
     })
 
@@ -81,11 +84,8 @@ class CoinPickerTest {
 
     private fun latest() = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
 
-    private fun fields(v: View, out: MutableList<EditText> = mutableListOf()): MutableList<EditText> {
-        if (v is EditText) out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) fields(v.getChildAt(i), out)
-        return out
-    }
+    /** The text fields under [v], an EditText or a Compose field alike. */
+    private fun fields(v: View): List<UiFields.Field> = UiFields.all(v)
 
     private fun texts(v: View, out: MutableList<String> = mutableListOf()): MutableList<String> {
         if (v is TextView && v !is EditText) out += v.text.toString()
@@ -97,10 +97,10 @@ class CoinPickerTest {
         picker.confirm(null) { picked += it }
         idle()
         val form = latest()
-        val (idField, nameField, symbolField) = fields(form.window!!.decorView)
-        idField.setText(id)
-        nameField.setText(name)
-        symbolField.setText(symbol)
+        for ((at, value) in listOf(id, name, symbol).withIndex()) {
+            fields(form.window!!.decorView)[at].type(value)
+            idle()
+        }
         return form
     }
 
@@ -168,9 +168,8 @@ class CoinPickerTest {
 
     @Test fun thePreviewShowsTheCoinOnceTypingPauses() {
         val form = fill("my-co", "Моя монета", "my")
-        val (idField) = fields(form.window!!.decorView)
         pass(PREVIEW_PAUSE / 2)
-        idField.setText("my-coin")
+        fields(form.window!!.decorView)[0].type("my-coin")
         pass(PREVIEW_PAUSE - 1)
         assertFalse("Each change restarts the pause", texts(form.window!!.decorView).contains("Моя монета · MY"))
         pass(1)
@@ -193,7 +192,7 @@ class CoinPickerTest {
         picker.search { picked += it }
         idle()
         val dialog = latest()
-        fields(dialog.window!!.decorView).single().setText(term)
+        fields(dialog.window!!.decorView).single().type(term)
         findButton(dialog).performClick()
         return dialog
     }
