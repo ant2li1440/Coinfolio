@@ -387,6 +387,18 @@ final class ViewKit {
         return field;
     }
 
+    /**
+     * A form field drawn by Compose ([KitFormFieldView]) without a label of its own, under one the form adds apart
+     * (addText): placed as input placed its EditText under its label, 3dp under it, 10dp above what follows.
+     */
+    KitFormFieldView field(LinearLayout box, KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
+        KitFormFieldView field = new KitFormFieldView(context, null, state, words, formFieldLook(), keyboard);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(3), 0, dp(10));
+        box.addView(field, lp);
+        return field;
+    }
+
     /** The colours of a row of options ([OptionColors]) in the current palette. */
     OptionColors optionColors() {
         return new OptionColors(palette.raised, palette.accent, palette.primaryText, muted);
@@ -409,7 +421,12 @@ final class ViewKit {
 
     /** The number typed in [field]: spaces dropped, a comma read as the decimal point. */
     static double number(EditText field) {
-        String raw = field.getText().toString().trim().replace(" ", "").replace("\u00a0", "").replace("\u202f", "");
+        return number(field.getText().toString());
+    }
+
+    /** The number [typed]: spaces dropped, a comma read as the decimal point. */
+    static double number(String typed) {
+        String raw = typed.trim().replace(" ", "").replace("\u00a0", "").replace("\u202f", "");
         if (raw.indexOf('.') >= 0 && raw.indexOf(',') >= 0) raw = raw.replace(",", "");
         return Double.parseDouble(raw.replace(',', '.'));
     }
