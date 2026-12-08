@@ -4,8 +4,6 @@ import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -173,21 +171,6 @@ class CoinPickerLookTest {
     private fun panel(dialog: AlertDialog): View =
         (dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0)
 
-    /** Where the controls described as [controls] are in what [capture] takes of [dialog]. */
-    private fun places(dialog: AlertDialog, controls: List<String>): List<Rect> {
-        val origin = IntArray(2).also { panel(dialog).getLocationOnScreen(it) }
-        val root = dialog.window!!.decorView
-        return controls.map { UiNodes.find(root, it)!!.bounds.apply { offset(-origin[0], -origin[1]) } }
-    }
-
-    /** A copy of [picture] with [places] painted over. */
-    private fun paintedOver(picture: Bitmap, places: List<Rect>): Bitmap =
-        picture.copy(Bitmap.Config.ARGB_8888, true).also { copy ->
-            val canvas = Canvas(copy)
-            val paint = Paint().apply { color = PAINTED_OVER }
-            for (place in places) canvas.drawRect(place, paint)
-        }
-
     /** The dialog's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
         root.measure(
@@ -199,17 +182,12 @@ class CoinPickerLookTest {
         return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
     }
 
-    /**
-     * Holds [drawn] against its recorded picture [name], both with [hidden] painted over: what is wrong, or null. What
-     * is drawn is written to [out] as it is.
-     */
-    private fun compare(name: String, drawn: Bitmap, out: File?, hidden: List<Rect> = emptyList()): String? {
+    /** Holds [drawn] against its recorded picture [name]: what is wrong, or null. What is drawn is written to [out]. */
+    private fun compare(name: String, drawn: Bitmap, out: File?): String? {
         out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
         val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
             ?.use { BitmapFactory.decodeStream(it) } ?: return "$name: not recorded"
-        val kept = DrawnPictures.keepIfDifferent(
-            "CoinPickerLookTest-$name", paintedOver(recorded, hidden), paintedOver(drawn, hidden),
-        )
+        val kept = DrawnPictures.keepIfDifferent("CoinPickerLookTest-$name", recorded, drawn)
         return if (kept == null) null else "$name: drawn differently"
     }
 
@@ -239,11 +217,9 @@ class CoinPickerLookTest {
 
     /**
      * The dialog stays open while the theme changes under it («Авто» follows the system): it then looks just as the
-     * dialog opened in the dark theme (`dark-ru-*.png`), but for the coin found under «Найти» («Выбрать Solana, SOL,
-     * ID solana»): its row keeps the light theme's background, under the dark theme's letters. That is to be put right
-     * in a stage of its own; until then the row is painted over, on the dialog drawn and on the one recorded alike, and
-     * the rest compared. The test records no pictures: those it is held against are of the dialog opened in the dark
-     * theme.
+     * dialog opened in the dark theme (`dark-ru-*.png`): fields, what is said under them, the coin found under «Найти»
+     * on its row and the coin's row above its data alike. The test records no pictures: those it is held against are
+     * of the dialog opened in the dark theme.
      */
     @Test fun aDialogOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
         I18n.use(false)
@@ -252,20 +228,13 @@ class CoinPickerLookTest {
             theme("dark")
             dialogs.restyle()
             settle()
-            val found = if (scene.term == "sol") listOf(SOLANA_FOUND) else emptyList()
-            compare("dark-ru-${scene.name}", capture(dialog), null, places(dialog, found))
+            compare("dark-ru-${scene.name}", capture(dialog), null)
         }
         assertEquals("Not drawn in the new colours", emptyList<String>(), wrong)
     }
 
     private companion object {
         val SOLANA = Portfolio.asset("solana")!!
-
-        /** Solana's row under «Найти», as a screen reader says it. */
-        const val SOLANA_FOUND = "Выбрать Solana, SOL, ID solana"
-
-        /** What is painted over in both pictures, a colour neither draws. */
-        const val PAINTED_OVER = 0xFFFF00FF.toInt()
 
         /** Where the pictures are recorded: one for each dialog, look and language, as `light-ru-search-new.png`. */
         const val FOLDER = "coin-picker"

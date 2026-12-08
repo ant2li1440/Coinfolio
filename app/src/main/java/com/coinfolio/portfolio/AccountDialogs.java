@@ -202,6 +202,7 @@ final class AccountDialogs {
         if ("aurora.purchaseRow".equals(role)) {
             view.setBackground(kit.lightSurface(palette.card, palette.card, kit.line, 12));
         }
+        if ("aurora.raisedRow".equals(role)) view.setBackground(kit.background(palette.raised));
         if ("aurora.purchaseGlyph".equals(role) && view instanceof KitGlyphView) {
             ((KitGlyphView) view).setColor(kit.accent);
         }
