@@ -210,7 +210,7 @@ class BalanceFormTest {
     /**
      * An adjustment's coins take a plus or a minus, at the very start only: a sign typed anywhere else, a second sign,
      * or anything typed before the sign is not typed at all, the cursor staying where it was. A piece pasted keeps its
-     * sign at its start, its digits and its last point.
+     * sign at its start (after what is not typed, a space), its digits and its last point.
      */
     @Test fun anAdjustmentTakesASignAtTheStartOnly() {
         val dialog = open(ADJUSTMENT, fee = false)
@@ -222,6 +222,8 @@ class BalanceFormTest {
         assertEquals("A keyboard of digits with a decimal point and a sign", SIGNED_KEYBOARD, keyboard(dialog))
         paste(dialog, COINS, "+-1.2.3x")
         assertEquals("Pasted: the sign at its start, the last point", "+12.3" to 5, coins(dialog))
+        paste(dialog, COINS, " -0.5")
+        assertEquals("Pasted with a space before its sign", "-0.5" to 4, coins(dialog))
         paste(dialog, COINS, "")
         press(dialog, "0-.0+5")
         assertEquals("No sign after the start", "0.05" to 4, coins(dialog))
@@ -284,10 +286,11 @@ class BalanceFormTest {
 
     /**
      * «Выбрать дату» opens a calendar at the date in the field (today when the field has none), up to today; the date
-     * picked goes in the field.
+     * picked goes in the field, the cursor (when the field has it) at its start.
      */
     @Test fun theDateIsPickedFromTheCalendar() {
         val dialog = open(FEE, fee = true)
+        tap(dialog, DATE)
         assertTrue(UiNodes.find(dialog.window!!.decorView, "Выбрать дату")!!.click())
         settle()
         val picker = ShadowDialog.getLatestDialog() as DatePickerDialog
@@ -297,7 +300,7 @@ class BalanceFormTest {
         picker.updateDate(2026, 1, 1)
         picker.getButton(DatePickerDialog.BUTTON_POSITIVE).performClick()
         settle()
-        assertEquals("01-02-2026", fields(dialog)[DATE].text)
+        assertEquals("01-02-2026" to 0, fields(dialog)[DATE].let { it.text to it.cursor })
         tapButton(dialog)
         assertEquals("2026-02-01", balance.saved.single().date)
         val again = open(null, fee = true)
