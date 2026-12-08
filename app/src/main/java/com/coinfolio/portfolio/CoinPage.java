@@ -119,7 +119,9 @@ final class CoinPage {
         double shown = value == null && h == null ? 0 : value == null ? Double.NaN : value;
         String displayed = !ready ? "Загрузка…" : money(shown);
         TextView amount = kit.text(displayed, 36, kit.ink, false);
-        amount.setSingleLine(true);
+        // One line, not setSingleLine: a single-line TextView scrolls sideways, and its auto-size then only fits the
+        // height, cutting a long amount at the end instead of making it smaller (as on the home page).
+        amount.setMaxLines(1);
         amount.setAutoSizeTextTypeUniformWithConfiguration(20, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         heroBlock.addView(amount, new LinearLayout.LayoutParams(-1, dp(60)));
         LinearLayout resultLine = kit.horizontal();

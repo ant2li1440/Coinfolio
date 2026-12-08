@@ -9,14 +9,19 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.asset.AssetViewModel
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
+import kotlin.math.ceil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
  * position, with a gain and with a loss, with the amounts hidden, with long and very long amounts and with no price
  * for the coin. In the light and dark themes and in English, and with the system's type made larger. Without
  * the artwork behind it (switched off). Each is recorded in coin-value/, so the block can be drawn another way (by
- * Compose) and shown to look the same.
+ * Compose) and shown to look the same. And in every state the amount is whole on its line.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -190,6 +195,67 @@ class CoinValueLookTest {
     @Test
     fun largestTypeOnAndroid14IsDrawnAsRecorded() =
         assertDrawnAsRecorded(listOf("light" to false), "type-200-android-14-")
+
+    /** Every TextView in [view] and the views it holds. */
+    private fun textViews(view: View): List<TextView> = when (view) {
+        is TextView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { textViews(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /** A text of the value as laid out: what it says, its size in pixels, and whether it is whole on one line. */
+    private class Laid(val text: String, val size: Float, val whole: Boolean)
+
+    /** The value's texts in [block], drawn by TextViews and by Compose alike (read as HomeBalanceLookTest does). */
+    private fun laid(block: ViewGroup): List<Laid> {
+        val views = (VALUE_INDEX until block.childCount).flatMap { textViews(block.getChildAt(it)) }.map { view ->
+            val layout = view.layout
+            val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
+            val whole = layout.lineCount == 1 && layout.getLineEnd(0) == view.text.length &&
+                ceil(layout.getLineWidth(0)) <= room
+            Laid(view.text.toString(), view.textSize, whole)
+        }
+        // Only Compose's texts in the value: the row above it and the rest of the page are Compose too.
+        val at = IntArray(2).also { block.getLocationInWindow(it) }
+        val top = at[1] + block.getChildAt(VALUE_INDEX).top
+        val bottom = at[1] + block.height
+        val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        val composed = compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.boundsInWindow.top >= top && it.boundsInWindow.bottom <= bottom }
+            .map { node ->
+                val results = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                val result = results.single()
+                val text = result.layoutInput.text.text
+                val room = result.layoutInput.constraints.maxWidth
+                val whole = result.lineCount == 1 && result.getLineEnd(0) == text.length &&
+                    ceil(result.multiParagraph.getLineWidth(0)) <= room && !result.didOverflowHeight
+                Laid(text, with(result.layoutInput.density) { result.layoutInput.style.fontSize.toPx() }, whole)
+            }
+        return views + composed
+    }
+
+    /** What is wrong with the amount of [shown] on screen: null when it is whole on its one line. */
+    private fun cut(shown: Scene, english: Boolean): String? {
+        val amount = laid(show(shown, AuroraTheme.light())).maxBy { it.size } // the amount is the largest text
+        return if (amount.whole) null else "${shown.name} (${if (english) "en" else "ru"}): «${amount.text}» is cut"
+    }
+
+    /** In every state, in Russian and in English, the amount is whole on its line. */
+    private fun assertAmountsWhole() {
+        val wrong = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            I18n.use(english)
+            for (shown in SCENES) cut(shown, english)?.let { wrong += it }
+        }
+        assertEquals("Amounts cut", emptyList<String>(), wrong)
+    }
+
+    @Test fun theAmountIsWholeOnItsLine() = assertAmountsWhole()
+
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun theAmountIsWholeWithLargerType() = assertAmountsWhole()
 
     /** What the value says, in order: the overline, the amount, the change and the result in money (as Formats). */
     @Test fun theValueSaysTheAmountTheChangeAndTheResult() {
