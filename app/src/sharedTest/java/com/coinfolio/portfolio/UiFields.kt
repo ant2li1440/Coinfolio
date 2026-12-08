@@ -1,7 +1,9 @@
 package com.coinfolio.portfolio
 
 import android.graphics.Rect
+import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
@@ -77,6 +79,47 @@ object UiFields {
             }
         }
         return Field(typed, hint, description, cursor, UiNodes.onScreen(owner, node.boundsInRoot), hands)
+    }
+
+    /**
+     * The keyboard that the text field with the cursor under [root] asks for, as the system's keyboard reads it
+     * (EditorInfo.inputType: the kind of text, and whether it starts sentences with a capital); null when no text field
+     * there has the cursor.
+     */
+    @JvmStatic fun keyboard(root: View): Int? {
+        val focused = root.findFocus()?.takeIf { it.onCheckIsTextEditor() } ?: return null
+        val info = EditorInfo()
+        return if (focused.onCreateInputConnection(info) == null) null else info.inputType
+    }
+
+    /** How a keyboard deletes what is before the cursor. */
+    enum class Deleting {
+        /** The system's keyboard asks the field to delete the character before the cursor (deleteSurroundingText). */
+        TEXT,
+
+        /** The system's keyboard sends its delete key to the field (sendKeyEvent), as some do in an empty place. */
+        KEY,
+
+        /** A keyboard plugged into the phone: its delete key goes to the window. */
+        HARD_KEY,
+    }
+
+    /**
+     * Presses delete once (a key is pressed and let go) in the text field with the cursor under [root], the way [how]
+     * says, as the keyboard would; false when no text field there has the cursor or takes the keyboard. What it
+     * deleted shows in what is typed: what the field answers says nothing (a key it passes on to the window is
+     * answered false).
+     */
+    @JvmStatic fun delete(root: View, how: Deleting): Boolean {
+        val focused = root.findFocus()?.takeIf { it.onCheckIsTextEditor() } ?: return false
+        val keys = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).map { KeyEvent(it, KeyEvent.KEYCODE_DEL) }
+        val connection = if (how == Deleting.HARD_KEY) null else focused.onCreateInputConnection(EditorInfo())
+        when (how) {
+            Deleting.HARD_KEY -> keys.forEach { root.dispatchKeyEvent(it) }
+            Deleting.TEXT -> connection?.deleteSurroundingText(1, 0)
+            Deleting.KEY -> keys.forEach { connection?.sendKeyEvent(it) }
+        }
+        return how == Deleting.HARD_KEY || connection != null
     }
 
     private fun field(view: EditText): Field {
