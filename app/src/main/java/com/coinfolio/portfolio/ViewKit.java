@@ -29,6 +29,7 @@ import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitLiveNote;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
@@ -303,6 +304,11 @@ final class ViewKit {
     /** How icon button [name] looks: in the accent, on the raised colour while held. */
     IconLook iconLook(String name) {
         return new IconLook(name, accent, palette.raised);
+    }
+
+    /** Gives [button] the colours [iconLook] gives an icon button now: after the theme changed under it. */
+    void recolor(KitIconButtonView button) {
+        button.recolor(accent, palette.raised);
     }
 
     /** A page's heading row ([Heading]) in the current palette. */

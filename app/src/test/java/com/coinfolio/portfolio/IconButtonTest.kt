@@ -36,7 +36,8 @@ import org.robolectric.annotation.GraphicsMode
  * (ViewKit.glyph), as a screen reader, a finger and the screen meet them: a button says its label
  * in the app's language, is a button, runs its action, is at least 48dp, shows its icon in the
  * accent and sits on a raised rounded square while held; a decorative icon is drawn but is no
- * control, and an open form's icons take the new accent when the theme changes.
+ * control, and an open form's icons and icon buttons take the new theme's colours when the theme
+ * changes.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "xxhdpi")
@@ -171,6 +172,31 @@ class IconButtonTest {
         dialogs.restyle()
         idle()
         assertInk(kit.accent, drawn(glyph))
+    }
+
+    /**
+     * An icon button in an open form (the purchase form's back arrow and calendar) is drawn in the
+     * new accent once the theme changes under it, and sits on the new raised colour while held.
+     */
+    @Test fun anOpenFormsIconButtonsTakeTheNewColoursWhenTheThemeChanges() {
+        val dialogs = AccountDialogs(activity, kit, motion) { false }
+        val icon = kit.icon("back", "Закрыть форму") {}
+        val form = LinearLayout(activity)
+        form.addView(icon, LinearLayout.LayoutParams(kit.dp(BUTTON_DP), kit.dp(BUTTON_DP)))
+        dialogs.show(dialogs.builder().setView(form).create())
+        idle()
+        val light = kit.palette
+        assertInk(kit.accent, drawn(icon))
+        kit.setPalette(AuroraTheme.dark())
+        assertNotEquals("The accents differ", light.accent, kit.accent)
+        assertNotEquals("The raised colours differ", light.raised, kit.palette.raised)
+        dialogs.restyle()
+        idle()
+        assertInk(kit.accent, drawn(icon))
+        press(icon)
+        val held = drawn(icon).getPixel(kit.dp(SIDE_DP), icon.height / 2)
+        assertEquals(Integer.toHexString(kit.palette.raised), Integer.toHexString(held))
+        dialogs.dismissAll()
     }
 
     /** The solid middle of every stroke in [drawing] is [color]; smoothed edges are partly transparent. */
