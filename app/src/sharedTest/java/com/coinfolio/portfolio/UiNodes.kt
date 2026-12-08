@@ -124,7 +124,7 @@ object UiNodes {
     }
 
     /** [box], in the pixels of a Compose [root], where it is on screen. */
-    private fun onScreen(root: ViewRootForTest, box: ComposeRect): Rect {
+    internal fun onScreen(root: ViewRootForTest, box: ComposeRect): Rect {
         val origin = IntArray(2).also { root.view.getLocationOnScreen(it) }
         return Rect(
             origin[0] + box.left.roundToInt(), origin[1] + box.top.roundToInt(),

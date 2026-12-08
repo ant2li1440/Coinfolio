@@ -340,9 +340,9 @@ final class ViewKit {
         parent.addView(column, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
-    NumberField input(LinearLayout box, String label, String value, int type) {
+    EditText input(LinearLayout box, String label, String value, int type) {
         addText(box, label, 13, muted, false);
-        NumberField field = new NumberField(context);
+        EditText field = new NumberField(context);
         field.setSingleLine();
         field.setInputType(type);
         field.setTextColor(ink);
