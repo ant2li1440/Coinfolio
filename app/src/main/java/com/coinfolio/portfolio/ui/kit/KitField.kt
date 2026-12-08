@@ -96,6 +96,38 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
             keyboardType = KeyboardType.Text,
         ),
     ),
+
+    /**
+     * Digits with a decimal point (TYPE_CLASS_NUMBER and TYPE_NUMBER_FLAG_DECIMAL); the field takes only the digits
+     * and one point of what is typed ([take]).
+     */
+    DECIMAL(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Decimal)),
+    ;
+
+    /** What a field asking for this keyboard keeps of [next], an edit of [now]: all of it, but for [DECIMAL]. */
+    internal fun take(now: TextFieldValue, next: TextFieldValue): TextFieldValue =
+        if (this == DECIMAL) decimalOnly(now, next) else next
+}
+
+/**
+ * [next], an edit of [now], keeping of what the edit put in only the digits, and its last point where the rest of the
+ * text has none: as an EditText of TYPE_NUMBER_FLAG_DECIMAL took it (DigitsKeyListener, a key at a time or a piece
+ * pasted). The cursor after what was put in stays after what was kept of it.
+ */
+private fun decimalOnly(now: TextFieldValue, next: TextFieldValue): TextFieldValue {
+    val was = now.text
+    val text = next.text
+    val start = was.commonPrefixWith(text).length
+    val end = minOf(was.commonSuffixWith(text).length, was.length - start, text.length - start)
+    val put = text.substring(start, text.length - end)
+    val rest = was.substring(0, start) + was.substring(was.length - end)
+    val point = if ('.' in rest) -1 else put.lastIndexOf('.')
+    val kept = put.filterIndexed { i, c -> c in '0'..'9' || i == point }
+    if (kept.length == put.length) return next
+    val dropped = put.length - kept.length
+    fun moved(at: Int) = if (at >= start + put.length) at - dropped else minOf(at, start + kept.length)
+    val selection = TextRange(moved(next.selection.start), moved(next.selection.end))
+    return TextFieldValue(text.substring(0, start) + kept + text.substring(text.length - end), selection)
 }
 
 /**
@@ -326,7 +358,7 @@ fun KitField(
         InterceptPlatformTextInput(deleting) {
             BasicTextField(
                 value = state.value,
-                onValueChange = state::edit,
+                onValueChange = { state.edit(keyboard.take(state.value, it)) },
                 modifier = modifier.fillMaxWidth().focusRequester(requester)
                     .onFocusChanged {
                         val gained = it.isFocused && !focused

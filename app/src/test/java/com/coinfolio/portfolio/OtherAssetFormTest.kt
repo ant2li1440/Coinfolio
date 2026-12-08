@@ -206,6 +206,27 @@ class OtherAssetFormTest {
     }
 
     /**
+     * A key pressed with the cursor inside the value: a digit goes in there, the cursor after it; what the value does
+     * not take (a letter, a second point) changes nothing, the cursor staying where it was. A piece put in at once, as
+     * pasted, keeps its digits and, where the rest of the value has no point, the last of its points.
+     */
+    @Test fun inTheMiddleAndPastedTheValueKeepsWhatItTakes() {
+        val dialog = open(SAFE)
+        tap(dialog, VALUE)
+        fields(dialog)[VALUE].place(1)
+        settle()
+        for ((key, kept) in listOf("a" to ("500.0" to 1), "9" to ("5900.0" to 2), "." to ("5900.0" to 2))) {
+            press(dialog, key)
+            assertEquals("«$key» pressed", kept, fields(dialog)[VALUE].let { it.text to it.cursor })
+        }
+        fields(dialog)[VALUE].type("1.2.3x4")
+        settle()
+        assertEquals("12.34" to 5, fields(dialog)[VALUE].let { it.text to it.cursor })
+        save(dialog)
+        assertEquals(12.34, saved.single().value, 0.0)
+    }
+
+    /**
      * Delete with the cursor at the very start of either field deletes what is after it, however the keyboard
      * deletes (as NumberField has it), and the form saves what is left.
      */

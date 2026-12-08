@@ -26,22 +26,25 @@ private const val GAP_DP = 3
 
 /**
  * A field of a form with its [label] above it, as ViewKit.input laid them out: the label as ViewKit.addText (13sp
- * sized as a TextView sizes it, 5dp above and below, translated), 3dp under it the field ([KitField]). Its width is
- * what it is given; where it is only given room (a dialog finding how wide to be), it takes what its label and field
- * need, as the EditText did, not all the room.
+ * sized as a TextView sizes it, 5dp above and below, translated), 3dp under it the field ([KitField]). Without a
+ * label (null: the form puts its own above, apart) it is the field alone. Its width is what it is given; where it is
+ * only given room (a dialog finding how wide to be), it takes what its label and field need, as the EditText did, not
+ * all the room.
  */
 @Composable
 fun KitFormField(
-    label: String,
+    label: String?,
     state: KitFieldState,
     words: KitFieldWords,
     look: KitFormFieldLook,
     keyboard: KitKeyboard = KitKeyboard.TEXT,
 ) {
     Column(Modifier.width(IntrinsicSize.Max)) {
-        val type = kitType(LABEL_SP.sp).copy(fontSize = kitViewSize(LABEL_SP))
-        KitLabel(label, type, look.muted, Modifier.padding(vertical = LABEL_ENDS_DP.dp))
-        Spacer(Modifier.height(kitPixels(GAP_DP)))
+        if (label != null) {
+            val type = kitType(LABEL_SP.sp).copy(fontSize = kitViewSize(LABEL_SP))
+            KitLabel(label, type, look.muted, Modifier.padding(vertical = LABEL_ENDS_DP.dp))
+            Spacer(Modifier.height(kitPixels(GAP_DP)))
+        }
         KitField(state, words, look.field, keyboard = keyboard)
     }
 }
@@ -55,7 +58,7 @@ fun KitFormField(
 @SuppressLint("ViewConstructor")
 class KitFormFieldView(
     context: Context,
-    private val label: String,
+    private val label: String?,
     private val state: KitFieldState,
     private val words: KitFieldWords,
     look: KitFormFieldLook,

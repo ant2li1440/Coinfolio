@@ -2,9 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.text.InputType;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -12,6 +10,9 @@ import android.widget.TextView;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.others.AssetRow;
 import com.coinfolio.portfolio.ui.others.OtherAssetsEntry;
@@ -58,6 +59,9 @@ final class OtherAssetsScreen {
     }
 
     static final String PRIVATE_VALUE = "••••";
+
+    /** What the form's fields say: no hint, and a screen reader reads each as it is, as it read their EditTexts. */
+    private static final KitFieldWords NO_WORDS = new KitFieldWords("", "");
 
     private final Activity activity;
     private final ViewKit kit;
@@ -180,10 +184,12 @@ final class OtherAssetsScreen {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
-        EditText name = kit.input(box, "Название (например, «Вклад в банке»)", existing == null ? "" : existing.name,
-                InputType.TYPE_CLASS_TEXT);
-        EditText value = kit.input(box, "Стоимость", existing == null ? "" : Double.toString(existing.value),
-                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        KitFieldState name = new KitFieldState(existing == null ? "" : existing.name);
+        kit.field(box, "Название (например, «Вклад в банке»)", name, NO_WORDS, KitKeyboard.TEXT);
+        // «Стоимость» apart from its field: the currencies go between them.
+        kit.addText(box, "Стоимость", 13, kit.muted, false);
+        KitFieldState value = new KitFieldState(existing == null ? "" : Double.toString(existing.value));
+        kit.field(box, value, NO_WORDS, KitKeyboard.DECIMAL);
         String[] codes = {"USD", "RUB", "EUR"};
         String shown = Formats.getCurrency();
         String[] currency = {existing != null ? existing.currency
@@ -196,7 +202,7 @@ final class OtherAssetsScreen {
                 currency[0] = codes[i];
                 draw[0].run();
             });
-            box.addView(holder[0], 3);
+            box.addView(holder[0], 2);
         };
         draw[0].run();
         TextView error = kit.text("", 12, kit.negative, false);
@@ -217,7 +223,7 @@ final class OtherAssetsScreen {
             try {
                 Portfolio.OtherAsset asset = new Portfolio.OtherAsset(
                         existing == null ? UUID.randomUUID().toString() : existing.id,
-                        name.getText().toString().trim(), ViewKit.number(value), currency[0]);
+                        name.getText().trim(), ViewKit.number(value.getText()), currency[0]);
                 Portfolio.validate(asset);
                 host.save(asset);
                 dialog.dismiss();
