@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
@@ -40,6 +41,10 @@ import org.robolectric.annotation.Config
  * coin opens its operations, the exchange opens «Биржи», and with the amounts hidden no sum is said. Under a long
  * portfolio's list (more than twelve coins) the sections come after the last coin and work the same, also when the
  * coin rows have their sparklines, and the list keeps its place when the page is drawn anew while it is scrolled.
+ *
+ * The window is in touch mode, as on a phone in a hand. Robolectric's window starts out of it, as with a keyboard:
+ * there the list's restored place (TabMemory) is also its selected row, and every later layout, such as a coin
+ * logo arriving from the network in CI, brought the list back to that row while the test scrolled it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -54,6 +59,7 @@ class HomeFooterTest {
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         I18n.use(false)
         OfflineQuotes.install(app)
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller.get()
         fixture.seed()
@@ -203,6 +209,26 @@ class HomeFooterTest {
         assertTrue(coin.click())
         idle()
         assertEquals("dogecoin", fixture.get("selectedCoinId"))
+    }
+
+    /**
+     * A long portfolio's list scrolled to its end stays there when it is laid out again, as when a coin's logo or
+     * a price arrives and its row asks for a new layout: the sections are still under the last coin.
+     */
+    @Test fun aListScrolledToItsEndStaysThereWhenLaidOutAgain() {
+        @Suppress("UNCHECKED_CAST")
+        val buys = fixture.get("purchases") as MutableList<Portfolio.Purchase>
+        for ((i, coin) in MORE.withIndex()) buys += Portfolio.Purchase("m$i", coin, 1.0, 10.0, "2026-01-05", 10.0)
+        home(opened = false)
+        val list = end()
+        assertTrue("A phone in a hand: in touch mode", list.isInTouchMode)
+        val first = list.firstVisiblePosition
+        val top = list.getChildAt(0).top
+        list.requestLayout()
+        idle()
+        assertEquals("At the same row", first, list().firstVisiblePosition)
+        assertEquals("At the same place in it", top, list().getChildAt(0).top)
+        assertTrue("Under the last coin", texts(list()).contains("Проданные монеты"))
     }
 
     /** [view] and every view it holds. */
