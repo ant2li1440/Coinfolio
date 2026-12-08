@@ -14,7 +14,24 @@ import android.widget.EditText
  * very start deletes the character after it instead of doing nothing.
  */
 class NumberField(context: Context) : EditText(context) {
+    /** Set while [takeCursor] gives the field the cursor, so taking it does not move the cursor after the text. */
+    private var placing = false
+
     private fun atStart() = selectionStart == 0 && selectionEnd == 0 && length() > 0
+
+    /**
+     * Takes the cursor and puts it [at] that place in the text, as when the field gets back the cursor it had before
+     * the screen was rebuilt (a tap still puts it after the text).
+     */
+    fun takeCursor(at: Int) {
+        placing = true
+        try {
+            requestFocus()
+        } finally {
+            placing = false
+        }
+        setSelection(at.coerceIn(0, length()))
+    }
 
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
         val base = super.onCreateInputConnection(outAttrs) ?: return null
@@ -43,6 +60,6 @@ class NumberField(context: Context) : EditText(context) {
 
     override fun onFocusChanged(focused: Boolean, direction: Int, previouslyFocused: Rect?) {
         super.onFocusChanged(focused, direction, previouslyFocused)
-        if (focused) post { if (hasFocus()) setSelection(length()) }
+        if (focused && !placing) post { if (hasFocus()) setSelection(length()) }
     }
 }

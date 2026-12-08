@@ -6,7 +6,6 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 
@@ -53,7 +52,7 @@ final class HomePage {
     private final Activity activity;
     private final ViewKit kit;
     private final Host host;
-    private EditText search;
+    private NumberField search;
     private boolean searchFocused;
     private int searchCursor;
 
@@ -73,8 +72,7 @@ final class HomePage {
     /** After the rebuild: the new search field gets the cursor back. */
     void afterRender() {
         if (!searchFocused || search == null) return;
-        search.requestFocus();
-        search.setSelection(Math.max(0, Math.min(searchCursor, search.length())));
+        search.takeCursor(searchCursor);
     }
 
     /** The search was just shown: it takes the cursor. */
@@ -149,7 +147,7 @@ final class HomePage {
     }
 
     private void addSearch(LinearLayout content) {
-        EditText field = kit.input(content, "Найти в портфеле", host.model().getQuery(), InputType.TYPE_CLASS_TEXT);
+        NumberField field = kit.input(content, "Найти в портфеле", host.model().getQuery(), InputType.TYPE_CLASS_TEXT);
         search = field;
         field.setHint("Название или тикер");
         field.setContentDescription("Поиск по названию или тикеру актива");
