@@ -90,6 +90,34 @@ final class HomePage {
     }
 
     void render(LinearLayout content) {
+        addTop(content);
+        // The value chart lives in Аналитика; the home page stays light and quick.
+        if (host.ledgerReady() && host.hasRecords()) host.summary().addToday(content);
+        host.others().renderEntry(content);
+        addHeading(content);
+        if (host.model().getSearchShown()) addSearch(content);
+        host.rows().addTo(content);
+        // Sections after the assets: below the rows, also when a long portfolio uses a ListView.
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        host.others().renderClosed(footer);
+        addExchanges(footer);
+        host.warmAnalytics();
+        ListView list = host.list();
+        if (list != null) {
+            footer.setPadding(content.getPaddingLeft(), 0, content.getPaddingRight(), kit.dp(12));
+            I18n.translateTree(footer);
+            list.addFooterView(footer, null, false);
+        } else {
+            content.addView(footer);
+        }
+    }
+
+    /**
+     * The header at the top of [content]: the brand and the portfolio's value over the full-width picture; then the
+     * three figures under it.
+     */
+    void addTop(LinearLayout content) {
         LinearLayout foreground = new LinearLayout(activity);
         foreground.setOrientation(LinearLayout.VERTICAL);
         // A MATCH_PARENT landscape must never determine the scroll header's wrap-content height.
@@ -114,26 +142,6 @@ final class HomePage {
         summary.addBrand(foreground);
         foreground.addView(new View(activity), new LinearLayout.LayoutParams(-1, kit.dp(14)));
         summary.addBalance(foreground, content);
-        // The value chart lives in Аналитика; the home page stays light and quick.
-        if (host.ledgerReady() && host.hasRecords()) summary.addToday(content);
-        host.others().renderEntry(content);
-        addHeading(content);
-        if (host.model().getSearchShown()) addSearch(content);
-        host.rows().addTo(content);
-        // Sections after the assets: below the rows, also when a long portfolio uses a ListView.
-        LinearLayout footer = new LinearLayout(activity);
-        footer.setOrientation(LinearLayout.VERTICAL);
-        host.others().renderClosed(footer);
-        addExchanges(footer);
-        host.warmAnalytics();
-        ListView list = host.list();
-        if (list != null) {
-            footer.setPadding(content.getPaddingLeft(), 0, content.getPaddingRight(), kit.dp(12));
-            I18n.translateTree(footer);
-            list.addFooterView(footer, null, false);
-        } else {
-            content.addView(footer);
-        }
     }
 
     /** «Активы» with the search and sort buttons. */
