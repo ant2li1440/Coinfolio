@@ -28,9 +28,10 @@ import org.robolectric.shadows.ShadowAlertDialog
 
 /**
  * The heading row of every inner page (the back button, the title, the eye and the page's own buttons)
- * in the real MainActivity, as a screen reader, a finger and the screen meet it: its controls in order with
- * the title among them, what each control does, and its pixels in the light and dark themes and in
- * English, drawn exactly as recorded in headings/headings.png.
+ * and of a coin's page (the back button and the eye, no title) in the real MainActivity, as a screen
+ * reader, a finger and the screen meet it: its controls in order with the title among them, what each
+ * control does, and its pixels in the light and dark themes and in English, drawn exactly as recorded in
+ * headings/headings.png.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -42,16 +43,21 @@ class PageHeadingTest {
     private val fixture = ScreensVisualTest()
 
     /**
-     * A page: its [section] (and the [coin] whose history it shows), the control its heading row is found
-     * by, its [title] and the controls of the row in order.
+     * A page: its [section] (and the [coin] whose history it shows, or the coin whose own page it is,
+     * [opened]), the control its heading row is found by, its [title] (none on a coin's page) and the
+     * controls of the row in order.
      */
     private class Page(
         val section: String,
         val coin: String?,
         val first: String,
-        val title: String,
+        val title: String?,
         val controls: List<String>,
-    )
+        val opened: String? = null,
+    ) {
+        /** What a failure names the page by. */
+        val name get() = if (opened == null) section else "coin $opened"
+    }
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio. */
     private fun start(theme: String, english: Boolean) {
@@ -78,7 +84,7 @@ class PageHeadingTest {
 
     /** Draws [page] and lets what it started settle; the window it is drawn in. */
     private fun show(page: Page): View {
-        fixture.set("selectedCoinId", null)
+        fixture.set("selectedCoinId", page.opened)
         fixture.set("assetHistoryCoin", page.coin)
         fixture.set("selectedSection", page.section)
         fixture.invoke("render")
@@ -98,7 +104,7 @@ class PageHeadingTest {
     /** The heading row of [page]: the screen lines from the top to the bottom of the control it is found by. */
     private fun band(root: View, page: Page): IntRange {
         val first = UiNodes.find(root, spoken(page.first))
-        assertNotNull("${page.section}: «${page.first}» is on screen", first)
+        assertNotNull("${page.name}: «${page.first}» is on screen", first)
         return first!!.bounds.top until first.bounds.bottom
     }
 
@@ -107,8 +113,8 @@ class PageHeadingTest {
     private fun tap(page: Page, label: String) {
         val root = show(page)
         val control = controls(root, band(root, page)).firstOrNull { it.description == label }
-        assertNotNull("${page.section}: «$label» is in the heading", control)
-        assertTrue("${page.section}: «$label» handled the tap", control!!.click())
+        assertNotNull("${page.name}: «$label» is in the heading", control)
+        assertTrue("${page.name}: «$label» handled the tap", control!!.click())
         settle()
     }
 
@@ -116,27 +122,40 @@ class PageHeadingTest {
         start("light", english = false)
         val density = fixture.activity.resources.displayMetrics.density
         val button = Math.round(BUTTON_DP * density)
+        // Where the settings page's row starts (its back button) and ends (its eye).
+        var start = -1
+        var end = -1
         for (page in PAGES) {
             val root = show(page)
             val band = band(root, page)
             val controls = controls(root, band)
-            assertEquals(page.section, page.controls, controls.map { it.description })
+            assertEquals(page.name, page.controls, controls.map { it.description })
             for (control in controls) {
-                assertEquals("${page.section}: «${control.description}» is 48dp wide", button, control.bounds.width())
-                assertEquals("${page.section}: «${control.description}» is 48dp high", button, control.bounds.height())
+                assertEquals("${page.name}: «${control.description}» is 48dp wide", button, control.bounds.width())
+                assertEquals("${page.name}: «${control.description}» is 48dp high", button, control.bounds.height())
                 if (control.description != EYE) assertTrue("«${control.description}» is a button", control.button)
             }
             val texts = UiNodes.texts(root).filter { it.bounds.centerY() in band }
-            assertEquals(page.section, listOf(page.title), texts.map { it.value })
+            assertEquals(page.name, listOfNotNull(page.title), texts.map { it.value })
+            if (page.title == null) {
+                // A coin's page: the back button where the settings page has it, the eye at the row's end.
+                assertEquals("${page.name}: the back button starts the row", start, controls.first().bounds.left)
+                assertEquals("${page.name}: the eye ends the row", end, controls.last().bounds.right)
+                continue
+            }
+            if (page.name == "settings") {
+                start = controls.first().bounds.left
+                end = controls.last().bounds.right
+            }
             val title = texts.single().bounds
             val before = controls.lastOrNull { it.bounds.right <= title.left }
             val after = controls.firstOrNull { it.bounds.left >= title.right }
             // Settings has its icon between the back button and the title.
-            val glyph = if (page.section == "settings") Math.round(GLYPH_DP * density) else 0
-            val start = (before?.bounds?.right ?: title.left) + glyph
-            assertEquals("${page.section}: the title starts after the back button", start, title.left)
-            val end = after?.bounds?.left ?: title.right
-            assertEquals("${page.section}: the title ends at the eye", end, title.right)
+            val glyph = if (page.name == "settings") Math.round(GLYPH_DP * density) else 0
+            val left = (before?.bounds?.right ?: title.left) + glyph
+            assertEquals("${page.name}: the title starts after the back button", left, title.left)
+            val right = after?.bounds?.left ?: title.right
+            assertEquals("${page.name}: the title ends at the eye", right, title.right)
         }
     }
 
@@ -144,9 +163,9 @@ class PageHeadingTest {
         start("light", english = false)
         for (page in PAGES.filter { it.first != EYE }) {
             tap(page, page.first)
-            assertEquals(page.section, "portfolio", fixture.get("selectedSection"))
-            assertEquals(page.section, page.coin, fixture.get("selectedCoinId"))
-            assertEquals(page.section, null, fixture.get("assetHistoryCoin"))
+            assertEquals(page.name, "portfolio", fixture.get("selectedSection"))
+            assertEquals(page.name, page.coin, fixture.get("selectedCoinId"))
+            assertEquals(page.name, null, fixture.get("assetHistoryCoin"))
         }
     }
 
@@ -159,6 +178,11 @@ class PageHeadingTest {
         assertEquals(false, fixture.get("balancesHidden"))
         val analytics = PAGES.first { it.section == "analytics" }
         tap(analytics, EYE)
+        assertEquals(true, fixture.get("balancesHidden"))
+        val coin = PAGES.first { it.opened != null }
+        tap(coin, "Показать все суммы")
+        assertEquals(false, fixture.get("balancesHidden"))
+        tap(coin, EYE)
         assertEquals(true, fixture.get("balancesHidden"))
     }
 
@@ -181,7 +205,7 @@ class PageHeadingTest {
                 val root = show(page)
                 val band = band(root, page)
                 val screen = drawn(root)
-                val name = "$theme${if (english) " en" else ""} ${page.section}"
+                val name = "$theme${if (english) " en" else ""} ${page.name}"
                 bands += name to Bitmap.createBitmap(screen, 0, band.first, screen.width, band.last - band.first + 1)
             }
         }
@@ -244,6 +268,7 @@ class PageHeadingTest {
             Page("insights", null, "Назад", "Анализ портфеля", listOf("Назад")),
             Page("exchanges", null, "Назад", "Биржи", listOf("Назад")),
             Page("other", null, "Назад", "Другие активы", listOf("Назад")),
+            Page("portfolio", null, "К портфелю", null, listOf("К портфелю", EYE), opened = "bitcoin"),
         )
     }
 }
