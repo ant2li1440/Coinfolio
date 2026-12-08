@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +48,9 @@ object CoinHero {
         ComposeView(context).apply { setContent { Hero(look, colors) } }
 }
 
+/** The tag of the row (Modifier.testTag), for tests to find it on the page. */
+const val COIN_HERO_TAG = "coin.hero"
+
 private const val TICKER_SP = 38
 private const val ABOUT_SP = 15
 private const val SIGN_DP = 64
@@ -57,7 +61,7 @@ private const val SIGN_DP = 64
  */
 @Composable
 private fun Hero(look: CoinHeroLook, colors: KitColors) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().testTag(COIN_HERO_TAG), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             KitOverline(look.name, colors.muted)
             val ticker = I18n.tr(look.ticker) ?: look.ticker

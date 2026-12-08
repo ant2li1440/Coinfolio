@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.testTag
 import com.coinfolio.portfolio.ui.kit.KitAmount
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitOverline
@@ -29,6 +30,9 @@ object CoinValue {
         ComposeView(context).apply { setContent { Value(look, colors) } }
 }
 
+/** The tag of the value (Modifier.testTag), for tests to find it on the page. */
+const val COIN_VALUE_TAG = "coin.value"
+
 private const val AMOUNT_SP = 36
 private const val AMOUNT_DP = 60
 
@@ -38,7 +42,7 @@ private const val AMOUNT_DP = 60
  */
 @Composable
 private fun Value(look: CoinValueLook, colors: KitColors) {
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().testTag(COIN_VALUE_TAG)) {
         KitOverline("Стоимость позиции", colors.muted)
         val room = Modifier.fillMaxWidth().height(kitPixels(AMOUNT_DP))
         KitAmount(look.amount, AMOUNT_SP, look.ink, room, Alignment.TopStart)

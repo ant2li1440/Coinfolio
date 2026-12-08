@@ -4,15 +4,16 @@ import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.asset.AssetViewModel
+import com.coinfolio.portfolio.ui.asset.COIN_HERO_TAG
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -94,7 +95,7 @@ class CoinHeroLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The page of [shown] on the screen in [palette], and the row at its top. */
+    /** The page of [shown] on the screen in [palette]. */
     private fun show(shown: Scene, palette: AuroraTheme.Palette): View {
         scene = shown
         // No logos: the sign shows the coin's letter, as before a logo comes.
@@ -109,10 +110,11 @@ class CoinHeroLookTest {
         activity.setContentView(content)
         page(kit).render(content, shown.coin.id)
         settle()
-        // The heading's row (back and the eye), then the frame of the top: the row, then what follows it.
-        val frame = content.getChildAt(1) as ViewGroup
-        return (frame.getChildAt(frame.childCount - 1) as ViewGroup).getChildAt(0)
+        return content
     }
+
+    /** Where the row at the top of [page] is on screen: found by its tag, however the top is built. */
+    private fun rowBounds(page: View): Rect = UiNodes.tagged(page, COIN_HERO_TAG).single()
 
     /** The whole window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
@@ -127,11 +129,10 @@ class CoinHeroLookTest {
 
     /** Draws [shown] and holds its row against its recorded picture [name]: what is wrong, or null. */
     private fun compare(name: String, shown: Scene, palette: AuroraTheme.Palette, out: File?): String? {
-        val row = show(shown, palette)
+        val row = rowBounds(show(shown, palette))
         val screen = drawn(activity.window.decorView)
-        val at = IntArray(2).also { row.getLocationOnScreen(it) }
-        assertTrue("$name: the row is on screen", at[1] >= 0 && at[1] + row.height <= screen.height)
-        val drawn = Bitmap.createBitmap(screen, at[0], at[1], row.width, row.height)
+        assertTrue("$name: the row is on screen", row.top >= 0 && row.bottom <= screen.height)
+        val drawn = Bitmap.createBitmap(screen, row.left, row.top, row.width(), row.height())
         out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
         val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
             ?.use { BitmapFactory.decodeStream(it) } ?: return "$name: not recorded"
@@ -170,7 +171,10 @@ class CoinHeroLookTest {
     /** What the row says, in order: the name in capitals, the ticker, the rank and the price (as Formats writes it). */
     @Test fun theRowSaysTheNameTheTickerTheRankAndThePrice() {
         val said = SCENES.associate { shown ->
-            shown.name to UiNodes.texts(show(shown, AuroraTheme.light())).map { it.value }
+            val page = show(shown, AuroraTheme.light())
+            val row = rowBounds(page)
+            shown.name to UiNodes.texts(page).filter { row.contains(it.bounds.centerX(), it.bounds.centerY()) }
+                .map { it.value }
         }
         val price = Formats.unitPrice(PRICE)
         assertEquals(
