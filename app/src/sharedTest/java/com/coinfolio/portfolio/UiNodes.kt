@@ -81,7 +81,7 @@ object UiNodes {
      * The visible views under [view], in drawing order: [compose] meets each node of a Compose root as it is (not
      * merged into its parent), [plain] every other view.
      */
-    private fun walk(view: View, compose: (ViewRootForTest, SemanticsNode) -> Unit, plain: (View) -> Unit) {
+    internal fun walk(view: View, compose: (ViewRootForTest, SemanticsNode) -> Unit, plain: (View) -> Unit) {
         if (view.visibility != View.VISIBLE) return
         if (view is ViewRootForTest) {
             for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) compose(view, node)
@@ -132,7 +132,7 @@ object UiNodes {
         )
     }
 
-    private fun screenBounds(view: View): Rect {
+    internal fun screenBounds(view: View): Rect {
         val at = IntArray(2).also { view.getLocationOnScreen(it) }
         return Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
     }
