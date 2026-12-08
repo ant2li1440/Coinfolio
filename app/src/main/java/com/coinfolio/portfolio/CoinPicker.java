@@ -179,7 +179,8 @@ final class CoinPicker {
         preview.setOrientation(LinearLayout.VERTICAL);
         box.addView(preview);
         if (proposed != null) preview.addView(kit.assetRow(proposed, 17, false, 0));
-        EditText id = kit.input(box, "ID CoinGecko", proposed == null ? "" : proposed.id,
+        // In each language's word order: I18n.tr leaves a text without Cyrillic letters as it is.
+        EditText id = kit.input(box, I18n.t("ID CoinGecko", "CoinGecko ID"), proposed == null ? "" : proposed.id,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         EditText name = kit.input(box, "Название монеты", proposed == null ? "" : proposed.name,
                 InputType.TYPE_CLASS_TEXT);
