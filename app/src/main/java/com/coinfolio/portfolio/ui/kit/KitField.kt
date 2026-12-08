@@ -9,6 +9,10 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputConnectionWrapper
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -28,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -37,9 +42,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -101,6 +115,18 @@ class KitFieldState(text: String, private val changed: Consumer<String>) {
         val was = value.text
         value = next
         if (next.text != was) changed.accept(next.text)
+    }
+
+    /**
+     * The cursor is at the very start of a text, nothing chosen: delete there deletes what is after it, as a
+     * NumberField's delete did (a thumb that put the cursor there still deletes).
+     */
+    internal val atStart: Boolean
+        get() = value.selection.collapsed && value.selection.start == 0 && value.text.isNotEmpty()
+
+    /** Deletes the first character, the cursor staying at the start: a delete key pressed at the start. */
+    internal fun deleteFirst() {
+        edit(TextFieldValue(value.text.substring(1), TextRange.Zero))
     }
 
     /** The cursor after the text, as the first tap on a field puts it (NumberField). */
@@ -168,6 +194,48 @@ private fun editableHeight(text: String, style: TextStyle): Int {
 private fun startMiddle(line: Int?) =
     Alignment { size, space, _ -> IntOffset(0, (space.height - (line ?: size.height)) / 2) }
 
+/**
+ * The system keyboard's connection to a field, with delete at the very start ([KitFieldState.atStart]) deleting what
+ * is after the cursor, as NumberField's connection did: asked to delete the text before the cursor, or sent the
+ * delete key.
+ */
+private class DeletesAtStart(base: InputConnection, private val state: KitFieldState) :
+    InputConnectionWrapper(base, false) {
+    override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean =
+        if (beforeLength > 0 && afterLength == 0 && state.atStart) {
+            super.deleteSurroundingText(0, minOf(beforeLength, state.text.length))
+        } else {
+            super.deleteSurroundingText(beforeLength, afterLength)
+        }
+
+    override fun sendKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_DEL || !state.atStart) return super.sendKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN) super.deleteSurroundingText(0, 1)
+        return true
+    }
+}
+
+/** Gives the system keyboard [state]'s field through [DeletesAtStart]. */
+@OptIn(ExperimentalComposeUiApi::class)
+private class DeletingAtStart(private val state: KitFieldState) : PlatformTextInputInterceptor {
+    override suspend fun interceptStartInputMethod(
+        request: PlatformTextInputMethodRequest,
+        nextHandler: PlatformTextInputSession,
+    ): Nothing = nextHandler.startInputMethod(
+        object : PlatformTextInputMethodRequest {
+            override fun createInputConnection(outAttributes: EditorInfo): InputConnection =
+                DeletesAtStart(request.createInputConnection(outAttributes), state)
+        },
+    )
+}
+
+/** A key's delete at the very start of [state]'s text deletes what is after the cursor, as NumberField's did. */
+private fun Modifier.deletingAtStart(state: KitFieldState) = onPreviewKeyEvent { event ->
+    val atStart = event.key == Key.Backspace && state.atStart
+    if (atStart && event.type == KeyEventType.KeyDown) state.deleteFirst()
+    atStart
+}
+
 /** The surface's states as an EditText's drawable state shows them: held, or with the cursor in it. */
 private fun states(pressed: Boolean, focused: Boolean): IntArray = when {
     pressed -> intArrayOf(state_enabled, state_pressed)
@@ -180,7 +248,9 @@ private fun states(pressed: Boolean, focused: Boolean): IntArray = when {
  * 12dp in from the sides and 10dp from the top and bottom, in the middle of a surface at least 52dp high; the hint in
  * the muted colour while it is empty. A screen reader calls it by [words]' spoken name. The cursor, when it comes, goes
  * after the text, as the first tap put it in a NumberField, but where it was when [state] puts it back after a redraw.
+ * Delete with the cursor at the very start deletes what is after it, as in a NumberField, however the keyboard deletes.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun KitField(state: KitFieldState, words: KitFieldWords, look: KitFieldLook, modifier: Modifier = Modifier) {
     val requester = remember { FocusRequester() }
@@ -199,42 +269,46 @@ fun KitField(state: KitFieldState, words: KitFieldWords, look: KitFieldLook, mod
     val type = fieldType()
     val typed = state.value.text
     val line = if (typed.isEmpty()) null else editableHeight(typed, type)
+    val deleting = remember(state) { DeletingAtStart(state) }
     CompositionLocalProvider(LocalTextSelectionColors provides selection) {
-        BasicTextField(
-            value = state.value,
-            onValueChange = state::edit,
-            modifier = modifier.fillMaxWidth().focusRequester(requester)
-                .onFocusChanged {
-                    val gained = it.isFocused && !focused
-                    focused = it.isFocused
-                    state.hasCursor = it.isFocused
-                    // As NumberField: after the tap that gave the cursor has put it where the finger landed.
-                    if (gained && !state.placing) view.post { if (state.hasCursor) state.toEnd() }
-                }
-                .semantics { contentDescription = spoken },
-            textStyle = type.copy(color = Color(look.ink)),
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
-            singleLine = true,
-            interactionSource = interaction,
-            cursorBrush = SolidColor(accent),
-            decorationBox = { field ->
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = kitPixels(MIN_HEIGHT_DP))
-                        .drawBehind {
-                            look.surface.state = surface
-                            look.surface.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
-                            drawIntoCanvas { look.surface.draw(it.nativeCanvas) }
-                        }
-                        .padding(horizontal = kitPixels(SIDE_DP), vertical = kitPixels(ENDS_DP)),
-                    contentAlignment = startMiddle(line),
-                ) {
-                    if (typed.isEmpty()) {
-                        val hint = I18n.tr(words.hint) ?: words.hint
-                        BasicText(hint, style = type.copy(color = Color(look.muted)), maxLines = 1)
+        InterceptPlatformTextInput(deleting) {
+            BasicTextField(
+                value = state.value,
+                onValueChange = state::edit,
+                modifier = modifier.fillMaxWidth().focusRequester(requester)
+                    .onFocusChanged {
+                        val gained = it.isFocused && !focused
+                        focused = it.isFocused
+                        state.hasCursor = it.isFocused
+                        // As NumberField: after the tap that gave the cursor has put it where the finger landed.
+                        if (gained && !state.placing) view.post { if (state.hasCursor) state.toEnd() }
                     }
-                    field()
-                }
-            },
-        )
+                    .deletingAtStart(state)
+                    .semantics { contentDescription = spoken },
+                textStyle = type.copy(color = Color(look.ink)),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
+                singleLine = true,
+                interactionSource = interaction,
+                cursorBrush = SolidColor(accent),
+                decorationBox = { field ->
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = kitPixels(MIN_HEIGHT_DP))
+                            .drawBehind {
+                                look.surface.state = surface
+                                look.surface.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+                                drawIntoCanvas { look.surface.draw(it.nativeCanvas) }
+                            }
+                            .padding(horizontal = kitPixels(SIDE_DP), vertical = kitPixels(ENDS_DP)),
+                        contentAlignment = startMiddle(line),
+                    ) {
+                        if (typed.isEmpty()) {
+                            val hint = I18n.tr(words.hint) ?: words.hint
+                            BasicText(hint, style = type.copy(color = Color(look.muted)), maxLines = 1)
+                        }
+                        field()
+                    }
+                },
+            )
+        }
     }
 }
