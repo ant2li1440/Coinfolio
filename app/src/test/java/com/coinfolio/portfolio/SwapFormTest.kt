@@ -364,9 +364,9 @@ class SwapFormTest {
         assertEquals("Enter the quantities and the trade value.", preview(dialog))
         save(dialog)
         assertEquals("Choose the coin you receive.", error(dialog))
-        // Not checked here: what the button and the received coins' hint say once a coin is chosen. They are set after
-        // the form is translated (I18n.translateTree) and stay in Russian.
         choose(dialog, "Choose the coin you receive", "ethereum")
+        assertTrue(texts(dialog).toString(), texts(dialog).contains("You receive: ETH"))
+        assertEquals("The coin received in the hint", "Received, ETH", fields(dialog)[RECEIVED].hint)
         tap(dialog, GIVEN)
         press(dialog, "0.1")
         assertEquals(

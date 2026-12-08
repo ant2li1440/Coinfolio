@@ -73,8 +73,9 @@ final class TradeForms {
         };
         target.setOnClickListener(v -> host.chooseAsset(picked -> {
             to[0] = picked;
-            target.setText("Получаете: " + picked.symbol);
-            received.setHint("Получено, " + picked.symbol);
+            // Set after the form was translated (AccountDialogs), so translated here.
+            target.setText(I18n.tr("Получаете: " + picked.symbol));
+            received.setHint(I18n.tr("Получено, " + picked.symbol));
             update.run();
         }));
         given.addTextChangedListener(FormParts.watch(update));
