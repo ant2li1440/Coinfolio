@@ -3,8 +3,11 @@ package com.coinfolio.portfolio;
 import android.app.Application;
 import androidx.work.Configuration;
 
-/** Start the scheduler on first use by a signed-in portfolio or a scheduled worker. */
-public final class CoinfolioApplication extends Application implements Configuration.Provider {
+/**
+ * Start the scheduler on first use by a signed-in portfolio or a scheduled worker. Open only for the unit tests' own
+ * subclass (TestCoinfolioApplication), which Robolectric runs in its place.
+ */
+public class CoinfolioApplication extends Application implements Configuration.Provider {
     private AppContainer container;
 
     /** Shared repositories; created on first use. */
