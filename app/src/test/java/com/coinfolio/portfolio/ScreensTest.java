@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
+import com.coinfolio.portfolio.ui.portfolio.HomeTop;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -125,16 +126,17 @@ public class ScreensTest {
         fixture.set("selectedSection", "portfolio");
         fixture.invoke("render");
         idle();
-        View picture = find(root(), v -> v instanceof HeroArtView);
-        assertNotNull("the home header picture", picture);
-        ViewGroup header = (ViewGroup) picture.getParent();
-        View text = header.getChildAt(header.getChildCount() - 1);
-        // The text's own height, measured on its own at the header's width.
-        text.measure(View.MeasureSpec.makeMeasureSpec(header.getWidth(), View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        assertTrue("The header has its text", text.getMeasuredHeight() > 0);
-        assertEquals(text.getMeasuredHeight(), header.getHeight());
-        assertTrue("The picture covers the header", picture.getHeight() >= header.getHeight());
+        // The header is one Compose view: the picture behind the brand row and the value.
+        List<android.graphics.Rect> pictures = UiNodes.tagged(root(), HeroArt.TAG);
+        assertEquals("the home header picture", 1, pictures.size());
+        android.graphics.Rect picture = pictures.get(0);
+        android.graphics.Rect brand = UiNodes.tagged(root(), HomeTop.BRAND_TAG).get(0);
+        android.graphics.Rect value = UiNodes.tagged(root(), HomeTop.BALANCE_TAG).get(0);
+        assertTrue("The header has its text", value.bottom > brand.top);
+        assertEquals("The picture ends where the text ends", value.bottom, picture.bottom);
+        assertTrue("The picture covers the header: " + picture + ", " + brand, picture.top < brand.top);
+        assertTrue("The picture reaches over the page's margins: " + picture + ", " + brand,
+                picture.left < brand.left && picture.right > brand.right);
     }
 
     @Test public void addPurchaseFormHasItsFourFields() throws Exception {

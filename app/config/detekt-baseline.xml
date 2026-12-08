@@ -142,18 +142,6 @@
     <ID>MagicNumber:LivingArt.kt$HeroArt$.66f</ID>
     <ID>MagicNumber:LivingArt.kt$HeroArt$.70f</ID>
     <ID>MagicNumber:LivingArt.kt$HeroArt$.78f</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$.35f</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$.45f</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$.52f</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$.64f</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$.86f</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$.8f</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$0x00FFFFFF</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$24</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$255</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView$420</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView.Companion.&lt;no name provided&gt;$1024</ID>
-    <ID>MagicNumber:LivingArt.kt$HeroArtView.Companion.&lt;no name provided&gt;$12</ID>
     <ID>MagicNumber:LivingArt.kt$LivingArt$10</ID>
     <ID>MagicNumber:LivingArt.kt$LivingArt$31</ID>
     <ID>MagicNumber:LivingArt.kt$LivingArt$45</ID>
@@ -195,7 +183,6 @@
     <ID>ReturnCount:I18n.kt$I18n$@JvmStatic fun tr(text: String?): String?</ID>
     <ID>ReturnCount:LedgerFlowTest.kt$LedgerFlowTest$private fun find(v: View, match: (View) -&gt; Boolean): View?</ID>
     <ID>ReturnCount:LivingArt.kt$HeroArt$@JvmStatic fun pick(c: Context, dark: Boolean): Hero?</ID>
-    <ID>ReturnCount:LivingArt.kt$HeroArtView$private fun compose(w: Int, h: Int): Bitmap?</ID>
     <ID>ReturnCount:LivingArt.kt$LivingArt$@JvmStatic fun pick(c: Context, slot: String, card: String?, dark: Boolean): Art?</ID>
     <ID>ReturnCount:PurchasesScreenTest.kt$PurchasesScreenTest$private fun findDescription(v: View, text: String): View?</ID>
     <ID>ReturnCount:PurchasesScreenTest.kt$PurchasesScreenTest$private fun findText(v: View, text: String): View?</ID>

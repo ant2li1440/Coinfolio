@@ -7,7 +7,6 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 
@@ -118,27 +117,15 @@ final class HomePage {
      * three figures under it.
      */
     void addTop(LinearLayout content) {
-        LinearLayout foreground = new LinearLayout(activity);
-        foreground.setOrientation(LinearLayout.VERTICAL);
-        // A MATCH_PARENT landscape must never determine the scroll header's wrap-content height.
-        FrameLayout hero = new ArtFrame(activity, foreground);
         // A full-width picture behind the header (the user's artworks, one set per theme).
         HeroArt.Hero art = HeroArt.pick(activity, kit.palette.dark);
         if (art != null) {
-            HeroArtView picture = new HeroArtView(activity, art, kit.palette.background);
-            FrameLayout.LayoutParams size = new FrameLayout.LayoutParams(-1, -1);
-            // Edge to edge: undo the page's side padding.
-            size.leftMargin = -content.getPaddingLeft();
-            size.rightMargin = -content.getPaddingRight();
-            size.topMargin = -content.getPaddingTop();
-            hero.addView(picture, size);
-            hero.setClipChildren(false);
-            content.setClipChildren(false);
+            // The header reaches over the column's margins to draw it: the column must not cut it there.
             content.setClipToPadding(false);
+            // As before the header was one view: the sync line follows whether the column cuts its Views.
+            content.setClipChildren(false);
         }
-        hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
-        content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
-        host.summary().addTop(foreground, content);
+        host.summary().addTop(content, content, art);
     }
 
     /** «Активы» with the search and sort buttons. */

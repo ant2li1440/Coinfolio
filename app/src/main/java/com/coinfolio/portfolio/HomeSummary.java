@@ -20,6 +20,7 @@ import com.coinfolio.portfolio.ui.portfolio.CurrencyLook;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
 import com.coinfolio.portfolio.ui.portfolio.HomeTop;
+import com.coinfolio.portfolio.ui.portfolio.HomeTopArt;
 import com.coinfolio.portfolio.ui.portfolio.HomeTopLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayCard;
 import com.coinfolio.portfolio.ui.portfolio.TodayFrame;
@@ -129,10 +130,10 @@ final class HomeSummary {
     }
 
     /**
-     * In [hero], one view: the brand row, then the portfolio's value and result; then three figures between rules in
-     * [content].
+     * In [hero], one view: the brand row, then the portfolio's value and result, over the picture [art] (none when
+     * null), which reaches over [hero]'s margins; then three figures between rules in [content].
      */
-    void addTop(LinearLayout hero, LinearLayout content) {
+    void addTop(LinearLayout hero, LinearLayout content, HeroArt.Hero art) {
         PortfolioAnalytics.Snapshot snapshot = null;
         if (host.ledgerReady()) try {
             snapshot = host.snapshot();
@@ -159,9 +160,17 @@ final class HomeSummary {
         BalanceLook look = new BalanceLook(currency, shown, spoken, result, warning, kit.tone(kit.negative));
         AmountMotion moving = amountMotion(amount, !hidden() && snapshot != null && snapshot.complete);
         BalanceActions actions = new BalanceActions(host::openHistory, moving, host.eye());
-        HomeTopLook top = new HomeTopLook(brand(), look);
-        hero.addView(HomeTop.view(activity, top, actions, KitColors.from(kit.palette), motion::enabled),
-                new LinearLayout.LayoutParams(-1, -2));
+        HomeTopArt picture = art == null ? null : new HomeTopArt(art, kit.palette.background,
+                hero.getPaddingLeft(), hero.getPaddingRight(), hero.getPaddingTop());
+        HomeTopLook top = new HomeTopLook(brand(), look, picture);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
+        if (picture != null) {
+            // Edge to edge: over the column's margins; the brand and the value keep within them.
+            size.leftMargin = -picture.getLeft();
+            size.rightMargin = -picture.getRight();
+            size.topMargin = -picture.getTop();
+        }
+        hero.addView(HomeTop.view(activity, top, actions, KitColors.from(kit.palette), motion::enabled), size);
 
         List<HomeFigure> figures = java.util.Arrays.asList(
                 new HomeFigure("Инвестировано", snapshot == null ? "—" : money(snapshot.invested), kit.tone(kit.ink)),

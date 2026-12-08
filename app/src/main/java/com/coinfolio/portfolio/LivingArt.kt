@@ -244,6 +244,9 @@ private object ArtPictures {
 
 /** Full-width artworks for the top of the home screen: five for the light theme, five for the dark. */
 object HeroArt {
+    /** The tag of the home header picture (HeroArtPicture's Modifier.testTag), for tests to find it on a page. */
+    const val TAG = "hero-art"
+
     class Hero(
         val name: String,
         val res: Int,
@@ -293,59 +296,84 @@ object HeroArt {
 }
 
 /**
- * The home header picture: centre-cropped around its subject, with a gradient from the page
- * colour that is strongest at the bottom (the picture flows into the page) and light at the top.
- * Composed once per size and cached.
+ * The home header picture in the room [modifier] gives it: centre-cropped around its subject, with a gradient from
+ * the [page] colour that is strongest at the bottom (the picture flows into the page) and light at the top. Composed
+ * once per size and cached; it fades in only the first time this picture is shown. A screen reader passes over it.
  */
-class HeroArtView(
-    context: Context,
-    private val hero: HeroArt.Hero,
-    private val page: Int,
-) : AbstractComposeView(context) {
-    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+@Composable
+fun HeroArtPicture(hero: HeroArt.Hero, page: Int, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val fresh = remember { HeroPictures.revealed.add(hero.name) }
+    FadingPicture(fresh, HERO_FADE_MS, modifier.testTag(HeroArt.TAG)) { w, h ->
+        HeroPictures.composed(context, hero, page, w, h)
+    }
+}
 
-    @Composable override fun Content() {
-        val fresh = remember { revealed.add(hero.name) }
-        FadingPicture(fresh, HERO_FADE_MS, picture = ::compose)
+/** The home header pictures shown so far, and their images by size and page colour, kept from screen to screen. */
+private object HeroPictures {
+    val revealed = HashSet<String>()
+
+    private const val CACHE_BYTES = 12 * 1024 * 1024
+
+    /** Of the height cut off the picture to fit, this share is cut off above it (the rest below). */
+    private const val CUT_ABOVE = .35f
+
+    /** The veil: this strong at the top, then part way down, lower down and solid at the bottom. */
+    private const val VEIL_TOP = .52f
+    private const val VEIL_MIDDLE = .64f
+    private const val VEIL_LOW = .86f
+
+    /** Where down the picture the veil is as strong as VEIL_MIDDLE and VEIL_LOW. */
+    private const val MIDDLE_AT = .45f
+    private const val LOW_AT = .8f
+    private val VEIL = floatArrayOf(VEIL_TOP, VEIL_MIDDLE, VEIL_LOW, 1f)
+    private val VEIL_AT = floatArrayOf(0f, MIDDLE_AT, LOW_AT, 1f)
+    private const val OPAQUE = 255
+    private const val ALPHA_SHIFT = 24
+    private const val RGB = 0x00FFFFFF
+
+    private val cache = object : android.util.LruCache<String, Bitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
-    private fun compose(w: Int, h: Int): Bitmap? {
+    /** [hero]'s image for [w] by [h] pixels on a page of colour [page], veiled as HeroArtPicture says. */
+    fun composed(context: Context, hero: HeroArt.Hero, page: Int, w: Int, h: Int): Bitmap? {
         val key = "${hero.res}/$w/$h/$page"
-        cache.get(key)?.let { return it }
+        return cache.get(key) ?: decoded(context, hero, w, h)?.let { image ->
+            veiled(image, hero, page, w, h).also { cache.put(key, it) }
+        }
+    }
+
+    /** [hero]'s image, decoded at the smallest size that still covers [w] by [h] pixels. */
+    private fun decoded(context: Context, hero: HeroArt.Hero, w: Int, h: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeResource(resources, hero.res, bounds)
+        BitmapFactory.decodeResource(context.resources, hero.res, bounds)
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= w && bounds.outHeight / (sample * 2) >= h) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        val image = BitmapFactory.decodeResource(resources, hero.res, options) ?: return null
+        return BitmapFactory.decodeResource(context.resources, hero.res, options)
+    }
+
+    /** [image] cropped around the subject into [w] by [h] pixels (then recycled), under a veil of [page]. */
+    private fun veiled(image: Bitmap, hero: HeroArt.Hero, page: Int, w: Int, h: Int): Bitmap {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val scale = maxOf(w / image.width.toFloat(), h / image.height.toFloat())
         val sw = (w / scale).toInt(); val sh = (h / scale).toInt()
         val left = ((image.width - sw) * hero.focus).toInt().coerceIn(0, image.width - sw)
-        val top = ((image.height - sh) * .35f).toInt().coerceIn(0, image.height - sh)
+        val top = ((image.height - sh) * CUT_ABOVE).toInt().coerceIn(0, image.height - sh)
         canvas.drawBitmap(image, Rect(left, top, left + sw, top + sh), RectF(0f, 0f, w.toFloat(), h.toFloat()),
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         image.recycle()
         // Page-coloured veil: light at the top, stronger lower down, solid at the very bottom.
-        fun tone(alpha: Float) = (Math.round(alpha * 255) shl 24) or (page and 0x00FFFFFF)
+        fun tone(alpha: Float) = (Math.round(alpha * OPAQUE) shl ALPHA_SHIFT) or (page and RGB)
         val veil = Paint().apply {
             shader = LinearGradient(
-                0f, 0f, 0f, h.toFloat(),
-                intArrayOf(tone(.52f), tone(.64f), tone(.86f), tone(1f)), floatArrayOf(0f, .45f, .8f, 1f),
-                Shader.TileMode.CLAMP,
+                0f, 0f, 0f, h.toFloat(), VEIL.map(::tone).toIntArray(), VEIL_AT, Shader.TileMode.CLAMP,
             )
         }
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), veil)
-        cache.put(key, out)
         return out
-    }
-
-    companion object {
-        private val revealed = HashSet<String>()
-        private val cache = object : android.util.LruCache<String, Bitmap>(12 * 1024 * 1024) {
-            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
-        }
     }
 }
 

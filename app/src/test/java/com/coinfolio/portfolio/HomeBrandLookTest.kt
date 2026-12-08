@@ -104,7 +104,7 @@ class HomeBrandLookTest {
         val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         page.addView(hero, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         activity.setContentView(page)
-        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
+        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, null)
         settle()
         val screen = drawn(activity.window.decorView)
         val row = UiNodes.tagged(hero, HomeTop.BRAND_TAG).single()
