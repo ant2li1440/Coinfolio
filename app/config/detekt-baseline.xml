@@ -14,11 +14,9 @@
     <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(f: Facts): Report</ID>
     <ID>CyclomaticComplexMethod:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:AccountDialogsTest.kt$AccountDialogsTest$val (loss, gain, plain, field) = views</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (_, sold, price, received) = fields(form)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, amount, price, note) = fields(form)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, given, received, value) = fields(form)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, price, quantity, invested) = fields(form)</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:OperationFormsTest.kt$OperationFormsTest$val (date, sold, price, received, note) = fields(form)</ID>
     <ID>EmptyCatchBlock:DailySummary.kt$DailySummary${}</ID>
     <ID>EmptyElseBlock:DailySummary.kt$DailySummary$if (coin.quantity &gt; 0) complete = false</ID>
     <ID>EmptyFunctionBlock:AnalyticsPageTest.kt$AnalyticsPageTest.&lt;no name provided&gt;${}</ID>

@@ -131,14 +131,16 @@ class OperationFormsTest {
     @Test fun saleFormWritesTheSale() {
         fixture.activity.services.forms().showSale(null, "bitcoin")
         val form = alert()
-        val (date, sold, price, received, note) = fields(form)
-        assertEquals("68400.0", price.text.toString()) // today's quote as the default price
-        date.setText("15-03-2026")
-        sold.setText("0.1")
-        price.setText("70000")
-        assertEquals("7000.00", received.text.toString())
-        received.setText("6990")
-        note.setText("Binance")
+        val (date, sold, price) = typing(form)
+        assertEquals("68400.0", price.text) // today's quote as the default price
+        date.type("15-03-2026")
+        sold.type("0.1")
+        price.type("70000")
+        compose.waitForIdle() // what the form filled in, drawn (a Compose field shows it a frame later)
+        val received = typing(form)[3]
+        assertEquals("7000.00", received.text)
+        received.type("6990")
+        typing(form)[4].type("Binance")
         save(form)
         val saved = savedOperation()
         assertSame(Portfolio.BalanceOperation.sale(saved.id, "bitcoin", 0.1, 70000.0, 6990.0, "2026-03-15", "Binance"),
@@ -148,10 +150,10 @@ class OperationFormsTest {
     @Test fun saleOfMoreThanIsHeldWritesNothing() {
         fixture.activity.services.forms().showSale(null, "bitcoin")
         val form = alert()
-        val (_, sold, price, received) = fields(form)
-        sold.setText("100")
-        price.setText("70000")
-        received.setText("7000000")
+        val (_, sold, price) = typing(form)
+        sold.type("100")
+        price.type("70000")
+        typing(form)[3].type("7000000")
         save(form)
         verify(cloud, never()).upsertBalanceOperation(any(), any())
         assertTrue(form.isShowing)

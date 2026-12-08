@@ -13,9 +13,9 @@ import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import com.coinfolio.portfolio.BalanceForms.Companion.ADJUSTMENT
-import com.coinfolio.portfolio.BalanceForms.Companion.COIN
-import com.coinfolio.portfolio.BalanceForms.Companion.FEE
+import com.coinfolio.portfolio.CoinForms.Companion.ADJUSTMENT
+import com.coinfolio.portfolio.CoinForms.Companion.COIN
+import com.coinfolio.portfolio.CoinForms.Companion.FEE
 import com.coinfolio.portfolio.domain.Portfolio
 import java.time.Duration
 import java.time.LocalDate
@@ -52,7 +52,7 @@ class BalanceFormTest {
 
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
-    private val balance = BalanceForms(activity)
+    private val balance = CoinForms(activity)
 
     @Before fun russian() {
         I18n.use(false)
@@ -279,7 +279,7 @@ class BalanceFormTest {
         tapButton(ShadowAlertDialog.getLatestAlertDialog())
         val written = balance.saved.single()
         assertTrue("A new id: ${written.id}", written.id.matches(NEW_ID))
-        val difference = Portfolio.quantityDifference(0.55, BalanceForms.HELD)
+        val difference = Portfolio.quantityDifference(0.55, CoinForms.HELD)
         assertWrote(Portfolio.BalanceOperation(written.id, COIN, "adjustment", difference, TODAY_ISO, ""), written)
         assertFalse("The form closes", dialog.isShowing)
     }
