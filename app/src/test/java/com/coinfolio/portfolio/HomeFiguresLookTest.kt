@@ -117,7 +117,7 @@ class HomeFiguresLookTest {
         val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         page.addView(content, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         activity.setContentView(page)
-        summary(kit).addBalance(LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, content)
+        summary(kit).addTop(LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, content)
         settle()
         val screen = drawn(activity.window.decorView)
         val at = IntArray(2).also { content.getLocationOnScreen(it) }

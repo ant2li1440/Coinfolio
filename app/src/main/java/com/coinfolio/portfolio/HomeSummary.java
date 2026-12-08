@@ -17,10 +17,10 @@ import com.coinfolio.portfolio.ui.portfolio.BalanceActions;
 import com.coinfolio.portfolio.ui.portfolio.BalanceLook;
 import com.coinfolio.portfolio.ui.portfolio.BrandLook;
 import com.coinfolio.portfolio.ui.portfolio.CurrencyLook;
-import com.coinfolio.portfolio.ui.portfolio.HomeBalance;
-import com.coinfolio.portfolio.ui.portfolio.HomeBrand;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
+import com.coinfolio.portfolio.ui.portfolio.HomeTop;
+import com.coinfolio.portfolio.ui.portfolio.HomeTopLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayCard;
 import com.coinfolio.portfolio.ui.portfolio.TodayFrame;
 import com.coinfolio.portfolio.ui.portfolio.TodayLook;
@@ -119,19 +119,20 @@ final class HomeSummary {
     }
 
     /** «Coinfolio», the open portfolio's name (tap to switch) and the theme switch. */
-    void addBrand(LinearLayout hero) {
+    private BrandLook brand() {
         String name = host.bookName();
         // Translated and in capitals as a whole, as ViewKit.overline did, then the arrow is set apart.
         String shown = I18n.tr(name + ARROW).toUpperCase(new java.util.Locale("ru"));
         if (shown.endsWith(ARROW)) shown = shown.substring(0, shown.length() - ARROW.length());
         String spoken = I18n.t("Портфель: ", "Portfolio: ") + name + I18n.t(". Сменить", ". Change");
-        BrandLook look = new BrandLook(shown, spoken, kit.palette.dark, host::showBooks, host::toggleTheme);
-        hero.addView(HomeBrand.view(activity, look, KitColors.from(kit.palette), motion::enabled),
-                new LinearLayout.LayoutParams(-1, -2));
+        return new BrandLook(shown, spoken, kit.palette.dark, host::showBooks, host::toggleTheme);
     }
 
-    /** The portfolio's value and result in [hero], then three figures between rules in [content]. */
-    void addBalance(LinearLayout hero, LinearLayout content) {
+    /**
+     * In [hero], one view: the brand row, then the portfolio's value and result; then three figures between rules in
+     * [content].
+     */
+    void addTop(LinearLayout hero, LinearLayout content) {
         PortfolioAnalytics.Snapshot snapshot = null;
         if (host.ledgerReady()) try {
             snapshot = host.snapshot();
@@ -158,7 +159,8 @@ final class HomeSummary {
         BalanceLook look = new BalanceLook(currency, shown, spoken, result, warning, kit.tone(kit.negative));
         AmountMotion moving = amountMotion(amount, !hidden() && snapshot != null && snapshot.complete);
         BalanceActions actions = new BalanceActions(host::openHistory, moving, host.eye());
-        hero.addView(HomeBalance.view(activity, look, actions, KitColors.from(kit.palette), motion::enabled),
+        HomeTopLook top = new HomeTopLook(brand(), look);
+        hero.addView(HomeTop.view(activity, top, actions, KitColors.from(kit.palette), motion::enabled),
                 new LinearLayout.LayoutParams(-1, -2));
 
         List<HomeFigure> figures = java.util.Arrays.asList(

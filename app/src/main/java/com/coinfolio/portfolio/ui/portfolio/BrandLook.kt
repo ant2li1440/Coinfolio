@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -59,13 +56,6 @@ class BrandLook(
     val theme: Runnable,
 )
 
-/** «Coinfolio», the open portfolio's name (tap to switch) and the theme switch, drawn by Compose. */
-object HomeBrand {
-    @JvmStatic
-    fun view(context: Context, look: BrandLook, colors: KitColors, motion: BooleanSupplier): View =
-        ComposeView(context).apply { setContent { Brand(look, colors, motion) } }
-}
-
 private const val ENDS_DP = 2
 private const val LOGO_SP = 28
 private const val NAME_START_DP = 10
@@ -87,8 +77,8 @@ private val EndCenterVertically = Alignment { size, space, _ ->
  * switch, all centred on each other, 2dp above and below.
  */
 @Composable
-private fun Brand(look: BrandLook, colors: KitColors, motion: BooleanSupplier) {
-    Row(Modifier.fillMaxWidth().padding(vertical = kitPixels(ENDS_DP)), verticalAlignment = KitCenterVertically) {
+internal fun HomeBrandRow(look: BrandLook, colors: KitColors, motion: BooleanSupplier, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = kitPixels(ENDS_DP)), verticalAlignment = KitCenterVertically) {
         val logo = logoType()
         // As wide as the TextView: its letters are spaced too, so Compose would make it a pixel wider.
         Text(BRAND, Modifier.width(textWidth(BRAND, logo)), Color(colors.ink), style = logo)

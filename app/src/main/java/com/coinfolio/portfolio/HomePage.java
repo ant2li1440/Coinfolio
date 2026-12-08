@@ -138,10 +138,7 @@ final class HomePage {
         }
         hero.addView(foreground, new FrameLayout.LayoutParams(-1, -2));
         content.addView(hero, new LinearLayout.LayoutParams(-1, -2));
-        HomeSummary summary = host.summary();
-        summary.addBrand(foreground);
-        foreground.addView(new View(activity), new LinearLayout.LayoutParams(-1, kit.dp(14)));
-        summary.addBalance(foreground, content);
+        host.summary().addTop(foreground, content);
     }
 
     /** «Активы» with the search and sort buttons. */

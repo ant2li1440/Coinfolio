@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import com.coinfolio.portfolio.ui.portfolio.HomeTop
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -95,7 +96,7 @@ class HomeSummaryTest {
     @Test fun valueResultAndFigures() {
         val hero = panel()
         val content = panel()
-        home.addBalance(hero, content)
+        home.addTop(hero, content)
         val figures = shownTexts(content)
         assertTrue(figures.toString(), figures.contains(Formats.money(30000.0)))
         assertTrue(figures.contains(Formats.signedMoney(4200.0)))
@@ -113,24 +114,24 @@ class HomeSummaryTest {
     @Test fun hiddenLoadingAndBrokenFigures() {
         hidden = true
         val hero = panel()
-        home.addBalance(hero, panel())
+        home.addTop(hero, panel())
         assertFalse(shownTexts(hero).any { it.contains("34") })
         control(hero, "Стоимость портфеля скрыта. Открыть историю стоимости")
         hidden = false
         ready = false
         val loading = panel()
-        home.addBalance(loading, panel())
+        home.addTop(loading, panel())
         assertTrue(shownTexts(loading).contains("Загрузка…"))
         ready = true
         failing = true
         val broken = panel()
-        home.addBalance(broken, panel())
+        home.addTop(broken, panel())
         assertTrue("A ledger that cannot be valued shows no amount", shownTexts(broken).contains("Загрузка…"))
     }
 
     @Test fun theCurrencySwitchesToTheNextOne() {
         val hero = panel()
-        home.addBalance(hero, panel())
+        home.addTop(hero, panel())
         shownTexts(hero) // on screen, where Compose and Views alike can be tapped
         val switch = UiNodes.all(hero).single { it.description.startsWith("Валюта отображения: ") }
         assertEquals("Валюта отображения: ${Formats.currency}. Сменить", switch.description)
@@ -141,12 +142,14 @@ class HomeSummaryTest {
 
     @Test fun brandShowsThePortfolioAndItsSwitch() {
         val hero = panel()
-        home.addBrand(hero)
-        // On screen, where Compose and Views alike can be read and tapped.
-        val shown = shownTexts(hero)
-        assertTrue(shown.toString(), shown.contains("Coinfolio"))
+        home.addTop(hero, panel())
+        // On screen, where Compose and Views alike can be read and tapped; the row is over the value.
+        val all = shownTexts(hero)
+        val row = UiNodes.tagged(hero, HomeTop.BRAND_TAG).single()
+        val shown = UiNodes.texts(hero).filter { row.contains(it.bounds) }.map { it.value }
+        assertTrue(all.toString(), shown.contains("Coinfolio"))
         assertTrue(shown.toString(), shown.joinToString("").replace(" ", "") == "CoinfolioОСНОВНОЙ▾")
-        val controls = UiNodes.all(hero).map { it.description }
+        val controls = UiNodes.all(hero).filter { row.contains(it.bounds) }.map { it.description }
         assertEquals(listOf("Портфель: Основной. Сменить", "Включить тёмную тему"), controls)
         assertTrue("The portfolio's name handled the tap", UiNodes.find(hero, controls[0])!!.click())
         assertTrue("The theme switch handled the tap", UiNodes.find(hero, controls[1])!!.click())
@@ -159,7 +162,7 @@ class HomeSummaryTest {
     fun aLongPortfolioNameGivesWayToTheBrandAndTheThemeSwitch() {
         book = "Долгосрочные накопления на пенсию"
         val hero = panel()
-        home.addBrand(hero)
+        home.addTop(hero, panel())
         // A narrow phone's column.
         val width = (NARROW_DP * activity.resources.displayMetrics.density).toInt()
         activity.setContentView(FrameLayout(activity).apply { addView(hero, FrameLayout.LayoutParams(width, -2)) })

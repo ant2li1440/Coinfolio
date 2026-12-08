@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -20,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
@@ -56,13 +53,6 @@ class BalanceLook(
 /** What the value does: the amount [opens] the value's history and comes on screen [moving]; the [eye] beside it. */
 class BalanceActions(val opens: Runnable, val moving: AmountMotion, val eye: HeadingEye)
 
-/** The portfolio's value at the top of the home page, drawn by Compose as one view. */
-object HomeBalance {
-    @JvmStatic
-    fun view(context: Context, look: BalanceLook, actions: BalanceActions, colors: KitColors, motion: BooleanSupplier):
-        View = ComposeView(context).apply { setContent { Balance(look, actions, colors, motion) } }
-}
-
 private const val ENDS_DP = 4
 private const val LINE_DP = 62
 private const val WARNING_SP = 12
@@ -72,8 +62,14 @@ private const val WARNING_SP = 12
  * compact eye (48dp) at its end, centred on its line; the result; the warning (KitSpaced, as ViewKit.addNote).
  */
 @Composable
-private fun Balance(look: BalanceLook, actions: BalanceActions, colors: KitColors, motion: BooleanSupplier) {
-    Column(Modifier.fillMaxWidth().padding(vertical = kitPixels(ENDS_DP))) {
+internal fun HomeBalanceBlock(
+    look: BalanceLook,
+    actions: BalanceActions,
+    colors: KitColors,
+    motion: BooleanSupplier,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().padding(vertical = kitPixels(ENDS_DP))) {
         ValueLabel(look.currency, colors, motion)
         Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
             Amount(look, actions, motion, Modifier.weight(1f).height(kitPixels(LINE_DP)))
