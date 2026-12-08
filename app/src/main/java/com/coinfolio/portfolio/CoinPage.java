@@ -11,15 +11,18 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
+import com.coinfolio.portfolio.ui.asset.CoinActions;
 import com.coinfolio.portfolio.ui.asset.CoinHeroLook;
 import com.coinfolio.portfolio.ui.asset.CoinTop;
 import com.coinfolio.portfolio.ui.asset.CoinTopLook;
 import com.coinfolio.portfolio.ui.asset.CoinValueLook;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitResultLook;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 
 import java.util.Collections;
 import java.util.List;
@@ -182,16 +185,13 @@ final class CoinPage {
         content.addView(heroFrame);
     }
 
-    /** «Купить» and «Операция» side by side. */
-    private LinearLayout actions(String id) {
-        LinearLayout actions = kit.horizontal();
-        actions.addView(kit.pageButton("Купить", () -> host.forms().showPurchaseFor(null, id), 1),
-                new LinearLayout.LayoutParams(0, -2, 1));
-        View more = kit.pageButton("Операция", () -> showOperationMenu(id), 0);
-        LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(0, -2, 1);
-        moreParams.setMargins(dp(10), 0, 0, 0);
-        actions.addView(more, moreParams);
-        return actions;
+    /** «Купить» and «Операция» side by side (CoinActions). */
+    private View actions(String id) {
+        PageAction buy = new PageAction(new ButtonLabel("Купить", null), kit.pageButtonLook(1), true,
+                () -> host.forms().showPurchaseFor(null, id));
+        PageAction more = new PageAction(new ButtonLabel("Операция", null), kit.pageButtonLook(0), true,
+                () -> showOperationMenu(id));
+        return CoinActions.view(activity, buy, more, kit.motion());
     }
 
     /** Sale, swap, income, fee or the actual balance for the coin. */
