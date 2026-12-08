@@ -106,6 +106,16 @@ final class ViewKit {
         return v;
     }
 
+    /**
+     * Gives [label], a [text] on screen, the colour [color] from now on, and the role of that colour: a dialog restyled
+     * for a new theme (AccountDialogs.styleView) then gives it that role's colour, not the role of the colour it was
+     * made with.
+     */
+    void recolorText(TextView label, int color) {
+        label.setTextColor(color);
+        label.setTag(role(resolved(color)));
+    }
+
     /** Vogue typography: Cormorant Garamond for headings and large figures, Manrope for the interface. */
     void applyType(TextView v, float size, boolean bold) {
         if (size >= 20) {
