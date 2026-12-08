@@ -15,8 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -104,14 +102,6 @@ fun KitResult(look: KitResultLook) {
 @Composable
 private fun underPillSize(text: String, style: TextStyle, width: Int): TextUnit =
     kitAutoSize(text, style, UNDER_PILL_SIZES, Constraints(maxWidth = width)) { it.breaksBetweenWords() }
-
-/** Whether [text] in [style], laid out [room] pixels wide, breaks only between its words. */
-private fun TextMeasurer.breaksBetweenWords(text: String, style: TextStyle, room: Int): Boolean =
-    room > 0 && measure(text, style, constraints = Constraints(maxWidth = room)).breaksBetweenWords()
-
-/** Whether the text breaks only between its words: each line but the last ends in a space. */
-private fun TextLayoutResult.breaksBetweenWords(): Boolean =
-    (0 until lineCount - 1).all { layoutInput.text[getLineEnd(it) - 1] == ' ' }
 
 /**
  * A fill of [color] with corners of [corner] pixels, drawn as ViewKit.lightSurface's GradientDrawable draws it: a

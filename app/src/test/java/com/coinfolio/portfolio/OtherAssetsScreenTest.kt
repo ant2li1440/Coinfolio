@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import java.util.function.BooleanSupplier
@@ -31,6 +33,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlertDialog
 
 /** «Другие активы»: the home row, the page with the total, and the form that saves an asset. */
@@ -212,6 +215,38 @@ class OtherAssetsScreenTest {
         assertEquals(1, opened)
     }
 
+    /**
+     * With the largest system type on a narrow phone no word of the home row breaks, in either language: a long
+     * amount («курс не загружен», «Добавить») goes under the title instead of squeezing it. Text is measured as
+     * drawn (NATIVE): otherwise Robolectric gives each letter a pixel and every word fits.
+     */
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE, qualifiers = "w320dp-h640dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun withTheLargestTypeNoWordOfTheHomeRowBreaks() {
+        val rouble = Portfolio.OtherAsset("deposit", "Вклад", 100000.0, "RUB")
+        val broken = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            I18n.use(english)
+            for (state in listOf(emptyList(), twoAssets(), twoAssets() + rouble)) {
+                assets = state
+                home()
+                broken += brokenTexts()
+            }
+        }
+        assertEquals("Words broken across lines", emptyList<String>(), broken)
+    }
+
+    /** Each text Compose shows that breaks a word across its lines, as its lines joined by « | ». */
+    private fun brokenTexts(): List<String> {
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), true)
+        val laid = mutableListOf<TextLayoutResult>()
+        for (node in texts.fetchSemanticsNodes()) node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(laid)
+        return laid.map { text ->
+            (0 until text.lineCount).map { text.layoutInput.text.substring(text.getLineStart(it), text.getLineEnd(it)) }
+        }.filter { lines -> lines.dropLast(1).any { !it.endsWith(' ') } }.map { it.joinToString(" | ") }
+    }
+
     /** Held, the home row shrinks a little while the app's motion is on (AuroraMotion.press); let go, it is whole. */
     @Test fun theHomeRowShrinksWhileHeldOnlyWithMotion() {
         fun width(row: SemanticsNodeInteraction) = row.fetchSemanticsNode().boundsInRoot.width
@@ -376,5 +411,8 @@ class OtherAssetsScreenTest {
 
         /** How much of its size a held row keeps (AuroraMotion.press). */
         const val PRESSED = .97f
+
+        const val ANDROID_14 = 34
+        const val LARGEST_TYPE = 2f
     }
 }

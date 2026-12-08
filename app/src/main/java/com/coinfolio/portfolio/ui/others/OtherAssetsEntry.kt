@@ -6,6 +6,7 @@ import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -19,13 +20,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.breaksBetweenWords
 import com.coinfolio.portfolio.ui.kit.kitBackground
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitSpoken
@@ -83,18 +88,40 @@ private fun Entry(look: OtherEntryLook, frame: OtherEntryFrame, motion: BooleanS
 private const val ARROW_WIDTH_DP = 20
 private const val ARROW_HEIGHT_DP = 28
 
+private const val TITLE = "Другие активы"
+
 /**
  * As the row's Views were, centred on each other: the title over the detail, taking what the amount (as wide as
- * its text, as a wrap_content TextView) and the arrow leave.
+ * its text, as a wrap_content TextView) and the arrow leave. When that room would break a word of the title or of
+ * the detail — a long amount with large type — the amount goes under them instead, and they take all the room the
+ * arrow leaves.
  */
 @Composable
 private fun EntryText(look: OtherEntryLook, modifier: Modifier) {
-    Row(modifier, verticalAlignment = KitCenterVertically) {
-        Column(Modifier.weight(1f)) {
-            KitLabel("Другие активы", kitType(15.sp, bold = true), look.ink)
-            KitLabel(look.detail, kitType(12.sp), look.muted)
+    val title = kitType(15.sp, bold = true)
+    val detail = kitType(12.sp)
+    val measurer = rememberTextMeasurer()
+    val arrow = with(LocalDensity.current) { ARROW_WIDTH_DP.dp.roundToPx() }
+    BoxWithConstraints(modifier) {
+        // What the Row leaves the title and the detail beside the amount and the arrow, in pixels. With no bound to
+        // the width (measured for how wide it would be) they always have room beside it.
+        val amount = remember(look.amount, measurer) { measurer.measure(shown(look.amount), title).size.width }
+        val beside = constraints.maxWidth - amount - arrow
+        val wordsFit = !constraints.hasBoundedWidth || remember(look.detail, beside, measurer) {
+            measurer.breaksBetweenWords(shown(TITLE), title, beside) &&
+                measurer.breaksBetweenWords(shown(look.detail), detail, beside)
         }
-        KitLabel(look.amount, kitType(15.sp, bold = true), look.tone, Modifier.width(IntrinsicSize.Max))
-        KitIcon("chevron", look.ink, Modifier.size(ARROW_WIDTH_DP.dp, ARROW_HEIGHT_DP.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
+            Column(Modifier.weight(1f)) {
+                KitLabel(TITLE, title, look.ink)
+                KitLabel(look.detail, detail, look.muted)
+                if (!wordsFit) KitLabel(look.amount, title, look.tone)
+            }
+            if (wordsFit) KitLabel(look.amount, title, look.tone, Modifier.width(IntrinsicSize.Max))
+            KitIcon("chevron", look.ink, Modifier.size(ARROW_WIDTH_DP.dp, ARROW_HEIGHT_DP.dp))
+        }
     }
 }
+
+/** [text] as KitLabel shows it: translated. */
+private fun shown(text: String) = I18n.tr(text) ?: text
