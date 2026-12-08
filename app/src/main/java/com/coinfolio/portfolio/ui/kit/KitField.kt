@@ -109,25 +109,46 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
         if (this == DECIMAL) decimalOnly(now, next) else next
 }
 
+/** An edit of a field's text: what was there from [from] until [until] replaced by [put]. */
+private class TextEdit(val from: Int, val until: Int, val put: String)
+
 /**
- * [next], an edit of [now], keeping of what the edit put in only the digits, and its last point where the rest of the
- * text has none: as an EditText of TYPE_NUMBER_FLAG_DECIMAL took it (DigitsKeyListener, a key at a time or a piece
- * pasted). The cursor after what was put in stays after what was kept of it.
+ * The edit that made [next] of [now]. Typing makes it at the cursor: what was chosen (or nothing, where the cursor
+ * was) replaced, the cursor after what was put. An edit that fits that is read so, as an EditText's filter is told of
+ * it: a point typed just before a point is the one typed, not the one after it. Any other (all of the text put at
+ * once, as pasted) is read as the least that changed.
  */
-private fun decimalOnly(now: TextFieldValue, next: TextFieldValue): TextFieldValue {
+private fun textEdit(now: TextFieldValue, next: TextFieldValue): TextEdit {
     val was = now.text
     val text = next.text
+    val from = now.selection.min
+    val until = now.selection.max
+    val put = text.length - (was.length - (until - from))
+    val typed = put >= 0 && next.selection.collapsed && next.selection.start == from + put &&
+        text.startsWith(was.substring(0, from)) && text.endsWith(was.substring(until))
+    if (typed) return TextEdit(from, until, text.substring(from, from + put))
     val start = was.commonPrefixWith(text).length
     val end = minOf(was.commonSuffixWith(text).length, was.length - start, text.length - start)
-    val put = text.substring(start, text.length - end)
-    val rest = was.substring(0, start) + was.substring(was.length - end)
-    val point = if ('.' in rest) -1 else put.lastIndexOf('.')
-    val kept = put.filterIndexed { i, c -> c in '0'..'9' || i == point }
-    if (kept.length == put.length) return next
-    val dropped = put.length - kept.length
-    fun moved(at: Int) = if (at >= start + put.length) at - dropped else minOf(at, start + kept.length)
+    return TextEdit(start, was.length - end, text.substring(start, text.length - end))
+}
+
+/**
+ * [next], an edit of [now] ([textEdit]), keeping of what the edit put in only the digits, and its last point where the
+ * rest of the text has none: as an EditText of TYPE_NUMBER_FLAG_DECIMAL took it (DigitsKeyListener, a key at a time or
+ * a piece pasted). The cursor after what was put in stays after what was kept of it.
+ */
+private fun decimalOnly(now: TextFieldValue, next: TextFieldValue): TextFieldValue {
+    val edit = textEdit(now, next)
+    val was = now.text
+    val rest = was.substring(0, edit.from) + was.substring(edit.until)
+    val point = if ('.' in rest) -1 else edit.put.lastIndexOf('.')
+    val kept = edit.put.filterIndexed { i, c -> c in '0'..'9' || i == point }
+    if (kept.length == edit.put.length) return next
+    val dropped = edit.put.length - kept.length
+    val after = edit.from + edit.put.length
+    fun moved(at: Int) = if (at >= after) at - dropped else minOf(at, edit.from + kept.length)
     val selection = TextRange(moved(next.selection.start), moved(next.selection.end))
-    return TextFieldValue(text.substring(0, start) + kept + text.substring(text.length - end), selection)
+    return TextFieldValue(was.substring(0, edit.from) + kept + was.substring(edit.until), selection)
 }
 
 /**
