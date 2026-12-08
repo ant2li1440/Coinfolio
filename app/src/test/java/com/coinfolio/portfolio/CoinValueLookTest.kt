@@ -269,6 +269,10 @@ class CoinValueLookTest {
     @Test
     fun theAmountIsWholeWithLargerType() = assertAmountsWhole()
 
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun theAmountIsWholeWithTheLargestType() = assertAmountsWhole()
+
     /**
      * In every state, in Russian and in English, each text of the value breaks only between its words: an amount is
      * never split inside its figures, as «+$83 209 815 800 0» over «00,00».
