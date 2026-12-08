@@ -11,9 +11,9 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
-import com.coinfolio.portfolio.ui.asset.CoinHero;
 import com.coinfolio.portfolio.ui.asset.CoinHeroLook;
-import com.coinfolio.portfolio.ui.asset.CoinValue;
+import com.coinfolio.portfolio.ui.asset.CoinTop;
+import com.coinfolio.portfolio.ui.asset.CoinTopLook;
 import com.coinfolio.portfolio.ui.asset.CoinValueLook;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitResultLook;
@@ -116,8 +116,7 @@ final class CoinPage {
         Double change = profit == null || h == null || !(h.grossCost > 0) ? null : profit / h.grossCost * 100;
         int tone = profit == null ? kit.muted : profit < 0 ? kit.negative : kit.positive;
 
-        LinearLayout heroBlock = hero(content, definition, id, q);
-        // «Стоимость позиции», the amount and the result: Compose (CoinValue).
+        // «Стоимость позиции», the amount and the result, under the row and the gold line (CoinTop).
         double shown = value == null && h == null ? 0 : value == null ? Double.NaN : value;
         String displayed = !ready ? "Загрузка…" : money(shown);
         String arrow = profit == null ? "" : profit < 0 ? "↘ " : "↗ ";
@@ -125,9 +124,7 @@ final class CoinPage {
                 : profit < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
         KitResultLook result = new KitResultLook(arrow + signedPercent(change),
                 signedMoney(profit) + " за всё время", kit.tone(tone), kit.tone(kit.muted), surface);
-        CoinValueLook look = new CoinValueLook(displayed, kit.tone(kit.ink), result);
-        heroBlock.addView(CoinValue.view(activity, look, KitColors.from(kit.palette)),
-                new LinearLayout.LayoutParams(-1, -2));
+        top(content, definition, id, q, new CoinValueLook(displayed, kit.tone(kit.ink), result));
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
@@ -163,35 +160,25 @@ final class CoinPage {
     }
 
     /**
-     * The name, ticker, rank and price beside the coin's sign (Compose, CoinHero) over the coin's artwork; returns
-     * the block below them.
+     * The top of the page, one Compose view (CoinTop) over the coin's artwork: the name, ticker, rank and price
+     * beside the coin's sign, a gold line, and the [value].
      */
-    private LinearLayout hero(LinearLayout content, Portfolio.Asset definition, String id, Double quote) {
+    private void top(LinearLayout content, Portfolio.Asset definition, String id, Double quote, CoinValueLook value) {
         Integer rank = host.ranks().get(id);
         String about = rank == null ? "Цена " + unitPrice(quote)
                 : "#" + rank + " по капитализации · цена " + unitPrice(quote);
-        CoinHeroLook look = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition));
-        View hero = CoinHero.view(activity, look, KitColors.from(kit.palette));
-        LinearLayout heroBlock = new LinearLayout(activity);
-        heroBlock.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, -2);
-        heroParams.topMargin = dp(6);
-        heroBlock.addView(hero, heroParams);
-        FrameLayout heroFrame = new ArtFrame(activity, heroBlock);
+        CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition));
+        CoinTopLook look = new CoinTopLook(hero, kit.palette.gold, value);
+        View top = CoinTop.view(activity, look, KitColors.from(kit.palette));
+        FrameLayout heroFrame = new ArtFrame(activity, top);
         LivingArt.Art coinArt = LivingArt.pick(activity, "coin", id, kit.palette.dark);
         if (coinArt != null) {
             int width = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
             heroFrame.addView(new LivingArtView(activity, coinArt, true),
                     new FrameLayout.LayoutParams(width, -1, Gravity.END | Gravity.TOP));
         }
-        heroFrame.addView(heroBlock, new FrameLayout.LayoutParams(-1, -2));
+        heroFrame.addView(top, new FrameLayout.LayoutParams(-1, -2));
         content.addView(heroFrame);
-        View accent = new View(activity);
-        accent.setBackgroundColor(kit.palette.gold);
-        LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(dp(36), dp(2));
-        accentParams.setMargins(0, dp(12), 0, dp(12));
-        heroBlock.addView(accent, accentParams);
-        return heroBlock;
     }
 
     /** «Купить» and «Операция» side by side. */

@@ -7,17 +7,17 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.asset.AssetViewModel
+import com.coinfolio.portfolio.ui.asset.COIN_VALUE_TAG
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -117,8 +117,8 @@ class CoinValueLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The page of [shown] on the screen in [palette], and the block at its top: the row, a gold line, the value. */
-    private fun show(shown: Scene, palette: AuroraTheme.Palette): ViewGroup {
+    /** The page of [shown] on the screen in [palette]. */
+    private fun show(shown: Scene, palette: AuroraTheme.Palette): View {
         scene = shown
         // No logos: the sign shows the coin's letter, as before a logo comes.
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { shown.hidden }
@@ -132,17 +132,11 @@ class CoinValueLookTest {
         activity.setContentView(content)
         page(kit).render(content, COIN)
         settle()
-        // The heading's row (back and the eye), then the frame of the top, with the block last in it.
-        val frame = content.getChildAt(1) as ViewGroup
-        return frame.getChildAt(frame.childCount - 1) as ViewGroup
+        return content
     }
 
-    /** Where the value is on screen: from the top of what follows the row and the gold line to the block's end. */
-    private fun valueBounds(block: ViewGroup): Rect {
-        val at = IntArray(2).also { block.getLocationOnScreen(it) }
-        val top = block.getChildAt(VALUE_INDEX).top
-        return Rect(at[0], at[1] + top, at[0] + block.width, at[1] + block.height)
-    }
+    /** Where the value on [page] is on screen: found by its tag, however the top of the page is built. */
+    private fun valueBounds(page: View): Rect = UiNodes.tagged(page, COIN_VALUE_TAG).single()
 
     /** The whole window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
@@ -196,13 +190,6 @@ class CoinValueLookTest {
     fun largestTypeOnAndroid14IsDrawnAsRecorded() =
         assertDrawnAsRecorded(listOf("light" to false), "type-200-android-14-")
 
-    /** Every TextView in [view] and the views it holds. */
-    private fun textViews(view: View): List<TextView> = when (view) {
-        is TextView -> listOf(view)
-        is ViewGroup -> (0 until view.childCount).flatMap { textViews(view.getChildAt(it)) }
-        else -> emptyList()
-    }
-
     /**
      * A text of the value as laid out: what it says, its size in pixels, whether it is whole on one line, and its
      * [lines]. Its words are whole when its lines break only between them: each line but the last ends in a space.
@@ -212,25 +199,16 @@ class CoinValueLookTest {
         val shownLines get() = lines.joinToString(" / ") { "«$it»" }
     }
 
-    /** The value's texts in [block], drawn by TextViews and by Compose alike (read as HomeBalanceLookTest does). */
-    private fun laid(block: ViewGroup): List<Laid> {
-        val views = (VALUE_INDEX until block.childCount).flatMap { textViews(block.getChildAt(it)) }.map { view ->
-            val layout = view.layout
-            val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
-            val whole = layout.lineCount == 1 && layout.getLineEnd(0) == view.text.length &&
-                ceil(layout.getLineWidth(0)) <= room
-            val text = view.text.toString()
-            val lines = (0 until layout.lineCount)
-                .map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
-            Laid(text, view.textSize, whole, lines)
-        }
-        // Only Compose's texts in the value: the row above it and the rest of the page are Compose too.
-        val at = IntArray(2).also { block.getLocationInWindow(it) }
-        val top = at[1] + block.getChildAt(VALUE_INDEX).top
-        val bottom = at[1] + block.height
+    /**
+     * The value's texts on the page, as laid out (read as HomeBalanceLookTest does): only those in the value, found by
+     * its tag; the row above it and the rest of the page are Compose too.
+     */
+    private fun laid(): List<Laid> {
+        val value = compose.onAllNodes(hasTestTag(COIN_VALUE_TAG), useUnmergedTree = true)
+            .fetchSemanticsNodes().single().boundsInWindow
         val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
-        val composed = compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes()
-            .filter { it.boundsInWindow.top >= top && it.boundsInWindow.bottom <= bottom }
+        return compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { value.contains(it.boundsInWindow.center) }
             .map { node ->
                 val results = mutableListOf<TextLayoutResult>()
                 node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
@@ -244,12 +222,12 @@ class CoinValueLookTest {
                 val size = with(result.layoutInput.density) { result.layoutInput.style.fontSize.toPx() }
                 Laid(text, size, whole, lines)
             }
-        return views + composed
     }
 
     /** What is wrong with the amount of [shown] on screen: null when it is whole on its one line. */
     private fun cut(shown: Scene, english: Boolean): String? {
-        val amount = laid(show(shown, AuroraTheme.light())).maxBy { it.size } // the amount is the largest text
+        show(shown, AuroraTheme.light())
+        val amount = laid().maxBy { it.size } // the amount is the largest text
         return if (amount.whole) null else "${shown.name} (${if (english) "en" else "ru"}): «${amount.text}» is cut"
     }
 
@@ -283,7 +261,8 @@ class CoinValueLookTest {
             I18n.use(english)
             for (shown in SCENES) {
                 val where = "${shown.name} (${if (english) "en" else "ru"})"
-                val broken = laid(show(shown, AuroraTheme.light())).filter { !it.wordsWhole }
+                show(shown, AuroraTheme.light())
+                val broken = laid().filter { !it.wordsWhole }
                 wrong += broken.map { "$where: ${it.shownLines}" }
             }
         }
@@ -303,9 +282,10 @@ class CoinValueLookTest {
     /** What the value says, in order: the overline, the amount, the change and the result in money (as Formats). */
     @Test fun theValueSaysTheAmountTheChangeAndTheResult() {
         val said = SCENES.associate { shown ->
-            val block = show(shown, AuroraTheme.light())
-            val top = valueBounds(block).top
-            shown.name to UiNodes.texts(block).filter { it.bounds.top >= top }.map { it.value }
+            val page = show(shown, AuroraTheme.light())
+            val value = valueBounds(page)
+            shown.name to UiNodes.texts(page).filter { value.contains(it.bounds.centerX(), it.bounds.centerY()) }
+                .map { it.value }
         }
         val overline = "СТОИМОСТЬ ПОЗИЦИИ"
         val time = " за всё время"
@@ -347,9 +327,6 @@ class CoinValueLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val SIDE_DP = 16
-
-        /** In the block: the row at the top, the gold line, then the value. */
-        const val VALUE_INDEX = 2
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         const val LARGER_TYPE = 1.3f
