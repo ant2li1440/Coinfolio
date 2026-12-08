@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.graphics.Rect
+import android.text.method.PasswordTransformationMethod
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -14,7 +15,8 @@ import androidx.compose.ui.text.AnnotatedString
 
 /**
  * The text fields of a window as a screen reader finds them, as UiNodes finds its controls, whether a field is an
- * EditText or drawn by Compose: what is typed in it, its hint, what it is called, whether it has the cursor and where.
+ * EditText or drawn by Compose: what is typed in it, its hint, what it is called, whether what is typed is hidden,
+ * whether it has the cursor and where.
  * Robolectric and device tests use it on the main thread, so a field can move to Compose without rewriting them.
  */
 object UiFields {
@@ -29,13 +31,16 @@ object UiFields {
 
     /**
      * A text field: what is typed in it, its [hint] (what it shows while it is empty; empty once something is typed),
-     * what a screen reader calls it, where the cursor is in it (null when the field does not have the cursor), and
-     * where the field is on screen.
+     * what a screen reader calls it, whether what is typed is [hidden] (shown as dots, as a password; a hidden field
+     * drawn by Compose tells only as many dots as is typed in it), where the cursor is in it (null when the field does
+     * not have the cursor), and where the field is on screen.
      */
+    @Suppress("LongParameterList") // each is a thing a screen reader tells of the field, read on its own
     class Field(
         val text: String,
         val hint: String,
         val description: String,
+        val hidden: Boolean,
         val cursor: Int?,
         val bounds: Rect,
         private val hands: Hands,
@@ -70,6 +75,7 @@ object UiFields {
         val shown = node.children.firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.Text) }
         val hint = if (typed.isEmpty()) shown?.joinToString(" ").orEmpty() else ""
         val description = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+        val hidden = SemanticsProperties.Password in config
         val focused = config.getOrNull(SemanticsProperties.Focused) == true
         val cursor = if (focused) config.getOrNull(SemanticsProperties.TextSelectionRange)?.start else null
         val hands = object : Hands {
@@ -81,7 +87,7 @@ object UiFields {
                 config[SemanticsActions.SetSelection].action?.invoke(at, at, false)
             }
         }
-        return Field(typed, hint, description, cursor, UiNodes.onScreen(owner, node.boundsInRoot), hands)
+        return Field(typed, hint, description, hidden, cursor, UiNodes.onScreen(owner, node.boundsInRoot), hands)
     }
 
     /**
@@ -147,7 +153,8 @@ object UiFields {
         }
         val hint = if (view.text.isEmpty()) view.hint?.toString().orEmpty() else ""
         val description = view.contentDescription?.toString().orEmpty()
+        val hidden = view.transformationMethod is PasswordTransformationMethod
         val cursor = if (view.hasFocus()) view.selectionStart else null
-        return Field(view.text.toString(), hint, description, cursor, UiNodes.screenBounds(view), hands)
+        return Field(view.text.toString(), hint, description, hidden, cursor, UiNodes.screenBounds(view), hands)
     }
 }

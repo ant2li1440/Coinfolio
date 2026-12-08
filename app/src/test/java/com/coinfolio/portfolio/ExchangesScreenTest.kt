@@ -4,10 +4,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.ExchangeGateway
 import com.coinfolio.portfolio.data.ExchangeRepository
@@ -120,19 +117,6 @@ class ExchangesScreenTest {
         return page
     }
 
-    private fun views(v: View, out: MutableList<View> = mutableListOf()): List<View> {
-        out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
-        return out
-    }
-
-    /** The texts of a form, which is drawn with Views. */
-    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
-        if (v is TextView) out += v.text.toString()
-        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
-        return out
-    }
-
     /** Connected as far as the page can tell: a stored key and a fresh balance snapshot. */
     private fun connectBinance(at: Long = System.currentTimeMillis()) {
         activity.getSharedPreferences("coinfolio_exchange_keys_v1", Context.MODE_PRIVATE).edit()
@@ -196,9 +180,10 @@ class ExchangesScreenTest {
         assertTrue(UiNodes.find(page, "Подключить $exchange")!!.click())
         shadowOf(Looper.getMainLooper()).idle()
         val form = ShadowAlertDialog.getLatestAlertDialog()
-        val fields = views(form.window!!.decorView).filterIsInstance<EditText>()
-        fields[0].setText("key")
-        fields[1].setText("secret")
+        // Its fields as a screen reader finds them, EditTexts or drawn by Compose (UiFields).
+        val fields = UiFields.all(form.window!!.decorView)
+        fields[0].type("key")
+        fields[1].type("secret")
         form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         return form
     }
@@ -209,7 +194,8 @@ class ExchangesScreenTest {
         answer()
         assertEquals(1, gateway.connects)
         assertTrue("The form stays open", form.isShowing)
-        assertTrue(texts(form.window!!.decorView).contains("Ключ с правом торговли не подходит"))
+        val said = UiNodes.texts(form.window!!.decorView).map { it.value }
+        assertTrue(said.toString(), said.contains("Ключ с правом торговли не подходит"))
         assertEquals(0, renders)
     }
 
