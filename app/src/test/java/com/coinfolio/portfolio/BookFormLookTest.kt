@@ -91,13 +91,17 @@ class BookFormLookTest {
         kit.setPalette(AuroraTheme.palette(activity))
     }
 
-    /** Opens the dialog of [scene] in [theme], on a phone in a hand (touch mode), and returns it. */
+    /**
+     * Opens the dialog of [scene] in [theme], on a phone in a hand (touch mode), its window drawn after each layout as
+     * on a device ([WindowFrames]), and returns it.
+     */
     private fun open(scene: Scene, theme: String): AlertDialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         theme(theme)
         screen.edit(scene.book)
+        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
         settle()
         return ShadowAlertDialog.getLatestAlertDialog()
     }

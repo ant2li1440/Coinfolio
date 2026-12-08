@@ -128,10 +128,14 @@ class BookFormTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** Opens the dialog for [id] (null: a new portfolio) on a phone in a hand (touch mode); returns it once shown. */
+    /**
+     * Opens the dialog for [id] (null: a new portfolio) on a phone in a hand (touch mode), its window drawn after each
+     * layout as on a device ([WindowFrames]); returns it once shown.
+     */
     private fun open(id: String?): AlertDialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         screen.edit(id)
+        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
         settle()
         return ShadowAlertDialog.getLatestAlertDialog()
     }

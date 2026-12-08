@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
+import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
@@ -171,13 +172,17 @@ final class AccountDialogs {
     }
 
     /**
-     * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options draws
-     * its own texts in the colours it is given.
+     * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options and a form
+     * field draw their own texts in the colours they are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
         if (view instanceof OptionsView) {
             ((OptionsView) view).setColors(kit.optionColors());
+            return;
+        }
+        if (view instanceof KitFormFieldView) {
+            ((KitFormFieldView) view).restyle(kit.formFieldLook());
             return;
         }
         AuroraTheme.Palette palette = kit.palette;

@@ -9,14 +9,13 @@ import android.widget.ListView;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
-import com.coinfolio.portfolio.ui.kit.KitFieldLook;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeading;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingActions;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingLook;
-import com.coinfolio.portfolio.ui.portfolio.HomeSearch;
-import com.coinfolio.portfolio.ui.portfolio.HomeSearchLook;
 import com.coinfolio.portfolio.ui.portfolio.HomeSections;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.portfolio.SectionRow;
@@ -49,6 +48,10 @@ final class HomePage {
         void openExchanges();
         void render();
     }
+
+    /** The search field's hint and what a screen reader calls it. */
+    private static final KitFieldWords SEARCH_WORDS =
+            new KitFieldWords("Название или тикер", "Поиск по названию или тикеру актива");
 
     private final Activity activity;
     private final ViewKit kit;
@@ -151,12 +154,7 @@ final class HomePage {
     private void addSearch(LinearLayout content) {
         String query = host.model().getQuery();
         if (search == null || !search.getText().equals(query)) search = new KitFieldState(query, this::searched);
-        AuroraTheme.Palette palette = kit.palette;
-        KitFieldLook field = new KitFieldLook(kit.ink, kit.muted, kit.accent,
-                kit.interactiveSurface(palette.raised, palette.raised, kit.line));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = kit.dp(10);
-        content.addView(HomeSearch.view(activity, new HomeSearchLook(kit.muted, field), search), lp);
+        kit.field(content, "Найти в портфеле", search, SEARCH_WORDS, KitKeyboard.TEXT);
     }
 
     /** What is typed in the search filters the rows at once. */
