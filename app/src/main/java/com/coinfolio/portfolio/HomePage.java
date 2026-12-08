@@ -15,6 +15,9 @@ import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
+import com.coinfolio.portfolio.ui.portfolio.AssetsHeading;
+import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingActions;
+import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingLook;
 import com.coinfolio.portfolio.ui.portfolio.HomeSections;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.portfolio.SectionRow;
@@ -135,12 +138,9 @@ final class HomePage {
 
     /** «Активы» with the search and sort buttons. */
     void addHeading(LinearLayout content) {
-        LinearLayout heading = kit.horizontal();
-        heading.addView(kit.text("Активы", 19, kit.ink, false), new LinearLayout.LayoutParams(0, -2, 1));
-        kit.addIcon(heading, "search", "Поиск в портфеле", this::toggleSearch);
-        LinearLayout.LayoutParams filterSize = new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48));
-        filterSize.setMarginStart(kit.dp(8));
-        heading.addView(kit.icon("filter", "Сортировка активов", this::showSort), filterSize);
+        AssetsHeadingLook look = new AssetsHeadingLook(kit.ink, kit.iconLook("search"), kit.iconLook("filter"));
+        View heading = AssetsHeading.view(activity, look, new AssetsHeadingActions(this::toggleSearch, this::showSort),
+                kit.motion());
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
         size.topMargin = kit.dp(12);
         content.addView(heading, size);

@@ -17,7 +17,6 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.TextView;
 
 import com.google.firebase.FirebaseApp;
 
@@ -96,10 +95,6 @@ public class ScreensTest {
         return null;
     }
 
-    private static Predicate<View> text(String value) {
-        return v -> v instanceof TextView && value.contentEquals(((TextView) v).getText());
-    }
-
     private static Predicate<View> description(String prefix) {
         return v -> v.getContentDescription() != null && v.getContentDescription().toString().startsWith(prefix);
     }
@@ -115,7 +110,9 @@ public class ScreensTest {
         fixture.set("selectedSection", "portfolio");
         fixture.invoke("render");
         idle();
-        assertNotNull(find(root(), text("Активы")));
+        // «Активы» over the coins is drawn by Compose: a text on screen, not a TextView.
+        assertTrue("«Активы» over the coins",
+                UiNodes.texts(root()).stream().anyMatch(t -> t.getValue().equals("Активы")));
         // Fixture: 0.4496 BTC·68 400 + 4.5 ETH·3 140 + 45 SOL·152 + 540 TON·4.85 + 150 LINK·18.7.
         // The portfolio's value is drawn by Compose: it is a node on screen, not a View.
         assertTrue("balance with its exact value",
