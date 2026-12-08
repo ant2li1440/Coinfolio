@@ -126,15 +126,16 @@ final class TradeForms {
         LinearLayout box = parts.box();
         box.addView(kit.assetRow(definition, 17, false, 0));
         Double quote = host.quote(coinId);
-        EditText date = kit.input(box, "Дата, ДД-ММ-ГГГГ",
-                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
-                InputType.TYPE_CLASS_TEXT);
-        EditText amount = kit.input(box, "Получено, " + definition.symbol,
-                existing == null ? "" : Double.toString(existing.quantity), FormParts.DECIMAL);
-        EditText price = kit.input(box, "Цена за 1 " + definition.symbol + " в день начисления, USD",
-                FormParts.defaultPrice(existing, quote), FormParts.DECIMAL);
-        EditText note = kit.input(box, "Источник (стейкинг, Earn, аирдроп)", existing == null ? "" : existing.note,
-                InputType.TYPE_CLASS_TEXT);
+        KitFieldState date = new KitFieldState(
+                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
+        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
+        KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.quantity));
+        kit.field(box, "Получено, " + definition.symbol, amount, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
+        KitFieldState price = new KitFieldState(FormParts.defaultPrice(existing, quote));
+        kit.field(box, "Цена за 1 " + definition.symbol + " в день начисления, USD", price, FormParts.NO_WORDS,
+                KitKeyboard.DECIMAL);
+        KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
+        kit.field(box, "Источник (стейкинг, Earn, аирдроп)", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
         TextView preview = parts.preview(box);
         TextView error = parts.error(box);
         Runnable update = () -> {
@@ -145,8 +146,8 @@ final class TradeForms {
                 preview.setText("Укажите количество и цену.");
             }
         };
-        amount.addTextChangedListener(FormParts.watch(update));
-        price.addTextChangedListener(FormParts.watch(update));
+        amount.hear(typed -> update.run());
+        price.hear(typed -> update.run());
         update.run();
         AlertDialog dialog = host.dialog()
                 .setTitle(existing == null ? "Начисление " + definition.symbol : "Изменить начисление")
@@ -162,7 +163,7 @@ final class TradeForms {
                 double q = FormParts.number(amount), unit = FormParts.number(price);
                 String id = existing == null ? FormParts.newId() : existing.id;
                 Portfolio.BalanceOperation o = Portfolio.BalanceOperation.income(id, coinId, q, unit, q * unit,
-                        FormParts.date(date), note.getText().toString().trim());
+                        FormParts.date(date), note.getText().trim());
                 Portfolio.validate(o);
                 host.checkBalances(host.purchases(), parts.changedOperations(o, null));
                 host.saveOperation(o);
