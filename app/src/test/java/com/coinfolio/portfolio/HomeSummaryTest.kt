@@ -3,10 +3,8 @@ package com.coinfolio.portfolio
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -84,23 +82,12 @@ class HomeSummaryTest {
 
     private fun panel() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 
-    private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
-        out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
-        return out
-    }
-
-    private fun texts(v: View) = views(v).filterIsInstance<TextView>().map { it.text.toString() }
-
     /** The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. */
     private fun shownTexts(v: View): List<String> {
         activity.setContentView(v)
         shadowOf(Looper.getMainLooper()).idle()
         return UiNodes.texts(v).map { it.value }
     }
-
-    private fun described(v: View, prefix: String) =
-        views(v).first { it.contentDescription?.toString()?.startsWith(prefix) == true }
 
     /** The control under [root] on screen described as starting with [start]: a View or a Compose node alike. */
     private fun control(root: View, start: String) = UiNodes.all(root).single { it.description.startsWith(start) }
@@ -202,9 +189,9 @@ class HomeSummaryTest {
         val content = panel()
         home.addToday(content)
         assertTrue(shownTexts(content).contains(Formats.signedMoney(expected)))
-        described(content, "Что произошло сегодня").performClick()
         activity.setContentView(content)
         shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("The card handled the tap", control(content, "Что произошло сегодня").click())
         val analysis = UiNodes.all(content).first { it.description.startsWith("Анализ портфеля") }
         assertTrue("«Анализ портфеля» handled the tap", analysis.click())
         assertEquals(listOf("today", "insights"), opened)

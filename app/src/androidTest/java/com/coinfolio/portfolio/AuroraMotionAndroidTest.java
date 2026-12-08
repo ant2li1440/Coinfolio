@@ -246,21 +246,21 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             awaitCoinfolioWindow();
             AtomicReference<View> control=new AtomicReference<>();
             int[] center=new int[2];
-            // A View control with AuroraMotion.press on the home page: «Что произошло сегодня», which opens the
-            // day's summary on a tap, not on the cancelled touch below; press feedback of Views is what is tested.
-            // It is scrolled wholly on screen first, and the touch waits until it stands still there.
+            // A View control with AuroraMotion.press on the home page: the first coin's row, which opens the coin
+            // on a tap, not on the cancelled touch below; press feedback of Views is what is tested. It is
+            // scrolled wholly on screen first, and the touch waits until it stands still there.
             onMain(()->{
-                View view=requiredDescriptionStarting(TODAY);
+                View view=requiredDescriptionStarting(FIRST_COIN);
                 view.requestRectangleOnScreen(new android.graphics.Rect(0,0,view.getWidth(),view.getHeight()),true);
             });
             await("The pressed control is wholly on screen",()->{
-                View view=requiredDescriptionStarting(TODAY);
+                View view=requiredDescriptionStarting(FIRST_COIN);
                 android.graphics.Rect shown=new android.graphics.Rect();
                 return view.getGlobalVisibleRect(shown)&&shown.width()==view.getWidth()
                         &&shown.height()==view.getHeight();
             });
             onMain(()->{
-                View view=requiredDescriptionStarting(TODAY);
+                View view=requiredDescriptionStarting(FIRST_COIN);
                 assertTrue(view.hasOnClickListeners());
                 assertTrue(view.getWidth()>0);
                 view.getLocationOnScreen(center);
@@ -273,12 +273,15 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             try{
                 await(()->{
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescriptionStarting(TODAY));
+                            control.get(),requiredDescriptionStarting(FIRST_COIN));
                     return control.get().getScaleX()<.9901f;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
             await(()->control.get().getScaleX()>=.999f);
-            onMain(()->assertEquals("portfolio",get("selectedSection")));
+            onMain(()->{
+                assertEquals("portfolio",get("selectedSection"));
+                assertNull("The cancelled touch opened no coin",get("selectedCoinId"));
+            });
         }finally{finish();}
     }
 
@@ -304,8 +307,8 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     /** The portfolio's value on the home page is described as «<amount>. Открыть историю стоимости». */
     private static final String HISTORY=". Открыть историю стоимости";
 
-    /** «Что произошло сегодня» on the home page is described as beginning so. */
-    private static final String TODAY="Что произошло сегодня";
+    /** The first coin's row on the home page is described as beginning so. */
+    private static final String FIRST_COIN="Позиция 1.";
 
     private View requiredDescriptionStarting(String start){
         View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));

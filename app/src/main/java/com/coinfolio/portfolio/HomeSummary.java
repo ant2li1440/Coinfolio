@@ -1,9 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
@@ -24,6 +22,7 @@ import com.coinfolio.portfolio.ui.portfolio.HomeBrand;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigure;
 import com.coinfolio.portfolio.ui.portfolio.HomeFigures;
 import com.coinfolio.portfolio.ui.portfolio.TodayCard;
+import com.coinfolio.portfolio.ui.portfolio.TodayFrame;
 import com.coinfolio.portfolio.ui.portfolio.TodayLook;
 import com.coinfolio.portfolio.ui.portfolio.TodayMover;
 
@@ -266,24 +265,13 @@ final class HomeSummary {
         List<Insights.Coin> coins = coins(data);
         publish(data, coins);
         Insights.Today today = Insights.today(coins);
-        LinearLayout body = new LinearLayout(activity);
-        FrameLayout card = new ArtFrame(activity, body);
-        card.setBackground(kit.lightSurface(kit.palette.card, kit.line, 1, 14));
         LivingArt.Art art = LivingArt.pick(activity, "today", null, kit.palette.dark);
-        if (art != null) {
-            int width = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .42f);
-            card.addView(new LivingArtView(activity, art, true), new FrameLayout.LayoutParams(width, -1, Gravity.END));
-        }
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.addView(body, new FrameLayout.LayoutParams(-1, -2));
-        body.addView(TodayCard.view(activity, todayLook(today)), new LinearLayout.LayoutParams(-1, -2));
-        card.setFocusable(true);
-        card.setClickable(true);
-        card.setContentDescription("Что произошло сегодня"
-                + (today == null || hidden() ? "" : ". " + Insights.todayLine(today)) + ". Открыть подробности");
-        motion.press(card);
-        card.setOnClickListener(v -> host.openToday());
+        int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .42f);
+        String spoken = "Что произошло сегодня"
+                + (today == null || hidden() ? "" : ". " + Insights.todayLine(today)) + ". Открыть подробности";
+        TodayFrame frame = new TodayFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), art, artWidth, spoken,
+                host::openToday);
+        View card = TodayCard.view(activity, todayLook(today), frame, motion::enabled);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
         cp.topMargin = dp(18);
         content.addView(card, cp);
