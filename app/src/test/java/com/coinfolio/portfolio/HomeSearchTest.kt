@@ -20,8 +20,9 @@ import org.robolectric.annotation.Config
 /**
  * The search on the home page, on the real MainActivity with five coins (seeded as in ScreensVisualTest): the button
  * by «Активы» opens the field with the cursor in it; what is typed filters the coins at once; a redraw of the page
- * keeps the text, the cursor and its place; the button again closes the field and brings every coin back. The field
- * is found as a screen reader finds it (UiFields), so it can be drawn another way and these stay as they are.
+ * keeps the text, the cursor and its place; delete at the very start deletes the letter after it; the button again
+ * closes the field and brings every coin back. The field is found as a screen reader finds it (UiFields), so it can
+ * be drawn another way and these stay as they are.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -119,6 +120,35 @@ class HomeSearchTest {
         assertEquals("bit", field.text)
         assertTrue("The field still has the cursor", field.focused)
         assertEquals("The cursor stays where it was", 1, field.cursor)
+        assertTrue(coins().toString(), coins().single().contains("Bitcoin"))
+    }
+
+    /**
+     * Delete with the cursor at the very start deletes the letter after it, however the keyboard deletes (as a
+     * NumberField's did, for a thumb that put the cursor there); with the cursor after a letter it deletes that
+     * letter. The coins follow what is left. (The system keyboard's key after a letter is not tried: the field passes
+     * it on to the window, and Robolectric does not bring it back.)
+     */
+    @Test fun deleteAtTheStartDeletesTheLetterAfterIt() {
+        tapSearch()
+        type("xxxbitcoin", at = 0)
+        assertEquals("Nothing is found by «xxxbitcoin»", emptyList<String>(), coins())
+        val ways = listOf(UiFields.Deleting.TEXT, UiFields.Deleting.KEY, UiFields.Deleting.HARD_KEY)
+        for ((how, left) in ways.zip(listOf("xxbitcoin", "xbitcoin", "bitcoin"))) {
+            assertTrue("$how at the start: the field has the cursor", UiFields.delete(root(), how))
+            idle()
+            assertEquals("$how at the start", left, field()!!.text)
+            assertEquals("$how at the start keeps the cursor there", 0, field()!!.cursor)
+        }
+        assertTrue(coins().toString(), coins().single().contains("Bitcoin"))
+        field()!!.place("bitcoin".length)
+        idle()
+        for ((how, left) in (ways - UiFields.Deleting.KEY).zip(listOf("bitcoi", "bitco"))) {
+            assertTrue("$how after the text: the field has the cursor", UiFields.delete(root(), how))
+            idle()
+            assertEquals("$how after the text", left, field()!!.text)
+            assertEquals("$how after the text", left.length, field()!!.cursor)
+        }
         assertTrue(coins().toString(), coins().single().contains("Bitcoin"))
     }
 
