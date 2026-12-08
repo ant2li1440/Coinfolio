@@ -23,6 +23,7 @@ import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
+import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 
@@ -173,8 +174,8 @@ final class AccountDialogs {
     }
 
     /**
-     * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options and a form
-     * field draw their own texts in the colours they are given.
+     * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
+     * a coin's sign and an icon button draw themselves in the colours they are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -188,6 +189,10 @@ final class AccountDialogs {
         }
         if (view instanceof KitCoinSignView) {
             kit.recolor((KitCoinSignView) view);
+            return;
+        }
+        if (view instanceof KitIconButtonView) {
+            kit.recolor((KitIconButtonView) view);
             return;
         }
         AuroraTheme.Palette palette = kit.palette;

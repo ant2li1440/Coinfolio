@@ -4,8 +4,6 @@ import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -140,21 +138,6 @@ class PurchaseFormLookTest {
         return Bitmap.createBitmap(drawn, at[0], at[1], form.width, height)
     }
 
-    /** Where the controls described as [controls] are in what [capture] takes of [dialog]. */
-    private fun places(dialog: Dialog, controls: List<String>): List<Rect> {
-        val origin = IntArray(2).also { form(dialog).getLocationOnScreen(it) }
-        val root = dialog.window!!.decorView
-        return controls.map { UiNodes.find(root, it)!!.bounds.apply { offset(-origin[0], -origin[1]) } }
-    }
-
-    /** A copy of [picture] with [places] painted over. */
-    private fun paintedOver(picture: Bitmap, places: List<Rect>): Bitmap =
-        picture.copy(Bitmap.Config.ARGB_8888, true).also { copy ->
-            val canvas = Canvas(copy)
-            val paint = Paint().apply { color = PAINTED_OVER }
-            for (place in places) canvas.drawRect(place, paint)
-        }
-
     /** The form's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
         root.measure(
@@ -166,17 +149,12 @@ class PurchaseFormLookTest {
         return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
     }
 
-    /**
-     * Holds [drawn] against its recorded picture [name], both with [hidden] painted over: what is wrong, or null. What
-     * is drawn is written to [out] as it is.
-     */
-    private fun compare(name: String, drawn: Bitmap, out: File?, hidden: List<Rect> = emptyList()): String? {
+    /** Holds [drawn] against its recorded picture [name]: what is wrong, or null. What is drawn is written to [out]. */
+    private fun compare(name: String, drawn: Bitmap, out: File?): String? {
         out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
         val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
             ?.use { BitmapFactory.decodeStream(it) } ?: return "$name: not recorded"
-        val kept = DrawnPictures.keepIfDifferent(
-            "PurchaseFormLookTest-$name", paintedOver(recorded, hidden), paintedOver(drawn, hidden),
-        )
+        val kept = DrawnPictures.keepIfDifferent("PurchaseFormLookTest-$name", recorded, drawn)
         return if (kept == null) null else "$name: drawn differently"
     }
 
@@ -210,10 +188,9 @@ class PurchaseFormLookTest {
 
     /**
      * The form stays open while the theme changes under it («Авто» follows the system): it then looks just as the form
-     * opened in the dark theme (`dark-ru-*.png`), but for its two icon buttons, the back arrow («Закрыть форму») and
-     * the calendar («Выбрать дату»): they keep the light theme's colour. That is to be put right in a stage of its own;
-     * until then the two are painted over, on the form drawn and on the one recorded alike, and the rest compared. The
-     * test records no pictures: those it is held against are of the form opened in the dark theme.
+     * opened in the dark theme (`dark-ru-*.png`), its icon buttons too, the back arrow («Закрыть форму») and the
+     * calendar («Выбрать дату»). The test records no pictures: those it is held against are of the form opened in the
+     * dark theme.
      */
     @Test fun aFormOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
         I18n.use(false)
@@ -222,7 +199,7 @@ class PurchaseFormLookTest {
             coin.theme("dark")
             coin.restyle()
             settle()
-            compare("dark-ru-${scene.name}", capture(dialog), null, places(dialog, ICONS))
+            compare("dark-ru-${scene.name}", capture(dialog), null)
         }
         assertEquals("Not drawn in the new colours", emptyList<String>(), wrong)
     }
@@ -241,12 +218,6 @@ class PurchaseFormLookTest {
 
         /** The button that writes a new purchase, in Russian and English. */
         val ADD = listOf("✓  Добавить", "✓  Add")
-
-        /** The form's icon buttons: the back arrow and the calendar. */
-        val ICONS = listOf("Закрыть форму", "Выбрать дату")
-
-        /** What a control left out of a comparison is painted over with. */
-        const val PAINTED_OVER = 0xFFFF00FF.toInt()
 
         /** The day a new form's date is typed over with. */
         const val DAY = "15-03-2026"

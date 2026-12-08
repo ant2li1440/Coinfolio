@@ -2,8 +2,8 @@
 
 package com.coinfolio.portfolio.ui.kit
 
+import android.annotation.SuppressLint
 import android.content.Context
-import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,13 +16,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,14 +69,37 @@ fun KitIconButton(look: IconLook, label: String, motion: BooleanSupplier, action
     }
 }
 
-/** The icon button for pages built from Views, which give it its place. */
+/** The icon button for pages built from Views, which give it its place: see [KitIconButtonView]. */
 fun iconButtonView(
     context: Context,
     look: IconLook,
     label: String,
     motion: BooleanSupplier,
     action: Runnable,
-): View = ComposeView(context).apply { setContent { KitIconButton(look, label, motion) { action.run() } } }
+): KitIconButtonView = KitIconButtonView(context, look, label, motion, action)
+
+/**
+ * An icon button ([KitIconButton]) for pages built from Views. [recolor] gives it the colours of a theme that changed
+ * while it is shown (a dialog restyled). Only made from code (ViewKit.icon), never from a layout file, so it needs no
+ * layout constructors.
+ */
+@SuppressLint("ViewConstructor")
+class KitIconButtonView(
+    context: Context,
+    look: IconLook,
+    private val label: String,
+    private val motion: BooleanSupplier,
+    private val action: Runnable,
+) : AbstractComposeView(context) {
+    private var look by mutableStateOf(look)
+
+    /** Draws the icon in [color] from now on, on a square of [raised] while held. */
+    fun recolor(color: Int, raised: Int) {
+        look = look.copy(color = color, raised = raised)
+    }
+
+    @Composable override fun Content() = KitIconButton(look, label, motion) { action.run() }
+}
 
 /**
  * A decorative icon for pages built from Views: icon [name] drawn in [color] in the middle of its
