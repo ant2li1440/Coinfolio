@@ -15,9 +15,13 @@ import com.coinfolio.portfolio.ui.asset.CoinHeroLook;
 import com.coinfolio.portfolio.ui.asset.CoinTop;
 import com.coinfolio.portfolio.ui.asset.CoinTopLook;
 import com.coinfolio.portfolio.ui.asset.CoinValueLook;
+import com.coinfolio.portfolio.ui.kit.Heading;
+import com.coinfolio.portfolio.ui.kit.HeadingButton;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitResultLook;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -43,7 +47,7 @@ final class CoinPage {
         List<Portfolio.BalanceOperation> operations();
         AssetViewModel model();
         /** The control that shows or hides all amounts. */
-        View eye();
+        HeadingEye eye();
         /** Back to the portfolio (or the screen before). */
         void back();
         void addChart(LinearLayout panel, String coin);
@@ -104,11 +108,8 @@ final class CoinPage {
     void render(LinearLayout content, String id) {
         Portfolio.Asset definition = host.asset(id);
         boolean ready = host.ledgerReady();
-        LinearLayout heading = kit.horizontal();
-        kit.addIcon(heading, "back", "К портфелю", host::back);
-        heading.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1));
-        heading.addView(host.eye(), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        content.addView(heading);
+        HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
+        content.addView(kit.heading(new Heading(null, 0, back, null, host.eye(), Collections.emptyList())));
 
         Portfolio.Holding h = ready ? host.holding(id) : null;
         Double value = h == null ? null : host.holdingValue(h), q = host.quotes().get(id);
