@@ -8,8 +8,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -18,6 +16,8 @@ import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingColors;
+import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
+import com.coinfolio.portfolio.ui.kit.KitCoinSigns;
 import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
@@ -158,24 +158,12 @@ final class ViewKit {
         return logos;
     }
 
-    FrameLayout coinIcon(Portfolio.Asset asset, int size) {
-        FrameLayout badge = new FrameLayout(context);
-        GradientDrawable disc = new GradientDrawable();
-        disc.setShape(GradientDrawable.OVAL);
-        disc.setColor(palette.raised);
-        badge.setBackground(disc);
-        badge.setClipToOutline(true);
-        badge.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
-        ImageView image = new ImageView(context);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setContentDescription("Логотип " + asset.name);
-        TextView fallback = text(asset.glyph, Math.max(16, size / 2), accent, true);
-        fallback.setGravity(Gravity.CENTER);
-        fallback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        badge.addView(image, new FrameLayout.LayoutParams(-1, -1));
-        badge.addView(fallback, new FrameLayout.LayoutParams(-1, -1));
-        logos.bind(image, fallback, asset.id, asset.glyph);
-        return badge;
+    /** The sign of [asset], [size] dp across: its logo, or its letter until the logo comes (KitCoinSign). */
+    View coinIcon(Portfolio.Asset asset, int size) {
+        KitCoinSignLook look = new KitCoinSignLook(asset.id, asset.name, asset.glyph, palette.raised, accent, logos);
+        View sign = KitCoinSigns.view(context, look, size);
+        sign.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
+        return sign;
     }
 
     LinearLayout assetRow(Portfolio.Asset asset, int size, boolean showId, int position) {

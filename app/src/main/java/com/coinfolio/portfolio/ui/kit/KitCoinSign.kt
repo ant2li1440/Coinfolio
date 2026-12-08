@@ -1,7 +1,11 @@
 package com.coinfolio.portfolio.ui.kit
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -31,7 +36,7 @@ import com.coinfolio.portfolio.CoinLogoLoader
 import com.coinfolio.portfolio.I18n
 import kotlin.math.max
 
-/** The glyph's size: half the sign's, at least 16 sp (ViewKit.coinIcon). */
+/** The glyph's size: half the sign's, at least 16 sp, as the sign made of Views had it. */
 private const val GLYPH_SMALLEST_SP = 16
 
 /** Centred as a View's gravity centres: the offsets cut to whole pixels, not rounded. */
@@ -40,9 +45,8 @@ private val Centred = Alignment { size, space, _ ->
 }
 
 /**
- * A coin's sign as ViewKit.coinIcon drew it: the coin's [id] (whose logo [logos] loads), its [name] (said with the
- * logo), its [glyph] (shown until the logo comes; «◈» for none), and the colours of its disc ([disc]) and of the
- * glyph ([ink]).
+ * A coin's sign: the coin's [id] (whose logo [logos] loads), its [name] (said with the logo), its [glyph] (shown
+ * until the logo comes; «◈» for none), and the colours of its disc ([disc]) and of the glyph ([ink]).
  */
 class KitCoinSignLook(
     val id: String,
@@ -56,7 +60,7 @@ class KitCoinSignLook(
 /**
  * The sign [size] dp across: a disc in [KitCoinSignLook.disc] (drawn as GradientDrawable drew its oval), with the
  * coin's logo over all of it, cut to the disc, once [KitCoinSignLook.logos] has it; until then the glyph at its
- * centre, which a screen reader passes over as it did the View's.
+ * centre, which a screen reader passes over, as it did on the sign made of Views.
  */
 @Composable
 fun KitCoinSign(look: KitCoinSignLook, size: Int) {
@@ -85,5 +89,28 @@ fun KitCoinSign(look: KitCoinSignLook, size: Int) {
                 style = kitType(kitViewSize(max(GLYPH_SMALLEST_SP, size / 2)), bold = true),
             )
         }
+    }
+}
+
+/** The coin's sign as a View, for pages, dialogs and the coin picker's spinner still made of Views. */
+object KitCoinSigns {
+    /**
+     * The sign [size] dp across ([KitCoinSign]), which composes once it is on a window: a spinner measures the row
+     * it shows before the row is on any window, and Compose cannot compose there. A dialog's or a spinner list's
+     * window is given the activity's lifecycle and saved state first ([ownWindowByActivity]), as a page's window
+     * has them.
+     */
+    @JvmStatic
+    fun view(context: Context, look: KitCoinSignLook, size: Int): View = FrameLayout(context).apply {
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                ownWindowByActivity(view)
+                if (childCount > 0) return
+                val sign = ComposeView(context).apply { setContent { KitCoinSign(look, size) } }
+                addView(sign, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            }
+
+            override fun onViewDetachedFromWindow(view: View) = Unit
+        })
     }
 }
