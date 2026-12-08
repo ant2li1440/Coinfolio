@@ -288,8 +288,12 @@ final class ViewKit {
 
     /** Icon button [name] in the accent: a screen reader says [description], a tap runs [action]. */
     View icon(String name, String description, Runnable action) {
-        IconLook look = new IconLook(name, accent, palette.raised);
-        return IconButtons.iconButtonView(context, look, description, motion::enabled, action);
+        return IconButtons.iconButtonView(context, iconLook(name), description, motion::enabled, action);
+    }
+
+    /** How icon button [name] looks: in the accent, on the raised colour while held. */
+    IconLook iconLook(String name) {
+        return new IconLook(name, accent, palette.raised);
     }
 
     /** A page's heading row ([Heading]) in the current palette. */

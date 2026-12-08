@@ -185,15 +185,11 @@ final class ChartPanel {
         });
         // The chart has told the readout its first date: on the page from now on, the readout shows it from its
         // first frame, as tall as it stays (a page drawn again keeps its scroll before that frame).
-        LinearLayout headings = kit.horizontal();
-        headings.addView(readout.getStamp(), new LinearLayout.LayoutParams(0, kit.dp(48), 1));
-        View dayPicker = kit.icon("calendar", "Выбрать дату", () -> pickDay(readout, frame, selectionKey));
-        headings.addView(dayPicker, new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
-        dayPicker.setVisibility(frame.hourly || type == PerformanceChartView.Type.BARS ? View.GONE : View.VISIBLE);
         if (!compact) {
-            panel.addView(headings);
-            panel.addView(readout.getValue(), new LinearLayout.LayoutParams(-1, -2));
-            panel.addView(readout.getFacts(), new LinearLayout.LayoutParams(-1, -2));
+            ReadoutCalendar calendar = frame.hourly || type == PerformanceChartView.Type.BARS ? null
+                    : new ReadoutCalendar(kit.iconLook("calendar"), "Выбрать дату", kit.motion(),
+                            () -> pickDay(readout, frame, selectionKey));
+            panel.addView(readout.view(calendar), new LinearLayout.LayoutParams(-1, -2));
         }
         chart.setOnClickListener(view -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
