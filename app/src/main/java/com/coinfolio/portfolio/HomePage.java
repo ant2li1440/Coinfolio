@@ -134,7 +134,7 @@ final class HomePage {
     }
 
     /** «Активы» with the search and sort buttons. */
-    private void addHeading(LinearLayout content) {
+    void addHeading(LinearLayout content) {
         LinearLayout heading = kit.horizontal();
         heading.addView(kit.text("Активы", 19, kit.ink, false), new LinearLayout.LayoutParams(0, -2, 1));
         kit.addIcon(heading, "search", "Поиск в портфеле", this::toggleSearch);

@@ -1,0 +1,152 @@
+package com.coinfolio.portfolio
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import android.widget.LinearLayout
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Duration
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The row «Активы» over the coins on the home page, with its search and sort buttons, whole and pixel for pixel as
+ * the screen shows it: in the light and dark themes and in English, and with larger and the largest system type.
+ * Each is recorded in assets-heading/, so the row can be drawn another way (by Compose) and shown to look the same.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, so the pixels can be compared
+class AssetsHeadingLookTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+    private val activity = controller.get()
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+
+    /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
+    @After fun close() {
+        I18n.use(false)
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+        controller.pause().stop().destroy()
+    }
+
+    /** The home page: the row asks nothing of it until a button is tapped. */
+    private fun page(kit: ViewKit) = HomePage(activity, kit, object : HomePage.Host {
+        override fun summary() = error("not asked")
+        override fun others() = error("not asked")
+        override fun model() = error("not asked")
+        override fun rows() = error("not asked")
+        override fun ledgerReady() = true
+        override fun hasRecords() = true
+        override fun amountsHidden() = false
+        override fun dialog() = error("not asked")
+        override fun list() = null
+        override fun warmAnalytics() = Unit
+        override fun openExchanges() = Unit
+        override fun render() = Unit
+    })
+
+    /** Runs what is due, with the clock moved on so the page's motion ends. */
+    private fun settle() {
+        repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** Draws the row on the page of [palette] and returns it, as the screen shows it. */
+    private fun show(palette: AuroraTheme.Palette): Bitmap {
+        val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }.apply { setPalette(palette) }
+        val column = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(palette.background)
+            val side = (SIDE_DP * resources.displayMetrics.density).toInt()
+            setPadding(side, 0, side, 0)
+        }
+        activity.setContentView(column)
+        page(kit).addHeading(column)
+        settle()
+        val row = column.getChildAt(0)
+        val screen = drawn(activity.window.decorView)
+        val at = IntArray(2).also { row.getLocationOnScreen(it) }
+        assertTrue("The row is on screen", at[1] >= 0 && at[1] + row.height <= screen.height)
+        return Bitmap.createBitmap(screen, at[0], at[1], row.width, row.height)
+    }
+
+    /** The whole window, drawn as it is on screen. */
+    private fun drawn(root: View): Bitmap {
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, root.width, root.height)
+        shadowOf(Looper.getMainLooper()).idle()
+        return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+    }
+
+    /** Draws the row in each of [runs] and holds it against its recorded picture, named after [type] and the run. */
+    private fun assertDrawnAsRecorded(runs: List<Pair<String, Boolean>>, type: String = "") {
+        val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
+        val wrong = mutableListOf<String>()
+        for ((theme, english) in runs) {
+            I18n.use(english)
+            val name = "$type$theme-${if (english) "en" else "ru"}"
+            val drawn = show(if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light())
+            out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
+            val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
+                ?.use { BitmapFactory.decodeStream(it) }
+            if (recorded == null) {
+                wrong += "$name: not recorded"
+                continue
+            }
+            if (DrawnPictures.keepIfDifferent("AssetsHeadingLookTest-$name", recorded, drawn) != null) {
+                wrong += "$name: drawn differently"
+            }
+        }
+        // A state not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to assets-heading/.
+        assertEquals("Not drawn as recorded", emptyList<String>(), wrong)
+    }
+
+    @Test fun everyLookIsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS)
+
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun largerTypeIsDrawnAsRecorded() = assertDrawnAsRecorded(listOf("light" to false), "type-130-")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun largestTypeOnAndroid14IsDrawnAsRecorded() =
+        assertDrawnAsRecorded(listOf("light" to false, "light" to true), "type-200-android-14-")
+
+    private companion object {
+        /** Where the pictures are recorded: one for each look and language, as `light-ru.png`. */
+        const val FOLDER = "assets-heading"
+        val PNG = Bitmap.CompressFormat.PNG
+        const val FULL = 100
+
+        const val SETTLE_STEPS = 20
+        const val STEP_MS = 100L
+        const val SIDE_DP = 16
+
+        const val LARGER_TYPE = 1.3f
+        const val LARGEST_TYPE = 2f
+        const val ANDROID_14 = 34
+
+        val RUNS = listOf("light" to false, "dark" to false, "light" to true)
+    }
+}
