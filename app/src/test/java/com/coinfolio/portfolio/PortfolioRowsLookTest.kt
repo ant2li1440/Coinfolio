@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +21,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.portfolio.COIN_DIVIDER_TAG
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -181,6 +183,35 @@ class PortfolioRowsLookTest {
     }
 
     @Test fun everyStateIsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS)
+
+    /** Every row but the last ends with a divider a pixel high, as wide as the row. */
+    @Test
+    fun everyRowButTheLastEndsWithADivider() {
+        show(SCENES.first(), AuroraTheme.light())
+        val rows = views(column!!).filter { it.contentDescription?.startsWith("Позиция ") == true }
+        assertEquals(BUYS.size, rows.size)
+        val dividers = rows.map { divider(it as ViewGroup) }
+        assertEquals(null, dividers.last())
+        for ((row, divider) in rows.zip(dividers).dropLast(1)) {
+            val at = IntArray(2).also { row.getLocationOnScreen(it) }
+            assertEquals(Rect(at[0], at[1] + row.height - 1, at[0] + row.width, at[1] + row.height), divider)
+        }
+    }
+
+    /** The divider under [row] on screen: a View a pixel high at its end, or the Compose line tagged as one. */
+    private fun divider(row: ViewGroup): Rect? {
+        val last = row.getChildAt(row.childCount - 1)
+        val at = IntArray(2).also { last.getLocationOnScreen(it) }
+        val view = Rect(at[0], at[1], at[0] + last.width, at[1] + last.height)
+            .takeIf { last.javaClass == View::class.java }
+        return UiNodes.tagged(row, COIN_DIVIDER_TAG).singleOrNull() ?: view
+    }
+
+    /** [view] and every view under it. */
+    private fun views(view: View): List<View> {
+        val group = view as? ViewGroup ?: return listOf(view)
+        return listOf(view) + (0 until group.childCount).flatMap { views(group.getChildAt(it)) }
+    }
 
     /** A phone under 360dp wide gives the values a narrower column (99dp instead of 113dp). */
     @Config(qualifiers = "w320dp-h640dp-xxhdpi")

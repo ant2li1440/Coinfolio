@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -52,36 +53,42 @@ object UiNodes {
     class Text(val value: String, val bounds: Rect)
 
     /** Every visible text under [root], from a TextView or a Compose text alike, in drawing order. */
-    @JvmStatic fun texts(root: View): List<Text> = mutableListOf<Text>().also { collectTexts(root, it) }
-
-    /** Every visible content description under [root], of a View or a Compose node alike, in drawing order. */
-    @JvmStatic fun descriptions(root: View): List<String> =
-        mutableListOf<String>().also { collectDescriptions(root, it) }
-
-    private fun collectDescriptions(view: View, out: MutableList<String>) {
-        if (view.visibility != View.VISIBLE) return
-        if (view is ViewRootForTest) {
-            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
-                val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
-                if (!said.isNullOrEmpty()) out += said
-            }
-        } else {
-            view.contentDescription?.toString()?.takeIf { it.isNotEmpty() }?.let { out += it }
+    @JvmStatic fun texts(root: View): List<Text> = mutableListOf<Text>().also { out ->
+        walk(root, { owner, node ->
+            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
+            if (!text.isNullOrEmpty()) out += Text(text, onScreen(owner, node.boundsInRoot))
+        }) { view ->
+            if (view is TextView && view.text.isNotEmpty()) out += Text(view.text.toString(), screenBounds(view))
         }
-        if (view is ViewGroup) for (i in 0 until view.childCount) collectDescriptions(view.getChildAt(i), out)
     }
 
-    private fun collectTexts(view: View, out: MutableList<Text>) {
+    /** Every visible content description under [root], of a View or a Compose node alike, in drawing order. */
+    @JvmStatic fun descriptions(root: View): List<String> = mutableListOf<String>().also { out ->
+        walk(root, { _, node ->
+            val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+            if (!said.isNullOrEmpty()) out += said
+        }) { view -> view.contentDescription?.toString()?.takeIf { it.isNotEmpty() }?.let { out += it } }
+    }
+
+    /** Where each Compose node tagged [tag] (Modifier.testTag) under [root] is on screen, in drawing order. */
+    @JvmStatic fun tagged(root: View, tag: String): List<Rect> = mutableListOf<Rect>().also { out ->
+        walk(root, { owner, node ->
+            if (node.config.getOrNull(SemanticsProperties.TestTag) == tag) out += onScreen(owner, node.boundsInRoot)
+        }) { }
+    }
+
+    /**
+     * The visible views under [view], in drawing order: [compose] meets each node of a Compose root as it is (not
+     * merged into its parent), [plain] every other view.
+     */
+    private fun walk(view: View, compose: (ViewRootForTest, SemanticsNode) -> Unit, plain: (View) -> Unit) {
         if (view.visibility != View.VISIBLE) return
         if (view is ViewRootForTest) {
-            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
-                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
-                if (!text.isNullOrEmpty()) out += Text(text, onScreen(view, node.boundsInRoot))
-            }
-        } else if (view is TextView && view.text.isNotEmpty()) {
-            out += Text(view.text.toString(), screenBounds(view))
+            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) compose(view, node)
+        } else {
+            plain(view)
         }
-        if (view is ViewGroup) for (i in 0 until view.childCount) collectTexts(view.getChildAt(i), out)
+        if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i), compose, plain)
     }
 
     private fun collect(view: View, out: MutableList<Node>) {

@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.portfolio.CoinRowKt;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 
@@ -102,7 +103,10 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         assertTrue(bitcoin.getGlobalVisibleRect(visible));
         assertTrue(visible.height() >= Math.round(48 * activity.getResources().getDisplayMetrics().density) - 1);
         assertTrue(bitcoin.getBackground() instanceof RippleDrawable);
-        assertEquals(1, bitcoin.getChildAt(bitcoin.getChildCount()-1).getHeight());
+        // The divider under the row: a View a pixel high at its end, or the Compose line tagged as it.
+        List<Rect> divider = UiNodes.tagged(bitcoin, CoinRowKt.COIN_DIVIDER_TAG);
+        assertEquals(1, divider.isEmpty()
+                ? bitcoin.getChildAt(bitcoin.getChildCount()-1).getHeight() : divider.get(0).height());
         // Its texts and the price's description, whether Views or Compose show them.
         List<String> texts = new java.util.ArrayList<>();
         for (UiNodes.Text shown : UiNodes.texts(bitcoin)) texts.add(shown.getValue());

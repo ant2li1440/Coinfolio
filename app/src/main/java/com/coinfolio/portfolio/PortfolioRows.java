@@ -16,9 +16,11 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
 import com.coinfolio.portfolio.ui.portfolio.CoinAmounts;
-import com.coinfolio.portfolio.ui.portfolio.CoinLine;
+import com.coinfolio.portfolio.ui.portfolio.CoinFooter;
 import com.coinfolio.portfolio.ui.portfolio.CoinLineLook;
 import com.coinfolio.portfolio.ui.portfolio.CoinNames;
+import com.coinfolio.portfolio.ui.portfolio.CoinRow;
+import com.coinfolio.portfolio.ui.portfolio.CoinRowLook;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 
 import java.util.ArrayList;
@@ -243,16 +245,12 @@ final class PortfolioRows {
                 kit.ink, kit.muted, hidden() ? kit.muted : gain);
         KitCoinSignLook sign = new KitCoinSignLook(definition.id, definition.name, definition.glyph,
                 kit.palette.raised, kit.accent, kit.logos());
-        box.addView(CoinLine.view(activity, new CoinLineLook(sign, names, amounts, sparkline, largeType,
-                screen.screenWidthDp < 360 ? 99 : 113)));
-
-        if (!row.holding.balanceValid) kit.addNote(box, "Проверьте остаток", 11, kit.negative);
-        if (drawDivider) {
-            View divider = new View(activity);
-            divider.setBackgroundColor((kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000));
-            divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            box.addView(divider, new LinearLayout.LayoutParams(-1, 1));
-        }
+        CoinLineLook line = new CoinLineLook(sign, names, amounts, sparkline, largeType,
+                screen.screenWidthDp < 360 ? 99 : 113);
+        Integer divider = drawDivider ? (kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000) : null;
+        CoinFooter footer = new CoinFooter(row.holding.balanceValid ? null : "Проверьте остаток",
+                kit.tone(kit.negative), divider);
+        box.addView(CoinRow.view(activity, new CoinRowLook(line, footer)));
 
         box.setTag(R.id.aurora_coin_row, row.coin);
         motion.press(box);

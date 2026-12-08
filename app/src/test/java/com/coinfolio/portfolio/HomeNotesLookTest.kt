@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -21,6 +22,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
 import java.util.function.IntFunction
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,7 +38,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The notes of the home page, pixel for pixel as the screen shows them: in the list of coins while the portfolio
  * loads, when it cannot be counted, when it is empty and when the search finds nothing, under a coin whose balance
- * went below zero, and in the summary when a balance is negative. In the light and dark themes and in English. Each
+ * went below zero (in its colour, and muted while the amounts are hidden), and in the summary when a balance is
+ * negative. In the light and dark themes and in English. Each
  * note is recorded in home-notes/, so it can be drawn another way (by Compose) and shown to look the same. The note
  * of «Что произошло сегодня» is drawn with its whole card (TodayCardLookTest).
  */
@@ -52,6 +55,7 @@ class HomeNotesLookTest {
     private val model = PortfolioViewModel(SavedStateHandle(), AppContainer.of(activity).settings)
 
     private var ready = true
+    private var hidden = false
     private var failing = false
     private var buys = BUYS
     private var operations = emptyList<Portfolio.BalanceOperation>()
@@ -78,7 +82,7 @@ class HomeNotesLookTest {
 
     /** The list of coins, as the home page shows it. */
     private fun rows(kit: ViewKit) = PortfolioRows(activity, kit, motion, object : PortfolioRows.Host {
-        override fun amountsHidden() = false
+        override fun amountsHidden() = hidden
         override fun ledgerReady() = ready
         override fun snapshot() = this@HomeNotesLookTest.snapshot()
         override fun model() = model
@@ -123,21 +127,37 @@ class HomeNotesLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
+    /** The view that shows [text]: a text view, or the Compose view that draws it. */
     private fun holding(view: View, text: String): View? = when (view) {
         is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
         is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
         else -> null
     }
 
+    /**
+     * Where the note [text] in [shown] is on screen: the whole view when it shows the note alone; in a view that
+     * draws more (a coin's row), the note's line with the space a note has above and below it (KitSpaced).
+     */
+    private fun noteBounds(shown: View, text: String): Rect {
+        val texts = UiNodes.texts(shown)
+        if (texts.size == 1) {
+            val at = IntArray(2).also { shown.getLocationOnScreen(it) }
+            return Rect(at[0], at[1], at[0] + shown.width, at[1] + shown.height)
+        }
+        val line = texts.first { it.value == text }.bounds
+        val space = (NOTE_SPACE_DP * activity.resources.displayMetrics.density).roundToInt()
+        return Rect(line.left, line.top - space, line.right, line.bottom + space)
+    }
+
     /** Draws [scene] on the page of [palette] and returns its note, as the screen shows it. */
     private fun show(scene: Scene, palette: AuroraTheme.Palette): Bitmap {
         ready = true
+        hidden = false
         failing = false
         buys = BUYS
         operations = emptyList()
         model.query = ""
-        val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }.apply { setPalette(palette) }
+        val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }.apply { setPalette(palette) }
         val page = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.background)
@@ -150,9 +170,9 @@ class HomeNotesLookTest {
         val text = I18n.tr(scene.text).orEmpty()
         val shown = holding(page, text) ?: error("${scene.name}: «$text» is not on the page")
         val screen = drawn(activity.window.decorView)
-        val at = IntArray(2).also { shown.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the note is on screen", at[1] >= 0 && at[1] + shown.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], shown.width, shown.height)
+        val note = noteBounds(shown, text)
+        assertTrue("${scene.name}: the note is on screen", note.top >= 0 && note.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, note.left, note.top, note.width(), note.height())
     }
 
     /** The whole window, drawn as it is on screen. */
@@ -203,6 +223,9 @@ class HomeNotesLookTest {
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
+        /** The space above and below a note's line (KitSpaced). */
+        const val NOTE_SPACE_DP = 5
+
         const val NOW = 1_770_000_000_000L
         const val BROKEN = "Суммарный размер портфеля слишком велик или некорректен."
 
@@ -233,6 +256,11 @@ class HomeNotesLookTest {
                 rows(kit).addTo(page)
             },
             Scene("row overdrawn", "Проверьте остаток") { kit, page ->
+                operations = OVERDRAWN
+                rows(kit).addTo(page)
+            },
+            Scene("row overdrawn hidden", "Проверьте остаток") { kit, page ->
+                hidden = true
                 operations = OVERDRAWN
                 rows(kit).addTo(page)
             },
