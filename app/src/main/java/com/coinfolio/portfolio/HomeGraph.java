@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
@@ -85,7 +86,7 @@ final class HomeGraph {
             @Override public long now(){return a.services.history().now();}
             @Override public Double priceAt(String coin,long at){return a.services.history().priceAt(coin,at);}
             @Override public PerformanceSeries.Frame portfolioAllTime(){return a.services.history().portfolioAllTime();}
-            @Override public View eye(boolean compact){return a.amounts.eyeButton(compact);}
+            @Override public HeadingEye eye(){return a.amounts.homeEye();}
             @Override public String bookName() {
                 return BooksScreen.name(a.account.books, a.account.activeBook);
             }

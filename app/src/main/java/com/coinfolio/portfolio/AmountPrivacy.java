@@ -59,6 +59,11 @@ final class AmountPrivacy {
         return Eyes.eyeView(a, new EyeLook(balancesHidden, compact, a.kit.accent), a.motion::enabled, this::toggle);
     }
 
+    /** The smaller eye beside the portfolio's value on the home page (HomeBalance). */
+    HeadingEye homeEye() {
+        return new HeadingEye(new EyeLook(balancesHidden, true, a.kit.accent), this::toggle);
+    }
+
     /** The eye of a page's heading. */
     HeadingEye headingEye() {
         return new HeadingEye(new EyeLook(balancesHidden, false, a.kit.accent), this::toggle);

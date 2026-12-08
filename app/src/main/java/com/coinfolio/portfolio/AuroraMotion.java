@@ -123,12 +123,6 @@ final class AuroraMotion {
         });
     }
 
-    void enter(View view, int offsetDp, long millis) {
-        reveal(view, .72f, offsetDp, millis, 0);
-    }
-
-    void updateAmount(View view) { reveal(view, .62f, 0, 320, 0); }
-
     void row(View view, int index) { reveal(view, .72f, 5, 220, index * 12L); }
 
     /** Paragraphs of a written analysis appear one after another, as if being composed. */

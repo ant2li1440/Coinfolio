@@ -3,6 +3,8 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Rect
 import android.os.Looper
 import android.util.TypedValue
 import android.view.View
@@ -18,7 +20,7 @@ import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.EyeLook
-import com.coinfolio.portfolio.ui.kit.eyeView
+import com.coinfolio.portfolio.ui.kit.HeadingEye
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -101,8 +103,7 @@ class HomeBalanceLookTest {
         override fun now() = NOW
         override fun priceAt(coin: String, at: Long): Double? = null
         override fun portfolioAllTime(): PerformanceSeries.Frame? = null
-        override fun eye(compact: Boolean) =
-            eyeView(activity, EyeLook(scene.hidden, compact, kit.accent), motion::enabled) {}
+        override fun eye() = HeadingEye(EyeLook(scene.hidden, true, kit.accent)) {}
         override fun bookName() = "Основной"
         override fun showBooks() = Unit
         override fun toggleTheme() = Unit
@@ -337,6 +338,81 @@ class HomeBalanceLookTest {
         for (text in result) assertEquals("«${text.text}»", expected, text.size, SIZE_TOLERANCE)
     }
 
+    /** The amount in a picture: the first row with its ink, and its darkest ink (red, green and blue summed). */
+    private data class Ink(val top: Int, val darkest: Int)
+
+    /** The amount's ink in [screen] within [at], on a page of [background]. */
+    private fun ink(screen: Bitmap, at: Rect, background: Int): Ink {
+        var top = -1
+        var darkest = Int.MAX_VALUE
+        for (y in at.top until at.bottom) for (x in at.left until at.right) {
+            val pixel = screen.getPixel(x, y)
+            if (pixel == background) continue
+            if (top < 0) top = y
+            darkest = minOf(darkest, Color.red(pixel) + Color.green(pixel) + Color.blue(pixel))
+        }
+        return Ink(top, darkest)
+    }
+
+    /**
+     * Draws the value of [home] on a light page with Compose's clock held: the amount as it comes on screen, then
+     * once its motion is over. The page's clock first moves on [MOTION_MS], as between two prices.
+     */
+    private fun comingOnScreen(home: HomeSummary): Pair<Ink, Ink> {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MOTION_MS))
+        val palette = AuroraTheme.light()
+        val density = activity.resources.displayMetrics.density
+        val page = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(palette.background)
+            val side = (SIDE_DP * density).toInt()
+            setPadding(side, 0, side, 0)
+        }
+        val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(hero, LinearLayout.LayoutParams((USUAL_DP * density).toInt(), -2))
+        this.hero = hero
+        activity.setContentView(page)
+        home.addBalance(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
+        // A frame of the page's own clock lays the page out; Compose's clock, held, keeps the motion at its start.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+        val first = drawn(activity.window.decorView)
+        compose.mainClock.advanceTimeBy(MOTION_MS)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+        val last = drawn(activity.window.decorView)
+        val at = UiNodes.all(hero).single { it.description.endsWith(". Открыть историю стоимости") }.bounds
+        return ink(first, at, palette.background) to ink(last, at, palette.background)
+    }
+
+    /**
+     * While the app's motion is on, the first amount shown enters, 4dp lower and fainter at first; a changed amount
+     * pulses, fainter at first but where it stays; the same amount shown again keeps still, as the amount's View did.
+     * With the motion off, a changed amount is drawn where and as it stays at once.
+     */
+    @Test fun theFirstAmountEntersAndAChangedOnePulses() {
+        I18n.use(false)
+        compose.mainClock.autoAdvance = false
+        motion.start()
+        val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
+            .apply { setPalette(AuroraTheme.light()) }
+        val home = summary(kit)
+        val lower = Math.round(ENTER_DP * activity.resources.displayMetrics.density)
+        scene = SCENES.first { it.name == "gain" }
+        val (entering, entered) = comingOnScreen(home)
+        assertEquals("Entering: lower", entered.top + lower, entering.top)
+        assertTrue("Entering: fainter", entering.darkest > entered.darkest)
+        scene = SCENES.first { it.name == "loss" }
+        val (pulsing, pulsed) = comingOnScreen(home)
+        assertEquals("A changed amount: where it stays", pulsed.top, pulsing.top)
+        assertTrue("A changed amount: fainter", pulsing.darkest > pulsed.darkest)
+        val (again, still) = comingOnScreen(home)
+        assertEquals("The same amount again: still", still, again)
+        motion.setEnabled(false)
+        scene = SCENES.first { it.name == "gain" }
+        val (unmoved, settled) = comingOnScreen(home)
+        assertEquals("With the motion off: as it stays at once", settled, unmoved)
+        motion.stop()
+    }
+
     private companion object {
         /** The result's size in sp, as ViewKit.text was given it, and how far a size in pixels may be off. */
         const val RESULT_SP = 13f
@@ -346,6 +422,15 @@ class HomeBalanceLookTest {
         const val FOLDER = "home-balance"
         val PNG = Bitmap.CompressFormat.PNG
         const val FULL = 100
+
+        /** Longer than the amount's motion, and than the 400 ms between two pulses. */
+        const val MOTION_MS = 1_000L
+
+        /** A frame of the page's clock. */
+        const val FRAME_MS = 16L
+
+        /** How much lower the first amount enters (AuroraMotion.enter). */
+        const val ENTER_DP = 4
 
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
