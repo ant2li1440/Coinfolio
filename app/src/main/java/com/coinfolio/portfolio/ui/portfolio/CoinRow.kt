@@ -29,7 +29,8 @@ class CoinRowLook(val line: CoinLineLook, val footer: CoinFooter)
 
 /**
  * A coin row of the home page, drawn by Compose: its line, the note under it (as ViewKit.addNote added it) and the
- * divider. What the row does (its tap, ripple and press, and what a screen reader says of it) stays with its View.
+ * divider. What the row does (its tap, ripple and press, and what a screen reader says of it) PortfolioRows sets on
+ * the view [view] returns.
  */
 object CoinRow {
     @JvmStatic
