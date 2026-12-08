@@ -136,25 +136,14 @@ class BalanceFormLookTest {
         return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
     }
 
-    /** The recorded picture [name], or null when it is not recorded. */
-    private fun recorded(name: String): Bitmap? =
-        javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")?.use { BitmapFactory.decodeStream(it) }
-
     /** Holds [drawn] against its recorded picture [name]: what is wrong, or null. */
     private fun compare(name: String, drawn: Bitmap, out: File?): String? {
         out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
-        return differs(name, recorded(name) ?: return "$name: not recorded", drawn)
-    }
-
-    /** Holds [drawn] against [recorded], kept as [name] where they differ: what is wrong, or null. */
-    private fun differs(name: String, recorded: Bitmap, drawn: Bitmap): String? {
+        val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
+            ?.use { BitmapFactory.decodeStream(it) } ?: return "$name: not recorded"
         val kept = DrawnPictures.keepIfDifferent("BalanceFormLookTest-$name", recorded, drawn)
         return if (kept == null) null else "$name: drawn differently"
     }
-
-    /** [picture] under its first [top] rows of pixels. */
-    private fun under(picture: Bitmap, top: Int): Bitmap =
-        Bitmap.createBitmap(picture, 0, top, picture.width, picture.height - top)
 
     private fun assertDrawnAsRecorded(runs: List<Pair<String, Boolean>>, type: String = "") {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
@@ -181,25 +170,20 @@ class BalanceFormLookTest {
     fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS.take(1), "type-200-android-14-")
 
     /**
-     * The form stays open while the theme changes under it («Авто» follows the system): under the coin's row it then
-     * looks just as the form opened in the dark theme (`dark-ru-*.png`), fields, balance and error alike. The coin's
-     * sign is left out: it keeps the colours it was drawn in (KitCoinSignLook takes them once, and the dialog's restyle
-     * passes it over), a fault of its own, put right on its own.
+     * The form stays open while the theme changes under it («Авто» follows the system): it then looks just as the form
+     * opened in the dark theme (`dark-ru-*.png`), the coin's sign, fields, balance and error alike.
      */
-    @Test fun aFormOnScreenWhenTheThemeChangesDrawsItsFieldsInTheNewColours() {
+    @Test fun aFormOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
+        val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         I18n.use(false)
         val wrong = SCENES.mapNotNull { scene ->
             val dialog = open(scene, "light")
             balance.theme("dark")
             balance.restyle()
             settle()
-            val drawn = capture(dialog)
-            val top = form(dialog).getChildAt(0).bottom
-            val name = "dark-ru-${scene.name}"
-            val recorded = recorded(name) ?: return@mapNotNull "$name: not recorded"
-            differs("$name-under-the-coin", under(recorded, top), under(drawn, top))
+            compare("dark-ru-${scene.name}", capture(dialog), out)
         }
-        assertEquals("Fields not drawn in the new colours", emptyList<String>(), wrong)
+        assertEquals("Not drawn in the new colours", emptyList<String>(), wrong)
     }
 
     private companion object {

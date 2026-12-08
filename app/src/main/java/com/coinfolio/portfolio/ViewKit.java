@@ -17,6 +17,7 @@ import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingColors;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
+import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.KitCoinSigns;
 import com.coinfolio.portfolio.ui.kit.KitFieldLook;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
@@ -168,6 +169,11 @@ final class ViewKit {
     /** How the sign of [asset] looks: its disc, its letter's colour and where its logo comes from (KitCoinSign). */
     KitCoinSignLook coinSign(Portfolio.Asset asset) {
         return new KitCoinSignLook(asset.id, asset.name, asset.glyph, palette.raised, accent, logos);
+    }
+
+    /** Gives [sign] the colours [coinSign] gives a sign now: after the theme changed under it. */
+    void recolor(KitCoinSignView sign) {
+        sign.recolor(palette.raised, accent);
     }
 
     /** The sign of [asset], [size] dp across: its logo, or its letter until the logo comes (KitCoinSign). */

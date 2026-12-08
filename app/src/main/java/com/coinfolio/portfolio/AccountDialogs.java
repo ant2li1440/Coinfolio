@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
+import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
@@ -183,6 +184,10 @@ final class AccountDialogs {
         }
         if (view instanceof KitFormFieldView) {
             ((KitFormFieldView) view).restyle(kit.formFieldLook());
+            return;
+        }
+        if (view instanceof KitCoinSignView) {
+            kit.recolor((KitCoinSignView) view);
             return;
         }
         AuroraTheme.Palette palette = kit.palette;
