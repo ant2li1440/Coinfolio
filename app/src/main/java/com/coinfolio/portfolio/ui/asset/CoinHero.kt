@@ -1,0 +1,97 @@
+package com.coinfolio.portfolio.ui.asset
+
+import android.content.Context
+import android.view.View
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.VogueTheme
+import com.coinfolio.portfolio.ui.kit.KitCoinSign
+import com.coinfolio.portfolio.ui.kit.KitCoinSignLook
+import com.coinfolio.portfolio.ui.kit.KitColors
+import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.KitOverline
+import com.coinfolio.portfolio.ui.kit.kitType
+import com.coinfolio.portfolio.ui.kit.kitViewSize
+import kotlin.math.roundToInt
+
+/**
+ * What the row at the top of a coin's page shows, worked out by CoinPage: the coin's [name] (in small capitals),
+ * its [ticker], [about] it (its rank by market cap and its price, or its price alone) and its [sign].
+ */
+class CoinHeroLook(
+    val name: String,
+    val ticker: String,
+    val about: String,
+    val sign: KitCoinSignLook,
+)
+
+/** The row at the top of a coin's page, drawn by Compose. */
+object CoinHero {
+    @JvmStatic
+    fun view(context: Context, look: CoinHeroLook, colors: KitColors): View =
+        ComposeView(context).apply { setContent { Hero(look, colors) } }
+}
+
+private const val TICKER_SP = 38
+private const val ABOUT_SP = 15
+private const val SIGN_DP = 64
+
+/**
+ * As the row of Views was: the name, the ticker and what is said about the coin one under another in the room left,
+ * and the coin's sign at the end, all from the top. The ticker on one line, cut with «…» when it is too long.
+ */
+@Composable
+private fun Hero(look: CoinHeroLook, colors: KitColors) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            KitOverline(look.name, colors.muted)
+            val ticker = I18n.tr(look.ticker) ?: look.ticker
+            Text(
+                ticker,
+                Modifier.clipToBounds().fillMaxWidth(),
+                Color(colors.ink),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = viewType(TICKER_SP),
+            )
+            KitLabel(look.about, aboutType(), colors.muted)
+        }
+        KitCoinSign(look.sign, SIGN_DP)
+    }
+}
+
+/**
+ * ViewKit's type for [sp] (kitType) at the size TextView gave it in pixels (kitViewSize): Compose would make large
+ * type smaller than TextView did when the system's type is made larger, on Androids before 14.
+ */
+@Composable
+private fun viewType(sp: Int): TextStyle {
+    val type = kitType(sp.sp)
+    return type.copy(fontSize = kitViewSize(type.fontSize.value.roundToInt()))
+}
+
+/**
+ * What is said about the coin as its TextView had it: ViewKit's type for small text (tabular figures), with
+ * Cormorant's italic face itself (VogueTheme.displayItalic) at 15sp.
+ */
+@Composable
+private fun aboutType(): TextStyle {
+    val context = LocalContext.current
+    val family = remember(context) { FontFamily(VogueTheme.displayItalic(context)) }
+    return viewType(ABOUT_SP).copy(fontFamily = family)
+}

@@ -12,6 +12,9 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
+import com.coinfolio.portfolio.ui.asset.CoinHero;
+import com.coinfolio.portfolio.ui.asset.CoinHeroLook;
+import com.coinfolio.portfolio.ui.kit.KitColors;
 
 import java.util.List;
 import java.util.Map;
@@ -166,25 +169,16 @@ final class CoinPage {
         content.addView(actions(id), actionParams);
     }
 
-    /** The name, ticker, rank and price over the coin's artwork; returns the block below them. */
+    /**
+     * The name, ticker, rank and price beside the coin's sign (Compose, CoinHero) over the coin's artwork; returns
+     * the block below them.
+     */
     private LinearLayout hero(LinearLayout content, Portfolio.Asset definition, String id, Double quote) {
-        LinearLayout hero = kit.horizontal();
-        hero.setGravity(Gravity.TOP);
-        LinearLayout names = new LinearLayout(activity);
-        names.setOrientation(LinearLayout.VERTICAL);
-        names.addView(kit.overline(definition.name));
-        TextView symbol = kit.text(definition.symbol, 38, kit.ink, false);
-        symbol.setSingleLine(true);
-        symbol.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        names.addView(symbol);
         Integer rank = host.ranks().get(id);
-        TextView about = kit.text(rank == null ? "Цена " + unitPrice(quote)
-                : "#" + rank + " по капитализации · цена " + unitPrice(quote), 12, kit.muted, false);
-        about.setTypeface(VogueTheme.displayItalic(activity));
-        about.setTextSize(15);
-        names.addView(about);
-        hero.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
-        hero.addView(kit.coinIcon(definition, 64));
+        String about = rank == null ? "Цена " + unitPrice(quote)
+                : "#" + rank + " по капитализации · цена " + unitPrice(quote);
+        CoinHeroLook look = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition));
+        View hero = CoinHero.view(activity, look, KitColors.from(kit.palette));
         LinearLayout heroBlock = new LinearLayout(activity);
         heroBlock.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, -2);

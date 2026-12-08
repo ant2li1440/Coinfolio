@@ -164,7 +164,8 @@ public class ScreensTest {
         fixture.seed();
         fixture.invoke("openAsset", new Class<?>[]{String.class}, "bitcoin");
         idle();
-        assertNotNull(find(root(), text("BTC")));
+        // The ticker at the top, whether a TextView or Compose shows it.
+        assertTrue(UiNodes.texts(root()).stream().anyMatch(t -> t.getValue().equals("BTC")));
         assertNotNull(find(root(), text("$30 752,64")));           // 0.4496 BTC · 68 400
         // The figures under the hero are Compose: AssetScreenTest checks them.
         assertNotNull(fixture.get("assetHost"));
