@@ -4,7 +4,6 @@ import com.coinfolio.portfolio.domain.*;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
 import com.coinfolio.portfolio.ui.portfolio.HomeTop;
@@ -226,26 +225,29 @@ public class ScreensTest {
         idle();
     }
 
-    private EditText search() {
-        return (EditText) find(root(), description("Поиск по названию или тикеру актива"));
+    /** The home search, an EditText or a field drawn by Compose alike; null while it is closed. */
+    private UiFields.Field search() {
+        return UiFields.all(root()).stream()
+                .filter(field -> field.getDescription().equals("Поиск по названию или тикеру актива"))
+                .findFirst().orElse(null);
     }
 
     @Test public void homeSearchRemembersTheQueryAndKeepsFocusWhenTheScreenIsRebuilt() throws Exception {
         showHome();
         tap("Поиск в портфеле");
         idle();
-        EditText field = search();
+        UiFields.Field field = search();
         assertNotNull("The search opens under «Активы»", field);
-        assertTrue("The opened search takes the cursor", field.hasFocus());
-        field.setText("sol");
+        assertTrue("The opened search takes the cursor", field.getFocused());
+        field.type("sol");
         idle();
         assertEquals("sol", ((PortfolioViewModel) fixture.invoke("portfolioModel")).getQuery());
         fixture.invoke("render");
         idle();
-        EditText rebuilt = search();
-        assertNotSame(field, rebuilt);
-        assertEquals("sol", rebuilt.getText().toString());
-        assertTrue("The rebuilt search keeps the cursor", rebuilt.hasFocus());
+        UiFields.Field rebuilt = search();
+        assertNotNull("The search is there after the rebuild", rebuilt);
+        assertEquals("sol", rebuilt.getText());
+        assertTrue("The rebuilt search keeps the cursor", rebuilt.getFocused());
     }
 
     @Test public void homeSortOffersShareAndRank() throws Exception {

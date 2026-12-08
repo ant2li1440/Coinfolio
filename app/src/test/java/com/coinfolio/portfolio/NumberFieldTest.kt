@@ -14,10 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/**
- * Where a form field puts the cursor when it gets it: after the text, as for the first tap; and at the place it is
- * given when it gets back the cursor it had before the screen was rebuilt ([NumberField.takeCursor]).
- */
+/** Where a form field puts the cursor when it gets it: after the text, as for the first tap. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class NumberFieldTest {
@@ -57,25 +54,5 @@ class NumberFieldTest {
         idle()
         assertTrue("The field has the cursor", field.hasFocus())
         assertEquals("The cursor is after the text", "bitcoin".length, field.selectionStart)
-    }
-
-    @Test fun gettingTheCursorBackKeepsItsPlace() {
-        val field = field("bitcoin", at = 2)
-        field.takeCursor(3)
-        idle()
-        assertTrue("The field has the cursor", field.hasFocus())
-        assertEquals("The cursor is where it is put", 3, field.selectionStart)
-        assertEquals("Nothing is selected", 3, field.selectionEnd)
-    }
-
-    @Test fun aPlaceOutsideTheTextIsKeptWithinIt() {
-        val field = field("eth", at = 0)
-        field.takeCursor(TOO_FAR)
-        idle()
-        assertEquals("eth".length, field.selectionStart)
-    }
-
-    private companion object {
-        const val TOO_FAR = 10
     }
 }

@@ -3,12 +3,17 @@ package com.coinfolio.portfolio
 import android.graphics.Rect
 import android.view.View
 import android.widget.EditText
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 
 /**
- * The text fields of a window as a screen reader finds them, as UiNodes finds its controls: what is typed in a field,
- * its hint, what it is called, whether it has the cursor and where. Robolectric and device tests use it on the main
- * thread. (Fields are still EditTexts; a Compose field is to be read here too once the first one is drawn, so the
- * tests that use this need not change.)
+ * The text fields of a window as a screen reader finds them, as UiNodes finds its controls, whether a field is an
+ * EditText or drawn by Compose: what is typed in it, its hint, what it is called, whether it has the cursor and where.
+ * Robolectric and device tests use it on the main thread, so a field can move to Compose without rewriting them.
  */
 object UiFields {
     /**
@@ -43,9 +48,35 @@ object UiFields {
         fun place(at: Int) = hands.place(at)
     }
 
-    /** Every visible text field under [root], in drawing order. */
+    /** Every visible text field under [root], an EditText or a Compose field alike, in drawing order. */
     @JvmStatic fun all(root: View): List<Field> = mutableListOf<Field>().also { out ->
-        UiNodes.walk(root, { _, _ -> }) { view -> if (view is EditText) out += field(view) }
+        UiNodes.walk(root, { owner, node -> composed(owner, node)?.let { out += it } }) { view ->
+            if (view is EditText) out += field(view)
+        }
+    }
+
+    /**
+     * The Compose field [node] is, or null when it is not one: what a screen reader reads of it, its hint being the
+     * text it shows while it is empty. Its hands are its own actions, for typing and for the cursor's place.
+     */
+    private fun composed(owner: ViewRootForTest, node: SemanticsNode): Field? {
+        val config = node.config
+        val typed = config.getOrNull(SemanticsProperties.EditableText)?.text ?: return null
+        val shown = node.children.firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.Text) }
+        val hint = if (typed.isEmpty()) shown?.joinToString(" ").orEmpty() else ""
+        val description = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+        val focused = config.getOrNull(SemanticsProperties.Focused) == true
+        val cursor = if (focused) config.getOrNull(SemanticsProperties.TextSelectionRange)?.start else null
+        val hands = object : Hands {
+            override fun type(value: String) {
+                config[SemanticsActions.SetText].action?.invoke(AnnotatedString(value))
+            }
+
+            override fun place(at: Int) {
+                config[SemanticsActions.SetSelection].action?.invoke(at, at, false)
+            }
+        }
+        return Field(typed, hint, description, cursor, UiNodes.onScreen(owner, node.boundsInRoot), hands)
     }
 
     private fun field(view: EditText): Field {

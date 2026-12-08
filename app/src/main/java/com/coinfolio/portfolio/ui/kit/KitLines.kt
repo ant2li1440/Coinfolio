@@ -23,6 +23,17 @@ fun kitViewSize(sp: Int): TextUnit {
 }
 
 /**
+ * A size of [sp] that a TextView takes from a style or theme, in whole pixels as it reads them there
+ * (TypedArray.getDimensionPixelSize: rounded half up), as Compose's size.
+ */
+@Composable
+fun kitStyleSize(sp: Int): TextUnit {
+    val metrics = LocalContext.current.resources.displayMetrics
+    val pixels = (applyDimension(COMPLEX_UNIT_SP, sp.toFloat(), metrics) + HALF).toInt()
+    return with(LocalDensity.current) { pixels.toSp() }
+}
+
+/**
  * [style] with TextView's setLineSpacing(extra, 1): every line [extra] (whole pixels) taller, the
  * space under the line and none under the last.
  */

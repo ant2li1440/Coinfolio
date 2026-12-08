@@ -2,9 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -12,10 +9,14 @@ import android.widget.ListView;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.KitFieldLook;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeading;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingActions;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingLook;
+import com.coinfolio.portfolio.ui.portfolio.HomeSearch;
+import com.coinfolio.portfolio.ui.portfolio.HomeSearchLook;
 import com.coinfolio.portfolio.ui.portfolio.HomeSections;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.portfolio.SectionRow;
@@ -26,7 +27,7 @@ import java.util.List;
 /**
  * The home page: the picture header with the balance, today's move, other assets, the asset list
  * with its search and sort, and below the rows the closed other assets and the connected exchanges.
- * Keeps the search field, so a rebuild returns the cursor to where it was.
+ * Keeps what is typed in the search and its cursor, so a rebuild shows the field as it was.
  */
 final class HomePage {
     static final String PRIVATE_VALUE = "••••";
@@ -52,9 +53,9 @@ final class HomePage {
     private final Activity activity;
     private final ViewKit kit;
     private final Host host;
-    private NumberField search;
+    /** What is typed in the search and where its cursor is, across rebuilds; null until it is first shown. */
+    private KitFieldState search;
     private boolean searchFocused;
-    private int searchCursor;
 
     HomePage(Activity activity, ViewKit kit, Host host) {
         this.activity = activity;
@@ -62,22 +63,19 @@ final class HomePage {
         this.host = host;
     }
 
-    /** Before the screen is rebuilt: remembers whether the search had the cursor, and where. */
+    /** Before the screen is rebuilt: remembers whether the search had the cursor (its place is in [search]). */
     void beforeRender() {
-        searchFocused = search != null && search.hasFocus();
-        searchCursor = search == null ? 0 : search.getSelectionStart();
-        search = null;
+        searchFocused = search != null && search.getHasCursor();
     }
 
-    /** After the rebuild: the new search field gets the cursor back. */
+    /** After the rebuild: the new search field, if there is one, gets the cursor back where it was. */
     void afterRender() {
-        if (!searchFocused || search == null) return;
-        search.takeCursor(searchCursor);
+        if (searchFocused) search.takeCursor();
     }
 
     /** The search was just shown: it takes the cursor. */
     void focusSearch() {
-        if (host.model().getSearchVisible() && search != null) search.requestFocus();
+        if (host.model().getSearchVisible() && search != null) search.takeCursor();
     }
 
     void toggleSearch() {
@@ -146,19 +144,25 @@ final class HomePage {
                 .setNegativeButton("Закрыть", null).show();
     }
 
+    /**
+     * «Найти в портфеле» and the field under it, as ViewKit.input made them, 10dp above the rows. The field shows
+     * the query; once it is another (the search was closed, or the account changed) it starts again from it.
+     */
     private void addSearch(LinearLayout content) {
-        NumberField field = kit.input(content, "Найти в портфеле", host.model().getQuery(), InputType.TYPE_CLASS_TEXT);
-        search = field;
-        field.setHint("Название или тикер");
-        field.setContentDescription("Поиск по названию или тикеру актива");
-        field.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable text) {
-                host.model().setQuery(field.getText().toString());
-                host.rows().refresh();
-            }
-        });
+        String query = host.model().getQuery();
+        if (search == null || !search.getText().equals(query)) search = new KitFieldState(query, this::searched);
+        AuroraTheme.Palette palette = kit.palette;
+        KitFieldLook field = new KitFieldLook(kit.ink, kit.muted, kit.accent,
+                kit.interactiveSurface(palette.raised, palette.raised, kit.line));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = kit.dp(10);
+        content.addView(HomeSearch.view(activity, new HomeSearchLook(kit.muted, field), search), lp);
+    }
+
+    /** What is typed in the search filters the rows at once. */
+    private void searched(String query) {
+        host.model().setQuery(query);
+        host.rows().refresh();
     }
 
     /** One row per connected exchange with its last known total; nothing until the ledger is ready. */
