@@ -9,11 +9,11 @@ import java.util.function.Consumer
 
 /**
  * The forms of a coin (OperationForms) as the app shows them on [activity], for tests: those of its balance
- * (showBalanceOperation), the sale (showSale), income (showIncome) and the swap for another coin (showSwap). Bitcoin
- * held at [HELD] coins that cost [COST], quoted today at [QUOTE]; the ledger ready, every operation a form writes kept
- * in [saved] and every swap in [swaps] (no balance is checked: what a form does is tested, not the ledger's rules). The
- * coin a form asks to be chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: translated, styled,
- * full screen).
+ * (showBalanceOperation), the sale (showSale), income (showIncome), the swap for another coin (showSwap) and the
+ * purchase (showPurchase). Bitcoin held at [HELD] coins that cost [COST], quoted today at [QUOTE], the coin on screen;
+ * the ledger ready, every operation a form writes kept in [saved], every swap in [swaps] and every purchase in
+ * [purchases] (no balance is checked: what a form does is tested, not the ledger's rules). The coin a form asks to be
+ * chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: translated, styled, full screen).
  */
 class CoinForms(private val activity: ComponentActivity) {
     /** Each operation written. */
@@ -21,6 +21,9 @@ class CoinForms(private val activity: ComponentActivity) {
 
     /** Each swap written: the purchase of the coin received and the sale of the coin given, under one id. */
     val swaps = mutableListOf<Pair<Portfolio.Purchase, Portfolio.BalanceOperation>>()
+
+    /** Each purchase written. */
+    val purchases = mutableListOf<Portfolio.Purchase>()
 
     /** Whom to tell of the coin chosen, as the coin picker a form opened tells it ([pick]); null when none is open. */
     private var choosing: Consumer<Portfolio.Asset>? = null
@@ -49,7 +52,10 @@ class CoinForms(private val activity: ComponentActivity) {
             operations: List<Portfolio.BalanceOperation>,
         ) = Unit
 
-        override fun savePurchase(purchase: Portfolio.Purchase) = Unit
+        override fun savePurchase(purchase: Portfolio.Purchase) {
+            purchases += purchase
+        }
+
         override fun deletePurchase(id: String) = Unit
         override fun saveOperation(operation: Portfolio.BalanceOperation) {
             saved += operation
@@ -80,6 +86,9 @@ class CoinForms(private val activity: ComponentActivity) {
 
     /** Shows the form of a swap of Bitcoin for another coin. */
     fun swap() = forms.showSwap(COIN)
+
+    /** Shows the form of the purchase [existing] (null: a new purchase of Bitcoin, the coin on screen). */
+    fun purchase(existing: Portfolio.Purchase?) = forms.showPurchase(existing)
 
     /** Whether a form asked for a coin to be chosen (the coin picker open) and none has been yet. */
     val choosingCoin: Boolean get() = choosing != null
@@ -120,5 +129,8 @@ class CoinForms(private val activity: ComponentActivity) {
 
         /** Income written before: 0.02 BTC on 15 March 2026 at $50,000 (worth $1,000), from Earn. */
         val INCOME = Portfolio.BalanceOperation.income("inc1", COIN, 0.02, 50_000.0, 1_000.0, "2026-03-15", "Earn")
+
+        /** A purchase written before: 0.1 BTC on 15 March 2026 at $50,000, $5,010 paid with the fees. */
+        val PURCHASE = Portfolio.Purchase("buy1", COIN, 0.1, 50_000.0, "2026-03-15", 5_010.0)
     }
 }
