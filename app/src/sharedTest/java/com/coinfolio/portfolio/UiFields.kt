@@ -12,8 +12,18 @@ import android.widget.EditText
  */
 object UiFields {
     /**
-     * A text field: what is typed in it, its [hint] (shown while it is empty), what a screen reader calls it, where
-     * the cursor is in it (null when the field does not have the cursor), and where the field is on screen.
+     * What a test does in a field as a person would: type in it, or put the cursor at a place in what is typed. Each
+     * is one step, and the field is drawn again after it: a Compose field puts the cursor only in the text it drew.
+     */
+    interface Hands {
+        fun type(value: String)
+        fun place(at: Int)
+    }
+
+    /**
+     * A text field: what is typed in it, its [hint] (what it shows while it is empty; empty once something is typed),
+     * what a screen reader calls it, where the cursor is in it (null when the field does not have the cursor), and
+     * where the field is on screen.
      */
     class Field(
         val text: String,
@@ -21,16 +31,16 @@ object UiFields {
         val description: String,
         val cursor: Int?,
         val bounds: Rect,
-        private val write: (String, Int) -> Unit,
+        private val hands: Hands,
     ) {
         /** Whether the field has the cursor. */
         val focused: Boolean get() = cursor != null
 
-        /**
-         * Puts [value] in the field in place of what was there, as typing it would, the cursor [at] that place in it
-         * (after it unless said otherwise).
-         */
-        fun type(value: String, at: Int = value.length) = write(value, at)
+        /** Puts [value] in the field in place of what was there, the cursor after it, as typing it would. */
+        fun type(value: String) = hands.type(value)
+
+        /** Puts the cursor [at] that place in what is typed (once it is drawn), as a tap there would. */
+        fun place(at: Int) = hands.place(at)
     }
 
     /** Every visible text field under [root], in drawing order. */
@@ -39,13 +49,17 @@ object UiFields {
     }
 
     private fun field(view: EditText): Field {
-        val write = { value: String, at: Int ->
-            view.setText(value)
-            view.setSelection(at)
+        val hands = object : Hands {
+            override fun type(value: String) {
+                view.setText(value)
+                view.setSelection(value.length)
+            }
+
+            override fun place(at: Int) = view.setSelection(at)
         }
-        val hint = view.hint?.toString().orEmpty()
+        val hint = if (view.text.isEmpty()) view.hint?.toString().orEmpty() else ""
         val description = view.contentDescription?.toString().orEmpty()
         val cursor = if (view.hasFocus()) view.selectionStart else null
-        return Field(view.text.toString(), hint, description, cursor, UiNodes.screenBounds(view), write)
+        return Field(view.text.toString(), hint, description, cursor, UiNodes.screenBounds(view), hands)
     }
 }

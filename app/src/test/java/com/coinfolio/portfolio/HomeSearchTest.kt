@@ -69,9 +69,14 @@ class HomeSearchTest {
         idle()
     }
 
-    private fun type(value: String, at: Int = value.length) {
-        field()!!.type(value, at)
+    /** Types [value] in the field; then, when [at] is given, puts the cursor there, once the text is drawn. */
+    private fun type(value: String, at: Int? = null) {
+        field()!!.type(value)
         idle()
+        if (at != null) {
+            field()!!.place(at)
+            idle()
+        }
     }
 
     @Test fun theSearchButtonOpensTheFieldWithTheCursorInIt() {
