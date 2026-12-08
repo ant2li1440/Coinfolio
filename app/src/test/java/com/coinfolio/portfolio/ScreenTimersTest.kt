@@ -9,6 +9,7 @@ import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +40,7 @@ class ScreenTimersTest {
         fixture.activity = controller.get()
         fixture.seed()
         fixture.invoke("render")
-        pass(LONG_AFTER)
+        quiet()
     }
 
     @After fun stop() {
@@ -47,6 +48,24 @@ class ScreenTimersTest {
     }
 
     private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    /**
+     * Waits until the screen is quiet. What the first drawing started off the main thread (prices asked of
+     * the network, local files) ends in real time and may ask for a redraw a little later: on a slow machine,
+     * in the middle of a test's own timers. Quiet is [QUIET_ROUNDS] rounds in a row without a redraw, each a
+     * real pause for those threads and [LONG_AFTER] on the test's clock.
+     */
+    private fun quiet() {
+        var shown = drawn()
+        var still = 0
+        var rounds = 0
+        while (still < QUIET_ROUNDS) {
+            assertTrue("The screen became quiet", rounds++ < MAX_ROUNDS)
+            Thread.sleep(REAL_PAUSE_MS)
+            pass(LONG_AFTER)
+            if (drawn() === shown) still++ else shown = drawn().also { still = 0 }
+        }
+    }
 
     /** What is on screen now: every redraw puts a new page into the content column. */
     private fun drawn(): View? = (fixture.get("content") as ViewGroup).getChildAt(0)
@@ -61,8 +80,12 @@ class ScreenTimersTest {
         snapshot()
         pass(LEDGER_PAUSE - 6)
         snapshot()
-        pass(LEDGER_PAUSE + RenderQueue.MERGE_MS - 1)
-        assertSame("The ledger pause, then the redraw pause, both after the last snapshot", before, drawn())
+        // Millisecond by millisecond, so a failure says when the screen was drawn again.
+        for (ms in 1 until LEDGER_PAUSE + RenderQueue.MERGE_MS) {
+            pass(1)
+            assertSame("The ledger pause, then the redraw pause, both after the last snapshot: redrawn $ms ms after",
+                before, drawn())
+        }
         pass(1)
         val after = drawn()
         assertNotSame(before, after)
@@ -82,5 +105,10 @@ class ScreenTimersTest {
         /** LedgerEvents waits this long after the last snapshot of a burst. */
         const val LEDGER_PAUSE = 16L
         const val LONG_AFTER = 1000L
+
+        /** The screen is quiet after this many rounds in a row without a redraw, waited for at most [MAX_ROUNDS]. */
+        const val QUIET_ROUNDS = 3
+        const val MAX_ROUNDS = 30
+        const val REAL_PAUSE_MS = 50L
     }
 }
