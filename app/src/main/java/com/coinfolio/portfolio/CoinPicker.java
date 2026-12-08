@@ -1,14 +1,10 @@
 package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -17,6 +13,8 @@ import android.widget.TextView;
 import androidx.activity.ComponentActivity;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 
 import java.util.List;
 import java.util.Locale;
@@ -112,7 +110,8 @@ final class CoinPicker {
         // The search is the work of the account that opened the dialog: when another one opens, it is cancelled.
         CoroutineScope work = host.sessionScope();
         LinearLayout box = box(10);
-        EditText query = kit.input(box, "Название или тикер монеты", "", InputType.TYPE_CLASS_TEXT);
+        KitFieldState query = new KitFieldState("");
+        kit.field(box, "Название или тикер монеты", query, FormParts.NO_WORDS, KitKeyboard.TEXT);
         TextView status = kit.text("", 13, kit.muted, false);
         box.addView(status);
         LinearLayout results = new LinearLayout(activity);
@@ -128,7 +127,7 @@ final class CoinPicker {
                     if (session.getAsBoolean()) confirm(null, picked);
                 }).create();
         search.setOnClickListener(v -> {
-            String term = query.getText().toString().trim();
+            String term = query.getText().trim();
             if (term.isEmpty()) {
                 status.setText("Введите название или тикер.");
                 return;
@@ -179,13 +178,13 @@ final class CoinPicker {
         preview.setOrientation(LinearLayout.VERTICAL);
         box.addView(preview);
         if (proposed != null) preview.addView(kit.assetRow(proposed, 17, false, 0));
+        KitFieldState id = new KitFieldState(proposed == null ? "" : proposed.id);
         // In each language's word order: I18n.tr leaves a text without Cyrillic letters as it is.
-        EditText id = kit.input(box, I18n.t("ID CoinGecko", "CoinGecko ID"), proposed == null ? "" : proposed.id,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        EditText name = kit.input(box, "Название монеты", proposed == null ? "" : proposed.name,
-                InputType.TYPE_CLASS_TEXT);
-        EditText symbol = kit.input(box, "Тикер", proposed == null ? "" : proposed.symbol,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        kit.field(box, I18n.t("ID CoinGecko", "CoinGecko ID"), id, FormParts.NO_WORDS, KitKeyboard.NO_SUGGESTIONS);
+        KitFieldState name = new KitFieldState(proposed == null ? "" : proposed.name);
+        kit.field(box, "Название монеты", name, FormParts.NO_WORDS, KitKeyboard.TEXT);
+        KitFieldState symbol = new KitFieldState(proposed == null ? "" : proposed.symbol);
+        kit.field(box, "Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS);
         TextView error = kit.text("", 12, 0xffc84d62, false);
         box.addView(error);
         ScrollView container = new ScrollView(activity);
@@ -196,21 +195,21 @@ final class CoinPicker {
         MainTimer previewUpdate = timers.timer(() -> {
             if (session.getAsBoolean() && dialog.isShowing()) {
                 String exactId = previewId[0];
-                String label = name.getText().toString().trim();
-                String ticker = symbol.getText().toString().trim().toUpperCase(Locale.ROOT);
+                String label = name.getText().trim();
+                String ticker = symbol.getText().trim().toUpperCase(Locale.ROOT);
                 preview.removeAllViews();
                 preview.addView(kit.assetRow(new Portfolio.Asset(exactId, ticker.isEmpty() ? exactId : ticker,
                         label.isEmpty() ? "Монета" : label, "◈"), 17, false, 0));
             }
         });
-        id.addTextChangedListener(afterChange(() -> {
+        id.hear(typed -> {
             previewUpdate.cancel();
             preview.removeAllViews();
-            String exactId = id.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String exactId = typed.trim().toLowerCase(Locale.ROOT);
             if (!Portfolio.validCoinId(exactId)) return;
             previewId[0] = exactId;
             previewUpdate.schedule(800);
-        }));
+        });
         dialog.setOnDismissListener(d -> previewUpdate.cancel());
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (!session.getAsBoolean()) {
@@ -218,9 +217,8 @@ final class CoinPicker {
                 return;
             }
             try {
-                Portfolio.Asset a = new Portfolio.Asset(id.getText().toString().trim().toLowerCase(Locale.ROOT),
-                        symbol.getText().toString().trim().toUpperCase(Locale.ROOT),
-                        name.getText().toString().trim(), "◈");
+                Portfolio.Asset a = new Portfolio.Asset(id.getText().trim().toLowerCase(Locale.ROOT),
+                        symbol.getText().trim().toUpperCase(Locale.ROOT), name.getText().trim(), "◈");
                 Portfolio.validateAsset(a);
                 add(a, session);
                 dialog.dismiss();
@@ -244,17 +242,5 @@ final class CoinPicker {
                 host.render();
             }
         });
-    }
-
-    private static TextWatcher afterChange(Runnable after) {
-        return new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int afterCount) {}
-
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override public void afterTextChanged(Editable e) {
-                after.run();
-            }
-        };
     }
 }

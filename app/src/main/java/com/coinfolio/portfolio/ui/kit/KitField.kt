@@ -112,6 +112,21 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
     ),
 
     /**
+     * Plain text the keyboard suggests no words for (and TYPE_TEXT_FLAG_NO_SUGGESTIONS, which no keyboard of Compose
+     * asks for: the field adds it, [input]), as an id is typed.
+     */
+    NO_SUGGESTIONS(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text)),
+
+    /** Text in capital letters, no corrections (and TYPE_TEXT_FLAG_CAP_CHARACTERS), as a ticker is typed. */
+    CAPITALS(
+        KeyboardOptions(
+            capitalization = KeyboardCapitalization.Characters,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Text,
+        ),
+    ),
+
+    /**
      * Digits with a decimal point (TYPE_CLASS_NUMBER and TYPE_NUMBER_FLAG_DECIMAL); the field takes only the digits
      * and one point of what is typed ([take]).
      */
@@ -135,8 +150,15 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
         else -> next
     }
 
-    /** What the system's keyboard is asked for besides what Compose asks it for: the sign of [SIGNED]. */
-    internal val input: Int get() = if (this == SIGNED) InputType.TYPE_NUMBER_FLAG_SIGNED else 0
+    /**
+     * What the system's keyboard is asked for besides what Compose asks it for: the sign of [SIGNED], no suggestions
+     * for [NO_SUGGESTIONS].
+     */
+    internal val input: Int get() = when (this) {
+        SIGNED -> InputType.TYPE_NUMBER_FLAG_SIGNED
+        NO_SUGGESTIONS -> InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        else -> 0
+    }
 }
 
 /** An edit of a field's text: what was there from [from] until [until] replaced by [put]. */
