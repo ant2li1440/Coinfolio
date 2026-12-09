@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -17,9 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,14 +32,20 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.domain.PerformanceSeries
+import com.coinfolio.portfolio.ui.kit.Settles
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * One chart of a [PerformanceSeries.Frame], drawn in one of several styles by
  * [PerformanceChartPainter]. A sideways drag or a tap picks the date under the finger (the page
  * keeps still meanwhile), the arrow keys step through the dates, and a screen reader hears what the
- * chart shows and how to use it. [listener] hears every date picked, the first one at once.
+ * chart shows and how to use it. [listener] hears every date picked, the first one at once. When it
+ * comes on screen it can be drawn faint and fade in ([startFaint], [fadeIn]), and draw its series in
+ * ([animateIn]); motion puts the fade at rest at once ([settle]).
  */
 internal class PerformanceChartView(
     context: Context,
@@ -45,7 +54,7 @@ internal class PerformanceChartView(
     palette: AuroraTheme.Palette,
     selectedAt: Long,
     private val listener: Listener,
-) : AbstractComposeView(context) {
+) : AbstractComposeView(context), Settles {
     enum class Type {
         /** Market value with the invested amount as a step line; the gap is profit or loss. */
         VALUE,
@@ -78,6 +87,13 @@ internal class PerformanceChartView(
     /** Share of the plot already drawn; below 1 while the draw-in runs. */
     private var progress by mutableFloatStateOf(1f)
     private var drawIn by mutableStateOf<DrawIn?>(null)
+
+    /** How opaque the chart is drawn; below 1 while it fades in. */
+    private var opacity by mutableFloatStateOf(1f)
+    private var fading: Job? = null
+
+    /** Where the fade runs: the composition's, so it moves with the frames that draw the chart. */
+    private var scope: CoroutineScope? = null
     private var touches: OnTouchListener? = null
 
     init {
@@ -95,9 +111,35 @@ internal class PerformanceChartView(
         drawIn = DrawIn(millis)
     }
 
+    /** Drawn [faint] from its first frame, until it fades in or is put at rest. */
+    fun startFaint(faint: Float) {
+        fading?.cancel()
+        fading = null
+        opacity = faint
+    }
+
+    /** Becomes opaque within [millis], from the next frame on, as a view's animation does. */
+    fun fadeIn(millis: Long) {
+        fading?.cancel()
+        val from = opacity
+        fading = scope?.launch {
+            animate(from, 1f, animationSpec = tween(millis.toInt(), easing = Ease)) { value, _ -> opacity = value }
+            fading = null
+        }
+        if (fading == null) settle()
+    }
+
+    /** Opaque at once, from the next frame drawn. */
+    override fun settle() {
+        fading?.cancel()
+        fading = null
+        opacity = 1f
+    }
+
     fun selectedPoint(): PerformanceSeries.Point? = dates.point()
 
     @Composable override fun Content() {
+        scope = rememberCoroutineScope()
         val request = drawIn
         LaunchedEffect(request) {
             if (request == null) return@LaunchedEffect
@@ -109,6 +151,7 @@ internal class PerformanceChartView(
         Canvas(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = opacity }
                 .semantics {
                     contentDescription = spoken
                     onClick { performClick() }
@@ -146,6 +189,9 @@ internal class PerformanceChartView(
 
         /** Quick at first, then slowing down. */
         private val Decelerate = Easing { 1f - (1f - it).pow(DECELERATION) }
+
+        /** The fade's curve: AuroraMotion's, a PathInterpolator through (.2, 0) and (0, 1). */
+        private val Ease = CubicBezierEasing(a = .2f, b = 0f, c = 0f, d = 1f)
 
         /** A round step for an axis of [range] with about [count] steps. */
         @JvmStatic fun niceStep(range: Double, count: Int) = PerformanceChartPainter.niceStep(range, count)

@@ -129,17 +129,23 @@ final class AuroraMotion {
     /** Paragraphs of a written analysis appear one after another, as if being composed. */
     void sequence(View view, int index) { reveal(view, 0f, 8, 300, 260 + index * 150L); }
 
-    /** A chart comes on screen: faint at first, it becomes opaque, unless it is beyond the screen's edge then. */
+    /**
+     * A chart comes on screen: it is drawn faint from its first frame and becomes opaque; one beyond the screen's
+     * edge when it is first drawn is opaque at once.
+     */
     void showChart(PerformanceChartView fresh) {
         int revision=++chartRevision;
         if (!enabled()) return;
+        fresh.startFaint(.28f);
+        moving(fresh);
         beforeDraw(activity.getWindow().getDecorView(),()->{
-            if(revision!=chartRevision||!enabled()||!fresh.getGlobalVisibleRect(new android.graphics.Rect()))return;
-            reveal(fresh,.28f,0,290,0);
+            boolean seen = fresh.getGlobalVisibleRect(new android.graphics.Rect());
+            if (revision == chartRevision && enabled() && seen) fresh.fadeIn(290);
+            else fresh.settle();
         });
     }
 
-    void finishChart(View fresh) { chartRevision++; settle(fresh); }
+    void finishChart(PerformanceChartView fresh) { chartRevision++; fresh.settle(); }
     void switchTheme(ViewGroup host, View old) {
         if (enabled() && old != null && old.getWidth() > 0) theme.show(host, old, 420);
     }
