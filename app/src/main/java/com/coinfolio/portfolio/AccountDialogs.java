@@ -208,7 +208,13 @@ final class AccountDialogs {
         if (view instanceof Button) {
             Button button = (Button) view;
             boolean primary = "aurora.primary".equals(role);
-            button.setTextColor(primary ? palette.primaryText : kit.ink);
+            int color = primary ? palette.primaryText : kit.ink;
+            if (primary || "aurora.button".equals(role)) {
+                // A button of the kit stays muted while it cannot be used, as ViewKit.styledButton made it.
+                button.setTextColor(kit.buttonText(color));
+            } else {
+                button.setTextColor(color);
+            }
             if (primary) button.setBackground(kit.primarySurface());
             else if ("aurora.button".equals(role)) {
                 button.setBackground(kit.interactiveSurface(palette.card, palette.card, kit.line));
