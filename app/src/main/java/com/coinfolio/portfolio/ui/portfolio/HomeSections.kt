@@ -37,19 +37,30 @@ class SectionRow(val line: LedgerLine, val open: Runnable)
 class SoldCoins(val link: String, val toggle: Runnable, val rows: List<SectionRow>)
 
 /**
- * The sections under the coins on the home page, drawn by Compose: «Проданные монеты» and «Биржи». Each is a view
- * of its own in the column under the coins, also when a long portfolio puts that column under its ListView.
+ * The sections under the coins on the home page, drawn by Compose as one view: «Проданные монеты» and «Биржи». The
+ * view goes in the column under the coins, or, under a long portfolio's ListView, is the list's last item.
  */
 object HomeSections {
-    /** «Проданные монеты» with its link and, opened, the coins; [press] shrinks what is held. */
+    /**
+     * «Проданные монеты» with its link and, opened, the coins, when there are coins sold out ([sold] is not null);
+     * then «Биржи» with a row for each connected exchange, when there is one ([exchanges] is not empty). With
+     * neither it is empty. [press] shrinks what is held.
+     */
     @JvmStatic
-    fun sold(context: Context, sold: SoldCoins, colors: KitColors, press: Boolean): View =
-        ComposeView(context).apply { setContent { Sold(sold, colors, press) } }
-
-    /** «Биржи» and a row for each connected exchange. */
-    @JvmStatic
-    fun exchanges(context: Context, rows: List<SectionRow>, colors: KitColors, press: Boolean): View =
-        ComposeView(context).apply { setContent { Exchanges(rows, colors, press) } }
+    fun footer(
+        context: Context,
+        sold: SoldCoins?,
+        exchanges: List<SectionRow>,
+        colors: KitColors,
+        press: Boolean,
+    ): View = ComposeView(context).apply {
+        setContent {
+            Column(Modifier.fillMaxWidth()) {
+                if (sold != null) Sold(sold, colors, press)
+                if (exchanges.isNotEmpty()) Exchanges(exchanges, colors, press)
+            }
+        }
+    }
 }
 
 /** A section's heading is 22dp below what is above it (a View's top margin). */
