@@ -49,9 +49,9 @@ class TabMemoryTest {
         }, ViewGroup.LayoutParams(-1, -2))
     }
 
-    /** A list of 300 coins after an empty column. */
+    /** A list of 300 rows after an empty column. */
     private fun list(): RowsList = LazyRows(activity, LinearLayout(activity), 0) { _, _ -> }.apply {
-        setRows(300, { TextView(activity).apply { text = "coin $it"; height = 100 } }, 0)
+        setRows(300, BlankRows.of(ROW_DP), 0)
     }
 
     private fun draw(view: View) {
@@ -106,5 +106,10 @@ class TabMemoryTest {
         assertArrayEquals(intArrayOf(5, 0, 0), tabs.saved("portfolio"))
         tabs.reset(false)
         assertNull(tabs.saved("portfolio"))
+    }
+
+    private companion object {
+        /** A row's height in the list, about as a coin row's. */
+        const val ROW_DP = 40
     }
 }

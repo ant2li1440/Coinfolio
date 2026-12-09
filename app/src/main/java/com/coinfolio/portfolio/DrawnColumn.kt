@@ -37,7 +37,7 @@ internal class DrawnColumn(context: Context, private val rows: List<DrawnRow>) {
 
     /**
      * Where the top of each row at least partly on screen is, on screen, by the row's key, as RowsList's
-     * drawnRowsOnScreen tells of the rows of a list.
+     * rowsOnScreen tells of the rows of a list.
      */
     fun rowsOnScreen(): Map<Any, Int> {
         val visible = Rect()

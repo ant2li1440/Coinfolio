@@ -4,7 +4,6 @@ import android.view.View;
 
 import com.coinfolio.portfolio.ui.kit.DrawnRow;
 
-import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
 
@@ -21,11 +20,11 @@ interface RowsList {
     /** What takes the page scroll's place on screen. */
     View view();
 
-    /** Shows [count] rows made by [makeRow] after the column, [rowGap] apart, in place of the rows shown before. */
-    void setRows(int count, IntFunction<View> makeRow, int rowGap);
-
-    /** As [setRows], with rows the list draws itself, in Compose, in place of Views. */
-    void setDrawnRows(int count, IntFunction<DrawnRow> makeRow, int rowGap);
+    /**
+     * Shows [count] rows made by [makeRow] after the column, [rowGap] apart, in place of the rows shown before. The
+     * list draws them itself, in Compose.
+     */
+    void setRows(int count, IntFunction<DrawnRow> makeRow, int rowGap);
 
     /** Puts [footer] after the rows. */
     void addFooter(View footer);
@@ -57,9 +56,9 @@ interface RowsList {
     /** The list can scroll on towards its end ([direction] above 0) or its start (below 0). */
     boolean canScroll(int direction);
 
-    /** The rows on screen now, top first: the views [makeRow] made, without the column and the footer. */
-    List<View> rowsShown();
-
-    /** Where each drawn row on screen now begins, in px from the screen's top, by its key. */
-    Map<Object, Integer> drawnRowsOnScreen();
+    /**
+     * Where each row on screen now begins, in px from the screen's top, by its key: without the column and the
+     * footer.
+     */
+    Map<Object, Integer> rowsOnScreen();
 }

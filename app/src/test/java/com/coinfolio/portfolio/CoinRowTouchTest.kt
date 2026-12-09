@@ -86,7 +86,7 @@ class CoinRowTouchTest {
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = list
-        override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) { list?.setDrawnRows(count, makeRow, 0) }
+        override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) { list?.setRows(count, makeRow, 0) }
         override fun screenRoot(): View = activity.window.decorView
         override fun scrollIdle() = true
         override fun openAsset(coin: String) { opened += coin }
