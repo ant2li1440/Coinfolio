@@ -6,9 +6,12 @@ import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import com.coinfolio.portfolio.ui.kit.PageColumnView
+import com.coinfolio.portfolio.ui.kit.PagePart
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -103,6 +106,25 @@ class PageHeaderTest {
         assertEquals(listOf("theme", "search"), calls)
     }
 
+    @Test fun aRowInAPageDrawnAsOneComposeViewSaysWhereItsThemeSwitchIs() {
+        home = false
+        subpage = true
+        val parts = mutableListOf<PagePart>()
+        header.addBrand(parts)
+        val page = PageColumnView(activity, parts, Rect(0, kit.dp(TOP_DP), 0, 0), ScrollState(0))
+        content.addView(page, LinearLayout.LayoutParams(-1, -1))
+        val brand = row()
+        val expected = if (theme.dark) "Включить светлую тему" else "Включить тёмную тему"
+        assertEquals(listOf(expected, EYE), described(brand))
+        // The new theme grows from the switch: where the page says it is, it is on screen.
+        val switch = UiNodes.find(brand, expected)!!
+        val view = header.themeSwitchView()!!
+        val at = IntArray(2).also { view.getLocationOnScreen(it) }
+        assertEquals(switch.bounds, Rect(header.themeSwitchPlace()).apply { offset(at[0], at[1]) })
+        tap(brand, expected)
+        assertEquals(listOf("theme"), calls)
+    }
+
     @Test fun otherPagesAddTheEyeAndInnerPagesDropSearchAndMenu() {
         home = false
         header.addBrand(content)
@@ -117,6 +139,9 @@ class PageHeaderTest {
     private companion object {
         /** What a screen reader says of the eye while amounts are shown. */
         const val EYE = "Скрыть все суммы"
+
+        /** The room over a page drawn as one Compose view, so its row is not at the corner of the screen. */
+        const val TOP_DP = 24
 
         /** The picture over the sign-in form: its height and the room over it. */
         const val PICTURE_DP = 128

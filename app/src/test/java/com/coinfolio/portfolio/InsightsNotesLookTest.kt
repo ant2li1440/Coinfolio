@@ -3,12 +3,11 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -91,19 +90,18 @@ class InsightsNotesLookTest {
         fixture.set("selectedSection", scene.section)
         fixture.invoke("render")
         settle()
-        val content = fixture.get("content") as LinearLayout
+        val root = fixture.activity.window.decorView
         val note = I18n.tr(scene.note)
-        val first = (0 until content.childCount).map(content::getChildAt)
-            .firstOrNull { child -> UiNodes.texts(child).any { it.value == note } }
-        assertTrue("${scene.name}: «$note» on the page", first != null)
-        // To the end of the column's last child: a short page's column is stretched to the screen below it.
-        val height = content.getChildAt(content.childCount - 1).bottom - first!!.top
-        first.requestRectangleOnScreen(Rect(0, 0, first.width, height), true)
-        settle()
-        val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { first.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the note is on screen", at[1] >= 0 && at[1] + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], first.width, height)
+        val said = UiNodes.texts(root).firstOrNull { it.value == note }
+        assertTrue("${scene.name}: «$note» on the page", said != null)
+        // The page is one Compose view: its parts, one under another, each where a View of the column was.
+        val parts = UiNodes.tagged(root, PAGE_PART_TAG)
+        val first = parts.first { it.contains(said!!.bounds) }
+        // To the end of the column's last part: a short page's column is stretched to the screen below it.
+        val height = parts.last().bottom - first.top
+        val screen = drawn(root)
+        assertTrue("${scene.name}: the note is on screen", first.top >= 0 && first.top + height <= screen.height)
+        return Bitmap.createBitmap(screen, first.left, first.top, first.width(), height)
     }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */

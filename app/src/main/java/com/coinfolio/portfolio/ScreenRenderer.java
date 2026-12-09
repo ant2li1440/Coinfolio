@@ -6,9 +6,13 @@ import android.widget.LinearLayout;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import com.coinfolio.portfolio.ui.sync.SyncLine;
 import com.google.firebase.auth.FirebaseUser;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Draws the page the navigator points at: keeps the tab position, asks the frame for a fresh
@@ -78,7 +82,12 @@ final class ScreenRenderer {
         content = frame.content;
         attachScreen(user, previous);
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
-        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) pages.header().addBrand(content);
+        // A page drawn as one Compose view gathers its parts here; the others are drawn as Views in the column.
+        List<PagePart> parts = user != null && oneView(nav) ? new ArrayList<>() : null;
+        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) {
+            if (parts != null) pages.header().addBrand(parts);
+            else pages.header().addBrand(content);
+        }
         // A file picker can answer after recreation, before Firebase has delivered a full snapshot.
         a.timers.post(() -> a.services.files().resume());
         if (user == null) {
@@ -86,14 +95,18 @@ final class ScreenRenderer {
             services.loginHost().attach(content, a.look.palette);
             return;
         }
-        addPage();
+        if (parts != null) addPage(parts);
+        else addPage();
         services.history().afterRender();
-        if (!"settings".equals(nav.selectedSection) && services.sync().needsStatus()) addSyncLine();
+        if (!"settings".equals(nav.selectedSection) && services.sync().needsStatus()) addSyncLine(parts);
+        if (parts != null) frame.showColumn(parts, samePage);
         pages.homePage().afterRender();
         I18n.translateTree(frame.screenRoot);
         // The list header is not attached yet.
         if (frame.rowsList != null || frame.composePage != null) I18n.translateTree(content);
-        if (pageMotion) a.motion.navigate(frame.page(), content.getChildAt(0), nav.backwardMotion ? -7 : 9);
+        int offset = nav.backwardMotion ? -7 : 9;
+        if (pageMotion && frame.column != null) a.motion.navigate(frame.page(), frame.column, offset);
+        else if (pageMotion) a.motion.navigate(frame.page(), content.getChildAt(0), offset);
         nav.backwardMotion = false;
         // A Compose page keeps its own position.
         if (frame.composePage == null) a.tabs.restore(position, frame.rowsList, frame.scroll);
@@ -115,12 +128,6 @@ final class ScreenRenderer {
         } else if ("history".equals(section)) {
             header.addBack(content, "История портфеля");
             pages.historyPage().render(content, null);
-        } else if ("today".equals(section)) {
-            header.addBack(content, "Что произошло сегодня");
-            renderToday();
-        } else if ("insights".equals(section)) {
-            header.addBack(content, "Анализ портфеля");
-            renderInsights();
         } else if ("exchanges".equals(section)) {
             header.addBack(content, "Биржи");
             pages.exchanges().render(content);
@@ -136,8 +143,27 @@ final class ScreenRenderer {
         }
     }
 
-    /** The sync line under the page, and a way to the account when the sync failed. */
-    private void addSyncLine() {
+    /** The pages drawn as one Compose view: «Что произошло сегодня» and «Анализ портфеля». */
+    private static boolean oneView(Navigator nav) {
+        return nav.assetHistoryCoin == null && nav.selectedCoinId == null
+                && ("today".equals(nav.selectedSection) || "insights".equals(nav.selectedSection));
+    }
+
+    /** A page drawn as one Compose view: its heading and what is under it, as [parts]. */
+    private void addPage(List<PagePart> parts) {
+        PageHeader header = a.pages.header();
+        if ("today".equals(a.nav.selectedSection)) {
+            header.addBack(parts, "Что произошло сегодня");
+            parts.add(today());
+        } else {
+            header.addBack(parts, "Анализ портфеля");
+            parts.add(insights());
+        }
+    }
+
+    /** The sync line under the page (in [parts] of a page drawn as one Compose view), and a way to the account when
+     * the sync failed. */
+    private void addSyncLine(List<PagePart> parts) {
         ViewKit kit = a.kit;
         PageAction account = a.services.sync().failed()
                 ? new PageAction(new ButtonLabel("Аккаунт и синхронизация", null), kit.pageButtonLook(0), true,
@@ -147,47 +173,37 @@ final class ScreenRenderer {
         cloudStatus = new SyncLine(a, account, kit.motion(), content.getClipChildren());
         // Told before it is on the page: Compose would show it only from the next frame, a line shorter until then.
         updateCloudStatus();
-        content.addView(cloudStatus.getView());
+        if (parts != null) parts.add(cloudStatus.getPart());
+        else content.addView(cloudStatus.getView());
     }
 
-    private void renderToday() {
+    private PagePart today() {
         InsightsScreen insights = a.pages.insights();
-        if (!a.services.sync().ready()) {
-            insights.renderLoading(content);
-            return;
-        }
+        if (!a.services.sync().ready()) return insights.loading();
         PortfolioAnalytics.Snapshot data;
         try {
             data = a.records.analyticsSnapshot();
         } catch (IllegalArgumentException ex) {
-            insights.renderFailed(content, ex.getMessage());
-            return;
+            return insights.failed(ex.getMessage());
         }
         if (!a.records.purchases.isEmpty() || !a.records.balanceOperations.isEmpty())
             a.services.history().requestAutomatic();
-        insights.renderToday(content, Insights.today(a.pages.homeSummary().coins(data)), data.rows.size());
+        return insights.today(Insights.today(a.pages.homeSummary().coins(data)), data.rows.size());
     }
 
-    private void renderInsights() {
+    private PagePart insights() {
         InsightsScreen insights = a.pages.insights();
-        if (!a.services.sync().ready()) {
-            insights.renderLoading(content);
-            return;
-        }
-        if (a.amounts.balancesHidden) {
-            insights.renderHidden(content);
-            return;
-        }
+        if (!a.services.sync().ready()) return insights.loading();
+        if (a.amounts.balancesHidden) return insights.hidden();
         PortfolioAnalytics.Snapshot data;
         try {
             data = a.records.analyticsSnapshot();
         } catch (IllegalArgumentException ex) {
-            insights.renderFailed(content, ex.getMessage());
-            return;
+            return insights.failed(ex.getMessage());
         }
         boolean compose = insightsFresh;
         insightsFresh = false;
-        insights.renderAnalysis(content, Insights.analyze(a.pages.homeSummary().facts(data)), compose);
+        return insights.analysis(Insights.analyze(a.pages.homeSummary().facts(data)), compose);
     }
 
     /** Writes the sync state into the line under the page and into the settings list. */

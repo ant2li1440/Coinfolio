@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,7 +41,7 @@ class InsightsScreenTest {
     private val opened = mutableListOf<String>()
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
         .apply { setPalette(AuroraTheme.palette(activity)) }
-    private val screen = InsightsScreen(activity, kit, motion, object : InsightsScreen.Host {
+    private val screen = InsightsScreen(kit, motion, object : InsightsScreen.Host {
         override fun amountsHidden() = hidden
         override fun assetName(coin: String) = if (coin == "bitcoin") "Bitcoin" else "Ethereum"
         override fun openAsset(coin: String) {
@@ -65,6 +66,10 @@ class InsightsScreenTest {
         orientation = LinearLayout.VERTICAL
         activity.setContentView(this)
     }
+
+    /** Puts [part] on [page] in a Compose view of its own, as wide as the page. */
+    private fun show(page: LinearLayout, part: PagePart) =
+        page.addView(ComposeView(activity).apply { setContent { part.Content() } }, LinearLayout.LayoutParams(-1, -2))
 
     private fun composed(v: View): Boolean = v is ComposeView || v is ViewGroup && (0 until v.childCount).any {
         composed(v.getChildAt(it))
@@ -138,13 +143,13 @@ class InsightsScreenTest {
 
     @Test fun beforeYesterdaysPricesThePageWaits() {
         val page = page()
-        screen.renderToday(page, null, 2)
+        show(page, screen.today(null, 2))
         assertEquals(listOf("Ждём вчерашние котировки. Потяните главный экран вниз, чтобы обновить цены."), texts(page))
     }
 
     @Test fun todayShowsTheChangeTheMoversAndTheCoinsWithoutAPrice() {
         val page = page()
-        screen.renderToday(page, twoMovers(), 3)
+        show(page, screen.today(twoMovers(), 3))
         val shown = texts(page)
         assertEquals("ИЗМЕНЕНИЕ ЗА 24 ЧАСА", shown.first())
         assertTrue(shown.contains(Formats.signedMoney(-150.0)))
@@ -160,7 +165,7 @@ class InsightsScreenTest {
 
     @Test fun aMoverRowIsAnnouncedAsOneSentence() {
         val page = page()
-        screen.renderToday(page, twoMovers(), 2)
+        show(page, screen.today(twoMovers(), 2))
         val rows = descriptions(page).filter { it.endsWith("Открыть монету") }
         fun row(name: String, money: Double, percent: Double) =
             name + ": " + Formats.signedMoney(money) + ", цена " + Formats.signedPercent(percent) + ". Открыть монету"
@@ -172,7 +177,7 @@ class InsightsScreenTest {
     @Test fun hiddenAmountsHideTheDaysMoney() {
         hidden = true
         val page = page()
-        screen.renderToday(page, Insights.Today(-150.0, -1.5, listOf(coin("bitcoin", "BTC", -200.0, -2.0))), 1)
+        show(page, screen.today(Insights.Today(-150.0, -1.5, listOf(coin("bitcoin", "BTC", -200.0, -2.0))), 1))
         val shown = texts(page)
         assertFalse(shown.contains(Formats.signedMoney(-150.0)))
         assertFalse(shown.contains(Formats.signedMoney(-200.0)))
@@ -183,7 +188,7 @@ class InsightsScreenTest {
     @Test fun todayIsShownInEnglish() {
         I18n.use(true)
         val page = page()
-        screen.renderToday(page, twoMovers(), 3)
+        show(page, screen.today(twoMovers(), 3))
         I18n.translateTree(page)
         val shown = texts(page)
         assertTrue(shown.toString(), shown.none(::hasCyrillic))
@@ -196,7 +201,7 @@ class InsightsScreenTest {
 
     @Test fun analysisShowsTheScoreAndEveryParagraph() {
         val page = page()
-        screen.renderAnalysis(page, report(), false)
+        show(page, screen.analysis(report(), false))
         val shown = texts(page)
         assertEquals("СОСТАВЛЕНО ПО ВАШИМ ДАННЫМ", shown.first())
         assertTrue(shown.contains("64 / 100"))
@@ -211,7 +216,7 @@ class InsightsScreenTest {
     @Test fun analysisIsShownInEnglish() {
         I18n.use(true)
         val page = page()
-        screen.renderAnalysis(page, report(), false)
+        show(page, screen.analysis(report(), false))
         I18n.translateTree(page)
         val shown = texts(page)
         assertTrue(shown.contains(I18n.tr("Профиль риска: умеренный")))

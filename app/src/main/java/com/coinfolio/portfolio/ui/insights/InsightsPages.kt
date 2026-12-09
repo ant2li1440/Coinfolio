@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.insights
 
-import android.content.Context
-import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -24,7 +22,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +39,7 @@ import com.coinfolio.portfolio.ui.kit.KitLedgerRow
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.LedgerLine
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitLineSpaced
 import com.coinfolio.portfolio.ui.kit.kitMuted
 import com.coinfolio.portfolio.ui.kit.kitPixels
@@ -89,25 +87,32 @@ data class TodayState(val today: Insights.Today?, val coinCount: Int, val hidden
 
 /**
  * The «Что произошло сегодня» page and the «Анализ портфеля» page in Compose. They only draw: the
- * figures come ready from Insights. Each call makes the page's view for the activity's content column.
+ * figures come ready from Insights. Each call makes the page's part under its heading, for the page's Compose view.
  */
-class InsightsPages(private val context: Context, private val actions: InsightsActions) {
+class InsightsPages(private val actions: InsightsActions) {
     /** [press] shrinks a row while it is held (the app's motion setting). */
-    fun today(state: TodayState, colors: InsightsColors, press: Boolean): View =
-        ComposeView(context).apply { setContent { TodayPage(state, colors, press, actions) } }
+    fun today(state: TodayState, colors: InsightsColors, press: Boolean): PagePart = part {
+        TodayPage(state, colors, press, actions)
+    }
 
     /** The risk score with its scale, then the report's paragraphs; [animate] the first time it opens. */
-    fun analysis(report: Insights.Report, animate: Boolean, colors: InsightsColors): View =
-        ComposeView(context).apply { setContent { AnalysisPage(report, animate, colors) } }
+    fun analysis(report: Insights.Report, animate: Boolean, colors: InsightsColors): PagePart = part {
+        AnalysisPage(report, animate, colors)
+    }
 
     /**
      * The note either page shows in place of its figures: the portfolio still loading ([LOADING]), the amounts
      * hidden ([HIDDEN]), or why the portfolio could not be counted ([failed]), in the negative tone unless the
      * amounts are [hidden] (ViewKit.text muted a signed colour while they were).
      */
-    fun note(text: String?, failed: Boolean, hidden: Boolean, colors: InsightsColors): View {
+    fun note(text: String?, failed: Boolean, hidden: Boolean, colors: InsightsColors): PagePart {
         val tone = if (failed && !hidden) colors.negative else colors.muted
-        return ComposeView(context).apply { setContent { NotePage(text.orEmpty(), tone) } }
+        return part { NotePage(text.orEmpty(), tone) }
+    }
+
+    private fun part(content: @Composable () -> Unit) = object : PagePart {
+        @Composable
+        override fun Content() = content()
     }
 
     companion object {
