@@ -53,7 +53,8 @@ public final class HistoryCoverageAndroidTest extends AuroraScreenshotTest {
                         View root=activity.getWindow().getDecorView();
                         assertTrue(AuroraScreenshotTest.shows(root,"История портфеля"));
                         assertTrue(isChosen("Период: ",labels[index]));
-                        Object chart=findView(root,v->v instanceof PerformanceChartView);
+                        // The frame the chart draws, kept by its state.
+                        Object chart=((ChartBlock)findView(root,v->v instanceof ChartBlock)).getState();
                         java.lang.reflect.Field frameField=chart.getClass().getDeclaredField("frame");
                         frameField.setAccessible(true);
                         PerformanceSeries.Frame frame=(PerformanceSeries.Frame)frameField.get(chart);

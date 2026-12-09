@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -12,7 +13,11 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
@@ -39,8 +44,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The history chart (PerformanceChartView) as the screen, a finger, a keyboard and a screen reader
- * meet it: every chart type in both themes and both languages is drawn exactly as recorded in
+ * The history chart (HistoryChart, alone in a view as [LoneChart]) as the screen, a finger, a keyboard
+ * and a screen reader meet it: every chart type in both themes and both languages is drawn exactly as recorded in
  * charts/charts.png, a new chart draws itself in once, the first date shown is the latest one or the
  * chosen one, a sideways drag or a tap picks the date under the finger, the arrow keys step through
  * the dates, a chart focused from a keyboard is drawn under the focus highlight, a screen reader
@@ -55,7 +60,7 @@ class PerformanceChartTest {
     private val activity = controller.get()
     private val light = AuroraTheme.palette(activity)
     private val picked = mutableListOf<PerformanceSeries.Point>()
-    private val listener = PerformanceChartView.Listener { point -> picked += point }
+    private val listener = ChartState.Listener { point -> picked += point }
     private val frame = history()
 
     @Before fun russian() = I18n.use(false)
@@ -83,7 +88,7 @@ class PerformanceChartTest {
         type: ChartType,
         palette: AuroraTheme.Palette = light,
         selectedAt: Long = 0,
-    ) = PerformanceChartView(activity, frame, type, palette, selectedAt, listener)
+    ) = LoneChart(activity, frame, type, palette, selectedAt, listener)
 
     /** [chart] alone on screen, CELL_WIDTH by CELL_HEIGHT pixels, in a frame that records whether it may scroll. */
     private fun shown(chart: View): Parent {
@@ -322,7 +327,7 @@ class PerformanceChartTest {
         )
         for ((name, theme, palette) in themes) {
             val context = ContextThemeWrapper(activity, theme)
-            val chart = PerformanceChartView(context, frame, ChartType.VALUE, palette, 0, listener)
+            val chart = LoneChart(context, frame, ChartType.VALUE, palette, 0, listener)
             val cell = FrameLayout(activity).apply { setBackgroundColor(palette.background) }
             cell.addView(chart, FrameLayout.LayoutParams(-1, -1))
             activity.setContentView(
@@ -368,7 +373,7 @@ class PerformanceChartTest {
             Triple("dark", R.style.AuroraDark, AuroraTheme.dark()),
         )
         for ((name, theme, palette) in themes) {
-            val chart = PerformanceChartView(
+            val chart = LoneChart(
                 ContextThemeWrapper(activity, theme), frame, ChartType.VALUE, palette, 0, listener,
             )
             val cell = FrameLayout(activity).apply { setBackgroundColor(palette.background) }
@@ -467,5 +472,38 @@ class PerformanceChartTest {
             ).map { PerformanceSeries.Trade(it) }
             return PerformanceSeries.Frame(points, buys, first, first + DAYS * DAY_MS, false)
         }
+    }
+}
+
+/**
+ * The chart alone in a view, as its own view (PerformanceChartView) held it before the chart's block (ChartBlock)
+ * drew it under its readout: [HistoryChart] as big as the view, a tap or a screen reader's click clicking the view,
+ * every finger down told to [onFingerDown]'s action. The pictures of the chart were recorded so.
+ */
+private class LoneChart(
+    context: Context,
+    frame: PerformanceSeries.Frame,
+    type: ChartType,
+    palette: AuroraTheme.Palette,
+    selectedAt: Long,
+    listener: ChartState.Listener,
+) : AbstractComposeView(context) {
+    val state = ChartState(context, frame, type, palette, selectedAt, listener)
+    private var fingerDown: () -> Unit = {}
+
+    fun onFingerDown(action: () -> Unit) {
+        fingerDown = action
+    }
+
+    fun animateIn(millis: Long) = state.animateIn(millis)
+
+    fun startFaint(faint: Float) = state.startFaint(faint)
+
+    fun settle() = state.settle()
+
+    fun selectedPoint(): PerformanceSeries.Point? = state.selectedPoint()
+
+    @Composable override fun Content() {
+        HistoryChart(state, Modifier.fillMaxSize(), { fingerDown() }) { performClick() }
     }
 }

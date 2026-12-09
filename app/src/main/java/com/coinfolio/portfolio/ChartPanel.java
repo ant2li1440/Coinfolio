@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
-import android.graphics.Rect;
 import android.view.View;
 import android.widget.LinearLayout;
 
@@ -20,7 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
-import java.util.function.BooleanSupplier;
 
 /**
  * One frame of the value history on screen: the touched point's date, figure and facts above the
@@ -131,16 +129,15 @@ final class ChartPanel {
     }
 
     /**
-     * Draws [frame] as a [type] chart, with the readout above it and the explanation under it. [selectionKey]
-     * names the chart (scope and period) for its chosen date.
+     * Draws [frame] as a [type] chart, with the readout above it and the explanation under it, as one view
+     * (ChartBlock). [selectionKey] names the chart (scope and period) for its chosen date.
      */
     void render(LinearLayout panel, PerformanceSeries.Frame frame, String coin, String selectionKey,
                 ChartType type) {
-        ChartReadout readout = new ChartReadout(activity, kit.muted, kit.ink);
+        ChartReadout readout = new ChartReadout(kit.muted, kit.ink);
         long selected = dates.getOrDefault(selectionKey, 0L);
         String symbol = coin == null ? "" : " " + host.symbol(coin);
-        PerformanceChartView chart = new PerformanceChartView(activity, frame, type, kit.palette, selected,
-                point -> {
+        ChartState chart = new ChartState(activity, frame, type, kit.palette, selected, point -> {
             readout.setAt(point.at);
             String stamp = point.live ? "Сейчас · " + historyTime(point.at) : axisTime(point.at, frame.hourly);
             Double profit = point.profit();
@@ -170,26 +167,21 @@ final class ChartPanel {
         ReadoutCalendar calendar = frame.hourly ? null
                 : new ReadoutCalendar(kit.iconLook("calendar"), "Выбрать дату", kit.motion(),
                         () -> pickDay(readout, frame, selectionKey));
-        panel.addView(readout.view(calendar), new LinearLayout.LayoutParams(-1, -2));
-        chart.setOnClickListener(view -> {
+        ChartBlock block = new ChartBlock(activity, chart, readout, calendar, explanation(type),
+                kit.tone(kit.muted), () -> motion.finishChart(chart), () -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
         });
-        LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, kit.dp(220));
-        chartParams.topMargin = kit.dp(6);
-        panel.addView(chart, chartParams);
-        chart.onFingerDown(() -> motion.finishChart(chart.getState()));
-        kit.addNote(panel, explanation(type), 11, kit.muted);
+        panel.addView(block, new LinearLayout.LayoutParams(-1, -2));
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);
         displayedSignature = signature;
         shown = true;
         // A new chart fades in and is drawn in; the same chart, back after a screen without it, only fades in;
         // the same chart drawn again stays as it is.
-        BooleanSupplier seen = () -> chart.getGlobalVisibleRect(new Rect());
         if (newContent && motion.enabled()) {
-            chart.getState().animateIn(350);
-            motion.showChart(chart.getState(), seen);
-        } else if (!shownBefore) motion.showChart(chart.getState(), seen);
+            chart.animateIn(350);
+            motion.showChart(chart, block::chartSeen);
+        } else if (!shownBefore) motion.showChart(chart, block::chartSeen);
     }
 
     /** The calendar: a day of [frame] around the one [readout] shows; the chart is drawn again at the picked day. */

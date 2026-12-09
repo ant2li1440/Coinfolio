@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -56,8 +57,13 @@ internal class ChartState(
     type: ChartType,
     palette: AuroraTheme.Palette,
     selectedAt: Long,
-    listener: PerformanceChartView.Listener,
+    listener: Listener,
 ) : Settles {
+    /** Hears the date picked. */
+    fun interface Listener {
+        fun selected(point: PerformanceSeries.Point)
+    }
+
     /** A draw-in of [millis] asked for; a new one restarts it. */
     class DrawIn(val millis: Long)
 
@@ -116,7 +122,7 @@ internal class ChartState(
 
     fun selectedPoint(): PerformanceSeries.Point? = dates.point()
 
-    /** Places the plot inside a chart of [width] by [height] pixels. */
+    /** Places the plot inside a chart of [width] by [height] pixels: [HistoryChart] does, at its size. */
     fun layout(width: Int, height: Int) = painter.layout(width, height)
 
     /** Picks the date under [position], a distance in pixels from the chart's left edge. */
@@ -152,11 +158,12 @@ private const val DECELERATION = 3.2f
 private val Decelerate = Easing { 1f - (1f - it).pow(DECELERATION) }
 
 /**
- * The [chart] as wide and tall as [modifier] makes it: its series drawn in from the left once asked, at its
- * opacity. Every finger that comes down on it is told to [fingerDown] first. A sideways drag or a tap picks the
- * date under the finger (the page keeps still meanwhile); a lifted finger and a screen reader's click [click] it.
- * It takes the keyboard's focus, as one control, under Android's focus highlight (drawn at full strength while
- * the chart fades in, as over a View), and the left and right arrows step through the dates.
+ * The [chart] as wide and tall as [modifier] makes it, its plot placed at that size: its series drawn in from the
+ * left once asked, at its opacity. Every finger that comes down on it is told to [fingerDown] first. A sideways
+ * drag or a tap picks the date under the finger (the page keeps still meanwhile); a lifted finger and a screen
+ * reader's click [click] it. It takes the keyboard's focus, as one control, under Android's focus highlight (drawn
+ * at full strength while the chart fades in, as over a View), and the left and right arrows step through the
+ * dates.
  */
 @Composable
 internal fun HistoryChart(chart: ChartState, modifier: Modifier, fingerDown: () -> Unit, click: () -> Boolean) {
@@ -171,6 +178,7 @@ internal fun HistoryChart(chart: ChartState, modifier: Modifier, fingerDown: () 
     }
     Canvas(
         modifier
+            .onSizeChanged { chart.layout(it.width, it.height) }
             .focusHighlight()
             .graphicsLayer { alpha = chart.opacity }
             .semantics {
@@ -238,7 +246,7 @@ private suspend fun PointerInputScope.followFinger(click: () -> Unit, pick: (x: 
 private class ChartDates(
     private val frame: PerformanceSeries.Frame,
     private val painter: PerformanceChartPainter,
-    private val listener: PerformanceChartView.Listener,
+    private val listener: ChartState.Listener,
 ) {
     /** The point picked; -1 before the first. */
     var index by mutableIntStateOf(-1)
