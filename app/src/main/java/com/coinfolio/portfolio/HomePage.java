@@ -95,16 +95,13 @@ final class HomePage {
         addHeading(content);
         if (host.model().getSearchShown()) addSearch(content);
         host.rows().addTo(content);
-        // Sections after the assets: below the rows, also when a long portfolio uses a ListView.
-        LinearLayout footer = new LinearLayout(activity);
-        footer.setOrientation(LinearLayout.VERTICAL);
-        host.others().renderClosed(footer);
-        addExchanges(footer);
+        // Sections after the assets, as one view: below the rows, also when a long portfolio uses a ListView.
+        View footer = HomeSections.footer(activity, host.others().closed(), exchanges(), KitColors.from(kit.palette),
+                kit.motion().getAsBoolean());
         host.warmAnalytics();
         ListView list = host.list();
         if (list != null) {
             footer.setPadding(content.getPaddingLeft(), 0, content.getPaddingRight(), kit.dp(12));
-            I18n.translateTree(footer);
             list.addFooterView(footer, null, false);
         } else {
             content.addView(footer);
@@ -163,13 +160,12 @@ final class HomePage {
         host.rows().refresh();
     }
 
-    /** One row per connected exchange with its last known total; nothing until the ledger is ready. */
-    private void addExchanges(LinearLayout footer) {
-        if (!host.ledgerReady()) return;
+    /** One row per connected exchange with its last known total; none until the ledger is ready. */
+    private List<SectionRow> exchanges() {
+        List<SectionRow> rows = new ArrayList<>();
+        if (!host.ledgerReady()) return rows;
         List<String> shown = new ArrayList<>();
         for (String exchange : Exchanges.ALL) if (Exchanges.connected(activity, exchange)) shown.add(exchange);
-        if (shown.isEmpty()) return;
-        List<SectionRow> rows = new ArrayList<>();
         for (String exchange : shown) {
             Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
             String amount = snap == null ? "—" : host.amountsHidden() ? PRIVATE_VALUE : Formats.money(snap.getTotal());
@@ -179,7 +175,6 @@ final class HomePage {
             LedgerLine line = new LedgerLine(title, when, amount, "", kit.ink, title + ": " + amount + ". " + when);
             rows.add(new SectionRow(line, host::openExchanges));
         }
-        footer.addView(HomeSections.exchanges(activity, rows, KitColors.from(kit.palette), kit.motion().getAsBoolean()),
-                new LinearLayout.LayoutParams(-1, -2));
+        return rows;
     }
 }

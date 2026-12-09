@@ -20,7 +20,6 @@ import com.coinfolio.portfolio.ui.others.OtherEntryFrame;
 import com.coinfolio.portfolio.ui.others.OtherAssetsPage;
 import com.coinfolio.portfolio.ui.others.OtherAssetsState;
 import com.coinfolio.portfolio.ui.others.OtherEntryLook;
-import com.coinfolio.portfolio.ui.portfolio.HomeSections;
 import com.coinfolio.portfolio.ui.portfolio.SectionRow;
 import com.coinfolio.portfolio.ui.portfolio.SoldCoins;
 
@@ -138,28 +137,29 @@ final class OtherAssetsScreen {
         closedExpanded = expanded;
     }
 
-    /** Coins sold out keep their history: realised result, and their operations one tap away. */
-    void renderClosed(LinearLayout content) {
-        if (!host.ledgerReady()) return;
+    /**
+     * «Проданные монеты» for the home page: coins sold out keep their history, their realised result and their
+     * operations one tap away. Null while the ledger loads, or when no coin is sold out.
+     */
+    SoldCoins closed() {
+        if (!host.ledgerReady()) return null;
         PortfolioAnalytics.Snapshot data = host.snapshot();
-        if (data == null) return;
+        if (data == null) return null;
         List<PortfolioAnalytics.Row> closed = new ArrayList<>();
         for (PortfolioAnalytics.Row row : data.rows)
             if (row.holding != null && row.holding.balanceValid && row.holding.quantity == 0
                     && row.holding.purchasedQuantity > 0) closed.add(row);
-        if (closed.isEmpty()) return;
+        if (closed.isEmpty()) return null;
         String link = closedExpanded ? I18n.t("Свернуть", "Collapse")
                 : I18n.t("Показать · ", "Show · ") + closed.size();
         List<SectionRow> rows = new ArrayList<>();
         if (closedExpanded) {
             for (PortfolioAnalytics.Row row : closed) rows.add(soldRow(row));
         }
-        SoldCoins sold = new SoldCoins(link, () -> {
+        return new SoldCoins(link, () -> {
             closedExpanded = !closedExpanded;
             host.render();
         }, rows);
-        content.addView(HomeSections.sold(activity, sold, KitColors.from(kit.palette), motion.enabled()),
-                new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** A coin sold out: its realised result and how much was sold; it opens its operations. */
