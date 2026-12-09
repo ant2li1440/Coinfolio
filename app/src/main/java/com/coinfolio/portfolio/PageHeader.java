@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.ui.kit.Heading;
@@ -89,21 +88,11 @@ final class PageHeader {
         content.addView(kit.heading(new Heading(title, 20, back, null, null, Collections.emptyList())));
     }
 
-    /** The picture above the sign-in form, with an optional caption. */
-    void addPicture(LinearLayout content, String title, String subtitle) {
-        FrameLayout frame = new FrameLayout(activity);
+    /** The picture above the sign-in form: an artwork as wide as the page, 128dp high, 4dp under the row over it. */
+    void addPicture(LinearLayout content) {
         LivingArt.Art art = LivingArt.pick(activity, "welcome", null, kit.palette.dark);
-        frame.addView(new LivingArtView(activity, art, true), new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout caption = new LinearLayout(activity);
-        caption.setOrientation(LinearLayout.VERTICAL);
-        caption.setPadding(kit.dp(14), kit.dp(12), kit.dp(12), 0);
-        if (!title.isEmpty()) {
-            kit.addText(caption, title, 18, kit.ink, true);
-            kit.addText(caption, subtitle, 12, kit.muted, false);
-            frame.addView(caption, new FrameLayout.LayoutParams(-1, -2));
-        }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, kit.dp(128));
-        lp.setMargins(0, kit.dp(4), 0, 0);
-        content.addView(frame, lp);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, kit.dp(128));
+        place.setMargins(0, kit.dp(4), 0, 0);
+        content.addView(new LivingArtView(activity, art, true), place);
     }
 }
