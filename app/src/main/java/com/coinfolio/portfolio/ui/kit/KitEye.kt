@@ -2,8 +2,6 @@
 
 package com.coinfolio.portfolio.ui.kit
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,7 +24,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import java.util.function.BooleanSupplier
@@ -106,7 +103,3 @@ fun KitEye(look: EyeLook, motion: BooleanSupplier, toggle: () -> Unit) {
         }
     }
 }
-
-/** The eye for pages built from Views, which place it in a 48dp square. */
-fun eyeView(context: Context, look: EyeLook, motion: BooleanSupplier, toggle: Runnable): View =
-    ComposeView(context).apply { setContent { KitEye(look, motion) { toggle.run() } } }

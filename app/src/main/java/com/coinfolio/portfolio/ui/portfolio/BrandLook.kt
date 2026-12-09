@@ -27,6 +27,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.I18n
@@ -58,6 +59,9 @@ class BrandLook(
 
 private const val ENDS_DP = 2
 private const val LOGO_SP = 28
+
+/** The home logo's letters are a hundredth of an em closer. */
+private const val LOGO_SPACING_EM = -0.01f
 private const val NAME_START_DP = 10
 private const val NAME_END_DP = 6
 private const val NAME_ENDS_DP = 12
@@ -91,16 +95,16 @@ internal fun HomeBrandRow(look: BrandLook, colors: KitColors, motion: BooleanSup
 
 /**
  * The Bodoni logotype as ViewKit gave it: 28sp with lining figures and letters a hundredth of an em closer
- * (ViewKit.applyType for its first size of 27).
+ * (ViewKit.applyType for its first size of 27), or at [size] with its letters [spacing] apart.
  */
 @Composable
-private fun logoType(): TextStyle {
+internal fun logoType(size: TextUnit = LOGO_SP.sp, spacing: TextUnit = LOGO_SPACING_EM.em): TextStyle {
     val context = LocalContext.current
     val family = remember(context) { FontFamily(VogueTheme.logo(context)) }
     return TextStyle(
         fontFamily = family,
-        fontSize = LOGO_SP.sp,
-        letterSpacing = (-0.01).em,
+        fontSize = size,
+        letterSpacing = spacing,
         fontFeatureSettings = "lnum",
     )
 }

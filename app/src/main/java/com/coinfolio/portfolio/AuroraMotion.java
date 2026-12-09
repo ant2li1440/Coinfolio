@@ -161,8 +161,11 @@ final class AuroraMotion {
         void release() { if (snapshot != null) { snapshot.recycle(); snapshot = null; } }
     }
 
-    /** Captures the current screen; null when motion is off or the screen is not laid out yet. */
-    Reveal captureTheme(ViewGroup host, View origin) {
+    /**
+     * Captures the current screen; null when motion is off or the screen is not laid out yet. The new theme grows from
+     * the middle of [place] in [origin] (in its pixels), or of all [origin] when [place] is null.
+     */
+    Reveal captureTheme(ViewGroup host, View origin, android.graphics.Rect place) {
         if (!enabled() || host.getWidth() == 0 || host.getHeight() == 0) return null;
         try {
             android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(host.getWidth(), host.getHeight(),
@@ -170,11 +173,13 @@ final class AuroraMotion {
             host.draw(new android.graphics.Canvas(shot));
             float x = host.getWidth() / 2f, y = 0;
             if (origin != null && origin.isAttachedToWindow()) {
+                android.graphics.Rect box = place != null ? place
+                        : new android.graphics.Rect(0, 0, origin.getWidth(), origin.getHeight());
                 int[] at = new int[2], base = new int[2];
                 origin.getLocationInWindow(at);
                 host.getLocationInWindow(base);
-                x = at[0] - base[0] + origin.getWidth() / 2f;
-                y = at[1] - base[1] + origin.getHeight() / 2f;
+                x = at[0] - base[0] + box.exactCenterX();
+                y = at[1] - base[1] + box.exactCenterY();
             }
             return new Reveal(shot, x, y);
         } catch (OutOfMemoryError tooLarge) {

@@ -9,9 +9,10 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.EyeLook
-import com.coinfolio.portfolio.ui.kit.eyeView
+import com.coinfolio.portfolio.ui.kit.KitEye
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs
@@ -57,9 +58,10 @@ class EyeButtonTest {
         controller.pause().stop().destroy()
     }
 
-    /** The eye as the pages get it; [hidden] says whether amounts are hidden. */
-    private fun eye(hidden: Boolean, compact: Boolean = false): View =
-        eyeView(activity, EyeLook(hidden, compact, kit.accent), motion::enabled) { taps++ }
+    /** The eye (KitEye) in a view of its own; [hidden] says whether amounts are hidden. */
+    private fun eye(hidden: Boolean, compact: Boolean = false): View = ComposeView(activity).apply {
+        setContent { KitEye(EyeLook(hidden, compact, kit.accent), motion::enabled) { taps++ } }
+    }
 
     /** [eyes] side by side on screen, each in a 48dp square as every page places it. */
     private fun shown(vararg eyes: View): ViewGroup {

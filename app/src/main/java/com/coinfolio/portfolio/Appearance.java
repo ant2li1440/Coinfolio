@@ -3,6 +3,8 @@ package com.coinfolio.portfolio;
 import android.view.View;
 import android.widget.LinearLayout;
 
+import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
+
 /**
  * The light or dark look of the app: the palette, the four text colors drawn from it, and
  * the switch between themes with its spreading reveal from the sun/moon button.
@@ -39,9 +41,7 @@ final class Appearance {
         ScreenFrame frame = a.services.frame();
         View previous = frame.screenRoot;
         LinearLayout appShell = frame.appShell;
-        // The new theme spreads from the sun/moon button over a snapshot of the old screen.
-        AuroraMotion.Reveal reveal = animate && appShell != null
-                ? motion.captureTheme(appShell, a.pages.header().themeToggle) : null;
+        AuroraMotion.Reveal reveal = animate && appShell != null ? themeReveal(appShell) : null;
         boolean oldDark = palette != null && palette.dark;
         AuroraTheme.applyThemeResource(a);
         updatePalette();
@@ -53,6 +53,12 @@ final class Appearance {
             else if (appShell != null) motion.switchTheme(appShell, previous);
         }
         if (reveal != null) reveal.release();
+    }
+
+    /** A snapshot of [appShell] before a theme change: the new theme spreads over it from the sun/moon button. */
+    AuroraMotion.Reveal themeReveal(LinearLayout appShell) {
+        InnerBrandView brand = a.pages.header().brand;
+        return a.motion.captureTheme(appShell, brand, brand != null ? brand.getThemeSwitch() : null);
     }
 
     void setAppearance(String mode) {

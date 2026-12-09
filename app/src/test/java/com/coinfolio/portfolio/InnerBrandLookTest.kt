@@ -17,6 +17,7 @@ import java.time.Duration
 import java.util.function.LongSupplier
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +36,8 @@ import org.robolectric.annotation.GraphicsMode
  * search, the portfolio's menu and the eye), on a page reached from the portfolio («Другие активы»: the theme
  * switch and the eye) and signed out (the theme switch only). In the light and dark themes (the switch shows the sun
  * or the moon), in English and in larger type. Each is recorded in inner-brand/, so the row can be drawn another way
- * (by Compose) and shown to look the same. Each of its buttons is 48dp square, as large as a finger needs.
+ * (by Compose) and shown to look the same. Each of its buttons is 48dp square, as large as a finger needs, and a
+ * theme change spreads from the middle of its theme switch.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -114,15 +116,21 @@ class InnerBrandLookTest {
         settle()
     }
 
-    /** Draws [scene] and returns its «Coinfolio» row, as the screen shows it. */
-    private fun show(scene: Scene): Bitmap {
-        draw(scene)
+    /** The «Coinfolio» row of [scene], drawn. */
+    private fun row(scene: Scene): View {
         val content = fixture.get("content") as ViewGroup
         val title = holding(content, BRAND)
         assertTrue("${scene.name}: «$BRAND» on the page", title != null)
         // The row the title is in (a text view's row of Views), or the Compose view that draws the whole row.
         val row = if (title is TextView) title.parent as View else title!!
         assertTrue("${scene.name}: the row heads the page", content.indexOfChild(row) == 0)
+        return row
+    }
+
+    /** Draws [scene] and returns its «Coinfolio» row, as the screen shows it. */
+    private fun show(scene: Scene): Bitmap {
+        draw(scene)
+        val row = row(scene)
         // Each of its buttons is as large as a finger needs: 48dp each way.
         val controls = UiNodes.all(row)
         assertEquals("${scene.name}: its buttons", scene.buttons, controls.size)
@@ -186,6 +194,24 @@ class InnerBrandLookTest {
 
     @Test fun everyRowIsDrawnAsRecorded() = check(RUNS, SCENES)
 
+    /** A theme change spreads from the middle of the row's theme switch, wherever the row puts it. */
+    @Test fun theNewThemeSpreadsFromTheSwitch() {
+        for (scene in SCENES) {
+            start("light", false, scene.signedIn)
+            draw(scene)
+            val activity = fixture.activity
+            val shell = activity.services.frame().appShell
+            val reveal = activity.look.themeReveal(shell)
+            assertNotNull("${scene.name}: the screen before the change is kept", reveal)
+            val switch = UiNodes.find(row(scene), SWITCH_TO_DARK)
+            assertNotNull("${scene.name}: the theme switch", switch)
+            val base = IntArray(2).also { shell.getLocationOnScreen(it) }
+            assertEquals("${scene.name}: across", switch!!.bounds.exactCenterX() - base[0], reveal!!.x, HALF_PIXEL)
+            assertEquals("${scene.name}: down", switch.bounds.exactCenterY() - base[1], reveal.y, HALF_PIXEL)
+            reveal.release()
+        }
+    }
+
     @Test
     @Config(fontScale = LARGER_TYPE)
     fun largerTypeIsDrawnAsRecorded() = check(listOf("light" to false), SCENES, "-larger")
@@ -199,6 +225,8 @@ class InnerBrandLookTest {
         const val BRAND = "Coinfolio"
         const val BUTTON_DP = 48
         const val PREPARING = "Подготавливаем историю…"
+        const val SWITCH_TO_DARK = "Включить тёмную тему"
+        const val HALF_PIXEL = 0.5f
 
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L

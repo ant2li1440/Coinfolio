@@ -39,6 +39,8 @@ import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.kit.Surfaces;
+import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
+import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
 
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
@@ -314,6 +316,11 @@ final class ViewKit {
     /** A page's heading row ([Heading]) in the current palette. */
     View heading(Heading heading) {
         return Headings.headingView(context, heading, new HeadingColors(ink, accent, palette.raised), motion::enabled);
+    }
+
+    /** The «Coinfolio» row of an inner page or the signed-out page, in the logo's ink and the icons' accent. */
+    InnerBrandView brand(InnerBrand brand) {
+        return new InnerBrandView(context, brand, new HeadingColors(ink, accent, palette.raised), motion::enabled);
     }
 
     void addIcon(LinearLayout parent, String name, String description, Runnable action) {

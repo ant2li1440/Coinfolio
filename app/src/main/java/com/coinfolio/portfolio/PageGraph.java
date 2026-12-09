@@ -53,7 +53,7 @@ final class PageGraph {
                 a.render();
                 homePage().focusSearch();
             }
-            @Override public View eye(){return a.amounts.eyeButton(false);}
+            @Override public HeadingEye eye(){return a.amounts.headingEye();}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public String uid(){return a.account.activeUid;}
             @Override public long generation(){return a.account.accountGeneration;}
