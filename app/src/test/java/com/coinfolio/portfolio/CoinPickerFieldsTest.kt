@@ -374,7 +374,7 @@ class CoinPickerFieldsTest {
         const val NAME = 1
         const val TICKER = 2
 
-        /** Where a field's text starts: ViewKit.input's 12dp in from the field's left edge. */
+        /** Where a field's text starts: 12dp in from the field's left edge (KitFieldFit.FORM). */
         const val TEXT_START_DP = 12
 
         const val SETTLE_STEPS = 20

@@ -148,7 +148,7 @@ final class HomePage {
     }
 
     /**
-     * «Найти в портфеле» and the field under it, as ViewKit.input made them, 10dp above the rows. The field shows
+     * «Найти в портфеле» and the field under it, laid out as a form's field, 10dp above the rows. The field shows
      * the query; once it is another (the search was closed, or the account changed) it starts again from it.
      */
     private void addSearch(LinearLayout content) {

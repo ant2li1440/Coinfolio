@@ -320,7 +320,7 @@ class ExchangeConnectFieldsTest {
             InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         val HIDDEN_KEYBOARD = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
 
-        /** Where a field's text starts: ViewKit.input's 12dp in from the field's left edge. */
+        /** Where a field's text starts: 12dp in from the field's left edge (KitFieldFit.FORM). */
         const val TEXT_START_DP = 12
 
         const val SETTLE_STEPS = 20

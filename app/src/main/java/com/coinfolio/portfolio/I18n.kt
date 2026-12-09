@@ -6,7 +6,6 @@ import android.text.Spanned
 import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.TextView
 import java.util.regex.Matcher
 import java.util.regex.Pattern
@@ -109,15 +108,13 @@ object I18n {
         return out.toString()
     }
 
-    /** Translates every label, hint and description in a freshly built screen or dialog. */
+    /** Translates every label and description in a freshly built screen or dialog. */
     @JvmStatic fun translateTree(view: View?) {
         if (!english || view == null) return
         view.contentDescription?.let { d ->
             if (d !is Spanned) tr(d.toString())?.let { if (it != d.toString()) view.contentDescription = it }
         }
-        if (view is EditText) {
-            view.hint?.let { h -> tr(h)?.let { if (it != h) view.hint = it } }
-        } else if (view is TextView) {
+        if (view is TextView) {
             val text = view.text
             if (text != null && text !is Spanned) {
                 val done = tr(text.toString())

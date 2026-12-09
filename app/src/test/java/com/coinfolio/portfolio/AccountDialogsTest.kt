@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.app.AlertDialog
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -65,21 +64,18 @@ class AccountDialogsTest {
         val loss = TextView(activity).apply { tag = "aurora.negative" }
         val gain = TextView(activity).apply { setTextColor(0xff258665.toInt()) }
         val plain = TextView(activity)
-        val field = EditText(activity)
-        listOf(loss, gain, plain, field).forEach(page::addView)
-        return page to listOf(loss, gain, plain, field)
+        listOf(loss, gain, plain).forEach(page::addView)
+        return page to listOf(loss, gain, plain)
     }
 
     @Test fun viewsAreColouredByRoleAndGainsAreMutedWhileAmountsAreHidden() {
         val (page, views) = page()
-        val (loss, gain, plain, field) = views
+        val (loss, gain, plain) = views
         dialogs.show(dialogs.builder().setView(page).create())
         idle()
         assertEquals(kit.negative, loss.currentTextColor)
         assertEquals(kit.positive, gain.currentTextColor)
         assertEquals(kit.ink, plain.currentTextColor)
-        assertEquals(kit.ink, field.currentTextColor)
-        assertEquals(kit.muted, (field as EditText).currentHintTextColor)
         hidden = true
         dialogs.restyle()
         assertEquals(kit.muted, loss.currentTextColor)

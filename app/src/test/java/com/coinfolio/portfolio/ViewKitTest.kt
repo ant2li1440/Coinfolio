@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Looper
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.ui.kit.KitFieldState
+import com.coinfolio.portfolio.ui.kit.KitKeyboard
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -64,8 +66,11 @@ class ViewKitTest {
         val card = kit.card(box)
         assertEquals(1, box.childCount)
         assertEquals(kit.dp(16), card.paddingLeft)
-        val field = kit.input(card, "Количество", "0.5", android.text.InputType.TYPE_CLASS_NUMBER)
-        assertEquals("0.5", field.text.toString())
-        assertEquals(2, card.childCount) // label and field
+        val field = kit.field(card, "Количество", KitFieldState("0.5"), FormParts.NO_WORDS, KitKeyboard.DECIMAL)
+        assertEquals(1, card.childCount) // the field with its label above it
+        assertEquals(field, card.getChildAt(0))
+        val place = field.layoutParams as LinearLayout.LayoutParams
+        assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, place.width)
+        assertEquals(kit.dp(10), place.bottomMargin)
     }
 }

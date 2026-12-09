@@ -7,7 +7,7 @@ package com.coinfolio.portfolio.ui.kit
 @Suppress("MagicNumber") // each size is the EditText's own, as each entry says
 enum class KitFieldFit(val sp: Int, val sideDp: Int, val endsDp: Int, val leastDp: Int) {
     /**
-     * A form's field (ViewKit.input's NumberField): 18sp as the theme gives it, 12dp in from the sides, 10dp from the
+     * A form's field (the forms' NumberField was): 18sp as the theme gives it, 12dp in from the sides, 10dp from the
      * top and bottom, at least 52dp high, on a surface of its own; what is typed at its start.
      */
     FORM(18, 12, 10, 52),

@@ -2,10 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.DatePickerDialog;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -28,7 +24,6 @@ import java.util.function.Consumer;
  */
 final class FormParts {
     static final String PRIVATE_VALUE = "••••";
-    static final int DECIMAL = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
 
     /** What a form's fields say: no hint, and a screen reader reads each as it is, as it read their EditTexts. */
     static final KitFieldWords NO_WORDS = new KitFieldWords("", "");
@@ -64,24 +59,8 @@ final class FormParts {
         return h == null ? 0 : h.quantity;
     }
 
-    static double number(EditText field) {
-        return ViewKit.number(field);
-    }
-
     static double number(KitFieldState field) {
         return ViewKit.number(field.getText());
-    }
-
-    static TextWatcher watch(Runnable after) {
-        return new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int afterCount) {}
-
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override public void afterTextChanged(Editable e) {
-                after.run();
-            }
-        };
     }
 
     static String newId() {
@@ -91,10 +70,6 @@ final class FormParts {
     /** The price an edited operation had, otherwise today's quote, otherwise empty. */
     static String defaultPrice(Portfolio.BalanceOperation existing, Double quote) {
         return existing != null ? Double.toString(existing.price) : quote != null ? Double.toString(quote) : "";
-    }
-
-    static String date(EditText field) {
-        return date(field.getText().toString());
     }
 
     static String date(KitFieldState field) {
@@ -125,11 +100,6 @@ final class FormParts {
             if (!o.id.equals(deletedId) && (replacement == null || !o.id.equals(replacement.id))) result.add(o);
         if (replacement != null) result.add(replacement);
         return result;
-    }
-
-    /** Opens the date picker on the date in [field] (today if it does not parse); writes the choice back. */
-    void pickDate(EditText field) {
-        pickDate(field.getText().toString(), field::setText);
     }
 
     /** Opens the date picker on the date in [field] (today if it does not parse); fills the field with the choice. */

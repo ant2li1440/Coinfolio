@@ -9,9 +9,10 @@ import android.view.inputmethod.InputConnectionWrapper
 import android.widget.EditText
 
 /**
- * A form field that is easy to edit with a thumb: the first tap puts the cursor after the
- * text (not wherever the finger landed in empty space), and backspace with the cursor at the
- * very start deletes the character after it instead of doing nothing.
+ * The form field the app's forms used to make, kept as the reference their Compose fields (KitField) were matched to:
+ * RowFieldLookTest draws a purchase row's value with it, and NumberFieldTest pins its rules. It is easy to edit with a
+ * thumb: the first tap puts the cursor after the text (not wherever the finger landed in empty space), and backspace
+ * with the cursor at the very start deletes the character after it instead of doing nothing.
  */
 class NumberField(context: Context) : EditText(context) {
     private fun atStart() = selectionStart == 0 && selectionEnd == 0 && length() > 0
