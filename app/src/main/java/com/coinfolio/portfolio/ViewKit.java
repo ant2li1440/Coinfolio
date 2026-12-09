@@ -128,18 +128,15 @@ final class ViewKit {
         }
     }
 
-    void addText(LinearLayout parent, String value, int size, int color, boolean bold) {
-        TextView t = text(value, size, color, bold);
-        t.setPadding(0, dp(5), 0, dp(5));
-        parent.addView(t);
-    }
-
-    /** A note as [addText] adds one (not bold), drawn by Compose. */
+    /** A note (not bold) with 5dp above and below, drawn by Compose ([KitNote]). */
     void addNote(LinearLayout parent, String value, int size, int color) {
         addNote(parent, value, size, color, false);
     }
 
-    /** A note or title as [addText] adds one, semi-bold when [bold], drawn by Compose. */
+    /**
+     * A note or title in a column of Views, drawn by Compose ([KitNote]) as a TextView with 5dp above and below drew
+     * it: [size] sp in [color], semi-bold when [bold].
+     */
     void addNote(LinearLayout parent, String value, int size, int color, boolean bold) {
         int resolved = resolved(color);
         View note = KitNote.view(context, value, size, shown(resolved), bold);
@@ -149,6 +146,19 @@ final class ViewKit {
     }
 
     /** What a label in [resolved] colour is: the tag a restyled dialog colours it by. */
+    /**
+     * A note of a dialog or form (not bold, below 20sp), drawn by Compose ([KitNote.formView]) as a TextView with 5dp
+     * above and below drew it: [size] sized as the TextView sized it, and only as wide as its text needs while the
+     * dialog finds how wide to be.
+     */
+    void addFormNote(LinearLayout parent, String value, int size, int color) {
+        int resolved = resolved(color);
+        View note = KitNote.formView(context, value, size, shown(resolved));
+        // Its role, as a TextView's: a dialog restyled when the theme changes colours it by it (AccountDialogs).
+        note.setTag(role(resolved));
+        parent.addView(note, new LinearLayout.LayoutParams(-1, -2));
+    }
+
     private String role(int resolved) {
         return resolved == positive ? "aurora.positive" : resolved == negative ? "aurora.negative"
                 : resolved == muted ? "aurora.muted" : resolved == accent ? "aurora.accent" : "aurora.text";
@@ -376,7 +386,7 @@ final class ViewKit {
 
     /**
      * A form field drawn by Compose ([KitFormFieldView]) without a label of its own, under one the form adds apart
-     * (addText): placed as the forms placed an EditText under its label, 3dp under it, 10dp above what follows.
+     * (addFormNote): placed as the forms placed an EditText under its label, 3dp under it, 10dp above what follows.
      */
     KitFormFieldView field(LinearLayout box, KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
         KitFormFieldView field = new KitFormFieldView(context, null, state, words, formFieldLook(), keyboard);

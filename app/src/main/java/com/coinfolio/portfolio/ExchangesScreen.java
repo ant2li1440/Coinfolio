@@ -164,12 +164,12 @@ final class ExchangesScreen {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
-        kit.addText(box, okx
+        kit.addFormNote(box, okx
                 ? "На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». "
                         + "Задайте фразу-пароль (passphrase) и сохраните ключ."
                 : "На Binance: Профиль → Управление API → Создать API (системный ключ). "
-                        + "Оставьте включённым только «Включить чтение» (Enable Reading).", 13, kit.ink, false);
-        kit.addText(box, "Ключ с правом торговли или вывода Coinfolio не примет.", 12, kit.muted, false);
+                        + "Оставьте включённым только «Включить чтение» (Enable Reading).", 13, kit.ink);
+        kit.addFormNote(box, "Ключ с правом торговли или вывода Coinfolio не примет.", 12, kit.muted);
         KitFieldState key = new KitFieldState("");
         kit.field(box, "API Key", key, FormParts.NO_WORDS, KitKeyboard.VISIBLE_PASSWORD);
         KitFieldState secret = new KitFieldState("");

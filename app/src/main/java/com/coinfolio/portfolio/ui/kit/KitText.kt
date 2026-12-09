@@ -93,7 +93,7 @@ fun KitLabel(value: String, style: TextStyle, color: Int, modifier: Modifier = M
  */
 fun kitSpoken(value: String): String = I18n.tr(value) ?: value
 
-/** A text with 5dp above and below (ViewKit.addText), semi-bold when [bold]. */
+/** A text with 5dp above and below (ViewKit.addNote), semi-bold when [bold]. */
 @Composable
 fun KitSpaced(value: String, size: TextUnit, color: Int, bold: Boolean = false) =
     KitLabel(value, kitType(size, bold), color, Modifier.padding(vertical = 5.dp))

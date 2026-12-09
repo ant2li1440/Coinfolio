@@ -194,7 +194,7 @@ final class QuoteControls {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(kit.dp(18), 0, kit.dp(18), kit.dp(8));
-        kit.addText(box, "Текущие котировки · CoinGecko", 14, kit.ink, false);
+        kit.addFormNote(box, "Текущие котировки · CoinGecko", 14, kit.ink);
         android.widget.Switch auto = new android.widget.Switch(context);
         auto.setText("Автоматическое обновление");
         auto.setChecked(q.getAuto());

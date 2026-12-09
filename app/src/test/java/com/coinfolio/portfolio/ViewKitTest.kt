@@ -71,4 +71,18 @@ class ViewKitTest {
         assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, place.width)
         assertEquals(kit.dp(10), place.bottomMargin)
     }
+
+    /**
+     * A note of a dialog or form keeps the role of its colour, so an open dialog gives it the theme's colour, and its
+     * place in a column. How it is drawn: the pictures of the forms (BookFormLookTest and the like).
+     */
+    @Test fun aFormNoteKeepsItsRoleAndPlace() {
+        val box = LinearLayout(context)
+        kit.addFormNote(box, "Стоимость", 13, kit.muted)
+        kit.addFormNote(box, "Отдаёте BTC", 19, kit.ink)
+        assertEquals(listOf("aurora.muted", "aurora.text"), (0 until box.childCount).map { box.getChildAt(it).tag })
+        val place = box.getChildAt(0).layoutParams as LinearLayout.LayoutParams
+        assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, place.width)
+        assertEquals(LinearLayout.LayoutParams.WRAP_CONTENT, place.height)
+    }
 }
