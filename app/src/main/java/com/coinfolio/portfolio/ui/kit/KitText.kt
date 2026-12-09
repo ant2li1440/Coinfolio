@@ -50,6 +50,9 @@ private const val LIGHT_MUTED = 0xff5f6880
 private const val HAIRLINE_QUARTERS = 3
 private const val QUARTERS = 4
 
+/** The sp at which ViewKit.text showed a text of [size]: a figure's or heading's (20 and up) a quarter larger. */
+fun kitShownSp(size: Int): Int = if (size >= DISPLAY_FROM) (size * DISPLAY_SCALE).roundToInt() else size
+
 /** ViewKit.setPalette's secondary text colour for [dark] and the palette's own [muted]. */
 fun kitMuted(dark: Boolean, muted: Int): Int = if (dark) muted else LIGHT_MUTED.toInt()
 

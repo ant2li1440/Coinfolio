@@ -11,7 +11,6 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
@@ -22,6 +21,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
 
@@ -156,11 +156,18 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             assertTrue(chooser.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
         });
         instrumentation.waitForIdleSync();
+        // The form's heading is drawn by Compose, which shows it in the window's next frame.
+        AtomicReference<Dialog> open=new AtomicReference<>();
+        long deadline=SystemClock.uptimeMillis()+5_000;
+        while(open.get()==null&&SystemClock.uptimeMillis()<deadline){
+            onMain(()->((List<Dialog>)get("accountDialogs")).stream().filter(Dialog::isShowing)
+                    .filter(dialog->shows(dialog.getWindow().getDecorView(),"Добавить покупку"))
+                    .findFirst().ifPresent(open::set));
+            if(open.get()==null)SystemClock.sleep(50);
+        }
+        assertNotNull("The purchase form is open",open.get());
         onMain(()->{
-            List<Dialog> pending=(List<Dialog>)get("accountDialogs");
-            Dialog form=pending.stream().filter(Dialog::isShowing)
-                    .filter(dialog->findView(dialog.getWindow().getDecorView(),view->view instanceof TextView
-                            && "Добавить покупку".contentEquals(((TextView)view).getText()))!=null).findFirst().orElseThrow();
+            Dialog form=open.get();
             form.onBackPressed();
             assertFalse(form.isShowing());
             assertEquals(ROUTES[index],get("selectedSection"));
