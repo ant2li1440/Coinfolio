@@ -8,9 +8,12 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ListView
 import android.widget.TextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -36,8 +39,13 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The sections under the coins on the home page, «Проданные монеты» and «Биржи», in the real MainActivity, whole
  * and pixel for pixel as the screen shows them: the sold coins folded and opened, with the amounts hidden, and an
- * exchange whose balances were not loaded yet. In the light and dark themes and in English. Each is recorded in
- * home-footer/, so the sections can be drawn another way (by Compose) and shown to look the same.
+ * exchange whose balances were not loaded yet; and under a long portfolio's list (more than twelve coins), scrolled
+ * to its end, where the sections are the list's last item, with the page's margins at their sides and 12dp below.
+ * In the light and dark themes and in English. Each is recorded in home-footer/, so the sections can be drawn
+ * another way (by Compose) and shown to look the same.
+ *
+ * The window is in touch mode, as on a phone in a hand (see HomeFooterTest): a long list scrolled to its end stays
+ * there when the window is laid out again to be drawn.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -49,12 +57,16 @@ class HomeFooterLookTest {
     private val fixture = ScreensVisualTest()
     private val zone: TimeZone = TimeZone.getDefault()
 
-    /** A state of the sections: sold coins [opened] or not, amounts [hidden], the exchange's balances [loaded]. */
+    /**
+     * A state of the sections: sold coins [opened] or not, amounts [hidden], the exchange's balances [loaded]; under
+     * a [long] portfolio's list or on the page.
+     */
     private class Scene(
         val name: String,
         val opened: Boolean,
         val hidden: Boolean = false,
         val loaded: Boolean = true,
+        val long: Boolean = false,
     )
 
     /** The time of the exchange's balances is shown in the phone's zone: the same zone in every run. */
@@ -66,6 +78,7 @@ class HomeFooterLookTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
         I18n.use(false)
         TimeZone.setDefault(zone)
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
     }
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio (a coin sold out). */
@@ -76,6 +89,7 @@ class HomeFooterLookTest {
         I18n.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
         fixture.seed()
@@ -109,8 +123,54 @@ class HomeFooterLookTest {
         else -> null
     }
 
+    /**
+     * Ten more coins, once: with the fixture's seven, the home page lists them in a ListView. The portfolio's
+     * figures, worked out for the scenes before, are worked out again.
+     */
+    private fun longer() {
+        @Suppress("UNCHECKED_CAST")
+        val buys = fixture.get("purchases") as MutableList<Portfolio.Purchase>
+        if (buys.any { it.id == "m0" }) return
+        for ((i, coin) in MORE.withIndex()) buys += Portfolio.Purchase("m$i", coin, 1.0, 10.0, "2026-01-05", 10.0)
+        fixture.invoke("forgetFigures")
+    }
+
+    /** The list on screen now: a page drawn anew has a new one. */
+    private fun list() = fixture.get("rowsList") as ListView
+
+    /** The sections on the page, under the coins, brought on screen. */
+    private fun onThePage(scene: Scene, title: String): View {
+        val content = fixture.get("content") as ViewGroup
+        var footer = holding(content, title) ?: error("${scene.name}: «$title» is not on the page")
+        while (footer.parent !== content) footer = footer.parent as View
+        footer.requestRectangleOnScreen(Rect(0, 0, footer.width, footer.height), true)
+        settle()
+        return footer
+    }
+
+    /**
+     * The sections under a long portfolio's list: the list scrolled to its end, so they are whole at its bottom.
+     * The list's scrollbar, drawn over its right edge while it scrolls and fading after, is not drawn: it is not part
+     * of the sections, and whether it shows depends on how long ago the list moved.
+     */
+    private fun underTheList(scene: Scene, title: String): View {
+        list().isVerticalScrollBarEnabled = false
+        var steps = 0
+        while (list().lastVisiblePosition < list().count - 1 && steps++ < SCROLL_STEPS) {
+            list().scrollListBy(list().height)
+            settle()
+        }
+        list().scrollListBy(list().height)
+        settle()
+        val list = list()
+        var footer = holding(list, title) ?: error("${scene.name}: «$title» is not under the list")
+        while (footer.parent !== list) footer = footer.parent as View
+        return footer
+    }
+
     /** The home page of [scene]; returns its sections under the coins, as the screen shows them. */
     private fun show(scene: Scene): Bitmap {
+        if (scene.long) longer()
         balances(scene.loaded)
         (fixture.invoke("others") as OtherAssetsScreen).setClosedExpanded(scene.opened)
         fixture.set("balancesHidden", scene.hidden)
@@ -118,12 +178,8 @@ class HomeFooterLookTest {
         fixture.set("selectedCoinId", null)
         fixture.invoke("render")
         settle()
-        val content = fixture.get("content") as ViewGroup
-        val title = I18n.tr("Проданные монеты")
-        var footer = holding(content, title) ?: error("${scene.name}: «$title» is not on the page")
-        while (footer.parent !== content) footer = footer.parent as View
-        footer.requestRectangleOnScreen(Rect(0, 0, footer.width, footer.height), true)
-        settle()
+        val title = I18n.tr("Проданные монеты") ?: "Проданные монеты"
+        val footer = if (scene.long) underTheList(scene, title) else onThePage(scene, title)
         val screen = drawn(fixture.activity.window.decorView)
         val at = IntArray(2).also { footer.getLocationOnScreen(it) }
         assertTrue("${scene.name}: the sections are on screen", at[1] >= 0 && at[1] + footer.height <= screen.height)
@@ -174,6 +230,7 @@ class HomeFooterLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val DRAIN_MS = 500L
+        const val SCROLL_STEPS = 20
 
         const val EXCHANGES = "coinfolio_exchanges_v1"
 
@@ -187,6 +244,15 @@ class HomeFooterLookTest {
             Scene("opened", opened = true),
             Scene("hidden", opened = true, hidden = true),
             Scene("not loaded", opened = false, loaded = false),
+            // Last: the coins added for them stay until the next run.
+            Scene("long folded", opened = false, long = true),
+            Scene("long opened", opened = true, long = true),
+        )
+
+        /** Ten more coins: with the fixture's seven, the home page lists them in a ListView. */
+        val MORE = listOf(
+            "tether", "binancecoin", "ripple", "usd-coin", "cardano",
+            "tron", "avalanche-2", "polkadot", "sui", "litecoin",
         )
     }
 }
