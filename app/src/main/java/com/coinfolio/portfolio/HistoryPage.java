@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
+import android.view.View;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.data.BalanceHistoryStore;
@@ -24,8 +25,11 @@ final class HistoryPage {
         Portfolio.Asset asset(String coin);
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
-        /** The value chart of the portfolio ([coin] null) or of one coin, with the lines [after] it in its panel. */
-        void addChart(LinearLayout panel, String coin, List<HistoryStatus> after);
+        /**
+         * The value chart of the portfolio ([coin] null) or of one coin in its card, with the lines [after] it in
+         * the card (HistoryCharts.card).
+         */
+        View history(String coin, List<HistoryStatus> after);
         /** The quote status line and «Обновить цены и историю». */
         HistoryStatus refresh();
         AlertDialog.Builder dialog();
@@ -56,7 +60,9 @@ final class HistoryPage {
                     () -> confirmClear(coin)));
         }
         after.add(host.refresh());
-        host.addChart(kit.card(content), coin, after);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.topMargin = kit.dp(12);
+        content.addView(host.history(coin, after), place);
     }
 
     /** The warning that the history on the device is damaged, and the button that starts it again. */

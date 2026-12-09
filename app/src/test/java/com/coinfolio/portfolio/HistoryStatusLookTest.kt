@@ -162,7 +162,9 @@ class HistoryStatusLookTest {
         val screen = drawn(fixture.activity.window.decorView)
         val at = onScreen(panel)
         assertTrue("${scene.name}: the note is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1] + top, panel.width, height)
+        // Within the card the panel is drawn in, if it has one: the edges and spacing of the card are not the lines'.
+        val inside = panel.inside!!
+        return Bitmap.createBitmap(screen, at[0] + inside.left, at[1] + top, inside.width(), height)
     }
 
     /** Where [view] is on screen. */

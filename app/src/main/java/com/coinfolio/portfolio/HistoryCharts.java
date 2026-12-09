@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
-import android.widget.LinearLayout;
 
 import androidx.lifecycle.LifecycleOwner;
 
@@ -269,12 +268,11 @@ final class HistoryCharts {
         return view;
     }
 
-    /** The history panel without a title, placed 8dp under the top of the card [panel] (HistoryPage). */
-    void addChart(LinearLayout panel, String coin, List<HistoryStatus> after) {
+    /** The history panel without a title, in a card (HistoryPage): as [panel] fills it, drawn on ViewKit's card. */
+    HistoryPanel card(String coin, List<HistoryStatus> after) {
         HistoryPanel view = panel(coin, null, after);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = kit.dp(8);
-        panel.addView(view, lp);
+        view.card(kit.cardSurface());
+        return view;
     }
 
     private void fill(HistoryPanel view, String coin) {

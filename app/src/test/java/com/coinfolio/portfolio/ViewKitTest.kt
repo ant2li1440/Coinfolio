@@ -53,7 +53,7 @@ class ViewKitTest {
         assertEquals(kit.ink, kit.text("BTC", 14, kit.ink, false).currentTextColor)
     }
 
-    @Test fun buttonsCardsAndFieldsKeepTheirRolesAndSizes() {
+    @Test fun buttonsAndFieldsKeepTheirRolesAndSizes() {
         val box = LinearLayout(context)
         var clicks = 0
         val primary = kit.styledButton("Сохранить", { clicks++ }, 1, false)
@@ -63,12 +63,9 @@ class ViewKitTest {
         assertEquals(kit.dp(48), primary.minHeight)
         primary.performClick()
         assertEquals(1, clicks)
-        val card = kit.card(box)
-        assertEquals(1, box.childCount)
-        assertEquals(kit.dp(16), card.paddingLeft)
-        val field = kit.field(card, "Количество", KitFieldState("0.5"), FormParts.NO_WORDS, KitKeyboard.DECIMAL)
-        assertEquals(1, card.childCount) // the field with its label above it
-        assertEquals(field, card.getChildAt(0))
+        val field = kit.field(box, "Количество", KitFieldState("0.5"), FormParts.NO_WORDS, KitKeyboard.DECIMAL)
+        assertEquals(1, box.childCount) // the field with its label above it
+        assertEquals(field, box.getChildAt(0))
         val place = field.layoutParams as LinearLayout.LayoutParams
         assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, place.width)
         assertEquals(kit.dp(10), place.bottomMargin)

@@ -11,7 +11,6 @@ import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.domain.*;
 import android.app.AlertDialog;
 import android.view.View;
-import android.widget.*;
 import com.google.firebase.auth.*;
 import java.util.*;
 
@@ -82,8 +81,8 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public void addChart(LinearLayout panel,String coin,List<HistoryStatus> after){
-                a.services.history().addChart(panel,coin,after);
+            @Override public View history(String coin,List<HistoryStatus> after){
+                return a.services.history().card(coin,after);
             }
             @Override public HistoryStatus refresh(){return a.services.quoteControls().refreshLines();}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
