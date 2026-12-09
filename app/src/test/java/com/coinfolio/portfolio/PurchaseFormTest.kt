@@ -12,6 +12,9 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.CoinForms.Companion.COIN
@@ -386,6 +389,20 @@ class PurchaseFormTest {
         assertEquals(listOf(0.1, 60_000.0, 6_010.0), coin.purchases.single().let {
             listOf(it.quantity, it.price, it.invested)
         })
+    }
+
+    /** What is wrong is told to a screen reader as it comes (a polite live region), as its TextView's was. */
+    @Test fun whatIsWrongIsToldToAScreenReaderAsItComes() {
+        val dialog = open()
+        save(dialog)
+        val numbers = "Укажите корректную цену, количество и вложенную сумму."
+        assertEquals(numbers, error(dialog))
+        val regions = mutableListOf<LiveRegionMode?>()
+        UiNodes.walk(dialog.window!!.decorView, { _, node ->
+            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
+            if (text == numbers) regions += node.config.getOrNull(SemanticsProperties.LiveRegion)
+        }) { }
+        assertEquals(listOf(LiveRegionMode.Polite), regions)
     }
 
     /** «Отмена» and the back arrow («Закрыть форму») close the form, writing nothing. */

@@ -33,6 +33,7 @@ import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
@@ -103,6 +104,24 @@ final class ViewKit {
         v.setTag(role(resolved));
         applyType(v, size, bold);
         return v;
+    }
+
+    /**
+     * A line of a dialog or form that changes as it is used ([KitFormLineView]), saying nothing yet: [size] sp
+     * (below 20) in [color], semi-bold when [bold], drawn by Compose as a TextView of the dialog was. Its role, as a
+     * TextView's, is the one a dialog restyled when the theme changes colours it by (AccountDialogs).
+     */
+    KitFormLineView formLine(int size, int color, boolean bold) {
+        int resolved = resolved(color);
+        KitFormLineView line = new KitFormLineView(context, size, shown(resolved), bold);
+        line.setTag(role(resolved));
+        return line;
+    }
+
+    /** Gives [line] the colour [color] from now on, and the role of that colour (as [recolorText] a text). */
+    void recolorLine(KitFormLineView line, int color) {
+        KitNote.recolor(line, color);
+        line.setTag(role(resolved(color)));
     }
 
     /**

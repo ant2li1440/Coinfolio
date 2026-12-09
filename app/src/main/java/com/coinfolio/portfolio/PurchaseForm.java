@@ -15,6 +15,7 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.time.LocalDate;
 import java.util.function.BooleanSupplier;
@@ -82,7 +83,7 @@ final class PurchaseForm {
                 existing == null ? "" : Double.toString(existing.quantity), KitKeyboard.DECIMAL);
         KitFieldState amount = formField(formRow(box), "fee", "Вложено с комиссией (USD)", "",
                 existing == null ? "" : Double.toString(existing.invested), KitKeyboard.DECIMAL);
-        TextView calculation = kit.text("", 12, kit.muted, false);
+        KitFormLineView calculation = kit.formLine(12, kit.muted, false);
         box.addView(calculation);
         final boolean[] manual = {existing != null}, programmatic = {false};
         Runnable recalculate = () -> {
@@ -114,8 +115,8 @@ final class PurchaseForm {
             recalculate.run();
         }));
         if (existing != null) recalculate.run();
-        TextView error = kit.text("", 12, kit.negative, false);
-        error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        KitFormLineView error = kit.formLine(12, kit.negative, false);
+        error.setPolite(true);
         box.addView(error);
         LinearLayout actions = kit.horizontal();
         actions.addView(kit.dialogButton("Отмена", dialog::dismiss), new LinearLayout.LayoutParams(0, -2, 1));

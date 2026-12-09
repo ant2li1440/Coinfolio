@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
@@ -11,6 +10,7 @@ import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -52,8 +52,8 @@ final class TradeForms {
                 KitKeyboard.DECIMAL);
         KitFieldState value = new KitFieldState("");
         kit.field(box, "Стоимость сделки, USD", value, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
-        TextView preview = parts.preview(box);
-        TextView error = parts.error(box);
+        KitFormLineView preview = parts.preview(box);
+        KitFormLineView error = parts.error(box);
         boolean[] valueEdited = {false}, filling = {false};
         Runnable update = () -> {
             try {
@@ -141,8 +141,8 @@ final class TradeForms {
                 KitKeyboard.DECIMAL);
         KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
         kit.field(box, "Источник (стейкинг, Earn, аирдроп)", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        TextView preview = parts.preview(box);
-        TextView error = parts.error(box);
+        KitFormLineView preview = parts.preview(box);
+        KitFormLineView error = parts.error(box);
         Runnable update = () -> {
             try {
                 preview.setText("Доход: " + parts.money(FormParts.number(amount) * FormParts.number(price))
@@ -201,8 +201,8 @@ final class TradeForms {
                 KitKeyboard.DECIMAL);
         KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
         kit.field(box, "Комментарий", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        TextView preview = parts.preview(box);
-        TextView error = parts.error(box);
+        KitFormLineView preview = parts.preview(box);
+        KitFormLineView error = parts.error(box);
         boolean[] receivedEdited = {existing != null};
         boolean[] filling = {false};
         Runnable updatePreview = () -> {

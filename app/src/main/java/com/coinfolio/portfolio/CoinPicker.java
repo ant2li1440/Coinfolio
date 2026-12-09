@@ -7,7 +7,6 @@ import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
-import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
 
@@ -15,6 +14,7 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.util.List;
 import java.util.Locale;
@@ -112,7 +112,7 @@ final class CoinPicker {
         LinearLayout box = box(10);
         KitFieldState query = new KitFieldState("");
         kit.field(box, "Название или тикер монеты", query, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        TextView status = kit.text("", 13, kit.muted, false);
+        KitFormLineView status = kit.formLine(13, kit.muted, false);
         box.addView(status);
         LinearLayout results = new LinearLayout(activity);
         results.setOrientation(LinearLayout.VERTICAL);
@@ -185,7 +185,7 @@ final class CoinPicker {
         kit.field(box, "Название монеты", name, FormParts.NO_WORDS, KitKeyboard.TEXT);
         KitFieldState symbol = new KitFieldState(proposed == null ? "" : proposed.symbol);
         kit.field(box, "Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS);
-        TextView error = kit.text("", 12, 0xffc84d62, false);
+        KitFormLineView error = kit.formLine(12, 0xffc84d62, false);
         box.addView(error);
         ScrollView container = new ScrollView(activity);
         container.addView(box);

@@ -4,11 +4,11 @@ import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -134,14 +134,14 @@ final class FormParts {
         return container;
     }
 
-    TextView preview(LinearLayout box) {
-        TextView preview = kit.text("", 13, kit.ink, true);
+    KitFormLineView preview(LinearLayout box) {
+        KitFormLineView preview = kit.formLine(13, kit.ink, true);
         box.addView(preview);
         return preview;
     }
 
-    TextView error(LinearLayout box) {
-        TextView error = kit.text("", 12, kit.negative, false);
+    KitFormLineView error(LinearLayout box) {
+        KitFormLineView error = kit.formLine(12, kit.negative, false);
         box.addView(error);
         return error;
     }

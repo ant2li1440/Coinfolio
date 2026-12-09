@@ -2,10 +2,7 @@ package com.coinfolio.portfolio.ui.kit
 
 import android.content.Context
 import android.view.View
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -28,9 +25,9 @@ object KitNote {
         note(context, color) { shown -> KitSpaced(value.orEmpty(), size.sp, shown, bold) }
 
     /**
-     * A note of a dialog or form (ViewKit.addFormNote), below 20sp: as [view] draws one, but at [size] sized as a
-     * TextView sizes its text, and, where it is only given room (a dialog finding how wide to be), only as wide as
-     * its text needs, as the TextView was, not all the room.
+     * A note of a dialog or form (ViewKit.addFormNote), below 20sp: as [view] draws one, but as a TextView of a dialog
+     * was ([KitFormText]): at [size] sized as the TextView sized it, and only as wide as its text needs while the
+     * dialog finds how wide to be.
      */
     @JvmStatic
     fun formView(context: Context, value: String?, size: Int, color: Int): View =
@@ -62,7 +59,4 @@ private const val ENDS_DP = 5
 
 @Composable
 private fun FormNote(value: String, size: Int, color: Int) =
-    Box(Modifier.width(IntrinsicSize.Max)) {
-        val type = kitType(size.sp).copy(fontSize = kitViewSize(size))
-        KitLabel(value, type, color, Modifier.padding(vertical = ENDS_DP.dp))
-    }
+    KitFormText(value, size, color, bold = false, Modifier.padding(vertical = ENDS_DP.dp))

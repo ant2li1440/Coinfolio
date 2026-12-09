@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -11,6 +10,7 @@ import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.util.Date;
@@ -66,7 +66,7 @@ final class QuoteControls {
     private final Host host;
     /** The status line and its button at the end of the history panel; null without one on screen. */
     private HistoryStatus priceLines;
-    private TextView dialogPriceStatus;
+    private KitFormLineView dialogPriceStatus;
 
     QuoteControls(Context context, ViewKit kit, Host host) {
         this.context = context;
@@ -220,7 +220,7 @@ final class QuoteControls {
             q.stopTimer();
             if (enabled) load();
         });
-        dialogPriceStatus = kit.text("", 12, kit.muted, false);
+        dialogPriceStatus = kit.formLine(12, kit.muted, false);
         box.addView(dialogPriceStatus);
         updateStatus();
         box.addView(kit.dialogButton("Обновить котировки", () -> refresh(true)));

@@ -6,7 +6,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Spinner
-import android.widget.TextView
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.domain.Portfolio
@@ -71,7 +71,16 @@ class OperationFormsTest {
     }
 
     private fun alert(): AlertDialog { idle(); return ShadowAlertDialog.getLatestAlertDialog() }
-    private fun texts(dialog: Dialog) = all(dialog.window!!.decorView, TextView::class.java).map { it.text.toString() }
+
+    /**
+     * Every text of [dialog], from a TextView or a Compose text alike, once Compose has shown its last change: the
+     * form's error line is drawn by Compose, which shows a new text on its next frame.
+     */
+    private fun texts(dialog: Dialog): List<String> {
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
+        return UiNodes.texts(dialog.window!!.decorView).map { it.value }
+    }
 
     /** The form's text fields, an EditText or a Compose field alike; each is typed in as a person would. */
     private fun typing(dialog: Dialog) = UiFields.all(dialog.window!!.decorView)
@@ -187,6 +196,7 @@ class OperationFormsTest {
     @Test fun zeroFeeWritesNothing() {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", true)
         val form = alert()
+        WindowFrames.drawAfterLayout(form.window!!) // a Compose field finishes its layout as the window is drawn
         typing(form)[1].type("0")
         save(form)
         assertTrue(texts(form).contains("Комиссия должна быть больше нуля."))

@@ -4,10 +4,8 @@ import android.app.AlertDialog
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.ListView
 import android.widget.Spinner
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -90,16 +88,25 @@ class CoinPickerTest {
     /** The text fields under [v], an EditText or a Compose field alike. */
     private fun fields(v: View): List<UiFields.Field> = UiFields.all(v)
 
-    private fun texts(v: View, out: MutableList<String> = mutableListOf()): MutableList<String> {
-        if (v is TextView && v !is EditText) out += v.text.toString()
-        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
-        return out
+    /** Every text under [v], from a TextView or a Compose text alike (the dialog's lines are drawn by Compose). */
+    private fun texts(v: View): List<String> = UiNodes.texts(v).map { it.value }
+
+    /**
+     * Every text of [dialog] once Compose has shown its last change: a line of the dialog drawn by Compose (what the
+     * search is doing, what is wrong) shows a new text on its next frame, which the test's own clock gives.
+     */
+    private fun shown(dialog: AlertDialog): List<String> {
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
+        return texts(dialog.window!!.decorView)
     }
 
     private fun fill(id: String, name: String, symbol: String): AlertDialog {
         picker.confirm(null) { picked += it }
         idle()
         val form = latest()
+        // Drawn after each layout, as on a device: Compose waits for that before it is idle (see WindowFrames).
+        WindowFrames.drawAfterLayout(form.window!!)
         for ((at, value) in listOf(id, name, symbol).withIndex()) {
             fields(form.window!!.decorView)[at].type(value)
             idle()
@@ -186,7 +193,7 @@ class CoinPickerTest {
         idle()
         assertTrue(form.isShowing)
         assertTrue(saved.isEmpty())
-        val shown = texts(form.window!!.decorView)
+        val shown = shown(form)
         assertTrue(shown.toString(), shown.contains("Укажите корректный идентификатор CoinGecko."))
     }
 
@@ -223,11 +230,11 @@ class CoinPickerTest {
 
     @Test fun theCoinsFoundAreListedForTheSameAccount() {
         val dialog = searchFor("sol")
-        assertTrue(texts(dialog.window!!.decorView).contains("Ищем монеты…"))
+        assertTrue(shown(dialog).contains("Ищем монеты…"))
         assertFalse("One search at a time", findButton(dialog).enabled)
         answer()
         assertTrue("The coin found is listed", listed(dialog))
-        assertFalse(texts(dialog.window!!.decorView).contains("Ищем монеты…"))
+        assertFalse(shown(dialog).contains("Ищем монеты…"))
         assertTrue("Another search can start", findButton(dialog).enabled)
     }
 

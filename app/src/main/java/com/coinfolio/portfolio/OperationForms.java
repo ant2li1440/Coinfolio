@@ -4,12 +4,12 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -168,8 +168,8 @@ final class OperationForms {
         kit.field(box, label, amount, FormParts.NO_WORDS, keyboard);
         KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
         kit.field(box, "Комментарий", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        TextView preview = parts.preview(box);
-        TextView error = parts.error(box);
+        KitFormLineView preview = parts.preview(box);
+        KitFormLineView error = parts.error(box);
         Runnable updatePreview = () -> {
             try {
                 double entered = FormParts.number(amount);
@@ -229,7 +229,7 @@ final class OperationForms {
 
     /** The actual balance is written only after its difference is confirmed, and only if the balance is unchanged. */
     private void confirmAdjustment(Portfolio.BalanceOperation o, double before, double entered, double delta,
-                                   AlertDialog form, TextView error, BooleanSupplier session) {
+                                   AlertDialog form, KitFormLineView error, BooleanSupplier session) {
         String symbol = host.asset(o.coin).symbol;
         host.dialog().setTitle("Применить корректировку?")
                 .setMessage("Текущий остаток: " + parts.quantity(before) + " " + symbol + "\nФактический остаток: "
