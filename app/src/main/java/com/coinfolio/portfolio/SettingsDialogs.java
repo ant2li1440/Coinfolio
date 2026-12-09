@@ -101,7 +101,8 @@ final class SettingsDialogs {
         Button time = kit.styledButton("Время: " + DailySummary.time(activity), null, 0, false);
         time.setOnClickListener(v -> new TimePickerDialog(activity, (picker, h, m) -> {
             host.settings().setDailySummaryTime(h, m);
-            time.setText("Время: " + DailySummary.time(activity));
+            // The dialog was translated as it opened; what it says later is translated here.
+            time.setText(I18n.tr("Время: " + DailySummary.time(activity)));
             host.render();
         }, DailySummary.time(activity).getHour(), DailySummary.time(activity).getMinute(), true).show());
         box.addView(time);

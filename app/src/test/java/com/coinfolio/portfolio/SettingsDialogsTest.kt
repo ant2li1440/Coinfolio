@@ -71,6 +71,7 @@ class SettingsDialogsTest {
         compose.waitForIdle()
         Formats.rounded = rounded
         Formats.currency = currency
+        I18n.use(false)
     }
 
     private fun latest(): AlertDialog {
@@ -173,6 +174,19 @@ class SettingsDialogsTest {
         assertEquals(listOf("render"), calls)
         assertNull(UiNodes.find(root, "Время: 09:00"))
         assertTrue("The button says the time chosen", UiNodes.find(root, "Время: 07:45")!!.enabled)
+    }
+
+    /** In English the button says the time chosen in English, as it said the time before it. */
+    @Test fun theSummaryTimeChosenIsSaidInEnglish() {
+        I18n.use(true)
+        dialogs.showNotifications()
+        val root = latest().window!!.decorView
+        assertTrue("«Time: 09:00» handled the tap", UiNodes.find(root, "Time: 09:00")!!.click())
+        val clock = ShadowDialog.getLatestDialog() as TimePickerDialog
+        clock.updateTime(SUMMARY_HOUR, SUMMARY_MINUTE)
+        clock.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("Time: 07:45"), UiNodes.all(root).map { it.description }.filter { it.endsWith("07:45") })
     }
 
     @Test fun turningTheDailySummaryOnAsksForPermission() {
