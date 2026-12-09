@@ -308,7 +308,7 @@ class HistoryChartMotionTest {
         screen.open(Page.COIN, COIN, mapOf("historicalHorizon" to "1y"), false, ::settle)
         assertTrue("Below the screen's edge", chartNode().bounds.top >= window().height)
         pause()
-        screen.fixture.set("coinChart", PerformanceChartView.Type.VALUE)
+        screen.fixture.set("coinChart", ChartType.VALUE)
         drawAgain()
         frame()
         val node = chartNode()

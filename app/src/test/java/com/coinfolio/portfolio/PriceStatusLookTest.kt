@@ -227,7 +227,7 @@ class PriceStatusLookTest {
         val CLEAR = mapOf<String, Any?>(
             "purchasesLoaded" to true,
             "historicalHorizon" to "1m",
-            "portfolioChart" to PerformanceChartView.Type.VALUE,
+            "portfolioChart" to ChartType.VALUE,
             "profitPercent" to false,
             "historyStatus" to AutomaticHistory.Status.DONE,
             "historyRetryAt" to 0L,

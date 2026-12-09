@@ -142,13 +142,13 @@ class HistoryPanelLookTest {
             Scene("portfolio"),
             Scene(
                 "portfolio profit",
-                set = mapOf("historicalHorizon" to "1y", "portfolioChart" to PerformanceChartView.Type.PROFIT),
+                set = mapOf("historicalHorizon" to "1y", "portfolioChart" to ChartType.PROFIT),
             ),
             Scene(
                 "portfolio return",
                 set = mapOf(
                     "historicalHorizon" to "1y",
-                    "portfolioChart" to PerformanceChartView.Type.PROFIT,
+                    "portfolioChart" to ChartType.PROFIT,
                     "profitPercent" to true,
                 ),
             ),

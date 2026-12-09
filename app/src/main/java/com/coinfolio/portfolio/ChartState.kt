@@ -45,7 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * One chart of a [frame] in one of the styles of [PerformanceChartView.Type], as [HistoryChart] draws it with
+ * One chart of a [frame] in one of the styles of [ChartType], as [HistoryChart] draws it with
  * [PerformanceChartPainter]: the date picked on it, which [listener] hears (the first one at once), how much of
  * its series is drawn in ([animateIn]) and how opaque it is ([startFaint], [fadeIn]; [settle] puts the fade at
  * rest at once).
@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 internal class ChartState(
     context: Context,
     private val frame: PerformanceSeries.Frame,
-    type: PerformanceChartView.Type,
+    type: ChartType,
     palette: AuroraTheme.Palette,
     selectedAt: Long,
     listener: PerformanceChartView.Listener,
@@ -133,12 +133,12 @@ internal class ChartState(
         val Ease = CubicBezierEasing(a = .2f, b = 0f, c = 0f, d = 1f)
 
         /** What a screen reader hears, in Russian: what the chart shows and how to pick a date. */
-        fun description(type: PerformanceChartView.Type): String {
+        fun description(type: ChartType): String {
             val name = when (type) {
-                PerformanceChartView.Type.PROFIT -> "График прибыли и убытка в долларах"
-                PerformanceChartView.Type.RETURN -> "График доходности в процентах"
-                PerformanceChartView.Type.PRICE -> "График цены монеты с ценой безубыточности и покупками"
-                PerformanceChartView.Type.VALUE -> "График стоимости и вложенной суммы"
+                ChartType.PROFIT -> "График прибыли и убытка в долларах"
+                ChartType.RETURN -> "График доходности в процентах"
+                ChartType.PRICE -> "График цены монеты с ценой безубыточности и покупками"
+                ChartType.VALUE -> "График стоимости и вложенной суммы"
             }
             return "$name. Коснитесь графика или используйте стрелки, чтобы выбрать дату."
         }

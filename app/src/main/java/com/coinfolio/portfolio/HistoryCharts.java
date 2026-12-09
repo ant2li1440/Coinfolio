@@ -59,10 +59,10 @@ final class HistoryCharts {
     static final String[] HISTORY_HORIZONS = {"1d", "7d", "1m", "1y", "all"};
     static final String[] HISTORY_LABELS = {"24ч", "7д", "1м", "1г", "Всё"};
     /** Chart styles the user can choose; the choice is remembered separately for portfolio and coins. */
-    static final PerformanceChartView.Type[] PORTFOLIO_CHARTS = {PerformanceChartView.Type.VALUE,
-            PerformanceChartView.Type.PROFIT};
-    static final PerformanceChartView.Type[] COIN_CHARTS = {PerformanceChartView.Type.PRICE,
-            PerformanceChartView.Type.VALUE, PerformanceChartView.Type.PROFIT};
+    static final ChartType[] PORTFOLIO_CHARTS = {ChartType.VALUE,
+            ChartType.PROFIT};
+    static final ChartType[] COIN_CHARTS = {ChartType.PRICE,
+            ChartType.VALUE, ChartType.PROFIT};
 
     private static final class PreparedChart {
         final String key;
@@ -85,8 +85,8 @@ final class HistoryCharts {
     private String historicalHorizon = PerformanceSeries.H_ALL;
     /** Profit chart in percent of the money put in instead of dollars. */
     private boolean profitPercent;
-    private PerformanceChartView.Type portfolioChart = PerformanceChartView.Type.VALUE;
-    private PerformanceChartView.Type coinChart = PerformanceChartView.Type.PRICE;
+    private ChartType portfolioChart = ChartType.VALUE;
+    private ChartType coinChart = ChartType.PRICE;
     private long historicalRevision;
     private String scopeInView;
     private Job chartCalculation;
@@ -132,15 +132,15 @@ final class HistoryCharts {
     void loadPreferences() {
         SharedPreferences prefs = host.preferences();
         profitPercent = prefs.getBoolean("profitPercent", false);
-        portfolioChart = savedChart(prefs, "chartPortfolio", PORTFOLIO_CHARTS, PerformanceChartView.Type.VALUE);
-        coinChart = savedChart(prefs, "chartCoin", COIN_CHARTS, PerformanceChartView.Type.PRICE);
+        portfolioChart = savedChart(prefs, "chartPortfolio", PORTFOLIO_CHARTS, ChartType.VALUE);
+        coinChart = savedChart(prefs, "chartCoin", COIN_CHARTS, ChartType.PRICE);
     }
 
-    private static PerformanceChartView.Type savedChart(SharedPreferences prefs, String key,
-                                                        PerformanceChartView.Type[] allowed,
-                                                        PerformanceChartView.Type fallback) {
+    private static ChartType savedChart(SharedPreferences prefs, String key,
+                                                        ChartType[] allowed,
+                                                        ChartType fallback) {
         String saved = prefs.getString(key, fallback.name());
-        for (PerformanceChartView.Type type : allowed) if (type.name().equals(saved)) return type;
+        for (ChartType type : allowed) if (type.name().equals(saved)) return type;
         return fallback;
     }
 
@@ -281,8 +281,8 @@ final class HistoryCharts {
             kit.addNote(panel, "Не удалось рассчитать историю", 13, kit.negative);
             return;
         }
-        PerformanceChartView.Type type = coin == null ? portfolioChart : coinChart;
-        if (type == PerformanceChartView.Type.PROFIT && profitPercent) type = PerformanceChartView.Type.RETURN;
+        ChartType type = coin == null ? portfolioChart : coinChart;
+        if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
         if (frame.firstValued() != null) host.chart().render(panel, frame, coin, scope + "/" + historicalHorizon, type);
         downloads.showStatus(panel, frame, frame.hourly);
     }
@@ -303,8 +303,8 @@ final class HistoryCharts {
 
     /** The chart types of the portfolio's or a coin's chart, and the profit units while profit is shown. */
     private ChartTypeRows chartTypes(String coin) {
-        PerformanceChartView.Type[] types = coin == null ? PORTFOLIO_CHARTS : COIN_CHARTS;
-        PerformanceChartView.Type current = coin == null ? portfolioChart : coinChart;
+        ChartType[] types = coin == null ? PORTFOLIO_CHARTS : COIN_CHARTS;
+        ChartType current = coin == null ? portfolioChart : coinChart;
         String[] labels = new String[types.length];
         int selected = 0;
         for (int i = 0; i < types.length; i++) {
@@ -312,10 +312,10 @@ final class HistoryCharts {
             if (types[i] == current) selected = i;
         }
         OptionRow charts = new OptionRow(Arrays.asList(labels), selected, "График: ");
-        OptionRow units = current != PerformanceChartView.Type.PROFIT ? null
+        OptionRow units = current != ChartType.PROFIT ? null
                 : new OptionRow(Arrays.asList("$", "%"), profitPercent ? 1 : 0, "Единицы прибыли: ");
         return new ChartTypeRows(charts, units, index -> {
-            PerformanceChartView.Type type = types[index];
+            ChartType type = types[index];
             if (coin == null) {
                 portfolioChart = type;
                 host.preferences().edit().putString("chartPortfolio", type.name()).apply();

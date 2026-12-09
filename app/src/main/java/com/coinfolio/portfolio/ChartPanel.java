@@ -68,7 +68,7 @@ final class ChartPanel {
         dates.clear();
     }
 
-    static String title(PerformanceChartView.Type type) {
+    static String title(ChartType type) {
         switch (type) {
             case PROFIT: return "Прибыль";
             case RETURN: return "Доходность";
@@ -77,7 +77,7 @@ final class ChartPanel {
         }
     }
 
-    static String explanation(PerformanceChartView.Type type) {
+    static String explanation(ChartType type) {
         switch (type) {
             case PROFIT: return "Прибыль = стоимость − вложено. Докупки не дают скачков.";
             case RETURN: return "Прибыль в процентах от вложенных денег. Докупки не дают скачков.";
@@ -133,7 +133,7 @@ final class ChartPanel {
      * names the chart (scope and period) for its chosen date.
      */
     void render(LinearLayout panel, PerformanceSeries.Frame frame, String coin, String selectionKey,
-                PerformanceChartView.Type type) {
+                ChartType type) {
         ChartReadout readout = new ChartReadout(activity, kit.muted, kit.ink);
         long selected = dates.getOrDefault(selectionKey, 0L);
         String symbol = coin == null ? "" : " " + host.symbol(coin);

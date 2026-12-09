@@ -52,7 +52,7 @@ class ChartReadoutLookTest {
      */
     private class Scene(
         val name: String,
-        val type: PerformanceChartView.Type,
+        val type: ChartType,
         val coin: String? = null,
         val hidden: Boolean = false,
         val at: ((PerformanceSeries.Frame) -> Long)? = null,
@@ -217,14 +217,14 @@ class ChartReadoutLookTest {
         val GAPPED: (PerformanceSeries.Frame) -> Long = { frame -> frame.points.first { it.estimated.isNotEmpty() }.at }
 
         val SCENES = listOf(
-            Scene("value now", PerformanceChartView.Type.VALUE),
-            Scene("value day", PerformanceChartView.Type.VALUE, at = day(gain = true)),
-            Scene("profit gain", PerformanceChartView.Type.PROFIT, at = day(gain = true)),
-            Scene("profit loss", PerformanceChartView.Type.PROFIT, at = day(gain = false)),
-            Scene("return loss", PerformanceChartView.Type.RETURN, at = day(gain = false)),
-            Scene("estimated", PerformanceChartView.Type.VALUE, at = GAPPED),
-            Scene("coin price", PerformanceChartView.Type.PRICE, coin = "bitcoin", at = day(gain = true)),
-            Scene("hidden", PerformanceChartView.Type.PROFIT, hidden = true, at = day(gain = false)),
+            Scene("value now", ChartType.VALUE),
+            Scene("value day", ChartType.VALUE, at = day(gain = true)),
+            Scene("profit gain", ChartType.PROFIT, at = day(gain = true)),
+            Scene("profit loss", ChartType.PROFIT, at = day(gain = false)),
+            Scene("return loss", ChartType.RETURN, at = day(gain = false)),
+            Scene("estimated", ChartType.VALUE, at = GAPPED),
+            Scene("coin price", ChartType.PRICE, coin = "bitcoin", at = day(gain = true)),
+            Scene("hidden", ChartType.PROFIT, hidden = true, at = day(gain = false)),
         )
     }
 }

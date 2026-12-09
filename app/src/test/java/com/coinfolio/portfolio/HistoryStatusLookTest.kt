@@ -220,8 +220,8 @@ class HistoryStatusLookTest {
             "purchasesLoaded" to true,
             "balancesHidden" to false,
             "historicalHorizon" to "1m",
-            "portfolioChart" to PerformanceChartView.Type.VALUE,
-            "coinChart" to PerformanceChartView.Type.PRICE,
+            "portfolioChart" to ChartType.VALUE,
+            "coinChart" to ChartType.PRICE,
             "profitPercent" to false,
             "historyStatus" to AutomaticHistory.Status.DONE,
             "historyRetryAt" to 0L,
@@ -231,24 +231,24 @@ class HistoryStatusLookTest {
 
         const val PREPARING = "Подготавливаем историю…"
 
-        val VALUE = ChartPanel.explanation(PerformanceChartView.Type.VALUE)
+        val VALUE = ChartPanel.explanation(ChartType.VALUE)
         const val SOURCES = "Источники: Binance, Coinbase, CoinGecko · дни по UTC"
 
         val SCENES = listOf(
             Scene("value", VALUE, then = 2),
             Scene(
                 "profit",
-                ChartPanel.explanation(PerformanceChartView.Type.PROFIT),
+                ChartPanel.explanation(ChartType.PROFIT),
                 then = 2,
-                set = mapOf("portfolioChart" to PerformanceChartView.Type.PROFIT),
+                set = mapOf("portfolioChart" to ChartType.PROFIT),
             ),
             Scene(
                 "return",
-                ChartPanel.explanation(PerformanceChartView.Type.RETURN),
+                ChartPanel.explanation(ChartType.RETURN),
                 then = 2,
-                set = mapOf("portfolioChart" to PerformanceChartView.Type.PROFIT, "profitPercent" to true),
+                set = mapOf("portfolioChart" to ChartType.PROFIT, "profitPercent" to true),
             ),
-            Scene("coin price", ChartPanel.explanation(PerformanceChartView.Type.PRICE), then = 2, coin = COIN),
+            Scene("coin price", ChartPanel.explanation(ChartType.PRICE), then = 2, coin = COIN),
             Scene(
                 "limit",
                 SOURCES,
