@@ -81,11 +81,11 @@ final class CoinPicker {
         ArrayAdapter<Portfolio.Asset> adapter = new ArrayAdapter<Portfolio.Asset>(activity,
                 android.R.layout.simple_spinner_item, available) {
             @Override public View getView(int position, View reused, ViewGroup parent) {
-                return kit.assetRow(getItem(position), 15, false, 0);
+                return kit.spinnerRow(getItem(position), 15, false);
             }
 
             @Override public View getDropDownView(int position, View reused, ViewGroup parent) {
-                LinearLayout row = kit.assetRow(getItem(position), 14, true, 0);
+                LinearLayout row = kit.spinnerRow(getItem(position), 14, true);
                 row.setPadding(dp(12), dp(6), dp(12), dp(6));
                 return row;
             }
@@ -152,7 +152,7 @@ final class CoinPicker {
     /** One search result; choosing it opens the coin form. */
     private LinearLayout result(Portfolio.Asset a, AlertDialog dialog, BooleanSupplier session,
                                 Consumer<Portfolio.Asset> picked) {
-        LinearLayout result = kit.assetRow(a, 14, true, 0);
+        LinearLayout result = kit.assetRow(a, 14, true);
         result.setPadding(dp(8), dp(10), dp(8), dp(10));
         // Its role, so the open dialog gives it the new theme's colour (AccountDialogs.styleView).
         result.setTag("aurora.raisedRow");
@@ -177,7 +177,7 @@ final class CoinPicker {
         LinearLayout preview = new LinearLayout(activity);
         preview.setOrientation(LinearLayout.VERTICAL);
         box.addView(preview);
-        if (proposed != null) preview.addView(kit.assetRow(proposed, 17, false, 0));
+        if (proposed != null) preview.addView(kit.assetRow(proposed, 17, false));
         KitFieldState id = new KitFieldState(proposed == null ? "" : proposed.id);
         // In each language's word order: I18n.tr leaves a text without Cyrillic letters as it is.
         kit.field(box, I18n.t("ID CoinGecko", "CoinGecko ID"), id, FormParts.NO_WORDS, KitKeyboard.NO_SUGGESTIONS);
@@ -199,7 +199,7 @@ final class CoinPicker {
                 String ticker = symbol.getText().trim().toUpperCase(Locale.ROOT);
                 preview.removeAllViews();
                 preview.addView(kit.assetRow(new Portfolio.Asset(exactId, ticker.isEmpty() ? exactId : ticker,
-                        label.isEmpty() ? "Монета" : label, "◈"), 17, false, 0));
+                        label.isEmpty() ? "Монета" : label, "◈"), 17, false));
             }
         });
         id.hear(typed -> {

@@ -4,8 +4,11 @@ import android.app.Activity
 import android.content.Context
 import android.os.Looper
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitFieldState
+import com.coinfolio.portfolio.ui.kit.KitFormLineView
 import com.coinfolio.portfolio.ui.kit.KitKeyboard
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -104,5 +107,19 @@ class ViewKitTest {
         val heading = kit.formText("Добавить покупку", 21, kit.ink, true)
         assertEquals("Добавить покупку", heading.getText())
         assertEquals("aurora.text", heading.tag)
+    }
+
+    /**
+     * A row naming a coin in a dialog or form says its name, and its ID when asked, in a text drawn by Compose; the
+     * same row in the coin picker's spinner says it in a TextView, which the spinner can measure off any window.
+     */
+    @Test fun aCoinRowSaysItsCoinInComposeAndASpinnerRowInATextView() {
+        val ethereum = Portfolio.asset("ethereum")
+        val named = kit.assetRow(ethereum, 14, true).getChildAt(1) as KitFormLineView
+        assertEquals("Ethereum · ETH\nID: ethereum", named.getText())
+        assertEquals("aurora.text", named.tag)
+        assertEquals("Ethereum · ETH", (kit.assetRow(ethereum, 17, false).getChildAt(1) as KitFormLineView).getText())
+        val spinner = kit.spinnerRow(ethereum, 14, true).getChildAt(1) as TextView
+        assertEquals("Ethereum · ETH\nID: ethereum", spinner.text.toString())
     }
 }

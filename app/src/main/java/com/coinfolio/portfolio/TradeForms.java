@@ -129,7 +129,7 @@ final class TradeForms {
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
         LinearLayout box = parts.box();
-        box.addView(kit.assetRow(definition, 17, false, 0));
+        box.addView(kit.assetRow(definition, 17, false));
         Double quote = host.quote(coinId);
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
@@ -186,7 +186,7 @@ final class TradeForms {
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
         LinearLayout box = parts.box();
-        box.addView(kit.assetRow(definition, 17, false, 0));
+        box.addView(kit.assetRow(definition, 17, false));
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
         kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
