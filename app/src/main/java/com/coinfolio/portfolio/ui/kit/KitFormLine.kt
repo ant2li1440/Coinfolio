@@ -20,15 +20,15 @@ import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 
 /**
- * A text of a dialog or form as the TextView it replaces drew it (ViewKit.text, below 20sp): [value] at [size] sized
- * as a TextView sizes its text, in [color], semi-bold when [bold], translated; and, where it is only given room (a
- * dialog finding how wide to be), only as wide as its text needs, as the TextView was, not all the room. [modifier]
- * goes round the text.
+ * A text of a dialog or form as the TextView it replaces drew it (ViewKit.text): [value] at [size] (from 20 up, a
+ * heading in Cormorant a quarter larger) sized as a TextView sizes its text, in [color], semi-bold when [bold],
+ * translated; and, where it is only given room (a dialog finding how wide to be), only as wide as its text needs, as
+ * the TextView was, not all the room. [modifier] goes round the text.
  */
 @Composable
 fun KitFormText(value: String, size: Int, color: Int, bold: Boolean, modifier: Modifier = Modifier) =
     Box(Modifier.width(IntrinsicSize.Max)) {
-        val type = kitType(size.sp, bold).copy(fontSize = kitViewSize(size))
+        val type = kitType(size.sp, bold).copy(fontSize = kitViewSize(kitShownSp(size)))
         KitLabel(value, type, color, modifier)
     }
 

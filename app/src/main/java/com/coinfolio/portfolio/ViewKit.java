@@ -107,8 +107,8 @@ final class ViewKit {
     }
 
     /**
-     * A line of a dialog or form that changes as it is used ([KitFormLineView]), saying nothing yet: [size] sp
-     * (below 20) in [color], semi-bold when [bold], drawn by Compose as a TextView of the dialog was. Its role, as a
+     * A line of a dialog or form that changes as it is used ([KitFormLineView]), saying nothing yet: [size] sp in
+     * [color], semi-bold when [bold], drawn by Compose as a TextView of the dialog was. Its role, as a
      * TextView's, is the one a dialog restyled when the theme changes colours it by (AccountDialogs).
      */
     KitFormLineView formLine(int size, int color, boolean bold) {
@@ -116,6 +116,16 @@ final class ViewKit {
         KitFormLineView line = new KitFormLineView(context, size, shown(resolved), bold);
         line.setTag(role(resolved));
         return line;
+    }
+
+    /**
+     * A text of a form that says [value] (its heading, a coin's name, a label), drawn by Compose as a TextView of the
+     * form was: a [formLine] that keeps saying it.
+     */
+    KitFormLineView formText(String value, int size, int color, boolean bold) {
+        KitFormLineView text = formLine(size, color, bold);
+        text.setText(value);
+        return text;
     }
 
     /** Gives [line] the colour [color] from now on, and the role of that colour (as [recolorText] a text). */

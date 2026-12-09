@@ -9,7 +9,6 @@ import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
@@ -62,13 +61,13 @@ final class PurchaseForm {
         box.setFocusableInTouchMode(true);
         LinearLayout heading = kit.horizontal();
         kit.addIcon(heading, "back", "Закрыть форму", dialog::dismiss);
-        heading.addView(kit.text(existing == null ? "Добавить покупку" : "Изменить покупку", 21, kit.ink, true),
+        heading.addView(kit.formText(existing == null ? "Добавить покупку" : "Изменить покупку", 21, kit.ink, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
         box.addView(heading);
         Portfolio.Asset definition = host.asset(coinId);
         LinearLayout selection = formRow(box);
         selection.addView(kit.coinIcon(definition, 38));
-        TextView coin = kit.text(definition.name + " · " + definition.symbol, 15, kit.ink, true);
+        View coin = kit.formText(definition.name + " · " + definition.symbol, 15, kit.ink, true);
         coin.setPadding(kit.dp(11), 0, 0, 0);
         selection.addView(coin, new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -179,7 +178,7 @@ final class PurchaseForm {
         View glyph = kit.glyph(icon, kit.accent);
         glyph.setTag("aurora.purchaseGlyph");
         row.addView(glyph, new LinearLayout.LayoutParams(kit.dp(30), kit.dp(30)));
-        TextView label = kit.text(title, 13, kit.ink, false);
+        View label = kit.formText(title, 13, kit.ink, false);
         label.setPadding(kit.dp(7), 0, kit.dp(3), 0);
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.15f));
         KitFieldState state = new KitFieldState(value);

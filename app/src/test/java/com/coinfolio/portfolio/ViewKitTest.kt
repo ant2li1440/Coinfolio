@@ -98,4 +98,11 @@ class ViewKitTest {
         assertEquals("aurora.muted", line.tag)
         assertEquals("aurora.muted", kit.formLine(13, kit.muted, true).tag)
     }
+
+    /** A text of a form (its heading, a label) says what it was made with, in the role of its colour. */
+    @Test fun aFormTextSaysWhatItWasMadeWith() {
+        val heading = kit.formText("Добавить покупку", 21, kit.ink, true)
+        assertEquals("Добавить покупку", heading.getText())
+        assertEquals("aurora.text", heading.tag)
+    }
 }
