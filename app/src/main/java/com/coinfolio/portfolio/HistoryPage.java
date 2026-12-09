@@ -5,12 +5,17 @@ import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.data.BalanceHistoryStore;
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
  * «История портфеля» and a coin's history page: the value chart, the refresh button and, when the
- * history on the device is damaged, the way to start it again after the user confirms.
+ * history on the device is damaged, the way to start it again after the user confirms; all of it in the history
+ * panel (HistoryPanel).
  */
 final class HistoryPage {
     /** What the page needs from the activity. */
@@ -19,10 +24,10 @@ final class HistoryPage {
         Portfolio.Asset asset(String coin);
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
-        /** The value chart of the portfolio ([coin] null) or of one coin. */
-        void addChart(LinearLayout panel, String coin);
+        /** The value chart of the portfolio ([coin] null) or of one coin, with the lines [after] it in its panel. */
+        void addChart(LinearLayout panel, String coin, List<HistoryStatus> after);
         /** The quote status line and «Обновить цены и историю». */
-        void addRefresh(LinearLayout panel);
+        HistoryStatus refresh();
         AlertDialog.Builder dialog();
     }
 
@@ -42,16 +47,24 @@ final class HistoryPage {
         BalanceRecorder recorder = host.recorder();
         BalanceRecorder.AssetHistoryState saved = coin == null ? null : recorder.forAsset(coin);
         if (coin != null && saved == null) return;
-        LinearLayout panel = kit.card(content);
-        host.addChart(panel, coin);
+        List<HistoryStatus> after = new ArrayList<>();
         if (coin == null && recorder.warning() != null) {
-            kit.addNote(panel, "Ошибка локальной истории. Запись приостановлена.", 14, kit.negative);
-            panel.addView(kit.pageButton("Начать историю заново", this::confirmClear, 0));
+            after.add(warning("Ошибка локальной истории. Запись приостановлена.", "Начать историю заново",
+                    this::confirmClear));
         } else if (saved != null && saved.warning != null) {
-            kit.addNote(panel, "Ошибка истории актива. Запись приостановлена.", 14, kit.negative);
-            panel.addView(kit.pageButton("Начать историю актива заново", () -> confirmClear(coin), 0));
+            after.add(warning("Ошибка истории актива. Запись приостановлена.", "Начать историю актива заново",
+                    () -> confirmClear(coin)));
         }
-        host.addRefresh(panel);
+        after.add(host.refresh());
+        host.addChart(kit.card(content), coin, after);
+    }
+
+    /** The warning that the history on the device is damaged, and the button that starts it again. */
+    private HistoryStatus warning(String text, String button, Runnable start) {
+        HistoryStatus lines = new HistoryStatus(kit.motion());
+        lines.note(text, 14, kit.tone(kit.negative));
+        lines.button(new PageAction(new ButtonLabel(button, null), kit.pageButtonLook(0), true, start));
+        return lines;
     }
 
     /** Deletes the portfolio's history on the device after the user confirms. */

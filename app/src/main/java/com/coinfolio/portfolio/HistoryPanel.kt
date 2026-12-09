@@ -19,8 +19,9 @@ import java.util.function.BooleanSupplier
  * HistoryCharts laid it out with a view for each: at its head the [controls] (the periods and the chart types, in
  * [colors]); under them a [note] in place of the chart (the amounts hidden, the portfolio or its chart still being
  * prepared, a history that could not be calculated) drawn as ViewKit.addNote drew one, or the chart's [block] (when
- * the history has a value to show) and the [status] lines under it. All of it is given before the view is placed on
- * the page. Only made from code (HistoryCharts), never from a layout file, so it needs no layout constructors.
+ * the history has a value to show) and the [status] lines under it; at its end, the lines [after] them (the warning
+ * of a damaged history, the quotes' status). All of it is given before the view is placed on the page. Only made
+ * from code (HistoryCharts), never from a layout file, so it needs no layout constructors.
  */
 @SuppressLint("ViewConstructor")
 internal class HistoryPanel(
@@ -42,6 +43,9 @@ internal class HistoryPanel(
     var status: HistoryStatus? = null
         private set
 
+    /** The lines at the end of the panel, under the chart's: the page's own (HistoryPage). */
+    val after = mutableListOf<HistoryStatus>()
+
     /** A note under the controls, in place of the chart. */
     fun note(text: String, size: Int, color: Int) {
         note = Line(text, size, color)
@@ -59,6 +63,7 @@ internal class HistoryPanel(
             note?.let { KitSpaced(it.text, it.size.sp, it.color) }
             block?.Content()
             status?.Content()
+            for (lines in after) lines.Content()
         }
     }
 }

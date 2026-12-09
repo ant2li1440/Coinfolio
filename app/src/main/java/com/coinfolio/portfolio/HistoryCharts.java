@@ -14,6 +14,7 @@ import com.coinfolio.portfolio.ui.kit.OptionRow;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -260,9 +261,15 @@ final class HistoryCharts {
      * portfolio) and its status, or a note in place of the chart.
      */
     void addChart(LinearLayout panel, String coin) {
+        addChart(panel, coin, Collections.emptyList());
+    }
+
+    /** The history panel as [addChart] makes it, with the page's own lines [after] the chart's at its end. */
+    void addChart(LinearLayout panel, String coin, List<HistoryStatus> after) {
         HistoryPanel view = new HistoryPanel(activity, controls(coin), kit.optionColors(), kit.motion());
         // Filled before it is placed: it shows what it holds when it is first drawn.
         fill(view, coin);
+        view.getAfter().addAll(after);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = kit.dp(8);
         panel.addView(view, lp);

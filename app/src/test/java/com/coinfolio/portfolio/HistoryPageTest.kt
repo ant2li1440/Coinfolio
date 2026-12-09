@@ -48,8 +48,15 @@ class HistoryPageTest {
         override fun recorder() = recorder
         override fun asset(coin: String) = com.coinfolio.portfolio.domain.Portfolio.asset(coin)
         override fun session() = BooleanSupplier { sameSession }
-        override fun addChart(panel: LinearLayout, coin: String?) { charts += coin }
-        override fun addRefresh(panel: LinearLayout) { refreshes++ }
+        override fun addChart(panel: LinearLayout, coin: String?, after: List<HistoryStatus>) {
+            charts += coin
+            for (lines in after) panel.addView(linesView(activity, lines), LinearLayout.LayoutParams(-1, -2))
+        }
+
+        override fun refresh() = HistoryStatus { false }.also {
+            refreshes++
+            it.note(PRICES, 12, 0)
+        }
         override fun dialog() = AlertDialog.Builder(activity)
     })
 
@@ -111,6 +118,7 @@ class HistoryPageTest {
         val content = shown(null)
         assertEquals(listOf<String?>(null), charts)
         assertEquals(1, refreshes)
+        assertEquals("The panel ends with the refresh", listOf(PRICES), texts(content))
         assertNull(UiNodes.find(onScreen(content), "Начать историю заново"))
         shown("bitcoin")
         assertEquals(listOf(null, "bitcoin"), charts)
@@ -119,7 +127,10 @@ class HistoryPageTest {
     @Test fun aDamagedPortfolioHistoryIsClearedAfterTheUserConfirms() {
         warn("historyWarning", "Файл истории повреждён")
         val content = shown(null)
-        assertTrue(texts(content).contains("Ошибка локальной истории. Запись приостановлена."))
+        assertEquals(
+            "The warning comes before the refresh",
+            listOf("Ошибка локальной истории. Запись приостановлена.", "Начать историю заново", PRICES),
+            texts(content))
         tap(content, "Начать историю заново")
         val question = latest()
         assertEquals("Начать историю заново?", shadowOf(question).title.toString())
@@ -137,7 +148,9 @@ class HistoryPageTest {
         diskRead()
         recorder.forAsset("bitcoin")!!.warning = "Файл истории повреждён"
         val content = shown("bitcoin")
-        assertTrue(texts(content).contains("Ошибка истории актива. Запись приостановлена."))
+        assertEquals(
+            listOf("Ошибка истории актива. Запись приостановлена.", "Начать историю актива заново", PRICES),
+            texts(content))
         tap(content, "Начать историю актива заново")
         val question = latest()
         assertEquals(
@@ -155,5 +168,10 @@ class HistoryPageTest {
         val content = shown("bitcoin")
         assertEquals(0, (content as ViewGroup).childCount)
         assertTrue(charts.isEmpty())
+    }
+
+    private companion object {
+        /** What the refresh shows here: the quotes' status line («↻ Обновить цены и историю» is QuoteControls'). */
+        const val PRICES = "Цены не загружены"
     }
 }

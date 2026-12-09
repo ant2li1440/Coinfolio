@@ -146,10 +146,11 @@ class PageButtonsTest {
         state.value = state.value.copy(busy = loading)
     }
 
-    /** The price refresh under the history chart, as the page keeps it to make it usable again. */
-    private fun priceRefresh(): View {
+    /** The price status and refresh at the end of the history panel, as the page keeps them to make it usable again. */
+    private fun priceRefresh(): HistoryStatus {
         val controls = fixture.invoke("quoteControls")
-        return controls.javaClass.getDeclaredField("priceButton").apply { isAccessible = true }.get(controls) as View
+        return controls.javaClass.getDeclaredField("priceLines").apply { isAccessible = true }
+            .get(controls) as HistoryStatus
     }
 
     /** Draws [scene] in its state and lets what it started settle. */
@@ -342,7 +343,7 @@ class PageButtonsTest {
         assertFalse("«↻» waits while prices load", onScreen("↻ Обновить цены и историю").enabled)
         // The prices came: the page makes the same button usable again without drawing itself anew.
         pricesLoading(false)
-        priceRefresh().isEnabled = true
+        priceRefresh().usable(true)
         settle()
         val refresh = onScreen("↻ Обновить цены и историю")
         assertTrue("«↻» can be used again", refresh.enabled)

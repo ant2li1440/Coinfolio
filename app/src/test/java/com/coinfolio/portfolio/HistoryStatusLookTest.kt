@@ -145,16 +145,17 @@ class HistoryStatusLookTest {
         val note = I18n.tr(scene.note)
         val panel = holding(fixture.get("content") as View, note)
         assertTrue("${scene.name}: «$note» in the history panel", panel is HistoryPanel)
-        panel!!
+        panel as HistoryPanel
         val y = onScreen(panel)[1]
         val line = UiNodes.texts(panel).first { it.value == note }.bounds
         // The note's line starts its spacing (KitSpaced) above its text: right under the chart, or under the
         // explanation as the first of the lines under the chart.
         val top = line.top - y - Math.round(SPACING_DP * panel.resources.displayMetrics.density)
-        // The lines end with the last of them (the panel ends with them), or with the button under them, its last
-        // control (the space under a button is not its).
-        val last = UiNodes.all(panel).last().bounds
-        val end = if (last.top > line.top) last.bottom - y else panel.height
+        // The lines end with the last of them (their place ends with them), or with the button under them, their last
+        // control (the space under a button is not its). The page's own lines follow them in the panel.
+        val status = panel.status!!
+        val last = panel.controlsOf(status).lastOrNull()
+        val end = if (last != null && last.top > line.top - y) last.bottom else status.place!!.bottom
         val height = end - top
         panel.requestRectangleOnScreen(Rect(0, top, panel.width, top + height), true)
         settle()

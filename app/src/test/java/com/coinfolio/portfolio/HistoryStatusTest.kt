@@ -3,6 +3,8 @@ package com.coinfolio.portfolio
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
@@ -27,9 +29,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * The lines under a history chart (HistoryStatus): its notes in order, then the download's progress, which shows
+ * The lines of the history panel (HistoryStatus): its notes in order, then the download's progress, which shows
  * each new text where it is and, once its page is gone, takes the news without leaving Compose with a change nobody
- * applies; or the button under the notes, said as a button, which does what it says when tapped.
+ * applies; or the button under the notes, said as a button, which does what it says when tapped and can be made
+ * unusable and usable again while it is on screen.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -90,6 +93,8 @@ class HistoryStatusTest {
         status.showProgress(BATCHES)
         // A change pending here is never applied, and the next Compose test would wait for it for a minute.
         assertFalse("A change of the global snapshot is left pending", Snapshot.current.hasPendingChanges())
+        status.usable(false)
+        assertFalse("Nor by the button made unusable", Snapshot.current.hasPendingChanges())
     }
 
     @Test fun theButtonUnderTheNotesIsSaidAsAButtonAndDoesWhatItSays() {
@@ -111,6 +116,41 @@ class HistoryStatusTest {
         assertEquals("«$RETRY» did what it says once", 1, tapped)
     }
 
+    @Test fun theButtonMadeUnusableOnScreenTakesNoTapUntilItIsUsableAgain() {
+        var tapped = 0
+        val look = ButtonLook(ColorDrawable(Color.WHITE), Color.BLACK, Color.GRAY)
+        val status = onScreen(
+            HistoryStatus { false }.apply {
+                progress(CHECKING, SIZE, Color.GRAY)
+                button(PageAction(ButtonLabel(REFRESH, null), look, true) { tapped++ })
+            },
+        )
+        status.usable(false)
+        settle()
+        val unusable = UiNodes.all(view).single()
+        assertFalse("«$REFRESH» is said as unusable", unusable.enabled)
+        touchTap(unusable)
+        assertEquals("A tap on the unusable «$REFRESH» does nothing", 0, tapped)
+        status.usable(true)
+        settle()
+        val usable = UiNodes.all(view).single()
+        assertTrue("«$REFRESH» is usable again", usable.enabled)
+        touchTap(usable)
+        assertEquals("A tap on the usable one does what it says once", 1, tapped)
+    }
+
+    /** A finger down and up on [button], as the screen gets it. */
+    private fun touchTap(button: UiNodes.Node) {
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val at = SystemClock.uptimeMillis()
+            val bounds = button.bounds
+            val event = MotionEvent.obtain(at, at, action, bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            activity.window.decorView.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        settle()
+    }
+
     private companion object {
         const val SIZE = 11
         const val DRAIN_MS = 500L
@@ -119,5 +159,6 @@ class HistoryStatusTest {
         const val BATCHES = "Загружаем историю · проверено пакетов: 3"
         const val UNAVAILABLE = "Источник временно недоступен. Загруженные даты сохранены."
         const val RETRY = "Повторить загрузку"
+        const val REFRESH = "↻ Обновить цены и историю"
     }
 }

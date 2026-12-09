@@ -59,7 +59,7 @@ class HistoryNotesLookTest {
     /**
      * A history page in a state: what is [set] before it is drawn, the coin whose history it is ([coin], null for
      * the portfolio's) and what goes wrong ([trouble]: a damaged history is the coin's when there is a coin).
-     * [note] is what the page shows, and the picture takes [then] views after it (its button).
+     * [note] is what the page shows (with the button under it when the history is damaged).
      */
     private class Scene(
         val name: String,
@@ -67,7 +67,6 @@ class HistoryNotesLookTest {
         val set: Map<String, Any?> = emptyMap(),
         val coin: String? = null,
         val trouble: Trouble = Trouble.NONE,
-        val then: Int = 0,
     )
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio. */
@@ -163,25 +162,25 @@ class HistoryNotesLookTest {
         }
     }
 
-    /** Draws [scene] and returns its note with the [Scene.then] views after it, as the screen shows them. */
+    /** Draws [scene] and returns its note (with its button), as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         val note = I18n.tr(scene.note)
-        val first = holding(fixture.get("content") as View, note)
-        assertTrue("${scene.name}: «$note» on the page", first != null)
-        first!!
-        // In the history panel the note is its last line, down to the panel's end; a note of its own is its whole
-        // view.
-        val top = if (first is HistoryPanel) lineTop(first, note) else 0
-        val parent = first.parent as ViewGroup
-        val last = parent.getChildAt(parent.indexOfChild(first) + scene.then)
-        val height = last.bottom - first.top - top
-        first.requestRectangleOnScreen(Rect(0, top, first.width, top + height), true)
+        val panel = holding(fixture.get("content") as View, note)
+        assertTrue("${scene.name}: «$note» in the history panel", panel is HistoryPanel)
+        panel as HistoryPanel
+        val top = lineTop(panel, note)
+        // A note in place of the chart goes down to the page's own lines (the quotes' status) that end the panel; the
+        // warning of a damaged history, the first of those lines, down to its button (the space under it is not its).
+        val lines = panel.after.first()
+        val end = if (scene.trouble == Trouble.DAMAGED) panel.controlsOf(lines).last().bottom else lines.place!!.top
+        val height = end - top
+        panel.requestRectangleOnScreen(Rect(0, top, panel.width, top + height), true)
         settle()
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { first.getLocationOnScreen(it) }
+        val at = IntArray(2).also { panel.getLocationOnScreen(it) }
         assertTrue("${scene.name}: the note is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1] + top, first.width, height)
+        return Bitmap.createBitmap(screen, at[0], at[1] + top, panel.width, height)
     }
 
     /** Where the line of [note] starts in [panel]: its spacing (KitSpaced) above its text. */
@@ -267,21 +266,18 @@ class HistoryNotesLookTest {
                 "damaged",
                 "Ошибка локальной истории. Запись приостановлена.",
                 trouble = Trouble.DAMAGED,
-                then = 1,
             ),
             Scene(
                 "damaged hidden",
                 "Ошибка локальной истории. Запись приостановлена.",
                 mapOf("balancesHidden" to true),
                 trouble = Trouble.DAMAGED,
-                then = 1,
             ),
             Scene(
                 "coin damaged",
                 "Ошибка истории актива. Запись приостановлена.",
                 coin = COIN,
                 trouble = Trouble.DAMAGED,
-                then = 1,
             ),
         )
     }
