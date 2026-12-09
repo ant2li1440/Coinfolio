@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.net.ConnectivityManager;
 import android.os.SystemClock;
-import android.widget.LinearLayout;
 
 import androidx.lifecycle.LifecycleOwner;
 
@@ -223,12 +222,11 @@ final class HistoryDownloads {
         });
     }
 
-    /** Under the chart: gaps in the quotes, the sources and how the download is going, as one view (HistoryStatus). */
-    void showStatus(LinearLayout panel, PerformanceSeries.Frame frame, boolean hourly) {
-        HistoryStatus lines = new HistoryStatus(activity, kit.motion());
-        // Filled before it is placed: it shows what it holds when it is first drawn.
+    /** The lines under the chart (HistoryStatus): gaps in the quotes, the sources and how the download is going. */
+    HistoryStatus status(PerformanceSeries.Frame frame, boolean hourly) {
+        HistoryStatus lines = new HistoryStatus(kit.motion());
         fill(lines, frame, hourly);
-        panel.addView(lines, new LinearLayout.LayoutParams(-1, -2));
+        return lines;
     }
 
     private void fill(HistoryStatus lines, PerformanceSeries.Frame frame, boolean hourly) {

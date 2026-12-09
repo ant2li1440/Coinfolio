@@ -4,7 +4,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.AbstractComposeView
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel
 import com.google.firebase.FirebaseApp
@@ -122,9 +122,12 @@ internal class HistoryScreen {
         assertTrue("Ready in time", ready())
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
+    /**
+     * The view that shows [text]: a text view, or the Compose view that draws it (alone, or with more: the history
+     * panel).
+     */
     fun holding(view: View, text: String?): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
+        is TextView, is AbstractComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
         is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
         else -> null
     }

@@ -143,23 +143,25 @@ class HistoryStatusLookTest {
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         val note = I18n.tr(scene.note)
-        val first = holding(fixture.get("content") as View, note)
-        assertTrue("${scene.name}: «$note» on the page", first != null)
-        val parent = first!!.parent as ViewGroup
-        // Where the note's line starts in its view: in a chart's block, right under the chart (its last control);
-        // in the lines under the chart, at their top, as the first of them.
-        val top = if (first is ChartBlock) UiNodes.all(first).last().bounds.bottom - onScreen(first)[1] else 0
-        if (first is HistoryStatus) assertEquals("${scene.name}: the first line", note, UiNodes.texts(first)[0].value)
-        val status = first as? HistoryStatus ?: parent.getChildAt(parent.indexOfChild(first) + 1) as HistoryStatus
-        // The lines end with the last of them, or with the button under them (the space under a button is not its).
-        val end = UiNodes.all(status).lastOrNull()?.let { it.bounds.bottom - onScreen(status)[1] } ?: status.height
-        val height = status.top + end - first.top - top
-        first.requestRectangleOnScreen(Rect(0, top, first.width, top + height), true)
+        val panel = holding(fixture.get("content") as View, note)
+        assertTrue("${scene.name}: «$note» in the history panel", panel is HistoryPanel)
+        panel!!
+        val y = onScreen(panel)[1]
+        val line = UiNodes.texts(panel).first { it.value == note }.bounds
+        // The note's line starts its spacing (KitSpaced) above its text: right under the chart, or under the
+        // explanation as the first of the lines under the chart.
+        val top = line.top - y - Math.round(SPACING_DP * panel.resources.displayMetrics.density)
+        // The lines end with the last of them (the panel ends with them), or with the button under them, its last
+        // control (the space under a button is not its).
+        val last = UiNodes.all(panel).last().bounds
+        val end = if (last.top > line.top) last.bottom - y else panel.height
+        val height = end - top
+        panel.requestRectangleOnScreen(Rect(0, top, panel.width, top + height), true)
         settle()
         val screen = drawn(fixture.activity.window.decorView)
-        val at = onScreen(first)
+        val at = onScreen(panel)
         assertTrue("${scene.name}: the note is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1] + top, first.width, height)
+        return Bitmap.createBitmap(screen, at[0], at[1] + top, panel.width, height)
     }
 
     /** Where [view] is on screen. */
@@ -216,6 +218,9 @@ class HistoryStatusLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val DRAIN_MS = 500L
+
+        /** A note (KitSpaced) has this much space over and under its text. */
+        const val SPACING_DP = 5
         const val WAIT_STEPS = 1000
         const val WAIT_MS = 10L
 

@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.annotation.SuppressLint
-import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitPageAction
@@ -20,15 +17,14 @@ import com.coinfolio.portfolio.ui.kit.kitType
 import java.util.function.BooleanSupplier
 
 /**
- * The lines under a history chart, as one view drawn by Compose, laid out as HistoryDownloads laid them out with a
- * view for each. First its notes ([note]: what the quotes lack, the sources, how the download went), each drawn as
- * ViewKit.addNote drew one. Then, while the download runs, its [progress], a line drawn as ViewKit.liveNote drew one
- * and changed on screen by [showProgress]; or a [button] («Повторить загрузку»), 4dp above and below it, as
- * ViewKit.pageButton placed one. All of it is given before the view is placed on the page. Only made from code
- * (HistoryDownloads), never from a layout file, so it needs no layout constructors.
+ * The lines under a history chart, drawn by Compose in the history panel (HistoryPanel), laid out as
+ * HistoryDownloads laid them out with a view for each. First its notes ([note]: what the quotes lack, the sources,
+ * how the download went), each drawn as ViewKit.addNote drew one. Then, while the download runs, its [progress], a
+ * line drawn as ViewKit.liveNote drew one and changed on screen by [showProgress]; or a [button] («Повторить
+ * загрузку»), 4dp above and below it, as ViewKit.pageButton placed one. All of it is given before the panel is placed
+ * on the page.
  */
-@SuppressLint("ViewConstructor")
-internal class HistoryStatus(context: Context, private val motion: BooleanSupplier) : AbstractComposeView(context) {
+internal class HistoryStatus(private val motion: BooleanSupplier) {
     /** A line of [size] sp in [color]. */
     private class Line(val text: String, val size: Int, val color: Int)
 
@@ -61,7 +57,7 @@ internal class HistoryStatus(context: Context, private val motion: BooleanSuppli
         this.action = action
     }
 
-    @Composable override fun Content() {
+    @Composable fun Content() {
         Column(Modifier.fillMaxWidth()) {
             for (note in notes) KitSpaced(note.text, note.size.sp, note.color)
             progressLine?.let { KitLabel(progressText.value, kitType(it.size.sp), it.color) }

@@ -3,8 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
-import android.view.View;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 
@@ -129,11 +127,10 @@ final class ChartPanel {
     }
 
     /**
-     * Draws [frame] as a [type] chart, with the readout above it and the explanation under it, as one view
-     * (ChartBlock). [selectionKey] names the chart (scope and period) for its chosen date.
+     * [frame] as a [type] chart, with the readout above it and the explanation under it (ChartBlock), for the history
+     * panel to draw. [selectionKey] names the chart (scope and period) for its chosen date.
      */
-    void render(LinearLayout panel, PerformanceSeries.Frame frame, String coin, String selectionKey,
-                ChartType type) {
+    ChartBlock render(PerformanceSeries.Frame frame, String coin, String selectionKey, ChartType type) {
         ChartReadout readout = new ChartReadout(kit.muted, kit.ink);
         long selected = dates.getOrDefault(selectionKey, 0L);
         String symbol = coin == null ? "" : " " + host.symbol(coin);
@@ -167,11 +164,10 @@ final class ChartPanel {
         ReadoutCalendar calendar = frame.hourly ? null
                 : new ReadoutCalendar(kit.iconLook("calendar"), "Выбрать дату", kit.motion(),
                         () -> pickDay(readout, frame, selectionKey));
-        ChartBlock block = new ChartBlock(activity, chart, readout, calendar, explanation(type),
-                kit.tone(kit.muted), () -> motion.finishChart(chart), () -> {
+        ChartBlock block = new ChartBlock(chart, readout, calendar, explanation(type), kit.tone(kit.muted),
+                () -> motion.finishChart(chart), () -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
         });
-        panel.addView(block, new LinearLayout.LayoutParams(-1, -2));
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);
         displayedSignature = signature;
@@ -182,6 +178,7 @@ final class ChartPanel {
             chart.animateIn(350);
             motion.showChart(chart, block::chartSeen);
         } else if (!shownBefore) motion.showChart(chart, block::chartSeen);
+        return block;
     }
 
     /** The calendar: a day of [frame] around the one [readout] shows; the chart is drawn again at the picked day. */

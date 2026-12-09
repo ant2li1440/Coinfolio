@@ -103,7 +103,7 @@ class ChartReadoutLookTest {
             setPadding(side, 0, side, 0)
         }
         activity.setContentView(card)
-        charts.render(card, frame, scene.coin, key, scene.type)
+        card.addView(blockView(activity, charts.render(frame, scene.coin, key, scene.type)))
         settle()
         // The chart, as a screen reader meets it: the last control of its block, under the readout's calendar.
         val chart = UiNodes.all(card).last().bounds
