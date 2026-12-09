@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.view.View;
 import android.widget.LinearLayout;
 
-import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
 
 /**
  * The light or dark look of the app: the palette, the four text colors drawn from it, and
@@ -57,8 +56,8 @@ final class Appearance {
 
     /** A snapshot of [appShell] before a theme change: the new theme spreads over it from the sun/moon button. */
     AuroraMotion.Reveal themeReveal(LinearLayout appShell) {
-        InnerBrandView brand = a.pages.header().brand;
-        return a.motion.captureTheme(appShell, brand, brand != null ? brand.getThemeSwitch() : null);
+        PageHeader header = a.pages.header();
+        return a.motion.captureTheme(appShell, header.themeSwitchView(), header.themeSwitchPlace());
     }
 
     void setAppearance(String mode) {

@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitType
 import java.util.function.BooleanSupplier
@@ -45,8 +46,14 @@ class SyncLine(
 ) {
     private val shown = mutableStateOf(Shown("", 0))
 
-    /** The line's view, for the page's column. */
-    val view: View = ComposeView(context).apply { setContent { Line() } }
+    /** The line's view, for a page built from Views. */
+    val view: View by lazy { ComposeView(context).apply { setContent { Line() } } }
+
+    /** The line as a part of a page drawn as one Compose view. */
+    val part: PagePart = object : PagePart {
+        @Composable
+        override fun Content() = Line()
+    }
 
     /** Shows [line] in [color]. */
     fun show(line: String, color: Int) {

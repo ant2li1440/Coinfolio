@@ -38,9 +38,12 @@ import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.Surfaces;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
+import com.coinfolio.portfolio.ui.portfolio.InnerBrands;
+import com.coinfolio.portfolio.ui.portfolio.SwitchPlaced;
 
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
@@ -384,9 +387,19 @@ final class ViewKit {
         return Headings.headingView(context, heading, new HeadingColors(ink, accent, palette.raised), motion::enabled);
     }
 
+    /** The heading as a part of a page drawn as one Compose view. */
+    PagePart headingPart(Heading heading) {
+        return Headings.headingPart(heading, new HeadingColors(ink, accent, palette.raised), motion::enabled);
+    }
+
     /** The «Coinfolio» row of an inner page or the signed-out page, in the logo's ink and the icons' accent. */
     InnerBrandView brand(InnerBrand brand) {
         return new InnerBrandView(context, brand, new HeadingColors(ink, accent, palette.raised), motion::enabled);
+    }
+
+    /** The «Coinfolio» row as a part of a page drawn as one Compose view; [placed] hears where its theme switch is. */
+    PagePart brandPart(InnerBrand brand, SwitchPlaced placed) {
+        return InnerBrands.brandPart(brand, new HeadingColors(ink, accent, palette.raised), motion::enabled, placed);
     }
 
     void addIcon(LinearLayout parent, String name, String description, Runnable action) {

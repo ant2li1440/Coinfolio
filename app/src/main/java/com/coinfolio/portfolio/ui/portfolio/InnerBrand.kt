@@ -5,6 +5,7 @@ package com.coinfolio.portfolio.ui.portfolio
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Rect
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.em
 import com.coinfolio.portfolio.ui.kit.HeadingColors
 import com.coinfolio.portfolio.ui.kit.HeadingEye
@@ -22,6 +24,7 @@ import com.coinfolio.portfolio.ui.kit.IconLook
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitEye
 import com.coinfolio.portfolio.ui.kit.KitIconButton
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitViewSize
 import java.util.function.BooleanSupplier
 import kotlin.math.roundToInt
@@ -97,3 +100,18 @@ class InnerBrandView(
 
     @Composable override fun Content() = InnerBrandRow(brand, colors, motion) { themeSwitch = it }
 }
+
+/** Hears where the theme switch of a row drawn in a page's Compose view is: [at], in the pixels of [view]. */
+fun interface SwitchPlaced {
+    fun placed(view: View, at: Rect)
+}
+
+/** The «Coinfolio» row as a part of a page drawn as one Compose view; [placed] hears where its theme switch is. */
+fun brandPart(brand: InnerBrand, colors: HeadingColors, motion: BooleanSupplier, placed: SwitchPlaced): PagePart =
+    object : PagePart {
+        @Composable
+        override fun Content() {
+            val view = LocalView.current
+            InnerBrandRow(brand, colors, motion) { placed.placed(view, it) }
+        }
+    }

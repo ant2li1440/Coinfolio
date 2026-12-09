@@ -2,15 +2,19 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Rect;
+import android.view.View;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
 
 import java.util.Collections;
+import java.util.List;
 
 /**
  * The top of a page: the «Coinfolio» row with the theme switch, search, the portfolio menu and
@@ -44,8 +48,11 @@ final class PageHeader {
     private final Activity activity;
     private final ViewKit kit;
     private final Host host;
-    /** The «Coinfolio» row drawn last; the theme change grows from its theme switch. */
+    /** The «Coinfolio» row drawn last as a View of the page's column; the theme change grows from its theme switch. */
     InnerBrandView brand;
+    /** Where the theme switch of the row drawn last in a page's Compose view is: the view, and where in it. */
+    private View drawnIn;
+    private Rect drawnAt;
 
     PageHeader(Activity activity, ViewKit kit, Host host) {
         this.activity = activity;
@@ -55,14 +62,41 @@ final class PageHeader {
 
     /** The «Coinfolio» row with its buttons. */
     void addBrand(LinearLayout content) {
+        brand = kit.brand(innerBrand());
+        drawnIn = null;
+        drawnAt = null;
+        content.addView(brand);
+    }
+
+    /** The «Coinfolio» row with its buttons, as a part of a page drawn as one Compose view. */
+    void addBrand(List<PagePart> page) {
+        brand = null;
+        drawnIn = null;
+        drawnAt = null;
+        page.add(kit.brandPart(innerBrand(), (view, at) -> {
+            drawnIn = view;
+            drawnAt = at;
+        }));
+    }
+
+    private InnerBrand innerBrand() {
         boolean signedIn = host.signedIn();
         // Search belongs to the asset list; pages like «Анализ портфеля» have nothing to search.
         boolean list = signedIn && !host.subpage();
         Runnable search = list ? host::toggleSearch : null;
         Runnable menu = list ? this::showMenu : null;
         HeadingEye eye = signedIn && !host.home() ? host.eye() : null;
-        brand = kit.brand(new InnerBrand(kit.palette.dark, host::toggleTheme, search, menu, eye));
-        content.addView(brand);
+        return new InnerBrand(kit.palette.dark, host::toggleTheme, search, menu, eye);
+    }
+
+    /** The view the theme switch drawn last is in, or null; the theme change grows from it. */
+    View themeSwitchView() {
+        return brand != null ? brand : drawnIn;
+    }
+
+    /** Where in [themeSwitchView] the theme switch is, or null where not known. */
+    Rect themeSwitchPlace() {
+        return brand != null ? brand.getThemeSwitch() : drawnAt;
     }
 
     /** The «Портфель» menu; a choice made after the account changed does nothing. */
@@ -84,8 +118,17 @@ final class PageHeader {
 
     /** The back button and the title of an inner page. */
     void addBack(LinearLayout content, String title) {
+        content.addView(kit.heading(back(title)));
+    }
+
+    /** The back button and the title of an inner page drawn as one Compose view. */
+    void addBack(List<PagePart> page, String title) {
+        page.add(kit.headingPart(back(title)));
+    }
+
+    private Heading back(String title) {
         HeadingButton back = new HeadingButton("back", "Назад", host::back);
-        content.addView(kit.heading(new Heading(title, 20, back, null, null, Collections.emptyList())));
+        return new Heading(title, 20, back, null, null, Collections.emptyList());
     }
 
     /** The picture above the sign-in form: an artwork as wide as the page, 128dp high, 4dp under the row over it. */

@@ -1,16 +1,21 @@
 package com.coinfolio.portfolio;
 
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 import androidx.activity.ComponentActivity;
+import androidx.compose.foundation.ScrollState;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.coinfolio.portfolio.ui.kit.DrawnRow;
+import com.coinfolio.portfolio.ui.kit.PageColumnView;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.nav.BottomBar;
 
+import java.util.List;
 import java.util.function.IntFunction;
 
 /**
@@ -49,6 +54,10 @@ final class ScreenFrame {
     RowsList rowsList;
     /** The page shown instead of the scrolling column; it scrolls by itself. Null for View pages. */
     View composePage;
+    /** The page drawn as one Compose view in place of the column, or null. */
+    PageColumnView column;
+    /** How far the page drawn as one Compose view is scrolled; kept while the same page is drawn again. */
+    private ScrollState columnScroll;
     SwipeRefreshLayout pullPrices;
     private boolean listMoving;
 
@@ -67,6 +76,7 @@ final class ScreenFrame {
         View previous = screenRoot;
         rowsList = null;
         composePage = null;
+        column = null;
         screenRoot = new LinearLayout(activity);
         screenRoot.setOrientation(LinearLayout.VERTICAL);
         screenRoot.setBackgroundColor(palette.background);
@@ -159,6 +169,18 @@ final class ScreenFrame {
         if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
         parent.addView(page, index, size);
         composePage = page;
+    }
+
+    /**
+     * Draws the page as one Compose view of [parts] in place of the scroll, with the column's padding round them;
+     * [samePage]: the page drawn last is this one, which stays where it was scrolled to, and not at its top.
+     */
+    void showColumn(List<PagePart> parts, boolean samePage) {
+        Rect padding = new Rect(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(),
+                content.getPaddingBottom());
+        if (!samePage || columnScroll == null) columnScroll = new ScrollState(0);
+        column = new PageColumnView(activity, parts, padding, columnScroll);
+        showComposePage(column);
     }
 
     /** [list] started or stopped [moving]; only the current list on the home page is tracked. */

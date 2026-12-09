@@ -16,6 +16,7 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.PathInterpolator;
 
+import com.coinfolio.portfolio.ui.kit.PageColumnView;
 import com.coinfolio.portfolio.ui.kit.Settles;
 
 import java.util.ArrayList;
@@ -124,6 +125,22 @@ final class AuroraMotion {
             int max=Math.round(72*activity.getResources().getDisplayMetrics().density);
             if(header.getHeight()>0 && header.getHeight()<=max && moving.containsKey(viewport))
                 reveal(header, .76f, 0, 245, 0);
+        });
+    }
+
+    /**
+     * A page drawn as one Compose view comes on screen, as [navigate] brings a page of Views: the page slides in and
+     * its first part (the top row) is revealed apart.
+     */
+    void navigate(View viewport, PageColumnView page, int offsetDp) {
+        reveal(viewport, 1f, offsetDp, 245, 0);
+        if (enabled()) beforeDraw(page, () -> {
+            int max = Math.round(72 * activity.getResources().getDisplayMetrics().density);
+            int height = page.getFirstHeight();
+            if (height > 0 && height <= max && moving.containsKey(viewport)) {
+                page.reveal(.76f, 245, EASE);
+                moving(page);
+            }
         });
     }
 

@@ -69,6 +69,12 @@ fun KitHeading(heading: Heading, colors: HeadingColors, motion: BooleanSupplier)
 private fun HeadingIcon(button: HeadingButton, colors: HeadingColors, motion: BooleanSupplier) =
     KitIconButton(IconLook(button.name, colors.accent, colors.raised), button.label, motion) { button.action.run() }
 
+/** The heading as a part of a page drawn as one Compose view. */
+fun headingPart(heading: Heading, colors: HeadingColors, motion: BooleanSupplier): PagePart = object : PagePart {
+    @Composable
+    override fun Content() = KitHeading(heading, colors, motion)
+}
+
 /** The heading for pages built from Views. */
 fun headingView(context: Context, heading: Heading, colors: HeadingColors, motion: BooleanSupplier): View =
     ComposeView(context).apply { setContent { KitHeading(heading, colors, motion) } }

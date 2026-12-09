@@ -108,7 +108,7 @@ final class HomeGraph {
     private InsightsScreen insightsScreen;
 
     InsightsScreen insights(){
-        if(insightsScreen==null)insightsScreen=new InsightsScreen(a,a.kit,a.motion,new InsightsScreen.Host(){
+        if(insightsScreen==null)insightsScreen=new InsightsScreen(a.kit,a.motion,new InsightsScreen.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public String assetName(String coin){return a.records.asset(coin).name;}
             @Override public void openAsset(String coin){a.go.openAsset(coin);}
