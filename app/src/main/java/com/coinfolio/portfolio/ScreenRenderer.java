@@ -82,7 +82,7 @@ final class ScreenRenderer {
         // A file picker can answer after recreation, before Firebase has delivered a full snapshot.
         a.timers.post(() -> a.services.files().resume());
         if (user == null) {
-            pages.header().addPicture(content, "", "");
+            pages.header().addPicture(content);
             services.loginHost().attach(content, a.look.palette);
             return;
         }

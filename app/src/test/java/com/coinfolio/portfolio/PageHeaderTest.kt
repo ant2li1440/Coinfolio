@@ -11,7 +11,6 @@ import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -118,6 +117,10 @@ class PageHeaderTest {
     private companion object {
         /** What a screen reader says of the eye while amounts are shown. */
         const val EYE = "Скрыть все суммы"
+
+        /** The picture over the sign-in form: its height and the room over it. */
+        const val PICTURE_DP = 128
+        const val PICTURE_GAP_DP = 4
     }
 
     @Test fun signedOutTheRowHasOnlyTheThemeSwitch() {
@@ -154,14 +157,20 @@ class PageHeaderTest {
         assertEquals(listOf("back"), calls)
     }
 
-    @Test fun thePictureShowsACaptionOnlyWhenItHasATitle() {
-        header.addPicture(content, "", "")
-        val bare = content.getChildAt(0) as android.widget.FrameLayout
-        assertEquals(1, bare.childCount)
-        assertEquals(kit.dp(128), bare.layoutParams.height)
-        header.addPicture(content, "Coinfolio", "Портфель")
-        val captioned = content.getChildAt(1) as android.widget.FrameLayout
-        assertEquals(2, captioned.childCount)
-        assertFalse(captioned.getChildAt(1).visibility != View.VISIBLE)
+    /**
+     * Over the sign-in form: a picture as wide as the page, 128dp high and 4dp under what is over it, filled by an
+     * artwork, with nothing to tap or hear.
+     */
+    @Test fun thePictureIsAnArtworkAcrossThePage() {
+        header.addPicture(content)
+        val picture = row()
+        assertEquals("As wide as the page", content.width, picture.width)
+        assertEquals("128dp high", kit.dp(PICTURE_DP), picture.height)
+        assertEquals("4dp under the top", kit.dp(PICTURE_GAP_DP), picture.top)
+        val at = IntArray(2).also { picture.getLocationOnScreen(it) }
+        val whole = Rect(at[0], at[1], at[0] + picture.width, at[1] + picture.height)
+        assertEquals("The artwork fills it", listOf(whole), UiNodes.tagged(picture, LivingArt.TAG))
+        assertEquals("Nothing to tap", emptyList<UiNodes.Node>(), UiNodes.all(picture))
+        assertEquals("Nothing said", emptyList<String>(), UiNodes.descriptions(picture))
     }
 }
