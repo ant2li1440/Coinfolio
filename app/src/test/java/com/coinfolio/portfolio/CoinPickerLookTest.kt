@@ -40,7 +40,7 @@ import org.robolectric.shadows.ShadowDialog
  *
  * «Добавить монету»: «Название или тикер монеты» and its empty field, «Найти»; then «sol» found (Solana listed under
  * it), «zzz» found nothing («Монеты не найдены»), and «sol» still being searched for («Ищем монеты…», «Найти» unusable
- * until CoinGecko answers). «Данные монеты»: the three fields empty; filled with the coin
+ * and muted until CoinGecko answers). «Данные монеты»: the three fields empty; filled with the coin
  * found, its row above them; and «Добавить» tapped with nothing typed, what is wrong said under them.
  *
  * In the light and dark themes, in English, after the theme changes under the open dialog, and with the system's type

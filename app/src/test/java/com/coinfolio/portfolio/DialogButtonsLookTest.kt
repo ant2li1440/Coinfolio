@@ -44,10 +44,10 @@ import org.robolectric.shadows.ShadowDialog
 /**
  * The dialogs whose buttons are on their panel, not in the dialog's row of buttons, pixel for pixel as the app shows
  * them, all of the panel: «Данные и источники» (QuoteControls) with the automatic refresh on («Каждые 5 мин» usable),
- * the same with it off (the interval unusable), each with «Обновить котировки» under the status line; and
- * «Уведомления» (SettingsDialogs) with «Время: 09:00». In the light and dark themes, in English, after the theme
- * changes under the open dialog, and with the system's type made larger. Each is recorded in dialog-buttons/, so the
- * buttons can be drawn another way (by Compose) and shown to look the same.
+ * the same with it off (the interval unusable, its title muted), each with «Обновить котировки» under the status
+ * line; and «Уведомления» (SettingsDialogs) with «Время: 09:00». In the light and dark themes, in English, after the
+ * theme changes under the open dialog, and with the system's type made larger. Each is recorded in dialog-buttons/,
+ * so the buttons can be drawn another way (by Compose) and shown to look the same.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)

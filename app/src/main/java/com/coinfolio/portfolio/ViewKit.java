@@ -278,8 +278,7 @@ final class ViewKit {
         b.setPadding(dp(14), dp(10), dp(14), dp(10));
         b.setBackgroundTintList(null);
         boolean filled = kind == 1 || active;
-        b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
-                new int[]{muted, filled ? palette.primaryText : ink}));
+        b.setTextColor(buttonText(filled ? palette.primaryText : ink));
         b.setTag(filled ? "aurora.primary" : "aurora.button");
         b.setBackground(filled ? primarySurface() : kind == 2
                 ? interactiveSurface(palette.goldSoft, palette.goldSoft, 0)
@@ -291,6 +290,12 @@ final class ViewKit {
         motion.press(b);
         b.setOnClickListener(v -> action.run());
         return b;
+    }
+
+    /** A button's title colour: [color], muted while the button cannot be used. */
+    ColorStateList buttonText(int color) {
+        return new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                new int[]{muted, color});
     }
 
     /** A card's surface: the card colour, edged in the line colour, its corners 12dp round (HistoryPanel.card). */
