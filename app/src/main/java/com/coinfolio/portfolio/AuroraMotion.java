@@ -39,7 +39,6 @@ final class AuroraMotion {
     private final Map<Settles, Boolean> drawn = new WeakHashMap<>();
     private final Map<Window, Boolean> windows = new WeakHashMap<>();
     private final Layer theme = new Layer();
-    private final Layer chart = new Layer();
     private boolean observing, allowed;
     private int chartRevision;
     private final ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
@@ -130,22 +129,17 @@ final class AuroraMotion {
     /** Paragraphs of a written analysis appear one after another, as if being composed. */
     void sequence(View view, int index) { reveal(view, 0f, 8, 300, 260 + index * 150L); }
 
-    void showChart(ViewGroup host,PerformanceChartView fresh,PerformanceChartView previous) {
-        chart.clear();
+    /** A chart comes on screen: faint at first, it becomes opaque, unless it is beyond the screen's edge then. */
+    void showChart(PerformanceChartView fresh) {
         int revision=++chartRevision;
         if (!enabled()) return;
         beforeDraw(activity.getWindow().getDecorView(),()->{
             if(revision!=chartRevision||!enabled()||!fresh.getGlobalVisibleRect(new android.graphics.Rect()))return;
-            if(previous==null){
-                reveal(fresh,.28f,0,290,0);
-            }else if(previous.hasDrawn()){
-                previous.layout(fresh.getLeft(),fresh.getTop(),fresh.getRight(),fresh.getBottom());
-                chart.show(host,previous,300);
-            }
+            reveal(fresh,.28f,0,290,0);
         });
     }
 
-    void finishChart(View fresh) { chartRevision++; chart.clear(); settle(fresh); }
+    void finishChart(View fresh) { chartRevision++; settle(fresh); }
     void switchTheme(ViewGroup host, View old) {
         if (enabled() && old != null && old.getWidth() > 0) theme.show(host, old, 420);
     }
@@ -268,7 +262,6 @@ final class AuroraMotion {
 
     void beforeReplace() {
         chartRevision++;
-        chart.clear();
         for (View view : new ArrayList<>(moving.keySet())) settle(view);
         for (Settles row : new ArrayList<>(drawn.keySet())) row.settle();
         drawn.clear();
