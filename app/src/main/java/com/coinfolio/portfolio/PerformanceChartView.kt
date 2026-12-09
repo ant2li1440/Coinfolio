@@ -65,23 +65,20 @@ internal class PerformanceChartView(
         /** Return on invested money and the time-weighted return of the period, in percent. */
         RETURN,
 
-        /** Profit earned in each day, week or month of the period. */
-        BARS,
-
         /** Coin price, the break-even price and purchase markers. */
         PRICE,
     }
 
-    /** Hears the date picked: a point, or for bars a period with the last valuation in it. */
+    /** Hears the date picked. */
     fun interface Listener {
-        fun selected(point: PerformanceSeries.Point?, bar: PerformanceSeries.Bar?)
+        fun selected(point: PerformanceSeries.Point)
     }
 
     /** A draw-in of [millis] asked for; a new one restarts it. */
     private class DrawIn(val millis: Long)
 
     private val painter = PerformanceChartPainter(context, frame, type, palette)
-    private val dates = ChartDates(frame, type, painter, listener)
+    private val dates = ChartDates(frame, painter, listener)
     private val spoken = description(type).let { I18n.tr(it) ?: it }
 
     /** Share of the plot already drawn; below 1 while the draw-in runs. */
@@ -201,7 +198,6 @@ internal class PerformanceChartView(
             val name = when (type) {
                 Type.PROFIT -> "График прибыли и убытка в долларах"
                 Type.RETURN -> "График доходности в процентах"
-                Type.BARS -> "Прибыль по периодам"
                 Type.PRICE -> "График цены монеты с ценой безубыточности и покупками"
                 Type.VALUE -> "График стоимости и вложенной суммы"
             }
@@ -241,48 +237,27 @@ private suspend fun PointerInputScope.followFinger(chart: View, pick: (x: Float)
     }
 }
 
-/** The date picked on a chart: a point, or for bars a period. [listener] hears every one. */
+/** The date picked on a chart. [listener] hears every one. */
 private class ChartDates(
     private val frame: PerformanceSeries.Frame,
-    type: PerformanceChartView.Type,
     private val painter: PerformanceChartPainter,
     private val listener: PerformanceChartView.Listener,
 ) {
-    private val byPeriod = type == PerformanceChartView.Type.BARS
-
-    /** The point picked, or for bars the period; -1 before the first. */
+    /** The point picked; -1 before the first. */
     var index by mutableIntStateOf(-1)
         private set
 
-    /** Picks the latest valued date, or the one nearest [selectedAt]; for bars the last period. */
+    /** Picks the latest valued date, or the one nearest [selectedAt]. */
     fun first(selectedAt: Long) = pick(
-        when {
-            byPeriod -> painter.bars().size - 1
-            selectedAt != 0L && frame.points.isNotEmpty() -> frame.nearest(selectedAt)
-            else -> painter.lastIndex()
-        },
+        if (selectedAt != 0L && frame.points.isNotEmpty()) frame.nearest(selectedAt) else painter.lastIndex(),
     )
 
     fun pick(at: Int) {
-        val bars = painter.bars()
-        val size = if (byPeriod) bars.size else frame.points.size
-        if (size == 0) return
-        index = at.coerceIn(0, size - 1)
-        if (byPeriod) {
-            listener.selected(lastValuationIn(index), bars[index])
-        } else {
-            listener.selected(frame.points[index], null)
-        }
+        if (frame.points.isEmpty()) return
+        index = at.coerceIn(0, frame.points.size - 1)
+        listener.selected(frame.points[index])
     }
 
-    /** The point picked; none for bars. */
-    fun point(): PerformanceSeries.Point? =
-        if (byPeriod || index < 0 || index >= frame.points.size) null else frame.points[index]
-
-    /** The last valuation inside the period at [at] of a bar chart. */
-    private fun lastValuationIn(at: Int): PerformanceSeries.Point? {
-        val bars = painter.bars()
-        val next = if (at + 1 < bars.size) bars[at + 1].at else Long.MAX_VALUE
-        return frame.points.lastOrNull { it.valued() && it.at < next }
-    }
+    /** The point picked. */
+    fun point(): PerformanceSeries.Point? = if (index < 0 || index >= frame.points.size) null else frame.points[index]
 }

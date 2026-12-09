@@ -28,7 +28,6 @@ final class PerformanceChartPainter {
     private final Type type;
     private final AuroraTheme.Palette palette;
     private final List<PerformanceSeries.Point> points;
-    private final List<PerformanceSeries.Bar> bars;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), label = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final DashPathEffect dash;
     private final float density;
@@ -40,7 +39,6 @@ final class PerformanceChartPainter {
                             AuroraTheme.Palette palette) {
         this.frame = frame; this.type = type; this.palette = palette;
         this.points = frame.points;
-        this.bars = type == Type.BARS ? frame.bars() : new ArrayList<>();
         density = context.getResources().getDisplayMetrics().density;
         dash = new DashPathEffect(new float[]{5 * density, 4 * density}, 0);
         dateFormat = (frame.hourly ? DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
@@ -85,14 +83,6 @@ final class PerformanceChartPainter {
             case PROFIT: series.add(this::profit); min = 0; max = 0; break;
             case RETURN: series.add(this::roi); min = 0; max = 0; break;
             case PRICE: series.add(this::price); series.add(this::breakEven); break;
-            case BARS:
-                min = 0;
-                max = 0;
-                for (PerformanceSeries.Bar b : bars) {
-                    min = Math.min(min, b.profit);
-                    max = Math.max(max, b.profit);
-                }
-                break;
         }
         for (PerformanceSeries.Point p : points)
             for (Series s : series) {
@@ -143,8 +133,6 @@ final class PerformanceChartPainter {
 
     private float y(double v) { return bottom - (bottom - top) * (float) ((v - low) / (high - low)); }
 
-    private float barX(int i) { return left + (right - left) * (i + .5f) / Math.max(1, bars.size()); }
-
     // ------------------------------------------------------------------ drawing
 
     /**
@@ -160,7 +148,6 @@ final class PerformanceChartPainter {
             case VALUE: drawValue(canvas); break;
             case PROFIT: drawProfit(canvas); break;
             case RETURN: drawReturn(canvas); break;
-            case BARS: drawBars(canvas, selected); break;
             case PRICE: drawPrice(canvas); break;
         }
         canvas.restore();
@@ -295,32 +282,6 @@ final class PerformanceChartPainter {
         legend(canvas, new String[]{name}, new int[]{legendColor}, new boolean[]{false});
     }
 
-    private void drawBars(Canvas canvas, int selected) {
-        float zero = y(0);
-        float width = Math.max(2 * density, (right - left) / Math.max(1, bars.size()) * .7f);
-        paint.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < bars.size(); i++) {
-            PerformanceSeries.Bar b = bars.get(i);
-            int color = b.profit >= 0 ? palette.positive : palette.negative;
-            paint.setColor(i == selected ? color : alpha(color, 0xb0));
-            float cx = barX(i), by = y(b.profit);
-            float radius = Math.min(4 * density, width / 2);
-            canvas.drawRoundRect(cx - width / 2, Math.min(by, zero), cx + width / 2, Math.max(by, zero) + .5f,
-                    radius, radius, paint);
-        }
-        legend(canvas, new String[]{"Прибыль за " + unitName()}, new int[]{palette.positive}, new boolean[]{false});
-    }
-
-    private String unitName() {
-        String unit = bars.isEmpty() ? "month" : bars.get(0).unit;
-        switch (unit) {
-            case "day": return "день";
-            case "week": return "неделю";
-            case "quarter": return "квартал";
-            default: return "месяц";
-        }
-    }
-
     private void drawPrice(Canvas canvas) {
         stroke(canvas, path(this::breakEven, true), palette.muted, 1.4f, true);
         stroke(canvas, path(this::price, false), palette.accent, 2f, false);
@@ -343,7 +304,6 @@ final class PerformanceChartPainter {
         paint.setStrokeWidth(density);
         paint.setColor(palette.muted);
         paint.setPathEffect(null);
-        if (type == Type.BARS) return;
         if (selected >= points.size()) return;
         PerformanceSeries.Point p = points.get(selected);
         float px = x(p.at);
@@ -377,19 +337,13 @@ final class PerformanceChartPainter {
         if (type == Type.RETURN) return String.format(Locale.US, step < 1 ? "%+.1f%%" : "%+.0f%%", v);
         if (v == 0) return Formats.compact(0);
         String text = Formats.compact(v);
-        return (type == Type.PROFIT || type == Type.BARS) && v > 0 ? "+" + text : text;
+        return type == Type.PROFIT && v > 0 ? "+" + text : text;
     }
 
     // ------------------------------------------------------------------ selection
 
-    /** The periods of a bar chart; empty for the other charts. */
-    List<PerformanceSeries.Bar> bars() { return bars; }
-
-    /** The date (or period) under [position], a distance in pixels from the chart's left edge. */
+    /** The date under [position], a distance in pixels from the chart's left edge. */
     int indexAt(float position) {
-        if (type == Type.BARS) {
-            return (int) ((position - left) / Math.max(1, right - left) * bars.size());
-        }
         double fraction = Math.max(0, Math.min(1, (position - left) / Math.max(1, right - left)));
         return frame.nearest(frame.start + Math.round((frame.end - frame.start) * fraction));
     }

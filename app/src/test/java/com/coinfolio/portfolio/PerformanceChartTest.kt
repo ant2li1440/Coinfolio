@@ -24,7 +24,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -53,8 +52,8 @@ class PerformanceChartTest {
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
     private val light = AuroraTheme.palette(activity)
-    private val picked = mutableListOf<Pair<PerformanceSeries.Point?, PerformanceSeries.Bar?>>()
-    private val listener = PerformanceChartView.Listener { point, bar -> picked += point to bar }
+    private val picked = mutableListOf<PerformanceSeries.Point>()
+    private val listener = PerformanceChartView.Listener { point -> picked += point }
     private val frame = history()
 
     @Before fun russian() = I18n.use(false)
@@ -145,7 +144,7 @@ class PerformanceChartTest {
         compose.waitForIdle()
     }
 
-    private fun lastPoint() = picked.last().first
+    private fun lastPoint() = picked.last()
 
     @Test fun everyChartIsDrawnAsRecorded() {
         val rows = listOf(light to false, AuroraTheme.dark() to false, light to true)
@@ -215,15 +214,8 @@ class PerformanceChartTest {
         chart(PerformanceChartView.Type.VALUE)
         // The last point has no valuation: the latest valued one is shown.
         assertSame(frame.points[LAST_VALUED], lastPoint())
-        assertNull(picked.last().second)
         chart(PerformanceChartView.Type.PRICE, selectedAt = frame.points[CHOSEN].at + HOUR_MS)
         assertSame(frame.points[CHOSEN], lastPoint())
-        val bars = chart(PerformanceChartView.Type.BARS)
-        val bar = picked.last().second
-        assertNotNull("Bars show the latest period", bar)
-        assertEquals(frame.bars().last().at, bar!!.at)
-        assertSame("With the last valuation in it", frame.points[LAST_VALUED], lastPoint())
-        assertNull("Bars have no chosen date", bars.selectedPoint())
         val line = chart(PerformanceChartView.Type.PROFIT, selectedAt = frame.points[CHOSEN].at)
         assertSame(frame.points[CHOSEN], line.selectedPoint())
     }
@@ -233,15 +225,15 @@ class PerformanceChartTest {
         var clicks = 0
         chart.setOnClickListener { clicks++ }
         val page = shown(chart)
-        val latest = lastPoint()!!
+        val latest = lastPoint()
         touch(chart, MotionEvent.ACTION_DOWN, CELL_WIDTH * .8f)
         touch(chart, MotionEvent.ACTION_MOVE, CELL_WIDTH * .6f)
         assertTrue("The page does not scroll while the finger picks dates", page.keptFromScrolling)
-        val during = lastPoint()!!
+        val during = lastPoint()
         assertTrue("An earlier date while dragging left", during.at < latest.at)
         touch(chart, MotionEvent.ACTION_MOVE, CELL_WIDTH * .4f)
         touch(chart, MotionEvent.ACTION_UP, CELL_WIDTH * .4f)
-        val end = lastPoint()!!
+        val end = lastPoint()
         assertTrue("Further left, earlier still", end.at < during.at)
         assertEquals("The chart is clicked once, when the finger lifts", 1, clicks)
         assertSame(end, chart.selectedPoint())
@@ -284,11 +276,11 @@ class PerformanceChartTest {
             false
         }
         shown(chart)
-        val latest = lastPoint()!!
+        val latest = lastPoint()
         touch(chart, MotionEvent.ACTION_DOWN, CELL_WIDTH * .3f)
         touch(chart, MotionEvent.ACTION_UP, CELL_WIDTH * .3f)
         assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP), seen)
-        assertTrue(lastPoint()!!.at < latest.at)
+        assertTrue(lastPoint().at < latest.at)
     }
 
     @Test fun theArrowKeysStepThroughTheDates() {
@@ -303,11 +295,6 @@ class PerformanceChartTest {
         press(chart, KeyEvent.KEYCODE_DPAD_RIGHT)
         press(chart, KeyEvent.KEYCODE_DPAD_RIGHT)
         assertSame(frame.points[2], lastPoint())
-        val bars = chart(PerformanceChartView.Type.BARS)
-        shown(bars)
-        assertTrue(bars.requestFocusFromTouch())
-        press(bars, KeyEvent.KEYCODE_DPAD_LEFT)
-        assertEquals(frame.bars()[frame.bars().size - 2].at, picked.last().second!!.at)
     }
 
     @Test fun aScreenReaderHearsWhatTheChartShowsAndHowToUseIt() {
@@ -317,7 +304,6 @@ class PerformanceChartTest {
                 "График стоимости и вложенной суммы",
                 "График прибыли и убытка в долларах",
                 "График доходности в процентах",
-                "Прибыль по периодам",
                 "График цены монеты с ценой безубыточности и покупками",
             ).map { listOf("$it. Коснитесь графика или используйте стрелки, чтобы выбрать дату.") },
             descriptions,

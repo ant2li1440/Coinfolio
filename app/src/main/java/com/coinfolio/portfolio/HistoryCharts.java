@@ -85,8 +85,6 @@ final class HistoryCharts {
     private String historicalHorizon = PerformanceSeries.H_ALL;
     /** Profit chart in percent of the money put in instead of dollars. */
     private boolean profitPercent;
-    /** Home shows a compact chart: periods and the line, no chart-type chips or detail text. */
-    private boolean compactChart;
     private PerformanceChartView.Type portfolioChart = PerformanceChartView.Type.VALUE;
     private PerformanceChartView.Type coinChart = PerformanceChartView.Type.PRICE;
     private long historicalRevision;
@@ -283,23 +281,20 @@ final class HistoryCharts {
             kit.addNote(panel, "Не удалось рассчитать историю", 13, kit.negative);
             return;
         }
-        PerformanceChartView.Type type = compactChart ? PerformanceChartView.Type.VALUE
-                : coin == null ? portfolioChart : coinChart;
-        if (type == PerformanceChartView.Type.PROFIT && profitPercent && !compactChart)
-            type = PerformanceChartView.Type.RETURN;
-        if (frame.firstValued() != null)
-            host.chart().render(panel, frame, coin, scope + "/" + historicalHorizon, type, compactChart);
-        if (!compactChart) downloads.showStatus(panel, frame, frame.hourly);
+        PerformanceChartView.Type type = coin == null ? portfolioChart : coinChart;
+        if (type == PerformanceChartView.Type.PROFIT && profitPercent) type = PerformanceChartView.Type.RETURN;
+        if (frame.firstValued() != null) host.chart().render(panel, frame, coin, scope + "/" + historicalHorizon, type);
+        downloads.showStatus(panel, frame, frame.hourly);
     }
 
-    /** The periods and, unless the chart is compact, the chart types: one view (HistoryControls). */
+    /** The periods and the chart types: one view (HistoryControls). */
     private void addControls(LinearLayout panel, String coin) {
         int selected = Math.max(0, Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
         OptionRow periods = new OptionRow(Arrays.asList(HISTORY_LABELS), selected, "Период: ");
         HistoryControlRows rows = new HistoryControlRows(periods, index -> {
             historicalHorizon = HISTORY_HORIZONS[index];
             host.render();
-        }, compactChart ? null : chartTypes(coin));
+        }, chartTypes(coin));
         View controls = HistoryControls.view(activity, rows, kit.optionColors(), kit.motion());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = kit.dp(8);

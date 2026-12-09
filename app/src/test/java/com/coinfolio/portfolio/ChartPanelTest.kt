@@ -14,7 +14,6 @@ import com.coinfolio.portfolio.domain.Portfolio
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The history frame on screen: titles, dates in UTC, what the full and compact charts show, the calendar. */
+/** The history frame on screen: titles, dates in UTC, what is around the chart, the calendar. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ChartPanelTest {
@@ -66,30 +65,22 @@ class ChartPanelTest {
         return UiNodes.texts(v).map { it.value }
     }
 
-    private fun frame(): PerformanceSeries.Frame {
+    private fun frame(horizon: String = "1m"): PerformanceSeries.Frame {
         val now = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 12 * 3_600_000L
         val daily = HashMap<String, Double>()
         var d = LocalDate.parse("2025-01-01")
         while (d.isBefore(LocalDate.parse("2025-03-01"))) { daily[d.toString()] = 100.0; d = d.plusDays(1) }
         val buys = listOf(Portfolio.Purchase("p1", "bitcoin", 1.0, 90.0, "2025-01-10", 90.0))
         return PerformanceSeries.build(buys, emptyList(), mapOf("bitcoin" to daily), emptyMap(),
-            mapOf("bitcoin" to 100.0), now - 60_000, now, null).frame("1m")
+            mapOf("bitcoin" to 100.0), now - 60_000, now, null).frame(horizon)
     }
 
     @Test fun titlesAndExplanationsForEveryChart() {
-        assertEquals(listOf("Стоимость", "Прибыль", "Доходность", "Периоды", "Цена"),
+        assertEquals(listOf("Стоимость", "Прибыль", "Доходность", "Цена"),
             listOf(PerformanceChartView.Type.VALUE, PerformanceChartView.Type.PROFIT, PerformanceChartView.Type.RETURN,
-                PerformanceChartView.Type.BARS, PerformanceChartView.Type.PRICE).map { ChartPanel.title(it) })
+                PerformanceChartView.Type.PRICE).map { ChartPanel.title(it) })
         assertEquals("Прибыль = стоимость − вложено. Докупки не дают скачков.",
             ChartPanel.explanation(PerformanceChartView.Type.PROFIT))
-    }
-
-    @Test fun barsAreTitledByTheirPeriod() {
-        fun bar(start: String, unit: String) = PerformanceSeries.Bar(LocalDate.parse(start), 0, 1.0, unit)
-        assertEquals("Прибыль за 02-03-2025", ChartPanel.barTitle(bar("2025-03-02", "day")))
-        assertEquals("Прибыль за неделю с 03-03-2025", ChartPanel.barTitle(bar("2025-03-03", "week")))
-        assertEquals("Прибыль за 2 кв. 2025", ChartPanel.barTitle(bar("2025-04-01", "quarter")))
-        assertEquals("Прибыль за март 2025", ChartPanel.barTitle(bar("2025-03-01", "month")))
     }
 
     @Test fun timesAreShownInUtc() {
@@ -99,16 +90,11 @@ class ChartPanelTest {
         assertEquals("01.03 23:30", ChartPanel.axisTime(at, true))
     }
 
-    @Test fun theFullChartHasItsHeadingsAndExplanationTheCompactOneOnlyTheChart() {
+    @Test fun theChartHasItsExplanation() {
         val full = LinearLayout(activity)
-        panel.render(full, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE, false)
+        panel.render(full, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE)
         assertTrue((0 until full.childCount).any { full.getChildAt(it) is PerformanceChartView })
         assertTrue(texts(full).contains(ChartPanel.explanation(PerformanceChartView.Type.VALUE)))
-        val compact = LinearLayout(activity)
-        panel.render(compact, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE, true)
-        assertEquals(1, compact.childCount)
-        assertTrue(compact.getChildAt(0) is PerformanceChartView)
-        assertFalse(texts(compact).contains(ChartPanel.explanation(PerformanceChartView.Type.VALUE)))
     }
 
     /**
@@ -127,18 +113,18 @@ class ChartPanelTest {
                 return true
             }
         })
-        panel.render(full, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE, false)
+        panel.render(full, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE)
         idle()
         val shown = first!!
         assertTrue(shown.toString(), shown.contains("Сейчас · 01.03.2025 12:00 UTC"))
         assertTrue(shown.toString(), shown.any { it.startsWith("Стоимость $100,00 · Вложено $90,00") })
     }
 
-    @Test fun theCalendarPicksADayOfTheLineAndTheBarsHaveNone() {
+    @Test fun theCalendarPicksADayOfTheLineAndTheHourlyChartHasNone() {
         val full = LinearLayout(activity)
         activity.setContentView(full)
         val frame = frame()
-        panel.render(full, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE, false)
+        panel.render(full, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE)
         idle()
         val calendar = UiNodes.find(full, "Выбрать дату")
         assertNotNull("The line has a calendar", calendar)
@@ -161,16 +147,16 @@ class ChartPanelTest {
         assertEquals("A picked day draws the chart again", 1, renders)
         val again = LinearLayout(activity)
         activity.setContentView(again)
-        panel.render(again, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE, false)
+        panel.render(again, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE)
         idle()
         assertTrue(texts(again).toString(), texts(again).contains("10.02.2025"))
-        val bars = LinearLayout(activity)
-        activity.setContentView(bars)
-        panel.render(bars, frame, null, "portfolio/1m/bars", PerformanceChartView.Type.BARS, false)
+        val hourly = LinearLayout(activity)
+        activity.setContentView(hourly)
+        panel.render(hourly, frame("1d"), null, "portfolio/1d", PerformanceChartView.Type.VALUE)
         idle()
-        assertNull("Bars have no calendar", UiNodes.find(bars, "Выбрать дату"))
-        bars.getLocationOnScreen(at)
-        assertEquals("The period takes the line", at[0] + bars.width, UiNodes.texts(bars).first().bounds.right)
+        assertNull("The hourly chart has no calendar", UiNodes.find(hourly, "Выбрать дату"))
+        hourly.getLocationOnScreen(at)
+        assertEquals("The date takes the line", at[0] + hourly.width, UiNodes.texts(hourly).first().bounds.right)
     }
 
     private companion object {

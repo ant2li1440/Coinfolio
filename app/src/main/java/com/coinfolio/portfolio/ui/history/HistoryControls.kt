@@ -29,8 +29,8 @@ class ChartTypeRows(
     val chooseUnits: IntConsumer,
 )
 
-/** The history panel's [periods] and what a choice does ([choosePeriod]); its chart [types], if it shows them. */
-class HistoryControlRows(val periods: OptionRow, val choosePeriod: IntConsumer, val types: ChartTypeRows?)
+/** The history panel's [periods] and what a choice does ([choosePeriod]); its chart [types]. */
+class HistoryControlRows(val periods: OptionRow, val choosePeriod: IntConsumer, val types: ChartTypeRows)
 
 /** The controls at the head of the history panel, drawn by Compose as one view. */
 object HistoryControls {
@@ -51,10 +51,8 @@ private const val UNITS_GAP_DP = 8
 private fun Controls(rows: HistoryControlRows, colors: OptionColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth()) {
         KitOptions(rows.periods, colors, motion) { rows.choosePeriod.accept(it) }
-        rows.types?.let {
-            Spacer(Modifier.height(kitPixels(LINE_GAP_DP)))
-            Types(it, colors, motion)
-        }
+        Spacer(Modifier.height(kitPixels(LINE_GAP_DP)))
+        Types(rows.types, colors, motion)
     }
 }
 

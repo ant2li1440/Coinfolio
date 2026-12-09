@@ -29,11 +29,11 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * What a history chart says above itself about the date picked on it, pixel for pixel as the screen shows it: the
- * date (or «Сейчас · …», or a period of the bars) with the calendar, the figure of the chart in its colour and the
- * facts of the date under it. For the value, profit, return and price charts and the bars, a gain and a loss, a
- * coin's own history, a price carried over a gap and hidden amounts, on a history made up here (so it does not
- * depend on today). In the light and dark themes and in English. Each state is recorded in readout/, so the
- * texts can be drawn another way (by Compose) and shown to look the same.
+ * date (or «Сейчас · …») with the calendar, the figure of the chart in its colour and the facts of the date under
+ * it. For the value, profit, return and price charts, a gain and a loss, a coin's own history, a price carried over
+ * a gap and hidden amounts, on a history made up here (so it does not depend on today). In the light and dark
+ * themes and in English. Each state is recorded in readout/, so the texts can be drawn another way (by Compose) and
+ * shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xhdpi")
@@ -92,7 +92,7 @@ class ChartReadoutLookTest {
         val charts = panel(palette)
         val frame = (if (scene.coin == null) PORTFOLIO else COIN_HISTORY).frame(HORIZON)
         val scope = scene.coin ?: "portfolio"
-        val key = "$scope/$HORIZON" + if (scene.type == PerformanceChartView.Type.BARS) "/bars" else ""
+        val key = "$scope/$HORIZON"
         scene.at?.let { pick ->
             val dates = ChartPanel::class.java.getDeclaredField("dates").apply { isAccessible = true }
             (dates.get(charts) as MutableMap<String, Long>)[key] = pick(frame)
@@ -104,7 +104,7 @@ class ChartReadoutLookTest {
             setPadding(side, 0, side, 0)
         }
         activity.setContentView(card)
-        charts.render(card, frame, scene.coin, key, scene.type, false)
+        charts.render(card, frame, scene.coin, key, scene.type)
         settle()
         val chart = (0 until card.childCount).map { card.getChildAt(it) }.first { it is PerformanceChartView }
         val above = chart.top - (chart.layoutParams as ViewGroup.MarginLayoutParams).topMargin
@@ -223,7 +223,6 @@ class ChartReadoutLookTest {
             Scene("profit loss", PerformanceChartView.Type.PROFIT, at = day(gain = false)),
             Scene("return loss", PerformanceChartView.Type.RETURN, at = day(gain = false)),
             Scene("estimated", PerformanceChartView.Type.VALUE, at = GAPPED),
-            Scene("bars", PerformanceChartView.Type.BARS),
             Scene("coin price", PerformanceChartView.Type.PRICE, coin = "bitcoin", at = day(gain = true)),
             Scene("hidden", PerformanceChartView.Type.PROFIT, hidden = true, at = day(gain = false)),
         )

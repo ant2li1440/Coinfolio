@@ -222,6 +222,26 @@ class HistoryChartsTest {
         assertNotNull("Profit in percent is selected", UiNodes.find(shown(q), "Единицы прибыли: %, выбрано"))
     }
 
+    /**
+     * Before 3.0 the chart types offered included the return and the bars («Периоды»), saved by name; the bars
+     * are gone from the app since. A saved name no longer offered leaves the default chart.
+     */
+    @Test fun aSavedChartTypeNoLongerOfferedLeavesTheDefault() {
+        prefs.edit().putString("chartPortfolio", "BARS").putString("chartCoin", "BARS").commit()
+        history.loadPreferences()
+        val portfolio = panel()
+        history.addChart(portfolio, null)
+        assertNotNull(UiNodes.find(shown(portfolio), "График: Стоимость, выбрано"))
+        val coin = panel()
+        history.addChart(coin, "bitcoin")
+        assertNotNull(UiNodes.find(shown(coin), "График: Цена, выбрано"))
+        prefs.edit().putString("chartPortfolio", "RETURN").commit()
+        history.loadPreferences()
+        val again = panel()
+        history.addChart(again, null)
+        assertNotNull(UiNodes.find(shown(again), "График: Стоимость, выбрано"))
+    }
+
     @Test fun retryWaitsForTheApiLimit() {
         val downloads = history.downloads()
         assertTrue(downloads.retry())
