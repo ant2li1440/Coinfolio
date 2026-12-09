@@ -6,14 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.AbstractComposeView
 import com.coinfolio.portfolio.domain.PerformanceSeries
-import com.coinfolio.portfolio.ui.kit.Settles
 
 /**
- * One chart of a [PerformanceSeries.Frame] as a view: [HistoryChart] draws it ([ChartState] holds what it
- * shows), answers the finger and the arrow keys and tells a screen reader what it shows. [listener] hears every
- * date picked, the first one at once; [onFingerDown] hears every finger that comes down on it, before the chart
- * answers it. When it comes on screen it can be drawn faint and fade in ([startFaint],
- * [fadeIn]), and draw its series in ([animateIn]); motion puts the fade at rest at once ([settle]).
+ * One chart of a [PerformanceSeries.Frame] as a view: [HistoryChart] draws it ([state] holds what it shows
+ * and how it moves), answers the finger and the arrow keys and tells a screen reader what it shows. [listener]
+ * hears every date picked, the first one at once; [onFingerDown] hears every finger that comes down on it,
+ * before the chart answers it. When it comes on screen motion fades [state] in and puts it at rest; the chart
+ * can also be drawn faint and fade in here ([startFaint], [fadeIn], [settle]) and draw its series in
+ * ([animateIn]).
  */
 internal class PerformanceChartView(
     context: Context,
@@ -23,13 +23,14 @@ internal class PerformanceChartView(
     palette: AuroraTheme.Palette,
     selectedAt: Long,
     listener: Listener,
-) : AbstractComposeView(context), Settles {
+) : AbstractComposeView(context) {
     /** Hears the date picked. */
     fun interface Listener {
         fun selected(point: PerformanceSeries.Point)
     }
 
-    private val chart = ChartState(context, frame, type, palette, selectedAt, listener)
+    /** What the chart shows and how it moves: motion fades it in and puts it at rest. */
+    val state = ChartState(context, frame, type, palette, selectedAt, listener)
     private var fingerDown: Runnable? = null
 
     init {
@@ -44,26 +45,26 @@ internal class PerformanceChartView(
     }
 
     /** Draws the series from left to right once, the first time this chart is shown. */
-    fun animateIn(millis: Long) = chart.animateIn(millis)
+    fun animateIn(millis: Long) = state.animateIn(millis)
 
     /** Drawn [faint] from its first frame, until it fades in or is put at rest. */
-    fun startFaint(faint: Float) = chart.startFaint(faint)
+    fun startFaint(faint: Float) = state.startFaint(faint)
 
     /** Becomes opaque within [millis], from the next frame on, as a view's animation does. */
-    fun fadeIn(millis: Long) = chart.fadeIn(millis)
+    fun fadeIn(millis: Long) = state.fadeIn(millis)
 
     /** Opaque at once, from the next frame drawn. */
-    override fun settle() = chart.settle()
+    fun settle() = state.settle()
 
-    fun selectedPoint(): PerformanceSeries.Point? = chart.selectedPoint()
+    fun selectedPoint(): PerformanceSeries.Point? = state.selectedPoint()
 
     @Composable override fun Content() {
-        HistoryChart(chart, Modifier.fillMaxSize(), { fingerDown?.run() }) { performClick() }
+        HistoryChart(state, Modifier.fillMaxSize(), { fingerDown?.run() }) { performClick() }
     }
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
         super.onSizeChanged(width, height, oldWidth, oldHeight)
-        chart.layout(width, height)
+        state.layout(width, height)
     }
 
     companion object {

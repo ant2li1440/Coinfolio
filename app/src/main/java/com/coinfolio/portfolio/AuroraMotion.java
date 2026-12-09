@@ -21,6 +21,7 @@ import com.coinfolio.portfolio.ui.kit.Settles;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.BooleanSupplier;
 
 /** The activity's decorative motion policy and transient layers. All calls use the UI thread. */
 final class AuroraMotion {
@@ -131,21 +132,21 @@ final class AuroraMotion {
 
     /**
      * A chart comes on screen: it is drawn faint from its first frame and becomes opaque; one beyond the screen's
-     * edge when it is first drawn is opaque at once.
+     * edge when it is first drawn ([seen] says whether any of it is on screen then) is opaque at once.
      */
-    void showChart(PerformanceChartView fresh) {
+    void showChart(ChartState fresh, BooleanSupplier seen) {
         int revision=++chartRevision;
         if (!enabled()) return;
         fresh.startFaint(.28f);
         moving(fresh);
         beforeDraw(activity.getWindow().getDecorView(),()->{
-            boolean seen = fresh.getGlobalVisibleRect(new android.graphics.Rect());
-            if (revision == chartRevision && enabled() && seen) fresh.fadeIn(290);
+            boolean onScreen = seen.getAsBoolean();
+            if (revision == chartRevision && enabled() && onScreen) fresh.fadeIn(290);
             else fresh.settle();
         });
     }
 
-    void finishChart(PerformanceChartView fresh) { chartRevision++; fresh.settle(); }
+    void finishChart(ChartState fresh) { chartRevision++; fresh.settle(); }
     void switchTheme(ViewGroup host, View old) {
         if (enabled() && old != null && old.getWidth() > 0) theme.show(host, old, 420);
     }
