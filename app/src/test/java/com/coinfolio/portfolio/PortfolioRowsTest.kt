@@ -2,7 +2,6 @@ package com.coinfolio.portfolio
 
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.SavedStateHandle
@@ -66,20 +65,18 @@ class PortfolioRowsTest {
         model.sort = PortfolioAnalytics.SORT_SHARE
     }
 
-    private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
-        out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
-        return out
-    }
-
     private fun shown(): LinearLayout {
         val content = LinearLayout(activity)
         rows.addTo(content)
         return content
     }
 
-    private fun descriptions(v: View) = views(v).mapNotNull { it.contentDescription?.toString() }
-        .filter { it.startsWith("Позиция ") }
+    /** The coin rows of [v], put on screen, as a screen reader finds them: top first. */
+    private fun said(v: View): List<UiNodes.Node> {
+        activity.setContentView(v)
+        shadowOf(Looper.getMainLooper()).idle()
+        return UiNodes.all(v).filter { it.description.startsWith("Позиция ") }
+    }
 
     /** The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. */
     private fun shownTexts(v: View): List<String> {
@@ -96,13 +93,14 @@ class PortfolioRowsTest {
 
     @Test fun rowsAreOrderedByShareWithValueAndResult() {
         val content = shown()
-        val lines = descriptions(content)
+        val rows = said(content)
+        val lines = rows.map { it.description }
         assertEquals(2, lines.size)
         assertEquals("Позиция 1. Bitcoin, BTC. Стоимость " + Formats.money(34200.0) + ". Результат "
             + Formats.signedMoney(4200.0) + ". Открыть актив", lines[0])
         assertTrue(lines[1].startsWith("Позиция 2. Ethereum, ETH. Стоимость " + Formats.money(6280.0)))
         assertTrue(shownTexts(content).contains(Formats.signedMoney(4200.0) + " · " + Formats.signedPercent(14.0)))
-        views(content).first { it.contentDescription?.startsWith("Позиция 2.") == true }.performClick()
+        assertTrue(rows[1].click())
         assertEquals(listOf("ethereum"), opened)
     }
 
@@ -131,7 +129,7 @@ class PortfolioRowsTest {
         quotes = coins.associateWith { 2.0 }
         val content = shown()
         assertEquals(listOf(13), listed)
-        assertTrue("No rows in the column", descriptions(content).isEmpty())
+        assertTrue("No rows in the column", said(content).isEmpty())
     }
 
     private companion object {

@@ -8,9 +8,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
-import android.graphics.drawable.RippleDrawable;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -82,8 +80,11 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private RowsList list() throws Exception { return (RowsList) get("rowsList"); }
 
-    private View row(String coin) {
-        return findView(root(), v -> description(v).contains(coin) && description(v).endsWith("Открыть актив"));
+    /** The coin's row as a screen reader finds it: «Позиция N. <coin>. … Открыть актив», a View or Compose alike. */
+    private UiNodes.Node row(String coin) {
+        for (UiNodes.Node node : UiNodes.all(root()))
+            if (node.getDescription().contains(coin) && node.getDescription().endsWith("Открыть актив")) return node;
+        throw new AssertionError("No row for " + coin);
     }
 
     private void verifyPortfolio() throws Exception {
@@ -92,16 +93,15 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         assertNull(findView(root(), v -> v instanceof TextView && (((TextView)v).getText().toString().startsWith("Цены: ")
                 || ((TextView)v).getText().toString().startsWith("Ваши активы"))));
         assertEquals(42, list().count());  // 40 assets, header, footer
-        ViewGroup bitcoin = (ViewGroup) row("Bitcoin, BTC");
-        assertNotNull(bitcoin);
+        // The row's ripple, held and let go, is checked in AuroraMotionAndroidTest#pressFeedbackTracksOnlyTheTouch.
+        View bitcoin = row("Bitcoin, BTC").getHolder();
         Rect visible = new Rect();
         assertTrue(bitcoin.getGlobalVisibleRect(visible));
         assertTrue(visible.height() >= Math.round(48 * activity.getResources().getDisplayMetrics().density) - 1);
-        assertTrue(bitcoin.getBackground() instanceof RippleDrawable);
-        // The divider under the row: a View a pixel high at its end, or the Compose line tagged as it.
+        // The divider under the row: the Compose line tagged as it.
         List<Rect> divider = UiNodes.tagged(bitcoin, CoinRowKt.COIN_DIVIDER_TAG);
-        assertEquals(1, divider.isEmpty()
-                ? bitcoin.getChildAt(bitcoin.getChildCount()-1).getHeight() : divider.get(0).height());
+        assertEquals(1, divider.size());
+        assertEquals(1, divider.get(0).height());
         // Its texts and the price's description, whether Views or Compose show them.
         List<String> texts = new java.util.ArrayList<>();
         for (UiNodes.Text shown : UiNodes.texts(bitcoin)) texts.add(shown.getValue());
@@ -134,7 +134,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         revealRows();
         onMain(() -> {
             assertEquals(PortfolioAnalytics.SORT_RANK, portfolioModel().getSort());
-            assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
+            assertTrue(row("Ethereum, ETH").getDescription().startsWith("Позиция 1."));
             tap("Поиск в портфеле");
         });
         // The search input sits in a fixed header and attaches on the next list layout.
@@ -181,7 +181,10 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             assertEquals(rows.count()-1, rows.lastShown());
             List<View> shown = rows.rowsShown();
             View last = shown.get(shown.size()-1);  // the last item is the footer; this is the last row
-            click(v -> findView(last, candidate -> candidate == v) != null && description(v).endsWith("Открыть актив"));
+            UiNodes.Node row = UiNodes.all(last).stream()
+                    .filter(node -> node.getDescription().endsWith("Открыть актив")).findFirst().orElse(null);
+            assertNotNull("The last row is found as a screen reader finds it", row);
+            assertTrue("Its click handler ran", row.click());
             assertNotNull(get("selectedCoinId"));
             invoke("openAsset", new Class<?>[]{String.class}, "ethereum");
         });

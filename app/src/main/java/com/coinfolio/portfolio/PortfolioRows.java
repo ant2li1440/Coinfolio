@@ -1,10 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -19,6 +16,7 @@ import com.coinfolio.portfolio.ui.portfolio.CoinLineLook;
 import com.coinfolio.portfolio.ui.portfolio.CoinNames;
 import com.coinfolio.portfolio.ui.portfolio.CoinRow;
 import com.coinfolio.portfolio.ui.portfolio.CoinRowLook;
+import com.coinfolio.portfolio.ui.portfolio.CoinRowTouch;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 
 import java.util.ArrayList;
@@ -246,17 +244,13 @@ final class PortfolioRows {
         Integer divider = drawDivider ? (kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000) : null;
         CoinFooter footer = new CoinFooter(row.holding.balanceValid ? null : "Проверьте остаток",
                 kit.tone(kit.negative), divider);
-        View box = CoinRow.view(activity, new CoinRowLook(line, footer));
-        box.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf((kit.accent & 0x00ffffff) | 0x21000000), null,
-                new ColorDrawable(Color.WHITE)));
-        box.setTag(R.id.aurora_coin_row, row.coin);
-        motion.press(box);
-        box.setOnClickListener(v -> host.openAsset(row.coin));
-        box.setFocusable(true);
-        box.setContentDescription("Позиция " + count + ". " + definition.name + ", " + definition.symbol
+        String spoken = "Позиция " + count + ". " + definition.name + ", " + definition.symbol
                 + ". Стоимость " + (row.value == null ? "недоступна" : money(row.value))
-                + ". Результат " + signedMoney(row.profit) + ". Открыть актив");
+                + ". Результат " + signedMoney(row.profit) + ". Открыть актив";
+        CoinRowTouch touch = new CoinRowTouch(spoken, kit.accent | 0xff000000, motion::enabled,
+                () -> host.openAsset(row.coin));
+        View box = CoinRow.view(activity, new CoinRowLook(line, footer), touch);
+        box.setTag(R.id.aurora_coin_row, row.coin);
         return box;
     }
 }

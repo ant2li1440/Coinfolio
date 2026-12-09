@@ -4,7 +4,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -15,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.data.ExchangeKeys
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.portfolio.SPARKLINE_TAG
 import com.google.firebase.FirebaseApp
 import java.time.Duration
 import org.junit.After
@@ -247,10 +247,6 @@ class HomeFooterTest {
         assertTrue("Under the last coin", texts(list().view()).contains("Проданные монеты"))
     }
 
-    /** [view] and every view it holds. */
-    private fun views(view: View): List<View> = listOf(view) +
-        if (view is ViewGroup) (0 until view.childCount).flatMap { views(view.getChildAt(it)) } else emptyList()
-
     /**
      * On a phone 430dp wide each coin row of a long portfolio has its sparkline, drawn by Compose: the list scrolls
      * to its end, the rows it brings in have their sparklines, and the sections are under the last coin. (A row put
@@ -270,9 +266,10 @@ class HomeFooterTest {
         for (coin in buys.map { it.coin }.distinct()) recorder.forAsset(coin)?.records = days
         home(opened = false)
         val list = end()
-        val rows = views(list).filter { it.contentDescription?.startsWith("Позиция ") == true }
+        val rows = UiNodes.all(list).filter { it.description.startsWith("Позиция ") }
         assertTrue("Coin rows on screen", rows.isNotEmpty())
-        assertTrue("Each with its sparkline", rows.all { row -> views(row).any { it is ComposeView } })
+        val sparklines = UiNodes.tagged(list, SPARKLINE_TAG)
+        assertTrue("Each with its sparkline", rows.all { row -> sparklines.any { row.bounds.contains(it) } })
         assertTrue("Under the last coin", texts(list).contains("Проданные монеты"))
     }
 
