@@ -93,10 +93,6 @@ public class ScreensTest {
         return null;
     }
 
-    private static Predicate<View> description(String prefix) {
-        return v -> v.getContentDescription() != null && v.getContentDescription().toString().startsWith(prefix);
-    }
-
     @Test public void signedOutShowsGoogleSignIn() throws Exception {
         idle();
         // The sign-in card is Compose: LoginScreenTest checks its texts and button.
@@ -115,7 +111,8 @@ public class ScreensTest {
         // The portfolio's value is drawn by Compose: it is a node on screen, not a View.
         assertTrue("balance with its exact value",
                 UiNodes.all(root()).stream().anyMatch(n -> n.getDescription().startsWith("$57 146,64")));
-        assertNotNull("first asset row", find(root(), description("Позиция 1.")));
+        assertTrue("first asset row",
+                UiNodes.all(root()).stream().anyMatch(n -> n.getDescription().startsWith("Позиция 1.")));
     }
 
     @Test public void theHomeHeaderIsAsTallAsItsTextNotItsPicture() throws Exception {

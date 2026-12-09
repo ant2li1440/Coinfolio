@@ -37,8 +37,8 @@ import org.robolectric.annotation.GraphicsMode
  * What a screen reader says of the row is said by the row itself.
  *
  * The press is checked as it is drawn, so the row can be a View or Compose alike: the divider under the row reaches
- * its left edge, and held, the row shrinks away from it, so the page shows there. (Robolectric does not draw a View's
- * ripple: whether there is one is not checked here.)
+ * its left edge, and held, the row shrinks away from it, so the page shows there. Robolectric does not draw a ripple,
+ * so the ripple is checked as the platform holds it: pressed while the finger is down, let go after.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -71,6 +71,7 @@ class CoinRowTouchTest {
         compose.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
+        I18n.use(false)
     }
 
     private fun rows(kit: ViewKit) = PortfolioRows(activity, kit, motion, object : PortfolioRows.Host {
@@ -93,9 +94,9 @@ class CoinRowTouchTest {
 
     /**
      * The rows on screen, in the page's column or [inList], the long portfolio's list; the first, Bitcoin (the larger
-     * share), is returned as a screen reader finds it.
+     * share), is returned as a screen reader finds it: it is [said] first.
      */
-    private fun firstRow(inList: Boolean = false): UiNodes.Node {
+    private fun firstRow(inList: Boolean = false, said: String = "Позиция 1."): UiNodes.Node {
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
             .apply { setPalette(AuroraTheme.light()) }
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -108,7 +109,7 @@ class CoinRowTouchTest {
         }
         rows(kit).addTo(column)
         settle()
-        return UiNodes.all(activity.window.decorView).single { it.description.startsWith("Позиция 1.") }
+        return UiNodes.all(activity.window.decorView).single { it.description.startsWith(said) }
     }
 
     /** The window as it is drawn now. */
@@ -171,11 +172,22 @@ class CoinRowTouchTest {
         touch(MotionEvent.ACTION_DOWN, x, y)
         settle()
         assertEquals("held, the row shrinks away from its edge: the page shows there", rest.at(page), drawn().at(edge))
+        assertEquals("held, its ripple is pressed", 1, UiRipples.pressed(row.holder))
 
         touch(MotionEvent.ACTION_UP, x, y)
         settle()
         assertEquals("lifted, the row grows back", rest.at(edge), drawn().at(edge))
+        assertEquals("lifted, the ripple lets go", 0, UiRipples.pressed(row.holder))
         assertEquals(listOf("bitcoin"), opened)
+    }
+
+    /** In English a screen reader hears the row in English, as it hears the rest of the page. */
+    @Test
+    fun inEnglishTheRowIsSaidInEnglish() {
+        I18n.use(true)
+        val row = firstRow(inList = true, said = "Position 1.")
+        assertTrue(row.description, row.description.startsWith("Position 1. Bitcoin, BTC. Value "))
+        assertTrue(row.description, row.description.endsWith(". Open asset"))
     }
 
     @Test
@@ -187,9 +199,11 @@ class CoinRowTouchTest {
 
         touch(MotionEvent.ACTION_DOWN, x, y)
         settle()
+        assertEquals("held, its ripple is pressed", 1, UiRipples.pressed(row.holder))
         touch(MotionEvent.ACTION_CANCEL, x, y)
         settle()
         assertEquals("the row is back as it was", rest.at(edge), drawn().at(edge))
+        assertEquals("cancelled, the ripple lets go", 0, UiRipples.pressed(row.holder))
         assertEquals(emptyList<String>(), opened)
     }
 

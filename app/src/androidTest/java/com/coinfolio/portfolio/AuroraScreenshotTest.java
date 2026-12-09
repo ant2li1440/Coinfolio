@@ -102,7 +102,7 @@ public class AuroraScreenshotTest {
                 instrumentation.waitForIdleSync();
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
-                    View first=requireView(root,v->description(v).startsWith("Позиция 1."));
+                    View first=starting(root,"Позиция 1.").getHolder();
                     // 3.0: the chart and «Что произошло сегодня» come first; the asset scrolls into view.
                     first.requestRectangleOnScreen(new android.graphics.Rect(0,0,first.getWidth(),first.getHeight()),true);
                     android.graphics.Rect visible=new android.graphics.Rect();
@@ -213,7 +213,7 @@ public class AuroraScreenshotTest {
                     assertTrue("«Активы» over the coins",shows(root,"Активы"));
                     // 40 assets, the page header and the footer (other assets, exchanges).
                     assertEquals(42, ((RowsList)get("rowsList")).count());
-                    View first=requireView(root,v->description(v).startsWith("Позиция 1."));
+                    View first=starting(root,"Позиция 1.").getHolder();
                     assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
                 });
                 capture(mode+"-11-large-portfolio");
@@ -542,9 +542,14 @@ public class AuroraScreenshotTest {
         invoke("render",new Class<?>[0]);
     }
 
+    /** Opens Ethereum by its row, as a screen reader finds it, a View or a Compose node alike. */
     private void openEthereum() {
-        click(v -> description(v).contains("Ethereum, ETH")
-                && description(v).endsWith("Открыть актив"));
+        for (UiNodes.Node node : UiNodes.all(activity.getWindow().getDecorView()))
+            if (node.getDescription().contains("Ethereum, ETH") && node.getDescription().endsWith("Открыть актив")) {
+                assertTrue("The row's click handler ran", node.click());
+                return;
+            }
+        throw new AssertionError("Expected Ethereum's row is present");
     }
 
     /** Taps the control a screen reader calls [description], whether it is a View or a Compose node. */
@@ -582,6 +587,12 @@ public class AuroraScreenshotTest {
     static UiNodes.Node ending(View root, String end) {
         for (UiNodes.Node node : UiNodes.all(root)) if (node.getDescription().endsWith(end)) return node;
         return null;
+    }
+
+    /** The first control under [root] whose description begins with [start], a View or a Compose node alike. */
+    static UiNodes.Node starting(View root, String start) {
+        for (UiNodes.Node node : UiNodes.all(root)) if (node.getDescription().startsWith(start)) return node;
+        throw new AssertionError("Expected control is present: " + start + "…");
     }
 
     /** Taps the control whose description ends with [end], a View or a Compose node alike. */

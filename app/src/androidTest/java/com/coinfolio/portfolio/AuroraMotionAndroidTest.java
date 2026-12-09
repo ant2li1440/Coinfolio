@@ -98,9 +98,9 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             onMain(()->activity.onBackPressed());
             instrumentation.waitForIdleSync();
             revealRows();
-            await(()->findView(root(),v->description(v).startsWith("Позиция 1."))!=null);
+            await(()->firstCoin()!=null);
             onMain(()->{
-                click(v->description(v).startsWith("Позиция 1."));
+                assertTrue("The row's click handler ran",requiredFirstCoin().click());
                 assertNotNull(get("selectedCoinId"));
                 // «Купить» is found as a screen reader finds it, whether a View or a Compose button.
                 UiNodes.Node buy=UiNodes.find(root(),"Купить");
@@ -243,40 +243,46 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         try{
             onMain(()->{seedInMemoryFixture();quotesModel().setAuto(false);});
             awaitCoinfolioWindow();
-            AtomicReference<View> control=new AtomicReference<>();
+            AtomicReference<View> holder=new AtomicReference<>();
+            android.graphics.Rect rest=new android.graphics.Rect();
             int[] center=new int[2];
-            // A View control with AuroraMotion.press on the home page: the first coin's row, which opens the coin
-            // on a tap, not on the cancelled touch below; press feedback of Views is what is tested. It is
-            // scrolled wholly on screen first, and the touch waits until it stands still there.
+            // The first coin's row on the home page, found as a screen reader finds it: it opens the coin on a tap,
+            // not on the cancelled touch below. Held, it shrinks a little and its ripple is pressed; where it is on
+            // screen shows the shrink, whether the row is a View or Compose. It is scrolled wholly on screen first,
+            // and the touch waits until it stands still there.
             onMain(()->{
-                View view=requiredDescriptionStarting(FIRST_COIN);
+                View view=requiredFirstCoin().getHolder();
                 view.requestRectangleOnScreen(new android.graphics.Rect(0,0,view.getWidth(),view.getHeight()),true);
             });
             await("The pressed control is wholly on screen",()->{
-                View view=requiredDescriptionStarting(FIRST_COIN);
+                View view=requiredFirstCoin().getHolder();
                 android.graphics.Rect shown=new android.graphics.Rect();
                 return view.getGlobalVisibleRect(shown)&&shown.width()==view.getWidth()
                         &&shown.height()==view.getHeight();
             });
             onMain(()->{
-                View view=requiredDescriptionStarting(FIRST_COIN);
-                assertTrue(view.hasOnClickListeners());
-                assertTrue(view.getWidth()>0);
-                view.getLocationOnScreen(center);
-                center[0]+=view.getWidth()/2;
-                center[1]+=view.getHeight()/2;
-                control.set(view);
+                UiNodes.Node row=requiredFirstCoin();
+                assertTrue(row.getBounds().width()>0);
+                assertEquals("At rest its ripple is not pressed",0,UiRipples.pressed(row.getHolder()));
+                rest.set(row.getBounds());
+                center[0]=rest.centerX();
+                center[1]=rest.centerY();
+                holder.set(row.getHolder());
             });
             long down=SystemClock.uptimeMillis();
             pointer(down,MotionEvent.ACTION_DOWN,center);
             try{
-                await(()->{
+                await("Held, the row shrinks and its ripple is pressed",()->{
+                    UiNodes.Node row=requiredFirstCoin();
                     assertSame("The app must keep the pressed control in its current hierarchy",
-                            control.get(),requiredDescriptionStarting(FIRST_COIN));
-                    return control.get().getScaleX()<.9901f;
+                            holder.get(),row.getHolder());
+                    return row.getBounds().width()<rest.width()*PRESSED&&UiRipples.pressed(row.getHolder())>0;
                 });
             }finally{pointer(down,MotionEvent.ACTION_CANCEL,center);}
-            await(()->control.get().getScaleX()>=.999f);
+            await("Let go, the row is as it was",()->{
+                UiNodes.Node row=requiredFirstCoin();
+                return row.getBounds().width()==rest.width()&&UiRipples.pressed(row.getHolder())==0;
+            });
             onMain(()->{
                 assertEquals("portfolio",get("selectedSection"));
                 assertNull("The cancelled touch opened no coin",get("selectedCoinId"));
@@ -309,10 +315,19 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
     /** The first coin's row on the home page is described as beginning so. */
     private static final String FIRST_COIN="Позиция 1.";
 
-    private View requiredDescriptionStarting(String start){
-        View view=findView(root(),v->v.hasOnClickListeners()&&description(v).startsWith(start));
-        assertNotNull(start,view);
-        return view;
+    /** A held row is drawn at most this part of its width. */
+    private static final float PRESSED=.99f;
+
+    /** The first coin's row as a screen reader finds it, or null while it is not on the page. */
+    private UiNodes.Node firstCoin(){
+        return UiNodes.all(root()).stream().filter(node->node.getDescription().startsWith(FIRST_COIN))
+                .findFirst().orElse(null);
+    }
+
+    private UiNodes.Node requiredFirstCoin(){
+        UiNodes.Node row=firstCoin();
+        assertNotNull(FIRST_COIN,row);
+        return row;
     }
 
     private AuroraMotion motion() throws Exception {return (AuroraMotion)get("motion");}

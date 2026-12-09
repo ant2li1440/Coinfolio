@@ -90,8 +90,12 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                             list.count()-1,list.lastShown());
                     assertNavigation(bar,0,baseline);
                     // The last list item is the footer (other assets, exchanges); the last asset is before it.
+                    // The last asset's row is tapped as a screen reader taps it, a View or Compose alike.
                     var rows=list.rowsShown();
-                    assertTrue(rows.get(rows.size()-1).performClick());
+                    UiNodes.Node last=UiNodes.all(rows.get(rows.size()-1)).stream()
+                            .filter(node->node.getDescription().endsWith("Открыть актив")).findFirst().orElse(null);
+                    assertNotNull("The last asset's row is found as a screen reader finds it",last);
+                    assertTrue("Its click handler ran",last.click());
                     assertNotNull(get("selectedCoinId"));
                     assertEquals(View.GONE,bar.getVisibility());
                     activity.onBackPressed();
