@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -116,34 +117,54 @@ class InnerBrandLookTest {
         settle()
     }
 
-    /** The «Coinfolio» row of [scene], drawn. */
-    private fun row(scene: Scene): View {
+    /** The «Coinfolio» row of a page: the [view] it is drawn in, and where it is on screen ([bounds]). */
+    private class Row(val view: View, val bounds: Rect) {
+        /** The row's controls, as a screen reader finds them. */
+        val controls get() = UiNodes.all(view).filter { bounds.contains(it.bounds) }
+    }
+
+    /**
+     * The «Coinfolio» row of [scene], drawn: the first view of a page's column of Views (a text view's row of Views,
+     * or the Compose view that draws the whole row), or the first part of a page drawn as one Compose view.
+     */
+    private fun row(scene: Scene): Row {
         val content = fixture.get("content") as ViewGroup
         val title = holding(content, BRAND)
-        assertTrue("${scene.name}: «$BRAND» on the page", title != null)
-        // The row the title is in (a text view's row of Views), or the Compose view that draws the whole row.
-        val row = if (title is TextView) title.parent as View else title!!
-        assertTrue("${scene.name}: the row heads the page", content.indexOfChild(row) == 0)
-        return row
+        if (title != null) {
+            val row = if (title is TextView) title.parent as View else title
+            assertTrue("${scene.name}: the row heads the page", content.indexOfChild(row) == 0)
+            val at = IntArray(2).also { row.getLocationOnScreen(it) }
+            return Row(row, Rect(at[0], at[1], at[0] + row.width, at[1] + row.height))
+        }
+        val root = fixture.activity.window.decorView
+        val brand = UiNodes.texts(root).firstOrNull { it.value == BRAND }
+        assertTrue("${scene.name}: «$BRAND» on the page", brand != null)
+        val first = UiNodes.tagged(root, PAGE_PART_TAG).firstOrNull()
+        assertTrue("${scene.name}: the row heads the page", first != null && first.contains(brand!!.bounds))
+        return Row(root, first!!)
     }
 
     /** Draws [scene] and returns its «Coinfolio» row, as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
-        val row = row(scene)
+        var row = row(scene)
         // Each of its buttons is as large as a finger needs: 48dp each way.
-        val controls = UiNodes.all(row)
+        val controls = row.controls
         assertEquals("${scene.name}: its buttons", scene.buttons, controls.size)
         for (control in controls) {
             val size = control.bounds.width() to control.bounds.height()
             assertEquals("${scene.name}: «${control.description}» is 48dp square", dp(BUTTON_DP) to dp(BUTTON_DP), size)
         }
-        row.requestRectangleOnScreen(Rect(0, 0, row.width, row.height), true)
-        settle()
+        // In view: a page of Views is scrolled to it; a page drawn as one Compose view opens at its top.
+        if (row.view !== fixture.activity.window.decorView) {
+            row.view.requestRectangleOnScreen(Rect(0, 0, row.view.width, row.view.height), true)
+            settle()
+            row = row(scene)
+        }
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { row.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the row is on screen", at[1] >= 0 && at[1] + row.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], row.width, row.height)
+        val box = row.bounds
+        assertTrue("${scene.name}: the row is on screen", box.top >= 0 && box.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, box.left, box.top, box.width(), box.height())
     }
 
     /** [value] dp in whole pixels, as ViewKit.dp. */
@@ -203,7 +224,7 @@ class InnerBrandLookTest {
             val shell = activity.services.frame().appShell
             val reveal = activity.look.themeReveal(shell)
             assertNotNull("${scene.name}: the screen before the change is kept", reveal)
-            val switch = UiNodes.find(row(scene), SWITCH_TO_DARK)
+            val switch = row(scene).controls.firstOrNull { it.description == SWITCH_TO_DARK }
             assertNotNull("${scene.name}: the theme switch", switch)
             val base = IntArray(2).also { shell.getLocationOnScreen(it) }
             assertEquals("${scene.name}: across", switch!!.bounds.exactCenterX() - base[0], reveal!!.x, HALF_PIXEL)

@@ -3,11 +3,12 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -70,8 +71,8 @@ class SyncLineLookTest {
     }
 
     /**
-     * Draws «Биржи» in [scene] and returns the sync line with what follows it in the column (the button), as the
-     * screen shows them once they are scrolled into view.
+     * Draws «Биржи» in [scene] and returns the sync line with the button under it (the last part of the page), as
+     * the screen shows them once the page is scrolled as little as brings them into view (as a ScrollView did).
      */
     private fun show(scene: Scene): Bitmap {
         for ((name, value) in CLEAR + scene.set) fixture.set(name, value)
@@ -86,17 +87,17 @@ class SyncLineLookTest {
             settle()
         }
         val content = fixture.get("content") as LinearLayout
-        val line = I18n.tr((fixture.invoke("sync") as LedgerSync).status(fixture.get("balancesHidden") as Boolean).line)
-        val first = (0 until content.childCount).map(content::getChildAt)
-            .firstOrNull { child -> UiNodes.texts(child).any { it.value == line } }
-        assertTrue("${scene.name}: «$line» under the page", first != null)
-        val height = content.height - content.paddingBottom - first!!.top
-        first.requestRectangleOnScreen(Rect(0, 0, first.width, height), true)
+        val scroll = fixture.get("columnScroll") as ScrollState
+        scroll.dispatchRawDelta((scroll.maxValue - content.paddingBottom - scroll.value).toFloat())
         settle()
-        val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { first.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the line is on screen", at[1] >= 0 && at[1] + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], first.width, height)
+        val root = fixture.activity.window.decorView
+        val line = I18n.tr((fixture.invoke("sync") as LedgerSync).status(fixture.get("balancesHidden") as Boolean).line)
+        val part = UiNodes.tagged(root, PAGE_PART_TAG).lastOrNull()
+        val text = UiNodes.texts(root).firstOrNull { it.value == line }
+        assertTrue("${scene.name}: «$line» under the page", part != null && text != null && part.contains(text.bounds))
+        val screen = drawn(root)
+        assertTrue("${scene.name}: the line is on screen", part!!.top >= 0 && part.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, part.left, part.top, part.width(), part.height())
     }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */

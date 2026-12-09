@@ -98,7 +98,7 @@ class ExchangesScreenTest {
     }
 
     /** What [screen] shows now, as a fresh page on the screen. */
-    private fun shownNow(): List<String> = shown(LinearLayout(activity).also { screen.render(it) })
+    private fun shownNow(): List<String> = shown(LinearLayout(activity).also { it.addPart(screen.part()) })
 
     /** The texts of [page] on the screen, Views or Compose, as a screen reader finds them. */
     private fun shown(page: View): List<String> = UiNodes.texts(onScreen(page)).map { it.value }
@@ -113,7 +113,8 @@ class ExchangesScreenTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
     }
 
-    private fun page(): LinearLayout = LinearLayout(activity).also { ExchangesScreen(activity, kit, host).render(it) }
+    private fun page(): LinearLayout =
+        LinearLayout(activity).also { it.addPart(ExchangesScreen(activity, kit, host).part()) }
 
     /** [page] on the screen: its texts and buttons, Views or Compose, as a screen reader finds them. */
     private fun onScreen(page: View): View {
@@ -181,7 +182,7 @@ class ExchangesScreenTest {
 
     /** The form for [exchange] with a key typed in and «Подключить» pressed. */
     private fun connect(exchange: String): AlertDialog {
-        val page = onScreen(LinearLayout(activity).also { screen.render(it) })
+        val page = onScreen(LinearLayout(activity).also { it.addPart(screen.part()) })
         assertTrue(UiNodes.find(page, "Подключить $exchange")!!.click())
         shadowOf(Looper.getMainLooper()).idle()
         val form = ShadowAlertDialog.getLatestAlertDialog()

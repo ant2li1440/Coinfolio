@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.others
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitButton
@@ -21,6 +18,7 @@ import com.coinfolio.portfolio.ui.kit.KitLedgerRow
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.LedgerLine
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitType
 
 /** An asset's row and what tapping it does (opens the asset's form). */
@@ -33,10 +31,12 @@ class AssetRow(val line: LedgerLine, val open: Runnable)
 class OtherAssetsState(val rows: List<AssetRow>, val total: String?)
 
 /** The «Другие активы» page in Compose. It only draws: the rows and the total come ready. */
-class OtherAssetsPage(private val context: Context, private val add: Runnable) {
-    /** The page's view for the activity's content column; [press] shrinks what is held. */
-    fun view(state: OtherAssetsState, colors: KitColors, press: Boolean): View =
-        ComposeView(context).apply { setContent { Page(state, colors, press, add) } }
+class OtherAssetsPage(private val add: Runnable) {
+    /** The page's part under its heading, for the page's Compose view; [press] shrinks what is held. */
+    fun part(state: OtherAssetsState, colors: KitColors, press: Boolean): PagePart = object : PagePart {
+        @Composable
+        override fun Content() = Page(state, colors, press, add)
+    }
 
     companion object {
         const val DESCRIPTION =

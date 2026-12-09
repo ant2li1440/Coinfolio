@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.exchanges
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -25,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
@@ -76,11 +74,14 @@ class Holdings(
  */
 class ExchangeBlock(val title: String, val error: String?, val connect: PageAction?, val holdings: Holdings?)
 
-/** The «Биржи» page for the activity's page column. */
-class ExchangesPage(private val context: Context) {
-    /** The page's view: [blocks] in order; [motion] (the app's motion) shrinks a held button. */
-    fun view(blocks: List<ExchangeBlock>, colors: ExchangesColors, motion: BooleanSupplier): View =
-        ComposeView(context).apply { setContent { Page(blocks, colors, motion) } }
+/** The «Биржи» page under its heading, for the page's Compose view. */
+class ExchangesPage {
+    /** The page's part: [blocks] in order; [motion] (the app's motion) shrinks a held button. */
+    fun part(blocks: List<ExchangeBlock>, colors: ExchangesColors, motion: BooleanSupplier): PagePart =
+        object : PagePart {
+            @Composable
+            override fun Content() = Page(blocks, colors, motion)
+        }
 
     companion object {
         const val INTRO = "Подключение только для чтения: Coinfolio видит балансы, " +

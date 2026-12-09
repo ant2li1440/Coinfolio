@@ -123,7 +123,7 @@ class ExchangeConnectFieldsTest {
      */
     private fun form(exchange: String): AlertDialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
-        val page = LinearLayout(activity).also { screen.render(it) }
+        val page = LinearLayout(activity).also { it.addPart(screen.part()) }
         activity.setContentView(page)
         settle()
         val button = I18n.t("Подключить ", "Connect ") + exchange

@@ -13,6 +13,7 @@ import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.others.AssetRow;
 import com.coinfolio.portfolio.ui.others.OtherAssetsEntry;
@@ -74,7 +75,7 @@ final class OtherAssetsScreen {
         this.kit = kit;
         this.motion = motion;
         this.host = host;
-        this.page = new OtherAssetsPage(activity, () -> showEditor(null));
+        this.page = new OtherAssetsPage(() -> showEditor(null));
     }
 
     private String money(double value) {
@@ -92,9 +93,12 @@ final class OtherAssetsScreen {
         return sum;
     }
 
-    /** The «Другие активы» page: the list, the add button and the total capital (Compose). */
-    void render(LinearLayout content) {
-        if (!host.ledgerReady()) return;
+    /**
+     * The «Другие активы» page under its heading: the list, the add button and the total capital, as a part of the
+     * page's Compose view; null until the ledger is loaded.
+     */
+    PagePart part() {
+        if (!host.ledgerReady()) return null;
         List<AssetRow> rows = new ArrayList<>();
         for (Portfolio.OtherAsset a : host.otherAssets()) {
             Double usd = Formats.toUsd(a.value, a.currency);
@@ -109,8 +113,7 @@ final class OtherAssetsScreen {
         PortfolioAnalytics.Snapshot snapshot = host.snapshot();
         String capital = total != null && snapshot != null && snapshot.complete
                 ? money(snapshot.totalValue + total) : null;
-        content.addView(page.view(new OtherAssetsState(rows, capital), KitColors.from(kit.palette), motion.enabled()),
-                new LinearLayout.LayoutParams(-1, -2));
+        return page.part(new OtherAssetsState(rows, capital), KitColors.from(kit.palette), motion.enabled());
     }
 
     /** Home: one row with the other assets' total that opens their page; easy to find. */
