@@ -51,13 +51,12 @@ class HistoryStatusLookTest {
     /**
      * A history page in a state: what is [set] before it is drawn (the charts' and the download's fields), the coin
      * whose history it is ([coin], null for the portfolio's) and whether a download is [running]. The picture
-     * starts at the line [note] (the chart's explanation, or the sources for a state of the download) and takes
-     * the [then] views after it.
+     * starts at the line [note] (the chart's explanation, or the sources for a state of the download) and ends
+     * with the lines under the chart.
      */
     private class Scene(
         val name: String,
         val note: String,
-        val then: Int,
         val set: Map<String, Any?> = emptyMap(),
         val coin: String? = null,
         val running: Boolean = false,
@@ -137,17 +136,24 @@ class HistoryStatusLookTest {
         settle()
     }
 
-    /** Draws [scene] and returns its note with the [Scene.then] views after it, as the screen shows them. */
+    /**
+     * Draws [scene] and returns its note and the lines under the chart after it, down to the last line or the button
+     * under them, as the screen shows them.
+     */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         val note = I18n.tr(scene.note)
         val first = holding(fixture.get("content") as View, note)
         assertTrue("${scene.name}: «$note» on the page", first != null)
         val parent = first!!.parent as ViewGroup
-        val last = parent.getChildAt(parent.indexOfChild(first) + scene.then)
-        // Where the note's line starts in its view: in a chart's block, right under the chart (its last control).
+        // Where the note's line starts in its view: in a chart's block, right under the chart (its last control);
+        // in the lines under the chart, at their top, as the first of them.
         val top = if (first is ChartBlock) UiNodes.all(first).last().bounds.bottom - onScreen(first)[1] else 0
-        val height = last.bottom - first.top - top
+        if (first is HistoryStatus) assertEquals("${scene.name}: the first line", note, UiNodes.texts(first)[0].value)
+        val status = first as? HistoryStatus ?: parent.getChildAt(parent.indexOfChild(first) + 1) as HistoryStatus
+        // The lines end with the last of them, or with the button under them (the space under a button is not its).
+        val end = UiNodes.all(status).lastOrNull()?.let { it.bounds.bottom - onScreen(status)[1] } ?: status.height
+        val height = status.top + end - first.top - top
         first.requestRectangleOnScreen(Rect(0, top, first.width, top + height), true)
         settle()
         val screen = drawn(fixture.activity.window.decorView)
@@ -243,31 +249,24 @@ class HistoryStatusLookTest {
         const val SOURCES = "Источники: Binance, Coinbase, CoinGecko · дни по UTC"
 
         val SCENES = listOf(
-            Scene("value", VALUE, then = 2),
-            Scene(
-                "profit",
-                ChartPanel.explanation(ChartType.PROFIT),
-                then = 2,
-                set = mapOf("portfolioChart" to ChartType.PROFIT),
-            ),
+            Scene("value", VALUE),
+            Scene("profit", ChartPanel.explanation(ChartType.PROFIT), mapOf("portfolioChart" to ChartType.PROFIT)),
             Scene(
                 "return",
                 ChartPanel.explanation(ChartType.RETURN),
-                then = 2,
                 set = mapOf("portfolioChart" to ChartType.PROFIT, "profitPercent" to true),
             ),
-            Scene("coin price", ChartPanel.explanation(ChartType.PRICE), then = 2, coin = COIN),
+            Scene("coin price", ChartPanel.explanation(ChartType.PRICE), coin = COIN),
             Scene(
                 "limit",
                 SOURCES,
-                then = 2,
                 set = mapOf("historyStatus" to AutomaticHistory.Status.LIMIT, "historyRetryAt" to RETRY_AT),
             ),
-            Scene("retry", SOURCES, then = 2, set = mapOf("historyStatus" to AutomaticHistory.Status.RETRY)),
-            Scene("continue", SOURCES, then = 2, set = mapOf("historyStatus" to AutomaticHistory.Status.CONTINUE)),
-            Scene("offline", SOURCES, then = 2, set = mapOf("historyOffline" to true)),
-            Scene("checking", SOURCES, then = 1, running = true),
-            Scene("batches", SOURCES, then = 1, set = mapOf("historyPages" to 3), running = true),
+            Scene("retry", SOURCES, set = mapOf("historyStatus" to AutomaticHistory.Status.RETRY)),
+            Scene("continue", SOURCES, set = mapOf("historyStatus" to AutomaticHistory.Status.CONTINUE)),
+            Scene("offline", SOURCES, set = mapOf("historyOffline" to true)),
+            Scene("checking", SOURCES, running = true),
+            Scene("batches", SOURCES, set = mapOf("historyPages" to 3), running = true),
         )
     }
 }
