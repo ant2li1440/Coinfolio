@@ -48,9 +48,12 @@ class HistoryPageTest {
         override fun recorder() = recorder
         override fun asset(coin: String) = com.coinfolio.portfolio.domain.Portfolio.asset(coin)
         override fun session() = BooleanSupplier { sameSession }
-        override fun addChart(panel: LinearLayout, coin: String?, after: List<HistoryStatus>) {
+        override fun history(coin: String?, after: List<HistoryStatus>): View {
             charts += coin
-            for (lines in after) panel.addView(linesView(activity, lines), LinearLayout.LayoutParams(-1, -2))
+            return LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                for (lines in after) addView(linesView(activity, lines), LinearLayout.LayoutParams(-1, -2))
+            }
         }
 
         override fun refresh() = HistoryStatus { false }.also {

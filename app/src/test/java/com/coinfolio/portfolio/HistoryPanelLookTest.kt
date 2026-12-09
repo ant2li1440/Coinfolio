@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.HistoryScreen.Companion.COIN
 import com.coinfolio.portfolio.HistoryScreen.Companion.PERIOD
@@ -62,13 +63,18 @@ class HistoryPanelLookTest {
     /** The page of [scene] drawn once its chart is calculated (or while it is, with the calculation held). */
     private fun draw(scene: Scene) = screen.open(scene.page, scene.coin, scene.set, scene.held, ::settle)
 
-    /** Draws [scene] and returns its panel (with the title over it, or in its card), as the screen shows it. */
+    /**
+     * Draws [scene] and returns its panel (with the title over it, or in its card), as the screen shows it. The
+     * panel stands as far under the view over it as its page placed it: the card 12dp on «История», the title 20dp
+     * on a coin's page and 22dp on «Аналитика».
+     */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
-        val periods = screen.holding(screen.content(), I18n.tr(PERIOD))
-        assertTrue("${scene.name}: the periods in the history panel", periods is HistoryPanel)
-        // The panel with its title over it, or the card it is drawn in («История»: no title in the card).
-        val panel = if ((periods as HistoryPanel).title != null) periods else periods.parent as View
+        val panel = screen.holding(screen.content(), I18n.tr(PERIOD))
+        assertTrue("${scene.name}: the periods in the history panel", panel is HistoryPanel)
+        panel!!
+        val gap = GAPS.getValue(scene.page)
+        assertEquals("${scene.name}: ${gap}dp under what is over it", dp(gap), gapOver(panel))
         panel.requestRectangleOnScreen(Rect(0, 0, panel.width, panel.height), true)
         settle()
         val window = drawn(screen.fixture.activity.window.decorView)
@@ -76,6 +82,16 @@ class HistoryPanelLookTest {
         assertTrue("${scene.name}: the panel is on screen", at[1] >= 0 && at[1] + panel.height <= window.height)
         return Bitmap.createBitmap(window, at[0], at[1], panel.width, panel.height)
     }
+
+    /** How far [view] stands under the view over it on the page. */
+    private fun gapOver(view: View): Int {
+        val page = view.parent as ViewGroup
+        return view.top - page.getChildAt(page.indexOfChild(view) - 1).bottom
+    }
+
+    /** [value] dp in whole pixels, as ViewKit.dp. */
+    private fun dp(value: Int) =
+        maxOf(1, Math.round(value * screen.fixture.activity.resources.displayMetrics.density))
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */
     private fun settle() {
@@ -138,6 +154,9 @@ class HistoryPanelLookTest {
         const val LARGER_TYPE = 1.3f
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
+
+        /** How far under the view over it each page places the history panel, in dp. */
+        val GAPS = mapOf(Page.HISTORY to 12, Page.COIN to 20, Page.ANALYTICS to 22)
 
         val SCENES = listOf(
             Scene("portfolio"),

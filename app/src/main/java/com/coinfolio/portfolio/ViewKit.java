@@ -291,16 +291,9 @@ final class ViewKit {
         return b;
     }
 
-    LinearLayout card(LinearLayout parent) {
-        LinearLayout box = new LinearLayout(context);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(16), dp(16), dp(16));
-        box.setBackground(lightSurface(palette.card, palette.card, line, 12));
-        box.setElevation(0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(12), 0, 0);
-        parent.addView(box, lp);
-        return box;
+    /** A card's surface: the card colour, edged in the line colour, its corners 12dp round (HistoryPanel.card). */
+    GradientDrawable cardSurface() {
+        return lightSurface(palette.card, palette.card, line, 12);
     }
 
     /** Icon button [name] in the accent: a screen reader says [description], a tap runs [action]. */
