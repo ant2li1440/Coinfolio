@@ -51,7 +51,7 @@ class TabMemoryTest {
 
     /** A list of 300 rows after an empty column. */
     private fun list(): RowsList = LazyRows(activity, LinearLayout(activity), 0) { _, _ -> }.apply {
-        setDrawnRows(300, BlankRows.of(ROW_DP), 0)
+        setRows(300, BlankRows.of(ROW_DP), 0)
     }
 
     private fun draw(view: View) {

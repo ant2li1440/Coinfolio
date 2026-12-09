@@ -90,7 +90,7 @@ public class HomeWiringTest {
     private int gap(RowsList list) {
         list.showAt(1, 0);
         idle();
-        Map<Object, Integer> tops = list.drawnRowsOnScreen();
+        Map<Object, Integer> tops = list.rowsOnScreen();
         return tops.get(1) - tops.get(0) - a.kit.dp(40);
     }
 

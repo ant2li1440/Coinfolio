@@ -24,7 +24,7 @@ interface RowsList {
      * Shows [count] rows made by [makeRow] after the column, [rowGap] apart, in place of the rows shown before. The
      * list draws them itself, in Compose.
      */
-    void setDrawnRows(int count, IntFunction<DrawnRow> makeRow, int rowGap);
+    void setRows(int count, IntFunction<DrawnRow> makeRow, int rowGap);
 
     /** Puts [footer] after the rows. */
     void addFooter(View footer);
@@ -56,6 +56,9 @@ interface RowsList {
     /** The list can scroll on towards its end ([direction] above 0) or its start (below 0). */
     boolean canScroll(int direction);
 
-    /** Where each drawn row on screen now begins, in px from the screen's top, by its key. */
-    Map<Object, Integer> drawnRowsOnScreen();
+    /**
+     * Where each row on screen now begins, in px from the screen's top, by its key: without the column and the
+     * footer.
+     */
+    Map<Object, Integer> rowsOnScreen();
 }

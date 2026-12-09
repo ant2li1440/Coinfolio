@@ -204,7 +204,7 @@ final class PortfolioRows {
             Map<String, Integer> positions = new HashMap<>();
             RowsList list = host.list();
             if (column != null) addPositions(positions, column.rowsOnScreen());
-            if (list != null) addPositions(positions, list.drawnRowsOnScreen());
+            if (list != null) addPositions(positions, list.rowsOnScreen());
             positionsBeforeSort = positions;
         }
         model.setSort(value);

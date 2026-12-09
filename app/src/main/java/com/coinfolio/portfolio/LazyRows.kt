@@ -104,7 +104,7 @@ internal class LazyRows(
         )
     }
 
-    /** The drawn row at [index] of [batch], [side] px from each edge, with the batch's gap under it. */
+    /** The row at [index] of [batch], [side] px from each edge, with the batch's gap under it. */
     @Composable
     private fun Drawn(batch: Batch, index: Int, draw: IntFunction<DrawnRow>) {
         val row = remember(batch, index) { draw.apply(index) }
@@ -144,7 +144,7 @@ internal class LazyRows(
 
     override fun view(): View = list
 
-    override fun setDrawnRows(count: Int, makeRow: IntFunction<DrawnRow>, rowGap: Int) {
+    override fun setRows(count: Int, makeRow: IntFunction<DrawnRow>, rowGap: Int) {
         batch = Batch(count, makeRow, rowGap)
     }
 
@@ -177,7 +177,7 @@ internal class LazyRows(
     override fun canScroll(direction: Int): Boolean =
         if (direction > 0) state.canScrollForward else state.canScrollBackward
 
-    override fun drawnRowsOnScreen(): Map<Any, Int> {
+    override fun rowsOnScreen(): Map<Any, Int> {
         val top = IntArray(2).also { list.getLocationOnScreen(it) }[1]
         return state.layoutInfo.visibleItemsInfo
             .mapNotNull { item -> drawn[item.index]?.let { it.key to top + item.offset } }
