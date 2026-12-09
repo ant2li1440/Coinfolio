@@ -51,7 +51,8 @@ final class CoinPage {
         HeadingEye eye();
         /** Back to the portfolio (or the screen before). */
         void back();
-        void addChart(LinearLayout panel, String coin);
+        /** The history panel of [coin] under its [title], filled before the page places it (HistoryCharts.panel). */
+        View history(String coin, String title);
         OperationForms forms();
         AlertDialog.Builder dialog();
         void render();
@@ -148,13 +149,9 @@ final class CoinPage {
         // Figures, the negative-balance warning or the "no purchases" note: Compose (AssetScreen.kt).
         assetHost().attach(assetHost().getStatement(), content, new LinearLayout.LayoutParams(-1, -2), kit.palette);
 
-        LinearLayout chart = new LinearLayout(activity);
-        chart.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, -2);
         chartParams.topMargin = dp(20);
-        content.addView(chart, chartParams);
-        kit.addNote(chart, "История", 21, kit.ink, true);
-        host.addChart(chart, id);
+        content.addView(host.history(id, "История"), chartParams);
 
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
         actionParams.topMargin = dp(16);

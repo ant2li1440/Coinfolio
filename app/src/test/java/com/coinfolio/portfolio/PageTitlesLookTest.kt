@@ -33,7 +33,8 @@ import org.robolectric.annotation.GraphicsMode
  * The titles over the history on «Аналитика» («История портфеля») and on a coin's page («История»), and the note
  * «Аналитика» shows while the portfolio loads, in the real MainActivity, pixel for pixel as the screen shows them; in
  * the light and dark themes and in English. Each is recorded in titles/, so it can be drawn another way (by
- * Compose) and shown to look the same.
+ * Compose) and shown to look the same. A history panel with its title stands as far under the view over it as the
+ * page placed the title before.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -44,13 +45,17 @@ class PageTitlesLookTest {
     private var controller: ActivityController<MainActivity>? = null
     private val fixture = ScreensVisualTest()
 
-    /** A page ([section], or the page of [coin]) with the portfolio [loaded] or not; [text] is what is compared. */
+    /**
+     * A page ([section], or the page of [coin]) with the portfolio [loaded] or not; [text] is what is compared. A
+     * history panel with the title stands [gap] dp under the view over it on the page.
+     */
     private class Scene(
         val name: String,
         val text: String,
         val section: String = "analytics",
         val coin: String? = null,
         val loaded: Boolean = true,
+        val gap: Int = 0,
     )
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio. */
@@ -125,13 +130,37 @@ class PageTitlesLookTest {
         val text = I18n.tr(scene.text)
         val shown = holding(fixture.get("content") as View, text)
         assertTrue("${scene.name}: «$text» on the page", shown != null)
-        shown!!.requestRectangleOnScreen(Rect(0, 0, shown.width, shown.height), true)
+        shown!!
+        if (shown is HistoryPanel) {
+            assertEquals("${scene.name}: ${scene.gap}dp under what is over it", dp(scene.gap), gapOver(shown))
+        }
+        // A history panel's title is its first line: from the spacing (KitSpaced) over its text to the spacing under
+        // it. A note of its own is its whole view.
+        val (top, height) = if (shown is HistoryPanel) titleLine(shown, text) else 0 to shown.height
+        shown.requestRectangleOnScreen(Rect(0, top, shown.width, top + height), true)
         settle()
         val screen = drawn(fixture.activity.window.decorView)
         val at = IntArray(2).also { shown.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the text is on screen", at[1] >= 0 && at[1] + shown.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], shown.width, shown.height)
+        assertTrue("${scene.name}: the text is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
+        return Bitmap.createBitmap(screen, at[0], at[1] + top, shown.width, height)
     }
+
+    /** Where the line of [title] starts in [panel] and how tall it is, with the spacing over and under its text. */
+    private fun titleLine(panel: HistoryPanel, title: String?): Pair<Int, Int> {
+        val y = IntArray(2).also { panel.getLocationOnScreen(it) }[1]
+        val spacing = Math.round(SPACING_DP * panel.resources.displayMetrics.density)
+        val text = UiNodes.texts(panel).first { it.value == title }.bounds
+        return text.top - y - spacing to text.height() + 2 * spacing
+    }
+
+    /** How far [view] stands under the view over it on the page. */
+    private fun gapOver(view: View): Int {
+        val page = view.parent as ViewGroup
+        return view.top - page.getChildAt(page.indexOfChild(view) - 1).bottom
+    }
+
+    /** [value] dp in whole pixels, as ViewKit.dp. */
+    private fun dp(value: Int) = maxOf(1, Math.round(value * fixture.activity.resources.displayMetrics.density))
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */
     private fun settle() {
@@ -191,10 +220,13 @@ class PageTitlesLookTest {
 
         const val PREPARING = "Подготавливаем историю…"
 
+        /** A note (KitSpaced) has this much space over and under its text. */
+        const val SPACING_DP = 5
+
         val SCENES = listOf(
             Scene("analytics loading", "Загружаем портфель…", loaded = false),
-            Scene("analytics title", "История портфеля"),
-            Scene("coin title", "История", section = "portfolio", coin = "bitcoin"),
+            Scene("analytics title", "История портфеля", gap = 22),
+            Scene("coin title", "История", section = "portfolio", coin = "bitcoin", gap = 20),
         )
     }
 }

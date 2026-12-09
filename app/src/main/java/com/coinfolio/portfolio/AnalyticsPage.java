@@ -41,7 +41,8 @@ final class AnalyticsPage {
         /** A finger is on the screen. */
         boolean touching();
         HeadingEye eye();
-        void addChart(LinearLayout panel);
+        /** The portfolio's history panel under its [title], filled before the page places it (HistoryCharts.panel). */
+        View history(String title);
         void openAsset(String coin);
     }
 
@@ -114,13 +115,9 @@ final class AnalyticsPage {
         compose.detach();
         compose.update(state(host.snapshot()), kit.palette);
         content.addView(compose.getSummary(), new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout history = new LinearLayout(activity);
-        history.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.topMargin = kit.dp(22);
-        content.addView(history, hp);
-        kit.addNote(history, "История портфеля", 21, kit.ink, true);
-        host.addChart(history);
+        content.addView(host.history("История портфеля"), hp);
         content.addView(compose.getDetails(), new LinearLayout.LayoutParams(-1, -2));
     }
 

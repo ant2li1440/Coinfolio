@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -47,7 +48,7 @@ class AnalyticsPageTest {
     private var showing = true
     private var home = true
     private var touching = false
-    private val charts = mutableListOf<LinearLayout>()
+    private val charts = mutableListOf<View>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
     private val snapshot =
         PortfolioAnalytics.calculate(Portfolio.holdings(buys), mapOf("bitcoin" to 68400.0), emptyMap())
@@ -68,7 +69,10 @@ class AnalyticsPageTest {
             override fun home() = home
             override fun touching() = touching
             override fun eye() = HeadingEye(EyeLook(false, false, 0)) {}
-            override fun addChart(panel: LinearLayout) { charts += panel }
+            override fun history(title: String) = TextView(activity).also {
+                it.text = title
+                charts += it
+            }
             override fun openAsset(coin: String) {}
         })
     }
@@ -115,8 +119,8 @@ class AnalyticsPageTest {
         val compose = page.analyticsHost()
         assertEquals(4, content.childCount)
         assertSame(compose.summary, content.getChildAt(1))
-        assertEquals(listOf("История портфеля"), texts(content.getChildAt(2)))
-        assertSame("The chart goes under its title", content.getChildAt(2), charts.single())
+        assertSame("The history goes between them", charts.single(), content.getChildAt(2))
+        assertEquals("Under its title", listOf("История портфеля"), texts(content.getChildAt(2)))
         assertSame(compose.details, content.getChildAt(3))
     }
 

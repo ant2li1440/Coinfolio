@@ -14,7 +14,6 @@ import com.coinfolio.portfolio.ui.kit.OptionRow;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -257,19 +256,22 @@ final class HistoryCharts {
     }
 
     /**
-     * The history panel, as one view (HistoryPanel): the periods and chart types, the chart of [coin] (null for the
-     * portfolio) and its status, or a note in place of the chart.
+     * The history panel, as one view (HistoryPanel), filled for a page to place it: under the page's [title] (null
+     * for none) the periods and chart types, the chart of [coin] (null for the portfolio) and its status, or a note in
+     * place of the chart; at its end the page's own lines [after] the chart's. Filled before it is placed: it shows
+     * what it holds when it is first drawn.
      */
-    void addChart(LinearLayout panel, String coin) {
-        addChart(panel, coin, Collections.emptyList());
-    }
-
-    /** The history panel as [addChart] makes it, with the page's own lines [after] the chart's at its end. */
-    void addChart(LinearLayout panel, String coin, List<HistoryStatus> after) {
+    HistoryPanel panel(String coin, String title, List<HistoryStatus> after) {
         HistoryPanel view = new HistoryPanel(activity, controls(coin), kit.optionColors(), kit.motion());
-        // Filled before it is placed: it shows what it holds when it is first drawn.
+        if (title != null) view.title(title, kit.tone(kit.ink));
         fill(view, coin);
         view.getAfter().addAll(after);
+        return view;
+    }
+
+    /** The history panel without a title, placed 8dp under the top of the card [panel] (HistoryPage). */
+    void addChart(LinearLayout panel, String coin, List<HistoryStatus> after) {
+        HistoryPanel view = panel(coin, null, after);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = kit.dp(8);
         panel.addView(view, lp);
