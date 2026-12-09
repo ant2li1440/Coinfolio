@@ -8,7 +8,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.ui.quotes.QuoteState
@@ -120,9 +120,12 @@ class PriceStatusLookTest {
         assertTrue("Ready in time", ready())
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
+    /**
+     * The view that shows [text]: a text view, or the Compose view that draws it (alone, or with more: the history
+     * panel).
+     */
     private fun holding(view: View, text: String?): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
+        is TextView, is AbstractComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
         is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
         else -> null
     }
@@ -151,17 +154,20 @@ class PriceStatusLookTest {
         val status = (fixture.invoke("quoteControls") as QuoteControls).status()
         if (!english) assertEquals("${scene.name}: the status line", scene.line, status)
         val line = I18n.tr(status)
-        val first = holding(fixture.get("content") as View, line)
-        assertTrue("${scene.name}: «$line» on the page", first != null)
-        val parent = first!!.parent as ViewGroup
-        val last = parent.getChildAt(parent.indexOfChild(first) + 1)
-        val height = last.bottom - first.top
-        first.requestRectangleOnScreen(Rect(0, 0, first.width, height), true)
+        val panel = holding(fixture.get("content") as View, line)
+        assertTrue("${scene.name}: «$line» in the history panel", panel is HistoryPanel)
+        panel as HistoryPanel
+        // The line and its button end the panel: from the top of the line (nothing above its text) to the button's
+        // bottom (the space under a button is not its).
+        val at = IntArray(2).also { panel.getLocationOnScreen(it) }
+        val top = UiNodes.texts(panel).first { it.value == line }.bounds.top - at[1]
+        val height = panel.controlsOf(panel.after.last()).last().bottom - top
+        panel.requestRectangleOnScreen(Rect(0, top, panel.width, top + height), true)
         settle()
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { first.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the line is on screen", at[1] >= 0 && at[1] + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], first.width, height)
+        panel.getLocationOnScreen(at)
+        assertTrue("${scene.name}: the line is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
+        return Bitmap.createBitmap(screen, at[0], at[1] + top, panel.width, height)
     }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */

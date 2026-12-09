@@ -3,10 +3,13 @@ package com.coinfolio.portfolio
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.ButtonLook
@@ -26,9 +29,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * The lines under a history chart (HistoryStatus): its notes in order, then the download's progress, which shows
+ * The lines of the history panel (HistoryStatus): its notes in order, then the download's progress, which shows
  * each new text where it is and, once its page is gone, takes the news without leaving Compose with a change nobody
- * applies; or the button under the notes, said as a button, which does what it says when tapped.
+ * applies; or the button under the notes, said as a button, which does what it says when tapped and can be made
+ * unusable and usable again while it is on screen.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -50,12 +54,16 @@ class HistoryStatusTest {
         compose.waitForIdle()
     }
 
-    /** [status], filled, on screen. */
+    /** The view that draws the lines on screen. */
+    private lateinit var view: View
+
+    /** [status], filled, on screen, drawn alone in a view as the history panel (HistoryPanel) draws it. */
     private fun onScreen(status: HistoryStatus): HistoryStatus {
+        view = ComposeView(activity).apply { setContent { status.Content() } }
         activity.setContentView(
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(status, LinearLayout.LayoutParams(-1, -2))
+                addView(view, LinearLayout.LayoutParams(-1, -2))
             },
         )
         settle()
@@ -63,19 +71,19 @@ class HistoryStatusTest {
     }
 
     /** The lines with the sources and the download's progress saying [first]. */
-    private fun downloading(first: String) = HistoryStatus(activity) { false }.apply {
+    private fun downloading(first: String) = HistoryStatus { false }.apply {
         note(SOURCES, SIZE, Color.GRAY)
         progress(first, SIZE, Color.GRAY)
     }
 
-    private fun shown(status: HistoryStatus) = UiNodes.texts(status).map { it.value }
+    private fun shown() = UiNodes.texts(view).map { it.value }
 
     @Test fun theProgressUnderTheNotesShowsEachNewText() {
         val status = onScreen(downloading(CHECKING))
-        assertEquals(listOf(SOURCES, CHECKING), shown(status))
+        assertEquals(listOf(SOURCES, CHECKING), shown())
         status.showProgress(BATCHES)
         settle()
-        assertEquals(listOf(SOURCES, BATCHES), shown(status))
+        assertEquals(listOf(SOURCES, BATCHES), shown())
     }
 
     @Test fun theProgressOfAPageThatIsGoneLeavesNoChangePending() {
@@ -85,25 +93,62 @@ class HistoryStatusTest {
         status.showProgress(BATCHES)
         // A change pending here is never applied, and the next Compose test would wait for it for a minute.
         assertFalse("A change of the global snapshot is left pending", Snapshot.current.hasPendingChanges())
+        status.usable(false)
+        assertFalse("Nor by the button made unusable", Snapshot.current.hasPendingChanges())
     }
 
     @Test fun theButtonUnderTheNotesIsSaidAsAButtonAndDoesWhatItSays() {
         var tapped = 0
         val look = ButtonLook(ColorDrawable(Color.WHITE), Color.BLACK, Color.GRAY)
         val status = onScreen(
-            HistoryStatus(activity) { false }.apply {
+            HistoryStatus { false }.apply {
                 note(SOURCES, SIZE, Color.GRAY)
                 note(UNAVAILABLE, SIZE, Color.GRAY)
                 button(PageAction(ButtonLabel(RETRY, null), look, true) { tapped++ })
             },
         )
-        assertEquals(listOf(SOURCES, UNAVAILABLE, RETRY), shown(status))
-        val button = UiNodes.all(status).single()
+        assertEquals(listOf(SOURCES, UNAVAILABLE, RETRY), shown())
+        val button = UiNodes.all(view).single()
         assertEquals(RETRY, button.description)
         assertTrue("«$RETRY» is said as a button", button.button)
         button.click()
         settle()
         assertEquals("«$RETRY» did what it says once", 1, tapped)
+    }
+
+    @Test fun theButtonMadeUnusableOnScreenTakesNoTapUntilItIsUsableAgain() {
+        var tapped = 0
+        val look = ButtonLook(ColorDrawable(Color.WHITE), Color.BLACK, Color.GRAY)
+        val status = onScreen(
+            HistoryStatus { false }.apply {
+                progress(CHECKING, SIZE, Color.GRAY)
+                button(PageAction(ButtonLabel(REFRESH, null), look, true) { tapped++ })
+            },
+        )
+        status.usable(false)
+        settle()
+        val unusable = UiNodes.all(view).single()
+        assertFalse("«$REFRESH» is said as unusable", unusable.enabled)
+        touchTap(unusable)
+        assertEquals("A tap on the unusable «$REFRESH» does nothing", 0, tapped)
+        status.usable(true)
+        settle()
+        val usable = UiNodes.all(view).single()
+        assertTrue("«$REFRESH» is usable again", usable.enabled)
+        touchTap(usable)
+        assertEquals("A tap on the usable one does what it says once", 1, tapped)
+    }
+
+    /** A finger down and up on [button], as the screen gets it. */
+    private fun touchTap(button: UiNodes.Node) {
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val at = SystemClock.uptimeMillis()
+            val bounds = button.bounds
+            val event = MotionEvent.obtain(at, at, action, bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            activity.window.decorView.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        settle()
     }
 
     private companion object {
@@ -114,5 +159,6 @@ class HistoryStatusTest {
         const val BATCHES = "Загружаем историю · проверено пакетов: 3"
         const val UNAVAILABLE = "Источник временно недоступен. Загруженные даты сохранены."
         const val RETRY = "Повторить загрузку"
+        const val REFRESH = "↻ Обновить цены и историю"
     }
 }

@@ -33,7 +33,6 @@ import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
-import com.coinfolio.portfolio.ui.kit.KitLiveNote;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
@@ -152,11 +151,6 @@ final class ViewKit {
     private String role(int resolved) {
         return resolved == positive ? "aurora.positive" : resolved == negative ? "aurora.negative"
                 : resolved == muted ? "aurora.muted" : resolved == accent ? "aurora.accent" : "aurora.text";
-    }
-
-    /** A line drawn by Compose whose text changes on screen, as a [text] (not bold) whose text was set again. */
-    KitLiveNote liveNote(int size, int color) {
-        return new KitLiveNote(context, size, shown(resolved(color)));
     }
 
     /** [color] as a text in it shows it: in this palette, a gain or a loss muted while the amounts are hidden. */

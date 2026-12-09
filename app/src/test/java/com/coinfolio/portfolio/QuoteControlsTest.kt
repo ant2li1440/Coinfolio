@@ -137,7 +137,11 @@ class QuoteControlsTest {
         return out
     }
 
-    private fun panel() = LinearLayout(activity).also { controls.addRefresh(it) }
+    /** The status line and «↻ Обновить цены и историю» as the history panel ends with them. */
+    private fun panel() = LinearLayout(activity).also { addRefresh(it) }
+
+    private fun addRefresh(panel: LinearLayout) =
+        panel.addView(linesView(activity, controls.refreshLines()), LinearLayout.LayoutParams(-1, -2))
 
     /** Puts [panel] on the screen and lets Compose draw what changed in it. */
     private fun onScreen(panel: View) {
@@ -177,7 +181,7 @@ class QuoteControlsTest {
                 return true
             }
         })
-        controls.addRefresh(panel)
+        addRefresh(panel)
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(first.toString(), first!!.contains("Цены не загружены"))
     }

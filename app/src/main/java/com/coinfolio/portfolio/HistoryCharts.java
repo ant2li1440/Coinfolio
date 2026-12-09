@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
-import android.view.View;
 import android.widget.LinearLayout;
 
 import androidx.lifecycle.LifecycleOwner;
@@ -11,11 +10,11 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.ui.history.ChartTypeRows;
 import com.coinfolio.portfolio.ui.history.HistoryControlRows;
-import com.coinfolio.portfolio.ui.history.HistoryControls;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -257,15 +256,33 @@ final class HistoryCharts {
         return previous;
     }
 
-    /** The history panel: periods, chart types, the chart of [coin] (null for the portfolio) and its status. */
+    /**
+     * The history panel, as one view (HistoryPanel): the periods and chart types, the chart of [coin] (null for the
+     * portfolio) and its status, or a note in place of the chart.
+     */
     void addChart(LinearLayout panel, String coin) {
-        addControls(panel, coin);
+        addChart(panel, coin, Collections.emptyList());
+    }
+
+    /** The history panel as [addChart] makes it, with the page's own lines [after] the chart's at its end. */
+    void addChart(LinearLayout panel, String coin, List<HistoryStatus> after) {
+        HistoryPanel view = new HistoryPanel(activity, controls(coin), kit.optionColors(), kit.motion());
+        // Filled before it is placed: it shows what it holds when it is first drawn.
+        fill(view, coin);
+        view.getAfter().addAll(after);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = kit.dp(8);
+        panel.addView(view, lp);
+    }
+
+    private void fill(HistoryPanel view, String coin) {
+        int muted = kit.tone(kit.muted);
         if (host.amountsHidden()) {
-            kit.addNote(panel, "История скрыта", 13, kit.muted);
+            view.note("История скрыта", 13, muted);
             return;
         }
         if (!host.ledgerReady()) {
-            kit.addNote(panel, "Загружаем портфель…", 13, kit.muted);
+            view.note("Загружаем портфель…", 13, muted);
             return;
         }
         String scope = coin == null ? "portfolio" : "asset/" + coin;
@@ -273,32 +290,29 @@ final class HistoryCharts {
         if (!host.purchases().isEmpty() || !host.operations().isEmpty()) requestAutomatic();
         PreparedChart ready = prepare(scope, coin);
         if (ready == null) {
-            kit.addNote(panel, "Подготавливаем историю…", 12, kit.muted);
+            view.note("Подготавливаем историю…", 12, muted);
             return;
         }
         PerformanceSeries.Frame frame = ready.frames.get(historicalHorizon);
         if (frame == null) {
-            kit.addNote(panel, "Не удалось рассчитать историю", 13, kit.negative);
+            view.note("Не удалось рассчитать историю", 13, kit.tone(kit.negative));
             return;
         }
         ChartType type = coin == null ? portfolioChart : coinChart;
         if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
-        if (frame.firstValued() != null) host.chart().render(panel, frame, coin, scope + "/" + historicalHorizon, type);
-        downloads.showStatus(panel, frame, frame.hourly);
+        ChartBlock block = frame.firstValued() == null ? null
+                : host.chart().render(frame, coin, scope + "/" + historicalHorizon, type);
+        view.chart(block, downloads.status(frame, frame.hourly));
     }
 
-    /** The periods and the chart types: one view (HistoryControls). */
-    private void addControls(LinearLayout panel, String coin) {
+    /** The periods and the chart types at the head of the panel. */
+    private HistoryControlRows controls(String coin) {
         int selected = Math.max(0, Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
         OptionRow periods = new OptionRow(Arrays.asList(HISTORY_LABELS), selected, "Период: ");
-        HistoryControlRows rows = new HistoryControlRows(periods, index -> {
+        return new HistoryControlRows(periods, index -> {
             historicalHorizon = HISTORY_HORIZONS[index];
             host.render();
         }, chartTypes(coin));
-        View controls = HistoryControls.view(activity, rows, kit.optionColors(), kit.motion());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = kit.dp(8);
-        panel.addView(controls, lp);
     }
 
     /** The chart types of the portfolio's or a coin's chart, and the profit units while profit is shown. */
