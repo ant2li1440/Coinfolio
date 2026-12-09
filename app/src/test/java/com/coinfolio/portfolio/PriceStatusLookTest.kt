@@ -137,7 +137,10 @@ class PriceStatusLookTest {
         fixture.set("selectedSection", "history")
         fixture.invoke("render")
         settle()
-        // The chart is calculated off the main thread, then the page is drawn again with it.
+        // The chart is calculated off the main thread, then the page is drawn again with it. The time of the prices
+        // is part of the chart: a scene with another time has it calculated anew while the page keeps the previous
+        // one, without «Подготавливаем историю…», so the calculation itself is waited for.
+        waitFor { fixture.get("pendingChart") == null }
         waitFor { holding(fixture.get("content") as View, I18n.tr(PREPARING)) == null }
         settle()
     }
