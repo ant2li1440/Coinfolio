@@ -37,7 +37,7 @@ final class HomeGraph {
             }
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
-            @Override public ListView list(){return a.services.frame().rowsList;}
+            @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
             @Override public void openExchanges(){a.nav.selectedSection="exchanges";render();}
             @Override public void render(){a.render();}
@@ -165,7 +165,7 @@ final class HomeGraph {
                 return a.services.recorder().forAsset(coin);
             }
             @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
-            @Override public ListView list(){return a.services.frame().rowsList;}
+            @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
                 a.services.frame().showRows(count,makeRow,a.nav.home()?0:a.kit.dp(2));
             }

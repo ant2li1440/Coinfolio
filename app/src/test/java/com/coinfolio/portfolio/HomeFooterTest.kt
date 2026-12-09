@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ListView
 import android.widget.TextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
@@ -162,20 +161,20 @@ class HomeFooterTest {
     }
 
     /** The list on screen now: a page drawn anew has a new one. */
-    private fun list() = fixture.get("rowsList") as ListView
+    private fun list() = fixture.get("rowsList") as RowsList
 
     /**
      * The long portfolio's list, scrolled to its end: the sections under the last coin. Prices or a history
      * arriving can draw the page anew while it scrolls, and the new list starts where the old one was; so each
      * step scrolls the list on screen, never the one the page had before.
      */
-    private fun end(): ListView {
+    private fun end(): View {
         var steps = 0
-        while (list().lastVisiblePosition < list().count - 1 && steps++ < SCROLL_STEPS) {
-            list().scrollListBy(list().height)
+        while (list().lastShown() < list().count() - 1 && steps++ < SCROLL_STEPS) {
+            list().scrollBy(list().view().height)
             idle()
         }
-        return list()
+        return list().view()
     }
 
     /** Draws the page anew, as prices or a history arriving in the background have it drawn. */
@@ -194,16 +193,16 @@ class HomeFooterTest {
         val buys = fixture.get("purchases") as MutableList<Portfolio.Purchase>
         for ((i, coin) in MORE.withIndex()) buys += Portfolio.Purchase("m$i", coin, 1.0, 10.0, "2026-01-05", 10.0)
         home(opened = false)
-        list().scrollListBy(list().height / 2)
+        list().scrollBy(list().view().height / 2)
         idle()
         val before = list()
-        val first = before.firstVisiblePosition
-        val top = before.getChildAt(0).top
+        val first = before.firstShown()
+        val top = before.firstTop()
         assertTrue("Scrolled into the list", first > 0 || top < 0)
         drawnAnew()
         assertNotSame("The page has a new list", before, list())
-        assertEquals("At the same row", first, list().firstVisiblePosition)
-        assertEquals("At the same place in it", top, list().getChildAt(0).top)
+        assertEquals("At the same row", first, list().firstShown())
+        assertEquals("At the same place in it", top, list().firstTop())
         assertTrue("Under the last coin", texts(end()).contains("Проданные монеты"))
     }
 
@@ -234,13 +233,13 @@ class HomeFooterTest {
         home(opened = false)
         val list = end()
         assertTrue("A phone in a hand: in touch mode", list.isInTouchMode)
-        val first = list.firstVisiblePosition
-        val top = list.getChildAt(0).top
+        val first = list().firstShown()
+        val top = list().firstTop()
         list.requestLayout()
         idle()
-        assertEquals("At the same row", first, list().firstVisiblePosition)
-        assertEquals("At the same place in it", top, list().getChildAt(0).top)
-        assertTrue("Under the last coin", texts(list()).contains("Проданные монеты"))
+        assertEquals("At the same row", first, list().firstShown())
+        assertEquals("At the same place in it", top, list().firstTop())
+        assertTrue("Under the last coin", texts(list().view()).contains("Проданные монеты"))
     }
 
     /** [view] and every view it holds. */
@@ -279,7 +278,7 @@ class HomeFooterTest {
         const val SCROLL_STEPS = 20
         const val SOLD = "Dogecoin: продана"
 
-        /** Ten more coins: with the fixture's seven, the home page lists them in a ListView. */
+        /** Ten more coins: with the fixture's seven, the home page lists them in a list of rows. */
         val MORE = listOf(
             "tether", "binancecoin", "ripple", "usd-coin", "cardano",
             "tron", "avalanche-2", "polkadot", "sui", "litecoin",

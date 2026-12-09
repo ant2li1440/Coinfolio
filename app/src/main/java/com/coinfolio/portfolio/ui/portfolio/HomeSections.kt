@@ -38,7 +38,7 @@ class SoldCoins(val link: String, val toggle: Runnable, val rows: List<SectionRo
 
 /**
  * The sections under the coins on the home page, drawn by Compose as one view: «Проданные монеты» and «Биржи». The
- * view goes in the column under the coins, or, under a long portfolio's ListView, is the list's last item.
+ * view goes in the column under the coins, or, under a long portfolio's list, is the list's last item.
  */
 object HomeSections {
     /**

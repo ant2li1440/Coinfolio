@@ -8,7 +8,6 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ListView
 import android.widget.TextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -23,6 +22,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -116,15 +116,18 @@ class HomeFooterLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
-    private fun holding(view: View, text: String?): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
-        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
-        else -> null
-    }
+    /**
+     * The innermost view that shows [text]: a text view, or the Compose view that draws it. A view inside a Compose
+     * view is looked at first, so a list that holds the sections as one of its items is not taken for them.
+     */
+    private fun holding(view: View, text: String?): View? =
+        (view as? ViewGroup)?.let { group ->
+            (0 until group.childCount).firstNotNullOfOrNull { holding(group.getChildAt(it), text) }
+        } ?: view.takeIf { it is TextView || it is ComposeView }
+            ?.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
 
     /**
-     * Ten more coins, once: with the fixture's seven, the home page lists them in a ListView. The portfolio's
+     * Ten more coins, once: with the fixture's seven, the home page lists them in a list of rows. The portfolio's
      * figures, worked out for the scenes before, are worked out again.
      */
     private fun longer() {
@@ -136,7 +139,7 @@ class HomeFooterLookTest {
     }
 
     /** The list on screen now: a page drawn anew has a new one. */
-    private fun list() = fixture.get("rowsList") as ListView
+    private fun list() = fixture.get("rowsList") as RowsList
 
     /** The sections on the page, under the coins, brought on screen. */
     private fun onThePage(scene: Scene, title: String): View {
@@ -154,17 +157,17 @@ class HomeFooterLookTest {
      * of the sections, and whether it shows depends on how long ago the list moved.
      */
     private fun underTheList(scene: Scene, title: String): View {
-        list().isVerticalScrollBarEnabled = false
+        list().view().isVerticalScrollBarEnabled = false
         var steps = 0
-        while (list().lastVisiblePosition < list().count - 1 && steps++ < SCROLL_STEPS) {
-            list().scrollListBy(list().height)
+        while (list().lastShown() < list().count() - 1 && steps++ < SCROLL_STEPS) {
+            list().scrollBy(list().view().height)
             settle()
         }
-        list().scrollListBy(list().height)
+        list().scrollBy(list().view().height)
         settle()
-        val list = list()
-        var footer = holding(list, title) ?: error("${scene.name}: «$title» is not under the list")
-        while (footer.parent !== list) footer = footer.parent as View
+        val list = list().view()
+        val footer = holding(list, title) ?: error("${scene.name}: «$title» is not under the list")
+        assertNotSame("${scene.name}: the sections, not the whole list", list, footer)
         return footer
     }
 
@@ -249,7 +252,7 @@ class HomeFooterLookTest {
             Scene("long opened", opened = true, long = true),
         )
 
-        /** Ten more coins: with the fixture's seven, the home page lists them in a ListView. */
+        /** Ten more coins: with the fixture's seven, the home page lists them in a list of rows. */
         val MORE = listOf(
             "tether", "binancecoin", "ripple", "usd-coin", "cardano",
             "tron", "avalanche-2", "polkadot", "sui", "litecoin",

@@ -2,11 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AbsListView;
-import android.widget.BaseAdapter;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ScrollView;
 
 import androidx.activity.ComponentActivity;
@@ -49,11 +45,11 @@ final class ScreenFrame {
     /** The page's column; the first item of [rowsList] or [composePage] when one replaces [scroll]. */
     LinearLayout content;
     /** The rows of a long list, or null. */
-    ListView rowsList;
+    RowsList rowsList;
     /** The page shown instead of the scrolling column; it scrolls by itself. Null for View pages. */
     View composePage;
     SwipeRefreshLayout pullPrices;
-    private int listState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
+    private boolean listMoving;
 
     ScreenFrame(ComponentActivity activity, ViewKit kit, AuroraMotion motion, Host host) {
         this.activity = activity;
@@ -133,52 +129,19 @@ final class ScreenFrame {
      */
     void showRows(int count, IntFunction<View> makeRow, int rowGap) {
         if (rowsList == null) {
-            ListView list = new ListView(activity);
-            rowsList = list;
-            list.setDivider(null);
-            list.setItemsCanFocus(true);
-            listState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
-            list.setOnScrollListener(new AbsListView.OnScrollListener() {
-                @Override public void onScrollStateChanged(AbsListView view, int state) {
-                    scrollStateChanged(view, state);
-                }
-
-                @Override public void onScroll(AbsListView view, int first, int visible, int total) {}
-            });
             ViewGroup parent = takeScrollPlace();
             int index = parent.indexOfChild(scroll);
             ViewGroup.LayoutParams size = scroll.getLayoutParams();
             parent.removeView(scroll);
-            // ListView can inspect an offscreen fixed header before its first attachment.
-            content.setLayoutParams(new AbsListView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            list.addHeaderView(content, null, false);
-            parent.addView(list, index, size);
+            RowsList list = new ListRows(activity, content, kit.dp(12), this::scrollStateChanged);
+            rowsList = list;
+            listMoving = false;
+            parent.addView(list.view(), index, size);
             if (parent instanceof SwipeRefreshLayout) {
-                ((SwipeRefreshLayout) parent)
-                        .setOnChildScrollUpCallback((layout, child) -> list.canScrollVertically(-1));
+                ((SwipeRefreshLayout) parent).setOnChildScrollUpCallback((layout, child) -> list.canScroll(-1));
             }
         }
-        rowsList.setAdapter(new BaseAdapter() {
-            @Override public int getCount() { return count; }
-            @Override public Object getItem(int position) { return position; }
-            @Override public long getItemId(int position) { return position; }
-            /**
-             * Each row gets a new slot. A slot the list recycles is out of the list but still attached to the
-             * window, so a Compose view added to it (a coin's sparkline) would find no lifecycle among its parents
-             * and fail; the recycled slot only lets its old row go.
-             */
-            @Override public View getView(int position, View recycled, ViewGroup parent) {
-                if (recycled instanceof ViewGroup) ((ViewGroup) recycled).removeAllViews();
-                FrameLayout slot = new FrameLayout(activity);
-                slot.setLayoutParams(new AbsListView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                slot.setPadding(kit.dp(12), 0, kit.dp(12), rowGap);
-                slot.addView(makeRow.apply(position));
-                I18n.translateTree(slot);
-                return slot;
-            }
-        });
+        rowsList.setRows(count, makeRow, rowGap);
     }
 
     /** Puts [page] where the page's scroll was; the column becomes the page's first item. */
@@ -192,22 +155,22 @@ final class ScreenFrame {
         composePage = page;
     }
 
-    /** [list] started or stopped moving; only the current list on the home page is tracked. */
-    void scrollStateChanged(AbsListView list, int state) {
+    /** [list] started or stopped [moving]; only the current list on the home page is tracked. */
+    void scrollStateChanged(RowsList list, boolean moving) {
         if (list != rowsList || !host.home()) return;
-        listState = state;
-        if (state != AbsListView.OnScrollListener.SCROLL_STATE_IDLE) host.scrolling();
+        listMoving = moving;
+        if (moving) host.scrolling();
     }
 
     /** The home list is at rest, so rows may be rebuilt without a jump. */
     boolean listIdle() {
-        return listState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
+        return !listMoving;
     }
 
     /** What moves when the page changes: the Compose page, the list or the scroll. */
     View page() {
         if (composePage != null) return composePage;
-        return rowsList == null ? scroll : rowsList;
+        return rowsList == null ? scroll : rowsList.view();
     }
 
     /** The scroll's parent, with the column taken out of the scroll for a new owner. */

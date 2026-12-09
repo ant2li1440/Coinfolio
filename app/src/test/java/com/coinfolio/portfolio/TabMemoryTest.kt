@@ -3,10 +3,8 @@ package com.coinfolio.portfolio
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -51,8 +49,9 @@ class TabMemoryTest {
         }, ViewGroup.LayoutParams(-1, -2))
     }
 
-    private fun list(): ListView = ListView(activity).apply {
-        adapter = ArrayAdapter(activity, android.R.layout.simple_list_item_1, (0 until 300).map { "coin $it" })
+    /** A list of 300 coins after an empty column. */
+    private fun list(): RowsList = ListRows(activity, LinearLayout(activity), 0) { _, _ -> }.apply {
+        setRows(300, { TextView(activity).apply { text = "coin $it"; height = 100 } }, 0)
     }
 
     private fun draw(view: View) {
@@ -90,15 +89,15 @@ class TabMemoryTest {
 
     @Test fun aListComesBackToItsFirstVisibleRow() {
         val rows = list()
-        show(rows)
+        show(rows.view())
         tabs.restore(intArrayOf(30, 0, 0), rows, ScrollView(activity))
         layout()
-        draw(rows)
+        draw(rows.view())
         // Off touch mode Robolectric lays the row out as a selection, not always at the top: it is on screen.
-        assertTrue("row 30 is shown", 30 in rows.firstVisiblePosition..rows.lastVisiblePosition)
+        assertTrue("row 30 is shown", 30 in rows.firstShown()..rows.lastShown())
         tabs.drawn(true)
         tabs.remember("portfolio", rows, ScrollView(activity))
-        assertEquals(rows.firstVisiblePosition, tabs.saved("portfolio")!![0])
+        assertEquals(rows.firstShown(), tabs.saved("portfolio")!![0])
     }
 
     @Test fun anotherAccountForgetsPositionsUnlessTheyAreBeingRestored() {

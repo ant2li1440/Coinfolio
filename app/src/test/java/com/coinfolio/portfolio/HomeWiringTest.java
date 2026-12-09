@@ -19,13 +19,14 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.AlertDialog;
 import android.os.Looper;
 import android.view.View;
-import android.widget.ListView;
+import android.widget.FrameLayout;
 
 import com.google.firebase.FirebaseApp;
 
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.After;
@@ -68,6 +69,27 @@ public class HomeWiringTest {
     @After public void stop() { controller.pause().stop().destroy(); }
 
     private void idle() { shadowOf(Looper.getMainLooper()).idle(); }
+
+    /** Two rows 40dp tall. */
+    private void twoRows(PortfolioRows.Host rows) {
+        rows.showRows(2, i -> {
+            View row = new View(a);
+            row.setLayoutParams(new FrameLayout.LayoutParams(-1, a.kit.dp(40)));
+            return row;
+        });
+    }
+
+    /** The space between the first two rows of [list], shown from the first. */
+    private int gap(RowsList list) {
+        list.showAt(1, 0);
+        idle();
+        List<View> shown = list.rowsShown();
+        int[] first = new int[2];
+        int[] second = new int[2];
+        shown.get(0).getLocationOnScreen(first);
+        shown.get(1).getLocationOnScreen(second);
+        return second[1] - first[1] - shown.get(0).getHeight();
+    }
 
     private void show(String section) {
         a.nav.selectedSection = section;
@@ -174,14 +196,14 @@ public class HomeWiringTest {
         assertEquals("Проверьте данные портфеля. Подробности доступны после показа сумм.",
                 rows.privateMessage("Сбой"));
         a.amounts.balancesHidden = false;
-        rows.showRows(1, i -> new View(a));
-        ListView list = rows.list();
-        assertEquals("no gap under rows on the home page", 0,
-                list.getAdapter().getView(list.getHeaderViewsCount(), null, list).getPaddingBottom());
+        // A page drawn anew takes its rows before it is first laid out, as each render does.
+        a.render();
+        twoRows(rows);
+        RowsList list = rows.list();
+        assertEquals("no gap under rows on the home page", 0, gap(list));
         a.nav.selectedSection = "other";
-        rows.showRows(1, i -> new View(a));
-        assertEquals("a small gap elsewhere", a.kit.dp(2),
-                list.getAdapter().getView(list.getHeaderViewsCount(), null, list).getPaddingBottom());
+        twoRows(rows);
+        assertEquals("a small gap elsewhere", a.kit.dp(2), gap(list));
         show("portfolio");
         rows.openAsset("solana");
         idle();

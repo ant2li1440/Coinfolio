@@ -6,10 +6,8 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 
 import com.coinfolio.portfolio.domain.BalanceHistory;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -33,7 +31,7 @@ import java.util.function.IntFunction;
 /**
  * The asset rows of the home page: coin, price, value and result, a 30-day sparkline on wide
  * screens. Rows enter one after another the first time, and slide to their new place when the
- * sort changes. A long portfolio is shown by the activity's ListView instead of a plain column.
+ * sort changes. A long portfolio is shown by the frame's list of rows instead of a plain column.
  */
 final class PortfolioRows {
     /** What the rows need from the activity. */
@@ -51,7 +49,7 @@ final class PortfolioRows {
         /** [message], or a neutral one while amounts are hidden. */
         String privateMessage(String message);
         /** The list that shows a long portfolio; null while the page scrolls as one column. */
-        ListView list();
+        RowsList list();
         /** Shows [count] rows made by [makeRow] in the list, creating it on first use. */
         void showRows(int count, IntFunction<View> makeRow);
         /** The current screen; a later screen stops a pending row animation. */
@@ -180,14 +178,18 @@ final class PortfolioRows {
     /** The rows now on screen, top first. */
     private List<View> visible() {
         List<View> result = new ArrayList<>();
-        ListView list = host.list();
-        ViewGroup parent = list == null ? rows : list;
-        if (parent == null) return result;
+        RowsList list = host.list();
+        List<View> shown = list != null ? list.rowsShown() : new ArrayList<>();
+        if (list == null && rows != null) {
+            for (int i = 0; i < rows.getChildCount(); i++) {
+                View row = rows.getChildAt(i);
+                if (row instanceof FrameLayout && ((FrameLayout) row).getChildCount() == 1)
+                    row = ((FrameLayout) row).getChildAt(0);
+                shown.add(row);
+            }
+        }
         android.graphics.Rect visible = new android.graphics.Rect();
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View row = parent.getChildAt(i);
-            if (row instanceof FrameLayout && ((FrameLayout) row).getChildCount() == 1)
-                row = ((FrameLayout) row).getChildAt(0);
+        for (View row : shown) {
             if (row.getTag(R.id.aurora_coin_row) != null && row.getGlobalVisibleRect(visible)) result.add(row);
         }
         return result;
