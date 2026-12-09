@@ -21,6 +21,9 @@ import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule_androidKt;
+import androidx.compose.ui.test.junit4.ComposeTestRule;
+
 import com.google.firebase.FirebaseApp;
 
 import java.lang.reflect.Field;
@@ -31,6 +34,7 @@ import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -49,6 +53,8 @@ import org.robolectric.shadows.ShadowAlertDialog;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, qualifiers = "w393dp-h852dp-xxhdpi")
 public class HomeWiringTest {
+    @Rule public final ComposeTestRule compose = AndroidComposeTestRule_androidKt.createEmptyComposeRule();
+
     private ActivityController<MainActivity> controller;
     private final ScreensVisualTest fixture = new ScreensVisualTest();
     private MainActivity a;
@@ -68,7 +74,15 @@ public class HomeWiringTest {
 
     @After public void stop() { controller.pause().stop().destroy(); }
 
-    private void idle() { shadowOf(Looper.getMainLooper()).idle(); }
+    /**
+     * Runs what is queued on the main thread and Compose's frames. A Compose view (the long list) is laid out as it
+     * is drawn, and Robolectric draws nothing: the test rule lays it out as each frame would.
+     */
+    private void idle() {
+        shadowOf(Looper.getMainLooper()).idle();
+        compose.waitForIdle();
+        shadowOf(Looper.getMainLooper()).idle();
+    }
 
     /** Two rows 40dp tall. */
     private void twoRows(PortfolioRows.Host rows) {

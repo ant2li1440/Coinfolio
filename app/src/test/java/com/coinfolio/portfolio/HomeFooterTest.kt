@@ -100,15 +100,19 @@ class HomeFooterTest {
      * Taps the link that says [text], a tappable TextView or a tappable Compose text alike (it has no description:
      * a screen reader says its text); false when there is none.
      */
-    private fun tapLink(view: View, text: String): Boolean = when (view) {
-        is ViewRootForTest -> view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).firstNotNullOfOrNull {
+    private fun tapLink(view: View, text: String): Boolean = when {
+        view is ViewRootForTest && tapComposed(view, text) -> true
+        view is TextView -> view.isClickable && view.text.toString() == text && view.performClick()
+        view is ViewGroup -> (0 until view.childCount).any { tapLink(view.getChildAt(it), text) }
+        else -> false
+    }
+
+    /** Taps the link [text] that [root]'s own composition draws; Views it holds are looked into by [tapLink]. */
+    private fun tapComposed(root: ViewRootForTest, text: String): Boolean =
+        root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).firstNotNullOfOrNull {
             val said = it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
             it.config.getOrNull(SemanticsActions.OnClick)?.action?.takeIf { said == text }
         }?.invoke() == true
-        is TextView -> view.isClickable && view.text.toString() == text && view.performClick()
-        is ViewGroup -> (0 until view.childCount).any { tapLink(view.getChildAt(it), text) }
-        else -> false
-    }
 
     @Test fun showOpensTheSoldCoinsAndCollapseFoldsThem() {
         val folded = home(opened = false)
