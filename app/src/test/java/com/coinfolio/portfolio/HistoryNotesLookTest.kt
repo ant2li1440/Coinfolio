@@ -8,7 +8,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.google.firebase.FirebaseApp
 import java.io.File
@@ -122,9 +122,12 @@ class HistoryNotesLookTest {
         assertTrue("Ready in time", ready())
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
+    /**
+     * The view that shows [text]: a text view, or the Compose view that draws it (alone, or with more: the history
+     * panel).
+     */
     private fun holding(view: View, text: String?): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
+        is TextView, is AbstractComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
         is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
         else -> null
     }
@@ -166,15 +169,26 @@ class HistoryNotesLookTest {
         val note = I18n.tr(scene.note)
         val first = holding(fixture.get("content") as View, note)
         assertTrue("${scene.name}: «$note» on the page", first != null)
-        val parent = first!!.parent as ViewGroup
+        first!!
+        // In the history panel the note is its last line, down to the panel's end; a note of its own is its whole
+        // view.
+        val top = if (first is HistoryPanel) lineTop(first, note) else 0
+        val parent = first.parent as ViewGroup
         val last = parent.getChildAt(parent.indexOfChild(first) + scene.then)
-        val height = last.bottom - first.top
-        first.requestRectangleOnScreen(Rect(0, 0, first.width, height), true)
+        val height = last.bottom - first.top - top
+        first.requestRectangleOnScreen(Rect(0, top, first.width, top + height), true)
         settle()
         val screen = drawn(fixture.activity.window.decorView)
         val at = IntArray(2).also { first.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the note is on screen", at[1] >= 0 && at[1] + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], first.width, height)
+        assertTrue("${scene.name}: the note is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
+        return Bitmap.createBitmap(screen, at[0], at[1] + top, first.width, height)
+    }
+
+    /** Where the line of [note] starts in [panel]: its spacing (KitSpaced) above its text. */
+    private fun lineTop(panel: View, note: String?): Int {
+        val at = IntArray(2).also { panel.getLocationOnScreen(it) }
+        val spacing = Math.round(SPACING_DP * panel.resources.displayMetrics.density)
+        return UiNodes.texts(panel).first { it.value == note }.bounds.top - at[1] - spacing
     }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */
@@ -240,6 +254,9 @@ class HistoryNotesLookTest {
         val CLEAR = mapOf<String, Any?>("purchasesLoaded" to true, "balancesHidden" to false)
 
         const val PREPARING = "Подготавливаем историю…"
+
+        /** A note (KitSpaced) has this much space over and under its text. */
+        const val SPACING_DP = 5
 
         val SCENES = listOf(
             Scene("hidden", "История скрыта", mapOf("balancesHidden" to true)),

@@ -66,6 +66,12 @@ class ChartPanelTest {
         return UiNodes.texts(v).map { it.value }
     }
 
+    /** Draws [frame] as the value chart [key] in [full], as the history panel draws the chart's block. */
+    private fun render(full: LinearLayout, frame: PerformanceSeries.Frame, key: String) = full.addView(
+        blockView(activity, panel.render(frame, null, key, ChartType.VALUE)),
+        LinearLayout.LayoutParams(-1, -2),
+    )
+
     private fun frame(horizon: String = "1m"): PerformanceSeries.Frame {
         val now = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 12 * 3_600_000L
         val daily = HashMap<String, Double>()
@@ -93,8 +99,7 @@ class ChartPanelTest {
 
     @Test fun theChartHasItsExplanation() {
         val full = LinearLayout(activity)
-        panel.render(full, frame(), null, "portfolio/1m", ChartType.VALUE)
-        assertTrue((0 until full.childCount).any { full.getChildAt(it) is ChartBlock })
+        render(full, frame(), "portfolio/1m")
         assertTrue(texts(full).contains(ChartPanel.explanation(ChartType.VALUE)))
     }
 
@@ -114,7 +119,7 @@ class ChartPanelTest {
                 return true
             }
         })
-        panel.render(full, frame(), null, "portfolio/1m", ChartType.VALUE)
+        render(full, frame(), "portfolio/1m")
         idle()
         val shown = first!!
         assertTrue(shown.toString(), shown.contains("Сейчас · 01.03.2025 12:00 UTC"))
@@ -125,7 +130,7 @@ class ChartPanelTest {
         val full = LinearLayout(activity)
         activity.setContentView(full)
         val frame = frame()
-        panel.render(full, frame, null, "portfolio/1m", ChartType.VALUE)
+        render(full, frame, "portfolio/1m")
         idle()
         val calendar = UiNodes.find(full, "Выбрать дату")
         assertNotNull("The line has a calendar", calendar)
@@ -148,12 +153,12 @@ class ChartPanelTest {
         assertEquals("A picked day draws the chart again", 1, renders)
         val again = LinearLayout(activity)
         activity.setContentView(again)
-        panel.render(again, frame, null, "portfolio/1m", ChartType.VALUE)
+        render(again, frame, "portfolio/1m")
         idle()
         assertTrue(texts(again).toString(), texts(again).contains("10.02.2025"))
         val hourly = LinearLayout(activity)
         activity.setContentView(hourly)
-        panel.render(hourly, frame("1d"), null, "portfolio/1d", ChartType.VALUE)
+        render(hourly, frame("1d"), "portfolio/1d")
         idle()
         assertNull("The hourly chart has no calendar", UiNodes.find(hourly, "Выбрать дату"))
         hourly.getLocationOnScreen(at)
@@ -169,7 +174,7 @@ class ChartPanelTest {
         val full = LinearLayout(activity)
         activity.setContentView(full)
         val frame = frame()
-        panel.render(full, frame, null, "portfolio/1m", ChartType.VALUE)
+        render(full, frame, "portfolio/1m")
         idle()
         val controls = UiNodes.all(full)
         assertEquals("Выбрать дату", controls.first().description)
@@ -184,7 +189,7 @@ class ChartPanelTest {
         assertTrue(chart.click())
         val again = LinearLayout(activity)
         activity.setContentView(again)
-        panel.render(again, frame, null, "portfolio/1m", ChartType.VALUE)
+        render(again, frame, "portfolio/1m")
         idle()
         assertEquals("The date tapped is kept", before, UiNodes.texts(again).first().value)
     }

@@ -129,17 +129,20 @@ public class AuroraScreenshotTest {
                     instrumentation.waitForIdleSync();
                 }
                 onMain(() -> {
-                    View block=requireView(activity.getWindow().getDecorView(),v->v instanceof ChartBlock);
-                    block.requestRectangleOnScreen(new android.graphics.Rect(0,0,block.getWidth(),block.getHeight()),true);
+                    View panel=requireView(activity.getWindow().getDecorView(),
+                            v->v instanceof HistoryPanel&&((HistoryPanel)v).getBlock()!=null);
+                    // The chart's block (its readout, the chart and the explanation) all on screen.
+                    ChartBlock block=((HistoryPanel)panel).getBlock();
+                    panel.requestRectangleOnScreen(new android.graphics.Rect(block.getPlace()),true);
                     // The chart as a screen reader meets it: what it hears says how to pick a date.
-                    UiNodes.Node chart=UiNodes.all(block).stream()
+                    UiNodes.Node chart=UiNodes.all(panel).stream()
                             .filter(n -> n.getDescription().contains("выбрать дату")).findFirst().orElse(null);
                     assertNotNull(chart);
                     // The arrow keys reach the chart through Compose's focus, as from a keyboard; the screen stays in
                     // touch mode, so the picture shows no focus highlight.
                     assertTrue(chart.focus());
-                    block.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
-                    block.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+                    panel.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+                    panel.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
                 });
                 capture(mode+"-09-history");
                 onMain(() -> {
@@ -251,8 +254,7 @@ public class AuroraScreenshotTest {
         AtomicReference<Boolean> ready=new AtomicReference<>(false);
         while(SystemClock.elapsedRealtime()<deadline){
             onMain(()->{
-                ready.set(findView(activity.getWindow().getDecorView(),
-                        v->v instanceof ChartBlock&&v.getHeight()>0)!=null);
+                ready.set(chartBlock(activity.getWindow().getDecorView())!=null);
             });
             if(ready.get())return;
             SystemClock.sleep(100);
@@ -260,10 +262,10 @@ public class AuroraScreenshotTest {
         AtomicReference<String> state=new AtomicReference<>();
         onMain(()->{
             View header=(View)get("content");
-            View chart=findView(header,v->v instanceof ChartBlock);
+            ChartBlock chart=chartBlock(header);
             Object list=get("rowsList");
             state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
-                    +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getHeight())
+                    +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getPlace().height())
                     +" headerAttached="+header.isAttachedToWindow()
                     +(list instanceof RowsList? " index="+((RowsList)list).firstShown():""));
         });
@@ -636,6 +638,13 @@ public class AuroraScreenshotTest {
         View match = findView(root, selector);
         assertNotNull("Expected control is present in the production view hierarchy", match);
         return match;
+    }
+
+    /** The chart's block in the history panel under [root], once it is laid out there; null before. */
+    static ChartBlock chartBlock(View root) {
+        View panel = findView(root, v -> v instanceof HistoryPanel && ((HistoryPanel) v).getBlock() != null
+                && ((HistoryPanel) v).getBlock().getPlace() != null);
+        return panel == null ? null : ((HistoryPanel) panel).getBlock();
     }
 
     static View findView(View root, Predicate<View> selector) {

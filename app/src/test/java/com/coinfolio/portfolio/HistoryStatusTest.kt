@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.ButtonLook
@@ -50,12 +51,16 @@ class HistoryStatusTest {
         compose.waitForIdle()
     }
 
-    /** [status], filled, on screen. */
+    /** The view that draws the lines on screen. */
+    private lateinit var view: View
+
+    /** [status], filled, on screen, drawn alone in a view as the history panel (HistoryPanel) draws it. */
     private fun onScreen(status: HistoryStatus): HistoryStatus {
+        view = ComposeView(activity).apply { setContent { status.Content() } }
         activity.setContentView(
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(status, LinearLayout.LayoutParams(-1, -2))
+                addView(view, LinearLayout.LayoutParams(-1, -2))
             },
         )
         settle()
@@ -63,19 +68,19 @@ class HistoryStatusTest {
     }
 
     /** The lines with the sources and the download's progress saying [first]. */
-    private fun downloading(first: String) = HistoryStatus(activity) { false }.apply {
+    private fun downloading(first: String) = HistoryStatus { false }.apply {
         note(SOURCES, SIZE, Color.GRAY)
         progress(first, SIZE, Color.GRAY)
     }
 
-    private fun shown(status: HistoryStatus) = UiNodes.texts(status).map { it.value }
+    private fun shown() = UiNodes.texts(view).map { it.value }
 
     @Test fun theProgressUnderTheNotesShowsEachNewText() {
         val status = onScreen(downloading(CHECKING))
-        assertEquals(listOf(SOURCES, CHECKING), shown(status))
+        assertEquals(listOf(SOURCES, CHECKING), shown())
         status.showProgress(BATCHES)
         settle()
-        assertEquals(listOf(SOURCES, BATCHES), shown(status))
+        assertEquals(listOf(SOURCES, BATCHES), shown())
     }
 
     @Test fun theProgressOfAPageThatIsGoneLeavesNoChangePending() {
@@ -91,14 +96,14 @@ class HistoryStatusTest {
         var tapped = 0
         val look = ButtonLook(ColorDrawable(Color.WHITE), Color.BLACK, Color.GRAY)
         val status = onScreen(
-            HistoryStatus(activity) { false }.apply {
+            HistoryStatus { false }.apply {
                 note(SOURCES, SIZE, Color.GRAY)
                 note(UNAVAILABLE, SIZE, Color.GRAY)
                 button(PageAction(ButtonLabel(RETRY, null), look, true) { tapped++ })
             },
         )
-        assertEquals(listOf(SOURCES, UNAVAILABLE, RETRY), shown(status))
-        val button = UiNodes.all(status).single()
+        assertEquals(listOf(SOURCES, UNAVAILABLE, RETRY), shown())
+        val button = UiNodes.all(view).single()
         assertEquals(RETRY, button.description)
         assertTrue("«$RETRY» is said as a button", button.button)
         button.click()

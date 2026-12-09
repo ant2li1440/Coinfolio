@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.history
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.ui.kit.KitOptions
 import com.coinfolio.portfolio.ui.kit.OptionColors
 import com.coinfolio.portfolio.ui.kit.OptionRow
@@ -32,13 +29,6 @@ class ChartTypeRows(
 /** The history panel's [periods] and what a choice does ([choosePeriod]); its chart [types]. */
 class HistoryControlRows(val periods: OptionRow, val choosePeriod: IntConsumer, val types: ChartTypeRows)
 
-/** The controls at the head of the history panel, drawn by Compose as one view. */
-object HistoryControls {
-    @JvmStatic
-    fun view(context: Context, rows: HistoryControlRows, colors: OptionColors, motion: BooleanSupplier): View =
-        ComposeView(context).apply { setContent { Controls(rows, colors, motion) } }
-}
-
 /** The chart types are this far under the periods (a LinearLayout margin, as before). */
 private const val LINE_GAP_DP = 8
 
@@ -46,9 +36,12 @@ private const val LINE_GAP_DP = 8
 private const val UNITS_DP = 96
 private const val UNITS_GAP_DP = 8
 
-/** The periods and, under them, the line of chart types: as the rows of Views were. */
+/**
+ * The controls at the head of the history panel (HistoryPanel): the periods and, under them, the line of chart
+ * types, as the rows of Views were.
+ */
 @Composable
-private fun Controls(rows: HistoryControlRows, colors: OptionColors, motion: BooleanSupplier) {
+fun HistoryControls(rows: HistoryControlRows, colors: OptionColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth()) {
         KitOptions(rows.periods, colors, motion) { rows.choosePeriod.accept(it) }
         Spacer(Modifier.height(kitPixels(LINE_GAP_DP)))
