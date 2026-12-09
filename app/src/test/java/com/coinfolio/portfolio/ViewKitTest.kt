@@ -85,4 +85,17 @@ class ViewKitTest {
         assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, place.width)
         assertEquals(LinearLayout.LayoutParams.WRAP_CONTENT, place.height)
     }
+
+    /**
+     * A line of a form keeps the role of its colour, so an open dialog gives it the theme's colour; given another
+     * colour (as «Проверяем ключ…» turns into what the exchange answered), it takes that colour's role. How it is
+     * drawn and recoloured: the pictures of the forms (ExchangeConnectLookTest and the like).
+     */
+    @Test fun aFormLineKeepsTheRoleOfItsColour() {
+        val line = kit.formLine(12, kit.negative, false)
+        assertEquals("aurora.negative", line.tag)
+        kit.recolorLine(line, kit.muted)
+        assertEquals("aurora.muted", line.tag)
+        assertEquals("aurora.muted", kit.formLine(13, kit.muted, true).tag)
+    }
 }

@@ -23,6 +23,7 @@ import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
@@ -219,7 +220,8 @@ final class AccountDialogs {
         } else if (view instanceof TextView) {
             TextView label = (TextView) view;
             label.setTextColor(labelColor(role, label.getCurrentTextColor()));
-        } else if (view instanceof ComposeView) {
+        } else if (view instanceof ComposeView || view instanceof KitFormLineView) {
+            // A note, or a line of a form, drawn by Compose: its colour follows its role, as a TextView's.
             KitNote.recolor(view, labelColor(role, 0));
         }
         if (view instanceof ViewGroup) {

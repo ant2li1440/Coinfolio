@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -14,6 +13,7 @@ import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.others.AssetRow;
 import com.coinfolio.portfolio.ui.others.OtherAssetsEntry;
 import com.coinfolio.portfolio.ui.others.OtherEntryFrame;
@@ -205,7 +205,7 @@ final class OtherAssetsScreen {
             box.addView(holder[0], 2);
         };
         draw[0].run();
-        TextView error = kit.text("", 12, kit.negative, false);
+        KitFormLineView error = kit.formLine(12, kit.negative, false);
         box.addView(error);
         ScrollView container = new ScrollView(activity);
         container.addView(box);

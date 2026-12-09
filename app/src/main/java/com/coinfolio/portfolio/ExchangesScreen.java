@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
@@ -16,6 +15,7 @@ import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -176,7 +176,7 @@ final class ExchangesScreen {
         kit.field(box, "Secret Key", secret, FormParts.NO_WORDS, KitKeyboard.PASSWORD);
         KitFieldState pass = okx ? new KitFieldState("") : null;
         if (pass != null) kit.field(box, "Passphrase", pass, FormParts.NO_WORDS, KitKeyboard.PASSWORD);
-        TextView status = kit.text("", 12, kit.negative, false);
+        KitFormLineView status = kit.formLine(12, kit.negative, false);
         box.addView(status);
         ScrollView container = new ScrollView(activity);
         container.addView(box);
@@ -188,7 +188,7 @@ final class ExchangesScreen {
             Exchanges.Credentials credentials = new Exchanges.Credentials(key.getText().trim(),
                     secret.getText().trim(), pass == null ? "" : pass.getText());
             v.setEnabled(false);
-            kit.recolorText(status, kit.muted);
+            kit.recolorLine(status, kit.muted);
             status.setText("Проверяем ключ…");
             boolean[] answered = {false};
             AppContainer.of(activity).getExchanges().connectIn(session, exchange, credentials,
@@ -201,7 +201,7 @@ final class ExchangesScreen {
                             return;
                         }
                         v.setEnabled(true);
-                        kit.recolorText(status, kit.negative);
+                        kit.recolorLine(status, kit.negative);
                         status.setText(message);
                     }, () -> {
                         if (!answered[0]) dialog.dismiss();

@@ -199,11 +199,10 @@ public class AuroraScreenshotTest {
                     inputs.get(1).type("3140");
                     inputs.get(2).type("0.1");
                     inputs.get(3).type("315");
-                    requireView(dialog.getWindow().getDecorView(),
-                            v -> v instanceof TextView && ((TextView) v).getText().toString()
-                                    .contains("Разница с вложенной суммой"));
-                    dialog.getWindow().getDecorView().clearFocus();
                 });
+                // The calculation line is drawn by Compose, which shows a new text in its next frame.
+                awaitDialogText("Разница с вложенной суммой");
+                onMain(() -> latestDialog().getWindow().getDecorView().clearFocus());
                 capture(mode + "-06-purchase-form");
                 onMain(() -> {
                     dismissDialogs();
@@ -892,6 +891,19 @@ public class AuroraScreenshotTest {
                     .anyMatch(shown -> text.equalsIgnoreCase(shown.getValue()))));
             if (found.get()) return;
             if (SystemClock.uptimeMillis() > deadline) throw new AssertionError("«" + text + "» is not on screen");
+            SystemClock.sleep(50);
+        }
+    }
+
+    /** Waits up to five seconds for the dialog on top to show a text holding [part], a TextView or Compose alike. */
+    private void awaitDialogText(String part) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 5_000;
+        java.util.concurrent.atomic.AtomicBoolean found = new java.util.concurrent.atomic.AtomicBoolean();
+        while (true) {
+            onMain(() -> found.set(UiNodes.texts(latestDialog().getWindow().getDecorView()).stream()
+                    .anyMatch(shown -> shown.getValue().contains(part))));
+            if (found.get()) return;
+            if (SystemClock.uptimeMillis() > deadline) throw new AssertionError("«" + part + "» is not in the dialog");
             SystemClock.sleep(50);
         }
     }
