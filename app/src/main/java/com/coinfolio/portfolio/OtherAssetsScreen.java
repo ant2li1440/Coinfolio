@@ -187,7 +187,7 @@ final class OtherAssetsScreen {
         KitFieldState name = new KitFieldState(existing == null ? "" : existing.name);
         kit.field(box, "Название (например, «Вклад в банке»)", name, NO_WORDS, KitKeyboard.TEXT);
         // «Стоимость» apart from its field: the currencies go between them.
-        kit.addText(box, "Стоимость", 13, kit.muted, false);
+        kit.addFormNote(box, "Стоимость", 13, kit.muted);
         KitFieldState value = new KitFieldState(existing == null ? "" : Double.toString(existing.value));
         kit.field(box, value, NO_WORDS, KitKeyboard.DECIMAL);
         String[] codes = {"USD", "RUB", "EUR"};

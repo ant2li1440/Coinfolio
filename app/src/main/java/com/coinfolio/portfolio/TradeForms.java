@@ -40,7 +40,7 @@ final class TradeForms {
         Portfolio.Asset from = host.asset(coinId);
         Portfolio.Asset[] to = {null};
         LinearLayout box = parts.box();
-        kit.addText(box, "Отдаёте " + from.symbol, 19, kit.ink, false);
+        kit.addFormNote(box, "Отдаёте " + from.symbol, 19, kit.ink);
         KitFieldState date = new KitFieldState(Portfolio.displayDate(LocalDate.now().toString()));
         kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
         KitFieldState given = new KitFieldState("");

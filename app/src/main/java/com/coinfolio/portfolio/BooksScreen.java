@@ -108,10 +108,10 @@ final class BooksScreen {
         box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
         KitFieldState name = new KitFieldState(id == null ? "" : name(id));
         kit.field(box, "Название портфеля", name, NAME_WORDS, KitKeyboard.SENTENCES);
-        if (id == null) kit.addText(box,
+        if (id == null) kit.addFormNote(box,
                 "Отдельный портфель со своими покупками, операциями и другими активами. "
                         + "Переключаться можно в шапке главного экрана.",
-                12, kit.muted, false);
+                12, kit.muted);
         BooleanSupplier session = host.session();
         AlertDialog.Builder builder = host.dialog().setTitle(id == null ? "Новый портфель" : "Портфель").setView(box)
                 .setNegativeButton("Отмена", null)

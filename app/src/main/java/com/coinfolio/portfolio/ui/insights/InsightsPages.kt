@@ -185,7 +185,7 @@ fun TodayPage(state: TodayState, c: InsightsColors, press: Boolean, actions: Ins
     }
 }
 
-/** A page's note in place of its figures, in [tone] (ViewKit.addText at 14sp). */
+/** A page's note in place of its figures, in [tone] (as ViewKit.addNote adds one, at 14sp). */
 @Composable
 fun NotePage(text: String, tone: Int) {
     Column(Modifier.fillMaxWidth()) { KitSpaced(text, 14.sp, tone) }
