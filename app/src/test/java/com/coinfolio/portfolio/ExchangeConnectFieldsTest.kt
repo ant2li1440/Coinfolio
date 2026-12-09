@@ -38,8 +38,9 @@ import org.robolectric.shadows.ShadowAlertDialog
  *
  * «API Key»: shown as it is typed, the keyboard suggesting no words. «Secret Key»: hidden as it is typed. OKX asks for
  * its «Passphrase» too, hidden as well. «Подключить» sends the key and the secret without the spaces around them, the
- * passphrase as it is typed, and says it is checking the key; a key the exchange accepts closes the form and draws the
- * page again, one it refuses is explained in the form, which stays open.
+ * passphrase as it is typed, and says it is checking the key, unusable and muted until the exchange answers; a key the
+ * exchange accepts closes the form and draws the page again, one it refuses is explained in the form, which stays
+ * open, «Подключить» in the accent colour again.
  *
  * A tap on a field gives it the cursor after its text; delete at the very start deletes what is after it, as
  * NumberField has it. In English the form says so too.
@@ -234,11 +235,14 @@ class ExchangeConnectFieldsTest {
         fill(form, listOf("key", "secret"), 2)
         connect(form)
         assertTrue(texts(form).toString(), texts(form).contains("Проверяем ключ…"))
-        assertFalse("One check at a time", form.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled)
+        val button = form.getButton(AlertDialog.BUTTON_POSITIVE)
+        assertFalse("One check at a time", button.isEnabled)
+        assertEquals("«Подключить» looks unusable: muted", kit.muted, button.currentTextColor)
         answer()
         assertTrue(texts(form).toString(), texts(form).contains("Ключ с правом торговли не подходит"))
         assertFalse(texts(form).contains("Проверяем ключ…"))
-        assertTrue("The key can be checked again", form.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled)
+        assertTrue("The key can be checked again", button.isEnabled)
+        assertEquals("«Подключить» in the accent colour again", kit.accent, button.currentTextColor)
         assertTrue("The form stays open", form.isShowing)
         assertEquals("Nothing is drawn", 0, renders)
     }

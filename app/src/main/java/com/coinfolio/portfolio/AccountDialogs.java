@@ -166,7 +166,8 @@ final class AccountDialogs {
             Button button = alert.getButton(id);
             if (button == null) continue;
             motion.press(button);
-            button.setTextColor(kit.accent);
+            // Muted while it cannot be used, as «Подключить» while the exchange checks the key.
+            button.setTextColor(kit.buttonText(kit.accent));
             button.setMinHeight(kit.dp(48));
             button.setMinimumHeight(kit.dp(48));
         }
