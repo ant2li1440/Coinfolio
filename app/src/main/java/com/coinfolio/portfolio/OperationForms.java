@@ -153,7 +153,7 @@ final class OperationForms {
         Portfolio.Asset definition = host.asset(coinId);
         boolean actualBalance = existing == null && !fee;
         LinearLayout box = parts.box();
-        box.addView(kit.assetRow(definition, 17, false, 0));
+        box.addView(kit.assetRow(definition, 17, false));
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
         kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);

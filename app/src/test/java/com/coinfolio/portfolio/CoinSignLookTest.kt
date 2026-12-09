@@ -31,10 +31,10 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * A coin's sign outside the home rows, pixel for pixel as the screen shows it: on the coin page (64dp), in the
- * purchase form (38dp), and in the rows that name a coin in the coin picker and the trade forms (ViewKit.assetRow,
- * 36dp, with the coin's name beside it). The coin's letter on its disc while there is no logo, «◈» for a coin with
- * none; once the logo is loaded, the logo alone over the whole disc, said as «Логотип …». Recorded in coin-signs/,
- * so the sign can be drawn another way (by Compose) and shown to look the same.
+ * purchase form (38dp), and in the rows that name a coin in the coin picker's spinner (ViewKit.spinnerRow) and the
+ * trade forms (ViewKit.assetRow), 36dp with the coin's name beside it. The coin's letter on its disc while there is
+ * no logo, «◈» for a coin with none; once the logo is loaded, the logo alone over the whole disc, said as
+ * «Логотип …». Recorded in coin-signs/, so the sign can be drawn another way (by Compose) and shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -214,9 +214,9 @@ class CoinSignLookTest {
             Scene("hero bitcoin") { it.coinIcon(BITCOIN, HERO_DP) },
             Scene("form ethereum") { it.coinIcon(ETHEREUM, 38) },
             Scene("form unmarked") { it.coinIcon(UNMARKED, 38) },
-            Scene("picker bitcoin") { it.assetRow(BITCOIN, 15, false, 0) },
-            Scene("picker ethereum id") { it.assetRow(ETHEREUM, 14, true, 0) },
-            Scene("trade unmarked") { it.assetRow(UNMARKED, 17, false, 0) },
+            Scene("picker bitcoin") { it.spinnerRow(BITCOIN, 15, false) },
+            Scene("picker ethereum id") { it.spinnerRow(ETHEREUM, 14, true) },
+            Scene("trade unmarked") { it.assetRow(UNMARKED, 17, false) },
         )
     }
 }

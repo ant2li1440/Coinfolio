@@ -231,18 +231,37 @@ final class ViewKit {
         return sign;
     }
 
-    LinearLayout assetRow(Portfolio.Asset asset, int size, boolean showId, int position) {
+    /**
+     * A row that names [asset] in a dialog or a form (a coin search result, the coin's preview, the coin of a trade
+     * form): its sign, and «name · symbol» in [size] sp beside it, with «ID: …» under them when [showId]. The name is
+     * drawn by Compose ([formText]).
+     */
+    LinearLayout assetRow(Portfolio.Asset asset, int size, boolean showId) {
+        return assetRow(asset, size, formText(assetTitle(asset, showId), size, ink, true));
+    }
+
+    /**
+     * The same row in the coin picker's spinner, its name still a TextView: a spinner measures its rows before they
+     * are on any window, and Compose cannot draw a text there.
+     */
+    LinearLayout spinnerRow(Portfolio.Asset asset, int size, boolean showId) {
+        return assetRow(asset, size, text(assetTitle(asset, showId), size, ink, true));
+    }
+
+    private LinearLayout assetRow(Portfolio.Asset asset, int size, View title) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(6), 0, dp(6));
         row.addView(coinIcon(asset, size >= 22 ? 44 : 36));
-        TextView title = text((position > 0 ? position + ". " : "") + asset.name + " · " + asset.symbol
-                + (showId ? "\nID: " + asset.id : ""), size, ink, true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
         lp.setMargins(dp(12), 0, 0, 0);
         row.addView(title, lp);
         return row;
+    }
+
+    private static String assetTitle(Portfolio.Asset asset, boolean showId) {
+        return asset.name + " · " + asset.symbol + (showId ? "\nID: " + asset.id : "");
     }
 
     GradientDrawable lightSurface(int from, int to, int stroke, int radius) {
