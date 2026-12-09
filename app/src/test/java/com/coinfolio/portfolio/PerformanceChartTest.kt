@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
+import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -21,6 +22,7 @@ import java.time.Duration
 import java.time.LocalDate
 import kotlin.math.abs
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -41,8 +43,8 @@ import org.robolectric.annotation.GraphicsMode
  * meet it: every chart type in both themes and both languages is drawn exactly as recorded in
  * charts/charts.png, a new chart draws itself in once, the first date shown is the latest one or the
  * chosen one, a sideways drag or a tap picks the date under the finger, the arrow keys step through
- * the dates, a screen reader hears what the chart shows, and a chart taken off the screen can still
- * be drawn while it fades out.
+ * the dates, a chart focused from a keyboard is drawn under the focus highlight, a screen reader
+ * hears what the chart shows, and a chart taken off the screen can still be drawn while it fades out.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "hdpi")
@@ -297,6 +299,110 @@ class PerformanceChartTest {
         assertSame(frame.points[2], lastPoint())
     }
 
+    /** A finger on the screen: the window goes into touch mode, as it does on a touch. */
+    private fun touchMode(view: View) {
+        val window = view.rootView.parent
+        window.javaClass.getDeclaredMethod("ensureTouchMode", Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+            .invoke(window, true)
+        idle()
+        assertTrue("In touch mode", view.isInTouchMode)
+    }
+
+    /**
+     * Focused from a keyboard, out of touch mode, the chart is drawn under Android's focus highlight: the
+     * theme's selectableItemBackground, focused, in its colorControlHighlight, which fades in from the
+     * first frame drawn focused (charts/focused-light.png and focused-dark.png, recorded from the chart as a
+     * View). A finger on the screen puts the window back into touch mode, and the chart is drawn without it.
+     */
+    @Test fun aChartFocusedFromAKeyboardIsDrawnUnderTheFocusHighlight() {
+        val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
+        val wrong = mutableListOf<String>()
+        val themes = listOf(
+            Triple("light", R.style.AuroraLight, light),
+            Triple("dark", R.style.AuroraDark, AuroraTheme.dark()),
+        )
+        for ((name, theme, palette) in themes) {
+            val context = ContextThemeWrapper(activity, theme)
+            val chart = PerformanceChartView(context, frame, PerformanceChartView.Type.VALUE, palette, 0, listener)
+            val cell = FrameLayout(activity).apply { setBackgroundColor(palette.background) }
+            cell.addView(chart, FrameLayout.LayoutParams(-1, -1))
+            activity.setContentView(
+                FrameLayout(activity).apply { addView(cell, FrameLayout.LayoutParams(CELL_WIDTH, CELL_HEIGHT)) },
+            )
+            idle()
+            after(SETTLED_MS)
+            val rest = pixels(drawn(cell))
+            // A keyboard takes the screen out of touch mode.
+            assertTrue(chart.requestFocusFromTouch())
+            drawn(cell)
+            after(SETTLED_MS)
+            val focused = drawn(cell)
+            out?.let { dir ->
+                FileOutputStream(File(dir, "focused-$name.png")).use {
+                    focused.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+            val recorded = javaClass.classLoader!!.getResourceAsStream("charts/focused-$name.png")
+                ?.use { BitmapFactory.decodeStream(it) }
+            if (recorded == null) {
+                wrong += "$name: not recorded"
+            } else if (DrawnPictures.keepIfDifferent("PerformanceChartTest-focused-$name", recorded, focused) != null) {
+                wrong += "$name: drawn differently"
+            }
+            touchMode(chart)
+            drawn(cell)
+            after(SETTLED_MS)
+            assertArrayEquals("$name: in touch mode, without the highlight", rest, pixels(drawn(cell)))
+        }
+        // Not recorded yet: run with SCREENS_OUT=<dir> and copy focused-*.png to charts/.
+        assertEquals("Focused charts drawn differently", emptyList<String>(), wrong)
+    }
+
+    /**
+     * The focus highlight is drawn over the chart at full strength while the chart is faint, as Android drew
+     * it over the chart's View: where the chart leaves the cell's background, a faint focused chart is drawn
+     * as an opaque focused one.
+     */
+    @Test fun theFocusHighlightIsDrawnAtFullStrengthOverAFaintChart() {
+        val themes = listOf(
+            Triple("light", R.style.AuroraLight, light),
+            Triple("dark", R.style.AuroraDark, AuroraTheme.dark()),
+        )
+        for ((name, theme, palette) in themes) {
+            val chart = PerformanceChartView(
+                ContextThemeWrapper(activity, theme), frame, PerformanceChartView.Type.VALUE, palette, 0, listener,
+            )
+            val cell = FrameLayout(activity).apply { setBackgroundColor(palette.background) }
+            cell.addView(chart, FrameLayout.LayoutParams(-1, -1))
+            activity.setContentView(
+                FrameLayout(activity).apply { addView(cell, FrameLayout.LayoutParams(CELL_WIDTH, CELL_HEIGHT)) },
+            )
+            idle()
+            after(SETTLED_MS)
+            val opaque = pixels(drawn(cell))
+            chart.startFaint(FAINT)
+            settle()
+            val faint = pixels(drawn(cell))
+            val background = opaque.indices.filter { opaque[it] == faint[it] }
+            assertTrue("$name: the chart is drawn fainter", background.size < opaque.size)
+            assertTrue("$name: the chart leaves the background", background.size > opaque.size / 4)
+            assertTrue(chart.requestFocusFromTouch())
+            drawn(cell)
+            after(SETTLED_MS)
+            val focusedFaint = pixels(drawn(cell))
+            chart.settle()
+            settle()
+            val focusedOpaque = pixels(drawn(cell))
+            assertEquals("$name: highlighted", 0, background.count { focusedOpaque[it] == opaque[it] })
+            assertEquals(
+                "$name: highlighted as over an opaque chart",
+                0,
+                background.count { focusedFaint[it] != focusedOpaque[it] },
+            )
+        }
+    }
+
     @Test fun aScreenReaderHearsWhatTheChartShowsAndHowToUseIt() {
         val descriptions = TYPES.map { type -> UiNodes.all(shown(chart(type))).map { it.description } }
         assertEquals(
@@ -323,6 +429,7 @@ class PerformanceChartTest {
         const val CELL_WIDTH = 540
         const val CELL_HEIGHT = 330
         const val SETTLED_MS = 1000L
+        const val FAINT = .28f
         const val DRAW_IN_MS = 350L
         const val MIN_LINE = 50
         const val DAY_MS = 86_400_000L
