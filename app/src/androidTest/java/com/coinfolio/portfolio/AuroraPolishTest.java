@@ -80,11 +80,14 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private RowsList list() throws Exception { return (RowsList) get("rowsList"); }
 
-    /** The coin's row as a screen reader finds it: «Позиция N. <coin>. … Открыть актив», a View or Compose alike. */
+    /**
+     * The coin's row as a screen reader finds it: «Позиция N. <coin>. … Открыть актив», a View or Compose alike; null
+     * when it is not on the page.
+     */
     private UiNodes.Node row(String coin) {
         for (UiNodes.Node node : UiNodes.all(root()))
             if (node.getDescription().contains(coin) && node.getDescription().endsWith("Открыть актив")) return node;
-        throw new AssertionError("No row for " + coin);
+        return null;
     }
 
     private void verifyPortfolio() throws Exception {
@@ -94,7 +97,9 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 || ((TextView)v).getText().toString().startsWith("Ваши активы"))));
         assertEquals(42, list().count());  // 40 assets, header, footer
         // The row's ripple, held and let go, is checked in AuroraMotionAndroidTest#pressFeedbackTracksOnlyTheTouch.
-        View bitcoin = row("Bitcoin, BTC").getHolder();
+        UiNodes.Node bitcoinRow = row("Bitcoin, BTC");
+        assertNotNull(bitcoinRow);
+        View bitcoin = bitcoinRow.getHolder();
         Rect visible = new Rect();
         assertTrue(bitcoin.getGlobalVisibleRect(visible));
         assertTrue(visible.height() >= Math.round(48 * activity.getResources().getDisplayMetrics().density) - 1);
@@ -134,7 +139,9 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         revealRows();
         onMain(() -> {
             assertEquals(PortfolioAnalytics.SORT_RANK, portfolioModel().getSort());
-            assertTrue(row("Ethereum, ETH").getDescription().startsWith("Позиция 1."));
+            UiNodes.Node ethereum = row("Ethereum, ETH");
+            assertNotNull(ethereum);
+            assertTrue(ethereum.getDescription().startsWith("Позиция 1."));
             tap("Поиск в портфеле");
         });
         // The search input sits in a fixed header and attaches on the next list layout.
