@@ -25,8 +25,8 @@ import java.util.TimeZone;
 
 /**
  * One frame of the value history on screen: the touched point's date, figure and facts above the
- * chart, the chart itself and its explanation. Remembers the chosen date of each chart and hands
- * the previous chart to the motion so a new period morphs from the old one. Loading and
+ * chart, the chart itself and its explanation. Remembers the chosen date of each chart and which
+ * chart was shown last, so the motion moves only a chart that is new or comes back. Loading and
  * calculating the history stay with the activity.
  */
 final class ChartPanel {
@@ -48,11 +48,10 @@ final class ChartPanel {
     private final Host host;
     /** The date chosen on each chart, by chart key; 0 or absent is the latest point. */
     private final Map<String, Long> dates = new HashMap<>();
+    /** The chart shown last (its key and type), on this screen or an earlier one. */
     private String displayedSignature;
-    private PerformanceChartView displayed;
-    private String displayedKey;
-    private PerformanceChartView outgoing;
-    private String outgoingKey;
+    /** Whether the screen being drawn shows a chart yet, and whether the screen drawn before it did. */
+    private boolean shown, shownBefore;
 
     ChartPanel(Activity activity, ViewKit kit, AuroraMotion motion, Host host) {
         this.activity = activity;
@@ -61,18 +60,10 @@ final class ChartPanel {
         this.host = host;
     }
 
-    /** The screen is about to be redrawn: the chart on it becomes the one a new chart morphs from. */
+    /** The screen is about to be redrawn: whether it showed a chart is now the screen before's. */
     void beforeRedraw() {
-        outgoing = displayed;
-        outgoingKey = displayedKey;
-        displayed = null;
-        displayedKey = null;
-    }
-
-    /** A different page or account: nothing to morph from. */
-    void forgetOutgoing() {
-        outgoing = null;
-        outgoingKey = null;
+        shownBefore = shown;
+        shown = false;
     }
 
     /** Another account: the chosen dates belong to the previous portfolio. */
@@ -205,17 +196,13 @@ final class ChartPanel {
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);
         displayedSignature = signature;
-        displayed = chart;
-        displayedKey = selectionKey;
-        String scope = selectionKey.substring(0, selectionKey.lastIndexOf('/'));
+        shown = true;
+        // A new chart fades in and is drawn in; the same chart, back after a screen without it, only fades in;
+        // the same chart drawn again stays as it is.
         if (newContent && motion.enabled()) {
             chart.animateIn(350);
-            motion.showChart(panel, chart, null);
-        } else if (outgoing == null) motion.showChart(panel, chart, null);
-        else if (!selectionKey.equals(outgoingKey)) {
-            boolean sameChart = outgoingKey.startsWith(scope + "/") && outgoingKey.lastIndexOf('/') == scope.length();
-            motion.showChart(panel, chart, sameChart ? outgoing : null);
-        }
+            motion.showChart(chart);
+        } else if (!shownBefore) motion.showChart(chart);
     }
 
     /** The calendar: a day of [frame] around the one [readout] shows; the chart is drawn again at the picked day. */

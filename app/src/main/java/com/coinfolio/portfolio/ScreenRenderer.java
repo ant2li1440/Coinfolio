@@ -84,7 +84,6 @@ final class ScreenRenderer {
         if (user == null) {
             pages.header().addPicture(content, "", "");
             services.loginHost().attach(content, a.look.palette);
-            services.chart().forgetOutgoing();
             return;
         }
         addPage();
@@ -96,7 +95,6 @@ final class ScreenRenderer {
         if (frame.rowsList != null || frame.composePage != null) I18n.translateTree(content);
         if (pageMotion) a.motion.navigate(frame.page(), content.getChildAt(0), nav.backwardMotion ? -7 : 9);
         nav.backwardMotion = false;
-        services.chart().forgetOutgoing();
         // A Compose page keeps its own position.
         if (frame.composePage == null) a.tabs.restore(position, frame.rowsList, frame.scroll);
     }

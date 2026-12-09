@@ -211,14 +211,6 @@ class PerformanceChartTest {
     private fun linePixels(pixels: IntArray) =
         pixels.indices.count { it % CELL_WIDTH > CELL_WIDTH / 4 && pixels[it] == light.chartLine }
 
-    @Test fun aChartIsNotDrawnUntilItIsOnScreen() {
-        val chart = chart(PerformanceChartView.Type.VALUE)
-        assertFalse(chart.hasDrawn())
-        shown(chart)
-        drawn(chart)
-        assertTrue(chart.hasDrawn())
-    }
-
     @Test fun theFirstDateIsTheLatestValuedOneOrTheChosenOne() {
         chart(PerformanceChartView.Type.VALUE)
         // The last point has no valuation: the latest valued one is shown.
@@ -338,23 +330,6 @@ class PerformanceChartTest {
         chart.setOnClickListener { clicks++ }
         assertTrue(UiNodes.all(shown(chart)).single().click())
         assertEquals(1, clicks)
-    }
-
-    @Test fun aChartTakenOffTheScreenIsStillDrawnWhileItFadesOut() {
-        val chart = chart(PerformanceChartView.Type.PRICE)
-        val page = shown(chart)
-        val onScreen = pixels(drawn(chart))
-        // As AuroraMotion does: the old chart leaves the page and is drawn in its overlay.
-        page.removeView(chart)
-        idle()
-        chart.layout(0, 0, CELL_WIDTH, CELL_HEIGHT)
-        page.overlay.add(chart)
-        // Nothing lays out an overlay's views, so the test does not wait for Compose to settle there.
-        shadowOf(Looper.getMainLooper()).idle()
-        val overlay = pixels(drawn(page))
-        page.overlay.remove(chart)
-        val wrong = onScreen.indices.count { onScreen[it] != overlay[it] }
-        assertEquals("Pixels drawn differently in the overlay", 0, wrong)
     }
 
     private companion object {

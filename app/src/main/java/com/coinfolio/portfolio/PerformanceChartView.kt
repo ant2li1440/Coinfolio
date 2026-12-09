@@ -78,7 +78,6 @@ internal class PerformanceChartView(
     /** Share of the plot already drawn; below 1 while the draw-in runs. */
     private var progress by mutableFloatStateOf(1f)
     private var drawIn by mutableStateOf<DrawIn?>(null)
-    private var drawn = false
     private var touches: OnTouchListener? = null
 
     init {
@@ -89,8 +88,6 @@ internal class PerformanceChartView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         dates.first(selectedAt)
     }
-
-    fun hasDrawn() = drawn
 
     /** Draws the series from left to right once, the first time this chart is shown. */
     fun animateIn(millis: Long) {
@@ -118,7 +115,6 @@ internal class PerformanceChartView(
                 }
                 .pointerInput(Unit) { followFinger(this@PerformanceChartView) { dates.pick(painter.indexAt(it)) } },
         ) {
-            drawn = true
             drawIntoCanvas { painter.draw(it.nativeCanvas, size.height.toInt(), dates.index, progress) }
         }
     }
@@ -143,17 +139,6 @@ internal class PerformanceChartView(
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean =
         touches?.onTouch(this, event) == true || super.dispatchTouchEvent(event)
-
-    /**
-     * A chart taken off the page is drawn in full: the old chart fades out in the page's overlay
-     * (AuroraMotion). There it keeps the page's composition and lifecycle it was first shown with,
-     * as every AbstractComposeView does.
-     */
-    override fun onDetachedFromWindow() {
-        drawIn = null
-        progress = 1f
-        super.onDetachedFromWindow()
-    }
 
     companion object {
         /** Twice the factor of the old DecelerateInterpolator (1.6). */
