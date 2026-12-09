@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -11,6 +10,7 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.util.Date;
@@ -202,13 +202,13 @@ final class QuoteControls {
         box.addView(auto);
         int minutes = q.getMinutes();
         String every = I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min");
-        Button interval = kit.styledButton(every, () -> {}, 0, false);
-        interval.setOnClickListener(v -> host.dialog().setTitle("Интервал обновления")
+        PageButtonView interval = kit.dialogButton(every, () -> {});
+        interval.setAction(() -> host.dialog().setTitle("Интервал обновления")
                 .setItems(new String[]{"5 минут", "15 минут", "30 минут", "60 минут"}, (dialog, index) -> {
                     int chosen = new int[]{5, 15, 30, 60}[index];
                     q.setMinutes(chosen);
                     host.saveMinutes(chosen);
-                    interval.setText(I18n.t("Каждые " + chosen + " мин", "Every " + chosen + " min"));
+                    interval.setTitle(I18n.t("Каждые " + chosen + " мин", "Every " + chosen + " min"));
                     load();
                 }).show());
         interval.setEnabled(q.getAuto());
@@ -223,7 +223,7 @@ final class QuoteControls {
         dialogPriceStatus = kit.text("", 12, kit.muted, false);
         box.addView(dialogPriceStatus);
         updateStatus();
-        box.addView(kit.styledButton("Обновить котировки", () -> refresh(true), 0, false));
+        box.addView(kit.dialogButton("Обновить котировки", () -> refresh(true)));
         AlertDialog dialog = host.dialog().setTitle("Данные и источники").setView(box)
                 .setNegativeButton("Закрыть", null)
                 .setPositiveButton("История цен", (d, w) -> host.openHistory()).create();

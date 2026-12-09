@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * The buttons on the pages (ViewKit.styledButton) in the real MainActivity, as a screen reader, a finger and the
+ * The buttons on the pages (ViewKit.pageButton) in the real MainActivity, as a screen reader, a finger and the
  * screen meet them: the portfolio's «Анализ портфеля» and, when the sync failed, «Аккаунт и синхронизация»; the
  * coin's «Купить» and «Операция»; «Добавить покупку»; the history's «Повторить загрузку», «Обновить цены и
  * историю» (unusable while prices load) and, when a history is damaged, «Начать историю заново» and «Начать

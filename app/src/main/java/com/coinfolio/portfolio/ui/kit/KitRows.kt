@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 
 /*
  * ViewKit's tappable rows and buttons for pages moved to Compose: the same surfaces, sizes and press
- * motion as ViewKit.ledgerRow, ViewKit.styledButton and AuroraMotion.press.
+ * motion as ViewKit.ledgerRow, the kit's platform Button and AuroraMotion.press.
  */
 
 /** A held row or button shrinks to this (AuroraMotion.press), when the app's motion is on. */
@@ -142,7 +142,7 @@ fun KitLedgerRow(line: LedgerLine, c: KitColors, press: Boolean, open: () -> Uni
 }
 
 /**
- * The filled primary button (ViewKit.styledButton, kind 1): full width, at least 48dp high, 4dp
+ * The filled primary button (ViewKit.pageButton, kind 1): full width, at least 48dp high, 4dp
  * above and below, the primary gradient that darkens while held, and its title centred as a
  * Button centres it (with the font's own padding, which a Button keeps).
  */

@@ -9,7 +9,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -235,9 +234,8 @@ final class ViewKit {
     }
 
     /**
-     * A button on a page, drawn by Compose ([PageButtonView]) as [styledButton] draws one from Views: [kind] 0
-     * outlined, 1 filled primary, 2 gold. A screen reader says it by its [title]; setEnabled makes it usable or
-     * not.
+     * A button on a page, drawn by Compose ([PageButtonView]) as the platform Button drew it: [kind] 0 outlined,
+     * 1 filled primary, 2 gold. A screen reader says it by its [title]; setEnabled makes it usable or not.
      */
     View pageButton(String title, Runnable action, int kind) {
         return pageButton(title, null, action, kind);
@@ -262,34 +260,39 @@ final class ViewKit {
         return motion::enabled;
     }
 
-    /** A button in a dialog, from Views: [kind] 0 outlined, 1 filled primary, 2 gold; [active] fills one outlined. */
-    Button styledButton(String title, Runnable action, int kind, boolean active) {
-        Button b = new Button(context);
-        b.setText(title);
-        b.setAllCaps(false);
-        b.setTextSize(14);
-        b.setTypeface(VogueTheme.weighted(VogueTheme.body(context), 600));
-        b.setLetterSpacing(0.02f);
-        b.setStateListAnimator(null);
-        b.setMinHeight(dp(48));
-        b.setMinimumHeight(dp(48));
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setPadding(dp(14), dp(10), dp(14), dp(10));
-        b.setBackgroundTintList(null);
-        boolean filled = kind == 1 || active;
-        b.setTextColor(buttonText(filled ? palette.primaryText : ink));
-        b.setTag(filled ? "aurora.primary" : "aurora.button");
-        b.setBackground(filled ? primarySurface() : kind == 2
-                ? interactiveSurface(palette.goldSoft, palette.goldSoft, 0)
-                : interactiveSurface(palette.background, palette.background, line));
-        b.setElevation(0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(4), 0, dp(4));
-        b.setLayoutParams(lp);
-        motion.press(b);
-        b.setOnClickListener(v -> action.run());
-        return b;
+    /**
+     * A button in a dialog or a form, drawn by Compose ([PageButtonView]) as an outlined page button sized as the
+     * Button was: as wide as its place (while the dialog finds how wide to be, as wide as its title needs), its title
+     * as a TextView sizes it, at least 48dp high, 4dp above and below. A dialog of the app gives it the dialog's look
+     * ([dialogButtonLook], AccountDialogs.styleView). A tap runs [action] (setAction changes it); setTitle changes
+     * what it says, setEnabled whether it can be used.
+     */
+    PageButtonView dialogButton(String title, Runnable action) {
+        return dialogButton(title, action, false);
+    }
+
+    /** A button in a dialog or a form, as [dialogButton]; the filled primary one when [primary]. */
+    PageButtonView dialogButton(String title, Runnable action, boolean primary) {
+        ButtonLook look = pageButtonLook(primary ? 1 : 0);
+        PageButtonView button = new PageButtonView(context, new ButtonLabel(title, null), sizedAsView(look), motion(),
+                action);
+        // Its role, so the open dialog gives it the theme's look (AccountDialogs.styleView).
+        button.setTag(primary ? "aurora.primary" : "aurora.button");
+        return button;
+    }
+
+    /**
+     * The look of a button in a dialog: the primary one as on a page, the others on the card's colour, edged in the
+     * line colour; each muted while it cannot be used.
+     */
+    ButtonLook dialogButtonLook(boolean primary) {
+        return sizedAsView(primary ? pageButtonLook(1)
+                : new ButtonLook(interactiveSurface(palette.card, palette.card, line), ink, muted));
+    }
+
+    /** [look] for a dialog's button: sized as the Button sized itself there (ButtonLook.viewSized). */
+    private static ButtonLook sizedAsView(ButtonLook look) {
+        return new ButtonLook(look.getSurface(), look.getText(), look.getMuted(), true);
     }
 
     /** A button's title colour: [color], muted while the button cannot be used. */

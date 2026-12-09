@@ -55,14 +55,15 @@ class ViewKitTest {
 
     @Test fun buttonsAndFieldsKeepTheirRolesAndSizes() {
         val box = LinearLayout(context)
-        var clicks = 0
-        val primary = kit.styledButton("Сохранить", { clicks++ }, 1, false)
+        // A dialog's button: its role, so an open dialog gives it the theme's look, and its place in a column.
+        // How it is drawn, said and tapped: DialogButtonsLookTest and the tests of each dialog and form.
+        val primary = kit.dialogButton("Сохранить", {}, true)
         assertEquals("aurora.primary", primary.tag)
-        assertEquals("aurora.button", kit.styledButton("Отмена", {}, 0, false).tag)
-        assertEquals("aurora.primary", kit.styledButton("1м", {}, 0, true).tag)
-        assertEquals(kit.dp(48), primary.minHeight)
-        primary.performClick()
-        assertEquals(1, clicks)
+        assertEquals("aurora.button", kit.dialogButton("Отмена", {}).tag)
+        val spot = primary.layoutParams as LinearLayout.LayoutParams
+        assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, spot.width)
+        assertEquals(kit.dp(4), spot.topMargin)
+        assertEquals(kit.dp(4), spot.bottomMargin)
         val field = kit.field(box, "Количество", KitFieldState("0.5"), FormParts.NO_WORDS, KitKeyboard.DECIMAL)
         assertEquals(1, box.childCount) // the field with its label above it
         assertEquals(field, box.getChildAt(0))

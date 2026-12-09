@@ -4,7 +4,6 @@ import android.app.AlertDialog;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -15,6 +14,7 @@ import androidx.activity.ComponentActivity;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.PageButtonView;
 
 import java.util.List;
 import java.util.Locale;
@@ -116,7 +116,7 @@ final class CoinPicker {
         box.addView(status);
         LinearLayout results = new LinearLayout(activity);
         results.setOrientation(LinearLayout.VERTICAL);
-        Button search = kit.styledButton("Найти", () -> {}, 0, false);
+        PageButtonView search = kit.dialogButton("Найти", () -> {});
         box.addView(search);
         box.addView(results);
         ScrollView container = new ScrollView(activity);
@@ -126,7 +126,7 @@ final class CoinPicker {
                 .setNeutralButton("Ввести вручную", (d, w) -> {
                     if (session.getAsBoolean()) confirm(null, picked);
                 }).create();
-        search.setOnClickListener(v -> {
+        search.setAction(() -> {
             String term = query.getText().trim();
             if (term.isEmpty()) {
                 status.setText("Введите название или тикер.");

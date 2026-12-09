@@ -74,6 +74,17 @@ class SettingsDialogsTest {
         I18n.use(false)
     }
 
+    /** The controls under [root] once Compose has shown its last change: it shows one on its next frame. */
+    private fun drawn(root: View): List<UiNodes.Node> {
+        shadowOf(Looper.getMainLooper()).idle()
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
+        return UiNodes.all(root)
+    }
+
+    /** The button described as [description] in [root], as [drawn] finds it. */
+    private fun button(root: View, description: String) = drawn(root).firstOrNull { it.description == description }
+
     private fun latest(): AlertDialog {
         shadowOf(Looper.getMainLooper()).idle()
         return ShadowAlertDialog.getLatestAlertDialog()
@@ -165,15 +176,15 @@ class SettingsDialogsTest {
     @Test fun theSummaryTimeChosenIsSavedAndSaidByItsButton() {
         dialogs.showNotifications()
         val root = latest().window!!.decorView
-        assertTrue("«Время: 09:00» handled the tap", UiNodes.find(root, "Время: 09:00")!!.click())
+        assertTrue("«Время: 09:00» handled the tap", button(root, "Время: 09:00")!!.click())
         val clock = ShadowDialog.getLatestDialog() as TimePickerDialog
         clock.updateTime(SUMMARY_HOUR, SUMMARY_MINUTE)
         clock.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(LocalTime.of(SUMMARY_HOUR, SUMMARY_MINUTE), DailySummary.time(activity))
         assertEquals(listOf("render"), calls)
-        assertNull(UiNodes.find(root, "Время: 09:00"))
-        assertTrue("The button says the time chosen", UiNodes.find(root, "Время: 07:45")!!.enabled)
+        assertNull(button(root, "Время: 09:00"))
+        assertTrue("The button says the time chosen", button(root, "Время: 07:45")!!.enabled)
     }
 
     /** In English the button says the time chosen in English, as it said the time before it. */
@@ -181,12 +192,12 @@ class SettingsDialogsTest {
         I18n.use(true)
         dialogs.showNotifications()
         val root = latest().window!!.decorView
-        assertTrue("«Time: 09:00» handled the tap", UiNodes.find(root, "Time: 09:00")!!.click())
+        assertTrue("«Time: 09:00» handled the tap", button(root, "Time: 09:00")!!.click())
         val clock = ShadowDialog.getLatestDialog() as TimePickerDialog
         clock.updateTime(SUMMARY_HOUR, SUMMARY_MINUTE)
         clock.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(listOf("Time: 07:45"), UiNodes.all(root).map { it.description }.filter { it.endsWith("07:45") })
+        assertEquals(listOf("Time: 07:45"), drawn(root).map { it.description }.filter { it.endsWith("07:45") })
     }
 
     @Test fun turningTheDailySummaryOnAsksForPermission() {
