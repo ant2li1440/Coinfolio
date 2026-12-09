@@ -101,11 +101,11 @@ fun KitSpaced(value: String, size: TextUnit, color: Int, bold: Boolean = false) 
 private const val OVERLINE_SP = 10
 private val OVERLINE = kitType(OVERLINE_SP.sp, bold = true).copy(letterSpacing = 0.16.em)
 
-/** ViewKit.overline's type: 10sp semi-bold spaced capitals, for an overline drawn other than by KitOverline. */
+/** The overline's type: 10sp semi-bold spaced capitals, for an overline drawn other than by KitOverline. */
 val KitOverlineType: TextStyle = OVERLINE
 
 /**
- * Small spaced capitals above a section (ViewKit.overline), as wide as their column; or, [wrapped], only
+ * Small spaced capitals above a section (as ViewKit.overline drew them), as wide as their column; or, [wrapped], only
  * as wide as their text, as a wrap_content TextView is: the text's width rounded up to a whole pixel.
  * (Compose would make a spaced text half a pixel wider first, so an overline at the end of a row would
  * start a pixel further left than the View did.) [modifier] goes round the text (its padding); [align]
@@ -157,7 +157,7 @@ fun KitFittedOverline(value: String, color: Int, smallest: Int, align: TextAlign
     }
 }
 
-/** A thin full-width rule (ViewKit.hairline): three quarters of a whole dp in pixels, at least one. */
+/** A thin full-width rule (as ViewKit.hairline drew it): three quarters of a whole dp in pixels, at least one. */
 @Composable
 fun KitHairline(line: Int) {
     val density = LocalDensity.current

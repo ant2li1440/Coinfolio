@@ -333,42 +333,11 @@ final class ViewKit {
         parent.addView(icon(name, description, action), new LinearLayout.LayoutParams(dp(48), dp(48)));
     }
 
-    void divider(LinearLayout parent) {
-        View rule = new View(context);
-        rule.setBackgroundColor(line);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
-        lp.setMargins(0, dp(6), 0, dp(6));
-        parent.addView(rule, lp);
-    }
-
-    /** A thin full-width rule. */
-    void hairline(LinearLayout parent) {
-        View rule = new View(context);
-        rule.setBackgroundColor(line);
-        parent.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) * 3 / 4)));
-    }
-
-    /** Small spaced capitals above a section. */
-    TextView overline(String value) {
-        TextView label = text(I18n.tr(value).toUpperCase(new java.util.Locale("ru")), 10, muted, true);
-        label.setLetterSpacing(0.16f);
-        return label;
-    }
-
     LinearLayout horizontal() {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         return row;
-    }
-
-    void metric(LinearLayout parent, String label, String value, int color) {
-        LinearLayout column = new LinearLayout(context);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(dp(5), dp(6), dp(5), dp(6));
-        addText(column, label, 11, muted, false);
-        addText(column, value, 15, color, true);
-        parent.addView(column, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
     /**
