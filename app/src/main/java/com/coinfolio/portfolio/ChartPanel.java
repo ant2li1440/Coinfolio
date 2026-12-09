@@ -8,14 +8,12 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
-import com.coinfolio.portfolio.domain.Portfolio;
 
 import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.time.format.TextStyle;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -75,7 +73,6 @@ final class ChartPanel {
         switch (type) {
             case PROFIT: return "Прибыль";
             case RETURN: return "Доходность";
-            case BARS: return "Периоды";
             case PRICE: return "Цена";
             default: return "Стоимость";
         }
@@ -85,7 +82,6 @@ final class ChartPanel {
         switch (type) {
             case PROFIT: return "Прибыль = стоимость − вложено. Докупки не дают скачков.";
             case RETURN: return "Прибыль в процентах от вложенных денег. Докупки не дают скачков.";
-            case BARS: return "Сколько портфель заработал или потерял в каждом периоде.";
             case PRICE: return "Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе.";
             default: return "Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток.";
         }
@@ -134,23 +130,17 @@ final class ChartPanel {
     }
 
     /**
-     * Draws [frame] as a [type] chart. [selectionKey] names the chart (scope and period) for its
-     * chosen date; [compact] leaves out the headings and the explanation.
+     * Draws [frame] as a [type] chart, with the readout above it and the explanation under it. [selectionKey]
+     * names the chart (scope and period) for its chosen date.
      */
     void render(LinearLayout panel, PerformanceSeries.Frame frame, String coin, String selectionKey,
-                PerformanceChartView.Type type, boolean compact) {
+                PerformanceChartView.Type type) {
         ChartReadout readout = new ChartReadout(activity, kit.muted, kit.ink);
         long selected = dates.getOrDefault(selectionKey, 0L);
         String symbol = coin == null ? "" : " " + host.symbol(coin);
         PerformanceChartView chart = new PerformanceChartView(activity, frame, type, kit.palette, selected,
-                (point, bar) -> {
-            if (point != null) readout.setAt(point.at);
-            if (bar != null) {
-                readout.show(barTitle(bar), signedMoney(bar.profit), bar.profit < 0 ? kit.negative : kit.positive,
-                        point == null ? "" : "На конец периода: " + pointFacts(point, frame, coin, symbol));
-                return;
-            }
-            if (point == null) return;
+                point -> {
+            readout.setAt(point.at);
             String stamp = point.live ? "Сейчас · " + historyTime(point.at) : axisTime(point.at, frame.hourly);
             Double profit = point.profit();
             String value;
@@ -176,12 +166,10 @@ final class ChartPanel {
         });
         // The chart has told the readout its first date: on the page from now on, the readout shows it from its
         // first frame, as tall as it stays (a page drawn again keeps its scroll before that frame).
-        if (!compact) {
-            ReadoutCalendar calendar = frame.hourly || type == PerformanceChartView.Type.BARS ? null
-                    : new ReadoutCalendar(kit.iconLook("calendar"), "Выбрать дату", kit.motion(),
-                            () -> pickDay(readout, frame, selectionKey));
-            panel.addView(readout.view(calendar), new LinearLayout.LayoutParams(-1, -2));
-        }
+        ReadoutCalendar calendar = frame.hourly ? null
+                : new ReadoutCalendar(kit.iconLook("calendar"), "Выбрать дату", kit.motion(),
+                        () -> pickDay(readout, frame, selectionKey));
+        panel.addView(readout.view(calendar), new LinearLayout.LayoutParams(-1, -2));
         chart.setOnClickListener(view -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
         });
@@ -192,7 +180,7 @@ final class ChartPanel {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) motion.finishChart(chart);
             return false;
         });
-        if (!compact) kit.addNote(panel, explanation(type), 11, kit.muted);
+        kit.addNote(panel, explanation(type), 11, kit.muted);
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);
         displayedSignature = signature;
@@ -246,19 +234,5 @@ final class ChartPanel {
     private String shortSymbols(List<String> ids) {
         if (ids.size() <= 5) return host.symbols(ids);
         return host.symbols(ids.subList(0, 5)) + " и ещё " + (ids.size() - 5);
-    }
-
-    static String barTitle(PerformanceSeries.Bar bar) {
-        LocalDate d = bar.start;
-        switch (bar.unit) {
-            case "day": return "Прибыль за " + Portfolio.displayDate(d.toString());
-            case "week": return "Прибыль за неделю с " + Portfolio.displayDate(d.toString());
-            case "quarter":
-                return I18n.t("Прибыль за " + ((d.getMonthValue() - 1) / 3 + 1) + " кв. " + d.getYear(),
-                        "Profit for Q" + ((d.getMonthValue() - 1) / 3 + 1) + " " + d.getYear());
-            default:
-                return "Прибыль за " + d.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, new Locale("ru")) + " "
-                        + d.getYear();
-        }
     }
 }
