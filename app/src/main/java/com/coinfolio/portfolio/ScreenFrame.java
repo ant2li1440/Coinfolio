@@ -133,7 +133,7 @@ final class ScreenFrame {
             int index = parent.indexOfChild(scroll);
             ViewGroup.LayoutParams size = scroll.getLayoutParams();
             parent.removeView(scroll);
-            RowsList list = new ListRows(activity, content, kit.dp(12), this::scrollStateChanged);
+            RowsList list = new LazyRows(activity, content, kit.dp(12), this::scrollStateChanged);
             rowsList = list;
             listMoving = false;
             parent.addView(list.view(), index, size);

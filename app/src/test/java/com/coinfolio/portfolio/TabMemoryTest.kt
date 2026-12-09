@@ -50,7 +50,7 @@ class TabMemoryTest {
     }
 
     /** A list of 300 coins after an empty column. */
-    private fun list(): RowsList = ListRows(activity, LinearLayout(activity), 0) { _, _ -> }.apply {
+    private fun list(): RowsList = LazyRows(activity, LinearLayout(activity), 0) { _, _ -> }.apply {
         setRows(300, { TextView(activity).apply { text = "coin $it"; height = 100 } }, 0)
     }
 
