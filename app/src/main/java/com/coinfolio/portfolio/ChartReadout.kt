@@ -26,7 +26,7 @@ class ReadoutCalendar(val look: IconLook, val label: String, val motion: Boolean
  * What a history chart says above itself about the date picked on it, drawn by Compose (in the chart's block,
  * ChartBlock) as ChartPanel drew it with TextViews: the date (beside the calendar), the chart's figure in its
  * colour and the facts of the date. The chart tells it each date picked, also from the background of a page that is
- * gone, so a change is written in its own snapshot and applied at once (as KitLiveNote's).
+ * gone, so a change is written in its own snapshot and applied at once (as HistoryStatus's changing line).
  */
 class ChartReadout(private val muted: Int, ink: Int) {
     private val date = mutableStateOf("")

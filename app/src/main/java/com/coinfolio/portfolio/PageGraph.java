@@ -82,8 +82,10 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public void addChart(LinearLayout panel,String coin){a.services.history().addChart(panel,coin);}
-            @Override public void addRefresh(LinearLayout panel){a.services.quoteControls().addRefresh(panel);}
+            @Override public void addChart(LinearLayout panel,String coin,List<HistoryStatus> after){
+                a.services.history().addChart(panel,coin,after);
+            }
+            @Override public HistoryStatus refresh(){return a.services.quoteControls().refreshLines();}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
         });
         return historyPage;

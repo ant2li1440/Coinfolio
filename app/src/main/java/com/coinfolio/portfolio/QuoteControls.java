@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -10,7 +9,8 @@ import android.widget.TextView;
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
-import com.coinfolio.portfolio.ui.kit.KitLiveNote;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.util.Date;
@@ -64,9 +64,9 @@ final class QuoteControls {
     private final Context context;
     private final ViewKit kit;
     private final Host host;
-    private KitLiveNote priceStatus;
+    /** The status line and its button at the end of the history panel; null without one on screen. */
+    private HistoryStatus priceLines;
     private TextView dialogPriceStatus;
-    private View priceButton;
 
     QuoteControls(Context context, ViewKit kit, Host host) {
         this.context = context;
@@ -76,8 +76,7 @@ final class QuoteControls {
 
     /** The screen is rebuilt: the previous status line and button are gone. */
     void forget() {
-        priceStatus = null;
-        priceButton = null;
+        priceLines = null;
     }
 
     /** The coins of the ledger, in the order they first appear. */
@@ -138,20 +137,20 @@ final class QuoteControls {
                 if (result.getFailure() == null) host.saveFresh(loaded.prices, ids, q.getTime());
             }
             updateStatus();
-            if (priceButton != null) priceButton.setEnabled(true);
+            if (priceLines != null) priceLines.usable(true);
             host.shown(changed);
         });
         if (started) {
             updateStatus();
-            if (priceButton != null) priceButton.setEnabled(false);
+            if (priceLines != null) priceLines.usable(false);
         } else if (!ids.isEmpty()) updateStatus();
     }
 
     /** The status line under a chart and in the dialog: busy, error, stale or the time of the prices. */
     void updateStatus() {
-        if (priceStatus == null && dialogPriceStatus == null) return;
+        if (priceLines == null && dialogPriceStatus == null) return;
         String message = status();
-        if (priceStatus != null) priceStatus.show(message);
+        if (priceLines != null) priceLines.showProgress(message);
         if (dialogPriceStatus != null) dialogPriceStatus.setText(message);
     }
 
@@ -175,18 +174,18 @@ final class QuoteControls {
         return QuoteRefreshPolicy.remaining(System.currentTimeMillis(), quoteTime, minutes) == 0;
     }
 
-    /** The status line and «↻ Обновить цены и историю» under a history chart. */
-    void addRefresh(LinearLayout panel) {
-        priceStatus = kit.liveNote(12, kit.muted);
+    /** The status line and «↻ Обновить цены и историю» at the end of the history panel (HistoryStatus). */
+    HistoryStatus refreshLines() {
+        priceLines = new HistoryStatus(kit.motion());
         // Told before it is on the page: Compose would show it only from the next frame, a line shorter until then.
-        updateStatus();
-        panel.addView(priceStatus.getView(), new LinearLayout.LayoutParams(-1, -2));
-        priceButton = kit.pageButton("↻ Обновить цены и историю", () -> {
-            refresh(true);
-            host.retryHistory();
-        }, 2);
-        priceButton.setEnabled(!host.model().getBusy());
-        panel.addView(priceButton);
+        priceLines.progress(status(), 12, kit.tone(kit.muted));
+        priceLines.button(new PageAction(new ButtonLabel("↻ Обновить цены и историю", null), kit.pageButtonLook(2),
+                true, () -> {
+                    refresh(true);
+                    host.retryHistory();
+                }));
+        priceLines.usable(!host.model().getBusy());
+        return priceLines;
     }
 
     /** «Данные и источники»: automatic refresh, its interval, the status and a manual refresh. */
