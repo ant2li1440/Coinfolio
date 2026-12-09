@@ -1,12 +1,14 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.EyeLook
+import com.coinfolio.portfolio.ui.kit.HeadingEye
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,10 +46,7 @@ class PageHeaderTest {
         override fun home() = home
         override fun toggleTheme() { calls += "theme" }
         override fun toggleSearch() { calls += "search" }
-        override fun eye() = View(activity).apply {
-            contentDescription = "Глаз"
-            isClickable = true
-        }
+        override fun eye() = HeadingEye(EyeLook(false, false, kit.accent)) { calls += "eye" }
         override fun dialog() = AlertDialog.Builder(activity)
         override fun uid() = "alice"
         override fun generation() = 7L
@@ -76,10 +75,10 @@ class PageHeaderTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun row(): LinearLayout {
+    private fun row(): View {
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdle()
-        return content.getChildAt(content.childCount - 1) as LinearLayout
+        return content.getChildAt(content.childCount - 1)
     }
 
     /** The labels of the controls in [parent], in order, as a screen reader finds them. */
@@ -91,12 +90,15 @@ class PageHeaderTest {
     @Test fun theHomeRowHasTheThemeSwitchSearchAndMenu() {
         header.addBrand(content)
         val brand = row()
-        assertEquals("Coinfolio", (brand.getChildAt(0) as TextView).text.toString())
+        assertEquals(listOf("Coinfolio"), UiNodes.texts(brand).map { it.value })
         val expected = if (theme.dark) "Включить светлую тему" else "Включить тёмную тему"
         assertEquals(listOf(expected, "Поиск активов", "Действия портфеля"), described(brand))
         assertTrue("Every one is a button", UiNodes.all(brand).all { it.button })
-        assertSame(brand.getChildAt(1), header.themeToggle)
-        assertSame(brand.getChildAt(1), UiNodes.find(brand, expected)!!.holder)
+        assertSame(brand, header.brand)
+        // Where the row says its theme switch is: the new theme grows from there.
+        val switch = UiNodes.find(brand, expected)!!
+        val at = IntArray(2).also { brand.getLocationOnScreen(it) }
+        assertEquals(switch.bounds, Rect(header.brand.themeSwitch).apply { offset(at[0], at[1]) })
         tap(brand, expected)
         tap(brand, "Поиск активов")
         assertEquals(listOf("theme", "search"), calls)
@@ -105,10 +107,17 @@ class PageHeaderTest {
     @Test fun otherPagesAddTheEyeAndInnerPagesDropSearchAndMenu() {
         home = false
         header.addBrand(content)
-        assertTrue(described(row()).containsAll(listOf("Поиск активов", "Действия портфеля", "Глаз")))
+        assertEquals(listOf("Поиск активов", "Действия портфеля", EYE), described(row()).drop(1))
         subpage = true
         header.addBrand(content)
-        assertEquals(listOf("Глаз"), described(row()).drop(1))
+        assertEquals(listOf(EYE), described(row()).drop(1))
+        tap(row(), EYE)
+        assertEquals(listOf("eye"), calls)
+    }
+
+    private companion object {
+        /** What a screen reader says of the eye while amounts are shown. */
+        const val EYE = "Скрыть все суммы"
     }
 
     @Test fun signedOutTheRowHasOnlyTheThemeSwitch() {

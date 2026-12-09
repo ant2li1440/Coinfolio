@@ -2,13 +2,14 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
+import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
+import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
 
 import java.util.Collections;
 
@@ -25,8 +26,8 @@ final class PageHeader {
         void toggleTheme();
         /** Opens the home list and shows or hides its search field. */
         void toggleSearch();
-        /** The button that hides and shows amounts. */
-        View eye();
+        /** The eye that hides and shows amounts. */
+        HeadingEye eye();
         AlertDialog.Builder dialog();
         String uid();
         long generation();
@@ -44,8 +45,8 @@ final class PageHeader {
     private final Activity activity;
     private final ViewKit kit;
     private final Host host;
-    /** The theme switch drawn last; the theme change grows from it. */
-    View themeToggle;
+    /** The «Coinfolio» row drawn last; the theme change grows from its theme switch. */
+    InnerBrandView brand;
 
     PageHeader(Activity activity, ViewKit kit, Host host) {
         this.activity = activity;
@@ -55,24 +56,13 @@ final class PageHeader {
 
     /** The «Coinfolio» row with its buttons. */
     void addBrand(LinearLayout content) {
-        boolean dark = kit.palette.dark;
-        LinearLayout brand = kit.horizontal();
-        TextView title = kit.text("Coinfolio", 23, kit.ink, false);
-        title.setTypeface(VogueTheme.logo(activity));
-        title.setTextSize(27);
-        title.setLetterSpacing(0f);
-        brand.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        String switchTo = dark ? "Включить светлую тему" : "Включить тёмную тему";
-        View toggle = kit.icon(dark ? "sun" : "moon", switchTo, host::toggleTheme);
-        brand.addView(toggle, new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
-        themeToggle = toggle;
+        boolean signedIn = host.signedIn();
         // Search belongs to the asset list; pages like «Анализ портфеля» have nothing to search.
-        boolean page = host.subpage();
-        if (host.signedIn()) {
-            if (!page) kit.addIcon(brand, "search", "Поиск активов", host::toggleSearch);
-            if (!page) kit.addIcon(brand, "more", "Действия портфеля", this::showMenu);
-            if (!host.home()) brand.addView(host.eye(), new LinearLayout.LayoutParams(kit.dp(48), kit.dp(48)));
-        }
+        boolean list = signedIn && !host.subpage();
+        Runnable search = list ? host::toggleSearch : null;
+        Runnable menu = list ? this::showMenu : null;
+        HeadingEye eye = signedIn && !host.home() ? host.eye() : null;
+        brand = kit.brand(new InnerBrand(kit.palette.dark, host::toggleTheme, search, menu, eye));
         content.addView(brand);
     }
 

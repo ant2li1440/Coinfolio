@@ -1,11 +1,9 @@
 package com.coinfolio.portfolio;
 
 import android.content.SharedPreferences;
-import android.view.View;
 
 import com.coinfolio.portfolio.ui.kit.EyeLook;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
-import com.coinfolio.portfolio.ui.kit.Eyes;
 
 /**
  * The eye that hides every amount: whether amounts are hidden, how a hidden amount reads,
@@ -52,11 +50,6 @@ final class AmountPrivacy {
         if (!balancesHidden) return true;
         a.toast("Сначала покажите суммы.");
         return false;
-    }
-
-    /** The eye that shows or hides every amount; [compact] for the home header. */
-    View eyeButton(boolean compact) {
-        return Eyes.eyeView(a, new EyeLook(balancesHidden, compact, a.kit.accent), a.motion::enabled, this::toggle);
     }
 
     /** The smaller eye beside the portfolio's value on the home page (HomeBalanceBlock). */
