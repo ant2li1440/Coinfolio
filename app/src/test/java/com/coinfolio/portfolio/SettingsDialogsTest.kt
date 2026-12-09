@@ -1,6 +1,8 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.TimePickerDialog
+import android.content.DialogInterface
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
@@ -13,8 +15,10 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel
+import java.time.LocalTime
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -25,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /** «Внешний вид», «Уведомления» and «О приложении» show their choices and pass changes on. */
 @RunWith(RobolectricTestRunner::class)
@@ -152,6 +157,24 @@ class SettingsDialogsTest {
         assertTrue("«Закрыть» is on screen", wholeOnScreen(dialog.getButton(AlertDialog.BUTTON_NEGATIVE)))
     }
 
+    /**
+     * «Время: 09:00» opens a clock at the summary's time; the time chosen there is saved, the button then says it,
+     * and the page is drawn again.
+     */
+    @Test fun theSummaryTimeChosenIsSavedAndSaidByItsButton() {
+        dialogs.showNotifications()
+        val root = latest().window!!.decorView
+        assertTrue("«Время: 09:00» handled the tap", UiNodes.find(root, "Время: 09:00")!!.click())
+        val clock = ShadowDialog.getLatestDialog() as TimePickerDialog
+        clock.updateTime(SUMMARY_HOUR, SUMMARY_MINUTE)
+        clock.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(LocalTime.of(SUMMARY_HOUR, SUMMARY_MINUTE), DailySummary.time(activity))
+        assertEquals(listOf("render"), calls)
+        assertNull(UiNodes.find(root, "Время: 09:00"))
+        assertTrue("The button says the time chosen", UiNodes.find(root, "Время: 07:45")!!.enabled)
+    }
+
     @Test fun turningTheDailySummaryOnAsksForPermission() {
         dialogs.showNotifications()
         val daily = find(latest().window!!.decorView, Switch::class.java).single { it.text == "Ежедневная сводка" }
@@ -159,5 +182,11 @@ class SettingsDialogsTest {
         calls.clear()
         daily.isChecked = true
         assertEquals(listOf("permission", "render"), calls)
+    }
+
+    private companion object {
+        /** The summary time chosen on the clock: 07:45. */
+        const val SUMMARY_HOUR = 7
+        const val SUMMARY_MINUTE = 45
     }
 }

@@ -4,7 +4,6 @@ import android.app.AlertDialog
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.Spinner
@@ -193,18 +192,12 @@ class CoinPickerTest {
         idle()
         val dialog = latest()
         fields(dialog.window!!.decorView).single().type(term)
-        findButton(dialog).performClick()
+        assertTrue("«Найти» handled the tap", findButton(dialog).click())
         return dialog
     }
 
-    private fun findButton(dialog: AlertDialog): Button =
-        buttons(dialog.window!!.decorView).single { it.text.toString() == "Найти" }
-
-    private fun buttons(v: View, out: MutableList<Button> = mutableListOf()): MutableList<Button> {
-        if (v is Button) out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) buttons(v.getChildAt(i), out)
-        return out
-    }
+    /** «Найти» as a screen reader finds it, whether it is a View or drawn by Compose. */
+    private fun findButton(dialog: AlertDialog): UiNodes.Node = UiNodes.find(dialog.window!!.decorView, "Найти")!!
 
     /** CoinGecko answers the searches made so far, and the dialog hears it. */
     private fun answer() {
@@ -218,11 +211,11 @@ class CoinPickerTest {
     @Test fun theCoinsFoundAreListedForTheSameAccount() {
         val dialog = searchFor("sol")
         assertTrue(texts(dialog.window!!.decorView).contains("Ищем монеты…"))
-        assertFalse("One search at a time", findButton(dialog).isEnabled)
+        assertFalse("One search at a time", findButton(dialog).enabled)
         answer()
         assertTrue("The coin found is listed", listed(dialog))
         assertFalse(texts(dialog.window!!.decorView).contains("Ищем монеты…"))
-        assertTrue("Another search can start", findButton(dialog).isEnabled)
+        assertTrue("Another search can start", findButton(dialog).enabled)
     }
 
     @Test fun coinsFoundAfterTheAccountChangedAreNotListed() {

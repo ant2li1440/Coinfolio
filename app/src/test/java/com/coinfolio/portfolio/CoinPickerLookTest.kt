@@ -39,7 +39,8 @@ import org.robolectric.shadows.ShadowDialog
  * What «Добавить монету» and «Данные монеты» (CoinPicker) show, pixel for pixel as the app shows them.
  *
  * «Добавить монету»: «Название или тикер монеты» and its empty field, «Найти»; then «sol» found (Solana listed under
- * it), and «zzz» found nothing («Монеты не найдены»). «Данные монеты»: the three fields empty; filled with the coin
+ * it), «zzz» found nothing («Монеты не найдены»), and «sol» still being searched for («Ищем монеты…», «Найти» unusable
+ * until CoinGecko answers). «Данные монеты»: the three fields empty; filled with the coin
  * found, its row above them; and «Добавить» tapped with nothing typed, what is wrong said under them.
  *
  * In the light and dark themes, in English, after the theme changes under the open dialog, and with the system's type
@@ -77,13 +78,14 @@ class CoinPickerLookTest {
     private val coinGecko = StandardTestDispatcher()
 
     /**
-     * A dialog: «Добавить монету» with [term] searched for (null: nothing), or «Данные монеты» for [proposed] (null: a
-     * coin typed by hand), «Добавить» tapped if [added].
+     * A dialog: «Добавить монету» with [term] searched for (null: nothing), CoinGecko having [answered], or «Данные
+     * монеты» for [proposed] (null: a coin typed by hand), «Добавить» tapped if [added].
      */
     private class Scene(
         val name: String,
         val coin: Boolean,
         val term: String? = null,
+        val answered: Boolean = true,
         val proposed: Portfolio.Asset? = null,
         val added: Boolean = false,
     )
@@ -144,7 +146,7 @@ class CoinPickerLookTest {
             settle()
             val find = I18n.tr("Найти") ?: "Найти"
             assertTrue("«$find» handled the tap", UiNodes.find(dialog.window!!.decorView, find)!!.click())
-            coinGecko.scheduler.runCurrent()
+            if (scene.answered) coinGecko.scheduler.runCurrent()
             settle()
         }
         if (scene.added) {
@@ -254,6 +256,7 @@ class CoinPickerLookTest {
             Scene("search-new", coin = false),
             Scene("search-found", coin = false, term = "sol"),
             Scene("search-none", coin = false, term = "zzz"),
+            Scene("search-busy", coin = false, term = "sol", answered = false),
             Scene("coin-new", coin = true),
             Scene("coin-found", coin = true, proposed = SOLANA),
             Scene("coin-wrong", coin = true, added = true),

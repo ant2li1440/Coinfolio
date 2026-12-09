@@ -6,7 +6,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Switch
 import androidx.activity.ComponentActivity
@@ -241,15 +240,31 @@ class QuoteControlsTest {
         val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
         val root = dialog.window!!.decorView
         val auto = views(root).filterIsInstance<Switch>().single()
-        val interval = views(root).filterIsInstance<Button>().first { it.text.toString() == "Каждые 5 мин" }
-        assertTrue(interval.isEnabled)
+        assertTrue("The interval can be chosen", UiNodes.find(root, EVERY_5)!!.enabled)
         auto.performClick()
         assertFalse(model.auto)
-        assertFalse(interval.isEnabled)
+        assertFalse("Not while prices are refreshed by hand", UiNodes.find(root, EVERY_5)!!.enabled)
         assertEquals(listOf("auto=false"), saved)
+    }
+
+    /** The interval chosen from the list «Каждые 5 мин» opens is saved, and the button then says it. */
+    @Test fun theIntervalChosenIsSavedAndSaidByItsButton() = quotes {
+        controls.showSettings()
+        val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        val root = dialog.window!!.decorView
+        assertTrue("«$EVERY_5» handled the tap", UiNodes.find(root, EVERY_5)!!.click())
+        val choices = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        assertEquals("Интервал обновления", shadowOf(choices).title)
+        shadowOf(choices).clickOnItem(1) // «15 минут»
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(15, model.minutes)
+        assertEquals(listOf("minutes=15"), saved)
+        assertNull(UiNodes.find(root, EVERY_5))
+        assertTrue("The button says the interval chosen", UiNodes.find(root, "Каждые 15 мин")!!.enabled)
     }
 
     private companion object {
         const val REFRESH = "↻ Обновить цены и историю"
+        const val EVERY_5 = "Каждые 5 мин"
     }
 }
