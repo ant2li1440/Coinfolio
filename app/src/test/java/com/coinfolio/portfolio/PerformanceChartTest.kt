@@ -270,18 +270,16 @@ class PerformanceChartTest {
         assertEquals("The chart is not clicked", 0, clicks)
     }
 
-    @Test fun aTouchListenerSeesTheFingerGoDownAndTheChartStillAnswers() {
+    @Test fun theFingerGoingDownIsToldOnceAndTheChartStillAnswers() {
         val chart = chart(PerformanceChartView.Type.PROFIT)
-        val seen = mutableListOf<Int>()
-        chart.setOnTouchListener { _, event ->
-            seen += event.actionMasked
-            false
-        }
+        var told = 0
+        chart.onFingerDown { told++ }
         shown(chart)
         val latest = lastPoint()
         touch(chart, MotionEvent.ACTION_DOWN, CELL_WIDTH * .3f)
+        assertEquals(1, told)
         touch(chart, MotionEvent.ACTION_UP, CELL_WIDTH * .3f)
-        assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP), seen)
+        assertEquals(1, told)
         assertTrue(lastPoint().at < latest.at)
     }
 
