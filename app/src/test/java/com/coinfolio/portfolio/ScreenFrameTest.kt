@@ -143,6 +143,8 @@ class ScreenFrameTest {
         idle()
         assertTrue("Scrolled down: the list scrolls back first", frame.pullPrices.canChildScrollUp())
         assertTrue(list.canScroll(-1))
+        val firstRow = (list.rowsShown().first() as TextView).text.toString()
+        assertEquals("The rows shown start at the first item shown", "row ${list.firstShown() - 1}", firstRow)
         list.showAt(list.count() - 1, 0)
         idle()
         assertEquals("At the end", list.count() - 1, list.lastShown())
@@ -151,7 +153,8 @@ class ScreenFrameTest {
 
     /**
      * A finger dragging the list up the page scrolls it, and it goes on after the finger lifts. The page's
-     * pull-to-refresh, which the drag passes through, takes no part.
+     * pull-to-refresh, which the drag passes through, takes no part. The home page is told the list is moving, and
+     * that it is at rest once the fling ends.
      */
     @Test fun aListDraggedUpByAFingerScrollsWithoutARefresh() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
@@ -172,13 +175,17 @@ class ScreenFrameTest {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAG_STEP_MS))
             touch(MotionEvent.ACTION_MOVE, from - step * kit.dp(12))
         }
+        idle()
         val dragged = list.firstShown()
         assertTrue("The rows follow the finger", dragged > 0)
         assertFalse("No refresh", page.isRefreshing)
+        assertFalse("Moving", frame.listIdle())
+        assertEquals(listOf("scrolling"), calls.distinct())
         touch(MotionEvent.ACTION_UP, from - DRAG_STEPS * kit.dp(12))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
         idle()
         assertTrue("Flung on", list.firstShown() > dragged)
+        assertTrue("At rest", frame.listIdle())
         assertFalse("Not a refresh", calls.contains("refresh"))
     }
 
@@ -229,6 +236,63 @@ class ScreenFrameTest {
         glide()
         assertTrue("Brought up", whole(cut, list))
         assertTrue("The list moved", frame.rowsList.firstShown() > 0 || frame.rowsList.firstTop() < 0)
+    }
+
+    /** The column scrolled off the list and back is in the list again: its item is made anew with it. */
+    @Test fun theColumnScrolledAwayAndBackIsInTheListAgain() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        val title = row("title")
+        frame.content.addView(title)
+        frame.showRows(60, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        idle()
+        val list = frame.rowsList
+        list.showAt(list.count() - 1, 0)
+        idle()
+        assertFalse("Scrolled away", title.isAttachedToWindow)
+        list.showAt(0, 0)
+        idle()
+        assertTrue("Back", title.isAttachedToWindow && inside(title, list.view()))
+    }
+
+    /** A row asking to be seen at once is scrolled on screen there and then, without gliding. */
+    @Test fun aRowAskingToBeSeenAtOnceIsScrolledThereAndThen() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        frame.showRows(30, { row("row $it").apply { height = kit.dp(50) } }, 0)
+        idle()
+        val list = frame.rowsList.view()
+        val cut = frame.rowsList.rowsShown().first { top(it) + it.height > top(list) + list.height }
+        cut.requestRectangleOnScreen(Rect(0, 0, cut.width, cut.height), true)
+        assertTrue("Moved at once", frame.rowsList.firstShown() > 0 || frame.rowsList.firstTop() < 0)
+        idle()
+        assertTrue("Whole", whole(cut, list))
+    }
+
+    /** A view taller than the list asking to be seen has its top brought to the list's top, as a ScrollView does. */
+    @Test fun aViewTallerThanTheListAskingToBeSeenShowsItsTop() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        frame.content.addView(row("tall").apply { height = kit.dp(600) })
+        val taller = row("taller").apply { height = kit.dp(900) }
+        frame.content.addView(taller)
+        frame.showRows(30, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        idle()
+        val list = frame.rowsList.view()
+        assertTrue("Taller than the list", taller.height > list.height)
+        assertTrue("Below it", top(taller) > top(list) + list.height)
+        taller.requestRectangleOnScreen(Rect(0, 0, taller.width, taller.height), false)
+        glide()
+        assertEquals("Its top at the list's top", top(list), top(taller))
+    }
+
+    /** Asked to glide to an item, the list gets there with it at its top. */
+    @Test fun aListGlidesToAnItem() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        frame.showRows(60, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        idle()
+        val list = frame.rowsList
+        list.glideTo(30)
+        glide()
+        assertEquals(30, list.firstShown())
+        assertEquals(0, list.firstTop())
     }
 
     @Test fun onlyTheHomeListReportsScrollingAndANewListStartsAtRest() {

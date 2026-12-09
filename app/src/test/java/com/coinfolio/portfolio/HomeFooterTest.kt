@@ -217,6 +217,7 @@ class HomeFooterTest {
         home(opened = false)
         val list = end()
         assertTrue("Under the last coin", texts(list).contains("Проданные монеты"))
+        assertEquals("The sections are the list's last item", list().count() - 1, list().lastShown())
         assertNotNull(control(list, "Binance: "))
         assertTrue("«Показать · 1» is a link", tapLink(list, "Показать · 1"))
         idle()
