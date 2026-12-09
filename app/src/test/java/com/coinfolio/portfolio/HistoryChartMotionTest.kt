@@ -283,6 +283,18 @@ class HistoryChartMotionTest {
         assertTrue("Still drawn in: ${reach(touched, rest)}", reach(touched, rest) < TOUCHED_REACH)
     }
 
+    /** Motion turned off while a chart fades in (in the settings, or by the system) leaves it opaque at once. */
+    @Test fun motionTurnedOffWhileAChartFadesInLeavesItOpaqueAtOnce() {
+        pause()
+        tap("Период: 1м")
+        frame()
+        after(MOVED_MS)
+        (screen.fixture.get("motion") as AuroraMotion).setEnabled(false)
+        frame()
+        val off = chart()
+        assertEquals("Opaque", 1.0, opacity(off, atRest()), OPACITY_SLACK)
+    }
+
     @Test fun withMotionOffANewChartIsShownAtOnce() {
         (screen.fixture.get("motion") as AuroraMotion).setEnabled(false)
         assertEquals("As it is at rest", AT_REST, moving { tap("Период: 1м") }.start)
