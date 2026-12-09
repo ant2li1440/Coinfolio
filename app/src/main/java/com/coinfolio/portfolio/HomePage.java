@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -42,7 +41,7 @@ final class HomePage {
         boolean amountsHidden();
         AlertDialog.Builder dialog();
         /** The list the rows went into, or null when they are in the page's column. */
-        ListView list();
+        RowsList list();
         /** Analytics are prepared in the background while the home page is read. */
         void warmAnalytics();
         void openExchanges();
@@ -95,14 +94,14 @@ final class HomePage {
         addHeading(content);
         if (host.model().getSearchShown()) addSearch(content);
         host.rows().addTo(content);
-        // Sections after the assets, as one view: below the rows, also when a long portfolio uses a ListView.
+        // Sections after the assets, as one view: below the rows, also when a long portfolio uses a list.
         View footer = HomeSections.footer(activity, host.others().closed(), exchanges(), KitColors.from(kit.palette),
                 kit.motion().getAsBoolean());
         host.warmAnalytics();
-        ListView list = host.list();
+        RowsList list = host.list();
         if (list != null) {
             footer.setPadding(content.getPaddingLeft(), 0, content.getPaddingRight(), kit.dp(12));
-            list.addFooterView(footer, null, false);
+            list.addFooter(footer);
         } else {
             content.addView(footer);
         }

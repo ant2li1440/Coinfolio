@@ -11,7 +11,6 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ListView;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
@@ -67,16 +66,18 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                 });
                 instrumentation.waitForIdleSync();
                 onMain(()->{
-                    ListView list=(ListView)get("rowsList");
-                    assertTrue(list.getCount()>35);
-                    list.setSelection(list.getCount()-1);
+                    RowsList list=(RowsList)get("rowsList");
+                    assertTrue(list.count()>35);
+                    list.showAt(list.count()-1,0);
                 });
                 instrumentation.waitForIdleSync();
                 onMain(()->{
-                    ListView list=(ListView)get("rowsList");
-                    assertEquals(list.getCount()-1,list.getLastVisiblePosition());
-                    assertTrue(bounds(list.getChildAt(list.getChildCount()-1)).bottom<=baseline.top);
-                    assertTrue(list.getFirstVisiblePosition()>0);
+                    RowsList list=(RowsList)get("rowsList");
+                    assertEquals(list.count()-1,list.lastShown());
+                    // At its end, the list's last item ends where the list does: above the bar.
+                    assertFalse(list.canScroll(1));
+                    assertTrue(bounds(list.view()).bottom<=baseline.top);
+                    assertTrue(list.firstShown()>0);
                     tab(bar,4).click();
                     tab(bar,0).click();
                     tab(bar,3).click();
@@ -84,13 +85,13 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                 });
                 instrumentation.waitForIdleSync();
                 onMain(()->{
-                    ListView list=(ListView)get("rowsList");
+                    RowsList list=(RowsList)get("rowsList");
                     assertEquals("The last asset stays visible after rapid tab changes",
-                            list.getCount()-1,list.getLastVisiblePosition());
+                            list.count()-1,list.lastShown());
                     assertNavigation(bar,0,baseline);
                     // The last list item is the footer (other assets, exchanges); the last asset is before it.
-                    var row=(ViewGroup)list.getChildAt(list.getChildCount()-2);
-                    assertTrue(row.getChildAt(0).performClick());
+                    var rows=list.rowsShown();
+                    assertTrue(rows.get(rows.size()-1).performClick());
                     assertNotNull(get("selectedCoinId"));
                     assertEquals(View.GONE,bar.getVisibility());
                     activity.onBackPressed();
@@ -199,7 +200,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             assertTrue("Five tabs of one width",Math.abs(item.getBounds().width()-width)<=1);
         }
         View viewport=(View)get("composePage");  // Compose pages (purchases) scroll by themselves
-        if(viewport==null)viewport=(View)get("rowsList");
+        if(viewport==null&&get("rowsList")!=null)viewport=((RowsList)get("rowsList")).view();
         if(viewport==null)viewport=(View)get("scroll");
         assertTrue("The last rows have their own viewport above the bar",bounds(viewport).bottom<=geometry.top);
     }

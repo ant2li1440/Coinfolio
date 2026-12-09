@@ -8,7 +8,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
@@ -92,7 +91,7 @@ class HomeNotesLookTest {
         override fun quotes() = QUOTES
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
-        override fun list(): ListView? = null
+        override fun list(): RowsList? = null
         override fun showRows(count: Int, makeRow: IntFunction<View>) = Unit
         override fun screenRoot(): View? = null
         override fun scrollIdle() = true

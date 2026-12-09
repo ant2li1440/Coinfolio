@@ -4,7 +4,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ListView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
@@ -54,7 +53,7 @@ class PortfolioRowsTest {
         override fun quotes() = quotes
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
-        override fun list(): ListView? = null
+        override fun list(): RowsList? = null
         override fun showRows(count: Int, makeRow: IntFunction<View>) { listed += count }
         override fun screenRoot(): View? = null
         override fun scrollIdle() = true

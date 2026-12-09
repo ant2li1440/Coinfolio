@@ -80,7 +80,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private View root() { return activity.getWindow().getDecorView(); }
 
-    private ListView list() throws Exception { return (ListView) get("rowsList"); }
+    private RowsList list() throws Exception { return (RowsList) get("rowsList"); }
 
     private View row(String coin) {
         return findView(root(), v -> description(v).contains(coin) && description(v).endsWith("Открыть актив"));
@@ -91,7 +91,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         assertTrue("«Активы» over the coins", shows(root(), "Активы"));
         assertNull(findView(root(), v -> v instanceof TextView && (((TextView)v).getText().toString().startsWith("Цены: ")
                 || ((TextView)v).getText().toString().startsWith("Ваши активы"))));
-        assertEquals(42, list().getCount());  // 40 assets, header, footer
+        assertEquals(42, list().count());  // 40 assets, header, footer
         ViewGroup bitcoin = (ViewGroup) row("Bitcoin, BTC");
         assertNotNull(bitcoin);
         Rect visible = new Rect();
@@ -137,7 +137,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             assertTrue(description(row("Ethereum, ETH")).startsWith("Позиция 1."));
             tap("Поиск в портфеле");
         });
-        // The search input sits in a fixed header and attaches on the next ListView layout.
+        // The search input sits in a fixed header and attaches on the next list layout.
         awaitNextLayout();
         onMain(() -> {
             UiFields.Field field = searchField();
@@ -149,7 +149,7 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         awaitNextLayout();
         revealRows();
         onMain(() -> {
-            assertEquals(3, list().getCount());
+            assertEquals(3, list().count());
             assertNotNull(row("Solana, SOL"));
             assertNull(row("Bitcoin, BTC"));
             searchField().type("bitcoin");
@@ -157,12 +157,12 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         awaitNextLayout();
         revealRows();
         onMain(() -> {
-            assertEquals(3, list().getCount());
+            assertEquals(3, list().count());
             assertNotNull(row("Bitcoin, BTC"));
             tap("Поиск в портфеле");
         });
         awaitNextLayout();
-        onMain(() -> assertEquals(42, list().getCount()));
+        onMain(() -> assertEquals(42, list().count()));
     }
 
     /** The home search, an EditText or a field drawn by Compose alike (UiFields); null while it is closed. */
@@ -174,12 +174,13 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private void checkEndOfList() throws Exception {
         onMain(() -> {
-            ListView rows = list();
-            for (int page=0; page<24 && rows.canScrollVertically(1); page++)
-                rows.scrollListBy(Math.max(1, rows.getHeight()*3/4));
-            assertFalse(rows.canScrollVertically(1));
-            assertEquals(rows.getCount()-1, rows.getLastVisiblePosition());
-            View last = rows.getChildAt(rows.getChildCount()-2);  // the last child is the footer
+            RowsList rows = list();
+            for (int page=0; page<24 && rows.canScroll(1); page++)
+                rows.scrollBy(Math.max(1, rows.view().getHeight()*3/4));
+            assertFalse(rows.canScroll(1));
+            assertEquals(rows.count()-1, rows.lastShown());
+            List<View> shown = rows.rowsShown();
+            View last = shown.get(shown.size()-1);  // the last item is the footer; this is the last row
             click(v -> findView(last, candidate -> candidate == v) != null && description(v).endsWith("Открыть актив"));
             assertNotNull(get("selectedCoinId"));
             invoke("openAsset", new Class<?>[]{String.class}, "ethereum");

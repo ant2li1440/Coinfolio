@@ -212,7 +212,7 @@ public class AuroraScreenshotTest {
                     View root=activity.getWindow().getDecorView();
                     assertTrue("«Активы» over the coins",shows(root,"Активы"));
                     // 40 assets, the page header and the footer (other assets, exchanges).
-                    assertEquals(42, ((android.widget.ListView)get("rowsList")).getCount());
+                    assertEquals(42, ((RowsList)get("rowsList")).count());
                     View first=requireView(root,v->description(v).startsWith("Позиция 1."));
                     assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
                 });
@@ -255,7 +255,7 @@ public class AuroraScreenshotTest {
             state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
                     +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getHeight())
                     +" headerAttached="+header.isAttachedToWindow()
-                    +(list instanceof android.widget.ListView? " index="+((android.widget.ListView)list).getFirstVisiblePosition():""));
+                    +(list instanceof RowsList? " index="+((RowsList)list).firstShown():""));
         });
         fail("The historical graph did not finish rendering before the screenshot. "+state.get());
     }
@@ -295,9 +295,9 @@ public class AuroraScreenshotTest {
     void revealRows() throws Exception {
         onMain(() -> {
             Object list = get("rowsList");
-            if (list instanceof android.widget.ListView) {
-                android.widget.ListView rows = (android.widget.ListView) list;
-                rows.setSelectionFromTop(1, rows.getHeight() / 3);
+            if (list instanceof RowsList) {
+                RowsList rows = (RowsList) list;
+                rows.showAt(1, rows.view().getHeight() / 3);
             }
         });
         instrumentation.waitForIdleSync();

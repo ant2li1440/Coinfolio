@@ -13,7 +13,6 @@ import android.view.FrameMetrics;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
-import android.widget.ListView;
 import android.widget.Switch;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
@@ -65,7 +64,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 assertEquals(0,dialog.getWindow().getAttributes().windowAnimations);
                 dialog.dismiss();
                 activity.onBackPressed();
-                assertEquals(0f,((View)get("rowsList")).getTranslationY(),0);
+                assertEquals(0f,((RowsList)get("rowsList")).view().getTranslationY(),0);
             });
             onMain(()->motion().setEnabled(true));
             verifyExactMoneyWhenUpdated();
@@ -182,9 +181,9 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                     SystemClock.sleep(275);
                     onMain(()->activity.onBackPressed());
                     SystemClock.sleep(275);
-                    onMain(()->((ListView)get("rowsList")).smoothScrollToPosition(36));
+                    onMain(()->((RowsList)get("rowsList")).glideTo(36));
                     SystemClock.sleep(550);
-                    onMain(()->((ListView)get("rowsList")).setSelection(0));
+                    onMain(()->((RowsList)get("rowsList")).showAt(0,0));
                     SystemClock.sleep(100);
                 }
                 var measured=new ArrayList<>(frames);

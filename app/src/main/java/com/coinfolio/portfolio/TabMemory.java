@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.os.Bundle;
-import android.widget.ListView;
 import android.widget.ScrollView;
 
 /**
@@ -15,7 +14,7 @@ final class TabMemory {
     final Bundle positions = new Bundle();
     /** The drawn tab shows real content (not «Загружаем портфель…»), so its position is worth keeping. */
     private boolean ready;
-    private ListView pendingList;
+    private RowsList pendingList;
     private ScrollView pendingScroll;
     private int[] pendingPosition;
 
@@ -35,14 +34,14 @@ final class TabMemory {
      * Before the screen is rebuilt: keeps the position of [tab], the tab on display, unless it
      * was not a tab ([tab] null), its content was not ready or it was a Compose page.
      */
-    void remember(String tab, ListView list, ScrollView scroll) {
+    void remember(String tab, RowsList list, ScrollView scroll) {
         if (!ready || tab == null || scroll == null) return;
         if ((list != null && list == pendingList) || (list == null && scroll == pendingScroll)) {
             if (pendingPosition != null) positions.putIntArray(tab, pendingPosition);
             return;
         }
-        if (list != null && list.getChildAt(0) != null) {
-            positions.putIntArray(tab, new int[]{list.getFirstVisiblePosition(), list.getChildAt(0).getTop(), 0});
+        if (list != null && list.laidOut()) {
+            positions.putIntArray(tab, new int[]{list.firstShown(), list.firstTop(), 0});
         } else if (list == null && scroll.isLaidOut()) {
             positions.putIntArray(tab, new int[]{0, 0, scroll.getScrollY()});
         }
@@ -54,20 +53,19 @@ final class TabMemory {
     }
 
     /** Where the same page is now, for a rebuild in place: a pending restore counts as done. */
-    int[] current(ListView list, ScrollView scroll) {
+    int[] current(RowsList list, ScrollView scroll) {
         if (pendingList == list && list != null || pendingScroll == scroll) return pendingPosition;
-        return new int[]{list != null ? list.getFirstVisiblePosition() : 0,
-                list != null && list.getChildAt(0) != null ? list.getChildAt(0).getTop() : 0, scroll.getScrollY()};
+        return new int[]{list != null ? list.firstShown() : 0, list != null ? list.firstTop() : 0, scroll.getScrollY()};
     }
 
     /** Scrolls the new [list] (or, without one, [scroll]) to [position] before its first frame. */
-    void restore(int[] position, ListView list, ScrollView scroll) {
+    void restore(int[] position, RowsList list, ScrollView scroll) {
         forgetPending();
         if (list != null) {
             pendingList = list;
             pendingPosition = position;
-            list.setSelectionFromTop(Math.min(position[0], Math.max(0, list.getCount() - 1)), position[1]);
-            AuroraMotion.beforeDraw(list, () -> {
+            list.showAt(Math.min(position[0], Math.max(0, list.count() - 1)), position[1]);
+            AuroraMotion.beforeDraw(list.view(), () -> {
                 if (pendingList == list) forgetPending();
             });
         } else {

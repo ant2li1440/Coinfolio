@@ -7,7 +7,6 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ListView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -71,7 +70,7 @@ class CoinRowLogoTest {
         override fun quotes() = quotes
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
-        override fun list(): ListView? = null
+        override fun list(): RowsList? = null
         override fun showRows(count: Int, makeRow: IntFunction<View>) = Unit
         override fun screenRoot(): View? = null
         override fun scrollIdle() = true
