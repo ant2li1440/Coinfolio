@@ -199,6 +199,8 @@ class PageHeadingTest {
 
     @Test fun everyHeadingIsDrawnAsRecorded() {
         val bands = mutableListOf<Pair<String, Bitmap>>()
+        // What each band showed, for a failure to say: CI keeps no picture this test can be read from.
+        val shown = mutableMapOf<String, String>()
         for ((theme, english) in RUNS) {
             start(theme, english)
             for (page in PAGES) {
@@ -207,6 +209,7 @@ class PageHeadingTest {
                 val screen = drawn(root)
                 val name = "$theme${if (english) " en" else ""} ${page.name}"
                 bands += name to Bitmap.createBitmap(screen, 0, band.first, screen.width, band.last - band.first + 1)
+                shown[name] = "rows ${band.first}..${band.last} show ${shownIn(root, band)}"
             }
         }
         val height = bands.sumOf { it.second.height }
@@ -229,13 +232,45 @@ class PageHeadingTest {
         val wrong = mutableListOf<String>()
         top = 0
         for ((name, band) in bands) {
-            val differs = (top until top + band.height).any { y ->
-                (0 until drawn.width).any { x -> recorded.getPixel(x, y) != drawn.getPixel(x, y) }
-            }
-            if (differs) wrong += name
+            difference(recorded, drawn, top, band.height)?.let { wrong += "$name ($it; ${shown[name]})" }
             top += band.height
         }
         assertEquals("Headings drawn differently", emptyList<String>(), wrong)
+    }
+
+    /** The controls and texts of [root] across the rows of [band], each with where it is on screen. */
+    private fun shownIn(root: View, band: IntRange): String {
+        val controls = UiNodes.all(root).filter { it.bounds.bottom > band.first && it.bounds.top <= band.last }
+            .map { "control «${it.description}» ${it.bounds.toShortString()}" }
+        val texts = UiNodes.texts(root).filter { it.bounds.bottom > band.first && it.bounds.top <= band.last }
+            .map { "text «${it.value}» ${it.bounds.toShortString()}" }
+        return (controls + texts).joinToString(", ")
+    }
+
+    /**
+     * Where [drawn] differs from [recorded] in its [height] rows from [top]: how many pixels, the columns and the
+     * rows of the band they are in, and the first of them; null where every pixel is as recorded.
+     */
+    private fun difference(recorded: Bitmap, drawn: Bitmap, top: Int, height: Int): String? {
+        var count = 0
+        var left = Int.MAX_VALUE
+        var right = -1
+        var upper = Int.MAX_VALUE
+        var lower = -1
+        var first = ""
+        for (y in top until top + height) {
+            for (x in 0 until drawn.width) {
+                val was = recorded.getPixel(x, y)
+                val now = drawn.getPixel(x, y)
+                if (was == now) continue
+                if (count++ == 0) first = "first at ($x, ${y - top}): recorded #%08x, drawn #%08x".format(was, now)
+                left = minOf(left, x)
+                right = maxOf(right, x)
+                upper = minOf(upper, y - top)
+                lower = maxOf(lower, y - top)
+            }
+        }
+        return if (count == 0) null else "$count pixels in columns $left..$right, rows $upper..$lower, $first"
     }
 
     /** The whole window, drawn as it is on screen. */
