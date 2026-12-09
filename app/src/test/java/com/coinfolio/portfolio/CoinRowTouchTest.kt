@@ -1,23 +1,25 @@
 package com.coinfolio.portfolio
 
-import android.graphics.drawable.RippleDrawable
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Point
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.portfolio.COIN_DIVIDER_TAG
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.time.Duration
 import java.util.function.IntFunction
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -27,14 +29,20 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * A coin row under a finger, as the home page lays it out: put down, the row shows it is pressed (its ripple) and
  * shrinks a little; lifted, it grows back and opens its coin; a finger that slides off and is cancelled opens nothing.
  * What a screen reader says of the row is said by the row itself.
+ *
+ * The press is checked as it is drawn, so the row can be a View or Compose alike: the divider under the row reaches
+ * its left edge, and held, the row shrinks away from it, so the page shows there. (Robolectric does not draw a View's
+ * ripple: whether there is one is not checked here.)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, so the press can be seen
 class CoinRowTouchTest {
     @get:Rule val compose = createEmptyComposeRule()
 
@@ -49,6 +57,9 @@ class CoinRowTouchTest {
     )
     private val quotes = mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0)
     private val opened = mutableListOf<String>()
+
+    /** The long portfolio's list the rows are shown in, or null: they are in the page's column. */
+    private var list: RowsList? = null
 
     @Before fun start() {
         I18n.use(false)
@@ -72,29 +83,52 @@ class CoinRowTouchTest {
         override fun quotes() = quotes
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
-        override fun list(): RowsList? = null
-        override fun showRows(count: Int, makeRow: IntFunction<View>) = Unit
+        override fun list(): RowsList? = list
+        override fun showRows(count: Int, makeRow: IntFunction<View>) { list?.setRows(count, makeRow, 0) }
         override fun screenRoot(): View = activity.window.decorView
         override fun scrollIdle() = true
         override fun openAsset(coin: String) { opened += coin }
         override fun render() = Unit
     })
 
-    /** The rows on screen; the first, Bitcoin (the larger share), is returned. */
-    private fun firstRow(): View {
+    /**
+     * The rows on screen, in the page's column or [inList], the long portfolio's list; the first, Bitcoin (the larger
+     * share), is returned as a screen reader finds it.
+     */
+    private fun firstRow(inList: Boolean = false): UiNodes.Node {
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
             .apply { setPalette(AuroraTheme.light()) }
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        activity.setContentView(column)
+        if (inList) {
+            val rowsList = LazyRows(activity, column, 0) { _, _ -> }
+            list = rowsList
+            activity.setContentView(rowsList.view())
+        } else {
+            activity.setContentView(column)
+        }
         rows(kit).addTo(column)
         settle()
-        return views(column).single { it.contentDescription?.startsWith("Позиция 1.") == true }
+        return UiNodes.all(activity.window.decorView).single { it.description.startsWith("Позиция 1.") }
     }
 
-    private fun views(view: View): List<View> {
-        val group = view as? ViewGroup ?: return listOf(view)
-        return listOf(view) + (0 until group.childCount).flatMap { views(group.getChildAt(it)) }
+    /** The window as it is drawn now. */
+    private fun drawn(): Bitmap {
+        val root = activity.window.decorView
+        return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
     }
+
+    /**
+     * Where a press shows on [row]: a blank spot inside it, near its top, where the page shows; and the left end of
+     * the divider under it, at the row's edge.
+     */
+    private fun spots(row: UiNodes.Node): Pair<Point, Point> {
+        val bounds = row.bounds
+        val blank = Point(bounds.left + bounds.width() * 2 / BLANK_PARTS, bounds.top + bounds.height() / BLANK_PARTS)
+        val divider = UiNodes.tagged(activity.window.decorView, COIN_DIVIDER_TAG).first { it.top >= row.bounds.top }
+        return blank to Point(row.bounds.left + 2, divider.top)
+    }
+
+    private fun Bitmap.at(spot: Point) = getPixel(spot.x, spot.y)
 
     /** Runs what is due, with the clock moved on so the row's motion ends. */
     private fun settle() {
@@ -111,48 +145,59 @@ class CoinRowTouchTest {
         event.recycle()
     }
 
-    private fun centre(row: View): Pair<Float, Float> {
-        val at = IntArray(2).also { row.getLocationInWindow(it) }
-        return at[0] + row.width / 2f to at[1] + row.height / 2f
+    /** Where the screen is, in the window: the activity's content starts under the status bar. */
+    private fun inWindow(onScreen: Int, axis: Int): Float {
+        val window = IntArray(2).also { activity.window.decorView.getLocationOnScreen(it) }
+        return (onScreen - window[axis]).toFloat()
     }
 
+    private fun centre(row: UiNodes.Node) = inWindow(row.bounds.centerX(), 0) to inWindow(row.bounds.centerY(), 1)
+
     @Test
-    fun aTapPressesTheRowAndOpensItsCoin() {
-        val row = firstRow()
-        assertTrue("the row shows a press with a ripple", row.background is RippleDrawable)
-        assertTrue("a screen reader can focus the row", row.isFocusable)
-        assertTrue(row.contentDescription.toString().endsWith(". Открыть актив"))
+    fun aTapPressesTheRowAndOpensItsCoin() = tapped(firstRow())
+
+    /** In the long portfolio's list a row is pressed and opens its coin just the same. */
+    @Test
+    fun aTapOnARowInTheLongListPressesItAndOpensItsCoin() = tapped(firstRow(inList = true))
+
+    /** Taps [row]: held, it shrinks; lifted, it grows back and opens its coin. */
+    private fun tapped(row: UiNodes.Node) {
+        assertTrue("a screen reader finds the row and what it opens", row.description.endsWith(". Открыть актив"))
+        val (page, edge) = spots(row)
         val (x, y) = centre(row)
+        val rest = drawn()
+        assertNotEquals("the divider reaches the row's edge", rest.at(page), rest.at(edge))
 
         touch(MotionEvent.ACTION_DOWN, x, y)
         settle()
-        assertTrue("held, the row is pressed", row.isPressed)
-        assertEquals("held, the row shrinks", PRESSED_SCALE, row.scaleX, 0f)
+        assertEquals("held, the row shrinks away from its edge: the page shows there", rest.at(page), drawn().at(edge))
 
         touch(MotionEvent.ACTION_UP, x, y)
         settle()
-        assertFalse(row.isPressed)
-        assertEquals("lifted, the row grows back", 1f, row.scaleX, 0f)
+        assertEquals("lifted, the row grows back", rest.at(edge), drawn().at(edge))
         assertEquals(listOf("bitcoin"), opened)
     }
 
     @Test
     fun aCancelledTouchOpensNothing() {
         val row = firstRow()
+        val edge = spots(row).second
         val (x, y) = centre(row)
+        val rest = drawn()
 
         touch(MotionEvent.ACTION_DOWN, x, y)
         settle()
         touch(MotionEvent.ACTION_CANCEL, x, y)
         settle()
-        assertFalse(row.isPressed)
-        assertEquals(1f, row.scaleX, 0f)
+        assertEquals("the row is back as it was", rest.at(edge), drawn().at(edge))
         assertEquals(emptyList<String>(), opened)
     }
 
     private companion object {
-        const val PRESSED_SCALE = .97f
         const val SETTLE_STEPS = 10
         const val STEP_MS = 50L
+
+        /** The blank spots are a fifth of the way down the row, and two fifths of the way across. */
+        const val BLANK_PARTS = 5
     }
 }
