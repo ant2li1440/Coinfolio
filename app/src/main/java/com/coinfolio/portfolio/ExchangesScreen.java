@@ -15,6 +15,7 @@ import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ final class ExchangesScreen {
         this.activity = activity;
         this.kit = kit;
         this.host = host;
-        this.page = new ExchangesPage(activity);
+        this.page = new ExchangesPage();
     }
 
     private String money(double value) {
@@ -70,7 +71,8 @@ final class ExchangesScreen {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(value);
     }
 
-    void render(LinearLayout content) {
+    /** The «Биржи» page under its heading: each exchange, connected or not, as a part of the page's Compose view. */
+    PagePart part() {
         boolean hidden = host.amountsHidden();
         List<ExchangeBlock> blocks = new ArrayList<>();
         for (String e : Exchanges.ALL) {
@@ -86,7 +88,7 @@ final class ExchangesScreen {
         }
         ExchangesColors colors = new ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive,
                 hidden ? kit.muted : kit.negative);
-        content.addView(page.view(blocks, colors, kit.motion()));
+        return page.part(blocks, colors, kit.motion());
     }
 
     /**

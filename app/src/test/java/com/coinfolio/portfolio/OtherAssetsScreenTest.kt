@@ -101,7 +101,7 @@ class OtherAssetsScreenTest {
     private fun page() = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         activity.setContentView(this)
-        screen.render(this)
+        addPart(screen.part())
         I18n.translateTree(this)
     }
 
