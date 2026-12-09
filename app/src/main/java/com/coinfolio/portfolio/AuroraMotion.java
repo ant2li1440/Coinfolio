@@ -127,17 +127,8 @@ final class AuroraMotion {
         });
     }
 
-    void row(View view, int index) { reveal(view, .72f, 5, 220, index * 12L); }
-
     /** Paragraphs of a written analysis appear one after another, as if being composed. */
     void sequence(View view, int index) { reveal(view, 0f, 8, 300, 260 + index * 150L); }
-
-    void moveRow(View view, int fromPixels) {
-        if (!enabled() || fromPixels == 0) return;
-        settle(view);
-        view.setTranslationY(fromPixels);
-        animate(view, 235, 0);
-    }
 
     void showChart(ViewGroup host,PerformanceChartView fresh,PerformanceChartView previous) {
         chart.clear();

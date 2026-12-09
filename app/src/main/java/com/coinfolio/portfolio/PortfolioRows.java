@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.content.res.Configuration;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.BalanceHistory;
@@ -33,7 +32,8 @@ import java.util.function.IntFunction;
 /**
  * The asset rows of the home page: coin, price, value and result, a 30-day sparkline on wide
  * screens. Rows enter one after another the first time, and slide to their new place when the
- * sort changes. A long portfolio is shown by the frame's list of rows instead of a plain column.
+ * sort changes. They are drawn by Compose: in a column of the page, or, for a long portfolio,
+ * by the frame's list of rows.
  */
 final class PortfolioRows {
     /** What the rows need from the activity. */
@@ -80,6 +80,8 @@ final class PortfolioRows {
     private final AuroraMotion motion;
     private final Host host;
     private LinearLayout rows;
+    /** The rows drawn in the page's column; null while there are none there. */
+    private DrawnColumn column;
     private boolean firstHomeRows = true;
     private Map<String, Integer> positionsBeforeSort = Collections.emptyMap();
 
@@ -122,6 +124,7 @@ final class PortfolioRows {
     /** The screen is rebuilt: the previous column is gone. */
     void forget() {
         rows = null;
+        column = null;
     }
 
     /** Adds the column of rows to [content] and fills it. */
@@ -136,6 +139,7 @@ final class PortfolioRows {
     void refresh() {
         if (rows == null) return;
         rows.removeAllViews();
+        column = null;
         if (!host.ledgerReady()) {
             kit.addNote(rows, "Загружаем портфель…", 14, kit.muted);
             return;
@@ -152,21 +156,22 @@ final class PortfolioRows {
         if (filtered.isEmpty())
             kit.addNote(rows, PortfolioViewModel.emptyMessage(model.getQuery()), 16, kit.muted);
         boolean moves = !filtered.isEmpty() && (firstHomeRows || !positionsBeforeSort.isEmpty());
+        Function<String, CoinRowArrival> arrival = moves ? arrivals() : coin -> null;
+        IntFunction<DrawnRow> make =
+                index -> drawn(filtered.get(index), index + 1, index + 1 < filtered.size(), arrival);
         if (snapshot.rows.size() > 12 || host.list() != null) {
-            Function<String, CoinRowArrival> arrival = moves ? arrivals() : coin -> null;
-            host.showRows(filtered.size(),
-                    index -> drawn(filtered.get(index), index + 1, index + 1 < filtered.size(), arrival));
-        } else {
-            for (int index = 0; index < filtered.size(); index++)
-                rows.addView(row(filtered.get(index), index + 1, index + 1 < filtered.size()));
-            if (moves) animate();
+            host.showRows(filtered.size(), make);
+        } else if (!filtered.isEmpty()) {
+            List<DrawnRow> shown = new ArrayList<>();
+            for (int index = 0; index < filtered.size(); index++) shown.add(make.apply(index));
+            column = new DrawnColumn(activity, shown);
+            rows.addView(column.view());
         }
     }
 
     /**
-     * How the rows of the list come on screen, as [animate] moves the column's rows: the first rows enter one by one;
-     * after a new sort each row on screen slides from its old place. Rows placed in the first frame move, and only
-     * while the screen is the same and still.
+     * How the rows come on screen: the first rows enter one by one; after a new sort each row on screen slides from
+     * its old place. Rows placed in the first frame move, and only while the screen is the same and still.
      */
     private Function<String, CoinRowArrival> arrivals() {
         boolean first = firstHomeRows;
@@ -191,71 +196,23 @@ final class PortfolioRows {
         };
     }
 
-    /** The first rows enter one by one; after a new sort each visible row slides from its old place. */
-    private void animate() {
-        boolean first = firstHomeRows;
-        Map<String, Integer> prior = positionsBeforeSort;
-        View root = host.screenRoot();
-        positionsBeforeSort = Collections.emptyMap();
-        firstHomeRows = false;
-        if (motion.enabled()) AuroraMotion.beforeDraw(root, () -> {
-            if (host.screenRoot() != root || !host.scrollIdle()) return;
-            int index = 0;
-            for (View row : visible()) {
-                if (first) motion.row(row, index++);
-                else {
-                    Integer old = prior.get(row.getTag(R.id.aurora_coin_row));
-                    if (old != null) {
-                        int delta = old - screenY(row);
-                        if (Math.abs(delta) <= dp(96)) motion.moveRow(row, delta);
-                    }
-                }
-                if (index == ENTERING) break;
-            }
-        });
-    }
-
-    /** The rows now on screen, top first. */
-    private List<View> visible() {
-        List<View> result = new ArrayList<>();
-        RowsList list = host.list();
-        List<View> shown = list != null ? list.rowsShown() : new ArrayList<>();
-        if (list == null && rows != null) {
-            for (int i = 0; i < rows.getChildCount(); i++) {
-                View row = rows.getChildAt(i);
-                if (row instanceof FrameLayout && ((FrameLayout) row).getChildCount() == 1)
-                    row = ((FrameLayout) row).getChildAt(0);
-                shown.add(row);
-            }
-        }
-        android.graphics.Rect visible = new android.graphics.Rect();
-        for (View row : shown) {
-            if (row.getTag(R.id.aurora_coin_row) != null && row.getGlobalVisibleRect(visible)) result.add(row);
-        }
-        return result;
-    }
-
-    private static int screenY(View row) {
-        int[] at = new int[2];
-        row.getLocationOnScreen(at);
-        return at[1];
-    }
-
     /** Sorts by [value]; the visible rows remember where they were so they can slide. */
     void selectSort(String value) {
         PortfolioViewModel model = host.model();
         if (value.equals(model.getSort())) return;
         if (motion.enabled() && host.scrollIdle()) {
             Map<String, Integer> positions = new HashMap<>();
-            for (View row : visible()) positions.put((String) row.getTag(R.id.aurora_coin_row), screenY(row));
             RowsList list = host.list();
-            if (list != null)
-                for (Map.Entry<Object, Integer> row : list.drawnRowsOnScreen().entrySet())
-                    positions.put((String) row.getKey(), row.getValue());
+            if (column != null) addPositions(positions, column.rowsOnScreen());
+            if (list != null) addPositions(positions, list.drawnRowsOnScreen());
             positionsBeforeSort = positions;
         }
         model.setSort(value);
         host.render();
+    }
+
+    private static void addPositions(Map<String, Integer> positions, Map<Object, Integer> rows) {
+        for (Map.Entry<Object, Integer> row : rows.entrySet()) positions.put((String) row.getKey(), row.getValue());
     }
 
     /** A sparkline needs records on at least two different days, and visible amounts. */
@@ -266,14 +223,7 @@ final class PortfolioRows {
         return false;
     }
 
-    /** One asset row of the page's column, a View; [count] is its position for the screen reader. */
-    View row(PortfolioAnalytics.Row row, int count, boolean drawDivider) {
-        View box = CoinRow.view(activity, look(row, drawDivider), touch(row, count));
-        box.setTag(R.id.aurora_coin_row, row.coin);
-        return box;
-    }
-
-    /** One asset row of the list, drawn by it, coming on screen as [arrival] says for its coin. */
+    /** One asset row, drawn, coming on screen as [arrival] says; [count] is its place for a screen reader. */
     private DrawnRow drawn(PortfolioAnalytics.Row row, int count, boolean drawDivider,
             Function<String, CoinRowArrival> arrival) {
         return CoinRow.drawn(look(row, drawDivider), touch(row, count), row.coin, arrival.apply(row.coin));

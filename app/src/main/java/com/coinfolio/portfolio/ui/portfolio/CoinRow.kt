@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
 import android.graphics.Paint
-import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -30,7 +28,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -59,15 +56,10 @@ class CoinRowTouch(val spoken: String, val accent: Int, val motion: BooleanSuppl
 
 /**
  * A coin row of the home page, drawn by Compose: its line, the note under it (as ViewKit.addNote added it) and the
- * divider, and what [touch] says it does. In the page's column it is a View of its own; in a long portfolio's list the
- * list draws it ([drawn]).
+ * divider, and what [touch] says it does. The page's column and a long portfolio's list draw it ([drawn]).
  */
 object CoinRow {
-    @JvmStatic
-    fun view(context: Context, look: CoinRowLook, touch: CoinRowTouch): View =
-        ComposeView(context).apply { setContent { RowContent(look, touch, null) } }
-
-    /** The row of [coin] as a list draws it, coming on screen as [arrival] says (null: it is simply there). */
+    /** The row of [coin] as the column or a list draws it, coming on screen as [arrival] says (null: simply there). */
     @JvmStatic
     fun drawn(look: CoinRowLook, touch: CoinRowTouch, coin: String, arrival: CoinRowArrival?): DrawnRow =
         object : DrawnRow {
