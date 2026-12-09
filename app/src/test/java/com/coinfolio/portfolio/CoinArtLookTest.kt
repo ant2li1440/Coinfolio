@@ -78,7 +78,7 @@ class CoinArtLookTest {
         override fun model() = model
         override fun eye() = HeadingEye(EyeLook(false, false, 0)) {}
         override fun back() = Unit
-        override fun addChart(panel: LinearLayout, coin: String) = Unit
+        override fun history(coin: String, title: String) = View(activity)
         override fun forms(): OperationForms = error("No forms on this page")
         override fun dialog() = AlertDialog.Builder(activity)
         override fun render() = Unit

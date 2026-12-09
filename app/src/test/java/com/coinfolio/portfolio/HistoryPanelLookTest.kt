@@ -62,12 +62,13 @@ class HistoryPanelLookTest {
     /** The page of [scene] drawn once its chart is calculated (or while it is, with the calculation held). */
     private fun draw(scene: Scene) = screen.open(scene.page, scene.coin, scene.set, scene.held, ::settle)
 
-    /** Draws [scene] and returns its panel (the view holding the periods), as the screen shows it. */
+    /** Draws [scene] and returns its panel (with the title over it, or in its card), as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         val periods = screen.holding(screen.content(), I18n.tr(PERIOD))
-        assertTrue("${scene.name}: the periods on the page", periods != null)
-        val panel = periods!!.parent as View
+        assertTrue("${scene.name}: the periods in the history panel", periods is HistoryPanel)
+        // The panel with its title over it, or the card it is drawn in («История»: no title in the card).
+        val panel = if ((periods as HistoryPanel).title != null) periods else periods.parent as View
         panel.requestRectangleOnScreen(Rect(0, 0, panel.width, panel.height), true)
         settle()
         val window = drawn(screen.fixture.activity.window.decorView)

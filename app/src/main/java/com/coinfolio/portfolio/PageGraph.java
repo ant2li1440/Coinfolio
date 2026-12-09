@@ -208,7 +208,9 @@ final class PageGraph {
             @Override public boolean home() { return a.nav.home(); }
             @Override public boolean touching() { return a.renders.touching(); }
             @Override public HeadingEye eye() { return a.amounts.headingEye(); }
-            @Override public void addChart(LinearLayout panel) { a.services.history().addChart(panel, null); }
+            @Override public View history(String title) {
+                return a.services.history().panel(null, title, Collections.emptyList());
+            }
             @Override public void openAsset(String coin) { a.go.openAsset(coin); }
         });
         return analyticsPage;
@@ -231,7 +233,9 @@ final class PageGraph {
             @Override public AssetViewModel model(){return a.models.assetModel();}
             @Override public HeadingEye eye(){return a.amounts.headingEye();}
             @Override public void back(){a.go.returnToPreviousScreen();}
-            @Override public void addChart(LinearLayout panel,String coin){a.services.history().addChart(panel,coin);}
+            @Override public View history(String coin,String title){
+                return a.services.history().panel(coin,title,Collections.emptyList());
+            }
             @Override public OperationForms forms(){return a.services.forms();}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public void render(){a.render();}
