@@ -12,6 +12,7 @@ import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
+import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -28,11 +29,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Whole inner pages in the real MainActivity, as they are drawn: «Что произошло сегодня» and «Анализ портфеля» with
- * the fixture's portfolio, with the amounts hidden and while the portfolio loads, in the light and dark themes and in
- * English, every pixel of the window as recorded in pages/. A long page also keeps its place when it is drawn
- * again and starts at its top when it is opened again. The pictures were recorded while the page was a column of
- * Views, so the page can be drawn another way (as one Compose view) and shown to look the same.
+ * Whole inner pages in the real MainActivity, as they are drawn: «Что произошло сегодня», «Анализ портфеля», «Биржи»
+ * and «Другие активы» with the fixture's portfolio, with the amounts hidden and while the portfolio loads, in the light
+ * and dark themes and in English, every pixel of the window as recorded in pages/. A long page also keeps its place
+ * when it is drawn again and starts at its top when it is opened again. The pictures were recorded while the page was
+ * a column of Views, so the page can be drawn another way (as one Compose view) and shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -42,6 +43,9 @@ class PageLookTest {
 
     private var controller: ActivityController<MainActivity>? = null
     private val fixture = ScreensVisualTest()
+
+    /** The time zone the tests found, given back when they end. */
+    private val zone = TimeZone.getDefault()
 
     /** A page: its [section], its [title] and what is set before it is drawn. */
     private class Page(val section: String, val title: String)
@@ -60,6 +64,13 @@ class PageLookTest {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
         fixture.seed()
+        // «Биржи» says when Binance's balances were taken («обновлено 00:00»); the fixture takes them now. Taken at a
+        // fixed time instead (UTC), the page says the same in every run; a time to come is never too old, so the page
+        // does not ask the exchange for new ones.
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        val exchanges = app.getSharedPreferences(EXCHANGES, 0)
+        val snapshot = exchanges.getString(BINANCE, null)!!.replace(Regex("\"at\":\\d+"), "\"at\":$TAKEN_AT")
+        exchanges.edit().putString(BINANCE, snapshot).commit()
     }
 
     /**
@@ -71,6 +82,7 @@ class PageLookTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
         I18n.use(false)
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light")
+        TimeZone.setDefault(zone)
     }
 
     /** Opens [section] as the navigation does and lets what it started settle; the window it is drawn in. */
@@ -210,10 +222,20 @@ class PageLookTest {
         const val HOLD_MS = 300L
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
-        val PAGES = listOf(Page("today", "Что произошло сегодня"), Page("insights", "Анализ портфеля"))
+        val PAGES = listOf(
+            Page("today", "Что произошло сегодня"),
+            Page("insights", "Анализ портфеля"),
+            Page("exchanges", "Биржи"),
+            Page("other", "Другие активы"),
+        )
 
-        /** The pages longer than the screen with the fixture's portfolio: «Сегодня» fits on it. */
-        val LONG_PAGES = PAGES.filter { it.section == "insights" }
+        /** Where the fixture keeps Binance's last balances, and the time they are taken at: 2100-01-01 00:00 UTC. */
+        const val EXCHANGES = "coinfolio_exchanges_v1"
+        const val BINANCE = "snapshot/binance"
+        const val TAKEN_AT = 4_102_444_800_000L
+
+        /** The pages longer than the screen with the fixture's portfolio: «Сегодня» and «Другие активы» fit on it. */
+        val LONG_PAGES = PAGES.filter { it.section == "insights" || it.section == "exchanges" }
         val SCENES = listOf(
             Scene("portfolio") { },
             Scene("hidden") { set("balancesHidden", true) },
