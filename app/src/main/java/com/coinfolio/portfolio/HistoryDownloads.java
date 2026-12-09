@@ -12,7 +12,8 @@ import com.coinfolio.portfolio.data.HistoricalPriceClient;
 import com.coinfolio.portfolio.data.HistoryQuoteStore;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
-import com.coinfolio.portfolio.ui.kit.KitLiveNote;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -58,7 +59,7 @@ final class HistoryDownloads {
     private long pricesRevision, historyRetryAt;
     private AutomaticHistory.Status historyStatus = AutomaticHistory.Status.DONE;
     private int historyPages;
-    private KitLiveNote historyProgressLabel;
+    private HistoryStatus historyProgressLabel;
     private boolean historyOffline;
     private Map<String, Map<String, Double>> dailyHistory = Collections.emptyMap();
     private Map<String, Map<Long, Double>> hourlyHistory = Collections.emptyMap();
@@ -180,7 +181,7 @@ final class HistoryDownloads {
                         Background.post(owner(), () -> {
                             if (token != historyDownload || !session.getAsBoolean()) return;
                             historyPages = loaded;
-                            if (historyProgressLabel != null) historyProgressLabel.show(progress());
+                            if (historyProgressLabel != null) historyProgressLabel.showProgress(progress());
                         });
                         publish(loader, starts, now, session, token, published);
                     }, token);
@@ -222,11 +223,19 @@ final class HistoryDownloads {
         });
     }
 
-    /** Under the chart: gaps in the quotes, the sources and how the download is going. */
+    /** Under the chart: gaps in the quotes, the sources and how the download is going, as one view (HistoryStatus). */
     void showStatus(LinearLayout panel, PerformanceSeries.Frame frame, boolean hourly) {
+        HistoryStatus lines = new HistoryStatus(activity, kit.motion());
+        // Filled before it is placed: it shows what it holds when it is first drawn.
+        fill(lines, frame, hourly);
+        panel.addView(lines, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void fill(HistoryStatus lines, PerformanceSeries.Frame frame, boolean hourly) {
+        int muted = kit.tone(kit.muted);
         PerformanceSeries.Point first = frame.firstValued();
-        if (first == null) kit.addNote(panel, hourly ? "За 24 часа пока нет котировок. Дневная история — в 7д."
-                : "За выбранный период пока нет котировок", 12, kit.muted);
+        if (first == null) lines.note(hourly ? "За 24 часа пока нет котировок. Дневная история — в 7д."
+                : "За выбранный период пока нет котировок", 12, muted);
         Set<String> estimated = new TreeSet<>(), excluded = new TreeSet<>();
         int estimatedPoints = 0, excludedPoints = 0;
         for (PerformanceSeries.Point p : frame.points) {
@@ -239,21 +248,19 @@ final class HistoryDownloads {
                 excluded.addAll(p.excluded);
             }
         }
-        if (excludedPoints > 0) kit.addNote(panel, I18n.t("Нет котировок для "
+        if (excludedPoints > 0) lines.note(I18n.t("Нет котировок для "
                 + host.symbols(new ArrayList<>(excluded)) + " в " + excludedPoints
                 + " " + (hourly ? "ч." : "дн.") + " — эти дни посчитаны без них (и стоимость, и вложения).",
                 "No quotes for " + host.symbols(new ArrayList<>(excluded)) + " in " + excludedPoints + " "
                         + (hourly ? "h" : "d") + " — those days are counted without them (both value and invested)."),
-                12, kit.muted);
-        else if (estimatedPoints > 0) kit.addNote(panel,
+                12, muted);
+        else if (estimatedPoints > 0) lines.note(
                 "Пропуски котировок до 7 дней заполнены последней известной ценой ("
-                + host.symbols(new ArrayList<>(estimated)) + ").", 11, kit.muted);
-        if (!hourly && first != null) kit.addNote(panel, "Источники: Binance, Coinbase, CoinGecko · дни по UTC", 11,
-                kit.muted);
+                + host.symbols(new ArrayList<>(estimated)) + ").", 11, muted);
+        if (!hourly && first != null) lines.note("Источники: Binance, Coinbase, CoinGecko · дни по UTC", 11, muted);
         if (historyDownload != null && !historyOffline) {
-            historyProgressLabel = kit.liveNote(11, kit.muted);
-            historyProgressLabel.show(progress());
-            panel.addView(historyProgressLabel.getView(), new LinearLayout.LayoutParams(-1, -2));
+            historyProgressLabel = lines;
+            lines.progress(progress(), 11, muted);
             return;
         }
         String status;
@@ -263,18 +270,17 @@ final class HistoryDownloads {
             case RETRY: status = "Источник временно недоступен. Загруженные даты сохранены."; break;
             case CONTINUE: status = "Часть диапазонов ещё не проверена. Загруженные даты сохранены."; break;
             default:
-                kit.addNote(panel, excludedPoints > 0 ? "Доступные котировки загружены" : "История загружена", 11,
-                        kit.muted);
+                lines.note(excludedPoints > 0 ? "Доступные котировки загружены" : "История загружена", 11, muted);
                 return;
         }
-        kit.addNote(panel, status, 11, kit.muted);
-        panel.addView(kit.pageButton("Повторить загрузку", () -> {
+        lines.note(status, 11, muted);
+        lines.button(new PageAction(new ButtonLabel("Повторить загрузку", null), kit.pageButtonLook(0), true, () -> {
             if (historyStatus == AutomaticHistory.Status.LIMIT && System.currentTimeMillis() < historyRetryAt) {
                 host.toast("Следующая попытка после " + ChartPanel.historyTime(historyRetryAt));
                 return;
             }
             downloadedHistoryKey = null;
             host.render();
-        }, 0));
+        }));
     }
 }

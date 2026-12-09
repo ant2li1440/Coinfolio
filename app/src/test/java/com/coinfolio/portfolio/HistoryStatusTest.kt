@@ -1,0 +1,118 @@
+package com.coinfolio.portfolio
+
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Looper
+import android.view.View
+import android.widget.LinearLayout
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.ButtonLabel
+import com.coinfolio.portfolio.ui.kit.ButtonLook
+import com.coinfolio.portfolio.ui.kit.PageAction
+import java.time.Duration
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * The lines under a history chart (HistoryStatus): its notes in order, then the download's progress, which shows
+ * each new text where it is and, once its page is gone, takes the news without leaving Compose with a change nobody
+ * applies; or the button under the notes, said as a button, which does what it says when tapped.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class HistoryStatusTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+
+    @Before fun russian() = I18n.use(false)
+
+    /** Takes the lines off screen and lets Compose finish, so the next test draws. */
+    @After fun off() {
+        activity.setContentView(View(activity))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
+    }
+
+    private fun settle() {
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+    }
+
+    /** [status], filled, on screen. */
+    private fun onScreen(status: HistoryStatus): HistoryStatus {
+        activity.setContentView(
+            LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(status, LinearLayout.LayoutParams(-1, -2))
+            },
+        )
+        settle()
+        return status
+    }
+
+    /** The lines with the sources and the download's progress saying [first]. */
+    private fun downloading(first: String) = HistoryStatus(activity) { false }.apply {
+        note(SOURCES, SIZE, Color.GRAY)
+        progress(first, SIZE, Color.GRAY)
+    }
+
+    private fun shown(status: HistoryStatus) = UiNodes.texts(status).map { it.value }
+
+    @Test fun theProgressUnderTheNotesShowsEachNewText() {
+        val status = onScreen(downloading(CHECKING))
+        assertEquals(listOf(SOURCES, CHECKING), shown(status))
+        status.showProgress(BATCHES)
+        settle()
+        assertEquals(listOf(SOURCES, BATCHES), shown(status))
+    }
+
+    @Test fun theProgressOfAPageThatIsGoneLeavesNoChangePending() {
+        val status = onScreen(downloading(CHECKING))
+        activity.setContentView(View(activity))
+        settle()
+        status.showProgress(BATCHES)
+        // A change pending here is never applied, and the next Compose test would wait for it for a minute.
+        assertFalse("A change of the global snapshot is left pending", Snapshot.current.hasPendingChanges())
+    }
+
+    @Test fun theButtonUnderTheNotesIsSaidAsAButtonAndDoesWhatItSays() {
+        var tapped = 0
+        val look = ButtonLook(ColorDrawable(Color.WHITE), Color.BLACK, Color.GRAY)
+        val status = onScreen(
+            HistoryStatus(activity) { false }.apply {
+                note(SOURCES, SIZE, Color.GRAY)
+                note(UNAVAILABLE, SIZE, Color.GRAY)
+                button(PageAction(ButtonLabel(RETRY, null), look, true) { tapped++ })
+            },
+        )
+        assertEquals(listOf(SOURCES, UNAVAILABLE, RETRY), shown(status))
+        val button = UiNodes.all(status).single()
+        assertEquals(RETRY, button.description)
+        assertTrue("«$RETRY» is said as a button", button.button)
+        button.click()
+        settle()
+        assertEquals("«$RETRY» did what it says once", 1, tapped)
+    }
+
+    private companion object {
+        const val SIZE = 11
+        const val DRAIN_MS = 500L
+        const val SOURCES = "Источники: Binance, Coinbase, CoinGecko · дни по UTC"
+        const val CHECKING = "Проверяем кэш и котировки…"
+        const val BATCHES = "Загружаем историю · проверено пакетов: 3"
+        const val UNAVAILABLE = "Источник временно недоступен. Загруженные даты сохранены."
+        const val RETRY = "Повторить загрузку"
+    }
+}
