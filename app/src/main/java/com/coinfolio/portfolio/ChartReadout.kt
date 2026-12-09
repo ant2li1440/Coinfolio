@@ -1,16 +1,14 @@
 package com.coinfolio.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.IconLook
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
@@ -25,12 +23,12 @@ import java.util.function.BooleanSupplier
 class ReadoutCalendar(val look: IconLook, val label: String, val motion: BooleanSupplier, val opens: Runnable)
 
 /**
- * What a history chart says above itself about the date picked on it, drawn by Compose as ChartPanel drew it with
- * TextViews: the date (beside the calendar), the chart's figure in its colour and the facts of the date. The chart
- * tells it each date picked, also from the background of a page that is gone, so a change is written in its own
- * snapshot and applied at once (as KitLiveNote's).
+ * What a history chart says above itself about the date picked on it, drawn by Compose (in the chart's block,
+ * ChartBlock) as ChartPanel drew it with TextViews: the date (beside the calendar), the chart's figure in its
+ * colour and the facts of the date. The chart tells it each date picked, also from the background of a page that is
+ * gone, so a change is written in its own snapshot and applied at once (as KitLiveNote's).
  */
-class ChartReadout(private val context: Context, private val muted: Int, ink: Int) {
+class ChartReadout(private val muted: Int, ink: Int) {
     private val date = mutableStateOf("")
     private val figure = mutableStateOf("")
     private val tone = mutableIntStateOf(ink)
@@ -40,22 +38,21 @@ class ChartReadout(private val context: Context, private val muted: Int, ink: In
     var at: Long? = null
 
     /**
-     * The readout as one view: a 48dp line with the date, 12sp semi-bold and centred in its height, and the
-     * [calendar] (if the chart has one) at its end; under it the chart's figure in Cormorant, then the facts of the
-     * date, one to a line, with a little more air between lines.
+     * The readout: a 48dp line with the date, 12sp semi-bold and centred in its height, and the [calendar] (if the
+     * chart has one) at its end; under it the chart's figure in Cormorant, then the facts of the date, one to a
+     * line, with a little more air between lines.
      */
-    fun view(calendar: ReadoutCalendar?): View = ComposeView(context).apply {
-        setContent {
-            Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().height(kitPixels(HEADING_DP)), verticalAlignment = KitCenterVertically) {
-                    KitLabel(date.value, kitType(STAMP.sp, bold = true), muted, Modifier.weight(1f))
-                    calendar?.let { picker ->
-                        KitIconButton(picker.look, picker.label, picker.motion) { picker.opens.run() }
-                    }
+    @Composable
+    fun Content(calendar: ReadoutCalendar?) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().height(kitPixels(HEADING_DP)), verticalAlignment = KitCenterVertically) {
+                KitLabel(date.value, kitType(STAMP.sp, bold = true), muted, Modifier.weight(1f))
+                calendar?.let { picker ->
+                    KitIconButton(picker.look, picker.label, picker.motion) { picker.opens.run() }
                 }
-                KitLabel(figure.value, kitType(VALUE.sp, bold = true), tone.intValue)
-                KitLabel(lines.value, kitLineScaled(kitType(FACTS.sp), SPACING), muted)
             }
+            KitLabel(figure.value, kitType(VALUE.sp, bold = true), tone.intValue)
+            KitLabel(lines.value, kitLineScaled(kitType(FACTS.sp), SPACING), muted)
         }
     }
 

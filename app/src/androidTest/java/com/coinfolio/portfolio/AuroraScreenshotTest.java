@@ -129,15 +129,17 @@ public class AuroraScreenshotTest {
                     instrumentation.waitForIdleSync();
                 }
                 onMain(() -> {
-                    View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("PerformanceChartView"));
-                    chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
+                    View block=requireView(activity.getWindow().getDecorView(),v->v instanceof ChartBlock);
+                    block.requestRectangleOnScreen(new android.graphics.Rect(0,0,block.getWidth(),block.getHeight()),true);
+                    // The chart as a screen reader meets it: what it hears says how to pick a date.
+                    UiNodes.Node chart=UiNodes.all(block).stream()
+                            .filter(n -> n.getDescription().contains("выбрать дату")).findFirst().orElse(null);
+                    assertNotNull(chart);
                     // The arrow keys reach the chart through Compose's focus, as from a keyboard; the screen stays in
                     // touch mode, so the picture shows no focus highlight.
-                    assertTrue(chart.requestFocus());
-                    chart.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
-                    chart.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
-                    // What a screen reader hears, whether the chart is a View or drawn by Compose.
-                    assertTrue(UiNodes.all(chart).stream().anyMatch(n -> n.getDescription().contains("выбрать дату")));
+                    assertTrue(chart.focus());
+                    block.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+                    block.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
                 });
                 capture(mode+"-09-history");
                 onMain(() -> {
@@ -250,7 +252,7 @@ public class AuroraScreenshotTest {
         while(SystemClock.elapsedRealtime()<deadline){
             onMain(()->{
                 ready.set(findView(activity.getWindow().getDecorView(),
-                        v->v instanceof PerformanceChartView&&v.getHeight()>0)!=null);
+                        v->v instanceof ChartBlock&&v.getHeight()>0)!=null);
             });
             if(ready.get())return;
             SystemClock.sleep(100);
@@ -258,7 +260,7 @@ public class AuroraScreenshotTest {
         AtomicReference<String> state=new AtomicReference<>();
         onMain(()->{
             View header=(View)get("content");
-            View chart=findView(header,v->v instanceof PerformanceChartView);
+            View chart=findView(header,v->v instanceof ChartBlock);
             Object list=get("rowsList");
             state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
                     +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getHeight())

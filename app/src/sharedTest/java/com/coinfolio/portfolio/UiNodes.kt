@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
  * The tappable controls of a window as a screen reader finds them, whether a control is a View or
  * a Compose node: its description (a button without one is said by its text), whether it is
  * selected, whether a screen reader calls it a button, whether it can be used, where it is on
- * screen, the View that holds it, and its tap. Robolectric and device tests
+ * screen, the View that holds it, its tap and how it takes the keyboard's focus. Robolectric and device tests
  * use it on the main thread, so a screen can move to Compose without rewriting them.
  */
 object UiNodes {
@@ -33,6 +33,7 @@ object UiNodes {
         val bounds: Rect,
         val holder: View,
         private val tap: () -> Boolean,
+        private val takeFocus: () -> Boolean,
     ) {
         val selected = traits.selected
         val button = traits.button
@@ -40,6 +41,9 @@ object UiNodes {
 
         /** Taps the control as its click handler would be called; true when it was handled. */
         fun click(): Boolean = tap()
+
+        /** Gives the control the keyboard's focus, as moving to it with the keyboard does; true when it took it. */
+        fun focus(): Boolean = takeFocus()
     }
 
     /** Every visible tappable control with a description (or a button's text) under [root], in drawing order. */
@@ -103,7 +107,8 @@ object UiNodes {
             composeNodes(view, out)
         } else if (view.isClickable && !description.isNullOrEmpty()) {
             val tap = { view.performClick() }
-            out += Node(description, Traits(view.isSelected, button, view.isEnabled), screenBounds(view), view, tap)
+            val traits = Traits(view.isSelected, button, view.isEnabled)
+            out += Node(description, traits, screenBounds(view), view, tap) { view.requestFocus() }
         }
         // A Compose root also holds the Views it shows (AndroidView), like the purchases page's header.
         if (view is ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i), out)
@@ -121,7 +126,8 @@ object UiNodes {
             val bounds = onScreen(root, node.boundsInRoot)
             val selected = node.config.getOrNull(SemanticsProperties.Selected) == true
             val enabled = SemanticsProperties.Disabled !in node.config
-            out += Node(description, Traits(selected, button, enabled), bounds, holder, click)
+            val focus = { node.config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true }
+            out += Node(description, Traits(selected, button, enabled), bounds, holder, click, focus)
         }
     }
 

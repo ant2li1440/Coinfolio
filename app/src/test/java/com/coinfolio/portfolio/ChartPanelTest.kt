@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.content.DialogInterface
 import android.graphics.Rect
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.LinearLayout
@@ -93,7 +94,7 @@ class ChartPanelTest {
     @Test fun theChartHasItsExplanation() {
         val full = LinearLayout(activity)
         panel.render(full, frame(), null, "portfolio/1m", ChartType.VALUE)
-        assertTrue((0 until full.childCount).any { full.getChildAt(it) is PerformanceChartView })
+        assertTrue((0 until full.childCount).any { full.getChildAt(it) is ChartBlock })
         assertTrue(texts(full).contains(ChartPanel.explanation(ChartType.VALUE)))
     }
 
@@ -157,6 +158,35 @@ class ChartPanelTest {
         assertNull("The hourly chart has no calendar", UiNodes.find(hourly, "Выбрать дату"))
         hourly.getLocationOnScreen(at)
         assertEquals("The date takes the line", at[0] + hourly.width, UiNodes.texts(hourly).first().bounds.right)
+    }
+
+    /**
+     * The readout, the chart and its explanation are one view, and the chart in it is a control of its own: the
+     * calendar comes first, the chart takes the keyboard's focus as it is, and the arrows then step the date the
+     * readout shows. A tap on the chart keeps that date for the chart drawn again.
+     */
+    @Test fun theChartInItsBlockAnswersTheKeyboardAndKeepsTheDateTapped() {
+        val full = LinearLayout(activity)
+        activity.setContentView(full)
+        val frame = frame()
+        panel.render(full, frame, null, "portfolio/1m", ChartType.VALUE)
+        idle()
+        val controls = UiNodes.all(full)
+        assertEquals("Выбрать дату", controls.first().description)
+        val chart = controls.last()
+        assertTrue(chart.description, chart.description.startsWith("График стоимости"))
+        assertTrue("The chart takes the keyboard's focus", chart.focus())
+        chart.holder.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT))
+        chart.holder.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT))
+        idle()
+        val before = ChartPanel.axisTime(frame.points[frame.points.size - 2].at, false)
+        assertEquals("The date before the latest", before, UiNodes.texts(full).first().value)
+        assertTrue(chart.click())
+        val again = LinearLayout(activity)
+        activity.setContentView(again)
+        panel.render(again, frame, null, "portfolio/1m", ChartType.VALUE)
+        idle()
+        assertEquals("The date tapped is kept", before, UiNodes.texts(again).first().value)
     }
 
     private companion object {

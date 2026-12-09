@@ -8,7 +8,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.data.HistoricalPriceClient
@@ -112,9 +112,12 @@ class HistoryStatusLookTest {
         assertTrue("Ready in time", ready())
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
+    /**
+     * The view that shows [text]: a text view, or the Compose view that draws it (a chart's block draws its
+     * explanation under the chart).
+     */
     private fun holding(view: View, text: String?): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
+        is TextView, is AbstractComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
         is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
         else -> null
     }
@@ -142,14 +145,19 @@ class HistoryStatusLookTest {
         assertTrue("${scene.name}: «$note» on the page", first != null)
         val parent = first!!.parent as ViewGroup
         val last = parent.getChildAt(parent.indexOfChild(first) + scene.then)
-        val height = last.bottom - first.top
-        first.requestRectangleOnScreen(Rect(0, 0, first.width, height), true)
+        // Where the note's line starts in its view: in a chart's block, right under the chart (its last control).
+        val top = if (first is ChartBlock) UiNodes.all(first).last().bounds.bottom - onScreen(first)[1] else 0
+        val height = last.bottom - first.top - top
+        first.requestRectangleOnScreen(Rect(0, top, first.width, top + height), true)
         settle()
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { first.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the note is on screen", at[1] >= 0 && at[1] + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], first.width, height)
+        val at = onScreen(first)
+        assertTrue("${scene.name}: the note is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
+        return Bitmap.createBitmap(screen, at[0], at[1] + top, first.width, height)
     }
+
+    /** Where [view] is on screen. */
+    private fun onScreen(view: View) = IntArray(2).also { view.getLocationOnScreen(it) }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */
     private fun settle() {

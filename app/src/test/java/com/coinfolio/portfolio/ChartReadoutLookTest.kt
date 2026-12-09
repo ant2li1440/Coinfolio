@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -106,11 +105,14 @@ class ChartReadoutLookTest {
         activity.setContentView(card)
         charts.render(card, frame, scene.coin, key, scene.type)
         settle()
-        val chart = (0 until card.childCount).map { card.getChildAt(it) }.first { it is PerformanceChartView }
-        val above = chart.top - (chart.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        // The chart, as a screen reader meets it: the last control of its block, under the readout's calendar.
+        val chart = UiNodes.all(card).last().bounds
+        val density = activity.resources.displayMetrics.density
+        assertEquals("${scene.name}: the chart", Math.round(CHART_DP * density), chart.height())
+        val at = IntArray(2).also { card.getLocationOnScreen(it) }
+        val above = chart.top - at[1] - Math.round(GAP_DP * density)
         assertTrue("${scene.name}: there is something above the chart", above > 0)
         val screen = drawn(activity.window.decorView)
-        val at = IntArray(2).also { card.getLocationOnScreen(it) }
         return Bitmap.createBitmap(screen, at[0], at[1], card.width, above)
     }
 
@@ -159,6 +161,10 @@ class ChartReadoutLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val SIDE_DP = 16
+
+        /** The chart is 220dp tall, 6dp under the readout (ChartBlock). */
+        const val CHART_DP = 220
+        const val GAP_DP = 6
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
