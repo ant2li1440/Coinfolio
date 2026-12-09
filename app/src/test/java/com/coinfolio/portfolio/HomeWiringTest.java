@@ -18,8 +18,6 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlertDialog;
 import android.os.Looper;
-import android.view.View;
-import android.widget.FrameLayout;
 
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule_androidKt;
 import androidx.compose.ui.test.junit4.ComposeTestRule;
@@ -29,7 +27,6 @@ import com.google.firebase.FirebaseApp;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.junit.After;
@@ -86,23 +83,15 @@ public class HomeWiringTest {
 
     /** Two rows 40dp tall. */
     private void twoRows(PortfolioRows.Host rows) {
-        rows.showRows(2, i -> {
-            View row = new View(a);
-            row.setLayoutParams(new FrameLayout.LayoutParams(-1, a.kit.dp(40)));
-            return row;
-        });
+        rows.showRows(2, BlankRows.of(40));
     }
 
     /** The space between the first two rows of [list], shown from the first. */
     private int gap(RowsList list) {
         list.showAt(1, 0);
         idle();
-        List<View> shown = list.rowsShown();
-        int[] first = new int[2];
-        int[] second = new int[2];
-        shown.get(0).getLocationOnScreen(first);
-        shown.get(1).getLocationOnScreen(second);
-        return second[1] - first[1] - shown.get(0).getHeight();
+        Map<Object, Integer> tops = list.drawnRowsOnScreen();
+        return tops.get(1) - tops.get(0) - a.kit.dp(40);
     }
 
     private void show(String section) {
@@ -128,7 +117,7 @@ public class HomeWiringTest {
         assertSame(a.models.portfolioModel(), home.model());
         // A short portfolio keeps its rows in the page's column; a long one moves them into a list.
         PortfolioRows.Host rows = host(a.pages.portfolioRows());
-        rows.showRows(1, i -> new View(a));
+        rows.showRows(1, BlankRows.of(40));
         assertNotNull("the rows are now in a list", a.services.frame().rowsList);
         assertSame(a.services.frame().rowsList, home.list());
         assertTrue(home.ledgerReady());

@@ -7,21 +7,27 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
+import com.coinfolio.portfolio.ui.kit.DrawnRow
 import java.util.function.IntFunction
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
@@ -29,8 +35,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
- * [RowsList] as a LazyColumn: the column, each row and the footer are Views it holds, each in a frame of its own,
- * made when they come on screen and let go when they leave it.
+ * [RowsList] as a LazyColumn: the column and the footer are Views it holds, each in a frame of its own; each row is a
+ * View held so, or a row it draws itself ([DrawnRow]). Rows are made when they come on screen and let go when they
+ * leave it.
  */
 @Suppress("TooManyFunctions") // each function but the Compose ones is one of RowsList's
 internal class LazyRows(
@@ -39,15 +46,19 @@ internal class LazyRows(
     private val side: Int,
     private val motion: RowsList.Motion,
 ) : RowsList {
-    /** Rows shown together: a new batch is made anew, also at the places of the last one. */
-    private class Batch(val count: Int, val make: IntFunction<View>, val gap: Int)
+    /**
+     * Rows shown together, made by [make] as Views or by [draw] as rows the list draws: a new batch is made anew, also
+     * at the places of the last one.
+     */
+    private class Batch(val count: Int, val make: IntFunction<View>?, val draw: IntFunction<DrawnRow>?, val gap: Int)
 
     private val state = LazyListState()
-    private var batch by mutableStateOf(Batch(0, { View(context) }, 0))
+    private var batch by mutableStateOf(Batch(0, null, null, 0))
     private var footer by mutableStateOf<View?>(null)
 
-    /** The rows composed now, by item. */
+    /** The rows composed now, by item: Views, and rows the list draws. */
     private val made = HashMap<Int, View>()
+    private val drawn = HashMap<Int, DrawnRow>()
     private var scope: CoroutineScope? = null
     private val list = Items()
 
@@ -79,11 +90,16 @@ internal class LazyRows(
             item(COLUMN) { Held(column) }
             items(batch.count) { index ->
                 key(batch) {
-                    AndroidView(
-                        factory = { row(batch, index) },
-                        modifier = Modifier.fillMaxWidth(),
-                        onRelease = { frame -> if (made[index + 1]?.parent === frame) made.remove(index + 1) },
-                    )
+                    val draw = batch.draw
+                    if (draw != null) {
+                        Drawn(batch, index, draw)
+                    } else {
+                        AndroidView(
+                            factory = { row(batch, index) },
+                            modifier = Modifier.fillMaxWidth(),
+                            onRelease = { frame -> if (made[index + 1]?.parent === frame) made.remove(index + 1) },
+                        )
+                    }
                 }
             }
             if (footer != null) item(FOOTER) { Held(footer) }
@@ -105,9 +121,22 @@ internal class LazyRows(
         )
     }
 
+    /** The drawn row at [index] of [batch], [side] px from each edge, with the batch's gap under it. */
+    @Composable
+    private fun Drawn(batch: Batch, index: Int, draw: IntFunction<DrawnRow>) {
+        val row = remember(batch, index) { draw.apply(index) }
+        DisposableEffect(row) {
+            drawn[index + 1] = row
+            onDispose { if (drawn[index + 1] === row) drawn.remove(index + 1) }
+        }
+        val edge = with(LocalDensity.current) { side.toDp() }
+        val gap = with(LocalDensity.current) { batch.gap.toDp() }
+        Box(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = gap)) { row.Content() }
+    }
+
     /** The row at [index] of [batch] in a frame [side] px from each edge, with the batch's gap under it. */
     private fun row(batch: Batch, index: Int): View {
-        val row = batch.make.apply(index)
+        val row = batch.make!!.apply(index)
         made[index + 1] = row
         return Frame().apply {
             setPadding(side, 0, side, batch.gap)
@@ -144,7 +173,11 @@ internal class LazyRows(
     override fun view(): View = list
 
     override fun setRows(count: Int, makeRow: IntFunction<View>, rowGap: Int) {
-        batch = Batch(count, makeRow, rowGap)
+        batch = Batch(count, makeRow, null, rowGap)
+    }
+
+    override fun setDrawnRows(count: Int, makeRow: IntFunction<DrawnRow>, rowGap: Int) {
+        batch = Batch(count, null, makeRow, rowGap)
     }
 
     override fun addFooter(footer: View) {
@@ -177,6 +210,13 @@ internal class LazyRows(
         if (direction > 0) state.canScrollForward else state.canScrollBackward
 
     override fun rowsShown(): List<View> = state.layoutInfo.visibleItemsInfo.mapNotNull { made[it.index] }
+
+    override fun drawnRowsOnScreen(): Map<Any, Int> {
+        val top = IntArray(2).also { list.getLocationOnScreen(it) }[1]
+        return state.layoutInfo.visibleItemsInfo
+            .mapNotNull { item -> drawn[item.index]?.let { it.key to top + item.offset } }
+            .toMap()
+    }
 
     private companion object {
         const val COLUMN = "column"

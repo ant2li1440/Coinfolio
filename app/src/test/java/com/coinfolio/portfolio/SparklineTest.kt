@@ -16,6 +16,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import com.coinfolio.portfolio.ui.portfolio.SPARKLINE_TAG
 import java.util.function.IntFunction
@@ -66,7 +67,7 @@ class SparklineTest {
         override fun history(coin: String) = BalanceRecorder.AssetHistoryState(null).also { it.records = records }
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = null
-        override fun showRows(count: Int, makeRow: IntFunction<View>) = Unit
+        override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) = Unit
         override fun screenRoot(): View? = null
         override fun scrollIdle() = true
         override fun openAsset(coin: String) = Unit

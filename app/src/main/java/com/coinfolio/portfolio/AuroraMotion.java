@@ -16,6 +16,8 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.PathInterpolator;
 
+import com.coinfolio.portfolio.ui.kit.Settles;
+
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -33,6 +35,8 @@ final class AuroraMotion {
     private final Map<View, ObjectAnimator> scaling = new WeakHashMap<>();
     private final View.OnTouchListener feedback = this::touchFeedback;
     private final Map<View, Boolean> moving = new WeakHashMap<>();
+    /** What Compose moves, put at rest with the views. */
+    private final Map<Settles, Boolean> drawn = new WeakHashMap<>();
     private final Map<Window, Boolean> windows = new WeakHashMap<>();
     private final Layer theme = new Layer();
     private final Layer chart = new Layer();
@@ -268,10 +272,15 @@ final class AuroraMotion {
         view.setTranslationY(0f);
     }
 
+    /** [row], drawn by Compose, moves: motion puts it at rest with the views it moves. */
+    void moving(Settles row) { drawn.put(row, Boolean.TRUE); }
+
     void beforeReplace() {
         chartRevision++;
         chart.clear();
         for (View view : new ArrayList<>(moving.keySet())) settle(view);
+        for (Settles row : new ArrayList<>(drawn.keySet())) row.settle();
+        drawn.clear();
         for (var item : scaling.entrySet()) {
             item.getValue().cancel();
             View view=item.getKey();

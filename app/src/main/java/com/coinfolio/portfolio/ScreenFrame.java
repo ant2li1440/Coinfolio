@@ -8,6 +8,7 @@ import android.widget.ScrollView;
 import androidx.activity.ComponentActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.coinfolio.portfolio.ui.kit.DrawnRow;
 import com.coinfolio.portfolio.ui.nav.BottomBar;
 
 import java.util.function.IntFunction;
@@ -128,6 +129,16 @@ final class ScreenFrame {
      * replaces the scroll with the list. Rows are [rowGap] apart.
      */
     void showRows(int count, IntFunction<View> makeRow, int rowGap) {
+        list().setRows(count, makeRow, rowGap);
+    }
+
+    /** As [showRows], with rows the list draws itself, in Compose. */
+    void showDrawnRows(int count, IntFunction<DrawnRow> makeRow, int rowGap) {
+        list().setDrawnRows(count, makeRow, rowGap);
+    }
+
+    /** The list of rows; the first call on a page puts it in the scroll's place. */
+    private RowsList list() {
         if (rowsList == null) {
             ViewGroup parent = takeScrollPlace();
             int index = parent.indexOfChild(scroll);
@@ -141,7 +152,7 @@ final class ScreenFrame {
                 ((SwipeRefreshLayout) parent).setOnChildScrollUpCallback((layout, child) -> list.canScroll(-1));
             }
         }
-        rowsList.setRows(count, makeRow, rowGap);
+        return rowsList;
     }
 
     /** Puts [page] where the page's scroll was; the column becomes the page's first item. */

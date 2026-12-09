@@ -166,8 +166,9 @@ final class HomeGraph {
             }
             @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
             @Override public RowsList list(){return a.services.frame().rowsList;}
-            @Override public void showRows(int count,java.util.function.IntFunction<View> makeRow){
-                a.services.frame().showRows(count,makeRow,a.nav.home()?0:a.kit.dp(2));
+            @Override public void showRows(int count,
+                    java.util.function.IntFunction<com.coinfolio.portfolio.ui.kit.DrawnRow> makeRow){
+                a.services.frame().showDrawnRows(count,makeRow,a.nav.home()?0:a.kit.dp(2));
             }
             @Override public View screenRoot(){return a.services.frame().screenRoot;}
             @Override public boolean scrollIdle(){return a.services.frame().listIdle();}

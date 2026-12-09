@@ -99,17 +99,20 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
         // The row's ripple, held and let go, is checked in AuroraMotionAndroidTest#pressFeedbackTracksOnlyTheTouch.
         UiNodes.Node bitcoinRow = row("Bitcoin, BTC");
         assertNotNull(bitcoinRow);
+        // The long portfolio's list draws its rows: the row is a node of the list's Compose view, where its bounds are.
         View bitcoin = bitcoinRow.getHolder();
+        Rect row = bitcoinRow.getBounds();
         Rect visible = new Rect();
-        assertTrue(bitcoin.getGlobalVisibleRect(visible));
-        assertTrue(visible.height() >= Math.round(48 * activity.getResources().getDisplayMetrics().density) - 1);
+        assertTrue(bitcoin.getGlobalVisibleRect(visible) && Rect.intersects(visible, row));
+        assertTrue(row.height() >= Math.round(48 * activity.getResources().getDisplayMetrics().density) - 1);
         // The divider under the row: the Compose line tagged as it.
-        List<Rect> divider = UiNodes.tagged(bitcoin, CoinRowKt.COIN_DIVIDER_TAG);
+        List<Rect> divider = new java.util.ArrayList<>();
+        for (Rect line : UiNodes.tagged(bitcoin, CoinRowKt.COIN_DIVIDER_TAG)) if (row.contains(line)) divider.add(line);
         assertEquals(1, divider.size());
         assertEquals(1, divider.get(0).height());
         // Its texts and the price's description, whether Views or Compose show them.
         List<String> texts = new java.util.ArrayList<>();
-        for (UiNodes.Text shown : UiNodes.texts(bitcoin)) texts.add(shown.getValue());
+        for (UiNodes.Text shown : UiNodes.texts(bitcoin)) if (row.contains(shown.getBounds())) texts.add(shown.getValue());
         assertTrue(texts.toString(), texts.contains("Bitcoin"));
         assertTrue(texts.toString(), texts.contains("BTC"));
         assertTrue(UiNodes.descriptions(bitcoin).stream().anyMatch(said -> said.startsWith("Цена одной BTC: $")));
@@ -186,10 +189,10 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 rows.scrollBy(Math.max(1, rows.view().getHeight()*3/4));
             assertFalse(rows.canScroll(1));
             assertEquals(rows.count()-1, rows.lastShown());
-            List<View> shown = rows.rowsShown();
-            View last = shown.get(shown.size()-1);  // the last item is the footer; this is the last row
-            UiNodes.Node row = UiNodes.all(last).stream()
-                    .filter(node -> node.getDescription().endsWith("Открыть актив")).findFirst().orElse(null);
+            // The last item is the footer; the lowest row that opens an asset is the last row.
+            UiNodes.Node row = UiNodes.all(rows.view()).stream()
+                    .filter(node -> node.getDescription().endsWith("Открыть актив"))
+                    .max(java.util.Comparator.comparingInt(node -> node.getBounds().top)).orElse(null);
             assertNotNull("The last row is found as a screen reader finds it", row);
             assertTrue("Its click handler ran", row.click());
             assertNotNull(get("selectedCoinId"));

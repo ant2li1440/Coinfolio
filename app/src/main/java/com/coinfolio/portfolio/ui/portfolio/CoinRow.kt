@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.pressScale
@@ -58,12 +59,23 @@ class CoinRowTouch(val spoken: String, val accent: Int, val motion: BooleanSuppl
 
 /**
  * A coin row of the home page, drawn by Compose: its line, the note under it (as ViewKit.addNote added it) and the
- * divider, and what [touch] says it does.
+ * divider, and what [touch] says it does. In the page's column it is a View of its own; in a long portfolio's list the
+ * list draws it ([drawn]).
  */
 object CoinRow {
     @JvmStatic
     fun view(context: Context, look: CoinRowLook, touch: CoinRowTouch): View =
-        ComposeView(context).apply { setContent { Content(look, touch) } }
+        ComposeView(context).apply { setContent { RowContent(look, touch, null) } }
+
+    /** The row of [coin] as a list draws it, coming on screen as [arrival] says (null: it is simply there). */
+    @JvmStatic
+    fun drawn(look: CoinRowLook, touch: CoinRowTouch, coin: String, arrival: CoinRowArrival?): DrawnRow =
+        object : DrawnRow {
+            override val key: Any = coin
+
+            @Composable
+            override fun Content() = RowContent(look, touch, arrival)
+        }
 }
 
 /** The opacity of a row's ripple, as its RippleDrawable had it (the accent at 0x21). */
@@ -95,7 +107,7 @@ private fun Divider(color: Int) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Content(look: CoinRowLook, touch: CoinRowTouch) {
+private fun RowContent(look: CoinRowLook, touch: CoinRowTouch, arrival: CoinRowArrival?) {
     val footer = look.footer
     val interaction = remember { MutableInteractionSource() }
     var held by remember { mutableStateOf(false) }
@@ -106,6 +118,7 @@ private fun Content(look: CoinRowLook, touch: CoinRowTouch) {
     CompositionLocalProvider(LocalRippleConfiguration provides ripple) {
         Column(
             Modifier.fillMaxWidth()
+                .arrival(arrival)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
