@@ -7,6 +7,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -64,6 +65,9 @@ class RowMotionTest {
 
     /** The long portfolio's list the rows are shown in, or null: they are in the page's column. */
     private var list: RowsList? = null
+
+    /** The page that scrolls the column, as the home page's ScrollView does; null while the rows are in the list. */
+    private var page: ScrollView? = null
     private lateinit var rows: PortfolioRows
 
     @Before fun start() {
@@ -104,28 +108,31 @@ class RowMotionTest {
     private fun px(dp: Int) = (dp * activity.resources.displayMetrics.density).roundToInt()
 
     /**
-     * Puts the rows on screen, in the page's column or [inList], the long portfolio's list, and lays them out. The
-     * column holds a blank [headerDp] tall over the rows, as the home page holds its header.
+     * Puts the rows on screen, in the page's column, which a page scrolls, or [inList], the long portfolio's list, and
+     * lays them out. The column holds a blank [headerDp] tall over the rows, as the home page holds its header.
      */
     private fun show(inList: Boolean, headerDp: Int = 0) {
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
             .apply { setPalette(AuroraTheme.light()) }
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         if (headerDp > 0) column.addView(View(activity), LinearLayout.LayoutParams(MATCH_PARENT, px(headerDp)))
-        if (inList) {
-            val rowsList = LazyRows(activity, column, 0) { _, _ -> }
-            list = rowsList
-            // Under a bar, as on the home page: a row's place on screen is not its place in the list.
-            activity.setContentView(
-                LinearLayout(activity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(View(activity), LinearLayout.LayoutParams(MATCH_PARENT, px(BAR_DP)))
-                    addView(rowsList.view(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-                },
-            )
+        val shown = if (inList) {
+            LazyRows(activity, column, 0) { _, _ -> }.also { list = it }.view()
         } else {
-            activity.setContentView(column)
+            // Without a scroll bar: it fades in time, and a picture of the rows would show it change.
+            ScrollView(activity).apply {
+                isVerticalScrollBarEnabled = false
+                addView(column)
+            }.also { page = it }
         }
+        // Under a bar, as on the home page: a row's place on screen is not its place in the column or the list.
+        activity.setContentView(
+            LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(View(activity), LinearLayout.LayoutParams(MATCH_PARENT, px(BAR_DP)))
+                addView(shown, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            },
+        )
         rows = PortfolioRows(activity, kit, motion, host())
         rows.addTo(column)
         laidOut()
@@ -142,9 +149,9 @@ class RowMotionTest {
     }
 
     /**
-     * Runs frame after frame, until the rows' motion has ended: Compose's clock, which moves the rows of the list, and
-     * the main looper's, which moves the column's, go on together. Compose is not waited for: with the choreographer
-     * paused, a frame it waits for would never come.
+     * Runs frame after frame, until the rows' motion has ended: Compose's clock, which moves the rows, and the main
+     * looper's go on together. Compose is not waited for: with the choreographer paused, a frame it waits for would
+     * never come.
      */
     private fun settle() {
         repeat(SETTLE_STEPS) {
@@ -173,7 +180,7 @@ class RowMotionTest {
         return picture()
     }
 
-    /** Where each coin row is on screen, top first. */
+    /** Where each coin row is on screen, top first, also those beyond the screen's edge. */
     private fun places(): List<Rect> = UiNodes.all(activity.window.decorView)
         .filter { it.description.startsWith("Позиция ") }
         .map { it.bounds }
@@ -218,8 +225,16 @@ class RowMotionTest {
         assertTrue("then the rows are at rest", rest.sameAs(atRest()))
     }
 
-    private fun sliding(inList: Boolean) {
-        show(inList)
+    /**
+     * After a new sort each row slides from where it was to its new place. The rows may be far down the page: under a
+     * header [headerDp] tall, the page scrolled [scrollDp].
+     */
+    private fun sliding(inList: Boolean, headerDp: Int = 0, scrollDp: Int = 0) {
+        show(inList, headerDp)
+        if (scrollDp > 0) {
+            page!!.scrollBy(0, px(scrollDp))
+            laidOut()
+        }
         settle()
         val places = places()
         val before = drawn()
@@ -330,6 +345,9 @@ class RowMotionTest {
 
     @Test fun afterANewSortTheRowsOfTheLongListSlideToTheirPlaces() = sliding(inList = true)
 
+    @Test fun afterANewSortTheRowsFarDownThePageSlideToTheirPlaces() =
+        sliding(inList = false, headerDp = TALL_HEADER_DP, scrollDp = SCROLL_DP)
+
     @Test fun onlyTheFirstSevenRowsEnter() = sevenEnter(inList = false)
 
     @Test fun onlyTheFirstSevenRowsOfTheLongListEnter() = sevenEnter(inList = true)
@@ -366,6 +384,52 @@ class RowMotionTest {
         assertTrue("rows came on screen", places().size > before + 2)
         settle()
         assertTrue("and are at rest", scrolled.sameAs(drawn()))
+    }
+
+    /**
+     * Of the first rows only those on screen enter: rows under the screen's edge, scrolled on screen while the row
+     * above still enters, are simply there.
+     */
+    @Test fun rowsUnderTheEdgeOfThePageDoNotEnter() {
+        buys = TEN
+        show(inList = false, headerDp = TALL_HEADER_DP)
+        val bottom = UiNodes.screenBounds(page!!).bottom
+        val under = places().map { it.top >= bottom }
+        page!!.scrollBy(0, px(SCROLL_DP))
+        laidOut()
+        val scrolled = drawn()
+        settle()
+        val rest = drawn()
+        val places = places()
+        assertFalse("the row on screen at first enters", middle(scrolled, places[0]) == middle(rest, places[0]))
+        val came = places.filterIndexed { index, place -> under[index] && place.bottom <= bottom }
+        assertTrue("rows came on screen", came.size > 2)
+        for ((index, place) in came.withIndex()) {
+            val label = "row ${index + 1} of those come on screen is at rest"
+            assertEquals(label, middle(rest, place), middle(scrolled, place))
+        }
+    }
+
+    /**
+     * After a new sort only rows that were on screen slide, and only to places on screen: a row coming from under the
+     * screen's edge, and one going there, are in their new places at once.
+     */
+    @Test fun rowsFromOrToUnderTheEdgeOfThePageAreInTheirNewPlacesAtOnce() {
+        show(inList = false, headerDp = TALL_HEADER_DP)
+        settle()
+        val bottom = UiNodes.screenBounds(page!!).bottom
+        // The second row just under the edge: by rank the two rows change places.
+        page!!.scrollBy(0, places()[1].top - bottom)
+        laidOut()
+        assertEquals("one row on screen", 1, places().count { it.top < bottom })
+        val before = drawn()
+        rows.selectSort(PortfolioAnalytics.SORT_RANK)
+        laidOut()
+        val moved = drawn()
+        settle()
+        val after = drawn()
+        assertFalse("the rows on screen changed", before.sameAs(after))
+        assertTrue("and are in their new places from the first frame", moved.sameAs(after))
     }
 
     private companion object {
