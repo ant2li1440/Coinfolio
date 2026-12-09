@@ -80,7 +80,7 @@ class PerformanceChartTest {
     }
 
     private fun chart(
-        type: PerformanceChartView.Type,
+        type: ChartType,
         palette: AuroraTheme.Palette = light,
         selectedAt: Long = 0,
     ) = PerformanceChartView(activity, frame, type, palette, selectedAt, listener)
@@ -195,10 +195,10 @@ class PerformanceChartTest {
     }
 
     @Test fun aNewChartDrawsItselfInOnceFromTheLeft() {
-        val still = chart(PerformanceChartView.Type.VALUE)
+        val still = chart(ChartType.VALUE)
         shown(still)
         val settled = pixels(drawn(still))
-        val fresh = chart(PerformanceChartView.Type.VALUE)
+        val fresh = chart(ChartType.VALUE)
         shown(fresh)
         fresh.animateIn(DRAW_IN_MS)
         // Only the axes and dates at first: no line yet beyond the axis labels.
@@ -213,17 +213,17 @@ class PerformanceChartTest {
         pixels.indices.count { it % CELL_WIDTH > CELL_WIDTH / 4 && pixels[it] == light.chartLine }
 
     @Test fun theFirstDateIsTheLatestValuedOneOrTheChosenOne() {
-        chart(PerformanceChartView.Type.VALUE)
+        chart(ChartType.VALUE)
         // The last point has no valuation: the latest valued one is shown.
         assertSame(frame.points[LAST_VALUED], lastPoint())
-        chart(PerformanceChartView.Type.PRICE, selectedAt = frame.points[CHOSEN].at + HOUR_MS)
+        chart(ChartType.PRICE, selectedAt = frame.points[CHOSEN].at + HOUR_MS)
         assertSame(frame.points[CHOSEN], lastPoint())
-        val line = chart(PerformanceChartView.Type.PROFIT, selectedAt = frame.points[CHOSEN].at)
+        val line = chart(ChartType.PROFIT, selectedAt = frame.points[CHOSEN].at)
         assertSame(frame.points[CHOSEN], line.selectedPoint())
     }
 
     @Test fun aSidewaysDragPicksTheDateUnderTheFingerAndKeepsThePageStill() {
-        val chart = chart(PerformanceChartView.Type.VALUE)
+        val chart = chart(ChartType.VALUE)
         var clicks = 0
         chart.setOnClickListener { clicks++ }
         val page = shown(chart)
@@ -240,7 +240,7 @@ class PerformanceChartTest {
         assertEquals("The chart is clicked once, when the finger lifts", 1, clicks)
         assertSame(end, chart.selectedPoint())
         // A tap at the same place picks the same date.
-        val tapped = chart(PerformanceChartView.Type.VALUE)
+        val tapped = chart(ChartType.VALUE)
         shown(tapped)
         touch(tapped, MotionEvent.ACTION_DOWN, CELL_WIDTH * .4f)
         touch(tapped, MotionEvent.ACTION_UP, CELL_WIDTH * .4f)
@@ -248,7 +248,7 @@ class PerformanceChartTest {
     }
 
     @Test fun anUpwardSwipeIsLeftToThePage() {
-        val chart = chart(PerformanceChartView.Type.VALUE)
+        val chart = chart(ChartType.VALUE)
         val page = shown(chart)
         val before = picked.size
         touch(chart, MotionEvent.ACTION_DOWN, CELL_WIDTH * .8f, CELL_HEIGHT * .8f)
@@ -258,7 +258,7 @@ class PerformanceChartTest {
     }
 
     @Test fun aTouchThePageTakesOverPicksNothing() {
-        val chart = chart(PerformanceChartView.Type.VALUE)
+        val chart = chart(ChartType.VALUE)
         var clicks = 0
         chart.setOnClickListener { clicks++ }
         shown(chart)
@@ -271,7 +271,7 @@ class PerformanceChartTest {
     }
 
     @Test fun theFingerGoingDownIsToldOnceAndTheChartStillAnswers() {
-        val chart = chart(PerformanceChartView.Type.PROFIT)
+        val chart = chart(ChartType.PROFIT)
         var told = 0
         chart.onFingerDown { told++ }
         shown(chart)
@@ -284,7 +284,7 @@ class PerformanceChartTest {
     }
 
     @Test fun theArrowKeysStepThroughTheDates() {
-        val chart = chart(PerformanceChartView.Type.VALUE, selectedAt = frame.points[1].at)
+        val chart = chart(ChartType.VALUE, selectedAt = frame.points[1].at)
         shown(chart)
         // A keyboard takes the screen out of touch mode.
         assertTrue(chart.requestFocusFromTouch())
@@ -322,7 +322,7 @@ class PerformanceChartTest {
         )
         for ((name, theme, palette) in themes) {
             val context = ContextThemeWrapper(activity, theme)
-            val chart = PerformanceChartView(context, frame, PerformanceChartView.Type.VALUE, palette, 0, listener)
+            val chart = PerformanceChartView(context, frame, ChartType.VALUE, palette, 0, listener)
             val cell = FrameLayout(activity).apply { setBackgroundColor(palette.background) }
             cell.addView(chart, FrameLayout.LayoutParams(-1, -1))
             activity.setContentView(
@@ -369,7 +369,7 @@ class PerformanceChartTest {
         )
         for ((name, theme, palette) in themes) {
             val chart = PerformanceChartView(
-                ContextThemeWrapper(activity, theme), frame, PerformanceChartView.Type.VALUE, palette, 0, listener,
+                ContextThemeWrapper(activity, theme), frame, ChartType.VALUE, palette, 0, listener,
             )
             val cell = FrameLayout(activity).apply { setBackgroundColor(palette.background) }
             cell.addView(chart, FrameLayout.LayoutParams(-1, -1))
@@ -413,10 +413,10 @@ class PerformanceChartTest {
             descriptions,
         )
         I18n.use(true)
-        val english = UiNodes.all(shown(chart(PerformanceChartView.Type.VALUE))).single().description
+        val english = UiNodes.all(shown(chart(ChartType.VALUE))).single().description
         assertFalse("In English: $english", english.any { it in 'а'..'я' })
         var clicks = 0
-        val chart = chart(PerformanceChartView.Type.PRICE)
+        val chart = chart(ChartType.PRICE)
         chart.setOnClickListener { clicks++ }
         assertTrue(UiNodes.all(shown(chart)).single().click())
         assertEquals(1, clicks)
@@ -440,7 +440,7 @@ class PerformanceChartTest {
         const val LAST_VALUED = DAYS - 2
         const val CHOSEN = 10
         const val SECOND_BUY = 30
-        val TYPES = PerformanceChartView.Type.values().toList()
+        val TYPES = ChartType.values().toList()
         val ROW_NAMES = listOf("light", "dark", "english")
 
         /**

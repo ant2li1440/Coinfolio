@@ -77,10 +77,10 @@ class ChartPanelTest {
 
     @Test fun titlesAndExplanationsForEveryChart() {
         assertEquals(listOf("Стоимость", "Прибыль", "Доходность", "Цена"),
-            listOf(PerformanceChartView.Type.VALUE, PerformanceChartView.Type.PROFIT, PerformanceChartView.Type.RETURN,
-                PerformanceChartView.Type.PRICE).map { ChartPanel.title(it) })
+            listOf(ChartType.VALUE, ChartType.PROFIT, ChartType.RETURN,
+                ChartType.PRICE).map { ChartPanel.title(it) })
         assertEquals("Прибыль = стоимость − вложено. Докупки не дают скачков.",
-            ChartPanel.explanation(PerformanceChartView.Type.PROFIT))
+            ChartPanel.explanation(ChartType.PROFIT))
     }
 
     @Test fun timesAreShownInUtc() {
@@ -92,9 +92,9 @@ class ChartPanelTest {
 
     @Test fun theChartHasItsExplanation() {
         val full = LinearLayout(activity)
-        panel.render(full, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE)
+        panel.render(full, frame(), null, "portfolio/1m", ChartType.VALUE)
         assertTrue((0 until full.childCount).any { full.getChildAt(it) is PerformanceChartView })
-        assertTrue(texts(full).contains(ChartPanel.explanation(PerformanceChartView.Type.VALUE)))
+        assertTrue(texts(full).contains(ChartPanel.explanation(ChartType.VALUE)))
     }
 
     /**
@@ -113,7 +113,7 @@ class ChartPanelTest {
                 return true
             }
         })
-        panel.render(full, frame(), null, "portfolio/1m", PerformanceChartView.Type.VALUE)
+        panel.render(full, frame(), null, "portfolio/1m", ChartType.VALUE)
         idle()
         val shown = first!!
         assertTrue(shown.toString(), shown.contains("Сейчас · 01.03.2025 12:00 UTC"))
@@ -124,7 +124,7 @@ class ChartPanelTest {
         val full = LinearLayout(activity)
         activity.setContentView(full)
         val frame = frame()
-        panel.render(full, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE)
+        panel.render(full, frame, null, "portfolio/1m", ChartType.VALUE)
         idle()
         val calendar = UiNodes.find(full, "Выбрать дату")
         assertNotNull("The line has a calendar", calendar)
@@ -147,12 +147,12 @@ class ChartPanelTest {
         assertEquals("A picked day draws the chart again", 1, renders)
         val again = LinearLayout(activity)
         activity.setContentView(again)
-        panel.render(again, frame, null, "portfolio/1m", PerformanceChartView.Type.VALUE)
+        panel.render(again, frame, null, "portfolio/1m", ChartType.VALUE)
         idle()
         assertTrue(texts(again).toString(), texts(again).contains("10.02.2025"))
         val hourly = LinearLayout(activity)
         activity.setContentView(hourly)
-        panel.render(hourly, frame("1d"), null, "portfolio/1d", PerformanceChartView.Type.VALUE)
+        panel.render(hourly, frame("1d"), null, "portfolio/1d", ChartType.VALUE)
         idle()
         assertNull("The hourly chart has no calendar", UiNodes.find(hourly, "Выбрать дату"))
         hourly.getLocationOnScreen(at)

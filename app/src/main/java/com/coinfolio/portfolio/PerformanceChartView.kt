@@ -19,25 +19,11 @@ internal class PerformanceChartView(
     context: Context,
     // The emulator tests read the frame drawn here by name.
     private val frame: PerformanceSeries.Frame,
-    type: Type,
+    type: ChartType,
     palette: AuroraTheme.Palette,
     selectedAt: Long,
     listener: Listener,
 ) : AbstractComposeView(context), Settles {
-    enum class Type {
-        /** Market value with the invested amount as a step line; the gap is profit or loss. */
-        VALUE,
-
-        /** Total profit in USD around zero. */
-        PROFIT,
-
-        /** Return on invested money and the time-weighted return of the period, in percent. */
-        RETURN,
-
-        /** Coin price, the break-even price and purchase markers. */
-        PRICE,
-    }
-
     /** Hears the date picked. */
     fun interface Listener {
         fun selected(point: PerformanceSeries.Point)

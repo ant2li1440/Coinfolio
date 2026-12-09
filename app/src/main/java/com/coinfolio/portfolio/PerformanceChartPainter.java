@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import com.coinfolio.portfolio.PerformanceChartView.Type;
 import com.coinfolio.portfolio.domain.*;
 
 import android.content.Context;
@@ -18,14 +17,14 @@ import java.util.Locale;
 
 /**
  * Draws one chart of a {@link PerformanceSeries.Frame} in one of the styles of
- * {@link PerformanceChartView.Type} on an Android canvas, and maps the chart's places to its dates.
+ * {@link ChartType} on an Android canvas, and maps the chart's places to its dates.
  * Lines break wherever a point has no valuation; nothing is interpolated.
  */
 final class PerformanceChartPainter {
     private interface Series { Double of(PerformanceSeries.Point p); }
 
     private final PerformanceSeries.Frame frame;
-    private final Type type;
+    private final ChartType type;
     private final AuroraTheme.Palette palette;
     private final List<PerformanceSeries.Point> points;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), label = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -35,7 +34,7 @@ final class PerformanceChartPainter {
     private float left, right, top, bottom;
     private double low, high, step;
 
-    PerformanceChartPainter(Context context, PerformanceSeries.Frame frame, Type type,
+    PerformanceChartPainter(Context context, PerformanceSeries.Frame frame, ChartType type,
                             AuroraTheme.Palette palette) {
         this.frame = frame; this.type = type; this.palette = palette;
         this.points = frame.points;
@@ -89,16 +88,16 @@ final class PerformanceChartPainter {
                 Double v = s.of(p);
                 if (v != null && Double.isFinite(v)) { min = Math.min(min, v); max = Math.max(max, v); }
             }
-        if (type == Type.PRICE) for (PerformanceSeries.Trade t : frame.trades) {
+        if (type == ChartType.PRICE) for (PerformanceSeries.Trade t : frame.trades) {
             if (t.price > 0) { min = Math.min(min, t.price); max = Math.max(max, t.price); }
         }
         if (!Double.isFinite(min) || !Double.isFinite(max)) { min = 0; max = 1; }
         if (max - min < 1e-12) {
-            double pad = Math.max(Math.abs(max) * .1, type == Type.RETURN ? 1 : 1e-6);
-            min = type == Type.VALUE ? 0 : min - pad;
+            double pad = Math.max(Math.abs(max) * .1, type == ChartType.RETURN ? 1 : 1e-6);
+            min = type == ChartType.VALUE ? 0 : min - pad;
             max = max + pad;
         }
-        if (type == Type.PRICE) { double pad = (max - min) * .06; min = Math.max(0, min - pad); max += pad; }
+        if (type == ChartType.PRICE) { double pad = (max - min) * .06; min = Math.max(0, min - pad); max += pad; }
         step = niceStep(max - min, 4);
         low = Math.floor(min / step) * step;
         high = Math.ceil(max / step) * step;
@@ -161,7 +160,7 @@ final class PerformanceChartPainter {
         paint.setPathEffect(null);
         for (double v = low; v <= high + step / 2; v += step) {
             float gy = y(v);
-            boolean zero = Math.abs(v) < step / 1e6 && type != Type.VALUE && type != Type.PRICE;
+            boolean zero = Math.abs(v) < step / 1e6 && type != ChartType.VALUE && type != ChartType.PRICE;
             paint.setColor(zero ? palette.muted : palette.chartGrid);
             canvas.drawLine(left, gy, right, gy, paint);
             label.setTextAlign(Paint.Align.RIGHT);
@@ -313,7 +312,7 @@ final class PerformanceChartPainter {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(palette.card);
             canvas.drawCircle(px, y(v), 5 * density, paint);
-            paint.setColor(type == Type.PROFIT ? (v >= 0 ? palette.positive : palette.negative) : palette.accent);
+            paint.setColor(type == ChartType.PROFIT ? (v >= 0 ? palette.positive : palette.negative) : palette.accent);
             canvas.drawCircle(px, y(v), 3.5f * density, paint);
         }
     }
@@ -334,10 +333,10 @@ final class PerformanceChartPainter {
     private String dateLabel(long at) { return dateFormat.format(Instant.ofEpochMilli(at)); }
 
     private String axis(double v) {
-        if (type == Type.RETURN) return String.format(Locale.US, step < 1 ? "%+.1f%%" : "%+.0f%%", v);
+        if (type == ChartType.RETURN) return String.format(Locale.US, step < 1 ? "%+.1f%%" : "%+.0f%%", v);
         if (v == 0) return Formats.compact(0);
         String text = Formats.compact(v);
-        return type == Type.PROFIT && v > 0 ? "+" + text : text;
+        return type == ChartType.PROFIT && v > 0 ? "+" + text : text;
     }
 
     // ------------------------------------------------------------------ selection
