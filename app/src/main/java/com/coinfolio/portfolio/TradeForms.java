@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -11,6 +10,7 @@ import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.PageButtonView;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -45,7 +45,7 @@ final class TradeForms {
         kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
         KitFieldState given = new KitFieldState("");
         kit.field(box, "Отдано, " + from.symbol, given, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
-        Button target = kit.styledButton("Выбрать монету, которую получаете", () -> {}, 0, false);
+        PageButtonView target = kit.dialogButton("Выбрать монету, которую получаете", () -> {});
         box.addView(target);
         KitFieldState received = new KitFieldState("");
         KitFormFieldView receivedField = kit.field(box, "Получено монет", received, FormParts.NO_WORDS,
@@ -75,10 +75,10 @@ final class TradeForms {
                 preview.setText("Укажите количества и стоимость сделки.");
             }
         };
-        target.setOnClickListener(v -> host.chooseAsset(picked -> {
+        target.setAction(() -> host.chooseAsset(picked -> {
             to[0] = picked;
             // Set after the form was translated (AccountDialogs), so translated here; the field translates its hint.
-            target.setText(I18n.tr("Получаете: " + picked.symbol));
+            target.setTitle(I18n.tr("Получаете: " + picked.symbol));
             receivedField.reword(new KitFieldWords("Получено, " + picked.symbol, ""));
             update.run();
         }));
@@ -190,7 +190,7 @@ final class TradeForms {
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
         kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        box.addView(kit.styledButton("Выбрать дату", () -> parts.pickDate(date), 0, false));
+        box.addView(kit.dialogButton("Выбрать дату", () -> parts.pickDate(date)));
         Double quote = host.quote(coinId);
         KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.soldQuantity()));
         kit.field(box, "Продано, " + definition.symbol, amount, FormParts.NO_WORDS, KitKeyboard.DECIMAL);

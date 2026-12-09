@@ -56,6 +56,9 @@ class QuoteControlsTest {
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private val now = System.currentTimeMillis() // the status line compares with the real clock
 
+    /** Shows the dialogs as the app does: styled, and with what a button drawn by Compose needs to be drawn. */
+    private val shower = AccountDialogs(activity, kit, motion) { false }
+
     private class Fake(var prices: Map<String, Double>) : QuoteSources {
         var calls = 0
         override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot {
@@ -110,12 +113,13 @@ class QuoteControlsTest {
             override fun openHistory() {}
             override fun saveAuto(on: Boolean) { saved += "auto=$on" }
             override fun saveMinutes(minutes: Int) { saved += "minutes=$minutes" }
-            override fun dialog() = AlertDialog.Builder(activity)
-            override fun show(dialog: AlertDialog) = dialog.show()
+            override fun dialog(): AlertDialog.Builder = shower.builder()
+            override fun show(dialog: AlertDialog) = shower.show(dialog)
         })
     }
 
     @After fun tearDown() {
+        shower.dismissAll()
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
         Dispatchers.resetMain()
@@ -150,6 +154,14 @@ class QuoteControlsTest {
         // PerformanceChartTest.settle).
         Snapshot.sendApplyNotifications()
         compose.waitForIdle()
+    }
+
+    /** The button described as [description] in [root], as Compose shows it after its next frame (see [onScreen]). */
+    private fun button(root: View, description: String): UiNodes.Node? {
+        shadowOf(Looper.getMainLooper()).idle()
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
+        return UiNodes.find(root, description)
     }
 
     /** The panel's status line, on the screen, as it reads there (a View or Compose). */
@@ -240,10 +252,10 @@ class QuoteControlsTest {
         val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
         val root = dialog.window!!.decorView
         val auto = views(root).filterIsInstance<Switch>().single()
-        assertTrue("The interval can be chosen", UiNodes.find(root, EVERY_5)!!.enabled)
+        assertTrue("The interval can be chosen", button(root, EVERY_5)!!.enabled)
         auto.performClick()
         assertFalse(model.auto)
-        assertFalse("Not while prices are refreshed by hand", UiNodes.find(root, EVERY_5)!!.enabled)
+        assertFalse("Not while prices are refreshed by hand", button(root, EVERY_5)!!.enabled)
         assertEquals(listOf("auto=false"), saved)
     }
 
@@ -252,15 +264,15 @@ class QuoteControlsTest {
         controls.showSettings()
         val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
         val root = dialog.window!!.decorView
-        assertTrue("«$EVERY_5» handled the tap", UiNodes.find(root, EVERY_5)!!.click())
+        assertTrue("«$EVERY_5» handled the tap", button(root, EVERY_5)!!.click())
         val choices = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
         assertEquals("Интервал обновления", shadowOf(choices).title)
         shadowOf(choices).clickOnItem(1) // «15 минут»
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(15, model.minutes)
         assertEquals(listOf("minutes=15"), saved)
-        assertNull(UiNodes.find(root, EVERY_5))
-        assertTrue("The button says the interval chosen", UiNodes.find(root, "Каждые 15 мин")!!.enabled)
+        assertNull(button(root, EVERY_5))
+        assertTrue("The button says the interval chosen", button(root, "Каждые 15 мин")!!.enabled)
     }
 
     private companion object {

@@ -157,7 +157,7 @@ final class OperationForms {
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
         kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        box.addView(kit.styledButton("Выбрать дату", () -> parts.pickDate(date), 0, false));
+        box.addView(kit.dialogButton("Выбрать дату", () -> parts.pickDate(date)));
         String label = fee ? "Списать монет, " + definition.symbol : actualBalance
                 ? "Фактический остаток, " + definition.symbol
                 : "Изменение количества со знаком + или −, " + definition.symbol;

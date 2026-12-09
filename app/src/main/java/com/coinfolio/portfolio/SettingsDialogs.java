@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.TimePickerDialog;
 import android.view.View;
-import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -14,6 +13,7 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 
 import com.coinfolio.portfolio.ui.kit.OptionsView;
+import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 
 import java.util.Arrays;
@@ -98,11 +98,11 @@ final class SettingsDialogs {
         box.addView(daily, new LinearLayout.LayoutParams(-1, -2));
         kit.addNote(box, "Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
                 + "Если суммы скрыты, в уведомлении будут только проценты.", 12, kit.muted);
-        Button time = kit.styledButton("Время: " + DailySummary.time(activity), null, 0, false);
-        time.setOnClickListener(v -> new TimePickerDialog(activity, (picker, h, m) -> {
+        PageButtonView time = kit.dialogButton("Время: " + DailySummary.time(activity), () -> {});
+        time.setAction(() -> new TimePickerDialog(activity, (picker, h, m) -> {
             host.settings().setDailySummaryTime(h, m);
-            // The dialog was translated as it opened; what it says later is translated here.
-            time.setText(I18n.tr("Время: " + DailySummary.time(activity)));
+            // Said in the interface's language: the button translates what it is given, as it draws it.
+            time.setTitle("Время: " + DailySummary.time(activity));
             host.render();
         }, DailySummary.time(activity).getHour(), DailySummary.time(activity).getMinute(), true).show());
         box.addView(time);

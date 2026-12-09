@@ -25,6 +25,7 @@ import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
+import com.coinfolio.portfolio.ui.kit.PageButtonView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -175,7 +176,7 @@ final class AccountDialogs {
 
     /**
      * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
-     * a coin's sign and an icon button draw themselves in the colours they are given.
+     * a coin's sign, an icon button and a button of the dialog draw themselves in the colours they are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -196,6 +197,12 @@ final class AccountDialogs {
             kit.recolor((KitIconButtonView) view);
             return;
         }
+        if (view instanceof PageButtonView) {
+            Object role = view.getTag();
+            boolean primary = "aurora.primary".equals(role);
+            if (primary || "aurora.button".equals(role)) ((PageButtonView) view).restyle(kit.dialogButtonLook(primary));
+            return;
+        }
         AuroraTheme.Palette palette = kit.palette;
         Object role = view.getTag();
         if ("aurora.purchasePage".equals(role)) view.setBackgroundColor(kit.page);
@@ -207,19 +214,8 @@ final class AccountDialogs {
             ((KitGlyphView) view).setColor(kit.accent);
         }
         if (view instanceof Button) {
-            Button button = (Button) view;
-            boolean primary = "aurora.primary".equals(role);
-            int color = primary ? palette.primaryText : kit.ink;
-            if (primary || "aurora.button".equals(role)) {
-                // A button of the kit stays muted while it cannot be used, as ViewKit.styledButton made it.
-                button.setTextColor(kit.buttonText(color));
-            } else {
-                button.setTextColor(color);
-            }
-            if (primary) button.setBackground(kit.primarySurface());
-            else if ("aurora.button".equals(role)) {
-                button.setBackground(kit.interactiveSurface(palette.card, palette.card, kit.line));
-            }
+            // A switch, or one of the dialog's own buttons (style gives those the accent colour after).
+            ((Button) view).setTextColor(kit.ink);
         } else if (view instanceof TextView) {
             TextView label = (TextView) view;
             label.setTextColor(labelColor(role, label.getCurrentTextColor()));

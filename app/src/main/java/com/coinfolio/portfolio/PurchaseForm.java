@@ -109,19 +109,19 @@ final class PurchaseForm {
                 recalculate.run();
             }
         });
-        box.addView(kit.styledButton("Подставить цену × количество", () -> {
+        box.addView(kit.dialogButton("Подставить цену × количество", () -> {
             manual[0] = false;
             recalculate.run();
-        }, 0, false));
+        }));
         if (existing != null) recalculate.run();
         TextView error = kit.text("", 12, kit.negative, false);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         box.addView(error);
         LinearLayout actions = kit.horizontal();
-        actions.addView(kit.styledButton("Отмена", dialog::dismiss, 0, false), new LinearLayout.LayoutParams(0, -2, 1));
+        actions.addView(kit.dialogButton("Отмена", dialog::dismiss), new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(0, -2, 1.25f);
         saveParams.leftMargin = kit.dp(8);
-        actions.addView(kit.styledButton(existing == null ? "✓  Добавить" : "✓  Сохранить", () -> {
+        actions.addView(kit.dialogButton(existing == null ? "✓  Добавить" : "✓  Сохранить", () -> {
             if (!dialog.isShowing()) return;
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
@@ -140,7 +140,7 @@ final class PurchaseForm {
                 error.setText(ex instanceof NumberFormatException
                         ? "Укажите корректную цену, количество и вложенную сумму." : ex.getMessage());
             }
-        }, 1, false), saveParams);
+        }, true), saveParams);
         box.addView(actions);
         box.addView(new View(activity), new LinearLayout.LayoutParams(-1, 0, 1));
 

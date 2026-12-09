@@ -9,6 +9,8 @@ import android.widget.ListView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinSearch
 import com.coinfolio.portfolio.domain.Portfolio
 import java.time.Duration
@@ -20,6 +22,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -33,6 +36,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class CoinPickerTest {
+    @get:Rule val compose = createEmptyComposeRule()
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
@@ -191,13 +195,22 @@ class CoinPickerTest {
         picker.search { picked += it }
         idle()
         val dialog = latest()
+        // Drawn after each layout, as on a device: Compose waits for that before it is idle (see WindowFrames).
+        WindowFrames.drawAfterLayout(dialog.window!!)
         fields(dialog.window!!.decorView).single().type(term)
         assertTrue("«Найти» handled the tap", findButton(dialog).click())
         return dialog
     }
 
-    /** «Найти» as a screen reader finds it, whether it is a View or drawn by Compose. */
-    private fun findButton(dialog: AlertDialog): UiNodes.Node = UiNodes.find(dialog.window!!.decorView, "Найти")!!
+    /**
+     * «Найти» as a screen reader finds it, once Compose has shown the dialog's last change: it shows one on its next
+     * frame, which the test's own clock gives (see QuoteControlsTest.onScreen).
+     */
+    private fun findButton(dialog: AlertDialog): UiNodes.Node {
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
+        return UiNodes.find(dialog.window!!.decorView, "Найти")!!
+    }
 
     /** CoinGecko answers the searches made so far, and the dialog hears it. */
     private fun answer() {
