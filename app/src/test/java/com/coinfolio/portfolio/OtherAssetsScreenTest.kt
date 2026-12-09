@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.app.AlertDialog
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -395,7 +394,7 @@ class OtherAssetsScreenTest {
     }
 
     @Test fun typedNumbersReadSpacesAndBothDecimalMarks() {
-        fun read(raw: String) = ViewKit.number(EditText(activity).apply { setText(raw) })
+        fun read(raw: String) = ViewKit.number(raw)
         assertEquals(1234.5, read("1 234,5"), 0.0)
         assertEquals(1234.5, read("1,234.5"), 0.0)
         assertEquals(1234.5, read("1 234.5"), 0.0)

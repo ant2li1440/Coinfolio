@@ -401,7 +401,7 @@ class SwapFormTest {
         /** A swap's id: «swap_» and a random UUID without its dashes. */
         val SWAP_ID = Regex("swap_[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}")
 
-        /** Where a field's text starts: ViewKit.input's 12dp in from the field's left edge. */
+        /** Where a field's text starts: 12dp in from the field's left edge (KitFieldFit.FORM). */
         const val TEXT_START_DP = 12
 
         const val SETTLE_STEPS = 20

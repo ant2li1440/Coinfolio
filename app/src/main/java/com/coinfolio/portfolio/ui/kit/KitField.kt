@@ -520,7 +520,7 @@ private fun states(pressed: Boolean, focused: Boolean): IntArray = when {
 }
 
 /**
- * A one-line form field drawn by Compose as ViewKit.input drew its EditText (a NumberField): what is typed, at 18sp,
+ * A one-line form field drawn by Compose as the forms drew their EditTexts (NumberFields): what is typed, at 18sp,
  * 12dp in from the sides and 10dp from the top and bottom, in the middle of a surface at least 52dp high; the hint in
  * the muted colour while it is empty. With large type the surface is as high as the EditText's: what it lays out
  * ([editableLine]) or its hint, whichever is higher, and 10dp above and below. That is a form's field

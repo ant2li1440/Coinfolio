@@ -10,7 +10,6 @@ import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -372,27 +371,9 @@ final class ViewKit {
         parent.addView(column, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
-    EditText input(LinearLayout box, String label, String value, int type) {
-        addText(box, label, 13, muted, false);
-        EditText field = new NumberField(context);
-        field.setSingleLine();
-        field.setInputType(type);
-        field.setTextColor(ink);
-        field.setHintTextColor(muted);
-        field.setMinHeight(dp(52));
-        field.setMinimumHeight(dp(52));
-        field.setPadding(dp(12), dp(10), dp(12), dp(10));
-        field.setBackground(interactiveSurface(palette.raised, palette.raised, line));
-        field.setText(value);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(3), 0, dp(10));
-        box.addView(field, lp);
-        return field;
-    }
-
     /**
-     * A form field's look ([KitFormFieldLook]) in the current palette: as input drew it, the label muted, the text
-     * in ink and the hint muted, the cursor accent, the field raised with a line around it.
+     * A form field's look ([KitFormFieldLook]) in the current palette: as the forms drew their EditTexts, the label
+     * muted, the text in ink and the hint muted, the cursor accent, the field raised with a line around it.
      */
     KitFormFieldLook formFieldLook() {
         return formFieldLook(KitFieldFit.FORM);
@@ -410,8 +391,8 @@ final class ViewKit {
 
     /**
      * A form field drawn by Compose ([KitFormFieldView]): [label] above it and, 3dp under, the field with what
-     * [state] holds, asking for [keyboard]. Placed as input placed its EditText, across [box], 10dp above what
-     * follows.
+     * [state] holds, asking for [keyboard]. Placed as the forms placed their EditTexts, across [box], 10dp above
+     * what follows.
      */
     KitFormFieldView field(LinearLayout box, String label, KitFieldState state, KitFieldWords words,
             KitKeyboard keyboard) {
@@ -424,7 +405,7 @@ final class ViewKit {
 
     /**
      * A form field drawn by Compose ([KitFormFieldView]) without a label of its own, under one the form adds apart
-     * (addText): placed as input placed its EditText under its label, 3dp under it, 10dp above what follows.
+     * (addText): placed as the forms placed an EditText under its label, 3dp under it, 10dp above what follows.
      */
     KitFormFieldView field(LinearLayout box, KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
         KitFormFieldView field = new KitFormFieldView(context, null, state, words, formFieldLook(), keyboard);
@@ -460,11 +441,6 @@ final class ViewKit {
     /** A decorative icon that screen readers and touches pass over. */
     KitGlyphView glyph(String name, int color) {
         return new KitGlyphView(context, name, color);
-    }
-
-    /** The number typed in [field]: spaces dropped, a comma read as the decimal point. */
-    static double number(EditText field) {
-        return number(field.getText().toString());
     }
 
     /** The number [typed]: spaces dropped, a comma read as the decimal point. */

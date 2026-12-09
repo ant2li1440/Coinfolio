@@ -11,7 +11,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.DatePicker;
-import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
@@ -206,12 +205,7 @@ final class AccountDialogs {
         if ("aurora.purchaseGlyph".equals(role) && view instanceof KitGlyphView) {
             ((KitGlyphView) view).setColor(kit.accent);
         }
-        if (view instanceof EditText) {
-            EditText field = (EditText) view;
-            field.setTextColor(kit.ink);
-            field.setHintTextColor(kit.muted);
-            field.setBackground(kit.interactiveSurface(palette.raised, palette.raised, kit.line));
-        } else if (view instanceof Button) {
+        if (view instanceof Button) {
             Button button = (Button) view;
             boolean primary = "aurora.primary".equals(role);
             button.setTextColor(primary ? palette.primaryText : kit.ink);

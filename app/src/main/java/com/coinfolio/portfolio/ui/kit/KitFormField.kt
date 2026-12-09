@@ -25,8 +25,8 @@ private const val LABEL_ENDS_DP = 5
 private const val GAP_DP = 3
 
 /**
- * A field of a form with its [label] above it, as ViewKit.input laid them out: the label as ViewKit.addText (13sp
- * sized as a TextView sizes it, 5dp above and below, translated), 3dp under it the field ([KitField]). Without a
+ * A field of a form with its [label] above it, as the forms laid out their EditTexts: the label as ViewKit.addText
+ * (13sp sized as a TextView sizes it, 5dp above and below, translated), 3dp under it the field ([KitField]). Without a
  * label (null: the form puts its own above, apart) it is the field alone. Its width is what it is given; where it is
  * only given room (a dialog finding how wide to be), it takes what its label and field need, as the EditText did, not
  * all the room.
