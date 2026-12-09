@@ -5,7 +5,6 @@ import android.app.Dialog
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -121,8 +120,7 @@ class OperationFormsTest {
         val invested = typing(form)[3]
         assertEquals("5000.0", invested.text) // price × quantity until typed over
         invested.type("5010")
-        all(form.window!!.decorView, Button::class.java).single { it.text.toString().contains("Добавить") }
-            .performClick()
+        assertTrue(UiNodes.all(form.window!!.decorView).single { it.description.contains("Добавить") }.click())
         idle()
         val captor = ArgumentCaptor.forClass(Portfolio.Purchase::class.java)
         verify(cloud).upsert(captor.capture(), any())
@@ -216,8 +214,7 @@ class OperationFormsTest {
         fixture.activity.services.forms().showSwap("bitcoin")
         val form = alert()
         typing(form)[0].type("20-05-2026")
-        all(form.window!!.decorView, Button::class.java).single { it.text.toString().startsWith("Выбрать монету") }
-            .performClick()
+        assertTrue(UiNodes.all(form.window!!.decorView).single { it.description.startsWith("Выбрать монету") }.click())
         val chooser = alert()
         val spinner = all(chooser.window!!.decorView, Spinner::class.java).single()
         val eth = (0 until spinner.adapter.count)
