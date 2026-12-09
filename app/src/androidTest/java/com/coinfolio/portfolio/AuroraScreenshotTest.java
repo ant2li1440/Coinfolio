@@ -131,7 +131,11 @@ public class AuroraScreenshotTest {
                 onMain(() -> {
                     View chart=requireView(activity.getWindow().getDecorView(),v->v.getClass().getSimpleName().equals("PerformanceChartView"));
                     chart.requestRectangleOnScreen(new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight()),true);
-                    chart.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,new android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+                    // The arrow keys reach the chart through Compose's focus, as from a keyboard; the screen stays in
+                    // touch mode, so the picture shows no focus highlight.
+                    assertTrue(chart.requestFocus());
+                    chart.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+                    chart.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
                     // What a screen reader hears, whether the chart is a View or drawn by Compose.
                     assertTrue(UiNodes.all(chart).stream().anyMatch(n -> n.getDescription().contains("выбрать дату")));
                 });

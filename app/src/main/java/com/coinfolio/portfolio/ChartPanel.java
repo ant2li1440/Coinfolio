@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
-import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
 
@@ -176,10 +175,7 @@ final class ChartPanel {
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, kit.dp(220));
         chartParams.topMargin = kit.dp(6);
         panel.addView(chart, chartParams);
-        chart.setOnTouchListener((view, event) -> {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) motion.finishChart(chart);
-            return false;
-        });
+        chart.onFingerDown(() -> motion.finishChart(chart));
         kit.addNote(panel, explanation(type), 11, kit.muted);
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);

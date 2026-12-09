@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -21,6 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -144,11 +153,13 @@ private val Decelerate = Easing { 1f - (1f - it).pow(DECELERATION) }
 
 /**
  * The [chart] as wide and tall as [modifier] makes it: its series drawn in from the left once asked, at its
- * opacity. A sideways drag or a tap picks the date under the finger (the page keeps still meanwhile); a lifted
- * finger and a screen reader's click [click] it.
+ * opacity. Every finger that comes down on it is told to [fingerDown] first. A sideways drag or a tap picks the
+ * date under the finger (the page keeps still meanwhile); a lifted finger and a screen reader's click [click] it.
+ * It takes the keyboard's focus, as one control, under Android's focus highlight (drawn at full strength while
+ * the chart fades in, as over a View), and the left and right arrows step through the dates.
  */
 @Composable
-internal fun HistoryChart(chart: ChartState, modifier: Modifier, click: () -> Boolean) {
+internal fun HistoryChart(chart: ChartState, modifier: Modifier, fingerDown: () -> Unit, click: () -> Boolean) {
     chart.scope = rememberCoroutineScope()
     val request = chart.drawIn
     LaunchedEffect(request) {
@@ -160,15 +171,36 @@ internal fun HistoryChart(chart: ChartState, modifier: Modifier, click: () -> Bo
     }
     Canvas(
         modifier
+            .focusHighlight()
             .graphicsLayer { alpha = chart.opacity }
             .semantics {
                 contentDescription = chart.spoken
                 onClick { click() }
             }
-            .pointerInput(chart) { followFinger({ click() }) { chart.pickAt(it) } },
+            .pointerInput(chart) { awaitEachGesture { awaitFingerDown(fingerDown) } }
+            .pointerInput(chart) { followFinger({ click() }) { chart.pickAt(it) } }
+            .onKeyEvent { event -> stepped(chart, event) }
+            .focusable(),
     ) {
         drawIntoCanvas { chart.draw(it.nativeCanvas, size.height.toInt()) }
     }
+}
+
+/** An arrow key pressed steps the date picked on [chart]; any other key is left to the page. */
+private fun stepped(chart: ChartState, event: KeyEvent): Boolean {
+    val steps = when (event.key) {
+        Key.DirectionLeft -> -1
+        Key.DirectionRight -> 1
+        else -> return false
+    }
+    if (event.type == KeyEventType.KeyDown) chart.step(steps)
+    return true
+}
+
+/** The first finger down, seen before the chart answers it (as a page's touch listener saw it), is told. */
+private suspend fun AwaitPointerEventScope.awaitFingerDown(told: () -> Unit) {
+    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    told()
 }
 
 /** A finger has moved sideways once it has gone this far (dp), more across than down. */
