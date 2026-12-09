@@ -181,6 +181,47 @@ class CoinRowTouchTest {
         assertEquals(listOf("bitcoin"), opened)
     }
 
+    /**
+     * Whether a held row shrinks is asked at the touch, as AuroraMotion.press asked it: motion turned off after the
+     * rows were made, a held row keeps its size, and still ripples and opens its coin.
+     */
+    @Test
+    fun withMotionTurnedOffAHeldRowKeepsItsSize() {
+        val row = firstRow()
+        motion.setEnabled(false)
+        val edge = spots(row).second
+        val (x, y) = centre(row)
+        val rest = drawn()
+
+        touch(MotionEvent.ACTION_DOWN, x, y)
+        settle()
+        assertEquals("held, the row keeps its size", rest.at(edge), drawn().at(edge))
+        assertEquals("held, its ripple is pressed all the same", 1, UiRipples.pressed(row.holder))
+
+        touch(MotionEvent.ACTION_UP, x, y)
+        settle()
+        assertEquals(listOf("bitcoin"), opened)
+    }
+
+    /** Motion turned on after the rows were made, a held row shrinks. */
+    @Test
+    fun withMotionTurnedOnAHeldRowShrinks() {
+        motion.setEnabled(false)
+        val row = firstRow()
+        motion.setEnabled(true)
+        val (page, edge) = spots(row)
+        val (x, y) = centre(row)
+        val rest = drawn()
+
+        touch(MotionEvent.ACTION_DOWN, x, y)
+        settle()
+        assertEquals("held, the row shrinks away from its edge: the page shows there", rest.at(page), drawn().at(edge))
+
+        touch(MotionEvent.ACTION_CANCEL, x, y)
+        settle()
+        assertEquals("let go, the row is back as it was", rest.at(edge), drawn().at(edge))
+    }
+
     /** In English a screen reader hears the row in English, as it hears the rest of the page. */
     @Test
     fun inEnglishTheRowIsSaidInEnglish() {
