@@ -40,13 +40,17 @@ class ExchangesScreenTest {
 
     /** The open account, as the app keeps it; [AccountSession.next] is what opening another one does. */
     private val session = AccountSession(activity) { null }
-    private val kit = ViewKit(activity, AuroraMotion(activity, activity.getSharedPreferences("m", 0)),
-        CoinLogoLoader(activity)) { hidden }.apply { setPalette(AuroraTheme.palette(activity)) }
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
+
+    /** Shows the forms as the app does: in a window that has what Compose needs, as wide as the screen. */
+    private val dialogs = AccountDialogs(activity, kit, motion) { hidden }
     private val host = object : ExchangesScreen.Host {
         override fun amountsHidden() = hidden
         override fun recordedByTicker() = mapOf("BTC" to 0.5)
-        override fun dialog() = AlertDialog.Builder(activity)
-        override fun showForm(dialog: AlertDialog) = dialog.show()
+        override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
         override fun sessionScope() = session.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false
@@ -100,10 +104,11 @@ class ExchangesScreenTest {
     private fun shown(page: View): List<String> = UiNodes.texts(onScreen(page)).map { it.value }
 
     /**
-     * The page leaves the screen and what it left scheduled runs: a Compose page left with a frame pending
-     * would hold up Compose in the tests that follow.
+     * The forms close, the page leaves the screen and what it left scheduled runs: a Compose page left with a frame
+     * pending would hold up Compose in the tests that follow.
      */
     @After fun drain() {
+        dialogs.dismissAll()
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
     }
