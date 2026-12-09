@@ -9,6 +9,11 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import java.time.Duration
@@ -61,6 +66,17 @@ class ScreenFrameTest {
     /** Where [view] starts on the screen, from its top. */
     private fun top(view: View) = IntArray(2).also { view.getLocationOnScreen(it) }[1]
 
+    /** The rows of [list] on screen, top first: each one's place among the rows and where it begins on screen. */
+    private fun rowsOnScreen(list: RowsList): List<Pair<Int, Int>> =
+        list.drawnRowsOnScreen().entries.map { (it.key as Int) to it.value }.sortedBy { it.second }
+
+    /** The Compose root under [view]. */
+    private fun composeRoot(view: View): ViewRootForTest? = when (view) {
+        is ViewRootForTest -> view
+        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { composeRoot(view.getChildAt(it)) }
+        else -> null
+    }
+
     /** [view] is [parent] or inside it. */
     private fun inside(view: View, parent: View): Boolean =
         view === parent || (view.parent as? View)?.let { inside(it, parent) } == true
@@ -108,7 +124,7 @@ class ScreenFrameTest {
     @Test fun rowsReplaceTheScrollAndTheColumnBecomesTheListHeader() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
         frame.content.addView(row("header"))
-        frame.showRows(3, { row("row $it") }, kit.dp(2))
+        frame.showDrawnRows(3, BlankRows.of(ROW_DP), kit.dp(2))
         val list = frame.rowsList
         assertNotNull(list)
         assertSame(frame.pullPrices, list.view().parent)
@@ -118,23 +134,26 @@ class ScreenFrameTest {
         idle()
         assertEquals("The column first", 0, list.firstShown())
         assertTrue("The column is in the list", inside(frame.content, list.view()))
-        val rows = list.rowsShown()
-        assertEquals(listOf("row 0", "row 1", "row 2"), rows.map { (it as TextView).text.toString() })
-        assertTrue("The rows under the column", top(rows[0]) >= top(frame.content) + frame.content.height)
-        assertEquals("Rows 2dp apart", kit.dp(2), top(rows[1]) - top(rows[0]) - rows[0].height)
-        assertEquals("12dp at each side", kit.dp(12), rows[0].left - list.view().left)
-        frame.showRows(5, { row("again $it") }, 0)
+        val rows = rowsOnScreen(list)
+        assertEquals(listOf(0, 1, 2), rows.map { it.first })
+        assertTrue("The rows under the column", rows[0].second >= top(frame.content) + frame.content.height)
+        assertEquals("Rows 2dp apart", kit.dp(2), rows[1].second - rows[0].second - kit.dp(ROW_DP))
+        val left = IntArray(2).also { list.view().getLocationOnScreen(it) }[0]
+        val drawn = UiNodes.tagged(list.view(), BlankRows.TAG)
+        assertEquals("12dp at each side", kit.dp(12), drawn[0].left - left)
+        assertEquals(kit.dp(12), left + list.view().width - drawn[0].right)
+        frame.showDrawnRows(5, BlankRows.of(OTHER_ROW_DP), 0)
         assertSame("A second batch reuses the list", list, frame.rowsList)
         assertEquals(6, list.count())
         idle()
-        val again = list.rowsShown()
-        assertEquals("again 0", (again[0] as TextView).text.toString())
-        assertEquals("No gap", 0, top(again[1]) - top(again[0]) - again[0].height)
+        val again = rowsOnScreen(list)
+        assertEquals("The new rows, from the first", 0, again[0].first)
+        assertEquals("As tall as the new rows, no gap", kit.dp(OTHER_ROW_DP), again[1].second - again[0].second)
     }
 
     @Test fun thePullRefreshesPricesOnlyWhenTheListIsAtItsStart() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.showRows(60, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        frame.showDrawnRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList
         assertFalse("At the start", frame.pullPrices.canChildScrollUp())
@@ -143,8 +162,8 @@ class ScreenFrameTest {
         idle()
         assertTrue("Scrolled down: the list scrolls back first", frame.pullPrices.canChildScrollUp())
         assertTrue(list.canScroll(-1))
-        val firstRow = (list.rowsShown().first() as TextView).text.toString()
-        assertEquals("The rows shown start at the first item shown", "row ${list.firstShown() - 1}", firstRow)
+        val firstRow = rowsOnScreen(list).first().first
+        assertEquals("The rows shown start at the first item shown", list.firstShown() - 1, firstRow)
         list.showAt(list.count() - 1, 0)
         idle()
         assertEquals("At the end", list.count() - 1, list.lastShown())
@@ -158,7 +177,7 @@ class ScreenFrameTest {
      */
     @Test fun aListDraggedUpByAFingerScrollsWithoutARefresh() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.showRows(60, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        frame.showDrawnRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList
         val page = frame.pullPrices
@@ -208,7 +227,7 @@ class ScreenFrameTest {
         frame.content.addView(row("tall").apply { height = kit.dp(600) })
         val field = row("field").apply { height = kit.dp(40) }
         frame.content.addView(field)
-        frame.showRows(30, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        frame.showDrawnRows(30, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList.view()
         assertTrue("Below the list's bottom", top(field) >= top(list) + list.height)
@@ -224,18 +243,26 @@ class ScreenFrameTest {
     }
 
     /**
-     * A row cut by the list's bottom asking to be seen (a row taking focus) has the list scrolled until it is whole.
+     * A row cut by the list's bottom taking focus (as a coin row does from a keyboard) has the list scrolled until it
+     * is whole on screen.
      */
-    @Test fun aRowAskingToBeSeenIsScrolledOnScreen() {
+    @Test fun aRowTakingFocusIsScrolledOnScreen() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.showRows(30, { row("row $it").apply { height = kit.dp(50) } }, 0)
+        frame.showDrawnRows(30, BlankRows.focusable(FOCUS_ROW_DP), 0)
         idle()
-        val list = frame.rowsList.view()
-        val cut = frame.rowsList.rowsShown().first { top(it) + it.height > top(list) + list.height }
-        cut.requestRectangleOnScreen(Rect(0, 0, cut.width, cut.height), false)
+        val list = frame.rowsList
+        val bottom = top(list.view()) + list.view().height
+        val (cut, cutTop) = rowsOnScreen(list).first { it.second + kit.dp(FOCUS_ROW_DP) > bottom }
+        val root = composeRoot(list.view())!!
+        val row = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).first {
+            it.config.getOrNull(SemanticsProperties.TestTag) == BlankRows.TAG &&
+                UiNodes.onScreen(root, it.boundsInRoot).top == cutTop
+        }
+        row.config[SemanticsActions.RequestFocus].action!!.invoke()
         glide()
-        assertTrue("Brought up", whole(cut, list))
-        assertTrue("The list moved", frame.rowsList.firstShown() > 0 || frame.rowsList.firstTop() < 0)
+        val now = rowsOnScreen(list).first { it.first == cut }.second
+        assertTrue("Brought up", now >= top(list.view()) && now + kit.dp(FOCUS_ROW_DP) <= bottom)
+        assertTrue("The list moved", list.firstShown() > 0 || list.firstTop() < 0)
     }
 
     /** The column scrolled off the list and back is in the list again: its item is made anew with it. */
@@ -243,7 +270,7 @@ class ScreenFrameTest {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
         val title = row("title")
         frame.content.addView(title)
-        frame.showRows(60, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        frame.showDrawnRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList
         list.showAt(list.count() - 1, 0)
@@ -254,17 +281,20 @@ class ScreenFrameTest {
         assertTrue("Back", title.isAttachedToWindow && inside(title, list.view()))
     }
 
-    /** A row asking to be seen at once is scrolled on screen there and then, without gliding. */
-    @Test fun aRowAskingToBeSeenAtOnceIsScrolledThereAndThen() {
+    /** A view in the column asking to be seen at once is scrolled on screen there and then, without gliding. */
+    @Test fun aViewInTheColumnAskingToBeSeenAtOnceIsScrolledThereAndThen() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.showRows(30, { row("row $it").apply { height = kit.dp(50) } }, 0)
+        frame.content.addView(row("tall").apply { height = kit.dp(600) })
+        val field = row("field").apply { height = kit.dp(40) }
+        frame.content.addView(field)
+        frame.showDrawnRows(30, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList.view()
-        val cut = frame.rowsList.rowsShown().first { top(it) + it.height > top(list) + list.height }
-        cut.requestRectangleOnScreen(Rect(0, 0, cut.width, cut.height), true)
+        assertTrue("Below the list's bottom", top(field) >= top(list) + list.height)
+        field.requestRectangleOnScreen(Rect(0, 0, field.width, field.height), true)
         assertTrue("Moved at once", frame.rowsList.firstShown() > 0 || frame.rowsList.firstTop() < 0)
         idle()
-        assertTrue("Whole", whole(cut, list))
+        assertTrue("Whole", whole(field, list))
     }
 
     /** A view taller than the list asking to be seen has its top brought to the list's top, as a ScrollView does. */
@@ -273,7 +303,7 @@ class ScreenFrameTest {
         frame.content.addView(row("tall").apply { height = kit.dp(600) })
         val taller = row("taller").apply { height = kit.dp(900) }
         frame.content.addView(taller)
-        frame.showRows(30, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        frame.showDrawnRows(30, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList.view()
         assertTrue("Taller than the list", taller.height > list.height)
@@ -286,7 +316,7 @@ class ScreenFrameTest {
     /** Asked to glide to an item, the list gets there with it at its top. */
     @Test fun aListGlidesToAnItem() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.showRows(60, { row("row $it").apply { height = kit.dp(48) } }, 0)
+        frame.showDrawnRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList
         list.glideTo(30)
@@ -297,7 +327,7 @@ class ScreenFrameTest {
 
     @Test fun onlyTheHomeListReportsScrollingAndANewListStartsAtRest() {
         frame.attach(frame.begin(theme, false, false), theme, true, "portfolio")
-        frame.showRows(2, { row("$it") }, 0)
+        frame.showDrawnRows(2, BlankRows.of(ROW_DP), 0)
         val earlier = frame.rowsList
         frame.scrollStateChanged(earlier, true)
         assertFalse(frame.listIdle())
@@ -306,7 +336,7 @@ class ScreenFrameTest {
         assertTrue("Stopped", frame.listIdle())
         frame.scrollStateChanged(earlier, true)
         frame.attach(frame.begin(theme, false, false), theme, true, "portfolio")
-        frame.showRows(2, { row("$it") }, 0)
+        frame.showDrawnRows(2, BlankRows.of(ROW_DP), 0)
         assertTrue("A new list starts at rest", frame.listIdle())
         frame.scrollStateChanged(earlier, true)
         assertTrue("A list from an earlier page is ignored", frame.listIdle())
@@ -332,5 +362,11 @@ class ScreenFrameTest {
     private companion object {
         const val DRAG_STEPS = 10
         const val DRAG_STEP_MS = 10L
+
+        /** Heights of the rows in the lists: about a coin row's, another, and rows of a long list. */
+        const val ROW_DP = 40
+        const val OTHER_ROW_DP = 30
+        const val TALL_ROW_DP = 48
+        const val FOCUS_ROW_DP = 50
     }
 }

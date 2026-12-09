@@ -125,14 +125,9 @@ final class ScreenFrame {
     }
 
     /**
-     * Shows [count] rows made by [makeRow] in a list below the column; the first call on a page
-     * replaces the scroll with the list. Rows are [rowGap] apart.
+     * Shows [count] rows made by [makeRow] in a list below the column, drawn by it, in Compose; the
+     * first call on a page replaces the scroll with the list. Rows are [rowGap] apart.
      */
-    void showRows(int count, IntFunction<View> makeRow, int rowGap) {
-        list().setRows(count, makeRow, rowGap);
-    }
-
-    /** As [showRows], with rows the list draws itself, in Compose. */
     void showDrawnRows(int count, IntFunction<DrawnRow> makeRow, int rowGap) {
         list().setDrawnRows(count, makeRow, rowGap);
     }
