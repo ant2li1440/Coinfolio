@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -71,7 +72,7 @@ class CoinRowLogoTest {
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = null
-        override fun showRows(count: Int, makeRow: IntFunction<View>) = Unit
+        override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) = Unit
         override fun screenRoot(): View? = null
         override fun scrollIdle() = true
         override fun openAsset(coin: String) = Unit

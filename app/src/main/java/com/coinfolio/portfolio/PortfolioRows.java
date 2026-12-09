@@ -9,12 +9,14 @@ import android.widget.LinearLayout;
 import com.coinfolio.portfolio.domain.BalanceHistory;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.DrawnRow;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
 import com.coinfolio.portfolio.ui.portfolio.CoinAmounts;
 import com.coinfolio.portfolio.ui.portfolio.CoinFooter;
 import com.coinfolio.portfolio.ui.portfolio.CoinLineLook;
 import com.coinfolio.portfolio.ui.portfolio.CoinNames;
 import com.coinfolio.portfolio.ui.portfolio.CoinRow;
+import com.coinfolio.portfolio.ui.portfolio.CoinRowArrival;
 import com.coinfolio.portfolio.ui.portfolio.CoinRowLook;
 import com.coinfolio.portfolio.ui.portfolio.CoinRowTouch;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
@@ -24,6 +26,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 
 /**
@@ -48,8 +52,8 @@ final class PortfolioRows {
         String privateMessage(String message);
         /** The list that shows a long portfolio; null while the page scrolls as one column. */
         RowsList list();
-        /** Shows [count] rows made by [makeRow] in the list, creating it on first use. */
-        void showRows(int count, IntFunction<View> makeRow);
+        /** Shows [count] rows made by [makeRow] in the list, drawn by it, creating it on first use. */
+        void showRows(int count, IntFunction<DrawnRow> makeRow);
         /** The current screen; a later screen stops a pending row animation. */
         View screenRoot();
         /** The list is not being scrolled. */
@@ -66,6 +70,10 @@ final class PortfolioRows {
      * them, and even at their smallest they would be cut.
      */
     static final float LARGE_TYPE = 1.5f;
+
+    /** At most so many rows enter one after another; how far below its place each starts, in dp. */
+    private static final int ENTERING = 7;
+    private static final float ENTER_LIFT_DP = 5f;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -143,10 +151,44 @@ final class PortfolioRows {
         List<PortfolioAnalytics.Row> filtered = model.rows(snapshot, host::asset);
         if (filtered.isEmpty())
             kit.addNote(rows, PortfolioViewModel.emptyMessage(model.getQuery()), 16, kit.muted);
-        IntFunction<View> makeRow = index -> row(filtered.get(index), index + 1, index + 1 < filtered.size());
-        if (snapshot.rows.size() > 12 || host.list() != null) host.showRows(filtered.size(), makeRow);
-        else for (int index = 0; index < filtered.size(); index++) rows.addView(makeRow.apply(index));
-        if (!filtered.isEmpty() && (firstHomeRows || !positionsBeforeSort.isEmpty())) animate();
+        boolean moves = !filtered.isEmpty() && (firstHomeRows || !positionsBeforeSort.isEmpty());
+        if (snapshot.rows.size() > 12 || host.list() != null) {
+            Function<String, CoinRowArrival> arrival = moves ? arrivals() : coin -> null;
+            host.showRows(filtered.size(),
+                    index -> drawn(filtered.get(index), index + 1, index + 1 < filtered.size(), arrival));
+        } else {
+            for (int index = 0; index < filtered.size(); index++)
+                rows.addView(row(filtered.get(index), index + 1, index + 1 < filtered.size()));
+            if (moves) animate();
+        }
+    }
+
+    /**
+     * How the rows of the list come on screen, as [animate] moves the column's rows: the first rows enter one by one;
+     * after a new sort each row on screen slides from its old place. Rows placed in the first frame move, and only
+     * while the screen is the same and still.
+     */
+    private Function<String, CoinRowArrival> arrivals() {
+        boolean first = firstHomeRows;
+        Map<String, Integer> prior = positionsBeforeSort;
+        positionsBeforeSort = Collections.emptyMap();
+        firstHomeRows = false;
+        View root = host.screenRoot();
+        if (root == null) return coin -> null;
+        boolean[] fresh = {true};
+        AuroraMotion.beforeDraw(root, () -> root.post(() -> fresh[0] = false));
+        BooleanSupplier allowed = () -> fresh[0] && host.screenRoot() == root && motion.enabled() && host.scrollIdle();
+        if (first) {
+            int[] turn = {0};
+            float lift = ENTER_LIFT_DP * activity.getResources().getDisplayMetrics().density;
+            CoinRowArrival enter = CoinRowArrival.enter(() -> turn[0] < ENTERING ? turn[0]++ : -1, lift, allowed,
+                    motion::moving);
+            return coin -> enter;
+        }
+        return coin -> {
+            Integer from = prior.get(coin);
+            return from == null ? null : CoinRowArrival.slide(from, dp(96), allowed, motion::moving);
+        };
     }
 
     /** The first rows enter one by one; after a new sort each visible row slides from its old place. */
@@ -168,7 +210,7 @@ final class PortfolioRows {
                         if (Math.abs(delta) <= dp(96)) motion.moveRow(row, delta);
                     }
                 }
-                if (index == 7) break;
+                if (index == ENTERING) break;
             }
         });
     }
@@ -206,6 +248,10 @@ final class PortfolioRows {
         if (motion.enabled() && host.scrollIdle()) {
             Map<String, Integer> positions = new HashMap<>();
             for (View row : visible()) positions.put((String) row.getTag(R.id.aurora_coin_row), screenY(row));
+            RowsList list = host.list();
+            if (list != null)
+                for (Map.Entry<Object, Integer> row : list.drawnRowsOnScreen().entrySet())
+                    positions.put((String) row.getKey(), row.getValue());
             positionsBeforeSort = positions;
         }
         model.setSort(value);
@@ -220,8 +266,21 @@ final class PortfolioRows {
         return false;
     }
 
-    /** One asset row; [count] is its position for the screen reader. */
+    /** One asset row of the page's column, a View; [count] is its position for the screen reader. */
     View row(PortfolioAnalytics.Row row, int count, boolean drawDivider) {
+        View box = CoinRow.view(activity, look(row, drawDivider), touch(row, count));
+        box.setTag(R.id.aurora_coin_row, row.coin);
+        return box;
+    }
+
+    /** One asset row of the list, drawn by it, coming on screen as [arrival] says for its coin. */
+    private DrawnRow drawn(PortfolioAnalytics.Row row, int count, boolean drawDivider,
+            Function<String, CoinRowArrival> arrival) {
+        return CoinRow.drawn(look(row, drawDivider), touch(row, count), row.coin, arrival.apply(row.coin));
+    }
+
+    /** What the row shows: its line and what is under it. */
+    private CoinRowLook look(PortfolioAnalytics.Row row, boolean drawDivider) {
         Portfolio.Asset definition = host.asset(row.coin);
         Configuration screen = activity.getResources().getConfiguration();
         boolean largeType = screen.fontScale >= LARGE_TYPE;
@@ -244,13 +303,15 @@ final class PortfolioRows {
         Integer divider = drawDivider ? (kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000) : null;
         CoinFooter footer = new CoinFooter(row.holding.balanceValid ? null : "Проверьте остаток",
                 kit.tone(kit.negative), divider);
+        return new CoinRowLook(line, footer);
+    }
+
+    /** What the row does: a tap opens its coin; a screen reader hears it as the [count]th asset. */
+    private CoinRowTouch touch(PortfolioAnalytics.Row row, int count) {
+        Portfolio.Asset definition = host.asset(row.coin);
         String spoken = "Позиция " + count + ". " + definition.name + ", " + definition.symbol
                 + ". Стоимость " + (row.value == null ? "недоступна" : money(row.value))
                 + ". Результат " + signedMoney(row.profit) + ". Открыть актив";
-        CoinRowTouch touch = new CoinRowTouch(spoken, kit.accent | 0xff000000, motion::enabled,
-                () -> host.openAsset(row.coin));
-        View box = CoinRow.view(activity, new CoinRowLook(line, footer), touch);
-        box.setTag(R.id.aurora_coin_row, row.coin);
-        return box;
+        return new CoinRowTouch(spoken, kit.accent | 0xff000000, motion::enabled, () -> host.openAsset(row.coin));
     }
 }

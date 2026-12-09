@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.time.Duration
 import java.util.function.IntFunction
@@ -53,7 +54,7 @@ class PortfolioRowsTest {
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = null
-        override fun showRows(count: Int, makeRow: IntFunction<View>) { listed += count }
+        override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) { listed += count }
         override fun screenRoot(): View? = null
         override fun scrollIdle() = true
         override fun openAsset(coin: String) { opened += coin }

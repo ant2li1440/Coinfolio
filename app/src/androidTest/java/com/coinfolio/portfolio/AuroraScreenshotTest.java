@@ -213,8 +213,12 @@ public class AuroraScreenshotTest {
                     assertTrue("«Активы» over the coins",shows(root,"Активы"));
                     // 40 assets, the page header and the footer (other assets, exchanges).
                     assertEquals(42, ((RowsList)get("rowsList")).count());
-                    View first=starting(root,"Позиция 1.").getHolder();
-                    assertTrue("Large portfolio has visible asset rows",first.getGlobalVisibleRect(new android.graphics.Rect()));
+                    // A row drawn in the list is a node of the list's Compose view: its own bounds are on screen.
+                    android.graphics.Rect first=starting(root,"Позиция 1.").getBounds();
+                    android.graphics.Rect window=new android.graphics.Rect();
+                    root.getGlobalVisibleRect(window);
+                    assertTrue("Large portfolio has visible asset rows",
+                            first.height()>0 && android.graphics.Rect.intersects(first,window));
                 });
                 capture(mode+"-11-large-portfolio");
                 onMain(()->tap("Аналитика"));

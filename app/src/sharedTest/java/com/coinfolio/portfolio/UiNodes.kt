@@ -78,13 +78,15 @@ object UiNodes {
     }
 
     /**
-     * The visible views under [view], in drawing order: [compose] meets each node of a Compose root as it is (not
-     * merged into its parent), [plain] every other view.
+     * The visible views under [view], in drawing order: [compose] meets each node of a Compose root a screen reader
+     * finds ([isShown]) as it is (not merged into its parent), [plain] every other view.
      */
     internal fun walk(view: View, compose: (ViewRootForTest, SemanticsNode) -> Unit, plain: (View) -> Unit) {
         if (view.visibility != View.VISIBLE) return
         if (view is ViewRootForTest) {
-            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) compose(view, node)
+            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+                if (node.isShown()) compose(view, node)
+            }
         } else {
             plain(view)
         }
@@ -115,7 +117,7 @@ object UiNodes {
             val button = node.config.getOrNull(SemanticsProperties.Role) == Role.Button
             val text = if (button) node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") else null
             val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: text
-            if (click == null || description.isNullOrEmpty()) continue
+            if (click == null || description.isNullOrEmpty() || !node.isShown()) continue
             val bounds = onScreen(root, node.boundsInRoot)
             val selected = node.config.getOrNull(SemanticsProperties.Selected) == true
             val enabled = SemanticsProperties.Disabled !in node.config

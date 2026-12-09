@@ -5,15 +5,18 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.time.Duration
 import java.util.function.IntFunction
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,12 +52,15 @@ class RowMotionTest {
     private val model = PortfolioViewModel(SavedStateHandle(), AppContainer.of(activity).settings)
         .apply { sort = PortfolioAnalytics.SORT_SHARE }
 
-    /** By share Ethereum comes first, by rank Bitcoin: a new sort swaps the two rows. */
-    private val buys = listOf(
-        Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0),
-        Portfolio.Purchase("p2", "ethereum", 20.0, 3000.0, "2025-10-01", 60000.0),
-    )
-    private val quotes = mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0)
+    /** The coins held: at first [TWO], whose two rows a new sort swaps. */
+    private var buys = TWO
+
+    /** Whether the page is still, as PortfolioRows.Host.scrollIdle tells. */
+    private var still = true
+
+    /** The screen shown, as PortfolioRows.Host.screenRoot tells; null: the activity's window. */
+    private var screen: View? = null
+    private val quotes = PRICES
 
     /** The long portfolio's list the rows are shown in, or null: they are in the page's column. */
     private var list: RowsList? = null
@@ -88,22 +94,35 @@ class RowMotionTest {
         override fun history(coin: String): BalanceRecorder.AssetHistoryState? = null
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = list
-        override fun showRows(count: Int, makeRow: IntFunction<View>) { list?.setRows(count, makeRow, 0) }
-        override fun screenRoot(): View = activity.window.decorView
-        override fun scrollIdle() = true
+        override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) { list?.setDrawnRows(count, makeRow, 0) }
+        override fun screenRoot(): View = screen ?: activity.window.decorView
+        override fun scrollIdle() = still
         override fun openAsset(coin: String) = Unit
         override fun render() = rows.refresh()
     }
 
-    /** Puts the rows on screen, in the page's column or [inList], the long portfolio's list, and lays them out. */
-    private fun show(inList: Boolean) {
+    private fun px(dp: Int) = (dp * activity.resources.displayMetrics.density).roundToInt()
+
+    /**
+     * Puts the rows on screen, in the page's column or [inList], the long portfolio's list, and lays them out. The
+     * column holds a blank [headerDp] tall over the rows, as the home page holds its header.
+     */
+    private fun show(inList: Boolean, headerDp: Int = 0) {
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
             .apply { setPalette(AuroraTheme.light()) }
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        if (headerDp > 0) column.addView(View(activity), LinearLayout.LayoutParams(MATCH_PARENT, px(headerDp)))
         if (inList) {
             val rowsList = LazyRows(activity, column, 0) { _, _ -> }
             list = rowsList
-            activity.setContentView(rowsList.view())
+            // Under a bar, as on the home page: a row's place on screen is not its place in the list.
+            activity.setContentView(
+                LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(View(activity), LinearLayout.LayoutParams(MATCH_PARENT, px(BAR_DP)))
+                    addView(rowsList.view(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+                },
+            )
         } else {
             activity.setContentView(column)
         }
@@ -123,12 +142,13 @@ class RowMotionTest {
     }
 
     /**
-     * Runs frame after frame, until the rows' motion has ended. Compose is not waited for: with the choreographer
+     * Runs frame after frame, until the rows' motion has ended: Compose's clock, which moves the rows of the list, and
+     * the main looper's, which moves the column's, go on together. Compose is not waited for: with the choreographer
      * paused, a frame it waits for would never come.
      */
     private fun settle() {
         repeat(SETTLE_STEPS) {
-            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(STEP_MS)
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS))
         }
     }
@@ -172,6 +192,15 @@ class RowMotionTest {
         return pixels(picture, Rect(place.left, place.top + room, place.right, place.bottom - room))
     }
 
+    /** How far down [place] [picture] first shows something other than the page's colour at its corner, in px. */
+    private fun firstInk(picture: Bitmap, place: Rect): Int {
+        val page = picture.getPixel(place.left, place.top)
+        val row = (place.top until place.bottom).first { y ->
+            (place.left until place.right).any { x -> picture.getPixel(x, y) != page }
+        }
+        return row - place.top
+    }
+
     private fun pixels(picture: Bitmap, area: Rect): List<Int> = IntArray(area.width() * area.height()).also {
         picture.getPixels(it, 0, area.width(), area.left, area.top, area.width(), area.height())
     }.toList()
@@ -208,6 +237,91 @@ class RowMotionTest {
         assertTrue("then the rows are at rest in their new places", after.sameAs(atRest()))
     }
 
+    /** Of ten rows the first [ENTERING] enter, one after another; those under them are simply there. */
+    private fun sevenEnter(inList: Boolean) {
+        buys = TEN
+        show(inList)
+        val first = drawn()
+        settle()
+        val rest = drawn()
+        val places = places()
+        assertEquals(TEN.size, places.size)
+        for ((index, place) in places.withIndex()) {
+            assertEquals("row ${index + 1} enters", index < ENTERING, middle(first, place) != middle(rest, place))
+        }
+        // The first row is drawn lower at first, by 5 dp, give or take a pixel its faint edge leaves out.
+        val lower = firstInk(first, places[0]) - firstInk(rest, places[0])
+        assertTrue("the first row is drawn $lower px lower", lower in px(ENTER_LIFT_DP) - 1..px(ENTER_LIFT_DP))
+    }
+
+    /** While the page scrolls, the first rows do not enter: they are simply there. */
+    private fun stillWhileScrolling(inList: Boolean) {
+        still = false
+        show(inList)
+        val first = drawn()
+        settle()
+        assertTrue("the first frame shows the rows at rest", first.sameAs(drawn()))
+    }
+
+    /** With motion turned off the rows are in place from the first frame, and after a new sort too. */
+    private fun stillWithoutMotion(inList: Boolean) {
+        motion.setEnabled(false)
+        show(inList)
+        val first = drawn()
+        settle()
+        assertTrue("the first frame shows the rows at rest", first.sameAs(drawn()))
+        val before = drawn()
+        rows.selectSort(PortfolioAnalytics.SORT_RANK)
+        laidOut()
+        val sorted = drawn()
+        settle()
+        assertFalse("the rows changed places", before.sameAs(sorted))
+        assertTrue("and are there from the first frame", sorted.sameAs(drawn()))
+    }
+
+    /** After a new sort a row that moves further than a slide goes is in its new place at once, as are the others. */
+    private fun farMovesJump(inList: Boolean) {
+        buys = FOUR
+        show(inList)
+        settle()
+        val before = drawn()
+        rows.selectSort(PortfolioAnalytics.SORT_RANK)
+        laidOut()
+        val moved = drawn()
+        settle()
+        val after = drawn()
+        assertFalse("the first and the last row changed places", before.sameAs(after))
+        assertTrue("and are there from the first frame", moved.sameAs(after))
+    }
+
+    /** When another screen comes before the rows sorted anew are drawn, they are in their new places at once. */
+    private fun stillOnAnotherScreen(inList: Boolean) {
+        show(inList)
+        settle()
+        val before = drawn()
+        rows.selectSort(PortfolioAnalytics.SORT_RANK)
+        screen = View(activity)
+        laidOut()
+        val moved = drawn()
+        settle()
+        val after = drawn()
+        assertFalse("the rows changed places", before.sameAs(after))
+        assertTrue("and are there from the first frame", moved.sameAs(after))
+    }
+
+    /** Before a new page, AuroraMotion.beforeReplace puts entering rows at rest at once. */
+    private fun restWhenReplaced(inList: Boolean) {
+        show(inList)
+        val first = drawn()
+        motion.beforeReplace()
+        laidOut()
+        val replaced = drawn()
+        settle()
+        val rest = drawn()
+        assertFalse("the rows were entering", first.sameAs(rest))
+        assertTrue("then at rest at once", replaced.sameAs(rest))
+    }
+
     @Test fun theFirstRowsEnter() = entering(inList = false)
 
     @Test fun theFirstRowsOfTheLongListEnter() = entering(inList = true)
@@ -215,6 +329,44 @@ class RowMotionTest {
     @Test fun afterANewSortTheRowsSlideToTheirPlaces() = sliding(inList = false)
 
     @Test fun afterANewSortTheRowsOfTheLongListSlideToTheirPlaces() = sliding(inList = true)
+
+    @Test fun onlyTheFirstSevenRowsEnter() = sevenEnter(inList = false)
+
+    @Test fun onlyTheFirstSevenRowsOfTheLongListEnter() = sevenEnter(inList = true)
+
+    @Test fun withMotionTurnedOffTheRowsStayStill() = stillWithoutMotion(inList = false)
+
+    @Test fun withMotionTurnedOffTheRowsOfTheLongListStayStill() = stillWithoutMotion(inList = true)
+
+    @Test fun aRowMovedFarIsInItsNewPlaceAtOnce() = farMovesJump(inList = false)
+
+    @Test fun aRowOfTheLongListMovedFarIsInItsNewPlaceAtOnce() = farMovesJump(inList = true)
+
+    @Test fun whileThePageScrollsTheRowsStayStill() = stillWhileScrolling(inList = false)
+
+    @Test fun whileTheLongListScrollsItsRowsStayStill() = stillWhileScrolling(inList = true)
+
+    @Test fun sortedOnAnotherScreenTheRowsStayStill() = stillOnAnotherScreen(inList = false)
+
+    @Test fun sortedOnAnotherScreenTheRowsOfTheLongListStayStill() = stillOnAnotherScreen(inList = true)
+
+    @Test fun aNewPagePutsTheRowsAtRest() = restWhenReplaced(inList = false)
+
+    @Test fun aNewPagePutsTheRowsOfTheLongListAtRest() = restWhenReplaced(inList = true)
+
+    /** Rows that come on screen after the first frame, as the long list is scrolled, are simply there. */
+    @Test fun rowsScrolledOnScreenDoNotEnter() {
+        buys = TEN
+        show(inList = true, headerDp = TALL_HEADER_DP)
+        settle()
+        val before = places().size
+        list!!.scrollBy(px(SCROLL_DP))
+        laidOut()
+        val scrolled = drawn()
+        assertTrue("rows came on screen", places().size > before + 2)
+        settle()
+        assertTrue("and are at rest", scrolled.sameAs(drawn()))
+    }
 
     private companion object {
         const val FRAME_MS = 16L
@@ -226,5 +378,46 @@ class RowMotionTest {
 
         /** More than an entering row is drawn lower by (5 dp): what is this near a row's edges may be its neighbour. */
         const val ENTERING_ROOM_DP = 6
+
+        /** How many of the first rows enter, and how much lower they are drawn at first. */
+        const val ENTERING = 7
+        const val ENTER_LIFT_DP = 5
+
+        /** The bar over the long list, and a header that leaves room for about one row under it. */
+        const val BAR_DP = 40
+        const val TALL_HEADER_DP = 780
+        const val SCROLL_DP = 400
+
+        /** [amount] of [coin], bought a tenth cheaper than it is now. */
+        private fun buy(coin: String, amount: Double): Portfolio.Purchase {
+            val price = PRICES.getValue(coin) * BOUGHT_AT
+            return Portfolio.Purchase(coin, coin, amount, price, "2025-10-01", amount * price)
+        }
+
+        const val BOUGHT_AT = .9
+
+        val PRICES = mapOf(
+            "bitcoin" to 68400.0, "ethereum" to 3140.0, "solana" to 150.0, "chainlink" to 20.0, "cardano" to .8,
+            "polkadot" to 7.0, "litecoin" to 90.0, "ripple" to .6, "dogecoin" to .2, "tron" to .15,
+        )
+
+        /** By share Ethereum comes first, by rank Bitcoin. */
+        val TWO = listOf(
+            Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0),
+            Portfolio.Purchase("p2", "ethereum", 20.0, 3000.0, "2025-10-01", 60000.0),
+        )
+
+        /**
+         * By share Solana, Chainlink, Ethereum, Bitcoin; by rank, with no ranks known, by name: the other way round.
+         * Bitcoin and Solana move three rows, further than a row slides; Chainlink and Ethereum stay.
+         */
+        val FOUR = listOf(buy("solana", 100.0), buy("chainlink", 500.0), buy("ethereum", 2.0), buy("bitcoin", .05))
+
+        /** Ten coins, by share in this order. */
+        val TEN = listOf(
+            buy("bitcoin", 1.0), buy("ethereum", 10.0), buy("solana", 100.0), buy("litecoin", 100.0),
+            buy("polkadot", 1000.0), buy("chainlink", 300.0), buy("cardano", 5000.0), buy("ripple", 5000.0),
+            buy("dogecoin", 10000.0), buy("tron", 10000.0),
+        )
     }
 }

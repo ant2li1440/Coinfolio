@@ -269,7 +269,10 @@ class HomeFooterTest {
         val rows = UiNodes.all(list).filter { it.description.startsWith("Позиция ") }
         assertTrue("Coin rows on screen", rows.isNotEmpty())
         val sparklines = UiNodes.tagged(list, SPARKLINE_TAG)
-        assertTrue("Each with its sparkline", rows.all { row -> sparklines.any { row.bounds.contains(it) } })
+        // A row cut by the list's top edge may show none of its sparkline; each row below it shows its own.
+        val whole = rows.filter { it.bounds.top > UiNodes.screenBounds(list).top }
+        assertTrue("Whole rows on screen", whole.isNotEmpty())
+        assertTrue("Each with its sparkline", whole.all { row -> sparklines.any { row.bounds.contains(it) } })
         assertTrue("Under the last coin", texts(list).contains("Проданные монеты"))
     }
 

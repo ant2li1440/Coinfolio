@@ -186,10 +186,10 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
                 rows.scrollBy(Math.max(1, rows.view().getHeight()*3/4));
             assertFalse(rows.canScroll(1));
             assertEquals(rows.count()-1, rows.lastShown());
-            List<View> shown = rows.rowsShown();
-            View last = shown.get(shown.size()-1);  // the last item is the footer; this is the last row
-            UiNodes.Node row = UiNodes.all(last).stream()
-                    .filter(node -> node.getDescription().endsWith("Открыть актив")).findFirst().orElse(null);
+            // The last item is the footer; the lowest row that opens an asset is the last row.
+            UiNodes.Node row = UiNodes.all(rows.view()).stream()
+                    .filter(node -> node.getDescription().endsWith("Открыть актив"))
+                    .max(java.util.Comparator.comparingInt(node -> node.getBounds().top)).orElse(null);
             assertNotNull("The last row is found as a screen reader finds it", row);
             assertTrue("Its click handler ran", row.click());
             assertNotNull(get("selectedCoinId"));
