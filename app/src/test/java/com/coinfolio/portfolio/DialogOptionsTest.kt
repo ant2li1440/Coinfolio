@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
@@ -44,7 +45,7 @@ class DialogOptionsTest {
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
-    private var form: AlertDialog? = null
+    private var form: Dialog? = null
     private var appearance: AlertDialog? = null
 
     private val assets = OtherAssetsScreen(activity, kit, motion, object : OtherAssetsScreen.Host {
@@ -60,8 +61,8 @@ class DialogOptionsTest {
         override fun session() = BooleanSupplier { true }
         override fun save(asset: Portfolio.OtherAsset) = Unit
         override fun delete(id: String) = Unit
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
-        override fun showForm(dialog: AlertDialog) {
+        override fun question(): KitDialog.Builder = dialogs.question()
+        override fun showForm(dialog: Dialog) {
             form = dialog
             dialogs.showForm(dialog)
         }

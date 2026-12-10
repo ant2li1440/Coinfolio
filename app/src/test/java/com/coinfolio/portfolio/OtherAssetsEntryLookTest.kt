@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -73,8 +73,8 @@ class OtherAssetsEntryLookTest {
         override fun session() = BooleanSupplier { true }
         override fun save(asset: Portfolio.OtherAsset) = Unit
         override fun delete(id: String) = Unit
-        override fun dialog(): AlertDialog.Builder = AlertDialog.Builder(activity)
-        override fun showForm(dialog: AlertDialog) = Unit
+        override fun question(): KitDialog.Builder = KitDialog.Builder(activity) { false }
+        override fun showForm(dialog: Dialog) = Unit
     })
 
     /** Runs what is due, with the clock moved on so the page's motion ends. */

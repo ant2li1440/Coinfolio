@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -29,7 +29,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -66,8 +65,8 @@ class OtherAssetFormLookTest {
         override fun session() = BooleanSupplier { true }
         override fun save(asset: Portfolio.OtherAsset) = Unit
         override fun delete(id: String) = Unit
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
-        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
+        override fun question(): KitDialog.Builder = dialogs.question()
+        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
     })
 
     /** A form: the asset it is for (null: a new one), and whether «Сохранить» was tapped with nothing typed. */
@@ -104,15 +103,15 @@ class OtherAssetFormLookTest {
      * Opens the form of [scene] in [theme], on a phone in a hand (touch mode), its window drawn after each layout as on
      * a device ([WindowFrames]), and returns it, «Сохранить» tapped if the scene says so.
      */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         theme(theme)
         screen.showEditor(scene.asset)
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog()
         if (scene.saved) {
             UiDialogs.positive(dialog).press()
             settle()
@@ -122,7 +121,7 @@ class OtherAssetFormLookTest {
     }
 
     /** What the form shows in its scrolling panel (the fields, the currencies, the error), no field with the cursor. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
