@@ -3,13 +3,14 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.content.res.Configuration;
 import android.view.View;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.BalanceHistory;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.ChangingParts;
 import com.coinfolio.portfolio.ui.kit.DrawnRow;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.CoinAmounts;
 import com.coinfolio.portfolio.ui.portfolio.CoinFooter;
 import com.coinfolio.portfolio.ui.portfolio.CoinLineLook;
@@ -32,7 +33,7 @@ import java.util.function.IntFunction;
 /**
  * The asset rows of the home page: coin, price, value and result, a 30-day sparkline on wide
  * screens. Rows enter one after another the first time, and slide to their new place when the
- * sort changes. They are drawn by Compose: in a column of the page, or, for a long portfolio,
+ * sort changes. They are drawn by Compose: as a part of the page, or, for a long portfolio,
  * by the frame's list of rows.
  */
 final class PortfolioRows {
@@ -79,8 +80,9 @@ final class PortfolioRows {
     private final ViewKit kit;
     private final AuroraMotion motion;
     private final Host host;
-    private LinearLayout rows;
-    /** The rows drawn in the page's column; null while there are none there. */
+    /** What the page shows where the rows go: a note, the rows, or nothing when the list shows them. */
+    private ChangingParts rows;
+    /** The rows drawn as a part of the page; null while there are none there. */
     private DrawnColumn column;
     private boolean firstHomeRows = true;
     private Map<String, Integer> positionsBeforeSort = Collections.emptyMap();
@@ -121,40 +123,46 @@ final class PortfolioRows {
         firstHomeRows = true;
     }
 
-    /** The screen is rebuilt: the previous column is gone. */
+    /** The screen is rebuilt: the previous rows are gone. */
     void forget() {
         rows = null;
         column = null;
     }
 
-    /** Adds the column of rows to [content] and fills it. */
-    void addTo(LinearLayout content) {
-        rows = new LinearLayout(activity);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        content.addView(rows);
+    /** Adds where the rows go to [parts] and fills it. */
+    void addTo(List<PagePart> parts) {
+        rows = new ChangingParts();
+        parts.add(rows);
         refresh();
     }
 
-    /** Fills the column again, e.g. while the search query is typed. */
+    /** Fills where the rows go again, e.g. while the search query is typed. */
     void refresh() {
         if (rows == null) return;
-        rows.removeAllViews();
         column = null;
+        List<PagePart> shown = new ArrayList<>();
+        fill(shown);
+        rows.show(shown);
+    }
+
+    /** Puts in [shown] what the page shows where the rows go; the rows of a long portfolio go into the list. */
+    private void fill(List<PagePart> shown) {
         if (!host.ledgerReady()) {
-            kit.addNote(rows, "Загружаем портфель…", 14, kit.muted);
+            shown.add(kit.notePart("Загружаем портфель…", 14, kit.muted));
             return;
         }
         PortfolioAnalytics.Snapshot snapshot;
         try {
             snapshot = host.snapshot();
         } catch (IllegalArgumentException ex) {
-            kit.addNote(rows, host.privateMessage(ex.getMessage()), 14, kit.negative);
+            shown.add(kit.notePart(host.privateMessage(ex.getMessage()), 14, kit.negative));
             return;
         }
         PortfolioViewModel model = host.model();
         List<PortfolioAnalytics.Row> filtered = model.rows(snapshot, host::asset);
-        if (filtered.isEmpty())
-            kit.addNote(rows, PortfolioViewModel.emptyMessage(model.getQuery()), 16, kit.muted);
+        if (filtered.isEmpty()) {
+            shown.add(kit.notePart(PortfolioViewModel.emptyMessage(model.getQuery()), 16, kit.muted));
+        }
         boolean moves = !filtered.isEmpty() && (firstHomeRows || !positionsBeforeSort.isEmpty());
         Function<String, CoinRowArrival> arrival = moves ? arrivals() : coin -> null;
         IntFunction<DrawnRow> make =
@@ -162,10 +170,10 @@ final class PortfolioRows {
         if (snapshot.rows.size() > 12 || host.list() != null) {
             host.showRows(filtered.size(), make);
         } else if (!filtered.isEmpty()) {
-            List<DrawnRow> shown = new ArrayList<>();
-            for (int index = 0; index < filtered.size(); index++) shown.add(make.apply(index));
-            column = new DrawnColumn(activity, shown);
-            rows.addView(column.view());
+            List<DrawnRow> drawn = new ArrayList<>();
+            for (int index = 0; index < filtered.size(); index++) drawn.add(make.apply(index));
+            column = new DrawnColumn(drawn);
+            shown.add(column);
         }
     }
 

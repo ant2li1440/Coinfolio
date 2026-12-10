@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio.ui.others
 
-import android.content.Context
 import android.graphics.drawable.Drawable
-import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +27,7 @@ import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.breaksBetweenWords
 import com.coinfolio.portfolio.ui.kit.kitBackground
 import com.coinfolio.portfolio.ui.kit.kitPixels
@@ -50,11 +48,13 @@ class OtherEntryLook(val detail: String, val amount: String, val tone: Int, val 
  */
 class OtherEntryFrame(val frame: Drawable, val spoken: String, val opens: Runnable)
 
-/** The row «Другие активы» on the home page, drawn by Compose as one view. */
+/** The row «Другие активы» on the home page, drawn by Compose as a part of the page. */
 object OtherAssetsEntry {
     @JvmStatic
-    fun view(context: Context, look: OtherEntryLook, frame: OtherEntryFrame, motion: BooleanSupplier): View =
-        ComposeView(context).apply { setContent { Entry(look, frame, motion) } }
+    fun part(look: OtherEntryLook, frame: OtherEntryFrame, motion: BooleanSupplier): PagePart = object : PagePart {
+        @Composable
+        override fun Content() = Entry(look, frame, motion)
+    }
 }
 
 /** The row's room around its text: 14dp at the sides, 12dp above and below. */

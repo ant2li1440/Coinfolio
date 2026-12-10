@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -25,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitFittedOverline
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitFittedSize
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitType
@@ -40,8 +38,10 @@ class HomeFigure(val label: String, val value: String, val tone: Int)
  */
 object HomeFigures {
     @JvmStatic
-    fun view(context: Context, figures: List<HomeFigure>, colors: KitColors): View =
-        ComposeView(context).apply { setContent { Figures(figures, colors) } }
+    fun part(figures: List<HomeFigure>, colors: KitColors): PagePart = object : PagePart {
+        @Composable
+        override fun Content() = Figures(figures, colors)
+    }
 }
 
 private const val TOP_DP = 14

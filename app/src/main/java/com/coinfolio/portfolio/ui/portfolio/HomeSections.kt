@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -16,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
@@ -24,6 +21,7 @@ import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitLedgerRow
 import com.coinfolio.portfolio.ui.kit.LedgerLine
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.pressScale
 
@@ -37,8 +35,8 @@ class SectionRow(val line: LedgerLine, val open: Runnable)
 class SoldCoins(val link: String, val toggle: Runnable, val rows: List<SectionRow>)
 
 /**
- * The sections under the coins on the home page, drawn by Compose as one view: «Проданные монеты» and «Биржи». The
- * view goes in the column under the coins, or, under a long portfolio's list, is the list's last item.
+ * The sections under the coins on the home page, drawn by Compose as one part of the page: «Проданные монеты» and
+ * «Биржи». The part goes under the coins, or, under a long portfolio's list, is the list's last item.
  */
 object HomeSections {
     /**
@@ -47,20 +45,16 @@ object HomeSections {
      * neither it is empty. [press] shrinks what is held.
      */
     @JvmStatic
-    fun footer(
-        context: Context,
-        sold: SoldCoins?,
-        exchanges: List<SectionRow>,
-        colors: KitColors,
-        press: Boolean,
-    ): View = ComposeView(context).apply {
-        setContent {
-            Column(Modifier.fillMaxWidth()) {
-                if (sold != null) Sold(sold, colors, press)
-                if (exchanges.isNotEmpty()) Exchanges(exchanges, colors, press)
+    fun part(sold: SoldCoins?, exchanges: List<SectionRow>, colors: KitColors, press: Boolean): PagePart =
+        object : PagePart {
+            @Composable
+            override fun Content() {
+                Column(Modifier.fillMaxWidth()) {
+                    if (sold != null) Sold(sold, colors, press)
+                    if (exchanges.isNotEmpty()) Exchanges(exchanges, colors, press)
+                }
             }
         }
-    }
 }
 
 /** A section's heading is 22dp below what is above it (a View's top margin). */

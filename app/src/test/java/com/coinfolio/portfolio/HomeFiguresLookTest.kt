@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
@@ -113,11 +114,10 @@ class HomeFiguresLookTest {
             val side = (SIDE_DP * density).toInt()
             setPadding(side, 0, side, 0)
         }
-        // The column under the value: only the figures go in it (the value itself goes to a panel off screen).
-        val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        // The column under the value, as the page draws it: only the figures (not the value over them).
+        val content = partsView(activity, partsOf { summary(kit).addTop(it, Rect(), null) }.drop(1))
         page.addView(content, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         activity.setContentView(page)
-        summary(kit).addTop(LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, content, null)
         settle()
         val screen = drawn(activity.window.decorView)
         val at = IntArray(2).also { content.getLocationOnScreen(it) }

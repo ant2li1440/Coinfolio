@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -105,7 +105,7 @@ class OtherAssetsScreenTest {
         I18n.translateTree(this)
     }
 
-    private fun composed(v: View): Boolean = v is ComposeView || v is ViewGroup && (0 until v.childCount).any {
+    private fun composed(v: View): Boolean = v is AbstractComposeView || v is ViewGroup && (0 until v.childCount).any {
         composed(v.getChildAt(it))
     }
 
@@ -184,11 +184,8 @@ class OtherAssetsScreenTest {
 
     private fun hasCyrillic(text: String) = text.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }
 
-    /** The home row on screen: Compose draws its text only there. */
-    private fun home() = LinearLayout(activity).apply {
-        activity.setContentView(this)
-        screen.renderEntry(this)
-    }
+    /** The home row on screen, drawn as the page draws it: Compose draws its text only there. */
+    private fun home(): View = partsView(activity, listOfNotNull(screen.entry())).also { activity.setContentView(it) }
 
     @Test fun withoutAssetsTheHomeRowOffersToAddOne() {
         val home = home()

@@ -7,12 +7,11 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -22,7 +21,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -117,14 +115,15 @@ class HomeFooterLookTest {
     }
 
     /**
-     * The innermost view that shows [text]: a text view, or the Compose view that draws it. A view inside a Compose
-     * view is looked at first, so a list that holds the sections as one of its items is not taken for them.
+     * Where the part of [page] that says [title] is on screen, all of it, also what is out of sight: the sections,
+     * a part of the page drawn by Compose ([PAGE_PART_TAG]).
      */
-    private fun holding(view: View, text: String?): View? =
-        (view as? ViewGroup)?.let { group ->
-            (0 until group.childCount).firstNotNullOfOrNull { holding(group.getChildAt(it), text) }
-        } ?: view.takeIf { it is TextView || it is ComposeView }
-            ?.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
+    private fun sections(scene: Scene, page: View, title: String): Rect {
+        val said = UiNodes.texts(page, whole = true).firstOrNull { it.value == title }
+            ?: error("${scene.name}: «$title» is not on the page")
+        return UiNodes.tagged(page, PAGE_PART_TAG, whole = true).firstOrNull { it.contains(said.bounds) }
+            ?: error("${scene.name}: «$title» is not in a part of the page")
+    }
 
     /**
      * Ten more coins, once: with the fixture's seven, the home page lists them in a list of rows. The portfolio's
@@ -141,14 +140,15 @@ class HomeFooterLookTest {
     /** The list on screen now: a page drawn anew has a new one. */
     private fun list() = fixture.get("rowsList") as RowsList
 
-    /** The sections on the page, under the coins, brought on screen. */
-    private fun onThePage(scene: Scene, title: String): View {
-        val content = fixture.get("content") as ViewGroup
-        var footer = holding(content, title) ?: error("${scene.name}: «$title» is not on the page")
-        while (footer.parent !== content) footer = footer.parent as View
-        footer.requestRectangleOnScreen(Rect(0, 0, footer.width, footer.height), true)
+    /**
+     * The sections on the page, under the coins, brought on screen as a ScrollView brings a View on screen: where
+     * they are on screen.
+     */
+    private fun onThePage(scene: Scene, title: String): Rect {
+        val page = fixture.get("column") as View
+        showOnPage(page, fixture.get("columnScroll") as ScrollState, sections(scene, page, title))
         settle()
-        return footer
+        return sections(scene, page, title)
     }
 
     /**
@@ -156,7 +156,7 @@ class HomeFooterLookTest {
      * The list's scrollbar, drawn over its right edge while it scrolls and fading after, is not drawn: it is not part
      * of the sections, and whether it shows depends on how long ago the list moved.
      */
-    private fun underTheList(scene: Scene, title: String): View {
+    private fun underTheList(scene: Scene, title: String): Rect {
         list().view().isVerticalScrollBarEnabled = false
         var steps = 0
         while (list().lastShown() < list().count() - 1 && steps++ < SCROLL_STEPS) {
@@ -166,8 +166,8 @@ class HomeFooterLookTest {
         list().scrollBy(list().view().height)
         settle()
         val list = list().view()
-        val footer = holding(list, title) ?: error("${scene.name}: «$title» is not under the list")
-        assertNotSame("${scene.name}: the sections, not the whole list", list, footer)
+        val footer = sections(scene, list, title)
+        assertTrue("${scene.name}: the sections, not the whole list", footer.height() < list.height)
         return footer
     }
 
@@ -184,9 +184,8 @@ class HomeFooterLookTest {
         val title = I18n.tr("Проданные монеты") ?: "Проданные монеты"
         val footer = if (scene.long) underTheList(scene, title) else onThePage(scene, title)
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { footer.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the sections are on screen", at[1] >= 0 && at[1] + footer.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], footer.width, footer.height)
+        assertTrue("${scene.name}: the sections are on screen", footer.top >= 0 && footer.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, footer.left, footer.top, footer.width(), footer.height())
     }
 
     /** The whole window, drawn as it is on screen. */

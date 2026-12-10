@@ -133,11 +133,11 @@ class PortfolioRowsLookTest {
             val side = (SIDE_DP * density).toInt()
             setPadding(side, 0, side, 0)
         }
-        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        // The rows, drawn as the page draws them.
+        val column = partsView(activity, partsOf { rows(kit).addTo(it) })
         page.addView(column, LinearLayout.LayoutParams(-1, -2))
         this.column = column
         activity.setContentView(page)
-        rows(kit).addTo(column)
         settle()
         val screen = drawn(activity.window.decorView)
         val at = IntArray(2).also { column.getLocationOnScreen(it) }

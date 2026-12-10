@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
@@ -62,6 +63,8 @@ final class OtherAssetsScreen {
 
     /** What the form's fields say: no hint, and a screen reader reads each as it is, as it read their EditTexts. */
     private static final KitFieldWords NO_WORDS = new KitFieldWords("", "");
+    /** The row «Другие активы» on the home page is 10dp under what is over it. */
+    private static final int ENTRY_TOP = 10;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -116,9 +119,12 @@ final class OtherAssetsScreen {
         return page.part(new OtherAssetsState(rows, capital), KitColors.from(kit.palette), motion.enabled());
     }
 
-    /** Home: one row with the other assets' total that opens their page; easy to find. */
-    void renderEntry(LinearLayout content) {
-        if (!host.ledgerReady()) return;
+    /**
+     * Home: one row with the other assets' total that opens their page, easy to find, 10dp under what is over it, as
+     * a part of the page; null while the ledger loads.
+     */
+    PagePart entry() {
+        if (!host.ledgerReady()) return null;
         List<Portfolio.OtherAsset> assets = host.otherAssets();
         Double total = totalUsd();
         String amount = assets.isEmpty() ? I18n.t("Добавить", "Add") : host.amountsHidden() ? PRIVATE_VALUE
@@ -130,9 +136,7 @@ final class OtherAssetsScreen {
         String spoken = I18n.t("Другие активы: ", "Other assets: ") + amount + ". " + I18n.t("Открыть", "Open");
         OtherEntryFrame frame = new OtherEntryFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), spoken,
                 host::openOtherAssets);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = kit.dp(10);
-        content.addView(OtherAssetsEntry.view(activity, look, frame, motion::enabled), lp);
+        return KitPages.spaced(OtherAssetsEntry.part(look, frame, motion::enabled), ENTRY_TOP, 0);
     }
 
     /** Opens or folds the list of coins sold out, as its «Показать» / «Свернуть» link does. */

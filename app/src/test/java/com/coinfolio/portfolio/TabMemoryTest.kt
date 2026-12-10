@@ -50,8 +50,8 @@ class TabMemoryTest {
         }, ViewGroup.LayoutParams(-1, -2))
     }
 
-    /** A list of 300 rows after an empty column. */
-    private fun list(): RowsList = LazyRows(activity, LinearLayout(activity), 0) { _, _ -> }.apply {
+    /** A list of 300 rows under no parts of a page. */
+    private fun list(): RowsList = LazyRows(activity, 0) { _, _ -> }.apply {
         setRows(300, BlankRows.of(ROW_DP), 0)
     }
 

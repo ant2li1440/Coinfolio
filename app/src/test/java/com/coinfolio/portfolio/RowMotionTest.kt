@@ -7,13 +7,15 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.DrawnRow
+import com.coinfolio.portfolio.ui.kit.PageColumnView
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.time.Duration
 import java.util.function.IntFunction
@@ -66,8 +68,11 @@ class RowMotionTest {
     /** The long portfolio's list the rows are shown in, or null: they are in the page's column. */
     private var list: RowsList? = null
 
-    /** The page that scrolls the column, as the home page's ScrollView does; null while the rows are in the list. */
-    private var page: ScrollView? = null
+    /** The page drawn as one Compose view, which scrolls the rows; null while the rows are in the list. */
+    private var page: View? = null
+
+    /** How far [page] is scrolled. */
+    private var pageScroll: ScrollState? = null
     private lateinit var rows: PortfolioRows
 
     @Before fun start() {
@@ -108,23 +113,22 @@ class RowMotionTest {
     private fun px(dp: Int) = (dp * activity.resources.displayMetrics.density).roundToInt()
 
     /**
-     * Puts the rows on screen, in the page's column, which a page scrolls, or [inList], the long portfolio's list, and
-     * lays them out. The column holds a blank [headerDp] tall over the rows, as the home page holds its header.
+     * Puts the rows on screen, a part of the page, which scrolls, or [inList], in the long portfolio's list under the
+     * page's parts, and lays them out. Over the rows the page has a blank [headerDp] tall, as the home page has its
+     * header.
      */
     private fun show(inList: Boolean, headerDp: Int = 0) {
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
             .apply { setPalette(AuroraTheme.light()) }
-        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        if (headerDp > 0) column.addView(View(activity), LinearLayout.LayoutParams(MATCH_PARENT, px(headerDp)))
-        val shown = if (inList) {
-            LazyRows(activity, column, 0) { _, _ -> }.also { list = it }.view()
-        } else {
-            // Without a scroll bar: it fades in time, and a picture of the rows would show it change.
-            ScrollView(activity).apply {
-                isVerticalScrollBarEnabled = false
-                addView(column)
-            }.also { page = it }
-        }
+        val parts = ArrayList<PagePart>()
+        if (headerDp > 0) parts += BlankPart(headerDp, HEADER)
+        list = if (inList) LazyRows(activity, 0) { _, _ -> } else null
+        rows = PortfolioRows(activity, kit, motion, host())
+        rows.addTo(parts)
+        val shown = list?.let {
+            it.setTop(parts, Rect())
+            it.view()
+        } ?: PageColumnView(activity, parts, Rect(), ScrollState(0).also { pageScroll = it }).also { page = it }
         // Under a bar, as on the home page: a row's place on screen is not its place in the column or the list.
         activity.setContentView(
             LinearLayout(activity).apply {
@@ -133,9 +137,12 @@ class RowMotionTest {
                 addView(shown, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             },
         )
-        rows = PortfolioRows(activity, kit, motion, host())
-        rows.addTo(column)
         laidOut()
+    }
+
+    /** Scrolls the page [px] down, as far as it goes. */
+    private fun scrollPage(px: Int) {
+        pageScroll!!.dispatchRawDelta(px.toFloat())
     }
 
     /**
@@ -180,8 +187,11 @@ class RowMotionTest {
         return picture()
     }
 
-    /** Where each coin row is on screen, top first, also those beyond the screen's edge. */
-    private fun places(): List<Rect> = UiNodes.all(activity.window.decorView)
+    /**
+     * Where each coin row is on screen, top first, also those of the page beyond the screen's edge (the list has only
+     * rows on screen).
+     */
+    private fun places(): List<Rect> = UiNodes.all(activity.window.decorView, whole = page != null)
         .filter { it.description.startsWith("Позиция ") }
         .map { it.bounds }
         .sortedBy { it.top }
@@ -232,7 +242,7 @@ class RowMotionTest {
     private fun sliding(inList: Boolean, headerDp: Int = 0, scrollDp: Int = 0) {
         show(inList, headerDp)
         if (scrollDp > 0) {
-            page!!.scrollBy(0, px(scrollDp))
+            scrollPage(px(scrollDp))
             laidOut()
         }
         settle()
@@ -395,7 +405,7 @@ class RowMotionTest {
         show(inList = false, headerDp = TALL_HEADER_DP)
         val bottom = UiNodes.screenBounds(page!!).bottom
         val under = places().map { it.top >= bottom }
-        page!!.scrollBy(0, px(SCROLL_DP))
+        scrollPage(px(SCROLL_DP))
         laidOut()
         val scrolled = drawn()
         settle()
@@ -419,7 +429,7 @@ class RowMotionTest {
         settle()
         val bottom = UiNodes.screenBounds(page!!).bottom
         // The second row just under the edge: by rank the two rows change places.
-        page!!.scrollBy(0, places()[1].top - bottom)
+        scrollPage(places()[1].top - bottom)
         laidOut()
         assertEquals("one row on screen", 1, places().count { it.top < bottom })
         val before = drawn()
@@ -451,6 +461,8 @@ class RowMotionTest {
         const val BAR_DP = 40
         const val TALL_HEADER_DP = 780
         const val SCROLL_DP = 400
+
+        const val HEADER = "header"
 
         /** [amount] of [coin], bought a tenth cheaper than it is now. */
         private fun buy(coin: String, amount: Double): Portfolio.Purchase {

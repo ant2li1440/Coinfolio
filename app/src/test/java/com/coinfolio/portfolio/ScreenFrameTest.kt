@@ -7,7 +7,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
@@ -51,8 +50,6 @@ class ScreenFrameTest {
         override fun scrolling() { calls += "scrolling" }
     })
 
-    private fun row(text: String) = TextView(activity).apply { this.text = text }
-
     /**
      * Runs what is queued on the main thread and Compose's frames: the list is laid out. A Compose view is laid out
      * as it is drawn, and Robolectric draws nothing: the test rule lays it out as each frame would.
@@ -76,10 +73,6 @@ class ScreenFrameTest {
         is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { composeRoot(view.getChildAt(it)) }
         else -> null
     }
-
-    /** [view] is [parent] or inside it. */
-    private fun inside(view: View, parent: View): Boolean =
-        view === parent || (view.parent as? View)?.let { inside(it, parent) } == true
 
     @Test fun aPageIsAScrollingColumnWithTheMarginsAndPullItAskedFor() {
         assertNull("Nothing was drawn before", frame.begin(theme, true, false))
@@ -121,24 +114,31 @@ class ScreenFrameTest {
         assertEquals(View.GONE, frame.bottomNavigation.visibility)
     }
 
-    @Test fun rowsReplaceTheScrollAndTheColumnBecomesTheListHeader() {
+    @Test fun rowsReplaceTheScrollAndThePagesPartsAreOnTopOfTheList() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.content.addView(row("header"))
         frame.showRows(3, BlankRows.of(ROW_DP), kit.dp(2))
+        frame.showRowsTop(listOf(BlankPart(ROW_DP, HEADER)))
         val list = frame.rowsList
         assertNotNull(list)
         assertSame(frame.pullPrices, list.view().parent)
         assertNull("The scroll left the page", frame.scroll.parent)
         assertSame(list.view(), frame.page())
-        assertEquals("The column and three rows", 4, list.count())
+        assertSame("The list reveals its first part", list, frame.composeTop())
+        assertEquals("The parts and three rows", 4, list.count())
         idle()
-        assertEquals("The column first", 0, list.firstShown())
-        assertTrue("The column is in the list", inside(frame.content, list.view()))
+        assertEquals("The parts first", 0, list.firstShown())
+        val header = UiNodes.tagged(list.view(), HEADER).single()
+        val left = IntArray(2).also { list.view().getLocationOnScreen(it) }[0]
+        assertEquals("Within the column's margins", left + frame.content.paddingLeft, header.left)
+        assertEquals("Under the column's top margin", top(list.view()) + frame.content.paddingTop, header.top)
         val rows = rowsOnScreen(list)
         assertEquals(listOf(0, 1, 2), rows.map { it.first })
-        assertTrue("The rows under the column", rows[0].second >= top(frame.content) + frame.content.height)
+        assertEquals(
+            "The rows under the parts and the column's bottom margin",
+            header.bottom + frame.content.paddingBottom,
+            rows[0].second,
+        )
         assertEquals("Rows 2dp apart", kit.dp(2), rows[1].second - rows[0].second - kit.dp(ROW_DP))
-        val left = IntArray(2).also { list.view().getLocationOnScreen(it) }[0]
         val drawn = UiNodes.tagged(list.view(), BlankRows.TAG)
         assertEquals("12dp at each side", kit.dp(12), drawn[0].left - left)
         assertEquals(kit.dp(12), left + list.view().width - drawn[0].right)
@@ -168,6 +168,18 @@ class ScreenFrameTest {
         idle()
         assertEquals("At the end", list.count() - 1, list.lastShown())
         assertFalse(list.canScroll(1))
+    }
+
+    /** On a page drawn as one Compose view the pull refreshes prices only when the page is at its top. */
+    @Test fun thePullRefreshesPricesOnlyWhenTheComposePageIsAtItsTop() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        frame.showColumn(listOf(BlankPart(TALLER_PART_DP, HEADER), BlankPart(TALLER_PART_DP, FIELD)), false, 0)
+        idle()
+        assertSame(frame.pullPrices, frame.column.parent)
+        assertFalse("At the top", frame.pullPrices.canChildScrollUp())
+        frame.columnScroll()!!.dispatchRawDelta(kit.dp(100).toFloat())
+        idle()
+        assertTrue("Scrolled down: the page scrolls back first", frame.pullPrices.canChildScrollUp())
     }
 
     /**
@@ -214,32 +226,48 @@ class ScreenFrameTest {
         idle()
     }
 
-    /** [view] is whole within [list]'s bounds on the screen. */
-    private fun whole(view: View, list: View) =
-        top(view) >= top(list) && top(view) + view.height <= top(list) + list.height
+    /** [bounds] are whole within [list]'s bounds on the screen. */
+    private fun whole(bounds: Rect, list: View) = bounds.top >= top(list) && bounds.bottom <= top(list) + list.height
+
+    /** Where the part tagged [tag] is on screen, all of it, also what is out of sight. */
+    private fun at(tag: String) = UiNodes.tagged(frame.rowsList.view(), tag, whole = true).single()
 
     /**
-     * A view in the column asking to be seen (a field taking focus) has the list scrolled until it is whole on screen:
-     * up when it is below the list's bottom, down when it is above the list's top.
+     * A part on top of the list asking to be seen (a field taking the cursor) has the list scrolled until it is whole
+     * on screen: up when it is below the list's bottom, down when it is above the list's top.
      */
-    @Test fun aViewInTheColumnAskingToBeSeenIsScrolledOnScreen() {
+    @Test fun aPartAskingToBeSeenIsScrolledOnScreen() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.content.addView(row("tall").apply { height = kit.dp(600) })
-        val field = row("field").apply { height = kit.dp(40) }
-        frame.content.addView(field)
+        val field = AskingPart(FIELD_DP, FIELD)
         frame.showRows(30, BlankRows.of(TALL_ROW_DP), 0)
+        frame.showRowsTop(listOf(BlankPart(TALL_PART_DP, HEADER), field))
         idle()
         val list = frame.rowsList.view()
-        assertTrue("Below the list's bottom", top(field) >= top(list) + list.height)
-        field.requestRectangleOnScreen(Rect(0, 0, field.width, field.height), false)
+        assertTrue("Below the list's bottom", at(FIELD).top >= top(list) + list.height)
+        field.ask()
         glide()
-        assertTrue("Brought up", whole(field, list))
-        frame.rowsList.scrollBy(top(field) - top(list) + kit.dp(20))
+        assertTrue("Brought up", whole(at(FIELD), list))
+        frame.rowsList.scrollBy(at(FIELD).top - top(list) + kit.dp(20))
         idle()
-        assertTrue("Its top above the list's top", top(field) < top(list) && top(field) + field.height > top(list))
-        field.requestRectangleOnScreen(Rect(0, 0, field.width, field.height), false)
+        assertTrue("Its top above the list's top", at(FIELD).top < top(list) && at(FIELD).bottom > top(list))
+        field.ask()
         glide()
-        assertTrue("Brought down", whole(field, list))
+        assertTrue("Brought down", whole(at(FIELD), list))
+    }
+
+    /** A part taller than the list asking to be seen has its top brought to the list's top, as a ScrollView does. */
+    @Test fun aPartTallerThanTheListAskingToBeSeenShowsItsTop() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        val taller = AskingPart(TALLER_PART_DP, FIELD)
+        frame.showRows(30, BlankRows.of(TALL_ROW_DP), 0)
+        frame.showRowsTop(listOf(BlankPart(TALL_PART_DP, HEADER), taller))
+        idle()
+        val list = frame.rowsList.view()
+        assertTrue("Taller than the list", at(FIELD).height() > list.height)
+        assertTrue("Below it", at(FIELD).top > top(list) + list.height)
+        taller.ask()
+        glide()
+        assertEquals("Its top at the list's top", top(list), at(FIELD).top)
     }
 
     /**
@@ -265,52 +293,19 @@ class ScreenFrameTest {
         assertTrue("The list moved", list.firstShown() > 0 || list.firstTop() < 0)
     }
 
-    /** The column scrolled off the list and back is in the list again: its item is made anew with it. */
-    @Test fun theColumnScrolledAwayAndBackIsInTheListAgain() {
+    /** The parts scrolled off the list and back are in the list again: their item is made anew with them. */
+    @Test fun thePartsScrolledAwayAndBackAreInTheListAgain() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        val title = row("title")
-        frame.content.addView(title)
         frame.showRows(60, BlankRows.of(TALL_ROW_DP), 0)
+        frame.showRowsTop(listOf(BlankPart(ROW_DP, HEADER)))
         idle()
         val list = frame.rowsList
         list.showAt(list.count() - 1, 0)
         idle()
-        assertFalse("Scrolled away", title.isAttachedToWindow)
+        assertTrue("Scrolled away", UiNodes.tagged(list.view(), HEADER).isEmpty())
         list.showAt(0, 0)
         idle()
-        assertTrue("Back", title.isAttachedToWindow && inside(title, list.view()))
-    }
-
-    /** A view in the column asking to be seen at once is scrolled on screen there and then, without gliding. */
-    @Test fun aViewInTheColumnAskingToBeSeenAtOnceIsScrolledThereAndThen() {
-        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.content.addView(row("tall").apply { height = kit.dp(600) })
-        val field = row("field").apply { height = kit.dp(40) }
-        frame.content.addView(field)
-        frame.showRows(30, BlankRows.of(TALL_ROW_DP), 0)
-        idle()
-        val list = frame.rowsList.view()
-        assertTrue("Below the list's bottom", top(field) >= top(list) + list.height)
-        field.requestRectangleOnScreen(Rect(0, 0, field.width, field.height), true)
-        assertTrue("Moved at once", frame.rowsList.firstShown() > 0 || frame.rowsList.firstTop() < 0)
-        idle()
-        assertTrue("Whole", whole(field, list))
-    }
-
-    /** A view taller than the list asking to be seen has its top brought to the list's top, as a ScrollView does. */
-    @Test fun aViewTallerThanTheListAskingToBeSeenShowsItsTop() {
-        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
-        frame.content.addView(row("tall").apply { height = kit.dp(600) })
-        val taller = row("taller").apply { height = kit.dp(900) }
-        frame.content.addView(taller)
-        frame.showRows(30, BlankRows.of(TALL_ROW_DP), 0)
-        idle()
-        val list = frame.rowsList.view()
-        assertTrue("Taller than the list", taller.height > list.height)
-        assertTrue("Below it", top(taller) > top(list) + list.height)
-        taller.requestRectangleOnScreen(Rect(0, 0, taller.width, taller.height), false)
-        glide()
-        assertEquals("Its top at the list's top", top(list), top(taller))
+        assertEquals("Back", 1, UiNodes.tagged(list.view(), HEADER).size)
     }
 
     /** Asked to glide to an item, the list gets there with it at its top. */
@@ -368,5 +363,12 @@ class ScreenFrameTest {
         const val OTHER_ROW_DP = 30
         const val TALL_ROW_DP = 48
         const val FOCUS_ROW_DP = 50
+
+        /** The tags of the parts on top of a list: a heading and a field, 40dp tall; tall parts to scroll past. */
+        const val HEADER = "header"
+        const val FIELD = "field"
+        const val FIELD_DP = 40
+        const val TALL_PART_DP = 600
+        const val TALLER_PART_DP = 900
     }
 }

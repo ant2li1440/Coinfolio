@@ -13,12 +13,15 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
@@ -27,7 +30,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import java.util.function.BooleanSupplier
 import kotlin.math.roundToInt
 
 /** The tag of each part of a page drawn as one Compose view (Modifier.testTag), for tests to find the parts. */
@@ -98,12 +104,30 @@ class PageTop {
 }
 
 /**
- * A page's [parts] one under another, each measured as a View of the column was: exactly as wide as the column, as
- * high as it needs. The first is drawn as [top] reveals it.
+ * A part of a page drawn over the column's margins: as wide as the page, not the column, and, first on the page, from
+ * the page's top, as a View of the column with negative margins was. It keeps what it says within the margins itself.
+ */
+interface EdgeToEdge : PagePart
+
+/**
+ * A page's [parts] one under another with the column's [padding] round them, each measured as a View of the column
+ * was: exactly as wide as the column (an [EdgeToEdge] part as wide as the page), as high as it needs. The first is
+ * drawn as [top] reveals it, all its width faded alike.
  */
 @Composable
-fun PageParts(parts: List<PagePart>, top: PageTop, modifier: Modifier = Modifier) {
-    Column(modifier) {
+fun PageParts(parts: List<PagePart>, top: PageTop, padding: PaddingValues, modifier: Modifier = Modifier) {
+    val direction = LocalLayoutDirection.current
+    val sides = Modifier.padding(
+        start = padding.calculateStartPadding(direction),
+        end = padding.calculateEndPadding(direction),
+    )
+    // A first part over the margins starts at the page's top.
+    val over = parts.firstOrNull() is EdgeToEdge
+    val ends = Modifier.padding(
+        top = if (over) 0.dp else padding.calculateTopPadding(),
+        bottom = padding.calculateBottomPadding(),
+    )
+    Column(modifier.then(ends)) {
         parts.forEachIndexed { index, part ->
             // The first part is drawn as opaque as its reveal has it, telling how high it is.
             val first = if (index == 0) {
@@ -112,7 +136,11 @@ fun PageParts(parts: List<PagePart>, top: PageTop, modifier: Modifier = Modifier
                 Modifier
             }
             // A View of the column was exactly as wide as the column.
-            Box(Modifier.fillMaxWidth().testTag(PAGE_PART_TAG).then(first), propagateMinConstraints = true) {
+            val within = if (part is EdgeToEdge) Modifier else sides
+            Box(
+                Modifier.fillMaxWidth().then(first).then(within).testTag(PAGE_PART_TAG),
+                propagateMinConstraints = true,
+            ) {
                 part.Content()
             }
         }
@@ -145,7 +173,7 @@ class PageColumnView(
     @Composable
     override fun Content() {
         top.Motion()
-        PageParts(parts, top, Modifier.fillMaxWidth().verticalScroll(scroll).padding(paddingOf(padding)))
+        PageParts(parts, top, paddingOf(padding), Modifier.fillMaxWidth().verticalScroll(scroll))
     }
 }
 
@@ -168,4 +196,60 @@ fun spaced(part: PagePart, top: Int, bottom: Int): PagePart = object : PagePart 
         }
         Box(margins, propagateMinConstraints = true) { part.Content() }
     }
+}
+
+/** [part] with [padding] (in pixels) round it, as a View of the page with that padding had. */
+fun padded(part: PagePart, padding: Rect): PagePart = object : PagePart {
+    @Composable
+    override fun Content() {
+        Box(Modifier.padding(paddingOf(padding)), propagateMinConstraints = true) { part.Content() }
+    }
+}
+
+/**
+ * Parts shown one under another within the page, each as wide as the page's column, as a column of Views within the
+ * page showed the Views put in it: what it [show]s changes without the page being drawn again.
+ *
+ * It is told from outside Compose, so each change is written in a snapshot of its own and applied at once (see
+ * SyncLine).
+ */
+class ChangingParts : PagePart {
+    private val shown = mutableStateOf<List<PagePart>>(emptyList())
+
+    /** Shows [parts] from now on in place of those shown before. */
+    fun show(parts: List<PagePart>) {
+        Snapshot.withMutableSnapshot { shown.value = parts }
+    }
+
+    @Composable
+    override fun Content() {
+        Column(Modifier.fillMaxWidth()) {
+            // A part shown anew is drawn anew, as a View put in the column was: nothing of the part it replaces is
+            // kept (a row placed for the first time can arrive, as after a new sort).
+            for (part in shown.value) {
+                key(part) { Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { part.Content() } }
+            }
+        }
+    }
+}
+
+/**
+ * [action]'s button as a part of a page, 0dp above and below (a page gives it margins with [spaced]), [cut] at its
+ * edges as [KitPageAction] says.
+ */
+fun actionPart(action: PageAction, motion: BooleanSupplier, cut: Boolean): PagePart = object : PagePart {
+    @Composable
+    override fun Content() = KitPageAction(action, motion, cut = cut)
+}
+
+/** A form's field ([KitFormField]) as a part of a page: [label] above it, the field with what [state] holds. */
+fun formFieldPart(
+    label: String?,
+    state: KitFieldState,
+    words: KitFieldWords,
+    look: KitFormFieldLook,
+    keyboard: KitKeyboard,
+): PagePart = object : PagePart {
+    @Composable
+    override fun Content() = KitFormField(label, state, words, look, keyboard)
 }

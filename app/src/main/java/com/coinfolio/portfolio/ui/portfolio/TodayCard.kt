@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
 import android.graphics.drawable.Drawable
-import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +29,7 @@ import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitSpaced
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitBackground
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitSpoken
@@ -68,11 +66,13 @@ class TodayFrame(
     val opens: Runnable,
 )
 
-/** The card «Что произошло сегодня» on the home page, drawn by Compose as one view. */
+/** The card «Что произошло сегодня» on the home page, drawn by Compose as a part of the page. */
 object TodayCard {
     @JvmStatic
-    fun view(context: Context, look: TodayLook, frame: TodayFrame, motion: BooleanSupplier): View =
-        ComposeView(context).apply { setContent { Card(look, frame, motion) } }
+    fun part(look: TodayLook, frame: TodayFrame, motion: BooleanSupplier): PagePart = object : PagePart {
+        @Composable
+        override fun Content() = Card(look, frame, motion)
+    }
 }
 
 /** The card's room around its text: 16dp at the sides, 14dp above and below. */

@@ -1,15 +1,19 @@
 package com.coinfolio.portfolio;
 
+import android.graphics.Rect;
 import android.view.View;
 
 import com.coinfolio.portfolio.ui.kit.DrawnRow;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
 
 /**
- * A long page's rows in one scrolling list: the page's column first, then the rows, then the footer when there is one.
- * Items are counted with the column and the footer, so the column is item 0 and the footer is the last.
+ * A long page's rows in one scrolling list: the page's parts first (what its column held), then the rows, then the
+ * footer when there is one. Items are counted with the parts and the footer, so the parts are item 0 and the footer
+ * is the last.
  */
 interface RowsList {
     /** Told when a list starts or stops moving. */
@@ -20,16 +24,19 @@ interface RowsList {
     /** What takes the page scroll's place on screen. */
     View view();
 
+    /** Shows the page's [parts] before the rows, with the column's [padding] (in pixels) round them. */
+    void setTop(List<PagePart> parts, Rect padding);
+
     /**
-     * Shows [count] rows made by [makeRow] after the column, [rowGap] apart, in place of the rows shown before. The
-     * list draws them itself, in Compose.
+     * Shows [count] rows made by [makeRow] after the page's parts, [rowGap] apart, in place of the rows shown before.
+     * The list draws them itself, in Compose.
      */
     void setRows(int count, IntFunction<DrawnRow> makeRow, int rowGap);
 
     /** Puts [footer] after the rows. */
-    void addFooter(View footer);
+    void addFooter(PagePart footer);
 
-    /** The items: the column, the rows and the footer. */
+    /** The items: the page's parts, the rows and the footer. */
     int count();
 
     /** Items are laid out on screen. */
@@ -57,7 +64,7 @@ interface RowsList {
     boolean canScroll(int direction);
 
     /**
-     * Where each row on screen now begins, in px from the screen's top, by its key: without the column and the
+     * Where each row on screen now begins, in px from the screen's top, by its key: without the page's parts and the
      * footer.
      */
     Map<Object, Integer> rowsOnScreen();

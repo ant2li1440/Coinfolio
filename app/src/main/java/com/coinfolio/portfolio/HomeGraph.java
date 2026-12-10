@@ -5,6 +5,7 @@ import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import android.app.AlertDialog;
+import android.graphics.Rect;
 import android.view.View;
 import android.widget.*;
 import java.util.*;
@@ -38,6 +39,7 @@ final class HomeGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public RowsList list(){return a.services.frame().rowsList;}
+            @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
             @Override public void openExchanges(){a.nav.selectedSection="exchanges";render();}
             @Override public void render(){a.render();}

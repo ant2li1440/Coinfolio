@@ -3,17 +3,20 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Point
+import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.DrawnRow
+import com.coinfolio.portfolio.ui.kit.PageColumnView
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.portfolio.COIN_DIVIDER_TAG
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.time.Duration
@@ -100,15 +103,17 @@ class CoinRowTouchTest {
     private fun firstRow(inList: Boolean = false, said: String = "Позиция 1."): UiNodes.Node {
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
             .apply { setPalette(AuroraTheme.light()) }
-        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val parts = mutableListOf<PagePart>()
         if (inList) {
-            val rowsList = LazyRows(activity, column, 0) { _, _ -> }
+            val rowsList = LazyRows(activity, 0) { _, _ -> }
             list = rowsList
+            rows(kit).addTo(parts)
+            rowsList.setTop(parts, Rect())
             activity.setContentView(rowsList.view())
         } else {
-            activity.setContentView(column)
+            rows(kit).addTo(parts)
+            activity.setContentView(PageColumnView(activity, parts, Rect(), ScrollState(0)))
         }
-        rows(kit).addTo(column)
         settle()
         return UiNodes.all(activity.window.decorView).single { it.description.startsWith(said) }
     }
@@ -132,9 +137,15 @@ class CoinRowTouchTest {
 
     private fun Bitmap.at(spot: Point) = getPixel(spot.x, spot.y)
 
-    /** Runs what is due, with the clock moved on so the row's motion ends. */
+    /**
+     * Runs what is due, with the clocks moved on so the row's motion ends, and a press on the scrolling page shows
+     * (it waits a tap's time to tell a tap from a scroll, on Compose's clock).
+     */
     private fun settle() {
-        repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
+        repeat(SETTLE_STEPS) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS))
+            compose.mainClock.advanceTimeBy(STEP_MS)
+        }
         compose.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
     }

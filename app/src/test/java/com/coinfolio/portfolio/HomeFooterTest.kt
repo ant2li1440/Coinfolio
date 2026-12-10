@@ -89,7 +89,8 @@ class HomeFooterTest {
         return page()
     }
 
-    private fun page() = fixture.get("content") as View
+    /** The page drawn now: the Compose page, or a long portfolio's list with the page's parts on top. */
+    private fun page() = fixture.get("column") as View? ?: list().view()
 
     private fun texts(root: View) = UiNodes.texts(root).map { it.value }
 

@@ -22,6 +22,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.compose.foundation.ScrollState;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.PageColumnView;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -267,12 +268,12 @@ public class AuroraScreenshotTest {
         }
         AtomicReference<String> state=new AtomicReference<>();
         onMain(()->{
-            View header=(View)get("content");
-            ChartBlock chart=chartBlock(header);
+            View page=(View)get("column");
+            ChartBlock chart=chartBlock(activity.getWindow().getDecorView());
             Object list=get("rowsList");
             state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
                     +" scope="+get("scopeInView")+" chart="+(chart==null?"absent":chart.getPlace().height())
-                    +" headerAttached="+header.isAttachedToWindow()
+                    +" pageAttached="+(page!=null&&page.isAttachedToWindow())
                     +(list instanceof RowsList? " index="+((RowsList)list).firstShown():""));
         });
         fail("The historical graph did not finish rendering before the screenshot. "+state.get());
@@ -323,19 +324,26 @@ public class AuroraScreenshotTest {
 
     void assertAssetHeadingSpacing() {
         View root=activity.getWindow().getDecorView();
-        UiNodes.Node search=UiNodes.find(root,"Поиск в портфеле");
-        UiNodes.Node filter=UiNodes.find(root,"Сортировка активов");
+        // Where the buttons are on the page, all of each, also below the screen's edge: a narrow screen shows the row
+        // only once the page is scrolled to it, and a page drawn as one Compose view cuts off what it does not show.
+        UiNodes.Node search=null,filter=null;
+        for(UiNodes.Node node:UiNodes.all(root,true)){
+            if(search==null&&"Поиск в портфеле".equals(node.getDescription()))search=node;
+            if(filter==null&&"Сортировка активов".equals(node.getDescription()))filter=node;
+        }
         assertNotNull("Поиск в портфеле",search);
         assertNotNull("Сортировка активов",filter);
-        // The «Активы» row is one Compose view: the title and both buttons are drawn in it.
-        View heading=search.getHolder();
-        assertSame("Both buttons are in the «Активы» row",heading,filter.getHolder());
-        assertTrue("«Активы» in the row",shows(heading,"Активы"));
-        android.widget.LinearLayout header=(android.widget.LinearLayout)heading.getParent();
-        View above=header.getChildAt(header.indexOfChild(heading)-1);
+        // The «Активы» row is a part of the page drawn as one Compose view: the title and both buttons are drawn in
+        // it, the buttons centred on the row's height, which is theirs.
+        assertSame("Both buttons are drawn in one view",search.getHolder(),filter.getHolder());
+        assertTrue("«Активы» on the page",shows(search.getHolder(),"Активы"));
+        java.util.List<android.graphics.Rect> parts=UiNodes.tagged(root,KitPages.PAGE_PART_TAG,true);
+        int row=-1;
+        for(int i=0;i<parts.size();i++) if(parts.get(i).contains(search.getBounds())) row=i;
+        assertTrue("The row is a part of the page, under another",row>0);
         float density=activity.getResources().getDisplayMetrics().density;
         assertEquals(Math.round(8*density),filter.getBounds().left-search.getBounds().right);
-        assertEquals(Math.round(12*density),heading.getTop()-above.getBottom());
+        assertEquals(Math.round(12*density),search.getBounds().top-parts.get(row-1).bottom);
         assertEquals(Math.round(48*density),search.getBounds().width());
         assertEquals(search.getBounds().width(),filter.getBounds().width());
         assertEquals(search.getBounds().height(),filter.getBounds().height());

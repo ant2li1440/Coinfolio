@@ -233,9 +233,9 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
         });
         // How a changed amount pulses (and the same one keeps still) is HomeBalanceLookTest's: the value is drawn by
         // Compose, whose motion a View's alpha no longer shows.
-        await("The exact new amount is shown",()->shows((View)get("content"),money.get()));
+        await("The exact new amount is shown",()->shows(root(),money.get()));
         onMain(()->invoke("render",new Class<?>[0]));
-        await("The same amount is shown again",()->shows((View)get("content"),money.get()));
+        await("The same amount is shown again",()->shows(root(),money.get()));
     }
 
     @Test public void pressFeedbackTracksOnlyTheTouch() throws Exception {

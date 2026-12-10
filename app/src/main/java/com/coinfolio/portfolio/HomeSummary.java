@@ -1,16 +1,19 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.view.View;
-import android.widget.LinearLayout;
+import android.graphics.Rect;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.KitResultLook;
+import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.AmountLook;
 import com.coinfolio.portfolio.ui.portfolio.AmountMotion;
 import com.coinfolio.portfolio.ui.portfolio.BalanceActions;
@@ -72,6 +75,9 @@ final class HomeSummary {
     static final String PRIVATE_VALUE = "••••";
     /** After the open portfolio's name: it opens the list of portfolios. */
     private static final String ARROW = " ▾";
+    /** «Что произошло сегодня» is 18dp under the figures, the button to «Анализ портфеля» 10dp under it. */
+    private static final int TODAY_TOP = 18;
+    private static final int ANALYSIS_TOP = 10;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -86,10 +92,6 @@ final class HomeSummary {
         this.kit = kit;
         this.motion = motion;
         this.host = host;
-    }
-
-    private int dp(int n) {
-        return kit.dp(n);
     }
 
     private boolean hidden() {
@@ -130,10 +132,10 @@ final class HomeSummary {
     }
 
     /**
-     * In [hero], one view: the brand row, then the portfolio's value and result, over the picture [art] (none when
-     * null), which reaches over [hero]'s margins; then three figures between rules in [content].
+     * In [parts], two parts: the brand row, then the portfolio's value and result, over the picture [art] (none when
+     * null), which reaches over the [column]'s margins (its padding, in pixels); then three figures between rules.
      */
-    void addTop(LinearLayout hero, LinearLayout content, HeroArt.Hero art) {
+    void addTop(List<PagePart> parts, Rect column, HeroArt.Hero art) {
         PortfolioAnalytics.Snapshot snapshot = null;
         if (host.ledgerReady()) try {
             snapshot = host.snapshot();
@@ -160,24 +162,17 @@ final class HomeSummary {
         BalanceLook look = new BalanceLook(currency, shown, spoken, result, warning, kit.tone(kit.negative));
         AmountMotion moving = amountMotion(amount, !hidden() && snapshot != null && snapshot.complete);
         BalanceActions actions = new BalanceActions(host::openHistory, moving, host.eye());
-        HomeTopArt picture = art == null ? null : new HomeTopArt(art, kit.palette.background,
-                hero.getPaddingLeft(), hero.getPaddingRight(), hero.getPaddingTop());
+        // Edge to edge: over the column's margins; the brand and the value keep within them.
+        HomeTopArt picture = art == null ? null
+                : new HomeTopArt(art, kit.palette.background, column.left, column.right, column.top);
         HomeTopLook top = new HomeTopLook(brand(), look, picture);
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
-        if (picture != null) {
-            // Edge to edge: over the column's margins; the brand and the value keep within them.
-            size.leftMargin = -picture.getLeft();
-            size.rightMargin = -picture.getRight();
-            size.topMargin = -picture.getTop();
-        }
-        hero.addView(HomeTop.view(activity, top, actions, KitColors.from(kit.palette), motion::enabled), size);
+        parts.add(HomeTop.part(top, actions, KitColors.from(kit.palette), motion::enabled));
 
         List<HomeFigure> figures = java.util.Arrays.asList(
                 new HomeFigure("Инвестировано", snapshot == null ? "—" : money(snapshot.invested), kit.tone(kit.ink)),
                 new HomeFigure("Результат", signedMoney(pnl), kit.tone(resultColor)),
                 new HomeFigure("Доходность", signedPercent(change), kit.tone(resultColor)));
-        content.addView(HomeFigures.view(activity, figures, KitColors.from(kit.palette)),
-                new LinearLayout.LayoutParams(-1, -2));
+        parts.add(HomeFigures.part(figures, KitColors.from(kit.palette)));
     }
 
     /** Shows amounts in the display currency after the current one. */
@@ -264,8 +259,11 @@ final class HomeSummary {
         DailySummary.save(activity, uid, held, changes, hidden(), time > 0 ? time : System.currentTimeMillis());
     }
 
-    /** Home: «Что произошло сегодня» card and the entry to «Анализ портфеля». */
-    void addToday(LinearLayout content) {
+    /**
+     * Home: «Что произошло сегодня» card and the entry to «Анализ портфеля», in [parts]; the button [cut] at its edges
+     * as the page's parts are.
+     */
+    void addToday(List<PagePart> parts, boolean cut) {
         PortfolioAnalytics.Snapshot data;
         try {
             data = host.snapshot();
@@ -282,15 +280,11 @@ final class HomeSummary {
                 + (today == null || hidden() ? "" : ". " + Insights.todayLine(today)) + ". Открыть подробности";
         TodayFrame frame = new TodayFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), art, artWidth, spoken,
                 host::openToday);
-        View card = TodayCard.view(activity, todayLook(today), frame, motion::enabled);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
-        cp.topMargin = dp(18);
-        content.addView(card, cp);
-        View analysis = kit.pageButton("✦  Анализ портфеля",
-                "Анализ портфеля: структура, риск и главные факторы результата", host::openInsights, 0);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
-        ap.topMargin = dp(10);
-        content.addView(analysis, ap);
+        parts.add(KitPages.spaced(TodayCard.part(todayLook(today), frame, motion::enabled), TODAY_TOP, 0));
+        PageAction analysis = new PageAction(new ButtonLabel("✦  Анализ портфеля",
+                "Анализ портфеля: структура, риск и главные факторы результата"), kit.pageButtonLook(0), true,
+                host::openInsights);
+        parts.add(KitPages.spaced(KitPages.actionPart(analysis, motion::enabled, cut), ANALYSIS_TOP, 0));
     }
 
     /**

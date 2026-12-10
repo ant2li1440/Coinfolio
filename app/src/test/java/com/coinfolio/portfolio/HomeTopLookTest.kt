@@ -3,9 +3,9 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -77,8 +77,8 @@ class HomeTopLookTest {
         override fun openInsights() = Unit
     })
 
-    /** The home page: the header asks only for the summary. */
-    private fun page(kit: ViewKit) = HomePage(activity, kit, object : HomePage.Host {
+    /** The home page with [padding] round its parts: the header asks only for the summary and the padding. */
+    private fun page(kit: ViewKit, padding: Rect) = HomePage(activity, kit, object : HomePage.Host {
         private val summary = summary(kit)
         override fun summary() = summary
         override fun others() = error("not asked")
@@ -89,6 +89,7 @@ class HomeTopLookTest {
         override fun amountsHidden() = false
         override fun dialog() = error("not asked")
         override fun list() = null
+        override fun padding() = padding
         override fun warmAnalytics() = Unit
         override fun openExchanges() = Unit
         override fun render() = Unit
@@ -111,22 +112,19 @@ class HomeTopLookTest {
         LivingArt.setMode(activity, LivingArt.MODE_FIXED)
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }.apply { setPalette(palette) }
         val density = activity.resources.displayMetrics.density
-        // The home page's column, as ScreenFrame makes it on a phone.
-        val content = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.background)
-            val side = (SIDE_DP * density).toInt()
-            setPadding(side, (TOP_DP * density).toInt(), side, 0)
-        }
+        // The home page's column, as ScreenFrame makes it on a phone, drawn as one Compose view.
+        val side = (SIDE_DP * density).toInt()
+        val padding = Rect(side, (TOP_DP * density).toInt(), side, 0)
+        val home = page(kit, padding)
+        val content = partsView(activity, partsOf { home.addTop(it) }, padding)
+        content.setBackgroundColor(palette.background)
         activity.setContentView(content)
-        page(kit).addTop(content)
         settle()
-        val header = content.getChildAt(0) // then the three figures
+        val header = partBounds(content).first() // then the three figures
         val screen = drawn(activity.window.decorView)
         val at = IntArray(2).also { content.getLocationOnScreen(it) }
-        val bottom = header.bottom
-        assertTrue("The header is on screen", at[1] >= 0 && at[1] + bottom <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], content.width, bottom)
+        assertTrue("The header is on screen", at[1] >= 0 && header.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, at[0], at[1], content.width, header.bottom - at[1])
     }
 
     /** The whole window, drawn as it is on screen. */

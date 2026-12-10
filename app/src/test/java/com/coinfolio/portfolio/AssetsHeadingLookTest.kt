@@ -3,9 +3,9 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import java.io.File
@@ -57,6 +57,7 @@ class AssetsHeadingLookTest {
         override fun amountsHidden() = false
         override fun dialog() = error("not asked")
         override fun list() = null
+        override fun padding() = Rect()
         override fun warmAnalytics() = Unit
         override fun openExchanges() = Unit
         override fun render() = Unit
@@ -72,20 +73,18 @@ class AssetsHeadingLookTest {
     /** Draws the row on the page of [palette] and returns it, as the screen shows it. */
     private fun show(palette: AuroraTheme.Palette): Bitmap {
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }.apply { setPalette(palette) }
-        val column = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.background)
-            val side = (SIDE_DP * resources.displayMetrics.density).toInt()
-            setPadding(side, 0, side, 0)
-        }
+        val density = activity.resources.displayMetrics.density
+        val side = (SIDE_DP * density).toInt()
+        // The row, drawn as the page draws it.
+        val column = partsView(activity, partsOf { page(kit).addHeading(it) }, Rect(side, 0, side, 0))
+        column.setBackgroundColor(palette.background)
         activity.setContentView(column)
-        page(kit).addHeading(column)
         settle()
-        val row = column.getChildAt(0)
+        // The row, under the space over it.
+        val row = partBounds(column).single().under(ROW_TOP_DP, density)
         val screen = drawn(activity.window.decorView)
-        val at = IntArray(2).also { row.getLocationOnScreen(it) }
-        assertTrue("The row is on screen", at[1] >= 0 && at[1] + row.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], row.width, row.height)
+        assertTrue("The row is on screen", row.top >= 0 && row.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, row.left, row.top, row.width(), row.height())
     }
 
     /** The whole window, drawn as it is on screen. */
@@ -142,6 +141,9 @@ class AssetsHeadingLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val SIDE_DP = 16
+
+        /** The row is 12dp under what is over it on the page. */
+        const val ROW_TOP_DP = 12
 
         const val LARGER_TYPE = 1.3f
         const val LARGEST_TYPE = 2f
