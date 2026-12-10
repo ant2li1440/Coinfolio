@@ -233,7 +233,7 @@ class OperationFormsTest {
         val form = alert()
         typing(form)[0].type("20-05-2026")
         assertTrue(UiNodes.all(form.window!!.decorView).single { it.description.startsWith("Выбрать монету") }.click())
-        val chooser = alert()
+        val chooser = question() // «Выберите монету», drawn by Compose (CoinPicker on KitDialog)
         val spinner = all(chooser.window!!.decorView, Spinner::class.java).single()
         val eth = (0 until spinner.adapter.count)
             .first { (spinner.adapter.getItem(it) as Portfolio.Asset).id == "ethereum" }

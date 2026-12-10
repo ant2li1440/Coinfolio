@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /** Choosing a coin and adding one by hand: what is saved, and what a refused save brings back. */
 @RunWith(RobolectricTestRunner::class)
@@ -69,8 +69,8 @@ class CoinPickerTest {
             saved += asset
             answer = answered
         }
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
-        override fun show(dialog: AlertDialog) = dialogs.show(dialog)
+        override fun question(): KitDialog.Builder = dialogs.question()
+        override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun render() { renders++ }
     })
 
@@ -83,7 +83,7 @@ class CoinPickerTest {
 
     private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
-    private fun latest() = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+    private fun latest(): Dialog = ShadowDialog.getLatestDialog()
 
     /** The text fields under [v], an EditText or a Compose field alike. */
     private fun fields(v: View): List<UiFields.Field> = UiFields.all(v)
@@ -95,13 +95,13 @@ class CoinPickerTest {
      * Every text of [dialog] once Compose has shown its last change: a line of the dialog drawn by Compose (what the
      * search is doing, what is wrong) shows a new text on its next frame, which the test's own clock gives.
      */
-    private fun shown(dialog: AlertDialog): List<String> {
+    private fun shown(dialog: Dialog): List<String> {
         Snapshot.sendApplyNotifications()
         compose.waitForIdleIfShown()
         return texts(dialog.window!!.decorView)
     }
 
-    private fun fill(id: String, name: String, symbol: String): AlertDialog {
+    private fun fill(id: String, name: String, symbol: String): Dialog {
         picker.confirm(null) { picked += it }
         idle()
         val form = latest()
@@ -144,6 +144,94 @@ class CoinPickerTest {
         UiDialogs.positive(dialog).press()
         idle()
         assertEquals(listOf("ethereum"), picked.map { it.id })
+    }
+
+    /** The labels of [dialog]'s buttons in their places: negative, positive, neutral; null where none is. */
+    private fun buttons(dialog: Dialog): List<String?> = listOf(UiDialogs.negative(dialog), UiDialogs.positive(dialog),
+        UiDialogs.neutral(dialog)).map { button -> button.text.takeIf { button.shown } }
+
+    /** «Выберите монету» offers «Отмена», «Продолжить» and «Добавить монету», and nothing more. */
+    @Test fun theChoiceOffersCancelContinueAndAddACoin() {
+        picker.choose { picked += it }
+        idle()
+        val choice = latest()
+        assertEquals("Выберите монету", UiDialogs.title(choice))
+        assertEquals(listOf("Отмена", "Продолжить", "Добавить монету"), buttons(choice))
+    }
+
+    /** «Отмена» closes «Выберите монету», passing no coin on; «Добавить монету» opens the search in its place. */
+    @Test fun cancelPassesNoCoinOnAndAddACoinOpensTheSearch() {
+        picker.choose { picked += it }
+        idle()
+        val choice = latest()
+        assertTrue(UiDialogs.negative(choice).press())
+        idle()
+        assertFalse("«Отмена» closes the dialog", choice.isShowing)
+        picker.choose { picked += it }
+        idle()
+        val again = latest()
+        assertTrue(UiDialogs.neutral(again).press())
+        idle()
+        assertFalse("«Добавить монету» closes the choice", again.isShowing)
+        val search = latest()
+        assertEquals("Добавить монету", UiDialogs.title(search))
+        assertEquals(listOf("Закрыть", null, "Ввести вручную"), buttons(search))
+        assertTrue("No coin is passed on", picked.isEmpty())
+    }
+
+    /** «Ввести вручную» opens «Данные монеты»; «Отмена» there and «Закрыть» of the search save and pass on nothing. */
+    @Test fun byHandOpensTheCoinFormAndClosingEitherPassesNothingOn() {
+        picker.search { picked += it }
+        idle()
+        val search = latest()
+        assertTrue(UiDialogs.neutral(search).press())
+        idle()
+        assertFalse("«Ввести вручную» closes the search", search.isShowing)
+        val form = latest()
+        assertEquals("Данные монеты", UiDialogs.title(form))
+        assertEquals(listOf("Отмена", "Добавить", null), buttons(form))
+        assertTrue(UiDialogs.negative(form).press())
+        idle()
+        assertFalse("«Отмена» closes the form", form.isShowing)
+        picker.search { picked += it }
+        idle()
+        val closed = latest()
+        assertTrue(UiDialogs.negative(closed).press())
+        idle()
+        assertFalse("«Закрыть» closes the search", closed.isShowing)
+        assertTrue("Nothing is saved", saved.isEmpty())
+        assertTrue("No coin is passed on", picked.isEmpty())
+    }
+
+    @Test fun theWindowsAreDrawnByCompose() {
+        picker.choose { picked += it }
+        idle()
+        assertEquals("KitDialog", latest().javaClass.simpleName)
+        picker.search { picked += it }
+        idle()
+        assertEquals("KitDialog", latest().javaClass.simpleName)
+        picker.confirm(null) { picked += it }
+        idle()
+        assertEquals("KitDialog", latest().javaClass.simpleName)
+    }
+
+    @Test fun theWindowsAreSaidInEnglish() {
+        I18n.use(true)
+        picker.choose { picked += it }
+        idle()
+        val choice = latest()
+        assertEquals("Choose a coin", UiDialogs.title(choice))
+        assertEquals(listOf("Cancel", "Continue", "Add a coin"), buttons(choice))
+        picker.search { picked += it }
+        idle()
+        val search = latest()
+        assertEquals("Add a coin", UiDialogs.title(search))
+        assertEquals(listOf("Close", null, "Enter manually"), buttons(search))
+        picker.confirm(null) { picked += it }
+        idle()
+        val form = latest()
+        assertEquals("Coin details", UiDialogs.title(form))
+        assertEquals(listOf("Cancel", "Add", null), buttons(form))
     }
 
     private fun views(view: View): List<View> {
@@ -198,7 +286,7 @@ class CoinPickerTest {
     }
 
     /** «Добавить монету» opened, [term] typed and «Найти» pressed. */
-    private fun searchFor(term: String): AlertDialog {
+    private fun searchFor(term: String): Dialog {
         picker.search { picked += it }
         idle()
         val dialog = latest()
@@ -213,7 +301,7 @@ class CoinPickerTest {
      * «Найти» as a screen reader finds it, once Compose has shown the dialog's last change: it shows one on its next
      * frame, which the test's own clock gives (see QuoteControlsTest.onScreen).
      */
-    private fun findButton(dialog: AlertDialog): UiNodes.Node {
+    private fun findButton(dialog: Dialog): UiNodes.Node {
         Snapshot.sendApplyNotifications()
         compose.waitForIdleIfShown()
         return UiNodes.find(dialog.window!!.decorView, "Найти")!!
@@ -225,7 +313,7 @@ class CoinPickerTest {
         idle()
     }
 
-    private fun listed(dialog: AlertDialog) =
+    private fun listed(dialog: Dialog) =
         texts(dialog.window!!.decorView).any { it.startsWith("${coin.name} · ${coin.symbol}") }
 
     @Test fun theCoinsFoundAreListedForTheSameAccount() {

@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
@@ -30,7 +30,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The text fields of «Добавить монету» (CoinPicker.search) and «Данные монеты» (CoinPicker.confirm), as the app shows
@@ -74,8 +74,8 @@ class CoinPickerFieldsTest {
         override fun save(asset: Portfolio.Asset, answered: Consumer<String?>) {
             saved += asset
         }
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
-        override fun show(dialog: AlertDialog) = dialogs.show(dialog)
+        override fun question(): KitDialog.Builder = dialogs.question()
+        override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun render() = Unit
     })
 
@@ -126,33 +126,33 @@ class CoinPickerFieldsTest {
      * The dialog [show] opened, on a phone in a hand (touch mode), its window drawn after each layout as on a device
      * ([WindowFrames]); returned once shown.
      */
-    private fun opened(show: () -> Unit): AlertDialog {
+    private fun opened(show: () -> Unit): Dialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         show()
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        return ShadowAlertDialog.getLatestAlertDialog()
+        return ShadowDialog.getLatestDialog()
     }
 
     /** «Добавить монету», opened. */
-    private fun search(): AlertDialog = opened { picker.search { picked += it } }
+    private fun search(): Dialog = opened { picker.search { picked += it } }
 
     /** «Данные монеты» for [proposed] (null: a coin typed by hand), opened. */
-    private fun confirm(proposed: Portfolio.Asset?): AlertDialog = opened { picker.confirm(proposed) { picked += it } }
+    private fun confirm(proposed: Portfolio.Asset?): Dialog = opened { picker.confirm(proposed) { picked += it } }
 
     /** The dialog's text fields, as many as [count]. */
-    private fun fields(dialog: AlertDialog, count: Int): List<UiFields.Field> =
+    private fun fields(dialog: Dialog, count: Int): List<UiFields.Field> =
         UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", count, it.size) }
 
-    private fun keyboard(dialog: AlertDialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
+    private fun keyboard(dialog: Dialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
 
-    private fun texts(dialog: AlertDialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
+    private fun texts(dialog: Dialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
 
     /**
      * A finger's tap on the dialog's field [at] of [count], just inside its text's start (in the first character, where
      * a field that kept the finger's place would put the cursor before the end).
      */
-    private fun tap(dialog: AlertDialog, at: Int, count: Int) {
+    private fun tap(dialog: Dialog, at: Int, count: Int) {
         val root = dialog.window!!.decorView
         val origin = IntArray(2).also { root.getLocationOnScreen(it) }
         val bounds = fields(dialog, count)[at].bounds
@@ -170,7 +170,7 @@ class CoinPickerFieldsTest {
     /**
      * Types [keys] at the cursor one key at a time, as the system's keyboard types them, the dialog drawn after each.
      */
-    private fun press(dialog: AlertDialog, keys: String) {
+    private fun press(dialog: Dialog, keys: String) {
         for (key in keys) {
             assertTrue("A field has the cursor for «$key»", UiFields.press(dialog.window!!.decorView, key.toString()))
             settle()
@@ -178,13 +178,13 @@ class CoinPickerFieldsTest {
     }
 
     /** «Найти» of «Добавить монету», in the language shown. */
-    private fun findButton(dialog: AlertDialog): UiNodes.Node {
+    private fun findButton(dialog: Dialog): UiNodes.Node {
         val find = I18n.tr("Найти") ?: "Найти"
         return UiNodes.find(dialog.window!!.decorView, find) ?: throw AssertionError("«$find» is in the dialog")
     }
 
     /** «Найти» tapped. */
-    private fun find(dialog: AlertDialog) {
+    private fun find(dialog: Dialog) {
         assertTrue("«Найти» handled the tap", findButton(dialog).click())
         settle()
     }
@@ -196,7 +196,7 @@ class CoinPickerFieldsTest {
     }
 
     /** «Добавить» of «Данные монеты» tapped. */
-    private fun add(dialog: AlertDialog) {
+    private fun add(dialog: Dialog) {
         UiDialogs.positive(dialog).press()
         settle()
     }
@@ -252,7 +252,7 @@ class CoinPickerFieldsTest {
         answer()
         val row = UiNodes.find(search.window!!.decorView, "Выбрать Solana, SOL, ID solana")
         assertTrue("The coin found can be chosen", row != null && row.click())
-        val form = ShadowAlertDialog.getLatestAlertDialog()
+        val form = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(form.window!!)
         settle()
         assertFalse("«Добавить монету» closes", search.isShowing)
