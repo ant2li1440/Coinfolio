@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -149,7 +148,7 @@ class HistoryNotesLookTest {
         settle()
         if (!held) {
             // The chart is calculated off the main thread, then the page is drawn again with it.
-            waitFor { holding(fixture.get("content") as View, I18n.tr(PREPARING)) == null }
+            waitFor { holding(fixture.activity.window.decorView, I18n.tr(PREPARING)) == null }
             settle()
         }
         if (scene.trouble == Trouble.FAILED) {
@@ -166,30 +165,27 @@ class HistoryNotesLookTest {
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         val note = I18n.tr(scene.note)
-        val panel = holding(fixture.get("content") as View, note)
-        assertTrue("${scene.name}: «$note» in the history panel", panel is HistoryPanel)
-        panel as HistoryPanel
-        val top = lineTop(panel, note)
+        val shown = shownPanel(fixture, note)
+        assertTrue("${scene.name}: «$note» in the history panel", shown != null)
+        shown!!
+        val y = shown.bounds.top
+        val spacing = Math.round(SPACING_DP * fixture.activity.resources.displayMetrics.density)
+        // The line of the note starts at its spacing (KitSpaced) above its text.
+        val top = shown.texts().first { it.value == note }.bounds.top - y - spacing
         // A note in place of the chart goes down to the page's own lines (the quotes' status) that end the panel; the
         // warning of a damaged history, the first of those lines, down to its button (the space under it is not its).
-        val lines = panel.after.first()
-        val end = if (scene.trouble == Trouble.DAMAGED) panel.controlsOf(lines).last().bottom else lines.place!!.top
-        val height = end - top
-        panel.requestRectangleOnScreen(Rect(0, top, panel.width, top + height), true)
+        val lines = shown.panel.after.first()
+        val damaged = scene.trouble == Trouble.DAMAGED
+        val end = if (damaged) shown.controlsOf(lines).last().bottom else shown.placeOf(lines).top
+        val height = end - y - top
+        shown.show(shown.rows(top, height))
         settle()
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { panel.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the note is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
+        val rows = shown.rows(top, height)
+        assertTrue("${scene.name}: the note is on screen", rows.top >= 0 && rows.bottom <= screen.height)
         // Within the card the panel is drawn in, if it has one: the edges and spacing of the card are not the lines'.
-        val inside = panel.inside!!
-        return Bitmap.createBitmap(screen, at[0] + inside.left, at[1] + top, inside.width(), height)
-    }
-
-    /** Where the line of [note] starts in [panel]: its spacing (KitSpaced) above its text. */
-    private fun lineTop(panel: View, note: String?): Int {
-        val at = IntArray(2).also { panel.getLocationOnScreen(it) }
-        val spacing = Math.round(SPACING_DP * panel.resources.displayMetrics.density)
-        return UiNodes.texts(panel).first { it.value == note }.bounds.top - at[1] - spacing
+        val inside = shown.inside
+        return Bitmap.createBitmap(screen, inside.left, rows.top, inside.width(), height)
     }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */

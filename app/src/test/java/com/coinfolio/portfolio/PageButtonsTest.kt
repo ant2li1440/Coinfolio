@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.ui.quotes.QuoteState
@@ -191,14 +192,20 @@ class PageButtonsTest {
         return UiNodes.all(root()).filter { it.description in known }
     }
 
-    /** The button said to be [text], brought onto the screen. */
+    /** The button said to be [text], brought onto the screen as a ScrollView brings a View's rectangle on it. */
     private fun onScreen(text: String): UiNodes.Node {
-        val found = UiNodes.find(root(), said(text))
+        // All of the button, also what the page has scrolled out of sight.
+        val found = UiNodes.all(root(), whole = true).firstOrNull { it.description == said(text) }
         assertNotNull("«${said(text)}» is on the page", found)
-        // The button's own rectangle, in its holder: the holder can be a whole page drawn by Compose.
-        val holder = found!!.holder
-        val at = IntArray(2).also { holder.getLocationOnScreen(it) }
-        holder.requestRectangleOnScreen(Rect(found.bounds).apply { offset(-at[0], -at[1]) }, true)
+        val page = fixture.get("column") as View?
+        if (page != null) {
+            showOnPage(page, fixture.get("columnScroll") as ScrollState, found!!.bounds)
+        } else {
+            // The button's own rectangle, in its holder.
+            val holder = found!!.holder
+            val at = IntArray(2).also { holder.getLocationOnScreen(it) }
+            holder.requestRectangleOnScreen(Rect(found.bounds).apply { offset(-at[0], -at[1]) }, true)
+        }
         settle()
         return UiNodes.find(root(), said(text))!!
     }

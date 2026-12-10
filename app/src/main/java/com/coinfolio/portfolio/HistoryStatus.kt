@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitPageAction
@@ -40,7 +40,10 @@ internal class HistoryStatus(private val motion: BooleanSupplier) {
     private var action: PageAction? = null
     private val actionUsable = mutableStateOf(true)
 
-    /** Where the lines are in the view that draws them, in its pixels, once they are laid out. */
+    /**
+     * Where the lines are in the view that draws them (the panel, or the page it is a part of), in its pixels, once
+     * they are laid out; all of them, also where the page has scrolled them out of sight.
+     */
     var place: Rect? = null
         private set
 
@@ -80,10 +83,10 @@ internal class HistoryStatus(private val motion: BooleanSupplier) {
     @Composable fun Content() {
         Column(
             Modifier.fillMaxWidth().onGloballyPositioned { placed ->
-                val box = placed.boundsInRoot()
-                place = Rect(
-                    box.left.roundToInt(), box.top.roundToInt(), box.right.roundToInt(), box.bottom.roundToInt(),
-                )
+                val at = placed.positionInRoot()
+                val left = at.x.roundToInt()
+                val top = at.y.roundToInt()
+                place = Rect(left, top, left + placed.size.width, top + placed.size.height)
             },
         ) {
             for (note in notes) KitSpaced(note.text, note.size.sp, note.color)

@@ -3,10 +3,8 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.HistoryScreen.Companion.COIN
 import com.coinfolio.portfolio.HistoryScreen.Companion.PERIOD
@@ -70,23 +68,17 @@ class HistoryPanelLookTest {
      */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
-        val panel = screen.holding(screen.content(), I18n.tr(PERIOD))
-        assertTrue("${scene.name}: the periods in the history panel", panel is HistoryPanel)
-        panel!!
+        val shown = shownPanel(screen.fixture, I18n.tr(PERIOD))
+        assertTrue("${scene.name}: the periods in the history panel", shown != null)
+        shown!!
         val gap = GAPS.getValue(scene.page)
-        assertEquals("${scene.name}: ${gap}dp under what is over it", dp(gap), gapOver(panel))
-        panel.requestRectangleOnScreen(Rect(0, 0, panel.width, panel.height), true)
+        assertEquals("${scene.name}: ${gap}dp under what is over it", dp(gap), shown.gapOver())
+        shown.show(shown.bounds)
         settle()
         val window = drawn(screen.fixture.activity.window.decorView)
-        val at = IntArray(2).also { panel.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the panel is on screen", at[1] >= 0 && at[1] + panel.height <= window.height)
-        return Bitmap.createBitmap(window, at[0], at[1], panel.width, panel.height)
-    }
-
-    /** How far [view] stands under the view over it on the page. */
-    private fun gapOver(view: View): Int {
-        val page = view.parent as ViewGroup
-        return view.top - page.getChildAt(page.indexOfChild(view) - 1).bottom
+        val at = shown.bounds
+        assertTrue("${scene.name}: the panel is on screen", at.top >= 0 && at.bottom <= window.height)
+        return Bitmap.createBitmap(window, at.left, at.top, at.width(), at.height())
     }
 
     /** [value] dp in whole pixels, as ViewKit.dp. */

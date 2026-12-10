@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -132,7 +131,7 @@ class HistoryStatusLookTest {
         fixture.invoke("render")
         settle()
         // The chart is calculated off the main thread, then the page is drawn again with it.
-        waitFor { holding(fixture.get("content") as View, I18n.tr(PREPARING)) == null }
+        waitFor { holding(fixture.activity.window.decorView, I18n.tr(PREPARING)) == null }
         settle()
     }
 
@@ -143,32 +142,29 @@ class HistoryStatusLookTest {
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         val note = I18n.tr(scene.note)
-        val panel = holding(fixture.get("content") as View, note)
-        assertTrue("${scene.name}: «$note» in the history panel", panel is HistoryPanel)
-        panel as HistoryPanel
-        val y = onScreen(panel)[1]
-        val line = UiNodes.texts(panel).first { it.value == note }.bounds
+        val shown = shownPanel(fixture, note)
+        assertTrue("${scene.name}: «$note» in the history panel", shown != null)
+        shown!!
+        val y = shown.bounds.top
+        val line = shown.texts().first { it.value == note }.bounds
         // The note's line starts its spacing (KitSpaced) above its text: right under the chart, or under the
         // explanation as the first of the lines under the chart.
-        val top = line.top - y - Math.round(SPACING_DP * panel.resources.displayMetrics.density)
+        val top = line.top - y - Math.round(SPACING_DP * fixture.activity.resources.displayMetrics.density)
         // The lines end with the last of them (their place ends with them), or with the button under them, their last
         // control (the space under a button is not its). The page's own lines follow them in the panel.
-        val status = panel.status!!
-        val last = panel.controlsOf(status).lastOrNull()
-        val end = if (last != null && last.top > line.top - y) last.bottom else status.place!!.bottom
+        val status = shown.panel.status!!
+        val last = shown.controlsOf(status).lastOrNull()
+        val end = (if (last != null && last.top > line.top) last.bottom else shown.placeOf(status).bottom) - y
         val height = end - top
-        panel.requestRectangleOnScreen(Rect(0, top, panel.width, top + height), true)
+        shown.show(shown.rows(top, height))
         settle()
         val screen = drawn(fixture.activity.window.decorView)
-        val at = onScreen(panel)
-        assertTrue("${scene.name}: the note is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
+        val rows = shown.rows(top, height)
+        assertTrue("${scene.name}: the note is on screen", rows.top >= 0 && rows.bottom <= screen.height)
         // Within the card the panel is drawn in, if it has one: the edges and spacing of the card are not the lines'.
-        val inside = panel.inside!!
-        return Bitmap.createBitmap(screen, at[0] + inside.left, at[1] + top, inside.width(), height)
+        val inside = shown.inside
+        return Bitmap.createBitmap(screen, inside.left, rows.top, inside.width(), height)
     }
-
-    /** Where [view] is on screen. */
-    private fun onScreen(view: View) = IntArray(2).also { view.getLocationOnScreen(it) }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */
     private fun settle() {

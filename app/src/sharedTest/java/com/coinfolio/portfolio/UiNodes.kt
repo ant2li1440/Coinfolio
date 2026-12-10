@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.toSize
 import kotlin.math.roundToInt
 
 /**
@@ -46,8 +47,12 @@ object UiNodes {
         fun focus(): Boolean = takeFocus()
     }
 
-    /** Every visible tappable control with a description (or a button's text) under [root], in drawing order. */
-    @JvmStatic fun all(root: View): List<Node> = mutableListOf<Node>().also { collect(root, it) }
+    /**
+     * Every visible tappable control with a description (or a button's text) under [root], in drawing order. Where a
+     * Compose control is: the part of it a scrolled page shows, or all of it ([whole]), also what is out of sight.
+     */
+    @JvmStatic @JvmOverloads
+    fun all(root: View, whole: Boolean = false): List<Node> = mutableListOf<Node>().also { collect(root, it, whole) }
 
     /** The control described exactly as [description], or null. */
     @JvmStatic fun find(root: View, description: String): Node? =
@@ -56,11 +61,15 @@ object UiNodes {
     /** A text on screen: what it says and where it is. */
     class Text(val value: String, val bounds: Rect)
 
-    /** Every visible text under [root], from a TextView or a Compose text alike, in drawing order. */
-    @JvmStatic fun texts(root: View): List<Text> = mutableListOf<Text>().also { out ->
+    /**
+     * Every visible text under [root], from a TextView or a Compose text alike, in drawing order. Where a Compose text
+     * is: as [all] says.
+     */
+    @JvmStatic @JvmOverloads
+    fun texts(root: View, whole: Boolean = false): List<Text> = mutableListOf<Text>().also { out ->
         walk(root, { owner, node ->
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
-            if (!text.isNullOrEmpty()) out += Text(text, onScreen(owner, node.boundsInRoot))
+            if (!text.isNullOrEmpty()) out += Text(text, onScreen(owner, node.box(whole)))
         }) { view ->
             if (view is TextView && view.text.isNotEmpty()) out += Text(view.text.toString(), screenBounds(view))
         }
@@ -74,10 +83,14 @@ object UiNodes {
         }) { view -> view.contentDescription?.toString()?.takeIf { it.isNotEmpty() }?.let { out += it } }
     }
 
-    /** Where each Compose node tagged [tag] (Modifier.testTag) under [root] is on screen, in drawing order. */
-    @JvmStatic fun tagged(root: View, tag: String): List<Rect> = mutableListOf<Rect>().also { out ->
+    /**
+     * Where each Compose node tagged [tag] (Modifier.testTag) under [root] is on screen, in drawing order: as [all]
+     * says.
+     */
+    @JvmStatic @JvmOverloads
+    fun tagged(root: View, tag: String, whole: Boolean = false): List<Rect> = mutableListOf<Rect>().also { out ->
         walk(root, { owner, node ->
-            if (node.config.getOrNull(SemanticsProperties.TestTag) == tag) out += onScreen(owner, node.boundsInRoot)
+            if (node.config.getOrNull(SemanticsProperties.TestTag) == tag) out += onScreen(owner, node.box(whole))
         }) { }
     }
 
@@ -97,24 +110,24 @@ object UiNodes {
         if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i), compose, plain)
     }
 
-    private fun collect(view: View, out: MutableList<Node>) {
+    private fun collect(view: View, out: MutableList<Node>, whole: Boolean) {
         if (view.visibility != View.VISIBLE) return
         val button = view.accessibilityClassName == Button::class.java.name
         // A button without a description is said by its text.
         val description = view.contentDescription?.toString()
             ?: if (button) (view as? TextView)?.text?.toString() else null
         if (view is ViewRootForTest) {
-            composeNodes(view, out)
+            composeNodes(view, out, whole)
         } else if (view.isClickable && !description.isNullOrEmpty()) {
             val tap = { view.performClick() }
             val traits = Traits(view.isSelected, button, view.isEnabled)
             out += Node(description, traits, screenBounds(view), view, tap) { view.requestFocus() }
         }
         // A Compose root also holds the Views it shows (AndroidView), like the purchases page's header.
-        if (view is ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i), out)
+        if (view is ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i), out, whole)
     }
 
-    private fun composeNodes(root: ViewRootForTest, out: MutableList<Node>) {
+    private fun composeNodes(root: ViewRootForTest, out: MutableList<Node>, whole: Boolean) {
         val holder = root.view.parent as? View ?: root.view
         for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)) {
             val click = node.config.getOrNull(SemanticsActions.OnClick)?.action
@@ -123,7 +136,7 @@ object UiNodes {
             val text = if (button) node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") else null
             val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: text
             if (click == null || description.isNullOrEmpty() || !node.isShown()) continue
-            val bounds = onScreen(root, node.boundsInRoot)
+            val bounds = onScreen(root, node.box(whole))
             val selected = node.config.getOrNull(SemanticsProperties.Selected) == true
             val enabled = SemanticsProperties.Disabled !in node.config
             val focus = { node.config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true }
@@ -145,3 +158,7 @@ object UiNodes {
         return Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
     }
 }
+
+/** Where [this] node is in its root: the part of it not cut off by what holds it, or all of it ([whole]). */
+private fun SemanticsNode.box(whole: Boolean): ComposeRect =
+    if (whole) ComposeRect(positionInRoot, size.toSize()) else boundsInRoot

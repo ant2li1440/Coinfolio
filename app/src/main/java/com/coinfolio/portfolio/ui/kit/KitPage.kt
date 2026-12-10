@@ -49,7 +49,7 @@ interface PagePart {
 @SuppressLint("ViewConstructor")
 class PageColumnView(
     context: Context,
-    private val parts: List<PagePart>,
+    val parts: List<PagePart>,
     private val padding: Rect,
     private val scroll: ScrollState,
 ) : AbstractComposeView(context), Settles {

@@ -1,13 +1,12 @@
 package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
-import android.view.View;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.data.BalanceHistoryStore;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +15,7 @@ import java.util.function.BooleanSupplier;
 /**
  * «История портфеля» and a coin's history page: the value chart, the refresh button and, when the
  * history on the device is damaged, the way to start it again after the user confirms; all of it in the history
- * panel (HistoryPanel).
+ * panel (HistoryPanel), a part of the page drawn as one Compose view.
  */
 final class HistoryPage {
     /** What the page needs from the activity. */
@@ -27,9 +26,9 @@ final class HistoryPage {
         BooleanSupplier session();
         /**
          * The value chart of the portfolio ([coin] null) or of one coin in its card, with the lines [after] it in
-         * the card (HistoryCharts.card).
+         * the card (HistoryCharts.card), as a part of the page [top] dp under what is over it.
          */
-        View history(String coin, List<HistoryStatus> after);
+        PagePart history(String coin, List<HistoryStatus> after, int top);
         /** The quote status line and «Обновить цены и историю». */
         HistoryStatus refresh();
         AlertDialog.Builder dialog();
@@ -46,11 +45,14 @@ final class HistoryPage {
         this.host = host;
     }
 
-    /** The history of the portfolio when [coin] is null, otherwise of the coin. */
-    void render(LinearLayout content, String coin) {
+    /**
+     * The history of the portfolio when [coin] is null, otherwise of the coin, as a part of the page under its
+     * heading; null for a coin without a history on the device (nothing is shown under the heading).
+     */
+    PagePart part(String coin) {
         BalanceRecorder recorder = host.recorder();
         BalanceRecorder.AssetHistoryState saved = coin == null ? null : recorder.forAsset(coin);
-        if (coin != null && saved == null) return;
+        if (coin != null && saved == null) return null;
         List<HistoryStatus> after = new ArrayList<>();
         if (coin == null && recorder.warning() != null) {
             after.add(warning("Ошибка локальной истории. Запись приостановлена.", "Начать историю заново",
@@ -60,9 +62,7 @@ final class HistoryPage {
                     () -> confirmClear(coin)));
         }
         after.add(host.refresh());
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
-        place.topMargin = kit.dp(12);
-        content.addView(host.history(coin, after), place);
+        return host.history(coin, after, 12);
     }
 
     /** The warning that the history on the device is damaged, and the button that starts it again. */

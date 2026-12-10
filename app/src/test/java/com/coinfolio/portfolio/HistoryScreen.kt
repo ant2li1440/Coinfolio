@@ -76,9 +76,6 @@ internal class HistoryScreen {
 
     private fun charts() = fixture.invoke("history") as HistoryCharts
 
-    /** The page's column, which the panel is in. */
-    fun content() = fixture.get("content") as View
-
     /**
      * The daily prices of the fixture's coins from 1 October 2025 to the day before [NOW], a walk from where each
      * was bought to its price now: the same on every run and every day.
@@ -161,7 +158,7 @@ internal class HistoryScreen {
         settle()
         if (!held) {
             // The chart is calculated off the main thread, then the page is drawn again with it.
-            waitFor { holding(content(), I18n.tr(PREPARING)) == null }
+            waitFor { holding(fixture.activity.window.decorView, I18n.tr(PREPARING)) == null }
             settle()
         }
     }

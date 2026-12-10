@@ -118,16 +118,10 @@ final class ScreenRenderer {
         PageGraph pages = a.pages;
         PageHeader header = pages.header();
         String section = nav.selectedSection;
-        if (nav.assetHistoryCoin != null) {
-            header.addBack(content, "История · " + a.records.asset(nav.assetHistoryCoin).symbol);
-            pages.historyPage().render(content, nav.assetHistoryCoin);
-        } else if (nav.selectedCoinId != null) {
+        if (nav.selectedCoinId != null) {
             pages.coinPage().render(content, nav.selectedCoinId);
         } else if ("analytics".equals(section)) {
             pages.analyticsPage().render(content);
-        } else if ("history".equals(section)) {
-            header.addBack(content, "История портфеля");
-            pages.historyPage().render(content, null);
         } else if ("purchases".equals(section)) {
             pages.purchasesPage().render(content);
         } else if ("settings".equals(section)) {
@@ -137,20 +131,32 @@ final class ScreenRenderer {
         }
     }
 
-    /** The pages drawn as one Compose view: «Что произошло сегодня», «Анализ портфеля», «Биржи», «Другие активы». */
+    /**
+     * The pages drawn as one Compose view: a coin's history, «История портфеля», «Что произошло сегодня», «Анализ
+     * портфеля», «Биржи», «Другие активы».
+     */
     private static boolean oneView(Navigator nav) {
-        if (nav.assetHistoryCoin != null || nav.selectedCoinId != null) return false;
+        if (nav.assetHistoryCoin != null) return true;
+        if (nav.selectedCoinId != null) return false;
         String section = nav.selectedSection;
-        return "today".equals(section) || "insights".equals(section) || "exchanges".equals(section)
-                || "other".equals(section);
+        return "history".equals(section) || "today".equals(section) || "insights".equals(section)
+                || "exchanges".equals(section) || "other".equals(section);
     }
 
     /** A page drawn as one Compose view: its heading and what is under it, as [parts]. */
     private void addPage(List<PagePart> parts) {
         PageGraph pages = a.pages;
         PageHeader header = pages.header();
-        String section = a.nav.selectedSection;
-        if ("today".equals(section)) {
+        Navigator nav = a.nav;
+        String section = nav.selectedSection;
+        if (nav.assetHistoryCoin != null) {
+            header.addBack(parts, "История · " + a.records.asset(nav.assetHistoryCoin).symbol);
+            PagePart history = pages.historyPage().part(nav.assetHistoryCoin);
+            if (history != null) parts.add(history);
+        } else if ("history".equals(section)) {
+            header.addBack(parts, "История портфеля");
+            parts.add(pages.historyPage().part(null));
+        } else if ("today".equals(section)) {
             header.addBack(parts, "Что произошло сегодня");
             parts.add(today());
         } else if ("insights".equals(section)) {

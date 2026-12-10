@@ -11,14 +11,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.history.HistoryControlRows
 import com.coinfolio.portfolio.ui.history.HistoryControls
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.OptionColors
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitBackground
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import java.util.function.BooleanSupplier
@@ -34,6 +36,9 @@ import kotlin.math.roundToInt
  * damaged history, the quotes' status). On the «История» page all of it is drawn in a [card], as ViewKit.card drew
  * one around the panel. All of it is given before the view is placed on the page. Only made from code
  * (HistoryCharts), never from a layout file, so it needs no layout constructors.
+ *
+ * The panel is a View of its own on a page of Views, or a part of a page drawn as one Compose view ([PagePart]), there
+ * [top] dp under what is over it. Either way it says where it is in the view that draws it ([bounds]).
  */
 @SuppressLint("ViewConstructor")
 internal class HistoryPanel(
@@ -41,17 +46,32 @@ internal class HistoryPanel(
     private val controls: HistoryControlRows,
     private val colors: OptionColors,
     private val motion: BooleanSupplier,
-) : AbstractComposeView(context) {
+) : AbstractComposeView(context), PagePart {
     /** A line of [size] sp in [color]. */
     private class Line(val text: String, val size: Int, val color: Int)
 
     private var titleLine: Line? = null
     private var note: Line? = null
     private var surface: Drawable? = null
+    private var topDp = 0
+
+    /** Where the panel and its inside are in the view that draws it, in its pixels, once they are laid out. */
+    private var outer: Rect? = null
+    private var inner: Rect? = null
+
+    /**
+     * Where the panel is in the view that draws it (itself, or the page it is a part of), in its pixels, once it is
+     * laid out; the whole of it, also where the page has scrolled it out of sight.
+     */
+    val bounds: Rect?
+        get() = outer?.let(::Rect)
 
     /** Where the inside of the panel is in it, in its pixels, once it is laid out: within its card, or all of it. */
-    var inside: Rect? = null
-        private set
+    val inside: Rect?
+        get() {
+            val panel = outer ?: return null
+            return inner?.let { Rect(it).apply { offset(-panel.left, -panel.top) } }
+        }
 
     /** The title over the panel; null without one. */
     val title: String?
@@ -81,6 +101,11 @@ internal class HistoryPanel(
         this.surface = surface
     }
 
+    /** The panel, as a part of a page drawn as one Compose view, [dp] under what is over it (as a View's margin). */
+    fun top(dp: Int) {
+        topDp = dp
+    }
+
     /** A note under the controls, in place of the chart. */
     fun note(text: String, size: Int, color: Int) {
         note = Line(text, size, color)
@@ -95,13 +120,10 @@ internal class HistoryPanel(
     @Composable override fun Content() {
         val card = surface
         val place = if (card == null) Modifier else Modifier.kitBackground(card).padding(kitPixels(CARD_INSET_DP))
+        val above = if (topDp > 0) Modifier.padding(top = kitPixels(topDp)) else Modifier
         Column(
-            Modifier.fillMaxWidth().then(place).onGloballyPositioned { placed ->
-                val box = placed.boundsInRoot()
-                inside = Rect(
-                    box.left.roundToInt(), box.top.roundToInt(), box.right.roundToInt(), box.bottom.roundToInt(),
-                )
-            },
+            above.fillMaxWidth().onGloballyPositioned { outer = it.rect() }.then(place)
+                .onGloballyPositioned { inner = it.rect() },
         ) {
             if (card != null) Spacer(Modifier.height(kitPixels(CARD_TOP_DP)))
             titleLine?.let {
@@ -117,6 +139,14 @@ internal class HistoryPanel(
     }
 
     private companion object {
+        /** Where [this] is in the view that draws it, in its pixels: all of it, also what is out of sight. */
+        fun LayoutCoordinates.rect(): Rect {
+            val at = positionInRoot()
+            val left = at.x.roundToInt()
+            val top = at.y.roundToInt()
+            return Rect(left, top, left + size.width, top + size.height)
+        }
+
         const val TITLE_SP = 21
 
         /** Between the title and the controls, as HistoryCharts placed the panel under the title. */
