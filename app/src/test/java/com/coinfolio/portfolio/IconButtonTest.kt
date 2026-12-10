@@ -163,7 +163,7 @@ class IconButtonTest {
         val glyph = kit.glyph("fee", kit.accent).apply { tag = "aurora.purchaseGlyph" }
         val form = LinearLayout(activity)
         form.addView(glyph, LinearLayout.LayoutParams(kit.dp(GLYPH_WIDTH_DP), kit.dp(GLYPH_WIDTH_DP)))
-        dialogs.show(dialogs.builder().setView(form).create())
+        dialogs.show(dialogs.builder(activity).setView(form).create())
         idle()
         val light = kit.accent
         assertInk(light, drawn(glyph))
@@ -183,7 +183,7 @@ class IconButtonTest {
         val icon = kit.icon("back", "Закрыть форму") {}
         val form = LinearLayout(activity)
         form.addView(icon, LinearLayout.LayoutParams(kit.dp(BUTTON_DP), kit.dp(BUTTON_DP)))
-        dialogs.show(dialogs.builder().setView(form).create())
+        dialogs.show(dialogs.builder(activity).setView(form).create())
         idle()
         val light = kit.palette
         assertInk(kit.accent, drawn(icon))

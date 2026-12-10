@@ -84,7 +84,7 @@ class KitDialogFormTest {
 
     /** The width of the window AlertDialog shows «Выберите монету» with [form] in. */
     private fun platformWidth(form: View): Int {
-        val dialog = dialogs.builder().setTitle("Выберите монету").setView(form)
+        val dialog = dialogs.builder(activity).setTitle("Выберите монету").setView(form)
             .setNegativeButton("Отмена", null).setPositiveButton("Продолжить", null)
             .show()
         settle()
