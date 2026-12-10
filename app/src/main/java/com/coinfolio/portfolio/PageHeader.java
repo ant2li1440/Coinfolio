@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
@@ -129,6 +130,15 @@ final class PageHeader {
     private Heading back(String title) {
         HeadingButton back = new HeadingButton("back", "Назад", host::back);
         return new Heading(title, 20, back, null, null, Collections.emptyList());
+    }
+
+    /**
+     * The picture above the sign-in form, as a part of the page drawn as one Compose view: an artwork as wide as the
+     * page, 128dp high, 4dp under the row over it.
+     */
+    void addPicture(List<PagePart> page) {
+        LivingArt.Art art = LivingArt.pick(activity, "welcome", null, kit.palette.dark);
+        page.add(KitPages.spaced(LivingArtKt.artPart(art, kit.dp(128), true), 4, 0));
     }
 
     /** The picture above the sign-in form: an artwork as wide as the page, 128dp high, 4dp under the row over it. */

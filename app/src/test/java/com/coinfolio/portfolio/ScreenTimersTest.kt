@@ -2,7 +2,6 @@ package com.coinfolio.portfolio
 
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
 import java.time.Duration
@@ -67,13 +66,8 @@ class ScreenTimersTest {
         }
     }
 
-    /**
-     * What is on screen now: every redraw draws a new page, a Compose page (a long portfolio's list) or the sign-in
-     * page's Views in the content column.
-     */
-    private fun drawn(): View? = fixture.get("column") as View?
-        ?: (fixture.get("rowsList") as RowsList?)?.view()
-        ?: (fixture.get("content") as ViewGroup).getChildAt(0)
+    /** What is on screen now: every redraw draws a new page, one Compose view or a long portfolio's list. */
+    private fun drawn(): View? = fixture.get("column") as View? ?: (fixture.get("rowsList") as RowsList?)?.view()
 
     /** A ledger snapshot with new records, as Firestore delivers it. */
     private fun snapshot() {

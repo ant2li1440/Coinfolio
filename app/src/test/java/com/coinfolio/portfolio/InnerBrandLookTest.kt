@@ -123,19 +123,8 @@ class InnerBrandLookTest {
         val controls get() = UiNodes.all(view).filter { bounds.contains(it.bounds) }
     }
 
-    /**
-     * The «Coinfolio» row of [scene], drawn: the first view of the sign-in page's column of Views (the Compose view
-     * that draws the whole row), or the first part of a page drawn as one Compose view.
-     */
+    /** The «Coinfolio» row of [scene], drawn: the first part of the page, drawn as one Compose view. */
     private fun row(scene: Scene): Row {
-        val content = fixture.get("content") as ViewGroup
-        val title = holding(content, BRAND)
-        if (title != null) {
-            val row = if (title is TextView) title.parent as View else title
-            assertTrue("${scene.name}: the row heads the page", content.indexOfChild(row) == 0)
-            val at = IntArray(2).also { row.getLocationOnScreen(it) }
-            return Row(row, Rect(at[0], at[1], at[0] + row.width, at[1] + row.height))
-        }
         val root = fixture.activity.window.decorView
         val brand = UiNodes.texts(root).firstOrNull { it.value == BRAND }
         assertTrue("${scene.name}: «$BRAND» on the page", brand != null)

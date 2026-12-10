@@ -17,6 +17,8 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -25,7 +27,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.LocalDate
 import kotlin.random.Random
 
@@ -159,6 +163,18 @@ class LivingArtView(
 
     @Composable override fun Content() {
         art?.let { LivingArtPicture(it, fadeToStart) }
+    }
+}
+
+/**
+ * [art] as a part of a page drawn as one Compose view: as wide as the page, [height] pixels high, faded towards
+ * [fadeToStart] as LivingArtPicture says; an empty place of that size without an artwork, as LivingArtView was.
+ */
+fun artPart(art: LivingArt.Art?, height: Int, fadeToStart: Boolean): PagePart = object : PagePart {
+    @Composable
+    override fun Content() {
+        val size = Modifier.fillMaxWidth().height(with(LocalDensity.current) { height.toDp() })
+        if (art != null) LivingArtPicture(art, fadeToStart, size) else Spacer(size)
     }
 }
 

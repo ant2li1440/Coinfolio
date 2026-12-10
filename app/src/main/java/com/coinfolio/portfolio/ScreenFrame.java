@@ -22,7 +22,7 @@ import java.util.function.IntFunction;
 
 /**
  * The frame every screen is drawn into: the app shell with the bottom tabs, and per render a new
- * page root holding a scrolling [content] column. A page swaps the scroll for a Compose page that
+ * page root holding a scrolling [content] column. Every page swaps the scroll for a Compose page that
  * scrolls by itself or, for a long home page, for a list of rows with the page's parts on top.
  */
 final class ScreenFrame {
@@ -51,8 +51,8 @@ final class ScreenFrame {
     LinearLayout screenRoot;
     ScrollView scroll;
     /**
-     * The page's column of Views (the sign-in page); its padding is the one a page drawn by Compose has round its
-     * parts, and such a page leaves it empty.
+     * The page's column of Views, left empty: every page is drawn by Compose, with this column's padding round its
+     * parts.
      */
     LinearLayout content;
     /** The rows of a long list, or null. */
