@@ -6,8 +6,6 @@ import android.content.res.Resources
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
@@ -69,8 +67,8 @@ private val AccelerateDecelerate = Easing { fraction -> (cos((fraction + 1) * PI
 fun KitSwitch(label: String, checked: Boolean, ink: Int, change: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val parts = remember(context) { SwitchParts(context.theme) }
-    DisposableEffect(parts) { onDispose(parts::release) }
-    SideEffect { parts.show(checked) }
+    DisposableEffect(parts) { onDispose(parts.drawn::release) }
+    SideEffect { parts.drawn.show(KitThemeDrawables.state(checked)) }
     val place = remember { Animatable(if (checked) 1f else 0f) }
     LaunchedEffect(checked) { place.animateTo(if (checked) 1f else 0f, tween(SLIDE_MS, easing = AccelerateDecelerate)) }
     val interactions = remember { MutableInteractionSource() }
@@ -87,7 +85,7 @@ fun KitSwitch(label: String, checked: Boolean, ink: Int, change: (Boolean) -> Un
             .drawWithContent {
                 drawContent()
                 // Read here, so each frame of the thumb's change draws the switch again.
-                parts.tick
+                parts.drawn.tick
                 val at = parts.place(size.width.toInt(), size.height.toInt(), place.value, layoutDirection)
                 drawIntoCanvas { at.draw(it.nativeCanvas) }
             },
@@ -110,9 +108,9 @@ fun KitSwitch(label: String, checked: Boolean, ink: Int, change: (Boolean) -> Un
 /**
  * The theme's switch (switchStyle): a copy of its track and thumb for this switch, their padding and the thumb's
  * optical insets, and the room they take, as Switch works them out. The thumb's change from off to on runs as the
- * drawable runs it, frame by frame: [tick] counts the frames, so the switch is drawn again for each.
+ * drawable runs it, frame by frame ([drawn]).
  */
-private class SwitchParts(theme: Resources.Theme) : Drawable.Callback {
+private class SwitchParts(theme: Resources.Theme) {
     val thumb: Drawable
     val track: Drawable
     private val minWidth: Int
@@ -129,9 +127,7 @@ private class SwitchParts(theme: Resources.Theme) : Drawable.Callback {
     /** The thumb's whole size, its padding with it. */
     val thumbSize: IntSize
 
-    var tick by mutableIntStateOf(0)
-    private val frames = Handler(Looper.getMainLooper())
-    private var shown: IntArray? = null
+    val drawn: KitThemeDrawables
 
     init {
         val style = theme.obtainStyledAttributes(null, ATTRIBUTES, android.R.attr.switchStyle, 0)
@@ -140,7 +136,7 @@ private class SwitchParts(theme: Resources.Theme) : Drawable.Callback {
         minWidth = style.getDimensionPixelSize(ATTRIBUTES.indexOf(android.R.attr.switchMinWidth), 0)
         gap = style.getDimensionPixelSize(ATTRIBUTES.indexOf(android.R.attr.switchPadding), 0)
         style.recycle()
-        thumb.callback = this
+        drawn = KitThemeDrawables(thumb, track)
         thumb.getPadding(thumbPadding)
         track.getPadding(trackPadding)
         // Android 10 tells a drawable's optical insets; before it, the theme's thumb has them as its padding.
@@ -159,23 +155,6 @@ private class SwitchParts(theme: Resources.Theme) : Drawable.Callback {
 
     /** The room the switch takes beside the text, and the gap before it when there is text (compound padding). */
     fun padding(text: Boolean) = width + if (text) gap else 0
-
-    /**
-     * The state of a switch the user can use, [checked] or not, in a window that has the focus: at once the first
-     * time, as a new Switch shows it; after that, the thumb changes as its drawable runs the change.
-     */
-    fun show(checked: Boolean) {
-        val state = if (checked) CHECKED else UNCHECKED
-        if (shown?.contentEquals(state) == true) return
-        val first = shown == null
-        shown = state
-        thumb.state = state
-        track.state = state
-        if (first) {
-            thumb.jumpToCurrentState()
-            track.jumpToCurrentState()
-        }
-    }
 
     /**
      * The track and thumb set in a switch [width] by [height] pixels, the thumb at [place] (0 off, 1 on) of its way:
@@ -212,24 +191,6 @@ private class SwitchParts(theme: Resources.Theme) : Drawable.Callback {
         }
     }
 
-    /** The switch has left the screen: the thumb's frames stop. */
-    fun release() {
-        thumb.callback = null
-        frames.removeCallbacksAndMessages(null)
-    }
-
-    override fun invalidateDrawable(who: Drawable) {
-        tick++
-    }
-
-    override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
-        frames.postAtTime(what, who, `when`)
-    }
-
-    override fun unscheduleDrawable(who: Drawable, what: Runnable) {
-        frames.removeCallbacks(what, who)
-    }
-
     private companion object {
         /** What the switch style gives, in the order the platform asks for them (by their numbers). */
         val ATTRIBUTES = intArrayOf(
@@ -238,10 +199,6 @@ private class SwitchParts(theme: Resources.Theme) : Drawable.Callback {
             android.R.attr.switchMinWidth,
             android.R.attr.switchPadding,
         ).sortedArray()
-
-        /** The states of a switch the user can use, checked or not, in a window that has the focus. */
-        val UNCHECKED = intArrayOf(android.R.attr.state_window_focused, android.R.attr.state_enabled)
-        val CHECKED = UNCHECKED + android.R.attr.state_checked
     }
 }
 

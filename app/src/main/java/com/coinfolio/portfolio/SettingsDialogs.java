@@ -3,14 +3,12 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
-import android.view.View;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 
+import com.coinfolio.portfolio.ui.kit.KitChoicesView;
 import com.coinfolio.portfolio.ui.kit.KitSwitchView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
@@ -119,18 +117,9 @@ final class SettingsDialogs {
         LinearLayout appearance = new LinearLayout(activity);
         appearance.setOrientation(LinearLayout.VERTICAL);
         appearance.setPadding(kit.dp(20), kit.dp(6), kit.dp(20), kit.dp(6));
-        RadioGroup themes = new RadioGroup(activity);
-        themes.setOrientation(RadioGroup.VERTICAL);
-        String[] labels = {"Светлая", "Тёмная", "Авто"};
-        for (int i = 0; i < labels.length; i++) {
-            RadioButton option = new RadioButton(activity);
-            option.setId(View.generateViewId());
-            option.setMinimumHeight(kit.dp(48));
-            option.setText(labels[i]);
-            option.setTextColor(kit.ink);
-            themes.addView(option);
-            if (modes[i].equals(AuroraTheme.getMode(activity))) themes.check(option.getId());
-        }
+        int theme = Arrays.asList(modes).indexOf(AuroraTheme.getMode(activity));
+        KitChoicesView themes = new KitChoicesView(activity, Arrays.asList("Светлая", "Тёмная", "Авто"), theme, 48,
+                kit.ink);
         appearance.addView(themes);
         KitSwitchView animation = toggle("Анимация интерфейса", motion.preferenceEnabled());
         animation.setOnCheckedChange(motion::setEnabled);
@@ -159,12 +148,11 @@ final class SettingsDialogs {
         scroll.addView(appearance);
         KitDialog dialog = host.question().setTitle("Внешний вид").setView(scroll)
                 .setNegativeButton("Закрыть", null).create();
-        themes.setOnCheckedChangeListener((choices, id) -> {
-            for (int i = 0; i < choices.getChildCount(); i++) if (choices.getChildAt(i).getId() == id) {
-                dialog.dismiss();
-                host.setAppearance(modes[i]);
-                return;
-            }
+        themes.setOnChoose(index -> {
+            // As a RadioGroup heard it: the theme chosen already, chosen again, changes nothing.
+            if (index == theme) return;
+            dialog.dismiss();
+            host.setAppearance(modes[index]);
         });
         host.show(dialog);
     }
@@ -181,22 +169,14 @@ final class SettingsDialogs {
         String[] modes = {LivingArt.MODE_LAUNCH, LivingArt.MODE_CARD, LivingArt.MODE_DAILY, LivingArt.MODE_FIXED};
         String[] labels = {"Смена при запуске", "Смена при открытии карточек", "Смена раз в день",
             "Постоянное изображение"};
-        RadioGroup when = new RadioGroup(activity);
-        for (int i = 0; i < modes.length; i++) {
-            RadioButton option = new RadioButton(activity);
-            option.setId(View.generateViewId());
-            option.setText(labels[i]);
-            option.setTextColor(kit.ink);
-            option.setMinHeight(kit.dp(44));
-            when.addView(option);
-            if (modes[i].equals(LivingArt.mode(activity))) when.check(option.getId());
-            String mode = modes[i];
-            option.setOnClickListener(v -> {
-                LivingArt.setMode(activity, mode);
-                if (LivingArt.MODE_FIXED.equals(mode)) chooseFixedArt();
-                else host.render();
-            });
-        }
+        int current = Arrays.asList(modes).indexOf(LivingArt.mode(activity));
+        KitChoicesView when = new KitChoicesView(activity, Arrays.asList(labels), current, 44, kit.ink);
+        // Each tap is heard, of the change chosen already too: «Постоянное изображение» asks for the artwork again.
+        when.setOnChoose(index -> {
+            LivingArt.setMode(activity, modes[index]);
+            if (LivingArt.MODE_FIXED.equals(modes[index])) chooseFixedArt();
+            else host.render();
+        });
         box.addView(when);
         kit.addNote(box, "Категории", 12, kit.muted, true);
         Set<String> chosen = new HashSet<>(LivingArt.categories(activity));
