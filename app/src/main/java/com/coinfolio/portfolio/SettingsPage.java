@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.pm.PackageManager;
 
 import androidx.activity.ComponentActivity;
@@ -39,10 +39,10 @@ final class SettingsPage {
         void signOut();
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
-        AlertDialog.Builder dialog();
-        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        /** A question (a title, a text and buttons) or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
-        void show(AlertDialog dialog);
+        /** Shows [dialog] with the app's motion and theme (AccountDialogs.show). */
+        void show(Dialog dialog);
         void render();
         void setAppearance(String mode);
         void setDisplayCurrency(String code);
@@ -115,9 +115,8 @@ final class SettingsPage {
     SettingsDialogs dialogs() {
         if (dialogs == null) dialogs = new SettingsDialogs(activity, kit, motion, new SettingsDialogs.Host() {
             @Override public SettingsViewModel settings() { return host.settings(); }
-            @Override public AlertDialog.Builder dialog() { return host.dialog(); }
             @Override public KitDialog.Builder question() { return host.question(); }
-            @Override public void show(AlertDialog dialog) { host.show(dialog); }
+            @Override public void show(Dialog dialog) { host.show(dialog); }
             @Override public void render() { host.render(); }
             @Override public void recreate() { activity.recreate(); }
             @Override public void requestNotifications() { SettingsPage.this.requestNotifications(); }
