@@ -31,11 +31,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Whole inner pages in the real MainActivity, as they are drawn: «Что произошло сегодня», «Анализ портфеля», «Биржи»
- * and «Другие активы» with the fixture's portfolio, with the amounts hidden and while the portfolio loads, in the light
- * and dark themes and in English, every pixel of the window as recorded in pages/. A long page also keeps its place
- * when it is drawn again and starts at its top when it is opened again. The pictures were recorded while the page was
- * a column of Views, so the page can be drawn another way (as one Compose view) and shown to look the same.
+ * Whole inner pages in the real MainActivity, as they are drawn: «Что произошло сегодня», «Анализ портфеля», «Биржи»,
+ * «Другие активы» and «Настройки» with the fixture's portfolio, with the amounts hidden and while the portfolio loads,
+ * in the light and dark themes and in English, every pixel of the window as recorded in pages/. A long page also keeps
+ * its place when it is drawn again and starts at its top when it is opened again. The pictures were recorded while the
+ * page was a column of Views, so the page can be drawn another way (as one Compose view) and shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -63,6 +63,8 @@ class PageLookTest {
         I18n.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
+        // «Настройки» says the app's version («Coinfolio 3.2.2»): a fixed one, so a new version keeps the pictures.
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).versionName = VERSION
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
         // «Что произошло сегодня» moves each coin from its price the day before yesterday (PerformanceSeries.priceAt):
@@ -233,6 +235,7 @@ class PageLookTest {
             Page("insights", "Анализ портфеля"),
             Page("exchanges", "Биржи"),
             Page("other", "Другие активы"),
+            Page("settings", "Настройки"),
         )
 
         /** The day the pictures were recorded (UTC), and its noon: what the pages take as now. */
@@ -244,7 +247,10 @@ class PageLookTest {
         const val BINANCE = "snapshot/binance"
         const val TAKEN_AT = 4_102_444_800_000L
 
-        /** The pages longer than the screen with the fixture's portfolio: «Сегодня» and «Другие активы» fit on it. */
+        /** The app's version «Настройки» says, as the settings dialogs' tests have it. */
+        const val VERSION = "9.9.9"
+
+        /** The pages longer than the screen with the fixture's portfolio: the others fit on it. */
         val LONG_PAGES = PAGES.filter { it.section == "insights" || it.section == "exchanges" }
         val SCENES = listOf(
             Scene("portfolio") { },
