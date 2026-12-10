@@ -176,12 +176,10 @@ public class AuroraScreenshotTest {
                     activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.BACKUP);
                 });
                 instrumentation.waitForIdleSync();
-                onMain(() -> {
-                    View dialog = latestDialog().getWindow().getDecorView();
-                    requireView(dialog, v -> hasText(v, "Экспорт JSON"));
-                    requireView(dialog, v -> hasText(v, "Импорт JSON"));
-                    dismissDialogs();
-                });
+                // The list of the backup's actions is drawn by Compose, which shows it in the window's next frame.
+                awaitDialogText("Экспорт JSON");
+                awaitDialogText("Импорт JSON");
+                onMain(this::dismissDialogs);
                 capture(mode + "-04-settings");
                 onMain(() -> activity.services.quoteControls().showSettings());
                 onMain(() -> requireView(latestDialog().getWindow().getDecorView(),v->hasText(v,"Автоматическое обновление")));
