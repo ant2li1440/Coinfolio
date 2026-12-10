@@ -290,8 +290,7 @@ private fun Slot(modifier: Modifier, content: @Composable () -> Unit) = Box(modi
 }
 
 /** The sign in the [look]'s colours: its disc raised, its letter in the accent (ViewKit.coinSign). */
-private fun KitCoinSignLook.colored(look: PurchasePageLook) =
-    KitCoinSignLook(id, name, glyph, look.raised, look.accent, logos)
+private fun KitCoinSignLook.colored(look: PurchasePageLook) = recolored(look.raised, look.accent)
 
 /** [dp] in whole pixels, as ViewKit.dp gives it. */
 @Composable

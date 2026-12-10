@@ -56,7 +56,10 @@ class KitCoinSignLook(
     val disc: Int,
     val ink: Int,
     val logos: CoinLogoLoader,
-)
+) {
+    /** The same coin's sign with its disc in [disc] and its glyph in [ink]: the colours of a new theme. */
+    fun recolored(disc: Int, ink: Int) = KitCoinSignLook(id, name, glyph, disc, ink, logos)
+}
 
 /**
  * The sign [size] dp across: a disc in [KitCoinSignLook.disc] (drawn as GradientDrawable drew its oval), with the
