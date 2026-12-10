@@ -11,6 +11,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.DatePicker;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
@@ -111,6 +112,24 @@ final class AccountDialogs {
         accountDialogs.removeIf(previous -> !previous.isShowing());
         if (!accountDialogs.contains(dialog)) accountDialogs.add(dialog);
         style(dialog);
+        if (dialog instanceof AlertDialog) colourRows(((AlertDialog) dialog).getListView());
+    }
+
+    /**
+     * The rows of a list of choices are made as the list is laid out, after the dialog was styled, and again as it
+     * scrolls: before each frame, a row not in the colours of the theme takes them, as the other labels did.
+     */
+    private void colourRows(ListView list) {
+        if (list == null) return;
+        list.getViewTreeObserver().addOnPreDrawListener(() -> {
+            for (int i = 0; i < list.getChildCount(); i++) {
+                if (!(list.getChildAt(i) instanceof TextView)) continue;
+                TextView row = (TextView) list.getChildAt(i);
+                int colour = labelColor(row.getTag(), row.getCurrentTextColor());
+                if (row.getCurrentTextColor() != colour) row.setTextColor(colour);
+            }
+            return true;
+        });
     }
 
     /** A form: full screen, and the keyboard shrinks it instead of covering the fields. */
