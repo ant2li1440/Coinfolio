@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Intent
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -25,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * «Локальные версии» in «Резервная копия»: the device's copies of the open portfolio and the copy chosen among
@@ -73,6 +75,7 @@ class BackupVersionsTest {
         override fun requestFile(kind: Int, intent: Intent) = Unit
         override fun requestFolder(intent: Intent) = Unit
         override fun dialog() = AlertDialog.Builder(activity)
+        override fun question() = KitDialog.Builder(activity) { false }
         override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) {
             this@BackupVersionsTest.actions = actions
         }
@@ -93,6 +96,7 @@ class BackupVersionsTest {
 
     @After fun close() {
         ShadowAlertDialog.getLatestAlertDialog()?.dismiss()
+        ShadowDialog.getLatestDialog()?.dismiss()
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -125,7 +129,7 @@ class BackupVersionsTest {
     }
 
     /** The question asked before a copy is imported, if one is on screen. */
-    private fun importQuestion(): AlertDialog? = ShadowAlertDialog.getLatestAlertDialog()
+    private fun importQuestion(): Dialog? = ShadowDialog.getLatestDialog()
         ?.takeIf { it.isShowing && UiDialogs.title(it) == "Импортировать портфель?" }
 
     /** The device's copy no longer matches its name: it was damaged. */

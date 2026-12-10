@@ -2,9 +2,6 @@ package com.coinfolio.portfolio
 
 import android.net.Uri
 import android.os.Looper
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.BackupJson
 import com.coinfolio.portfolio.data.CloudRepository
@@ -32,7 +29,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
 /**
@@ -78,12 +75,6 @@ class BackupFlowTest {
         }
     }
 
-    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
-        if (v is TextView) out += v.text.toString()
-        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
-        return out
-    }
-
     @Suppress("UNCHECKED_CAST")
     private fun ledger() = fixture.get("purchases") as List<Portfolio.Purchase> to
         fixture.get("balanceOperations") as List<Portfolio.BalanceOperation>
@@ -102,9 +93,10 @@ class BackupFlowTest {
         assertEquals(0.4496, btc.quantity, 1e-12)
 
         fixture.activity.services.backupActions().readImport(Uri.fromFile(file), null)
-        await("the import question") { ShadowAlertDialog.getLatestAlertDialog() != null }
-        val question = ShadowAlertDialog.getLatestAlertDialog()
-        assertTrue(texts(question.window!!.decorView).any { it.startsWith("Покупок: 7. Комиссий и корректировок: 3.") })
+        await("the import question") { ShadowDialog.getLatestDialog() != null }
+        val question = ShadowDialog.getLatestDialog()
+        compose.waitForIdleIfShown()
+        assertTrue(UiDialogs.message(question)!!.startsWith("Покупок: 7. Комиссий и корректировок: 3."))
         UiDialogs.positive(question).press()
         idle()
         @Suppress("UNCHECKED_CAST")

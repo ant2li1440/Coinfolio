@@ -72,6 +72,8 @@ final class BackupActions {
         /** Opens the system folder picker for automatic copies. */
         void requestFolder(Intent intent);
         AlertDialog.Builder dialog();
+        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
         /** A settings list whose rows run only for the account that opened it. */
         void showActions(String title, String message, String[] labels, Runnable[] actions);
         void toast(String message);
@@ -152,7 +154,7 @@ final class BackupActions {
             return;
         }
         BooleanSupplier session = host.session();
-        host.dialog().setTitle("Копировать JSON в выбранную папку?")
+        host.question().setTitle("Копировать JSON в выбранную папку?")
                 .setMessage("Файлы содержат суммы и покупки. Разрешите запись в отдельную папку. "
                         + "Если Google Drive не предлагает папку, его можно выбрать через «Экспорт JSON».")
                 .setNegativeButton("Отмена", null).setPositiveButton("Выбрать папку", (d, w) -> {
@@ -171,7 +173,7 @@ final class BackupActions {
             return;
         }
         BooleanSupplier session = host.session();
-        host.dialog().setTitle("Экспортировать реальные данные?")
+        host.question().setTitle("Экспортировать реальные данные?")
                 .setMessage("JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. "
                         + "Локальная история в копию не входит.")
                 .setNegativeButton("Отмена", null).setPositiveButton("Экспортировать", (d, w) -> {
@@ -333,7 +335,7 @@ final class BackupActions {
                 host.toast(host.privateMessage("Импорт не выполнен: " + ex.getMessage()));
                 return;
             }
-            host.dialog().setTitle("Импортировать портфель?")
+            host.question().setTitle("Импортировать портфель?")
                     .setMessage("Покупок: " + imported.size() + ". Комиссий и корректировок: "
                             + importedOperations.size()
                             + ".\nСовпадающие записи обновятся, остальные добавятся. "
