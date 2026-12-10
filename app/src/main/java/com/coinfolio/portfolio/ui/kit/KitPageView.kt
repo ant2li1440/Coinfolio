@@ -1,7 +1,10 @@
 package com.coinfolio.portfolio.ui.kit
 
+import android.animation.TimeInterpolator
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -9,11 +12,14 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
@@ -31,7 +37,7 @@ interface PageContent {
  * down scrolls the page back first.
  *
  * It is composed when first measured, not when put on screen: by then the page has been given what it shows, and its
- * first frame has it.
+ * first frame has it. As it comes on screen it slides into its place as [slide] moves it.
  */
 @SuppressLint("ViewConstructor")
 class PageView(context: Context, private val pull: Pull?) : AbstractComposeView(context) {
@@ -53,14 +59,68 @@ class PageView(context: Context, private val pull: Pull?) : AbstractComposeView(
     /** The page can be pulled to refresh prices. */
     val pulls: Boolean get() = pull != null
 
+    /** How the page slides into its place as it comes on screen. */
+    val slide = PageSlide()
+
     override val shouldCreateCompositionOnAttachedToWindow: Boolean get() = false
 
     @Composable
     override fun Content() {
         val page = shown.value ?: return
         val pull = pull
-        if (pull == null) Whole { page.Content() } else Pulled(pull) { page.Content() }
+        slide.Motion()
+        // All of the page moves, as the page's View did: read as it is drawn, so a slide draws again, not composes.
+        val slid = Modifier.graphicsLayer { translationY = slide.offsetPx }
+        if (pull == null) Whole(slid) { page.Content() } else Pulled(pull, slid) { page.Content() }
     }
+}
+
+/**
+ * How a page slides into its place as it comes on screen: drawn away from its place at once, then moved back to it.
+ * Told from outside Compose, run where the page is composed ([Motion]), as [PageTop] is.
+ */
+class PageSlide : Settles {
+    /** How far below its place the page is drawn, in pixels (above, if negative): set at once when a slide starts. */
+    private val offset = mutableFloatStateOf(0f)
+
+    /** The last slide asked for: the page moves back to its place over its time, or (no easing) is in it. */
+    private val slides = mutableStateOf(Slide(0, 0, null))
+
+    /** The page is drawn [fromPx] pixels below its place (above, if negative) and slides back over [millis] ms. */
+    fun slide(fromPx: Float, millis: Int, easing: TimeInterpolator) = ask(fromPx, millis, easing)
+
+    /** The page is put in its place at once. */
+    override fun settle() = ask(0f, 0, null)
+
+    /** How far below its place the page is drawn now, in pixels; 0 in its place. */
+    val offsetPx: Float get() = offset.floatValue
+
+    /** The page is not yet in its place. */
+    val moving: Boolean get() = offset.floatValue != 0f
+
+    /** Told from outside Compose: written in a snapshot of its own and applied at once (see SyncLine). */
+    private fun ask(fromPx: Float, millis: Int, easing: TimeInterpolator?) {
+        Snapshot.withMutableSnapshot {
+            offset.floatValue = fromPx
+            slides.value = Slide(slides.value.count + 1, millis, easing)
+        }
+    }
+
+    /** Runs the slide asked for last, where the page is composed. */
+    @Composable
+    fun Motion() {
+        val slide = slides.value
+        LaunchedEffect(slide) {
+            val easing = slide.easing ?: return@LaunchedEffect
+            val spec = tween<Float>(slide.millis, easing = easingOf(easing))
+            animate(offset.floatValue, 0f, animationSpec = spec) { value, _ ->
+                // A slide asked for since (a settle) is not undone by a frame of this one before it is stopped.
+                if (slides.value === slide) offset.floatValue = value
+            }
+        }
+    }
+
+    private class Slide(val count: Int, val millis: Int, val easing: TimeInterpolator?)
 }
 
 /**
@@ -75,13 +135,13 @@ private fun Whole(modifier: Modifier = Modifier, content: @Composable () -> Unit
 /** [content] all of the page, pulled down from its top as [pull] says. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Pulled(pull: PageView.Pull, content: @Composable () -> Unit) {
+private fun Pulled(pull: PageView.Pull, modifier: Modifier, content: @Composable () -> Unit) {
     val state = rememberPullToRefreshState()
     PullToRefreshBox(
         // The spinner goes back as soon as the finger lifts, as it always did: the refresh is not waited for here.
         isRefreshing = false,
         onRefresh = { pull.refresh.run() },
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         state = state,
         indicator = {
             PullToRefreshDefaults.Indicator(

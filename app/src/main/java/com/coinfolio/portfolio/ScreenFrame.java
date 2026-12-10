@@ -194,7 +194,7 @@ final class ScreenFrame {
     }
 
     /** What moves when the page changes: the page's Compose view; null before the page shows anything. */
-    View page() {
+    PageView page() {
         return pageView != null && pageView.getContent() != null ? pageView : null;
     }
 }

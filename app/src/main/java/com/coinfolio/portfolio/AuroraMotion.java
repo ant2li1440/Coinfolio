@@ -16,6 +16,8 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.PathInterpolator;
 
+import com.coinfolio.portfolio.ui.kit.PageSlide;
+import com.coinfolio.portfolio.ui.kit.PageView;
 import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.kit.Settles;
 
@@ -36,8 +38,7 @@ final class AuroraMotion {
     private final SharedPreferences preferences;
     private final Map<View, ObjectAnimator> scaling = new WeakHashMap<>();
     private final View.OnTouchListener feedback = this::touchFeedback;
-    private final Map<View, Boolean> moving = new WeakHashMap<>();
-    /** What Compose moves, put at rest with the views. */
+    /** What Compose moves: the page, its top row, coin rows, charts; put at rest when the screen is replaced. */
     private final Map<Settles, Boolean> drawn = new WeakHashMap<>();
     private final Map<Window, Boolean> windows = new WeakHashMap<>();
     private final Layer theme = new Layer();
@@ -120,15 +121,18 @@ final class AuroraMotion {
     }
 
     /**
-     * A page drawn by Compose ([viewport]: one Compose view, or the purchases' list) comes on screen: the page slides
-     * in and its first part (the top row, [top]) is revealed apart.
+     * A page comes on screen: it slides in from [offsetDp] below its place (above, if negative) and its first part
+     * (the top row, [top]) is revealed apart.
      */
-    void navigateCompose(View viewport, RevealsTop top, int offsetDp) {
-        reveal(viewport, 1f, offsetDp, 245, 0);
-        if (enabled()) beforeDraw(viewport, () -> {
-            int max = Math.round(72 * activity.getResources().getDisplayMetrics().density);
+    void navigateCompose(PageView page, RevealsTop top, int offsetDp) {
+        if (!enabled()) return;
+        float density = activity.getResources().getDisplayMetrics().density;
+        PageSlide slide = page.getSlide();
+        slide.slide(offsetDp * density, 245, EASE);
+        moving(slide);
+        beforeDraw(page, () -> {
             int height = top.getFirstHeight();
-            if (height > 0 && height <= max && moving.containsKey(viewport)) {
+            if (height > 0 && height <= Math.round(72 * density) && slide.getMoving()) {
                 top.reveal(.76f, 245, EASE);
                 moving(top);
             }
@@ -253,33 +257,11 @@ final class AuroraMotion {
         }
     }
 
-    private void reveal(View view, float alpha, int y, long millis, long delay) {
-        if (!enabled()) return;
-        settle(view);
-        view.setAlpha(alpha);
-        view.setTranslationY(y * activity.getResources().getDisplayMetrics().density);
-        animate(view, millis, delay);
-    }
-
-    private void animate(View view, long millis, long delay) {
-        moving.put(view, Boolean.TRUE);
-        view.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(millis)
-                .setInterpolator(EASE).withEndAction(() -> moving.remove(view)).start();
-    }
-
-    private void settle(View view) {
-        if (moving.remove(view) == null) return;
-        view.animate().cancel();
-        view.setAlpha(1f);
-        view.setTranslationY(0f);
-    }
-
-    /** [row], drawn by Compose, moves: motion puts it at rest with the views it moves. */
+    /** [row], drawn by Compose, moves: motion puts it at rest when the screen is replaced. */
     void moving(Settles row) { drawn.put(row, Boolean.TRUE); }
 
     void beforeReplace() {
         chartRevision++;
-        for (View view : new ArrayList<>(moving.keySet())) settle(view);
         for (Settles row : new ArrayList<>(drawn.keySet())) row.settle();
         drawn.clear();
         for (var item : scaling.entrySet()) {
