@@ -25,7 +25,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -95,7 +94,6 @@ class BackupVersionsTest {
     }
 
     @After fun close() {
-        ShadowAlertDialog.getLatestAlertDialog()?.dismiss()
         ShadowDialog.getLatestDialog()?.dismiss()
         shadowOf(Looper.getMainLooper()).idle()
     }
@@ -119,13 +117,14 @@ class BackupVersionsTest {
         assertEquals(1, backups.versions().size)
     }
 
-    private fun shownList(): AlertDialog? = ShadowAlertDialog.getLatestAlertDialog()
+    /** The dialog shown last: the list of copies, once it is shown. */
+    private fun shownList(): Dialog? = ShadowDialog.getLatestDialog()
 
     /** The list of copies is open, and the first copy in it is chosen. */
     private fun chooseTheCopy() {
         openVersions()
         answer()
-        shadowOf(shownList()).clickOnItem(0)
+        assertTrue(UiDialogs.choose(shownList(), 0))
     }
 
     /** The question asked before a copy is imported, if one is on screen. */
@@ -149,7 +148,7 @@ class BackupVersionsTest {
         val list = shownList()
         assertTrue("The list is shown", list != null && list.isShowing)
         assertEquals("Восстановить локальную копию", UiDialogs.title(list))
-        assertEquals(1, shadowOf(list).items.size)
+        assertEquals(1, UiDialogs.items(list).size)
         assertEquals(emptyList<String>(), toasts)
     }
 
@@ -165,7 +164,7 @@ class BackupVersionsTest {
         answer()
         val list = shownList()
         assertTrue("The list is shown for the account open now", list != null && list.isShowing)
-        assertEquals(1, shadowOf(list).items.size)
+        assertEquals(1, UiDialogs.items(list).size)
     }
 
     @Test fun aChosenCopyIsReadAndOfferedForImportToTheSameAccount() {

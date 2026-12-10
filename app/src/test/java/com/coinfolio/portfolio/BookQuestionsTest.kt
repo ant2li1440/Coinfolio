@@ -13,6 +13,7 @@ import java.util.function.Consumer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -126,9 +127,9 @@ class BookQuestionsTest {
     /** «Портфели» → «Архив · 1» → «Старый» → «Удалить навсегда»: the question it asks. */
     private fun askToDeleteForever(): Dialog {
         screen.showList()
-        (latest() as AlertDialog).listView.performItemClick(null, 2, 2)
-        shadowOf(latest() as AlertDialog).clickOnItem(0)
-        shadowOf(latest() as AlertDialog).clickOnItem(1)
+        assertTrue(UiDialogs.choose(latest(), 2)) // «Архив · 1»
+        assertTrue(UiDialogs.choose(latest(), 0)) // «Старый»
+        assertTrue(UiDialogs.choose(latest(), 1)) // «Удалить навсегда»
         return latest()
     }
 

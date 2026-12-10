@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.robolectric.Shadows.shadowOf;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.os.Looper;
 
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule_androidKt;
@@ -39,7 +39,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowDialog;
 
 /**
  * How the home page and the parts reached from it are wired to the activity: the page, its top, the coin
@@ -178,9 +178,9 @@ public class HomeWiringTest {
         show("portfolio");
         top.showBooks();
         idle();
-        AlertDialog books = ShadowAlertDialog.getLatestAlertDialog();
+        Dialog books = ShadowDialog.getLatestDialog();
         assertNotNull("the portfolios list", books);
-        assertEquals("Основной", books.getListView().getAdapter().getItem(0).toString());
+        assertEquals("Основной", UiDialogs.items(books).get(0));
         books.dismiss();
         boolean dark = AuroraTheme.isDark(a);
         top.toggleTheme();

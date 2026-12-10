@@ -4,12 +4,11 @@ import com.coinfolio.portfolio.ui.portfolio.CoinRowKt;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
 import android.view.View;
-import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -130,9 +129,8 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             set("calculatedAnalytics", null);
             tap("Сортировка активов");
             for (Object candidate : (List<?>)get("accountDialogs")) {
-                if (candidate instanceof AlertDialog && ((AlertDialog) candidate).isShowing()) {
-                    ListView choices = ((AlertDialog) candidate).getListView();
-                    assertTrue(choices.performItemClick(choices.getChildAt(1), 1, choices.getItemIdAtPosition(1)));
+                if (candidate instanceof Dialog && ((Dialog) candidate).isShowing()) {
+                    assertTrue(UiDialogs.choose((Dialog) candidate, 1)); // «По рейтингу ↑»
                     return;
                 }
             }

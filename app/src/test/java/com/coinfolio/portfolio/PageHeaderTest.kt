@@ -22,7 +22,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /** The brand row offers what the page allows; the menu acts only for the session that opened it. */
 @RunWith(RobolectricTestRunner::class)
@@ -159,7 +159,7 @@ class PageHeaderTest {
         val expected = listOf("history", "refresh", "excel", "export", "import", "settings")
         for (index in expected.indices) {
             header.showMenu()
-            shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(index)
+            assertTrue(UiDialogs.choose(ShadowDialog.getLatestDialog(), index))
         }
         assertEquals(expected, calls.filter { !it.startsWith("check") })
         assertTrue(calls.contains("check alice 7"))
@@ -168,7 +168,7 @@ class PageHeaderTest {
     @Test fun aMenuChoiceAfterTheAccountChangedDoesNothing() {
         header.showMenu()
         session = false
-        shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(0)
+        assertTrue(UiDialogs.choose(ShadowDialog.getLatestDialog(), 0))
         assertEquals(listOf("check alice 7"), calls)
     }
 

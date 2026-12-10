@@ -121,9 +121,10 @@ class PurchasesScreenTest {
         compose.waitForIdleIfShown()
         assertTrue(UiNodes.find(fixture.activity.window.decorView, "Порядок покупок")!!.click())
         shadowOf(Looper.getMainLooper()).idle()
-        val order = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
-        assertEquals("Сначала старые", order.listView.adapter.getItem(1).toString())
-        shadowOf(order.listView).performItemClick(1)
+        val order = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertEquals(listOf("Сначала новые", "Сначала старые"), UiDialogs.items(order))
+        assertEquals("Newest first is checked", 0, UiDialogs.chosen(order))
+        assertTrue(UiDialogs.choose(order, 1))
         shadowOf(Looper.getMainLooper()).idle()
         val model = (fixture.invoke("purchasesModel") as com.coinfolio.portfolio.ui.purchases.PurchasesViewModel)
         assertEquals(false, model.newestFirst)
