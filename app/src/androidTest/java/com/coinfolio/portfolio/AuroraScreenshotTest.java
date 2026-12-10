@@ -213,6 +213,8 @@ public class AuroraScreenshotTest {
                     dismissDialogs();
                     activity.services.forms().showBalanceOperation(null, "bitcoin", true);
                 });
+                // The fee form is drawn by Compose (KitDialog): its fields join the window in its next frame.
+                awaitDialogFields(3, "The fee form keeps its three editable fields");
                 capture(mode + "-07-fee-form");
                 onMain(()->{
                     dismissDialogs();
