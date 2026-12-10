@@ -3,10 +3,11 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.HistoryScreen.Companion.COIN
 import com.coinfolio.portfolio.HistoryScreen.Page
@@ -109,8 +110,11 @@ class HistoryChartMotionTest {
 
     private fun window() = screen.fixture.activity.window.decorView
 
-    /** The chart, as a screen reader meets it: its description says what it shows («График стоимости…»). */
-    private fun chartNode() = UiNodes.all(window()).first { it.description.startsWith(CHART) }
+    /**
+     * The chart, as a screen reader meets it: its description says what it shows («График стоимости…»). Its bounds
+     * are all of it, also what is out of sight.
+     */
+    private fun chartNode() = UiNodes.all(window(), whole = true).first { it.description.startsWith(CHART) }
 
     /**
      * The chart as the screen shows it now. The window is drawn twice and the second picture kept: Compose views
@@ -311,10 +315,11 @@ class HistoryChartMotionTest {
         screen.fixture.set("coinChart", ChartType.VALUE)
         drawAgain()
         frame()
-        val node = chartNode()
-        val at = IntArray(2).also { node.holder.getLocationOnScreen(it) }
-        val place = Rect(node.bounds).apply { offset(-at[0], -at[1]) }
-        node.holder.requestRectangleOnScreen(place, true)
+        // The page is scrolled at once to the chart's top, as a page drawn as one Compose view scrolls.
+        val page = screen.fixture.get("column") as View
+        val pageTop = IntArray(2).also { page.getLocationOnScreen(it) }[1]
+        val scroll = screen.fixture.get("columnScroll") as ScrollState
+        scroll.dispatchRawDelta((chartNode().bounds.top - pageTop).toFloat())
         frame()
         val shown = chart()
         val rest = atRest()

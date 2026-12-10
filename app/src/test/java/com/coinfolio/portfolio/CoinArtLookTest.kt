@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -17,6 +16,7 @@ import com.coinfolio.portfolio.ui.asset.COIN_HERO_TAG
 import com.coinfolio.portfolio.ui.asset.COIN_VALUE_TAG
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -78,7 +78,7 @@ class CoinArtLookTest {
         override fun model() = model
         override fun eye() = HeadingEye(EyeLook(false, false, 0)) {}
         override fun back() = Unit
-        override fun history(coin: String, title: String) = View(activity)
+        override fun history(coin: String, title: String, top: Int): PagePart = NoHistory
         override fun forms(): OperationForms = error("No forms on this page")
         override fun dialog() = AlertDialog.Builder(activity)
         override fun render() = Unit
@@ -97,13 +97,8 @@ class CoinArtLookTest {
         // No logos: the sign shows the coin's letter, as before a logo comes.
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity).apply { close() }) { false }
             .apply { setPalette(palette) }
-        val content = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.background)
-            setPadding(side(), 0, side(), 0)
-        }
+        val content = coinPageView(activity, page(kit), COIN, palette.background, side())
         activity.setContentView(content)
-        page(kit).render(content, COIN)
         settle()
         return content
     }

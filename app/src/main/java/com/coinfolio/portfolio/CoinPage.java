@@ -2,8 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.view.View;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
@@ -19,17 +17,19 @@ import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.KitResultLook;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 /**
- * One coin's page: an editorial header with the position's value and result, then «Обзор» (the
- * figures and one chart) or «Операции» (the coin's ledger). The figures and the ledger are
- * Compose ([AssetHost]); forms open through the activity's [OperationForms].
+ * One coin's page, drawn as one Compose view: an editorial header with the position's value and result, then
+ * «Обзор» (the figures and one chart) or «Операции» (the coin's ledger), as its parts. Forms open through the
+ * activity's [OperationForms].
  */
 final class CoinPage {
     /** What the page needs from the activity that shows it. */
@@ -51,14 +51,20 @@ final class CoinPage {
         HeadingEye eye();
         /** Back to the portfolio (or the screen before). */
         void back();
-        /** The history panel of [coin] under its [title], filled before the page places it (HistoryCharts.panel). */
-        View history(String coin, String title);
+        /**
+         * The history panel of [coin] under its [title], [top] dp under what is over it, filled before the page
+         * places it (HistoryCharts.panel).
+         */
+        PagePart history(String coin, String title, int top);
         OperationForms forms();
         AlertDialog.Builder dialog();
         void render();
     }
 
     static final String PRIVATE_VALUE = "••••";
+    /** How far each part is under what is over it, in dp, as the column's Views had it. */
+    private static final int TABS_TOP = 20, HISTORY_TOP = 20, ACTIONS_TOP = 16, STATEMENT_TOP = 16,
+            LEDGER_ACTIONS_TOP = 12, LEDGER_ACTIONS_BOTTOM = 6;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -70,10 +76,6 @@ final class CoinPage {
         this.activity = activity;
         this.kit = kit;
         this.host = host;
-    }
-
-    private int dp(int n) {
-        return kit.dp(n);
     }
 
     private String money(double value) {
@@ -92,9 +94,9 @@ final class CoinPage {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.unitPrice(quote);
     }
 
-    /** The Compose figures and ledger, created on first use. */
+    /** The figures and ledger, created on first use. */
     AssetHost assetHost() {
-        if (assetHost == null) assetHost = new AssetHost(activity, host.model(),
+        if (assetHost == null) assetHost = new AssetHost(host.model(),
                 p -> {
                     host.forms().purchaseActions(p);
                     return kotlin.Unit.INSTANCE;
@@ -106,12 +108,12 @@ final class CoinPage {
         return assetHost;
     }
 
-    /** Draws the page of [id] into [content]. */
-    void render(LinearLayout content, String id) {
+    /** Adds the parts of the page of [id] to [parts]. */
+    void addTo(List<PagePart> parts, String id) {
         Portfolio.Asset definition = host.asset(id);
         boolean ready = host.ledgerReady();
         HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
-        content.addView(kit.heading(new Heading(null, 0, back, null, host.eye(), Collections.emptyList())));
+        parts.add(kit.headingPart(new Heading(null, 0, back, null, host.eye(), Collections.emptyList())));
 
         Portfolio.Holding h = ready ? host.holding(id) : null;
         Double value = h == null ? null : host.holdingValue(h), q = host.quotes().get(id);
@@ -127,42 +129,36 @@ final class CoinPage {
                 : profit < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
         KitResultLook result = new KitResultLook(arrow + signedPercent(change),
                 signedMoney(profit) + " за всё время", kit.tone(tone), kit.tone(kit.muted), surface);
-        top(content, definition, id, q, new CoinValueLook(displayed, kit.tone(kit.ink), result));
+        parts.add(top(definition, id, q, new CoinValueLook(displayed, kit.tone(kit.ink), result)));
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
                 host.amountsHidden(), ready);
         boolean operations = model.getTab() == AssetTab.OPERATIONS;
-        View tabs = kit.options(new String[]{"Обзор", "Операции"}, operations ? 1 : 0, "Вкладка: ",
+        PagePart tabs = kit.optionsPart(new String[]{"Обзор", "Операции"}, operations ? 1 : 0, "Вкладка: ",
                 index -> {
                     model.setTab(index == 1 ? AssetTab.OPERATIONS : AssetTab.OVERVIEW);
                     host.render();
                 });
-        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(-1, -2);
-        tabParams.topMargin = dp(20);
-        content.addView(tabs, tabParams);
+        parts.add(KitPages.spaced(tabs, TABS_TOP, 0));
+        AssetHost figures = assetHost();
+        figures.show(kit.palette);
         if (operations) {
-            renderOperations(content, id);
+            addOperations(parts, figures, id);
             return;
         }
 
-        // Figures, the negative-balance warning or the "no purchases" note: Compose (AssetScreen.kt).
-        assetHost().attach(assetHost().getStatement(), content, new LinearLayout.LayoutParams(-1, -2), kit.palette);
-
-        LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, -2);
-        chartParams.topMargin = dp(20);
-        content.addView(host.history(id, "История"), chartParams);
-
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
-        actionParams.topMargin = dp(16);
-        content.addView(actions(id), actionParams);
+        // Figures, the negative-balance warning or the "no purchases" note (AssetScreen.kt).
+        parts.add(figures.getStatement());
+        parts.add(host.history(id, "История", HISTORY_TOP));
+        parts.add(KitPages.spaced(actions(id), ACTIONS_TOP, 0));
     }
 
     /**
-     * The top of the page, one Compose view (CoinTop): the name, ticker, rank and price beside the coin's sign, a
-     * gold line, and the [value], over the coin's artwork (55% of the screen wide, at the end).
+     * The top of the page (CoinTop): the name, ticker, rank and price beside the coin's sign, a gold line, and the
+     * [value], over the coin's artwork (55% of the screen wide, at the end).
      */
-    private void top(LinearLayout content, Portfolio.Asset definition, String id, Double quote, CoinValueLook value) {
+    private PagePart top(Portfolio.Asset definition, String id, Double quote, CoinValueLook value) {
         Integer rank = host.ranks().get(id);
         String about = rank == null ? "Цена " + unitPrice(quote)
                 : "#" + rank + " по капитализации · цена " + unitPrice(quote);
@@ -170,16 +166,16 @@ final class CoinPage {
         LivingArt.Art art = LivingArt.pick(activity, "coin", id, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
         CoinTopLook look = new CoinTopLook(hero, kit.palette.gold, value, art, artWidth);
-        content.addView(CoinTop.view(activity, look, KitColors.from(kit.palette)));
+        return CoinTop.part(look, KitColors.from(kit.palette));
     }
 
     /** «Купить» and «Операция» side by side (CoinActions). */
-    private View actions(String id) {
+    private PagePart actions(String id) {
         PageAction buy = new PageAction(new ButtonLabel("Купить", null), kit.pageButtonLook(1), true,
                 () -> host.forms().showPurchaseFor(null, id));
         PageAction more = new PageAction(new ButtonLabel("Операция", null), kit.pageButtonLook(0), true,
                 () -> showOperationMenu(id));
-        return CoinActions.view(activity, buy, more, kit.motion());
+        return CoinActions.part(buy, more, kit.motion());
     }
 
     /** Sale, swap, income, fee or the actual balance for the coin. */
@@ -197,14 +193,10 @@ final class CoinPage {
                 .setNegativeButton("Закрыть", null).show();
     }
 
-    /** All operations of one coin in one ledger, newest first: totals and lines are Compose (AssetScreen.kt). */
-    private void renderOperations(LinearLayout content, String id) {
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, -2);
-        gap.topMargin = dp(16);
-        assetHost().attach(assetHost().getStatement(), content, gap, kit.palette);
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
-        actionParams.setMargins(0, dp(12), 0, dp(6));
-        content.addView(actions(id), actionParams);
-        assetHost().attach(assetHost().getLedger(), content, new LinearLayout.LayoutParams(-1, -2), kit.palette);
+    /** All operations of one coin in one ledger, newest first: the totals, the buttons and the lines. */
+    private void addOperations(List<PagePart> parts, AssetHost figures, String id) {
+        parts.add(KitPages.spaced(figures.getStatement(), STATEMENT_TOP, 0));
+        parts.add(KitPages.spaced(actions(id), LEDGER_ACTIONS_TOP, LEDGER_ACTIONS_BOTTOM));
+        parts.add(figures.getLedger());
     }
 }

@@ -240,8 +240,10 @@ final class PageGraph {
             @Override public AssetViewModel model(){return a.models.assetModel();}
             @Override public HeadingEye eye(){return a.amounts.headingEye();}
             @Override public void back(){a.go.returnToPreviousScreen();}
-            @Override public View history(String coin,String title){
-                return a.services.history().panel(coin,title,Collections.emptyList());
+            @Override public PagePart history(String coin,String title,int top){
+                HistoryPanel panel=a.services.history().panel(coin,title,Collections.emptyList());
+                panel.top(top);
+                return panel;
             }
             @Override public OperationForms forms(){return a.services.forms();}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}

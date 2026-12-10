@@ -119,24 +119,18 @@ final class ScreenRenderer {
         if (frame.composePage == null) a.tabs.restore(position, frame.rowsList, frame.scroll);
     }
 
-    /** The page itself: a coin's page, or the home page. */
+    /** The page itself: the home page. */
     private void addPage() {
-        Navigator nav = a.nav;
-        PageGraph pages = a.pages;
-        if (nav.selectedCoinId != null) {
-            pages.coinPage().render(content, nav.selectedCoinId);
-        } else {
-            pages.homePage().render(content);
-        }
+        a.pages.homePage().render(content);
     }
 
     /**
-     * The pages drawn as one Compose view: a coin's history, «История портфеля», «Что произошло сегодня», «Анализ
-     * портфеля», «Биржи», «Другие активы», «Настройки», «Аналитика», and «Покупки» (its parts at the top of its list).
+     * The pages drawn as one Compose view: a coin's history, a coin's page, «История портфеля», «Что произошло
+     * сегодня», «Анализ портфеля», «Биржи», «Другие активы», «Настройки», «Аналитика», and «Покупки» (its parts at
+     * the top of its list).
      */
     private static boolean oneView(Navigator nav) {
-        if (nav.assetHistoryCoin != null) return true;
-        if (nav.selectedCoinId != null) return false;
+        if (nav.assetHistoryCoin != null || nav.selectedCoinId != null) return true;
         String section = nav.selectedSection;
         return "history".equals(section) || "today".equals(section) || "insights".equals(section)
                 || "exchanges".equals(section) || "other".equals(section) || "settings".equals(section)
@@ -153,6 +147,8 @@ final class ScreenRenderer {
             header.addBack(parts, "История · " + a.records.asset(nav.assetHistoryCoin).symbol);
             PagePart history = pages.historyPage().part(nav.assetHistoryCoin);
             if (history != null) parts.add(history);
+        } else if (nav.selectedCoinId != null) {
+            pages.coinPage().addTo(parts, nav.selectedCoinId);
         } else if ("history".equals(section)) {
             header.addBack(parts, "История портфеля");
             parts.add(pages.historyPage().part(null));

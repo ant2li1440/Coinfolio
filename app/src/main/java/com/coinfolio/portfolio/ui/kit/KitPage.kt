@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import kotlin.math.roundToInt
 
 /** The tag of each part of a page drawn as one Compose view (Modifier.testTag), for tests to find the parts. */
 const val PAGE_PART_TAG = "page.part"
@@ -152,4 +153,19 @@ class PageColumnView(
 @Composable
 fun paddingOf(padding: Rect): PaddingValues = with(LocalDensity.current) {
     PaddingValues(padding.left.toDp(), padding.top.toDp(), padding.right.toDp(), padding.bottom.toDp())
+}
+
+/**
+ * [part] [top] dp under what is over it and [bottom] dp over what is under it, as a View of the column with those
+ * margins was: each margin a whole number of pixels, as ViewKit.dp rounds it.
+ */
+fun spaced(part: PagePart, top: Int, bottom: Int): PagePart = object : PagePart {
+    @Composable
+    override fun Content() {
+        val margins = with(LocalDensity.current) {
+            val pixels = { dp: Int -> (dp * density).roundToInt().toDp() }
+            Modifier.padding(top = pixels(top), bottom = pixels(bottom))
+        }
+        Box(margins, propagateMinConstraints = true) { part.Content() }
+    }
 }
