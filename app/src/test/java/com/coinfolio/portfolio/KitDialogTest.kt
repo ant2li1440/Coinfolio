@@ -160,6 +160,58 @@ class KitDialogTest {
         assertEquals(kit.accent, inkOf(dialog))
     }
 
+    /**
+     * A button given an action of its own runs it at once on the tap and leaves the dialog open, as a listener set on
+     * AlertDialog's own button (getButton(which).setOnClickListener) does: a form checks what was typed there.
+     */
+    @Test fun aButtonWithAnActionOfItsOwnRunsItAndLeavesTheDialogOpenAsAPlatformDialogs() {
+        val drawn = question()
+        drawn.setButtonAction(DialogInterface.BUTTON_POSITIVE) { said += "check" }
+        val platform = dialogs.builder().setTitle(QUESTION).setMessage(QUESTION_TEXT)
+            .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> said += "tap" }
+            .setOnDismissListener { said += "close" }.create()
+        platform.setOnShowListener {
+            platform.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener { said += "check" }
+        }
+        dialogs.show(platform)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        for (dialog in listOf(drawn, platform)) {
+            said.clear()
+            assertTrue(UiDialogs.positive(dialog).press())
+            assertEquals("the action, at once", listOf("check"), said)
+            settle()
+            assertEquals("no listener told, nothing closed", listOf("check"), said)
+            assertTrue(dialog.isShowing)
+        }
+    }
+
+    /** The action closes the dialog itself once what was typed is right. */
+    @Test fun anActionClosesTheDialogItself() {
+        val dialog = question()
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE) { dialog.dismiss() }
+
+        UiDialogs.positive(dialog).press()
+        settle()
+
+        assertEquals(listOf("close"), said)
+        assertFalse(dialog.isShowing)
+    }
+
+    /** A button that cannot be used, as «Подключить» while a key is checked, does not run its action. */
+    @Test fun aButtonThatCannotBeUsedDoesNotRunItsAction() {
+        val dialog = question()
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE) { said += "check" }
+        dialog.setButtonUsable(DialogInterface.BUTTON_POSITIVE, false)
+        settle()
+
+        UiDialogs.positive(dialog).press()
+        settle()
+
+        assertEquals(emptyList<String>(), said)
+        assertTrue(dialog.isShowing)
+    }
+
     @Test fun itsTextsAreTranslatedIntoEnglish() {
         I18n.use(true)
 
