@@ -3,22 +3,23 @@ package com.coinfolio.portfolio;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import androidx.activity.ComponentActivity;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormCoin;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormFind;
+import com.coinfolio.portfolio.ui.kit.FormFinds;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitLineText;
-import com.coinfolio.portfolio.ui.kit.PageButtonView;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -103,19 +104,17 @@ final class CoinPicker {
         BooleanSupplier session = host.session();
         // The search is the work of the account that opened the dialog: when another one opens, it is cancelled.
         CoroutineScope work = host.sessionScope();
-        LinearLayout box = box(10);
         KitFieldState query = new KitFieldState("");
-        kit.field(box, "Название или тикер монеты", query, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        KitFormLineView status = kit.formLine(13, kit.muted, false);
-        box.addView(status);
-        LinearLayout results = new LinearLayout(activity);
-        results.setOrientation(LinearLayout.VERTICAL);
-        PageButtonView search = kit.dialogButton("Найти", () -> {});
-        box.addView(search);
-        box.addView(results);
-        ScrollView container = new ScrollView(activity);
-        container.addView(box);
-        KitDialog dialog = host.question().setTitle("Добавить монету").setView(container)
+        KitLineText status = new KitLineText();
+        FormButton search = new FormButton("Найти", false, () -> {});
+        FormFinds results = new FormFinds();
+        List<FormPart> form = Arrays.asList(
+                KitForm.field("Название или тикер монеты", query, FormParts.NO_WORDS, KitKeyboard.TEXT),
+                KitForm.line(status, 13, FormTone.MUTED, false),
+                KitForm.button(search),
+                KitForm.found(results));
+        KitDialog dialog = host.question().setTitle("Добавить монету")
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), 18, 10))
                 .setNegativeButton("Закрыть", null)
                 .setNeutralButton("Ввести вручную", (d, w) -> {
                     if (session.getAsBoolean()) confirm(null, picked);
@@ -126,41 +125,35 @@ final class CoinPicker {
                 status.setText("Введите название или тикер.");
                 return;
             }
-            search.setEnabled(false);
-            results.removeAllViews();
+            search.setUsable(false);
+            results.clear();
             status.setText("Ищем монеты…");
             AppContainer.of(activity).getCoinSearch().searchIn(work, term, (found, problem) -> {
                 if (!dialog.isShowing()) return;
-                search.setEnabled(true);
+                search.setUsable(true);
                 if (found == null) {
                     status.setText(problem);
                     return;
                 }
                 status.setText(found.isEmpty() ? "Монеты не найдены" : "");
-                for (Portfolio.Asset a : found) results.addView(result(a, dialog, session, picked));
+                List<FormFind> finds = new ArrayList<>();
+                for (Portfolio.Asset a : found) finds.add(result(a, dialog, session, picked));
+                results.list(finds);
             });
         });
         host.show(dialog);
     }
 
     /** One search result; choosing it opens the coin form. */
-    private LinearLayout result(Portfolio.Asset a, Dialog dialog, BooleanSupplier session,
-                                Consumer<Portfolio.Asset> picked) {
-        LinearLayout result = kit.assetRow(a, 14, true);
-        result.setPadding(dp(8), dp(10), dp(8), dp(10));
-        // Its role, so the open dialog gives it the new theme's colour (AccountDialogs.styleView).
-        result.setTag("aurora.raisedRow");
-        result.setBackground(kit.background(kit.palette.raised));
-        result.setClickable(true);
-        result.setFocusable(true);
-        result.setContentDescription("Выбрать " + a.name + ", " + a.symbol + ", ID " + a.id);
-        result.setOnClickListener(v -> {
-            if (session.getAsBoolean()) {
-                dialog.dismiss();
-                confirm(a, picked);
-            }
-        });
-        return result;
+    private FormFind result(Portfolio.Asset a, Dialog dialog, BooleanSupplier session,
+                            Consumer<Portfolio.Asset> picked) {
+        return new FormFind(kit.coinSign(a), ViewKit.assetTitle(a, true),
+                "Выбрать " + a.name + ", " + a.symbol + ", ID " + a.id, () -> {
+                    if (session.getAsBoolean()) {
+                        dialog.dismiss();
+                        confirm(a, picked);
+                    }
+                });
     }
 
     /** «Данные монеты»: the CoinGecko id, name and ticker, with a preview of the row. */

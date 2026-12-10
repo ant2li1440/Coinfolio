@@ -372,8 +372,8 @@ class CoinPickerTest {
         idle()
     }
 
-    private fun listed(dialog: Dialog) =
-        texts(dialog.window!!.decorView).any { it.startsWith("${coin.name} · ${coin.symbol}") }
+    /** Whether the coin is listed under «Найти», once Compose has shown the dialog's last change ([shown]). */
+    private fun listed(dialog: Dialog) = shown(dialog).any { it.startsWith("${coin.name} · ${coin.symbol}") }
 
     @Test fun theCoinsFoundAreListedForTheSameAccount() {
         val dialog = searchFor("sol")
