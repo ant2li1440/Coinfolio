@@ -128,12 +128,6 @@ final class ScreenRenderer {
         } else if ("history".equals(section)) {
             header.addBack(content, "История портфеля");
             pages.historyPage().render(content, null);
-        } else if ("exchanges".equals(section)) {
-            header.addBack(content, "Биржи");
-            pages.exchanges().render(content);
-        } else if ("other".equals(section)) {
-            header.addBack(content, "Другие активы");
-            pages.others().render(content);
         } else if ("purchases".equals(section)) {
             pages.purchasesPage().render(content);
         } else if ("settings".equals(section)) {
@@ -143,21 +137,32 @@ final class ScreenRenderer {
         }
     }
 
-    /** The pages drawn as one Compose view: «Что произошло сегодня» and «Анализ портфеля». */
+    /** The pages drawn as one Compose view: «Что произошло сегодня», «Анализ портфеля», «Биржи», «Другие активы». */
     private static boolean oneView(Navigator nav) {
-        return nav.assetHistoryCoin == null && nav.selectedCoinId == null
-                && ("today".equals(nav.selectedSection) || "insights".equals(nav.selectedSection));
+        if (nav.assetHistoryCoin != null || nav.selectedCoinId != null) return false;
+        String section = nav.selectedSection;
+        return "today".equals(section) || "insights".equals(section) || "exchanges".equals(section)
+                || "other".equals(section);
     }
 
     /** A page drawn as one Compose view: its heading and what is under it, as [parts]. */
     private void addPage(List<PagePart> parts) {
-        PageHeader header = a.pages.header();
-        if ("today".equals(a.nav.selectedSection)) {
+        PageGraph pages = a.pages;
+        PageHeader header = pages.header();
+        String section = a.nav.selectedSection;
+        if ("today".equals(section)) {
             header.addBack(parts, "Что произошло сегодня");
             parts.add(today());
-        } else {
+        } else if ("insights".equals(section)) {
             header.addBack(parts, "Анализ портфеля");
             parts.add(insights());
+        } else if ("exchanges".equals(section)) {
+            header.addBack(parts, "Биржи");
+            parts.add(pages.exchanges().part());
+        } else {
+            header.addBack(parts, "Другие активы");
+            PagePart others = pages.others().part();
+            if (others != null) parts.add(others);
         }
     }
 

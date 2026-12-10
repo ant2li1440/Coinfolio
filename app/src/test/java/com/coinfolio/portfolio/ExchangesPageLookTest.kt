@@ -131,7 +131,7 @@ class ExchangesPageLookTest {
         val side = kit.dp(SIDE_DP)
         column.setPadding(side, kit.dp(TOP_DP), side, kit.dp(BOTTOM_DP))
         column.setBackgroundColor(kit.palette.background)
-        screen.render(column)
+        column.addPart(screen.part())
         val scroll = ScrollView(activity)
         scroll.addView(column, ViewGroup.LayoutParams(-1, -2))
         activity.setContentView(scroll)

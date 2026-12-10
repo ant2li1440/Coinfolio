@@ -25,8 +25,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The sync line under a page as the sync tells it what to show: a line whose page is gone (its activity closed)
- * takes the news without leaving Compose with a change nobody applies, and a line put back on screen shows the
- * latest news it was told while it was off.
+ * takes the news without leaving Compose with a change nobody applies, a line put back on screen shows the
+ * latest news it was told while it was off, and a page drawn again shows its line from the first frame.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -63,12 +63,12 @@ class SyncLineTest {
 
     private fun line() = fixture.get("cloudStatus") as SyncLine
 
-    /** The texts of the line on screen. */
-    private fun shown(line: SyncLine) = UiNodes.texts(line.view).map { it.value }
+    /** The texts of the window: the page's and its line's. */
+    private fun shown() = UiNodes.texts(fixture.activity.window.decorView).map { it.value }
 
     @Test fun aLineWhosePageIsGoneLeavesNoChangePending() {
         val line = line()
-        assertEquals(listOf("◷ Сохраняем…"), shown(line))
+        assertTrue(shown().toString(), shown().contains("◷ Сохраняем…"))
         controller!!.pause().stop().destroy()
         controller = null
         shadowOf(Looper.getMainLooper()).idle()
@@ -77,16 +77,20 @@ class SyncLineTest {
         assertFalse("A change of the global snapshot is left pending", Snapshot.current.hasPendingChanges())
     }
 
+    /** The line's View (for a page built from Views), in a column of its own. */
     @Test fun aLinePutBackOnScreenShowsWhatItWasToldWhileOff() {
-        val line = line()
-        val column = line.view.parent as LinearLayout
-        val at = column.indexOfChild(line.view)
+        val line = SyncLine(fixture.activity, null, { false }, true)
+        line.show("◷ Сохраняем…", 0)
+        val column = LinearLayout(fixture.activity)
+        fixture.activity.setContentView(column)
+        column.addView(line.view)
+        settle()
         column.removeView(line.view)
         settle()
         line.show("✓ Синхронизировано", 0)
-        column.addView(line.view, at)
+        column.addView(line.view)
         settle()
-        assertEquals(listOf("✓ Синхронизировано"), shown(line))
+        assertEquals(listOf("✓ Синхронизировано"), UiNodes.texts(line.view).map { it.value })
     }
 
     /**
@@ -99,8 +103,8 @@ class SyncLineTest {
         tree.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 tree.removeOnPreDrawListener(this)
-                // The page drawn again is in a column of its own.
-                first = UiNodes.texts(fixture.get("content") as LinearLayout).map { it.value }
+                // The page drawn again is a Compose view of its own, in place of the one before.
+                first = shown()
                 return true
             }
         })

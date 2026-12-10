@@ -12,7 +12,9 @@ import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
+import java.time.LocalDate
 import java.util.TimeZone
+import java.util.function.LongSupplier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -63,7 +65,11 @@ class PageLookTest {
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
-        fixture.seed()
+        // «Что произошло сегодня» moves each coin from its price the day before yesterday (PerformanceSeries.priceAt):
+        // with daily prices up to yesterday that is another day of the walk every day. The pages are drawn as on the
+        // day they were recorded instead: the daily prices up to the day before it, the charts' clock at its noon.
+        fixture.seed(LocalDate.parse(RECORDED))
+        fixture.set("chartClock", LongSupplier { NOON })
         // «Биржи» says when Binance's balances were taken («обновлено 00:00»); the fixture takes them now. Taken at a
         // fixed time instead (UTC), the page says the same in every run; a time to come is never too old, so the page
         // does not ask the exchange for new ones.
@@ -228,6 +234,10 @@ class PageLookTest {
             Page("exchanges", "Биржи"),
             Page("other", "Другие активы"),
         )
+
+        /** The day the pictures were recorded (UTC), and its noon: what the pages take as now. */
+        const val RECORDED = "2026-12-09"
+        const val NOON = 1_796_817_600_000L
 
         /** Where the fixture keeps Binance's last balances, and the time they are taken at: 2100-01-01 00:00 UTC. */
         const val EXCHANGES = "coinfolio_exchanges_v1"
