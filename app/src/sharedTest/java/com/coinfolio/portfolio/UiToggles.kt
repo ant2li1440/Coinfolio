@@ -27,14 +27,17 @@ object UiToggles {
 
     /**
      * A control that is on or off: what it says ([label]), its [kind], whether it is [on] (checked, chosen) and can be
-     * used ([enabled]), and where it is on screen.
+     * used ([enabled]), where it is on screen and the View that holds it (the control itself, or the Compose view it is
+     * drawn in).
      */
+    @Suppress("LongParameterList") // each is a thing a screen reader tells of the control, read on its own
     class Toggle(
         val label: String,
         val kind: Kind,
         val on: Boolean,
         val enabled: Boolean,
         val bounds: Rect,
+        val holder: View,
         private val tap: () -> Boolean,
     ) {
         /** Taps the control as a person would; true when it was handled. */
@@ -64,7 +67,8 @@ object UiToggles {
             val label = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ").orEmpty()
             val enabled = SemanticsProperties.Disabled !in node.config
             val tap = node.config.getOrNull(SemanticsActions.OnClick)?.action ?: { false }
-            out += Toggle(label, kind, on, enabled, UiNodes.onScreen(owner, node.boundsInRoot), tap)
+            val holder = owner.view.parent as? View ?: owner.view
+            out += Toggle(label, kind, on, enabled, UiNodes.onScreen(owner, node.boundsInRoot), holder, tap)
         }, merging = true) { view ->
             if (view is CompoundButton) {
                 val kind = when (view) {
@@ -79,7 +83,7 @@ object UiToggles {
                     view.performClick()
                     view.isEnabled && view.isClickable
                 }
-                out += Toggle(label, kind, view.isChecked, view.isEnabled, bounds, tap)
+                out += Toggle(label, kind, view.isChecked, view.isEnabled, bounds, view, tap)
             }
         }
     }
