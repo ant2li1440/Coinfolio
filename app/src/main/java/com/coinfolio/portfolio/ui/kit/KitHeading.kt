@@ -2,15 +2,12 @@
 
 package com.coinfolio.portfolio.ui.kit
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.sp
 import java.util.function.BooleanSupplier
 
@@ -74,7 +71,3 @@ fun headingPart(heading: Heading, colors: HeadingColors, motion: BooleanSupplier
     @Composable
     override fun Content() = KitHeading(heading, colors, motion)
 }
-
-/** The heading for pages built from Views. */
-fun headingView(context: Context, heading: Heading, colors: HeadingColors, motion: BooleanSupplier): View =
-    ComposeView(context).apply { setContent { KitHeading(heading, colors, motion) } }

@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Rect;
 import android.view.View;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
@@ -12,7 +11,6 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
-import com.coinfolio.portfolio.ui.portfolio.InnerBrandView;
 
 import java.util.Collections;
 import java.util.List;
@@ -49,9 +47,7 @@ final class PageHeader {
     private final Activity activity;
     private final ViewKit kit;
     private final Host host;
-    /** The «Coinfolio» row drawn last as a View of the page's column; the theme change grows from its theme switch. */
-    InnerBrandView brand;
-    /** Where the theme switch of the row drawn last in a page's Compose view is: the view, and where in it. */
+    /** Where the theme switch of the row drawn last is: the page's Compose view, and where in it. */
     private View drawnIn;
     private Rect drawnAt;
 
@@ -61,17 +57,8 @@ final class PageHeader {
         this.host = host;
     }
 
-    /** The «Coinfolio» row with its buttons. */
-    void addBrand(LinearLayout content) {
-        brand = kit.brand(innerBrand());
-        drawnIn = null;
-        drawnAt = null;
-        content.addView(brand);
-    }
-
     /** The «Coinfolio» row with its buttons, as a part of a page drawn as one Compose view. */
     void addBrand(List<PagePart> page) {
-        brand = null;
         drawnIn = null;
         drawnAt = null;
         page.add(kit.brandPart(innerBrand(), (view, at) -> {
@@ -92,12 +79,12 @@ final class PageHeader {
 
     /** The view the theme switch drawn last is in, or null; the theme change grows from it. */
     View themeSwitchView() {
-        return brand != null ? brand : drawnIn;
+        return drawnIn;
     }
 
     /** Where in [themeSwitchView] the theme switch is, or null where not known. */
     Rect themeSwitchPlace() {
-        return brand != null ? brand.getThemeSwitch() : drawnAt;
+        return drawnAt;
     }
 
     /** The «Портфель» menu; a choice made after the account changed does nothing. */
@@ -117,11 +104,6 @@ final class PageHeader {
         }).setNegativeButton("Закрыть", null).show();
     }
 
-    /** The back button and the title of an inner page. */
-    void addBack(LinearLayout content, String title) {
-        content.addView(kit.heading(back(title)));
-    }
-
     /** The back button and the title of an inner page drawn as one Compose view. */
     void addBack(List<PagePart> page, String title) {
         page.add(kit.headingPart(back(title)));
@@ -139,13 +121,5 @@ final class PageHeader {
     void addPicture(List<PagePart> page) {
         LivingArt.Art art = LivingArt.pick(activity, "welcome", null, kit.palette.dark);
         page.add(KitPages.spaced(LivingArtKt.artPart(art, kit.dp(128), true), 4, 0));
-    }
-
-    /** The picture above the sign-in form: an artwork as wide as the page, 128dp high, 4dp under the row over it. */
-    void addPicture(LinearLayout content) {
-        LivingArt.Art art = LivingArt.pick(activity, "welcome", null, kit.palette.dark);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, kit.dp(128));
-        place.setMargins(0, kit.dp(4), 0, 0);
-        content.addView(new LivingArtView(activity, art, true), place);
     }
 }

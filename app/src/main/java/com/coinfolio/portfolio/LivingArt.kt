@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -148,27 +147,8 @@ object LivingArt {
 }
 
 /**
- * Draws one artwork that fades into the page towards [fadeToStart] and the bottom, at the user's intensity
- * (LivingArtPicture), for pages built from Views. A screen reader passes over it.
- */
-class LivingArtView(
-    context: Context,
-    private val art: LivingArt.Art?,
-    private val fadeToStart: Boolean = true,
-) : AbstractComposeView(context) {
-    init {
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        isClickable = false
-    }
-
-    @Composable override fun Content() {
-        art?.let { LivingArtPicture(it, fadeToStart) }
-    }
-}
-
-/**
  * [art] as a part of a page drawn as one Compose view: as wide as the page, [height] pixels high, faded towards
- * [fadeToStart] as LivingArtPicture says; an empty place of that size without an artwork, as LivingArtView was.
+ * [fadeToStart] as LivingArtPicture says; an empty place of that size without an artwork.
  */
 fun artPart(art: LivingArt.Art?, height: Int, fadeToStart: Boolean): PagePart = object : PagePart {
     @Composable

@@ -2,8 +2,6 @@
 
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.Rect
 import android.view.View
 import androidx.compose.foundation.layout.Box
@@ -15,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.em
 import com.coinfolio.portfolio.ui.kit.HeadingColors
@@ -83,23 +80,6 @@ internal fun InnerBrandRow(
 @Composable
 private fun BrandButton(name: String, label: String, colors: HeadingColors, motion: BooleanSupplier, action: Runnable) =
     KitIconButton(IconLook(name, colors.accent, colors.raised), label, motion) { action.run() }
-
-/**
- * The «Coinfolio» row for pages built from Views. [themeSwitch] is where its theme switch is, in this view's pixels,
- * once the row is laid out: the new theme grows from its middle (AuroraMotion.captureTheme).
- */
-@SuppressLint("ViewConstructor")
-class InnerBrandView(
-    context: Context,
-    private val brand: InnerBrand,
-    private val colors: HeadingColors,
-    private val motion: BooleanSupplier,
-) : AbstractComposeView(context) {
-    var themeSwitch: Rect? = null
-        private set
-
-    @Composable override fun Content() = InnerBrandRow(brand, colors, motion) { themeSwitch = it }
-}
 
 /** Hears where the theme switch of a row drawn in a page's Compose view is: [at], in the pixels of [view]. */
 fun interface SwitchPlaced {
