@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import com.coinfolio.portfolio.ui.nav.PageRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +44,26 @@ class NavigatorTest {
         nav.back()
         assertTrue(nav.home())
         assertFalse(nav.canGoBack())
+    }
+
+    @Test fun theNavigationGraphHasAPageUnderEveryPageBackLeavesForAnother() {
+        // Back in the app and the graph's back stack agree: there is a page under one exactly where back goes on.
+        fun check(where: String) =
+            assertEquals(where, nav.canGoBack(), PageRoute.stack(nav.route()).size > 1)
+        check("home")
+        for (section in PageRoute.SECTIONS) {
+            nav.open(section)
+            check(section)
+        }
+        nav.openCoin("bitcoin")
+        check("a coin's page")
+        nav.selectedCoinId = null
+        nav.assetHistoryCoin = "bitcoin"
+        check("a coin's history")
+        nav.back()
+        assertEquals(PageRoute.stack("coin/bitcoin/history").dropLast(1), PageRoute.stack(nav.route()))
+        nav.back()
+        assertEquals(PageRoute.stack("coin/bitcoin").dropLast(1), PageRoute.stack(nav.route()))
     }
 
     @Test fun pagesUnderThePortfolioKeepItsTabLit() {

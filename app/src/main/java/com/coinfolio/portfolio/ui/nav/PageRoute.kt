@@ -31,6 +31,15 @@ data class PageRoute(
         /** A coin's value history, with the coin as the route's argument. */
         const val COIN_HISTORY = "coin/{coin}/history"
 
+        /** The argument of [COIN] and [COIN_HISTORY]: the coin's id. */
+        const val COIN_ARGUMENT = "coin"
+
+        /** The home page: the first page of the app, under every page but the sign-in page. */
+        const val START = "portfolio"
+
+        /** The sign-in page: not a section, and alone, as no page is under it or over it. */
+        const val SIGN_IN = "signin"
+
         /** The sections a route can name: the bottom tabs, then the pages under the portfolio. */
         @JvmField
         val SECTIONS = listOf(
@@ -50,6 +59,22 @@ data class PageRoute(
             historyCoin != null -> PageRoute("portfolio", historyCoin = historyCoin).route
             coin != null -> PageRoute("portfolio", coin = coin).route
             else -> section.orEmpty()
+        }
+
+        /**
+         * The routes of the pages under [route], the page itself last, as Back goes through them: a section is over the
+         * home page, a coin's page too, and a coin's value history over its page. A route that names no page is drawn
+         * where the home page is ([START]).
+         */
+        @JvmStatic
+        fun stack(route: String): List<String> {
+            if (route == SIGN_IN) return listOf(SIGN_IN)
+            val page = parse(route)
+            return when {
+                page == null || route == START -> listOf(START)
+                page.historyCoin != null -> listOf(START, PageRoute(START, coin = page.historyCoin).route, route)
+                else -> listOf(START, route)
+            }
         }
 
         /** The page [route] names; null for a route that names no page of the app (or a coin id that is not valid). */
