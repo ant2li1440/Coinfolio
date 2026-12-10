@@ -81,6 +81,7 @@ class BookFormTest {
 
         override fun operation(action: Consumer<CloudRepository.Completion>) = action.accept { answers += it }
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) = Unit
         override fun post(action: Runnable) = action.run()
     })

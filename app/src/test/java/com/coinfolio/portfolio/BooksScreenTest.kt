@@ -44,6 +44,7 @@ class BooksScreenTest {
         override fun open(id: String?) { opened += id }
         override fun operation(action: Consumer<CloudRepository.Completion>) {}
         override fun dialog() = AlertDialog.Builder(activity)
+        override fun question() = KitDialog.Builder(activity) { false }
         override fun toast(message: String) {}
         override fun post(action: Runnable) = action.run()
     })
