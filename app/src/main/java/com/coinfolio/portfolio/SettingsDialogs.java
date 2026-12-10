@@ -5,10 +5,10 @@ import android.app.Dialog;
 import android.app.TimePickerDialog;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 
 import com.coinfolio.portfolio.ui.kit.KitCheckView;
 import com.coinfolio.portfolio.ui.kit.KitChoicesView;
+import com.coinfolio.portfolio.ui.kit.KitSliderView;
 import com.coinfolio.portfolio.ui.kit.KitSwitchView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
@@ -195,21 +195,11 @@ final class SettingsDialogs {
             box.addView(check);
         }
         kit.addNote(box, "Интенсивность", 12, kit.muted, true);
-        SeekBar strength = new SeekBar(activity);
-        strength.setMax(70);
-        strength.setProgress(LivingArt.intensity(activity) - 10);
-        strength.setContentDescription("Интенсивность изображений");
-        strength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
-                if (user) LivingArt.setIntensity(activity, value + 10);
-            }
-
-            @Override public void onStartTrackingTouch(SeekBar bar) {}
-
-            @Override public void onStopTrackingTouch(SeekBar bar) {
-                host.render();
-            }
-        });
+        // 0 to 70 for an intensity of 10 to 80; the page is drawn again once a finger lets go of it.
+        KitSliderView strength = new KitSliderView(activity, "Интенсивность изображений", 70);
+        strength.setValue(LivingArt.intensity(activity) - 10);
+        strength.setOnChange(value -> LivingArt.setIntensity(activity, value + 10));
+        strength.setOnDone(host::render);
         box.addView(strength, new LinearLayout.LayoutParams(-1, kit.dp(48)));
     }
 
