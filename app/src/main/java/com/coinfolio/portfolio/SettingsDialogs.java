@@ -3,11 +3,11 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 
+import com.coinfolio.portfolio.ui.kit.KitCheckView;
 import com.coinfolio.portfolio.ui.kit.KitChoicesView;
 import com.coinfolio.portfolio.ui.kit.KitSwitchView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
@@ -184,12 +184,9 @@ final class SettingsDialogs {
         for (LivingArt.Art art : LivingArt.all()) available.add(art.getCategory());
         for (Map.Entry<String, String> category : LivingArt.CATEGORIES.entrySet()) {
             if (!available.contains(category.getKey())) continue;  // only categories with artworks in the app
-            CheckBox check = new CheckBox(activity);
-            check.setText(category.getValue());
-            check.setTextColor(kit.ink);
-            check.setMinHeight(kit.dp(44));
+            KitCheckView check = new KitCheckView(activity, category.getValue(), kit.ink, 44);
             check.setChecked(chosen.contains(category.getKey()));
-            check.setOnCheckedChangeListener((b, on) -> {
+            check.setOnCheckedChange(on -> {
                 if (on) chosen.add(category.getKey());
                 else chosen.remove(category.getKey());
                 LivingArt.setCategories(activity, new HashSet<>(chosen));

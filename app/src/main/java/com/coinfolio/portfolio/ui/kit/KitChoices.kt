@@ -37,10 +37,10 @@ import java.util.function.IntConsumer
 import kotlin.math.max
 
 /*
- * Controls with a mark at their start, drawn by Compose as the platform's CompoundButton drew a radio button in the
- * app's theme: the theme's mark (radioButtonStyle's button) at the start, centred in the height, and the text after
- * it, at 14sp, centred in a row at least as high as it is asked to be and as the mark; as wide as the mark and the
- * text.
+ * Controls with a mark at their start, drawn by Compose as the platform's CompoundButton drew a radio button or a
+ * check box in the app's theme: the theme's mark (the button of radioButtonStyle or checkboxStyle) at the start,
+ * centred in the height, and the text after it, at 14sp, centred in a row at least as high as it is asked to be and
+ * as the mark; as wide as the mark and the text, or as the row is given.
  */
 
 private const val CHOICE_SP = 14

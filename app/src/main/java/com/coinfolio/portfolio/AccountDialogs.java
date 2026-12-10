@@ -28,7 +28,7 @@ import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
-import com.coinfolio.portfolio.ui.kit.KitSwitchView;
+import com.coinfolio.portfolio.ui.kit.KitToggleView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 
@@ -205,8 +205,8 @@ final class AccountDialogs {
 
     /**
      * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
-     * a switch or choices drawn by Compose, a coin's sign, an icon button and a button of the dialog draw themselves
-     * in the colours they are given.
+     * a switch, choices or a check box drawn by Compose, a coin's sign, an icon button and a button of the dialog
+     * draw themselves in the colours they are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -219,8 +219,8 @@ final class AccountDialogs {
             field.restyle(kit.formFieldLook(field.getFit()));
             return;
         }
-        if (view instanceof KitSwitchView) {
-            ((KitSwitchView) view).recolor(kit.ink);
+        if (view instanceof KitToggleView) {
+            ((KitToggleView) view).recolor(kit.ink);
             return;
         }
         if (view instanceof KitChoicesView) {

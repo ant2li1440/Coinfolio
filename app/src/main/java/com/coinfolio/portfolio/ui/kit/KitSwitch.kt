@@ -19,19 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
@@ -39,7 +33,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import com.coinfolio.portfolio.I18n
-import java.util.function.Consumer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -202,35 +195,9 @@ private class SwitchParts(theme: Resources.Theme) {
     }
 }
 
-/**
- * A switch for a dialog's form ([KitSwitch]): [label] in [ink], off at first. [setChecked] turns it over as a tap
- * does, and [setOnCheckedChange] hears each change, as Switch's listener heard it; [recolor] gives its text the colour
- * of a new theme. Only made from code, so it needs no layout constructors.
- */
+/** A switch for a dialog's form ([KitSwitch]), as [KitToggleView] holds it. */
 @SuppressLint("ViewConstructor")
-class KitSwitchView(context: Context, private val label: String, ink: Int) : AbstractComposeView(context) {
-    private var on by mutableStateOf(false)
-    private var tone by mutableIntStateOf(ink)
-    private var listener: Consumer<Boolean>? = null
-
-    /** Whether it is on. A change comes from outside Compose: it is written in a snapshot of its own. */
-    var isChecked: Boolean
-        get() = on
-        set(value) {
-            if (value == on) return
-            Snapshot.withMutableSnapshot { on = value }
-            listener?.accept(value)
-        }
-
-    fun setOnCheckedChange(change: Consumer<Boolean>) {
-        listener = change
-    }
-
-    /** The dialog was restyled for a new theme: the text takes its [ink]. */
-    fun recolor(ink: Int) {
-        Snapshot.withMutableSnapshot { tone = ink }
-    }
-
+class KitSwitchView(context: Context, label: String, ink: Int) : KitToggleView(context, label, ink) {
     @Composable
-    override fun Content() = KitSwitch(label, on, tone, { isChecked = it })
+    override fun Content() = KitSwitch(label, isChecked, ink, { isChecked = it })
 }
