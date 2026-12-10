@@ -56,6 +56,10 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
                 assertNotNull(get("settingsHost"));
                 activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.APPEARANCE);
+            });
+            // «Внешний вид» is drawn by Compose (KitDialog): its form joins the window after Compose lays it out.
+            await(()->findView(activeDialog().getWindow().getDecorView(),v->v instanceof Switch)!=null);
+            onMain(()->{
                 Dialog dialog=activeDialog();
                 assertEquals(R.style.AuroraMotionWindow,dialog.getWindow().getAttributes().windowAnimations);
                 Switch toggle=(Switch)findView(dialog.getWindow().getDecorView(),v->v instanceof Switch);

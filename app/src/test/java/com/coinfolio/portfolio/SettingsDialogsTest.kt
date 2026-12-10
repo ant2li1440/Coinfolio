@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.app.TimePickerDialog
 import android.content.DialogInterface
@@ -29,7 +28,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /** «Внешний вид», «Уведомления» and «О приложении» show their choices and pass changes on. */
@@ -49,9 +47,8 @@ class SettingsDialogsTest {
     private val calls = mutableListOf<String>()
     private val dialogs = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
         override fun settings() = model
-        override fun dialog(): AlertDialog.Builder = shower.builder()
         override fun question(): KitDialog.Builder = shower.question()
-        override fun show(dialog: AlertDialog) = shower.show(dialog)
+        override fun show(dialog: Dialog) = shower.show(dialog)
         override fun render() { calls += "render" }
         override fun recreate() { calls += "recreate" }
         override fun requestNotifications() { calls += "permission" }
@@ -87,9 +84,9 @@ class SettingsDialogsTest {
     /** The button described as [description] in [root], as [drawn] finds it. */
     private fun button(root: View, description: String) = drawn(root).firstOrNull { it.description == description }
 
-    private fun latest(): AlertDialog {
+    private fun latest(): Dialog {
         shadowOf(Looper.getMainLooper()).idle()
-        return ShadowAlertDialog.getLatestAlertDialog()
+        return ShadowDialog.getLatestDialog()
     }
 
     private fun <T : View> find(v: View, type: Class<T>, out: MutableList<T> = mutableListOf()): List<T> {
@@ -138,6 +135,38 @@ class SettingsDialogsTest {
         val about = "Coinfolio 3.2 — Vogue Edition\nVersion 9.9.9\n\nA personal portfolio of crypto and other " +
             "assets. Data stays in your account; exchange keys stay on this phone.\n\nFinance meets Art."
         assertEquals(listOf("Coinfolio", about, "Close"), said(shown()))
+    }
+
+    /** The labels of [dialog]'s buttons in their places: negative, positive, neutral; null where none is. */
+    private fun buttons(dialog: Dialog): List<String?> = listOf(UiDialogs.negative(dialog), UiDialogs.positive(dialog),
+        UiDialogs.neutral(dialog)).map { button -> button.text.takeIf { button.shown } }
+
+    /** «Внешний вид» offers «Закрыть» and nothing more; it closes the dialog and changes nothing. */
+    @Test fun appearanceClosesWithCloseAndChangesNothing() {
+        dialogs.showAppearance()
+        val appearance = shown()
+        assertEquals("Внешний вид", UiDialogs.title(appearance))
+        assertEquals(listOf("Закрыть", null, null), buttons(appearance))
+        assertTrue(UiDialogs.negative(appearance).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse("«Закрыть» closes the dialog", appearance.isShowing)
+        assertEquals("Nothing is changed", emptyList<String>(), calls)
+    }
+
+    @Test fun appearanceIsDrawnByCompose() {
+        dialogs.showAppearance()
+
+        assertEquals("KitDialog", shown().javaClass.simpleName)
+    }
+
+    @Test fun appearanceIsSaidInEnglish() {
+        I18n.use(true)
+        dialogs.showAppearance()
+        val appearance = shown()
+        assertEquals("Appearance", UiDialogs.title(appearance))
+        assertEquals("Close", UiDialogs.negative(appearance).text)
+        val said = switches(appearance)
+        assertTrue(said.toString(), said.containsAll(listOf("Interface animation", "Round amounts")))
     }
 
     @Test fun roundingIsSavedAndAmountsAreFormattedAnew() {

@@ -13,6 +13,7 @@ import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.domain.*;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import com.google.firebase.auth.*;
 import java.util.*;
 
@@ -178,9 +179,8 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session() {
                 return a.account.session();
             }
-            @Override public AlertDialog.Builder dialog() { return a.dialogs().builder(); }
             @Override public KitDialog.Builder question() { return a.dialogs().question(); }
-            @Override public void show(AlertDialog dialog) { a.dialogs().show(dialog); }
+            @Override public void show(Dialog dialog) { a.dialogs().show(dialog); }
             @Override public void render() { a.render(); }
             @Override public void setAppearance(String mode) { a.look.setAppearance(mode); }
             @Override public void setDisplayCurrency(String code) { a.currency.setDisplayCurrency(code); }

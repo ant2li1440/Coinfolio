@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -95,9 +94,8 @@ class DialogButtonsLookTest {
 
     private val settings = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
         override fun settings() = SettingsViewModel(SettingsRepository(activity))
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
-        override fun show(dialog: AlertDialog) = dialogs.show(dialog)
+        override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun render() = Unit
         override fun recreate() = Unit
         override fun requestNotifications() = Unit

@@ -1,7 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.TimePickerDialog;
 import android.view.View;
 import android.widget.CheckBox;
@@ -31,10 +31,10 @@ final class SettingsDialogs {
     /** What the dialogs need from the activity that shows them. */
     interface Host {
         SettingsViewModel settings();
-        AlertDialog.Builder dialog();
-        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        /** A question (a title, a text and buttons) or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
-        void show(AlertDialog dialog);
+        /** Shows [dialog] with the app's motion and theme (AccountDialogs.show). */
+        void show(Dialog dialog);
         void render();
         /** Rebuilds the activity, for a new interface language. */
         void recreate();
@@ -168,7 +168,7 @@ final class SettingsDialogs {
         // Taller than a phone's screen: it scrolls between the title and «Закрыть».
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(appearance);
-        AlertDialog dialog = host.dialog().setTitle("Внешний вид").setView(scroll)
+        KitDialog dialog = host.question().setTitle("Внешний вид").setView(scroll)
                 .setNegativeButton("Закрыть", null).create();
         themes.setOnCheckedChangeListener((choices, id) -> {
             for (int i = 0; i < choices.getChildCount(); i++) if (choices.getChildAt(i).getId() == id) {

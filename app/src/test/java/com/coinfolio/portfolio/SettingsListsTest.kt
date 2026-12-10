@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Looper
 import android.view.View
@@ -24,7 +23,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -47,9 +45,8 @@ class SettingsListsTest {
     private val calls = mutableListOf<String>()
     private val dialogs = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
         override fun settings() = model
-        override fun dialog(): AlertDialog.Builder = shower.builder()
         override fun question(): KitDialog.Builder = shower.question()
-        override fun show(dialog: AlertDialog) = shower.show(dialog)
+        override fun show(dialog: Dialog) = shower.show(dialog)
         override fun render() { calls += "render" }
         override fun recreate() { calls += "recreate" }
         override fun requestNotifications() { calls += "permission" }
@@ -106,7 +103,7 @@ class SettingsListsTest {
     private fun fixedArtList(named: String = "Постоянное изображение"): Dialog {
         dialogs.showAppearance()
         shadowOf(Looper.getMainLooper()).idle()
-        val appearance = ShadowAlertDialog.getLatestAlertDialog()
+        val appearance = ShadowDialog.getLatestDialog()
         find(appearance.window!!.decorView, RadioButton::class.java).single { it.text == named }.performClick()
         return shown()
     }

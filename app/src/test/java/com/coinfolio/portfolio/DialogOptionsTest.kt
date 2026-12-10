@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -46,7 +45,7 @@ class DialogOptionsTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private var form: Dialog? = null
-    private var appearance: AlertDialog? = null
+    private var appearance: Dialog? = null
 
     private val assets = OtherAssetsScreen(activity, kit, motion, object : OtherAssetsScreen.Host {
         override fun amountsHidden() = false
@@ -70,9 +69,8 @@ class DialogOptionsTest {
 
     private val settings = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
         override fun settings() = SettingsViewModel(SettingsRepository(activity))
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
-        override fun show(dialog: AlertDialog) {
+        override fun show(dialog: Dialog) {
             appearance = dialog
             dialogs.show(dialog)
         }
