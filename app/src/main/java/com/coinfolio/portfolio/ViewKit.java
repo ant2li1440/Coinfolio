@@ -442,7 +442,7 @@ final class ViewKit {
      */
     FormLook formLook() {
         return new FormLook(ink, muted, accent, shown(positive), shown(negative), palette.raised, formFieldLook(),
-                dialogButtonLook(false), dialogButtonLook(true));
+                dialogButtonLook(false), dialogButtonLook(true), optionColors());
     }
 
     /**

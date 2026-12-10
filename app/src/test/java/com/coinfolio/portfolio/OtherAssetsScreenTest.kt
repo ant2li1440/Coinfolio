@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -96,6 +97,16 @@ class OtherAssetsScreenTest {
     }
 
     private fun idle() = shadowOf(android.os.Looper.getMainLooper()).idle()
+
+    /**
+     * Runs what is due and lets Compose show the form's last change: one form drawn by Compose shows it on its next
+     * frame, which the test's own clock gives, the change sent to it first (see QuoteControlsTest.onScreen).
+     */
+    private fun shown() {
+        idle()
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
+    }
 
     /** The page on screen, drawn and translated as ScreenRenderer does it. */
     private fun page() = LinearLayout(activity).apply {
@@ -386,7 +397,7 @@ class OtherAssetsScreenTest {
         fun currencies() = UiNodes.all(form).map { it.description }.filter { d -> codes.any { d.contains(": $it") } }
         assertEquals(listOf("Currency: USD, selected", "Currency: RUB", "Currency: EUR"), currencies())
         assertTrue(UiNodes.find(form, "Currency: RUB")!!.click())
-        idle()
+        shown()
         assertEquals(listOf("Currency: USD", "Currency: RUB, selected", "Currency: EUR"), currencies())
     }
 
