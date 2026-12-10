@@ -3,9 +3,9 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
@@ -86,9 +86,9 @@ class SyncLineLookTest {
             fixture.invoke("updateCloudStatus")
             settle()
         }
-        val content = fixture.get("content") as LinearLayout
+        val padding = fixture.get("padding") as Rect
         val scroll = fixture.get("columnScroll") as ScrollState
-        scroll.dispatchRawDelta((scroll.maxValue - content.paddingBottom - scroll.value).toFloat())
+        scroll.dispatchRawDelta((scroll.maxValue - padding.bottom - scroll.value).toFloat())
         settle()
         val root = fixture.activity.window.decorView
         val line = I18n.tr((fixture.invoke("sync") as LedgerSync).status(fixture.get("balancesHidden") as Boolean).line)

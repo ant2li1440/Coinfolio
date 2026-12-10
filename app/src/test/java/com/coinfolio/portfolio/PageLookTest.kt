@@ -171,9 +171,6 @@ class PageLookTest {
         start(theme, english)
         scene.prepare(fixture)
         val root = show(page.section)
-        // The scrollbar of a page of Views, drawn over its right edge as it moves and fading after, is not drawn:
-        // it is not part of the page, and whether it shows depends on how long ago it moved.
-        (fixture.get("scroll") as View?)?.isVerticalScrollBarEnabled = false
         val drawn = drawn(root)
         val name = "$theme-${if (english) "en" else "ru"}-${page.section}-${scene.name}"
         out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }

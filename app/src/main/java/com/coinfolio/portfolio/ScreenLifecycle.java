@@ -30,7 +30,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
     void beforeCreate() {
         long started = SystemClock.uptimeMillis();
         SplashScreen.installSplashScreen(a).setKeepOnScreenCondition(() ->
-                a.screen.content == null && SystemClock.uptimeMillis() - started < SPLASH_LIMIT_MS);
+                !a.screen.drawn && SystemClock.uptimeMillis() - started < SPLASH_LIMIT_MS);
         AuroraTheme.applyThemeResource(a);
     }
 

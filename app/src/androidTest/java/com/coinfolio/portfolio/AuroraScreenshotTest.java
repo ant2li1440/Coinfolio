@@ -18,7 +18,6 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.compose.foundation.ScrollState;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -677,9 +676,9 @@ public class AuroraScreenshotTest {
     }
 
     /**
-     * Shows [place] (where the chart's block is in [panel], the view that draws it) on screen. A panel in a page of
-     * Views asks its ScrollView. A page drawn as one Compose view, opened at its top, scrolls the block's top to its
-     * own top, unless all of the block is already in sight (a place cut off by the page's end reaches it).
+     * Shows [place] (where the chart's block is in [panel], the view that draws it) on screen. A panel that is a view
+     * of its own asks the views it is in. A page drawn as one Compose view, opened at its top, scrolls the block's top
+     * to its own top, unless all of the block is already in sight (a place cut off by the page's end reaches it).
      */
     private void showBlock(View panel, android.graphics.Rect place) throws Exception {
         if (panel instanceof HistoryPanel) {
@@ -828,10 +827,10 @@ public class AuroraScreenshotTest {
         prices.putAll(changed);
         quotes.replace(prices, quotes.getRanks(), quotes.getTime());
     }
-    /** What moves when the page changes: the page drawn as one Compose view, or the scroll of a page of Views. */
+    /** What moves when the page changes: the page drawn by Compose, or the list of rows. */
     View movingPage() throws Exception {
         Object compose = get("composePage");
-        return compose != null ? (View) compose : (View) get("scroll");
+        return compose != null ? (View) compose : ((RowsList) get("rowsList")).view();
     }
 
     Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }

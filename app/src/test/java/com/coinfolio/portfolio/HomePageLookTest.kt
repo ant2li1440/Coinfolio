@@ -8,7 +8,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import android.widget.ScrollView
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -119,7 +118,6 @@ class HomePageLookTest {
         screen.open(Page.HOME, null, scene.set, false, ::settle)
         fixture.activity.window.decorView.findFocus()?.clearFocus()
         settle()
-        (fixture.get("scroll") as View?)?.isVerticalScrollBarEnabled = false
         list()?.view()?.isVerticalScrollBarEnabled = false
         return fixture.activity.window.decorView
     }
@@ -134,35 +132,24 @@ class HomePageLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** Whether the page scrolls, whatever draws it: a list of rows, a scroll of Views or a Compose page. */
+    /** Whether the page scrolls, whatever draws it: a list of rows or a Compose page. */
     private fun scrolls(): Boolean {
-        val list = list()
-        val scroll = fixture.get("scroll") as ScrollView
-        return when {
-            list != null -> list.canScroll(1) || list.canScroll(-1)
-            fixture.get("column") != null -> (fixture.get("columnScroll") as ScrollState).maxValue > 0
-            else -> scroll.getChildAt(0).height > scroll.height - scroll.paddingTop - scroll.paddingBottom
-        }
+        val list = list() ?: return (fixture.get("columnScroll") as ScrollState).maxValue > 0
+        return list.canScroll(1) || list.canScroll(-1)
     }
 
     /** Scrolls the page to its end, whatever draws it. */
     private fun scrollToEnd() {
         val list = list()
-        val page = fixture.get("columnScroll") as ScrollState?
-        when {
-            list != null -> {
-                var steps = 0
-                while (list.canScroll(1) && steps++ < SCROLL_STEPS) {
-                    list.scrollBy(list.view().height)
-                    settle()
-                }
+        if (list != null) {
+            var steps = 0
+            while (list.canScroll(1) && steps++ < SCROLL_STEPS) {
+                list.scrollBy(list.view().height)
+                settle()
             }
-            fixture.get("column") != null -> page!!.dispatchRawDelta(page.maxValue.toFloat())
-            else -> {
-                // A ScrollView keeps a place past its end to its end (a place far past it would overflow its sum).
-                val scroll = fixture.get("scroll") as ScrollView
-                scroll.scrollTo(0, scroll.getChildAt(0).height)
-            }
+        } else {
+            val page = fixture.get("columnScroll") as ScrollState
+            page.dispatchRawDelta(page.maxValue.toFloat())
         }
         settle()
     }
