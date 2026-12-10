@@ -56,6 +56,7 @@ class ExchangesPageLookTest {
         override fun amountsHidden() = hidden
         override fun recordedByTicker() = mapOf("BTC" to 0.5)
         override fun dialog() = AlertDialog.Builder(activity)
+        override fun question() = KitDialog.Builder(activity) { false }
         override fun showForm(dialog: AlertDialog) = dialog.show()
         override fun sessionScope() = session.scope()
         override fun showingExchanges() = true

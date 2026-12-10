@@ -63,6 +63,7 @@ class ExchangeConnectLookTest {
         override fun amountsHidden() = false
         override fun recordedByTicker() = emptyMap<String, Double>()
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
         override fun sessionScope() = account.scope()
         override fun showingExchanges() = true

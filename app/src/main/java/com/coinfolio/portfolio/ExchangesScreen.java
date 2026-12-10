@@ -37,6 +37,8 @@ final class ExchangesScreen {
         /** Quantities the portfolio records, by upper-case ticker; empty when they cannot be counted. */
         Map<String, Double> recordedByTicker();
         AlertDialog.Builder dialog();
+        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
         void showForm(AlertDialog dialog);
         /** Where the open account's work runs: another account cancels it, and its answers never come. */
         kotlinx.coroutines.CoroutineScope sessionScope();
@@ -150,7 +152,7 @@ final class ExchangesScreen {
     }
 
     private void confirmDisconnect(String exchange) {
-        host.dialog().setTitle(I18n.t("Отключить ", "Disconnect ") + Exchanges.title(exchange) + "?")
+        host.question().setTitle(I18n.t("Отключить ", "Disconnect ") + Exchanges.title(exchange) + "?")
                 .setMessage("Ключ будет удалён с телефона. "
                         + "Сам ключ на бирже останется — его можно удалить в настройках API биржи.")
                 .setNegativeButton("Отмена", null)

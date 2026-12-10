@@ -1,11 +1,13 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.ExchangeGateway
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.Exchanges
@@ -18,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -25,14 +28,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /**
- * The «Биржи» page on its own: what it shows for connected and unconnected exchanges, and what becomes of an
- * exchange's answer that comes after the account changed.
+ * The «Биржи» page on its own: what it shows for connected and unconnected exchanges, what becomes of an
+ * exchange's answer that comes after the account changed, and the question asked before an exchange is disconnected
+ * (drawn by Compose, KitDialog, and read as a person sees it, UiDialogs).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ExchangesScreenTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private var hidden = false
     private var renders = 0
@@ -50,6 +57,7 @@ class ExchangesScreenTest {
         override fun amountsHidden() = hidden
         override fun recordedByTicker() = mapOf("BTC" to 0.5)
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
         override fun sessionScope() = session.scope()
         override fun showingExchanges() = true
@@ -109,6 +117,8 @@ class ExchangesScreenTest {
      */
     @After fun drain() {
         dialogs.dismissAll()
+        I18n.use(false)
+        compose.waitForIdleIfShown()
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
     }
@@ -200,6 +210,7 @@ class ExchangesScreenTest {
         answer()
         assertEquals(1, gateway.connects)
         assertTrue("The form stays open", form.isShowing)
+        compose.waitForIdleIfShown() // the error line is drawn by Compose, which shows a new text on its next frame
         val said = UiNodes.texts(form.window!!.decorView).map { it.value }
         assertTrue(said.toString(), said.contains("Ключ с правом торговли не подходит"))
         assertEquals(0, renders)
@@ -228,5 +239,69 @@ class ExchangesScreenTest {
         assertFalse(shown.contains(Formats.money(15100.0)))
         assertFalse(shown.any { it.startsWith("в портфеле") })
         assertTrue(shown.count { it == ExchangesScreen.PRIVATE_VALUE } >= 3)
+    }
+
+    /** Taps the button a screen reader calls [description] on [page]. */
+    private fun tap(page: View, description: String) {
+        val button = UiNodes.find(onScreen(page), description)
+        assertTrue("«$description» handled the tap", button!!.click())
+    }
+
+    /** The question shown last, once Compose has drawn its part of it. */
+    private fun question(): Dialog {
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
+    }
+
+    /** What [dialog] says: its title, its message and its buttons from the one that goes back. */
+    private fun said(dialog: Dialog) = listOf(
+        UiDialogs.title(dialog),
+        UiDialogs.message(dialog),
+        UiDialogs.negative(dialog).text,
+        UiDialogs.positive(dialog).text,
+    )
+
+    private fun press(button: UiDialogs.Button) {
+        button.press()
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdleIfShown()
+    }
+
+    @Test fun disconnectingAsksFirstAndForgetsTheKeyOnlyOnYes() {
+        connectBinance()
+        tap(page(), "Отключить")
+        val question = question()
+
+        assertEquals(listOf("Отключить Binance?", DISCONNECT_TEXT, "Отмена", "Отключить"), said(question))
+        press(UiDialogs.negative(question))
+        assertFalse(question.isShowing)
+        assertTrue("«Отмена» keeps the key", Exchanges.connected(activity, Exchanges.BINANCE))
+        val before = renders
+
+        tap(page(), "Отключить")
+        press(UiDialogs.positive(question()))
+        assertFalse("The key is forgotten", Exchanges.connected(activity, Exchanges.BINANCE))
+        assertTrue("The page is drawn again", renders > before)
+        assertTrue("Binance is offered again", shownNow().contains("Подключить Binance"))
+    }
+
+    @Test fun theDisconnectQuestionIsDrawnByCompose() {
+        connectBinance()
+        tap(page(), "Отключить")
+        assertEquals("KitDialog", question().javaClass.simpleName)
+    }
+
+    @Test fun theDisconnectQuestionIsAskedInEnglish() {
+        I18n.use(true)
+        connectBinance()
+        tap(page(), "Disconnect")
+
+        assertEquals(listOf("Disconnect Binance?", I18n.tr(DISCONNECT_TEXT), "Cancel", "Disconnect"), said(question()))
+    }
+
+    private companion object {
+        const val DISCONNECT_TEXT =
+            "Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи."
     }
 }

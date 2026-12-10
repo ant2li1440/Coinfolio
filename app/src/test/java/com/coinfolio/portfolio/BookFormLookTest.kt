@@ -62,6 +62,7 @@ class BookFormLookTest {
         override fun open(id: String?) = Unit
         override fun operation(action: Consumer<CloudRepository.Completion>) = Unit
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) = Unit
         override fun post(action: Runnable) = action.run()
     })

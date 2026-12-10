@@ -37,6 +37,8 @@ final class BooksScreen {
         /** Runs a cloud write with the pending-writes counter and its error message. */
         void operation(Consumer<CloudRepository.Completion> action);
         AlertDialog.Builder dialog();
+        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
         void toast(String message);
         void post(Runnable action);
     }
@@ -133,7 +135,7 @@ final class BooksScreen {
     private void confirmArchive(String id) {
         if (!id.equals(host.activeBook())) return;
         BooleanSupplier session = host.session();
-        host.dialog()
+        host.question()
                 .setTitle(I18n.t("Убрать портфель «", "Archive portfolio “") + name(id) + I18n.t("» в архив?", "”?"))
                 .setMessage("Портфель исчезнет из списка, но все покупки и операции сохранятся. "
                         + "Вернуть его можно в «Портфели → Архив». Основной портфель не изменится.")
@@ -171,7 +173,7 @@ final class BooksScreen {
     }
 
     private void confirmDeleteForever(CloudRepository.Book b) {
-        host.dialog().setTitle(I18n.t("Удалить «", "Delete “") + b.name + I18n.t("» навсегда?", "” forever?"))
+        host.question().setTitle(I18n.t("Удалить «", "Delete “") + b.name + I18n.t("» навсегда?", "” forever?"))
                 .setMessage("Будут удалены все покупки, операции и другие активы этого портфеля — "
                         + "с телефона и из облака. Это нельзя отменить.")
                 .setNegativeButton("Отмена", null)
