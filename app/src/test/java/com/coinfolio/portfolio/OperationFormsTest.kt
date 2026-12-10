@@ -78,7 +78,7 @@ class OperationFormsTest {
      */
     private fun texts(dialog: Dialog): List<String> {
         Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return UiNodes.texts(dialog.window!!.decorView).map { it.value }
     }
 
@@ -125,7 +125,7 @@ class OperationFormsTest {
         date.type("01-02-2026")
         price.type("50000")
         quantity.type("0.1")
-        compose.waitForIdle() // what the form filled in, drawn (a Compose field shows it a frame later)
+        compose.waitForIdleIfShown() // what the form filled in, drawn (a Compose field shows it a frame later)
         val invested = typing(form)[3]
         assertEquals("5000.0", invested.text) // price × quantity until typed over
         invested.type("5010")
@@ -144,7 +144,7 @@ class OperationFormsTest {
         date.type("15-03-2026")
         sold.type("0.1")
         price.type("70000")
-        compose.waitForIdle() // what the form filled in, drawn (a Compose field shows it a frame later)
+        compose.waitForIdleIfShown() // what the form filled in, drawn (a Compose field shows it a frame later)
         val received = typing(form)[3]
         assertEquals("7000.00", received.text)
         received.type("6990")
@@ -232,7 +232,7 @@ class OperationFormsTest {
         spinner.setSelection(eth)
         save(chooser)
         typing(form)[1].type("0.1")
-        compose.waitForIdle() // what the form filled in, drawn (a Compose field shows it a frame later)
+        compose.waitForIdleIfShown() // what the form filled in, drawn (a Compose field shows it a frame later)
         val (_, _, received) = typing(form)
         val value = typing(form)[3]
         assertEquals("6840.00", value.text) // given × today's quote until typed over

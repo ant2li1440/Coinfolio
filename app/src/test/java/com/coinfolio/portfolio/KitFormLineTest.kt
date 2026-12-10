@@ -41,7 +41,7 @@ class KitFormLineTest {
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
         I18n.use(false)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -61,7 +61,7 @@ class KitFormLineTest {
     private fun shown() {
         Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     private fun said(line: KitFormLineView): List<String> = UiNodes.texts(line).map { it.value }

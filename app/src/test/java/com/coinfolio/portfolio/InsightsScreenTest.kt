@@ -56,7 +56,7 @@ class InsightsScreenTest {
      * activity. Work left pending here kept every later Compose test in this JVM from getting idle.
      */
     @After fun close() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         I18n.use(false)
         controller.pause().stop().destroy()
     }

@@ -77,7 +77,7 @@ public class HomeWiringTest {
      */
     private void idle() {
         shadowOf(Looper.getMainLooper()).idle();
-        compose.waitForIdle();
+        ComposeWindowsKt.waitForIdleIfShown(compose);
         shadowOf(Looper.getMainLooper()).idle();
     }
 

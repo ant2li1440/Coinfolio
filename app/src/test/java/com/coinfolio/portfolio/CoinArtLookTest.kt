@@ -59,7 +59,7 @@ class CoinArtLookTest {
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -87,7 +87,7 @@ class CoinArtLookTest {
     /** Runs what is due, with the clock moved on so the page's motion and the artwork's fade end. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

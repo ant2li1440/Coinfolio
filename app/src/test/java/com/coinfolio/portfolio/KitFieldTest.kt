@@ -52,7 +52,7 @@ class KitFieldTest {
 
     @After fun close() {
         I18n.use(false)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -79,9 +79,9 @@ class KitFieldTest {
 
     /** Runs what Compose and the main thread have due (the field moves the cursor in a post, as NumberField did). */
     private fun settle() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     private fun field(): SemanticsNodeInteraction = compose.onNode(hasSetTextAction())

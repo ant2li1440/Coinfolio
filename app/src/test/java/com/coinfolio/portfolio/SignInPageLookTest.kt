@@ -83,7 +83,7 @@ class SignInPageLookTest {
     /** Runs what is due, with the clock moved on so the picture's fade and a page's motion end. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

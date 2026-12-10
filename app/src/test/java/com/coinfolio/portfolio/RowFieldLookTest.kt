@@ -58,7 +58,7 @@ class RowFieldLookTest {
 
     @After fun close() {
         I18n.use(false)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -96,7 +96,7 @@ class RowFieldLookTest {
     private fun settle() {
         repeat(SETTLE_PASSES) {
             shadowOf(Looper.getMainLooper()).idle()
-            compose.waitForIdle()
+            compose.waitForIdleIfShown()
         }
     }
 

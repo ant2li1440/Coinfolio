@@ -148,7 +148,7 @@ class PerformanceChartTest {
      */
     private fun settle() {
         Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     private fun lastPoint() = picked.last()

@@ -153,14 +153,14 @@ class QuoteControlsTest {
         // run can leave Compose's shared one silent under Robolectric), and the change is sent to it first (see
         // PerformanceChartTest.settle).
         Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     /** The button described as [description] in [root], as Compose shows it after its next frame (see [onScreen]). */
     private fun button(root: View, description: String): UiNodes.Node? {
         shadowOf(Looper.getMainLooper()).idle()
         Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return UiNodes.find(root, description)
     }
 

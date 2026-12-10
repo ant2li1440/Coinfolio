@@ -73,7 +73,7 @@ class SwapFormLookTest {
         val composed = composing()
         coin.dismissAll()
         I18n.use(false)
-        if (composed) compose.waitForIdle()
+        if (composed) compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
     }
@@ -81,7 +81,7 @@ class SwapFormLookTest {
     /** Runs what is due, with the clock moved on so the form's motion ends; Compose's queue too, where it draws. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        if (composing()) compose.waitForIdle()
+        if (composing()) compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

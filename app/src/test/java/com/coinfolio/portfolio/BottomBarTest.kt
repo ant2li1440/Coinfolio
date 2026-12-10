@@ -51,7 +51,7 @@ class BottomBarTest {
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         I18n.use(false)
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -62,7 +62,7 @@ class BottomBarTest {
         frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, tab)
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         val decor = activity.window.decorView
         val metrics = activity.resources.displayMetrics
         decor.measure(

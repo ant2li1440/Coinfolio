@@ -69,7 +69,7 @@ class CoinRowTouchTest {
 
     @After fun close() {
         motion.stop()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
         I18n.use(false)
@@ -143,7 +143,7 @@ class CoinRowTouchTest {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS))
             compose.mainClock.advanceTimeBy(STEP_MS)
         }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

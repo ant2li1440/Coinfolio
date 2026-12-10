@@ -71,7 +71,7 @@ class PageHeaderTest {
 
     /** Lets Compose finish what the test started (see InsightsScreenTest). */
     @After fun settle() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -86,7 +86,7 @@ class PageHeaderTest {
         val page = partsView(activity, parts, Rect(0, kit.dp(TOP_DP), 0, 0))
         content.addView(page, LinearLayout.LayoutParams(-1, -1))
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return page
     }
 

@@ -89,7 +89,7 @@ class OtherAssetsScreenTest {
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
         shower.dismissAll()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         I18n.use(false)
         Formats.rates = emptyMap()
         controller.pause().stop().destroy()
