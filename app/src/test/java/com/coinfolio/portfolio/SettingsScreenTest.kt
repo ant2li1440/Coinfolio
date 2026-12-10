@@ -99,21 +99,19 @@ class SettingsScreenTest {
         compose.onNodeWithText("◷ Сохраняем…").assertExists()
     }
 
-    private fun latest() = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
-
     @Test fun accountRowShowsTheAccountAndSignOut() {
         compose.onNodeWithTag("settings.account").performClick()
         shadowOf(Looper.getMainLooper()).idle()
-        val dialog = latest()
+        val dialog = shown()
         // The fixture signs in as visual@example.invalid.
         assertEquals("Аккаунт и синхронизация\nvisual@example.invalid", UiDialogs.title(dialog))
-        assertEquals("Выйти из аккаунта", dialog.listView.adapter.getItem(0).toString())
+        assertEquals(listOf("Выйти из аккаунта"), UiDialogs.items(dialog))
     }
 
     @Test fun dataRowOpensPricesAndSources() {
         compose.onNodeWithTag("settings.data").performClick()
         shadowOf(Looper.getMainLooper()).idle()
-        val dialog = openDialog() as android.app.AlertDialog
+        val dialog = openDialog()
         assertEquals("Данные и источники", UiDialogs.title(dialog))
     }
 

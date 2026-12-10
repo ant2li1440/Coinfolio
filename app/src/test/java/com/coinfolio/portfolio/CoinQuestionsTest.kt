@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.domain.Portfolio
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -16,7 +17,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -53,7 +53,7 @@ class CoinQuestionsTest {
     /** Picks the row [index] of the list of what can be done with a record, and returns the question it asks. */
     private fun choose(index: Int): Dialog {
         settle()
-        shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(index)
+        assertTrue(UiDialogs.choose(ShadowDialog.getLatestDialog(), index))
         settle()
         return ShadowDialog.getLatestDialog()
     }

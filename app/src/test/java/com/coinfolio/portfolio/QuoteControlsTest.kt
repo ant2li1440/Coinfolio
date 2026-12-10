@@ -41,6 +41,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /** The quote refresh as the screens use it: what is fetched, the status line, the button and settings. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -265,9 +266,10 @@ class QuoteControlsTest {
         val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
         val root = dialog.window!!.decorView
         assertTrue("«$EVERY_5» handled the tap", button(root, EVERY_5)!!.click())
-        val choices = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        val choices = ShadowDialog.getLatestDialog()
         assertEquals("Интервал обновления", UiDialogs.title(choices))
-        shadowOf(choices).clickOnItem(1) // «15 минут»
+        assertEquals(listOf("5 минут", "15 минут", "30 минут", "60 минут"), UiDialogs.items(choices))
+        assertTrue(UiDialogs.choose(choices, 1)) // «15 минут»
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(15, model.minutes)
         assertEquals(listOf("minutes=15"), saved)

@@ -6,12 +6,14 @@ import android.content.DialogInterface
 import android.content.res.Resources
 import android.graphics.Rect
 import android.view.View
+import android.widget.ListView
 import android.widget.TextView
 import com.coinfolio.portfolio.ui.kit.KIT_DIALOG_MESSAGE
 import com.coinfolio.portfolio.ui.kit.KIT_DIALOG_TITLE
 
 /**
- * What an open dialog shows, read from its window as a person sees it: its title, its message and its buttons.
+ * What an open dialog shows, read from its window as a person sees it: its title, its message, its list of choices and
+ * its buttons.
  * Robolectric and device tests read a dialog through it, not through what the platform's AlertDialog was given, so a
  * dialog can come to be drawn by Compose without rewriting them: a platform dialog and one drawn by Compose (KitDialog)
  * are read alike. Each fails when there is no [Dialog] to read.
@@ -54,6 +56,26 @@ object UiDialogs {
     /** The third button, apart from the other two («Удалить» in a form, «Назад»). */
     @JvmStatic fun neutral(dialog: Dialog?): Button = button(dialog, DialogInterface.BUTTON_NEUTRAL)
 
+    /** The rows of the list of choices [dialog] shows, as they read, scrolled off or not; empty without a list. */
+    @JvmStatic fun items(dialog: Dialog?): List<String> {
+        val list = list(dialog) ?: return emptyList()
+        val adapter = list.adapter
+        return (0 until adapter.count).map { row ->
+            (adapter.getView(row, null, list) as? TextView)?.text?.toString() ?: adapter.getItem(row).toString()
+        }
+    }
+
+    /** The row of [dialog]'s list that is checked (a list to pick one of), or -1 when none is. */
+    @JvmStatic fun chosen(dialog: Dialog?): Int = list(dialog)?.checkedItemPosition ?: ListView.INVALID_POSITION
+
+    /** Taps the row [index] of [dialog]'s list as a finger would; true when it was handled. */
+    @JvmStatic fun choose(dialog: Dialog?, index: Int): Boolean {
+        val list = list(dialog) ?: error("No list in $dialog: it shows no choices")
+        require(index in 0 until list.count) { "No row $index in the list of $dialog: it has ${list.count}" }
+        val row = list.getChildAt(index - list.firstVisiblePosition)
+        return list.performItemClick(row, index, list.getItemIdAtPosition(index))
+    }
+
     /** The button of [dialog] in the place [which] (DialogInterface.BUTTON_POSITIVE, _NEGATIVE or _NEUTRAL). */
     @JvmStatic fun button(dialog: Dialog?, which: Int): Button {
         val opened = opened(dialog)
@@ -68,19 +90,23 @@ object UiDialogs {
             view.performClick()
         }
     }
-
-    /** The text of the view [id] in the window of [dialog], when it and all that holds it are shown. */
-    private fun shownText(dialog: Dialog?, id: Int): String? {
-        val view = opened(dialog).window?.decorView?.findViewById<TextView>(id) ?: return null
-        return view.text?.toString()?.takeIf { shownInWindow(view) }
-    }
-
-    private fun opened(dialog: Dialog?): Dialog = requireNotNull(dialog) { "No dialog to read" }
-
-    /** Whether [view] and everything holding it in its window are visible: the window itself may be closed. */
-    private fun shownInWindow(view: View): Boolean =
-        generateSequence(view) { it.parent as? View }.all { it.visibility == View.VISIBLE }
-
-    /** A view's id inside the platform's own layouts (the dialog's title has no public one). */
-    private fun platformId(name: String): Int = Resources.getSystem().getIdentifier(name, "id", "android")
 }
+
+/** The list of choices of [dialog], or null when it shows none. */
+private fun list(dialog: Dialog?): ListView? =
+    (opened(dialog) as? AlertDialog)?.listView?.takeIf { it.adapter != null }
+
+/** The text of the view [id] in the window of [dialog], when it and all that holds it are shown. */
+private fun shownText(dialog: Dialog?, id: Int): String? {
+    val view = opened(dialog).window?.decorView?.findViewById<TextView>(id) ?: return null
+    return view.text?.toString()?.takeIf { shownInWindow(view) }
+}
+
+private fun opened(dialog: Dialog?): Dialog = requireNotNull(dialog) { "No dialog to read" }
+
+/** Whether [view] and everything holding it in its window are visible: the window itself may be closed. */
+private fun shownInWindow(view: View): Boolean =
+    generateSequence(view) { it.parent as? View }.all { it.visibility == View.VISIBLE }
+
+/** A view's id inside the platform's own layouts (the dialog's title has no public one). */
+private fun platformId(name: String): Int = Resources.getSystem().getIdentifier(name, "id", "android")

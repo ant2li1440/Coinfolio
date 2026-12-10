@@ -11,7 +11,6 @@ import com.coinfolio.portfolio.ui.portfolio.HomeTop;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import static org.robolectric.Shadows.shadowOf;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Looper;
@@ -32,7 +31,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowDialog;
 
 /**
  * The key screens of the real MainActivity, built with an in-memory ledger (no network, no
@@ -174,11 +173,10 @@ public class ScreensTest {
         assertNotNull("the ledger tab is selected", UiNodes.find(root(), "Вкладка: Операции, выбрано"));
         tap("Операция");
         idle();
-        android.app.AlertDialog menu =
-                (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        Dialog menu = ShadowDialog.getLatestDialog();
         assertNotNull("operation menu", menu);
-        assertEquals("sale, swap, income, fee, actual balance", 5, menu.getListView().getAdapter().getCount());
-        assertEquals("Продать", menu.getListView().getAdapter().getItem(0).toString());
+        assertEquals("sale, swap, income, fee, actual balance", 5, UiDialogs.items(menu).size());
+        assertEquals("Продать", UiDialogs.items(menu).get(0));
         menu.dismiss();
         tap("К портфелю");
         idle();
@@ -248,9 +246,10 @@ public class ScreensTest {
         showHome();
         tap("Сортировка активов");
         idle();
-        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
-        assertEquals(2, dialog.getListView().getAdapter().getCount());
-        shadowOf(dialog).clickOnItem(1);
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        assertEquals(java.util.Arrays.asList("По доле ↓", "По рейтингу ↑"), UiDialogs.items(dialog));
+        assertEquals("By share is checked", 0, UiDialogs.chosen(dialog));
+        assertTrue(UiDialogs.choose(dialog, 1));
         idle();
         assertEquals(PortfolioAnalytics.SORT_RANK, ((PortfolioViewModel) fixture.invoke("portfolioModel")).getSort());
     }

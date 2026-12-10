@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CloudRepository
@@ -19,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /** «Портфели»: names, the list with the archive, switching, and no edits while amounts are hidden. */
 @RunWith(RobolectricTestRunner::class)
@@ -56,14 +57,9 @@ class BooksScreenTest {
         repository = CloudRepository("books-test") // constructor only: no listeners, no writes
     }
 
-    private fun latest(): AlertDialog {
+    private fun latest(): Dialog {
         shadowOf(Looper.getMainLooper()).idle()
-        return ShadowAlertDialog.getLatestAlertDialog()
-    }
-
-    private fun items(dialog: AlertDialog): List<String> {
-        val adapter = dialog.listView.adapter
-        return (0 until adapter.count).map { adapter.getItem(it).toString() }
+        return ShadowDialog.getLatestDialog()
     }
 
     @Test fun namesFallBackToMainAndPortfolio() {
@@ -75,10 +71,10 @@ class BooksScreenTest {
     @Test fun theListHidesArchivedBooksBehindTheArchiveAndSwitchesOnTap() {
         screen.showList()
         val list = latest()
-        assertEquals(listOf("Основной", "Трейдинг", "Архив · 1"), items(list))
+        assertEquals(listOf("Основной", "Трейдинг", "Архив · 1"), UiDialogs.items(list))
         // The main portfolio is open: nothing to rename.
         assertFalse(UiDialogs.neutral(list).shown)
-        list.listView.performItemClick(null, 1, 1)
+        assertTrue(UiDialogs.choose(list, 1))
         assertEquals(listOf<String?>("trade"), opened)
     }
 
@@ -87,9 +83,9 @@ class BooksScreenTest {
         screen.showList()
         val list = latest()
         assertTrue(UiDialogs.neutral(list).shown)
-        list.listView.performItemClick(null, 2, 2)
+        assertTrue(UiDialogs.choose(list, 2))
         val archive = latest()
-        assertEquals(listOf("Старый"), items(archive))
+        assertEquals(listOf("Старый"), UiDialogs.items(archive))
         assertTrue(opened.isEmpty())
     }
 
@@ -97,11 +93,11 @@ class BooksScreenTest {
         repository = null
         screen.showList()
         shadowOf(Looper.getMainLooper()).idle()
-        assertNull(ShadowAlertDialog.getLatestAlertDialog())
+        assertNull(ShadowDialog.getLatestDialog())
         repository = CloudRepository("books-test")
         revealed = false
         screen.edit(null)
         shadowOf(Looper.getMainLooper()).idle()
-        assertNull(ShadowAlertDialog.getLatestAlertDialog())
+        assertNull(ShadowDialog.getLatestDialog())
     }
 }

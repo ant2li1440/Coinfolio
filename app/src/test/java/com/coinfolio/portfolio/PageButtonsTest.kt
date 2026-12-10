@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -288,7 +287,7 @@ class PageButtonsTest {
         assertEquals("«Аккаунт и синхронизация» opens the settings", "settings", fixture.get("selectedSection"))
         show(COIN)
         opens({ tap("Операция") }) { menu ->
-            assertEquals("Sale, swap, income, fee, actual balance", 5, (menu as AlertDialog).listView.adapter.count)
+            assertEquals("Sale, swap, income, fee, actual balance", 5, UiDialogs.items(menu).size)
         }
         show(COIN)
         opens({ tap("Купить") }) // the purchase form
