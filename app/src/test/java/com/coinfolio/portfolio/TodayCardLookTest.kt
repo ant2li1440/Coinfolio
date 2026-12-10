@@ -54,7 +54,7 @@ class TodayCardLookTest {
     @After fun close() {
         I18n.use(false)
         CoinGeckoClient.CHANGE_24H.keys.removeAll(QUOTES.keys)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -85,7 +85,7 @@ class TodayCardLookTest {
     /** Runs what is due, with the clock moved on so the page's motion ends. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

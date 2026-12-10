@@ -84,7 +84,7 @@ class HomeBalanceLookTest {
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
         I18n.use(false)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -119,7 +119,7 @@ class HomeBalanceLookTest {
     /** Runs what is due, with the clock moved on so the page's motion ends. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

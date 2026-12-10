@@ -52,7 +52,7 @@ class AnalyticsScreenTest {
 
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     private fun model() = ViewModelProvider(fixture.activity).get(AnalyticsViewModel::class.java)

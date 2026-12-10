@@ -92,7 +92,7 @@ class DialogOptionsTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
     }
@@ -105,7 +105,7 @@ class DialogOptionsTest {
 
     private fun settle() {
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

@@ -51,7 +51,7 @@ class HistoryStatusTest {
 
     private fun settle() {
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     /** The view that draws the lines on screen. */

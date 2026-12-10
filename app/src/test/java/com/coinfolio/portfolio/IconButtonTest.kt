@@ -61,7 +61,7 @@ class IconButtonTest {
      */
     @After fun close() {
         I18n.use(false)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
@@ -79,7 +79,7 @@ class IconButtonTest {
 
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     /** What [view] shows, as the screen draws it. */
@@ -101,7 +101,7 @@ class IconButtonTest {
         view.dispatchTouchEvent(down)
         down.recycle()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(HELD_MS))
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     @Test fun anIconButtonIsAButtonThatSaysItsLabelAndRunsItsAction() {

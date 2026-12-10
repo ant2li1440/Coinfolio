@@ -97,7 +97,7 @@ class CoinPickerTest {
      */
     private fun shown(dialog: AlertDialog): List<String> {
         Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return texts(dialog.window!!.decorView)
     }
 
@@ -215,7 +215,7 @@ class CoinPickerTest {
      */
     private fun findButton(dialog: AlertDialog): UiNodes.Node {
         Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return UiNodes.find(dialog.window!!.decorView, "Найти")!!
     }
 

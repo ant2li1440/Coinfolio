@@ -171,7 +171,7 @@ class HistoryStatusLookTest {
     /** Runs what is due, with the clock moved on so a page's motion ends. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

@@ -43,7 +43,7 @@ class KitAmountTest {
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -57,7 +57,7 @@ class KitAmountTest {
         val room = FrameLayout.LayoutParams((width * density).toInt(), (ROOM_DP * density).toInt())
         activity.setContentView(FrameLayout(activity).apply { addView(view, room) })
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
         val node = compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes().single()
         val results = mutableListOf<TextLayoutResult>()

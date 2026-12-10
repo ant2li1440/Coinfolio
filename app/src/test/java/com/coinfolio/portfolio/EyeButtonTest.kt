@@ -53,7 +53,7 @@ class EyeButtonTest {
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -70,7 +70,7 @@ class EyeButtonTest {
         for (eye in eyes) row.addView(eye, LinearLayout.LayoutParams(size, size))
         activity.setContentView(FrameLayout(activity).apply { addView(row, FrameLayout.LayoutParams(-2, -2)) })
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return row
     }
 

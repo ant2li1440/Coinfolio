@@ -42,7 +42,7 @@ class LivingArtTest {
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -53,14 +53,14 @@ class LivingArtTest {
         for (picture in pictures) row.addView(picture, LinearLayout.LayoutParams(CELL_WIDTH, CELL_HEIGHT))
         activity.setContentView(FrameLayout(activity).apply { addView(row, FrameLayout.LayoutParams(-2, -2)) })
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return row
     }
 
     /** Lets [millis] pass on the clock, so fades run their course. */
     private fun after(millis: Long) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     /**

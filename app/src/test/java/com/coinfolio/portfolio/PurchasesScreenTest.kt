@@ -54,7 +54,7 @@ class PurchasesScreenTest {
         fixture.set("selectedSection", "purchases")
         fixture.invoke("render")
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     /** [text] on screen under [v], in any case: from a TextView or a Compose text alike (UiNodes). */
@@ -118,7 +118,7 @@ class PurchasesScreenTest {
 
     @Test fun theOrderIconAsksAndAnEmptyLedgerSaysSo() {
         open()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         assertTrue(UiNodes.find(fixture.activity.window.decorView, "Порядок покупок")!!.click())
         shadowOf(Looper.getMainLooper()).idle()
         val order = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog

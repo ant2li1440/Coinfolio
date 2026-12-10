@@ -50,7 +50,7 @@ class IconsTest {
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -66,7 +66,7 @@ class IconsTest {
         }
         activity.setContentView(FrameLayout(activity).apply { addView(sheet, FrameLayout.LayoutParams(-2, -2)) })
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         val rows = (NAMES.size + COLUMNS - 1) / COLUMNS
         sheet.measure(
             View.MeasureSpec.makeMeasureSpec(cell * COLUMNS, View.MeasureSpec.EXACTLY),

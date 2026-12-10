@@ -49,7 +49,7 @@ class HomeTopLookTest {
     @After fun close() {
         I18n.use(false)
         LivingArt.setEnabled(activity, true)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -98,7 +98,7 @@ class HomeTopLookTest {
     /** Runs what is due, with the clock moved on so the page's motion and the picture's fade end. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

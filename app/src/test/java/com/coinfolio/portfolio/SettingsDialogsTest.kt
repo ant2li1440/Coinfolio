@@ -68,7 +68,7 @@ class SettingsDialogsTest {
 
     @After fun restore() {
         shower.dismissAll()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         Formats.rounded = rounded
         Formats.currency = currency
         I18n.use(false)
@@ -78,7 +78,7 @@ class SettingsDialogsTest {
     private fun drawn(root: View): List<UiNodes.Node> {
         shadowOf(Looper.getMainLooper()).idle()
         Snapshot.sendApplyNotifications()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         return UiNodes.all(root)
     }
 
@@ -136,7 +136,7 @@ class SettingsDialogsTest {
             // Compose hears of the changed row on its next frame, which an earlier test of the run can leave
             // unanswered under Robolectric (see PerformanceChartTest.settle): the change is sent here.
             Snapshot.sendApplyNotifications()
-            compose.waitForIdle()
+            compose.waitForIdleIfShown()
         }
         assertEquals(listOf("Валюта: USD, выбрано"), chosen())
         choose("EUR")
@@ -160,11 +160,11 @@ class SettingsDialogsTest {
     @Test fun theEndOfAppearanceCanBeScrolledIntoViewOnAPhone() {
         dialogs.showAppearance()
         val dialog = latest()
-        compose.waitForIdle() // laid out
+        compose.waitForIdleIfShown() // laid out
         val strength = find(dialog.window!!.decorView, SeekBar::class.java).single()
         assertTrue("The strength of the artworks is laid out", strength.height > 0)
         strength.requestRectangleOnScreen(Rect(0, 0, strength.width, strength.height), true)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         assertTrue("The strength of the artworks is on screen", wholeOnScreen(strength))
         assertTrue("«Закрыть» is on screen", wholeOnScreen(dialog.getButton(AlertDialog.BUTTON_NEGATIVE)))
     }

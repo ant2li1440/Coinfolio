@@ -58,7 +58,7 @@ class SyncLineTest {
 
     private fun settle() {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     private fun line() = fixture.get("cloudStatus") as SyncLine

@@ -102,7 +102,7 @@ class PageSlideTest {
         ShadowChoreographer.setPaused(false)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
         motion.stop()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }

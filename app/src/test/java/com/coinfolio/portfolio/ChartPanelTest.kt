@@ -50,13 +50,13 @@ class ChartPanelTest {
 
     /** Lets Compose finish what the test started (see InsightsScreenTest). */
     @After fun settle() {
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     /** The texts [v] shows, whether Views or Compose draw them (it is put on screen for that). */

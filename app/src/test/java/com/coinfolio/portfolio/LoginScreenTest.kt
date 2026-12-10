@@ -74,7 +74,7 @@ class LoginScreenTest {
 
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
     }
 
     private fun model() = ViewModelProvider(controller.get()).get(LoginViewModel::class.java)

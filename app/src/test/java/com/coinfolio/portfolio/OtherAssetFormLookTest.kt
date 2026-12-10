@@ -82,7 +82,7 @@ class OtherAssetFormLookTest {
     @After fun close() {
         dialogs.dismissAll()
         I18n.use(false)
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
     }
@@ -90,7 +90,7 @@ class OtherAssetFormLookTest {
     /** Runs what is due, with the clock moved on so the form's motion ends. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        compose.waitForIdle()
+        compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
 
