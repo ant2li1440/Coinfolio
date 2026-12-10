@@ -180,7 +180,7 @@ final class AccountDialogs {
     }
 
     /** A form: full screen, and the keyboard shrinks it instead of covering the fields. */
-    void showForm(AlertDialog dialog) {
+    void showForm(Dialog dialog) {
         show(dialog);
         Window window = dialog.getWindow();
         if (window == null) return;
