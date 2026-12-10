@@ -57,23 +57,21 @@ object UiDialogs {
     @JvmStatic fun neutral(dialog: Dialog?): Button = button(dialog, DialogInterface.BUTTON_NEUTRAL)
 
     /** The rows of the list of choices [dialog] shows, as they read, scrolled off or not; empty without a list. */
-    @JvmStatic fun items(dialog: Dialog?): List<String> {
-        val list = list(dialog) ?: return emptyList()
-        val adapter = list.adapter
-        return (0 until adapter.count).map { row ->
-            (adapter.getView(row, null, list) as? TextView)?.text?.toString() ?: adapter.getItem(row).toString()
-        }
+    @JvmStatic fun items(dialog: Dialog?): List<String> = when (val opened = opened(dialog)) {
+        is KitDialog -> UiDrawnDialogs.items(opened)
+        else -> list(opened)?.let(::rows).orEmpty()
     }
 
     /** The row of [dialog]'s list that is checked (a list to pick one of), or -1 when none is. */
-    @JvmStatic fun chosen(dialog: Dialog?): Int = list(dialog)?.checkedItemPosition ?: ListView.INVALID_POSITION
+    @JvmStatic fun chosen(dialog: Dialog?): Int = when (val opened = opened(dialog)) {
+        is KitDialog -> UiDrawnDialogs.chosen(opened)
+        else -> list(opened)?.checkedItemPosition ?: ListView.INVALID_POSITION
+    }
 
     /** Taps the row [index] of [dialog]'s list as a finger would; true when it was handled. */
-    @JvmStatic fun choose(dialog: Dialog?, index: Int): Boolean {
-        val list = list(dialog) ?: error("No list in $dialog: it shows no choices")
-        require(index in 0 until list.count) { "No row $index in the list of $dialog: it has ${list.count}" }
-        val row = list.getChildAt(index - list.firstVisiblePosition)
-        return list.performItemClick(row, index, list.getItemIdAtPosition(index))
+    @JvmStatic fun choose(dialog: Dialog?, index: Int): Boolean = when (val opened = opened(dialog)) {
+        is KitDialog -> UiDrawnDialogs.choose(opened, index)
+        else -> tapRow(list(opened) ?: error("No list in $dialog: it shows no choices"), index, dialog)
     }
 
     /** The button of [dialog] in the place [which] (DialogInterface.BUTTON_POSITIVE, _NEGATIVE or _NEUTRAL). */
@@ -95,6 +93,18 @@ object UiDialogs {
 /** The list of choices of [dialog], or null when it shows none. */
 private fun list(dialog: Dialog?): ListView? =
     (opened(dialog) as? AlertDialog)?.listView?.takeIf { it.adapter != null }
+
+/** The rows of [list], as each reads, scrolled off or not. */
+private fun rows(list: ListView): List<String> = (0 until list.adapter.count).map { row ->
+    (list.adapter.getView(row, null, list) as? TextView)?.text?.toString() ?: list.adapter.getItem(row).toString()
+}
+
+/** Taps the row [index] of [list] (the list of [dialog]) as a finger would; true when it was handled. */
+private fun tapRow(list: ListView, index: Int, dialog: Dialog?): Boolean {
+    require(index in 0 until list.count) { "No row $index in the list of $dialog: it has ${list.count}" }
+    val row = list.getChildAt(index - list.firstVisiblePosition)
+    return list.performItemClick(row, index, list.getItemIdAtPosition(index))
+}
 
 /** The text of the view [id] in the window of [dialog], when it and all that holds it are shown. */
 private fun shownText(dialog: Dialog?, id: Int): String? {

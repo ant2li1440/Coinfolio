@@ -95,13 +95,21 @@ class DialogFrameLookTest {
         },
     )
 
-    /** The question and the message drawn by Compose: each is to look just as the platform drew it. */
+    /** The question, the message and the lists drawn by Compose: each is to look just as the platform drew it. */
     private val drawnScenes = listOf(
         drawn("question") {
             it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
                 .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> }
         },
         drawn("message") { it.setTitle(MESSAGE).setMessage(MESSAGE_TEXT).setPositiveButton("Понятно", null) },
+        drawn("choices") {
+            it.setTitle("Экспорт").setItems(EXPORTS) { _, _ -> }.setNegativeButton("Отмена", null)
+        },
+        drawn("checked") {
+            it.setTitle("Порядок покупок")
+                .setSingleChoiceItems(arrayOf("Сначала новые", "Сначала старые"), 0) { _, _ -> }
+                .setNegativeButton("Закрыть", null)
+        },
     )
 
     @Before fun russian() = I18n.use(false)
@@ -197,7 +205,7 @@ class DialogFrameLookTest {
     @Test
     fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS.take(1), "type-200-android-14-")
 
-    /** A question and a message drawn by Compose look just as the platform drew them: the same pictures. */
+    /** A question, a message and lists drawn by Compose look just as the platform drew them: the same pictures. */
     @Test fun questionsDrawnByComposeAreDrawnAsThePlatformDrewThem() =
         assertDrawnAsRecorded(RUNS, shown = drawnScenes)
 

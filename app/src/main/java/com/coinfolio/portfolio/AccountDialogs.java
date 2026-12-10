@@ -106,8 +106,8 @@ final class AccountDialogs {
     }
 
     /**
-     * A builder of a question or a message (a title, a text and buttons) drawn by Compose (KitDialog), whose texts
-     * are translated and whose dialog is kept and styled here, as [builder]'s.
+     * A builder of a question, a message or a list of choices (a title, a text or a list, and buttons) drawn by Compose
+     * (KitDialog), whose texts are translated and whose dialog is kept and styled here, as [builder]'s.
      */
     KitDialog.Builder question() {
         return new KitDialog.Builder(context, motion::enabled) {
@@ -128,6 +128,14 @@ final class AccountDialogs {
             @Override public KitDialog.Builder setNeutralButton(CharSequence label,
                     DialogInterface.OnClickListener listener) {
                 return super.setNeutralButton(I18n.tr(label), listener);
+            }
+            @Override
+            public KitDialog.Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) {
+                return super.setItems(I18n.tr(items), listener);
+            }
+            @Override public KitDialog.Builder setSingleChoiceItems(CharSequence[] items, int checked,
+                    DialogInterface.OnClickListener listener) {
+                return super.setSingleChoiceItems(I18n.tr(items), checked, listener);
             }
             @Override public KitDialog create() {
                 accountDialogs.removeIf(dialog -> !dialog.isShowing());
