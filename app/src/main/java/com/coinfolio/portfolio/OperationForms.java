@@ -1,8 +1,8 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -52,8 +52,7 @@ final class OperationForms {
         void saveSwap(Portfolio.Purchase in, Portfolio.BalanceOperation out);
         void deleteSwap(String id);
         void chooseAsset(Consumer<Portfolio.Asset> picked);
-        AlertDialog.Builder dialog();
-        /** A question or a message (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        /** A question, a message or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
         /** Shows the form [dialog] as wide as the screen, above the keyboard (AccountDialogs.showForm). */
         void showForm(Dialog dialog);
@@ -189,12 +188,13 @@ final class OperationForms {
         };
         amount.hear(typed -> updatePreview.run());
         updatePreview.run();
-        AlertDialog dialog = host.dialog()
+        KitDialog dialog = host.question()
                 .setTitle(fee ? (existing == null ? "Списать комиссию" : "Изменить комиссию")
                         : actualBalance ? "Указать фактический остаток" : "Изменить корректировку")
                 .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
                 .setPositiveButton(actualBalance ? "Проверить разницу" : "Сохранить", null).create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // The button checks the form first: the form stays open, saying what is wrong, until it is right.
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
                 return;
@@ -226,13 +226,13 @@ final class OperationForms {
                 error.setText(ex instanceof NumberFormatException
                         ? "Укажите корректное количество монет." : ex.getMessage());
             }
-        }));
+        });
         host.showForm(dialog);
     }
 
     /** The actual balance is written only after its difference is confirmed, and only if the balance is unchanged. */
     private void confirmAdjustment(Portfolio.BalanceOperation o, double before, double entered, double delta,
-                                   AlertDialog form, KitFormLineView error, BooleanSupplier session) {
+                                   Dialog form, KitFormLineView error, BooleanSupplier session) {
         String symbol = host.asset(o.coin).symbol;
         host.question().setTitle("Применить корректировку?")
                 .setMessage("Текущий остаток: " + parts.quantity(before) + " " + symbol + "\nФактический остаток: "

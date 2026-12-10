@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.domain.Portfolio
@@ -80,7 +79,6 @@ class CoinForms(private val activity: ComponentActivity) {
         override fun chooseAsset(picked: Consumer<Portfolio.Asset>) {
             choosing = picked
         }
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
         override fun show(dialog: Dialog) = dialogs.show(dialog)

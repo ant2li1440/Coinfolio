@@ -1,8 +1,8 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.Dialog
+import android.content.DialogInterface
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
@@ -33,7 +33,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -79,42 +78,42 @@ class BalanceFormTest {
      * Opens the form of [existing] (null: a new fee if [fee], else the actual balance) on a phone in a hand (touch
      * mode), its window drawn after each layout as on a device ([WindowFrames]); returns it once shown.
      */
-    private fun open(existing: Portfolio.BalanceOperation?, fee: Boolean): AlertDialog {
+    private fun open(existing: Portfolio.BalanceOperation?, fee: Boolean): Dialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         balance.show(existing, fee)
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        return ShadowAlertDialog.getLatestAlertDialog()
+        return ShadowDialog.getLatestDialog()
     }
 
     /** The form's three text fields: the date ([DATE]), the coins ([COINS]), the comment ([NOTE]). */
-    private fun fields(dialog: AlertDialog): List<UiFields.Field> =
+    private fun fields(dialog: Dialog): List<UiFields.Field> =
         UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 3, it.size) }
 
-    private fun typed(dialog: AlertDialog): List<String> = fields(dialog).map { it.text }
+    private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
 
     /** Where the cursor is in each field: null where it is not. */
-    private fun cursors(dialog: AlertDialog): List<Int?> = fields(dialog).map { it.cursor }
+    private fun cursors(dialog: Dialog): List<Int?> = fields(dialog).map { it.cursor }
 
-    private fun keyboard(dialog: AlertDialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
+    private fun keyboard(dialog: Dialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
 
-    private fun texts(dialog: AlertDialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
+    private fun texts(dialog: Dialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
 
     /** What the form says under its fields of the balance: now, the change, after it; or what to type. */
-    private fun preview(dialog: AlertDialog): String =
+    private fun preview(dialog: Dialog): String =
         texts(dialog).single { text -> PREVIEWS.any { text.startsWith(it) } }
 
     /** The line under the balance that says what is wrong: the text after it (a button's, when nothing is wrong). */
-    private fun error(dialog: AlertDialog): String = texts(dialog).let { it[it.indexOf(preview(dialog)) + 1] }
+    private fun error(dialog: Dialog): String = texts(dialog).let { it[it.indexOf(preview(dialog)) + 1] }
 
     /** The coins field: what is typed, and where the cursor is. */
-    private fun coins(dialog: AlertDialog): Pair<String, Int?> = fields(dialog)[COINS].let { it.text to it.cursor }
+    private fun coins(dialog: Dialog): Pair<String, Int?> = fields(dialog)[COINS].let { it.text to it.cursor }
 
     /**
      * A finger's tap on the form's field [at], just inside its text's start (in the first character, where a field
      * that kept the finger's place would put the cursor before the end).
      */
-    private fun tap(dialog: AlertDialog, at: Int) {
+    private fun tap(dialog: Dialog, at: Int) {
         val root = dialog.window!!.decorView
         val origin = IntArray(2).also { root.getLocationOnScreen(it) }
         val bounds = fields(dialog)[at].bounds
@@ -130,7 +129,7 @@ class BalanceFormTest {
     }
 
     /** Types [keys] at the cursor one key at a time, as the system's keyboard types them, the form drawn after each. */
-    private fun press(dialog: AlertDialog, keys: String) {
+    private fun press(dialog: Dialog, keys: String) {
         for (key in keys) {
             assertTrue("A field has the cursor for «$key»", UiFields.press(dialog.window!!.decorView, key.toString()))
             settle()
@@ -138,19 +137,19 @@ class BalanceFormTest {
     }
 
     /** Puts [value] in the field [at] in place of what is there, as pasted; the form drawn after it. */
-    private fun paste(dialog: AlertDialog, at: Int, value: String) {
+    private fun paste(dialog: Dialog, at: Int, value: String) {
         fields(dialog)[at].type(value)
         settle()
     }
 
     /** Puts the cursor in the coins field at [at], as a tap there would. */
-    private fun place(dialog: AlertDialog, at: Int) {
+    private fun place(dialog: Dialog, at: Int) {
         fields(dialog)[COINS].place(at)
         settle()
     }
 
     /** Taps the dialog's [button] («Сохранить», «Проверить разницу», «Применить», «Назад»). */
-    private fun tapButton(dialog: Dialog, button: Int = AlertDialog.BUTTON_POSITIVE) {
+    private fun tapButton(dialog: Dialog, button: Int = DialogInterface.BUTTON_POSITIVE) {
         UiDialogs.button(dialog, button).press()
         settle()
     }
@@ -273,7 +272,7 @@ class BalanceFormTest {
             "Вложенная сумма останется прежней."
         assertEquals(said, UiDialogs.message(confirmation))
         assertEquals("Применить", UiDialogs.positive(confirmation).text)
-        tapButton(confirmation, AlertDialog.BUTTON_NEGATIVE)
+        tapButton(confirmation, DialogInterface.BUTTON_NEGATIVE)
         assertTrue("«Назад» keeps the form", dialog.isShowing)
         assertTrue("Nothing is written before it is confirmed", balance.saved.isEmpty())
         tapButton(dialog)
@@ -385,6 +384,49 @@ class BalanceFormTest {
             assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, resize)
             assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, window.attributes.width)
             assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, window.attributes.height)
+            balance.dismissAll()
+        }
+    }
+
+    /** The labels of [dialog]'s buttons in their places: negative, positive, neutral; null where none is. */
+    private fun buttons(dialog: Dialog): List<String?> = listOf(
+        UiDialogs.negative(dialog),
+        UiDialogs.positive(dialog),
+        UiDialogs.neutral(dialog),
+    ).map { button -> button.text.takeIf { button.shown } }
+
+    /**
+     * Each form offers «Отмена» and its own button, and nothing more: «Проверить разницу» for the actual balance,
+     * «Сохранить» for the others; in English «Cancel», «Check the difference» and «Save».
+     */
+    @Test fun eachFormOffersCancelAndItsButton() {
+        fun offered() = listOf(null to true, FEE to true, null to false, ADJUSTMENT to false).map { (existing, fee) ->
+            buttons(open(existing, fee)).also { balance.dismissAll() }
+        }
+        val save = listOf("Отмена", "Сохранить", null)
+        assertEquals(listOf(save, save, listOf("Отмена", "Проверить разницу", null), save), offered())
+        I18n.use(true)
+        val english = listOf("Cancel", "Save", null)
+        assertEquals(listOf(english, english, listOf("Cancel", "Check the difference", null), english), offered())
+    }
+
+    /** «Отмена» closes each form, what was typed in it written nowhere. */
+    @Test fun cancelClosesTheFormAndWritesNothing() {
+        for ((existing, fee) in listOf(null to true, null to false, ADJUSTMENT to false)) {
+            val dialog = open(existing, fee)
+            tap(dialog, COINS)
+            press(dialog, "1")
+            assertTrue(UiDialogs.negative(dialog).press())
+            settle()
+            assertFalse("«Отмена» closes the form for $existing", dialog.isShowing)
+        }
+        assertTrue("Nothing is written", balance.saved.isEmpty())
+    }
+
+    /** Each form is drawn by Compose (KitDialog), as the app's other dialogs are. */
+    @Test fun theFormIsDrawnByCompose() {
+        for ((existing, fee) in listOf(null to true, FEE to true, null to false, ADJUSTMENT to false)) {
+            assertEquals("KitDialog for $existing", "KitDialog", open(existing, fee).javaClass.simpleName)
             balance.dismissAll()
         }
     }

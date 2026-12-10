@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -29,7 +29,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -88,15 +87,15 @@ class BalanceFormLookTest {
      * Opens the form of [scene] in [theme], on a phone in a hand (touch mode), its window drawn after each layout as on
      * a device ([WindowFrames]), and returns it: a new one's date typed over, «Сохранить» tapped if the scene says so.
      */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         balance.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         balance.theme(theme)
         balance.show(scene.operation, scene.fee)
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog()
         if (scene.operation == null) {
             UiFields.all(dialog.window!!.decorView)[DATE].type(DAY)
             settle()
@@ -110,11 +109,11 @@ class BalanceFormLookTest {
     }
 
     /** The form's panel in its scrolling view: the coin's row first, then the fields, the balance and the error. */
-    private fun form(dialog: AlertDialog): ViewGroup =
+    private fun form(dialog: Dialog): ViewGroup =
         (dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0) as ViewGroup
 
     /** What the form shows in its scrolling panel (the coin, the fields, the balance, the error), no field focused. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()

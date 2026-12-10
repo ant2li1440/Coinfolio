@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Looper
 import android.view.View
@@ -30,7 +29,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -70,9 +68,7 @@ class OperationFormsTest {
         return out
     }
 
-    private fun alert(): AlertDialog { idle(); return ShadowAlertDialog.getLatestAlertDialog() }
-
-    /** The trade form opened last (sale, income, swap): the platform's or drawn by Compose, once Compose shows it. */
+    /** The form opened last: the platform's or drawn by Compose, once Compose shows it. */
     private fun opened(): Dialog {
         idle()
         compose.waitForIdleIfShown()
@@ -197,7 +193,7 @@ class OperationFormsTest {
 
     @Test fun feeFormWritesANegativeFee() {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", true)
-        val form = alert()
+        val form = opened()
         val (date, amount, note) = typing(form)
         date.type("15-03-2026")
         amount.type("0.001")
@@ -209,7 +205,7 @@ class OperationFormsTest {
 
     @Test fun zeroFeeWritesNothing() {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", true)
-        val form = alert()
+        val form = opened()
         WindowFrames.drawAfterLayout(form.window!!) // a Compose field finishes its layout as the window is drawn
         typing(form)[1].type("0")
         save(form)
@@ -219,7 +215,7 @@ class OperationFormsTest {
 
     @Test fun actualBalanceWritesTheDifferenceAfterConfirmation() {
         fixture.activity.services.forms().showBalanceOperation(null, "bitcoin", false)
-        val form = alert()
+        val form = opened()
         val (date, amount, note) = typing(form)
         assertEquals("0.4496", amount.text) // the current balance as the default
         amount.type("0.5")
