@@ -40,6 +40,8 @@ final class SettingsPage {
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
         AlertDialog.Builder dialog();
+        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
         void show(AlertDialog dialog);
         void render();
         void setAppearance(String mode);
@@ -114,6 +116,7 @@ final class SettingsPage {
         if (dialogs == null) dialogs = new SettingsDialogs(activity, kit, motion, new SettingsDialogs.Host() {
             @Override public SettingsViewModel settings() { return host.settings(); }
             @Override public AlertDialog.Builder dialog() { return host.dialog(); }
+            @Override public KitDialog.Builder question() { return host.question(); }
             @Override public void show(AlertDialog dialog) { host.show(dialog); }
             @Override public void render() { host.render(); }
             @Override public void recreate() { activity.recreate(); }
@@ -141,7 +144,7 @@ final class SettingsPage {
         if (request != NOTIFICATIONS) return false;
         if (!DailySummary.permitted(activity)) {
             DailySummary.setEnabled(activity, false);
-            host.dialog().setTitle("Уведомления выключены")
+            host.question().setTitle("Уведомления выключены")
                     .setMessage("Android не разрешил приложению показывать уведомления. "
                             + "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.")
                     .setPositiveButton("Понятно", null).show();

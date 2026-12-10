@@ -54,12 +54,12 @@ final class SignIn {
     /** Asks before signing out; refuses while changes are still being sent. */
     void signOut() {
         if (a.services.sync().saving()) {
-            a.dialogs().builder().setTitle("Есть несохранённые изменения")
+            a.dialogs().question().setTitle("Есть несохранённые изменения")
                     .setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.")
                     .setPositiveButton("Понятно", null).show();
             return;
         }
-        a.dialogs().builder().setTitle("Выйти из аккаунта?")
+        a.dialogs().question().setTitle("Выйти из аккаунта?")
                 .setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Выйти", (d, w) -> {

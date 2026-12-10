@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.app.TimePickerDialog
 import android.content.DialogInterface
 import android.graphics.Rect
@@ -9,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
 import android.widget.Switch
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -18,6 +18,7 @@ import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import java.time.LocalTime
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -49,6 +50,7 @@ class SettingsDialogsTest {
     private val dialogs = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
         override fun settings() = model
         override fun dialog(): AlertDialog.Builder = shower.builder()
+        override fun question(): KitDialog.Builder = shower.question()
         override fun show(dialog: AlertDialog) = shower.show(dialog)
         override fun render() { calls += "render" }
         override fun recreate() { calls += "recreate" }
@@ -96,10 +98,42 @@ class SettingsDialogsTest {
         return out
     }
 
-    @Test fun aboutShowsTheVersion() {
+    /** The message shown last (drawn by Compose or not), once Compose has drawn it. */
+    private fun message(): Dialog {
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
+    }
+
+    /** What [dialog] says: its title, its message and its one button; a message offers nothing to go back with. */
+    private fun said(dialog: Dialog): List<String?> {
+        assertFalse("No «Отмена»", UiDialogs.negative(dialog).shown)
+        return listOf(UiDialogs.title(dialog), UiDialogs.message(dialog), UiDialogs.positive(dialog).text)
+    }
+
+    @Test fun aboutSaysWhatTheAppIsWithItsVersionAndCloses() {
         dialogs.showAbout()
-        val message = find(latest().window!!.decorView, TextView::class.java).map { it.text.toString() }
-        assertTrue(message.any { it.contains("Версия 9.9.9") })
+        val about = message()
+
+        assertEquals(listOf("Coinfolio", ABOUT, "Закрыть"), said(about))
+        UiDialogs.positive(about).press()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(about.isShowing)
+    }
+
+    @Test fun aboutIsDrawnByCompose() {
+        dialogs.showAbout()
+
+        assertEquals("KitDialog", message().javaClass.simpleName)
+    }
+
+    @Test fun aboutIsSaidInEnglish() {
+        I18n.use(true)
+        dialogs.showAbout()
+
+        val about = "Coinfolio 3.2 — Vogue Edition\nVersion 9.9.9\n\nA personal portfolio of crypto and other " +
+            "assets. Data stays in your account; exchange keys stay on this phone.\n\nFinance meets Art."
+        assertEquals(listOf("Coinfolio", about, "Close"), said(message()))
     }
 
     @Test fun roundingIsSavedAndAmountsAreFormattedAnew() {
@@ -210,6 +244,10 @@ class SettingsDialogsTest {
     }
 
     private companion object {
+        /** What «О приложении» says, with the version the host gives. */
+        const val ABOUT = "Coinfolio 3.2 — Vogue Edition\nВерсия 9.9.9\n\nЛичный портфель: криптовалюта и другие " +
+            "активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.\n\nFinance meets Art."
+
         /** The summary time chosen on the clock: 07:45. */
         const val SUMMARY_HOUR = 7
         const val SUMMARY_MINUTE = 45
