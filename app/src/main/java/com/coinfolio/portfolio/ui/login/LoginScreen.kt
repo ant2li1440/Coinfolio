@@ -1,8 +1,5 @@
 package com.coinfolio.portfolio.ui.login
 
-import android.content.Context
-import android.view.ViewGroup
-import android.widget.LinearLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,14 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -36,18 +32,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
+import com.coinfolio.portfolio.ui.kit.PagePart
 
 /**
- * The signed-out card: what the app is for and the Google sign-in button. The page's mountain
- * header above it stays a View. One instance per activity, reused across rebuilds.
+ * The signed-out card: what the app is for and the Google sign-in button, as a part of the sign-in page drawn as one
+ * Compose view, under the page's picture. One instance per activity, reused across rebuilds.
  */
-class LoginHost(context: Context, private val model: LoginViewModel, private val signIn: () -> Unit,
+class LoginHost(private val model: LoginViewModel, private val signIn: () -> Unit,
                 private val showMessage: (String) -> Unit) {
-    private val palette = mutableStateOf<AuroraTheme.Palette?>(null)
-
-    val view: ComposeView = ComposeView(context).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setContent {
+    /**
+     * The card in [colors], 12dp under the picture over it, as the card in its own Compose view was: the margin cut to
+     * whole pixels, the card cut at its edges.
+     */
+    fun part(colors: AuroraTheme.Palette): PagePart = object : PagePart {
+        @Composable
+        override fun Content() {
             val state by model.state.collectAsStateWithLifecycle()
             LaunchedEffect(state.message) {
                 state.message?.let {
@@ -55,17 +54,16 @@ class LoginHost(context: Context, private val model: LoginViewModel, private val
                     model.messageShown()
                 }
             }
-            palette.value?.let { LoginCard(state, it, signIn) }
+            val top = with(LocalDensity.current) { (CARD_TOP * density).toInt().toDp() }
+            // Cut at the card's edges, as its own Compose view cut it: its rounded corners' edge is drawn as it was.
+            Box(Modifier.padding(top = top).clipToBounds(), propagateMinConstraints = true) {
+                LoginCard(state, colors, signIn)
+            }
         }
     }
 
-    /** Places the card at the end of [parent], 12dp below the header, as the View card was. */
-    fun attach(parent: ViewGroup, colors: AuroraTheme.Palette) {
-        palette.value = colors
-        (view.parent as? ViewGroup)?.removeView(view)
-        val size = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        size.topMargin = (12 * view.resources.displayMetrics.density).toInt()
-        parent.addView(view, size)
+    private companion object {
+        const val CARD_TOP = 12
     }
 }
 

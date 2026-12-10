@@ -66,10 +66,10 @@ public class AuroraScreenshotTest {
             try {
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
-                    // The sign-in card is Compose (LoginScreenTest taps its button).
-                    Object login = get("loginHost");
-                    assertNotNull("sign-in card", login);
-                    requireView(root, v -> v == ((com.coinfolio.portfolio.ui.login.LoginHost) login).getView());
+                    // The sign-in page is one Compose view; its card's button is on it (LoginScreenTest taps it).
+                    assertNotNull("sign-in card", get("loginHost"));
+                    assertNotNull("The sign-in page is one Compose view", get("column"));
+                    assertFalse("The Google button", UiNodes.tagged(root, "login.google", true).isEmpty());
                     assertNotNull("The sign-in page's artwork", artwork(root));
                 });
                 onMain(this::seedInMemoryFixture);

@@ -82,7 +82,7 @@ final class ServiceGraph {
     private LoginHost loginHost;
 
     LoginHost loginHost() {
-        if (loginHost == null) loginHost = new LoginHost(a, a.signIn.loginModel(),
+        if (loginHost == null) loginHost = new LoginHost(a.signIn.loginModel(),
                 () -> {
                     a.startActivityForResult(a.signIn.googleClient().getSignInIntent(), ActivityResults.LOGIN);
                     return kotlin.Unit.INSTANCE;

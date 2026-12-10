@@ -28,7 +28,7 @@ final class ScreenRenderer {
     boolean historicalInputsDirty = true;
     /** The next «Анализ портфеля» render composes its paragraphs one by one. */
     boolean insightsFresh;
-    /** The frame's column: the sign-in page is drawn into it; its padding is the one round a page's parts. */
+    /** The frame's column, left empty: its padding is the one round a page's parts. */
     LinearLayout content;
     /** The sync line under the page, when the page shows one. */
     SyncLine cloudStatus;
@@ -91,17 +91,16 @@ final class ScreenRenderer {
         content = frame.content;
         attachScreen(user, previous);
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
-        // A page drawn by Compose gathers its parts here; the sign-in page is drawn as Views in the column.
-        List<PagePart> parts = user != null ? new ArrayList<>() : null;
-        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) {
-            if (parts != null) pages.header().addBrand(parts);
-            else pages.header().addBrand(content);
-        }
+        // Every page, the sign-in page too, is drawn by Compose; it gathers its parts here.
+        List<PagePart> parts = new ArrayList<>();
+        if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) pages.header().addBrand(parts);
         // A file picker can answer after recreation, before Firebase has delivered a full snapshot.
         a.timers.post(() -> a.services.files().resume());
         if (user == null) {
-            pages.header().addPicture(content);
-            services.loginHost().attach(content, a.look.palette);
+            pages.header().addPicture(parts);
+            parts.add(services.loginHost().part(a.look.palette));
+            // The sign-in page starts at its top each time it is drawn, as its new scroll of Views did.
+            frame.showColumn(parts, false, 0);
             return;
         }
         addPage(parts);

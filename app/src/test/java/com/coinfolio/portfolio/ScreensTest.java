@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import com.coinfolio.portfolio.domain.*;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -97,6 +98,10 @@ public class ScreensTest {
         idle();
         // The sign-in card is Compose: LoginScreenTest checks its texts and button.
         assertNotNull("sign-in card", fixture.get("loginHost"));
+        // The page is drawn as one Compose view, its column of Views left empty.
+        assertNotNull("the page is one Compose view", fixture.get("column"));
+        assertEquals(0, ((android.view.ViewGroup) fixture.get("content")).getChildCount());
+        assertFalse("The Google button", UiNodes.tagged(root(), "login.google").isEmpty());
     }
 
     @Test public void portfolioShowsBalanceAndAssets() throws Exception {
