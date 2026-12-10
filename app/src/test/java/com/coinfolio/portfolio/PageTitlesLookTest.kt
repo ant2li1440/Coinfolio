@@ -9,7 +9,6 @@ import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
-import com.coinfolio.portfolio.ui.kit.PageColumnView
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -33,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
  * The titles over the history on «Аналитика» («История портфеля») and on a coin's page («История»), and the note
  * «Аналитика» shows while the portfolio loads, in the real MainActivity, pixel for pixel as the screen shows them; in
  * the light and dark themes and in English. Each is recorded in titles/, so it can be drawn another way (by
- * Compose) and shown to look the same. Each page is drawn as one Compose view (PageColumnView): the note is a part of
+ * Compose) and shown to look the same. Each page is drawn as one Compose view (PageView): the note is a part of
  * the page, and a history panel's title line stands as far under the part over it as the page of Views placed it.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -121,16 +120,15 @@ class PageTitlesLookTest {
     /** Draws [scene] and returns its text, as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
-        val page = fixture.get("column") as PageColumnView?
-        assertTrue("${scene.name}: the page is drawn as one Compose view", page != null)
-        return showPart(scene, page!!, I18n.tr(scene.text))
+        assertTrue("${scene.name}: the page shows its parts", fixture.get("column") != null)
+        return showPart(scene, fixture.get("pageView") as View, I18n.tr(scene.text))
     }
 
     /**
      * [text] on [page], a page drawn as one Compose view, as the screen shows it: the page is scrolled so that it is
      * in the middle.
      */
-    private fun showPart(scene: Scene, page: PageColumnView, text: String?): Bitmap {
+    private fun showPart(scene: Scene, page: View, text: String?): Bitmap {
         val before = line(scene, page, text)
         val top = IntArray(2).also { page.getLocationOnScreen(it) }[1]
         (fixture.get("columnScroll") as ScrollState).dispatchRawDelta(
@@ -147,7 +145,7 @@ class PageTitlesLookTest {
      * Where [text] is on screen on [page]: the whole part of the page that is a note, or a history panel's title line
      * with the spacing over and under its text, which stands [Scene.gap] dp under the part over it.
      */
-    private fun line(scene: Scene, page: PageColumnView, text: String?): Rect {
+    private fun line(scene: Scene, page: View, text: String?): Rect {
         val said = UiNodes.texts(page, whole = true).filter { it.value == text }
         assertEquals("${scene.name}: «$text» on the page once", 1, said.size)
         val bounds = said[0].bounds

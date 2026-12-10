@@ -6,7 +6,7 @@ import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
-import com.coinfolio.portfolio.ui.kit.PageColumnView
+import com.coinfolio.portfolio.ui.kit.PageColumn
 
 /** [block] drawn alone in a view, as the history panel (HistoryPanel) draws it under its controls. */
 internal fun blockView(context: Context, block: ChartBlock): View =
@@ -67,8 +67,8 @@ internal class ShownPanel(val panel: HistoryPanel, private val drawer: View, pri
  * when there is none.
  */
 internal fun shownPanel(fixture: ScreensVisualTest, text: String?): ShownPanel? {
-    val page = fixture.get("column") as PageColumnView? ?: return null
-    val shown = page.parts.firstNotNullOfOrNull { it as? HistoryPanel }
-        ?.let { ShownPanel(it, page, fixture.get("columnScroll") as ScrollState) }
+    val column = fixture.get("column") as PageColumn? ?: return null
+    val shown = column.parts.firstNotNullOfOrNull { it as? HistoryPanel }
+        ?.let { ShownPanel(it, fixture.get("pageView") as View, fixture.get("columnScroll") as ScrollState) }
     return shown?.takeIf { panel -> panel.texts().any { it.value == text } }
 }

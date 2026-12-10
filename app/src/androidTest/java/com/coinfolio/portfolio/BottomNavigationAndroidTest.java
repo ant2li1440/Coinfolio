@@ -210,8 +210,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             assertEquals(i==active,item.getSelected());
             assertTrue("Five tabs of one width",Math.abs(item.getBounds().width()-width)<=1);
         }
-        View viewport=(View)get("composePage");  // Compose pages (purchases) scroll by themselves
-        if(viewport==null&&get("rowsList")!=null)viewport=((RowsList)get("rowsList")).view();
+        View viewport=(View)get("pageView");  // The page's Compose view scrolls by itself
         assertTrue("The last rows have their own viewport above the bar",bounds(viewport).bottom<=geometry.top);
     }
 

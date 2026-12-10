@@ -6,19 +6,20 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.coinfolio.portfolio.ui.kit.PageContent
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -30,7 +31,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** Each render gets a fresh page in one shell; on it goes a list of rows or a page drawn by Compose. */
+/**
+ * Each render gets a fresh page in one shell, drawn by one Compose view: it shows the page's parts, a list of rows or
+ * the purchases, and on the home page it is pulled to refresh prices.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ScreenFrameTest {
@@ -67,6 +71,29 @@ class ScreenFrameTest {
     private fun rowsOnScreen(list: RowsList): List<Pair<Int, Int>> =
         list.rowsOnScreen().entries.map { (it.key as Int) to it.value }.sortedBy { it.second }
 
+    /**
+     * A finger pulling [page] down by [px] from a quarter of its height and lifting, then what is due over a second:
+     * a pull far enough has the page let go.
+     */
+    private fun pull(page: View, px: Int) {
+        val x = page.width / 2f
+        val from = page.height / 4f
+        val down = SystemClock.uptimeMillis()
+        fun touch(action: Int, y: Float) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+            page.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        touch(MotionEvent.ACTION_DOWN, from)
+        for (step in 1..DRAG_STEPS) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAG_STEP_MS))
+            touch(MotionEvent.ACTION_MOVE, from + step * px / DRAG_STEPS)
+        }
+        touch(MotionEvent.ACTION_UP, from + px)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        idle()
+    }
+
     /** The Compose root under [view]. */
     private fun composeRoot(view: View): ViewRootForTest? = when (view) {
         is ViewRootForTest -> view
@@ -77,24 +104,37 @@ class ScreenFrameTest {
     @Test fun aPageHasTheMarginsAndPullItAskedFor() {
         assertNull("Nothing was drawn before", frame.begin(theme, true, false))
         assertEquals(Rect(kit.dp(16), kit.dp(10), kit.dp(16), kit.dp(24)), frame.padding())
-        assertNull(frame.pullPrices)
-        assertEquals("Nothing on the page yet", 0, frame.screenRoot.childCount)
+        assertFalse(frame.pageView.pulls)
+        assertEquals("One Compose view, all of the page", 1, frame.screenRoot.childCount)
+        assertSame(frame.pageView, frame.screenRoot.getChildAt(0))
+        assertNull("Nothing on the page yet", frame.pageView.content)
         assertNull(frame.page())
         val first = frame.screenRoot
         assertSame("The previous page is handed back to be replaced", first, frame.begin(theme, false, true))
         assertEquals(Rect(kit.dp(12), kit.dp(4), kit.dp(12), kit.dp(8)), frame.padding())
-        assertSame(frame.screenRoot, frame.pullPrices.parent)
+        assertTrue(frame.pageView.pulls)
+        assertSame(frame.pageView, frame.screenRoot.getChildAt(0))
         assertNull(frame.page())
     }
 
-    @Test fun pullingTheHomePageRefreshesPricesAndStopsTheSpinner() {
-        frame.begin(theme, false, true)
-        frame.pullPrices.isRefreshing = true
-        val listener = SwipeRefreshLayout::class.java.getDeclaredField("mListener")
-            .apply { isAccessible = true }.get(frame.pullPrices) as SwipeRefreshLayout.OnRefreshListener
-        listener.onRefresh()
+    /** A finger pulling the home page down from its top far enough refreshes the prices as it lifts. */
+    @Test fun aPullFromTheTopOfTheHomePageRefreshesPrices() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
+        idle()
+        pull(frame.pageView, kit.dp(PULL_DP))
         assertEquals(listOf("refresh"), calls)
-        assertFalse(frame.pullPrices.isRefreshing)
+        pull(frame.pageView, kit.dp(PULL_DP))
+        assertEquals("The spinner went back: the page is pulled again", listOf("refresh", "refresh"), calls)
+    }
+
+    /** A page without the pull (any but the home page) pulled down refreshes nothing. */
+    @Test fun aPageWithoutThePullRefreshesNothing() {
+        frame.attach(frame.begin(theme, false, false), theme, true, "analytics")
+        frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
+        idle()
+        pull(frame.pageView, kit.dp(PULL_DP))
+        assertEquals(emptyList<String>(), calls)
     }
 
     @Test fun theShellIsMadeOnceAndEachPageReplacesTheLastAboveTheTabs() {
@@ -118,7 +158,8 @@ class ScreenFrameTest {
         frame.showRowsTop(listOf(BlankPart(ROW_DP, HEADER)))
         val list = frame.rowsList
         assertNotNull(list)
-        assertSame(frame.pullPrices, list.view().parent)
+        assertSame("The page shows the list", list, frame.pageView.content)
+        assertSame(frame.pageView, list.view())
         assertSame(list.view(), frame.page())
         assertSame("The list reveals its first part", list, frame.composeTop())
         assertEquals("The parts and three rows", 4, list.count())
@@ -148,35 +189,44 @@ class ScreenFrameTest {
         assertEquals("As tall as the new rows, no gap", kit.dp(OTHER_ROW_DP), again[1].second - again[0].second)
     }
 
+    /** On a list the pull refreshes prices only at the list's start: scrolled down, the list scrolls back first. */
     @Test fun thePullRefreshesPricesOnlyWhenTheListIsAtItsStart() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
         frame.showRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList
-        assertFalse("At the start", frame.pullPrices.canChildScrollUp())
         assertTrue(list.canScroll(1))
-        list.scrollBy(kit.dp(100))
+        list.scrollBy(kit.dp(FAR_DP))
         idle()
-        assertTrue("Scrolled down: the list scrolls back first", frame.pullPrices.canChildScrollUp())
         assertTrue(list.canScroll(-1))
         val firstRow = rowsOnScreen(list).first().first
         assertEquals("The rows shown start at the first item shown", list.firstShown() - 1, firstRow)
+        val scrolled = list.firstShown()
+        pull(frame.pageView, kit.dp(PULL_DP))
+        assertTrue("Scrolled down: the list scrolls back", list.firstShown() < scrolled)
+        assertFalse("No refresh", calls.contains("refresh"))
+        list.showAt(0, 0)
+        idle()
+        pull(frame.pageView, kit.dp(PULL_DP))
+        assertTrue("At the start: a refresh", calls.contains("refresh"))
         list.showAt(list.count() - 1, 0)
         idle()
         assertEquals("At the end", list.count() - 1, list.lastShown())
         assertFalse(list.canScroll(1))
     }
 
-    /** On a page drawn as one Compose view the pull refreshes prices only when the page is at its top. */
-    @Test fun thePullRefreshesPricesOnlyWhenTheComposePageIsAtItsTop() {
+    /** On a page showing its parts the pull refreshes prices only when the page is at its top. */
+    @Test fun thePullRefreshesPricesOnlyWhenThePageIsAtItsTop() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
         frame.showColumn(listOf(BlankPart(TALLER_PART_DP, HEADER), BlankPart(TALLER_PART_DP, FIELD)), false, 0)
         idle()
-        assertSame(frame.pullPrices, frame.column.parent)
-        assertFalse("At the top", frame.pullPrices.canChildScrollUp())
-        frame.columnScroll()!!.dispatchRawDelta(kit.dp(100).toFloat())
+        assertSame("The page shows its parts", frame.column, frame.pageView.content)
+        frame.columnScroll()!!.dispatchRawDelta(kit.dp(FAR_DP).toFloat())
         idle()
-        assertTrue("Scrolled down: the page scrolls back first", frame.pullPrices.canChildScrollUp())
+        val scrolled = frame.columnScroll()!!.value
+        pull(frame.pageView, kit.dp(PULL_DP))
+        assertTrue("Scrolled down: the page scrolls back", frame.columnScroll()!!.value < scrolled)
+        assertFalse("No refresh", calls.contains("refresh"))
     }
 
     /**
@@ -189,7 +239,7 @@ class ScreenFrameTest {
         frame.showRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
         val list = frame.rowsList
-        val page = frame.pullPrices
+        val page = frame.pageView
         val x = page.width / 2f
         val from = page.height * 3 / 4f
         val down = SystemClock.uptimeMillis()
@@ -206,7 +256,6 @@ class ScreenFrameTest {
         idle()
         val dragged = list.firstShown()
         assertTrue("The rows follow the finger", dragged > 0)
-        assertFalse("No refresh", page.isRefreshing)
         assertFalse("Moving", frame.listIdle())
         assertEquals(listOf("scrolling"), calls.distinct())
         touch(MotionEvent.ACTION_UP, from - DRAG_STEPS * kit.dp(12))
@@ -338,20 +387,23 @@ class ScreenFrameTest {
         assertEquals(2, calls.size)
     }
 
-    @Test fun aComposePageGoesOnThePageAndLeavesItsOldParent() {
+    @Test fun aPageShowsWhatItIsGivenInPlaceOfWhatItShowed() {
         frame.attach(frame.begin(theme, true, false), theme, true, "purchases")
-        val page = LinearLayout(activity)
-        LinearLayout(activity).addView(page)
-        frame.showComposePage(page, null)
-        assertSame(frame.screenRoot, page.parent)
-        assertSame(page, frame.page())
-        assertEquals(1, frame.screenRoot.childCount)
+        val page = Blank()
+        frame.showPage(page, null)
+        assertSame(page, frame.pageView.content)
+        assertSame(frame.pageView, frame.page())
         assertNull(frame.rowsList)
-        val next = LinearLayout(activity)
-        frame.showComposePage(next, null)
-        assertNull("The first page left", page.parent)
-        assertSame(frame.screenRoot, next.parent)
-        assertEquals(1, frame.screenRoot.childCount)
+        val next = Blank()
+        frame.showPage(next, null)
+        assertSame(next, frame.pageView.content)
+        assertSame(frame.pageView, frame.page())
+    }
+
+    /** What a page shows: nothing. */
+    private class Blank : PageContent {
+        @Composable
+        override fun Content() = Unit
     }
 
     /** A portfolio grown long: the list takes the place of the page drawn as one Compose view, with its parts. */
@@ -360,10 +412,10 @@ class ScreenFrameTest {
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         val column = frame.column
         frame.showRows(3, BlankRows.of(ROW_DP), 0)
-        assertNull("The page left", column.parent)
-        assertSame(frame.pullPrices, frame.rowsList.view().parent)
+        assertNotSame("The parts left", column, frame.pageView.content)
+        assertSame(frame.rowsList, frame.pageView.content)
         assertNull(frame.column)
-        assertSame(frame.rowsList.view(), frame.page())
+        assertSame(frame.pageView, frame.page())
         idle()
         assertEquals("The page's parts are on top of the list", 1, UiNodes.tagged(frame.rowsList.view(), HEADER).size)
     }
@@ -371,6 +423,12 @@ class ScreenFrameTest {
     private companion object {
         const val DRAG_STEPS = 10
         const val DRAG_STEP_MS = 10L
+
+        /** How far a finger pulls a page down: far enough to refresh the prices from its top. */
+        const val PULL_DP = 300
+
+        /** How far a page is scrolled down to be well away from its top. */
+        const val FAR_DP = 1000
 
         /** Heights of the rows in the lists: about a coin row's, another, and rows of a long list. */
         const val ROW_DP = 40

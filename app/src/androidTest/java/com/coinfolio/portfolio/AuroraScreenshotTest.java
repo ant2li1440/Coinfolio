@@ -22,8 +22,9 @@ import android.widget.TextView;
 import androidx.compose.foundation.ScrollState;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.coinfolio.portfolio.ui.kit.KitPages;
-import com.coinfolio.portfolio.ui.kit.PageColumnView;
+import com.coinfolio.portfolio.ui.kit.PageColumn;
 import com.coinfolio.portfolio.ui.kit.PagePart;
+import com.coinfolio.portfolio.ui.kit.PageView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -137,7 +138,7 @@ public class AuroraScreenshotTest {
                     ChartBlock block=shown.getBlock();
                     assertNotNull("The history panel has its chart",block);
                     // The panel draws itself in a page of Views, or the page drawn as one Compose view draws it.
-                    View panel=get("column")!=null?(View)get("column"):shown;
+                    View panel=get("column")!=null?(View)get("pageView"):shown;
                     // The chart's block (its readout, the chart and the explanation) all on screen.
                     showBlock(panel,block.getPlace());
                     // The chart as a screen reader meets it: what it hears says how to pick a date.
@@ -151,9 +152,10 @@ public class AuroraScreenshotTest {
                     panel.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
                 });
                 capture(mode+"-09-history");
+                // Each step is its own: the page a step opens is drawn by Compose in a frame to come.
+                onMain(() -> tap("Назад"));
+                onMain(this::openEthereum);
                 onMain(() -> {
-                    tap("Назад");
-                    openEthereum();
                     // 3.0 editorial header: coin name overline and the ticker set large, whether a TextView or
                     // Compose shows it.
                     assertTrue("The ticker is on the coin's page", UiNodes.texts(activity.getWindow().getDecorView())
@@ -192,11 +194,9 @@ public class AuroraScreenshotTest {
                     page.dispatchRawDelta(page.getMaxValue());
                 });
                 capture(mode + "-05-settings-bottom");
-                onMain(() -> {
-                    tap("К портфелю");
-                    openEthereum();
-                    tap("Купить");
-                });
+                onMain(() -> tap("К портфелю"));
+                onMain(this::openEthereum);
+                onMain(() -> tap("Купить"));
                 // The form's fields are drawn by Compose, which shows them in the window's next frame.
                 awaitDialogFields(4, "The real purchase form keeps its four editable fields");
                 onMain(() -> {
@@ -267,7 +267,7 @@ public class AuroraScreenshotTest {
         }
         AtomicReference<String> state=new AtomicReference<>();
         onMain(()->{
-            View page=(View)get("column");
+            View page=(View)get("pageView");
             ChartBlock chart=chartBlock(activity.getWindow().getDecorView());
             Object list=get("rowsList");
             state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
@@ -667,9 +667,9 @@ public class AuroraScreenshotTest {
     static HistoryPanel historyPanel(View root) {
         View panel = findView(root, v -> v instanceof HistoryPanel);
         if (panel != null) return (HistoryPanel) panel;
-        View page = findView(root, v -> v instanceof PageColumnView);
-        if (page == null) return null;
-        for (PagePart part : ((PageColumnView) page).getParts()) {
+        View page = findView(root, v -> v instanceof PageView);
+        if (page == null || !(((PageView) page).getContent() instanceof PageColumn)) return null;
+        for (PagePart part : ((PageColumn) ((PageView) page).getContent()).getParts()) {
             if (part instanceof HistoryPanel) return (HistoryPanel) part;
         }
         return null;
@@ -827,10 +827,9 @@ public class AuroraScreenshotTest {
         prices.putAll(changed);
         quotes.replace(prices, quotes.getRanks(), quotes.getTime());
     }
-    /** What moves when the page changes: the page drawn by Compose, or the list of rows. */
+    /** What moves when the page changes: the page's Compose view. */
     View movingPage() throws Exception {
-        Object compose = get("composePage");
-        return compose != null ? (View) compose : ((RowsList) get("rowsList")).view();
+        return (View) get("pageView");
     }
 
     Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }
@@ -972,11 +971,32 @@ public class AuroraScreenshotTest {
     }
 
     interface Checked { void run() throws Exception; }
+
+    /**
+     * Runs [action] on the main thread once the window has drawn two more frames: Compose shows what a step changed in
+     * a frame to come, as a person's next touch comes after it, so each step finds the screen the last one left.
+     */
     void onMain(Checked action) throws Exception {
+        awaitFrames(2);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> { try { action.run(); } catch (Throwable error) { failure.set(error); } });
         Throwable error = failure.get();
         if (error instanceof Exception) throw (Exception) error;
         if (error != null) throw new AssertionError("Native screenshot setup failed", error);
+    }
+
+    /** Waits until the main thread has run [count] frames from now, five seconds at most. */
+    private void awaitFrames(int count) throws InterruptedException {
+        java.util.concurrent.CountDownLatch frames = new java.util.concurrent.CountDownLatch(count);
+        instrumentation.runOnMainSync(() -> nextFrame(frames));
+        frames.await(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** Counts down [frames] in the next frame, and in each after it until it is at zero. */
+    private static void nextFrame(java.util.concurrent.CountDownLatch frames) {
+        android.view.Choreographer.getInstance().postFrameCallback(time -> {
+            frames.countDown();
+            if (frames.getCount() > 0) nextFrame(frames);
+        });
     }
 }

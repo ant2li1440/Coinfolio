@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -271,6 +272,12 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
 
     private var focus: FocusRequester? = null
 
+    /**
+     * The cursor was asked for while no field showed this state (a page drawn anew is composed as it is first laid
+     * out): the field shown next takes it.
+     */
+    private var cursorAsked = false
+
     /** What is typed in the field. */
     val text: String get() = value.text
 
@@ -296,9 +303,21 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
         toEnd()
     }
 
-    /** Gives the field shown now the cursor, where it was (after the text when nothing moved it). */
+    /**
+     * Gives the field shown now the cursor, where it was (after the text when nothing moved it); with no field shown
+     * yet, the field shown next takes it as it is shown.
+     */
     fun takeCursor() {
-        val requester = focus ?: return
+        val requester = focus
+        if (requester == null) {
+            cursorAsked = true
+            return
+        }
+        cursorAsked = false
+        give(requester)
+    }
+
+    private fun give(requester: FocusRequester) {
         placing = true
         try {
             requester.requestFocus()
@@ -337,6 +356,13 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
         DisposableEffect(this, requester) {
             focus = requester
             onDispose { if (focus === requester) focus = null }
+        }
+        // Once the field is in place, it takes the cursor asked for before it was shown.
+        LaunchedEffect(this, requester) {
+            if (cursorAsked && focus === requester) {
+                cursorAsked = false
+                give(requester)
+            }
         }
         return requester
     }

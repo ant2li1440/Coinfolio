@@ -98,7 +98,7 @@ public class ScreensTest {
         idle();
         // The sign-in card is Compose: LoginScreenTest checks its texts and button.
         assertNotNull("sign-in card", fixture.get("loginHost"));
-        assertNotNull("the page is one Compose view", fixture.get("column"));
+        assertNotNull("the page shows its parts", fixture.get("column"));
         assertFalse("The Google button", UiNodes.tagged(root(), "login.google").isEmpty());
     }
 
@@ -162,7 +162,7 @@ public class ScreensTest {
         assertTrue(UiNodes.texts(root()).stream().anyMatch(t -> t.getValue().equals("$30 752,64")));
         // The figures under the hero are Compose: AssetScreenTest checks them.
         assertNotNull(fixture.get("assetHost"));
-        assertNotNull("the page is one Compose view", fixture.get("column"));
+        assertNotNull("the page shows its parts", fixture.get("column"));
     }
 
     @Test public void coinTabsOperationMenuAndBack() throws Exception {
@@ -206,7 +206,7 @@ public class ScreensTest {
         fixture.invoke("render");
         idle();
         // The page's title, on the page drawn as one Compose view.
-        View page = (View) fixture.get("column");
+        View page = (View) fixture.get("pageView");
         assertTrue(UiNodes.texts(page).stream().anyMatch(t -> t.getValue().equals("Аналитика")));
         assertNotNull(find(root(), v -> v instanceof androidx.compose.ui.platform.ComposeView));
         assertNotNull(fixture.get("analyticsHost"));

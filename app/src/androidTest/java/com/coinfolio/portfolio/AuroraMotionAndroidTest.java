@@ -102,6 +102,9 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             onMain(()->{
                 assertTrue("The row's click handler ran",requiredFirstCoin().click());
                 assertNotNull(get("selectedCoinId"));
+            });
+            // The coin's page is drawn by Compose in a frame to come.
+            onMain(()->{
                 // «Купить» is found as a screen reader finds it, whether a View or a Compose button.
                 UiNodes.Node buy=UiNodes.find(root(),"Купить");
                 assertNotNull("«Купить» is on the coin page",buy);

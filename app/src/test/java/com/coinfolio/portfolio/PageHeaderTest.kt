@@ -6,11 +6,9 @@ import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
-import com.coinfolio.portfolio.ui.kit.PageColumnView
 import com.coinfolio.portfolio.ui.kit.PagePart
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -85,7 +83,7 @@ class PageHeaderTest {
         val parts = mutableListOf<PagePart>()
         add(parts)
         content.removeAllViews()
-        val page = PageColumnView(activity, parts, Rect(0, kit.dp(TOP_DP), 0, 0), ScrollState(0))
+        val page = partsView(activity, parts, Rect(0, kit.dp(TOP_DP), 0, 0))
         content.addView(page, LinearLayout.LayoutParams(-1, -1))
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdle()

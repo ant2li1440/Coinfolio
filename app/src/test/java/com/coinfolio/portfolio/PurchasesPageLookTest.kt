@@ -89,7 +89,7 @@ class PurchasesPageLookTest {
         fixture.set("selectedSection", "purchases")
         fixture.invoke("render")
         settle()
-        val list = (fixture.invoke("purchasesPage") as PurchasesPage).purchasesHost().view
+        val list = fixture.get("pageView") as View
         val screen = drawn(fixture.activity.window.decorView)
         val at = IntArray(2).also { list.getLocationOnScreen(it) }
         return Bitmap.createBitmap(screen, at[0], at[1], list.width, min(list.height, screen.height - at[1]))

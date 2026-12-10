@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio.ui.purchases
 
 import android.animation.TimeInterpolator
-import android.content.Context
 import android.graphics.Rect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,8 +29,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +47,7 @@ import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.kit.PageContent
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.PageParts
 import com.coinfolio.portfolio.ui.kit.PageTop
@@ -74,8 +72,8 @@ data class PurchasesColors(val text: Int, val muted: Int, val line: Int, val pre
  * above the rows, with the column's padding round them), then the rows and, after a short table, the button to add
  * one. As the page comes on screen its heading can be revealed apart ([RevealsTop]). One instance per activity.
  */
-class PurchasesHost(context: Context, private val model: PurchasesViewModel,
-                    private val open: (Portfolio.Purchase) -> Unit) : RevealsTop {
+class PurchasesHost(private val model: PurchasesViewModel, private val open: (Portfolio.Purchase) -> Unit) :
+    RevealsTop, PageContent {
     private val header = mutableStateOf<List<PagePart>>(emptyList())
     private val headerPadding = mutableStateOf(Rect())
 
@@ -86,13 +84,11 @@ class PurchasesHost(context: Context, private val model: PurchasesViewModel,
     private val colors = mutableStateOf<PurchasesColors?>(null)
     private val list = model.listPosition.let { LazyListState(it[0], it[1]) }
 
-    val view: ComposeView = ComposeView(context).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setContent {
-            pageTop.Motion()
-            val state by model.state.collectAsStateWithLifecycle()
-            colors.value?.let { Page(state, it) }
-        }
+    @Composable
+    override fun Content() {
+        pageTop.Motion()
+        val state by model.state.collectAsStateWithLifecycle()
+        colors.value?.let { Page(state, it) }
     }
 
     override val firstHeight: Int get() = pageTop.height

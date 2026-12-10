@@ -316,7 +316,7 @@ class HistoryChartMotionTest {
         drawAgain()
         frame()
         // The page is scrolled at once to the chart's top, as a page drawn as one Compose view scrolls.
-        val page = screen.fixture.get("column") as View
+        val page = screen.fixture.get("pageView") as View
         val pageTop = IntArray(2).also { page.getLocationOnScreen(it) }[1]
         val scroll = screen.fixture.get("columnScroll") as ScrollState
         scroll.dispatchRawDelta((chartNode().bounds.top - pageTop).toFloat())
