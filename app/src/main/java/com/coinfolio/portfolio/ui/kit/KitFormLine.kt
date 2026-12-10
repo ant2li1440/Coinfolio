@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 
@@ -27,10 +28,12 @@ import com.coinfolio.portfolio.R
  */
 @Composable
 fun KitFormText(value: String, size: Int, color: Int, bold: Boolean, modifier: Modifier = Modifier) =
-    Box(Modifier.width(IntrinsicSize.Max)) {
-        val type = kitType(size.sp, bold).copy(fontSize = kitViewSize(kitShownSp(size)))
-        KitLabel(value, type, color, modifier)
-    }
+    Box(Modifier.width(IntrinsicSize.Max)) { KitLabel(value, kitFormType(size, bold), color, modifier) }
+
+/** The type of a dialog's or form's text at [size] (KitFormText), semi-bold when [bold]. */
+@Composable
+fun kitFormType(size: Int, bold: Boolean): TextStyle =
+    kitType(size.sp, bold).copy(fontSize = kitViewSize(kitShownSp(size)))
 
 /**
  * A line of a dialog or form that changes as the form is used (ViewKit.formLine): what a search is doing, what is

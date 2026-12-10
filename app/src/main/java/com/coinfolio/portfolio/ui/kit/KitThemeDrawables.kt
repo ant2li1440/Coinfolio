@@ -62,7 +62,6 @@ internal class KitThemeDrawables(private vararg val drawables: Drawable) : Drawa
         fun state(checked: Boolean) = if (checked) CHECKED else UNCHECKED
 
         /** The drawable [attribute] of the theme's style [style] (as radioButtonStyle's button), a copy of its own. */
-        @JvmStatic
         fun of(theme: Resources.Theme, style: Int, attribute: Int): Drawable {
             val styled = theme.obtainStyledAttributes(null, intArrayOf(attribute), style, 0)
             val drawable = requireNotNull(styled.getDrawable(0)).mutate()

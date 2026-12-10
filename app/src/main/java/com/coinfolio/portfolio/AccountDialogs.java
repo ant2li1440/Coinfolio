@@ -4,7 +4,6 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.res.Resources;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,7 +12,6 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.DatePicker;
 import android.widget.ListView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
@@ -30,7 +28,6 @@ import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
-import com.coinfolio.portfolio.ui.kit.KitThemeDrawables;
 import com.coinfolio.portfolio.ui.kit.KitToggleView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
@@ -209,11 +206,15 @@ final class AccountDialogs {
     /**
      * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
      * a switch, choices or a check box drawn by Compose, a coin's sign, an icon button and a button of the dialog
-     * draw themselves in the colours they are given. A list of coins takes the theme's arrow and open window anew.
+     * draw themselves in the colours they are given. The list of coins takes the theme's arrow and open window anew.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
-        if (view instanceof Spinner) restyle((Spinner) view);
+        if (view instanceof CoinChoiceView) {
+            CoinChoiceView choice = (CoinChoiceView) view;
+            choice.restyle(kit.coinChoiceLook(choice.getCoins()));
+            return;
+        }
         if (view instanceof OptionsView) {
             ((OptionsView) view).setColors(kit.optionColors());
             return;
@@ -269,18 +270,6 @@ final class AccountDialogs {
             ViewGroup parent = (ViewGroup) view;
             for (int i = 0; i < parent.getChildCount(); i++) styleView(parent.getChildAt(i));
         }
-    }
-
-    /**
-     * A spinner drew its arrow and the window it opens from the theme of its activity when it was made. The theme
-     * changed since (AuroraTheme.applyThemeResource): both are made again from it, as a spinner made now has them.
-     * A list open now keeps its look until it closes; it opens again in the new one.
-     */
-    private static void restyle(Spinner spinner) {
-        Resources.Theme theme = spinner.getContext().getTheme();
-        int style = android.R.attr.spinnerStyle;
-        spinner.setBackground(KitThemeDrawables.of(theme, style, android.R.attr.background));
-        spinner.setPopupBackgroundDrawable(KitThemeDrawables.of(theme, style, android.R.attr.popupBackground));
     }
 
     /**

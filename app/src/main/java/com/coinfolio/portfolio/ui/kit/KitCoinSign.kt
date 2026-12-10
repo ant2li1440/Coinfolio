@@ -93,7 +93,7 @@ fun KitCoinSign(look: KitCoinSignLook, size: Int) {
     }
 }
 
-/** The coin's sign as a View, for pages, dialogs and the coin picker's spinner still made of Views. */
+/** The coin's sign as a View, for pages and dialogs still made of Views. */
 object KitCoinSigns {
     /** The sign [size] dp across ([KitCoinSign]) as a View: see [KitCoinSignView]. */
     @JvmStatic
@@ -101,11 +101,11 @@ object KitCoinSigns {
 }
 
 /**
- * The sign [size] dp across ([KitCoinSign]) as a View, which composes once it is on a window: a spinner measures the
- * row it shows before the row is on any window, and Compose cannot compose there. A dialog's or a spinner list's
- * window is given the activity's lifecycle and saved state first ([ownWindowByActivity]), as a page's window has
- * them. [recolor] gives it the colours of a theme that changed while it is shown (a dialog restyled). Only made from
- * code (ViewKit.coinIcon), never from a layout file, so it needs no layout constructors.
+ * The sign [size] dp across ([KitCoinSign]) as a View, which composes once it is on a window: a row of Views can be
+ * measured before it is on any window, and Compose cannot compose there. A dialog's window is given the activity's
+ * lifecycle and saved state first ([ownWindowByActivity]), as a page's window has them. [recolor] gives it the colours
+ * of a theme that changed while it is shown (a dialog restyled). Only made from code (ViewKit.coinIcon), never from a
+ * layout file, so it needs no layout constructors.
  */
 @SuppressLint("ViewConstructor")
 class KitCoinSignView(context: Context, look: KitCoinSignLook, size: Int) : FrameLayout(context) {

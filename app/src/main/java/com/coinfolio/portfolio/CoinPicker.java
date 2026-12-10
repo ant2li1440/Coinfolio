@@ -2,12 +2,8 @@ package com.coinfolio.portfolio;
 
 import android.app.Dialog;
 import android.content.DialogInterface;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 
 import androidx.activity.ComponentActivity;
 
@@ -80,24 +76,12 @@ final class CoinPicker {
         BooleanSupplier session = host.session();
         List<Portfolio.Asset> available = host.assets();
         LinearLayout box = box(12);
-        Spinner spinner = new Spinner(activity);
-        ArrayAdapter<Portfolio.Asset> adapter = new ArrayAdapter<Portfolio.Asset>(activity,
-                android.R.layout.simple_spinner_item, available) {
-            @Override public View getView(int position, View reused, ViewGroup parent) {
-                return kit.spinnerRow(getItem(position), 15, false);
-            }
-
-            @Override public View getDropDownView(int position, View reused, ViewGroup parent) {
-                LinearLayout row = kit.spinnerRow(getItem(position), 14, true);
-                row.setPadding(dp(12), dp(6), dp(12), dp(6));
-                return row;
-            }
-        };
-        spinner.setAdapter(adapter);
-        box.addView(spinner);
+        CoinChoiceView choice = new CoinChoiceView(activity, available, kit.coinChoiceLook(available));
+        box.addView(choice, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         KitDialog dialog = host.question().setTitle("Выберите монету").setView(box)
                 .setPositiveButton("Продолжить", (d, w) -> {
-                    if (session.getAsBoolean()) picked.accept(available.get(spinner.getSelectedItemPosition()));
+                    if (session.getAsBoolean()) picked.accept(available.get(choice.getChosen()));
                 })
                 .setNeutralButton("Добавить монету", (d, w) -> {
                     if (session.getAsBoolean()) search(picked);

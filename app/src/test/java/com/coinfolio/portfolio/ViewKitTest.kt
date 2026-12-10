@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.os.Looper
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitFieldState
@@ -111,15 +110,18 @@ class ViewKitTest {
 
     /**
      * A row naming a coin in a dialog or form says its name, and its ID when asked, in a text drawn by Compose; the
-     * same row in the coin picker's spinner says it in a TextView, which the spinner can measure off any window.
+     * list of coins in «Выберите монету» says the same of each coin, in the theme's ink, beside the coin's sign.
      */
-    @Test fun aCoinRowSaysItsCoinInComposeAndASpinnerRowInATextView() {
+    @Test fun aCoinRowSaysItsCoinInComposeAsTheListOfCoinsDoes() {
         val ethereum = Portfolio.asset("ethereum")
         val named = kit.assetRow(ethereum, 14, true).getChildAt(1) as KitFormLineView
         assertEquals("Ethereum · ETH\nID: ethereum", named.getText())
         assertEquals("aurora.text", named.tag)
         assertEquals("Ethereum · ETH", (kit.assetRow(ethereum, 17, false).getChildAt(1) as KitFormLineView).getText())
-        val spinner = kit.spinnerRow(ethereum, 14, true).getChildAt(1) as TextView
-        assertEquals("Ethereum · ETH\nID: ethereum", spinner.text.toString())
+        assertEquals("Ethereum · ETH\nID: ethereum", ViewKit.assetTitle(ethereum, true))
+        assertEquals("Ethereum · ETH", ViewKit.assetTitle(ethereum, false))
+        val look = kit.coinChoiceLook(listOf(ethereum))
+        assertEquals(kit.ink, look.ink)
+        assertEquals(listOf("ethereum"), look.signs.map { it.id })
     }
 }

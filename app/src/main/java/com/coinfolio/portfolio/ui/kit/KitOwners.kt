@@ -20,8 +20,8 @@ private tailrec fun Context.activity(): ComponentActivity? = when (this) {
 
 /**
  * Gives the window [view] is on the lifecycle, view models and saved state of the activity the view belongs to,
- * where the window has none of its own. A page's window has them; a dialog's window and a spinner's list (a window
- * of its own) have none, and Compose cannot compose on such a window. Once given, Compose composes there by the
+ * where the window has none of its own. A page's window has them; a dialog's window has none, and Compose cannot
+ * compose on such a window. Once given, Compose composes there by the
  * activity, as on its pages, with the window's own recomposer, which ends when the window closes. Call it once the
  * view is on its window; a view whose context is no activity changes nothing.
  */

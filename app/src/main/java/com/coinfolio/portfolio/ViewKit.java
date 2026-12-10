@@ -46,7 +46,9 @@ import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrands;
 import com.coinfolio.portfolio.ui.portfolio.SwitchPlaced;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 
@@ -243,11 +245,13 @@ final class ViewKit {
     }
 
     /**
-     * The same row in the coin picker's spinner, its name still a TextView: a spinner measures its rows before they
-     * are on any window, and Compose cannot draw a text there.
+     * The look of the list of [coins] in «Выберите монету» (CoinChoiceView): the names in ink, and the sign of each
+     * coin as [coinSign] gives it now.
      */
-    LinearLayout spinnerRow(Portfolio.Asset asset, int size, boolean showId) {
-        return assetRow(asset, size, text(assetTitle(asset, showId), size, ink, true));
+    CoinChoiceLook coinChoiceLook(List<Portfolio.Asset> coins) {
+        List<KitCoinSignLook> signs = new ArrayList<>();
+        for (Portfolio.Asset coin : coins) signs.add(coinSign(coin));
+        return new CoinChoiceLook(ink, signs);
     }
 
     private LinearLayout assetRow(Portfolio.Asset asset, int size, View title) {
@@ -262,7 +266,8 @@ final class ViewKit {
         return row;
     }
 
-    private static String assetTitle(Portfolio.Asset asset, boolean showId) {
+    /** What a row naming [asset] says: «name · symbol», and «ID: …» under them when [showId]. */
+    static String assetTitle(Portfolio.Asset asset, boolean showId) {
         return asset.name + " · " + asset.symbol + (showId ? "\nID: " + asset.id : "");
     }
 
