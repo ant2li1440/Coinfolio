@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.SettingsRepository
+import com.coinfolio.portfolio.ui.kit.FormColumnView
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -107,11 +108,36 @@ class DialogNotesLookTest {
         settle()
     }
 
+    /** The form drawn as one Compose view under [view] that shows [text], or null. */
+    private fun form(view: View, text: String): FormColumnView? = when (view) {
+        is FormColumnView -> view.takeIf { UiNodes.texts(it, whole = true).any { node -> node.value == text } }
+        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { form(view.getChildAt(it), text) }
+        else -> null
+    }
+
+    /**
+     * The note saying [text] in a form drawn as one Compose view, under [root], as it is drawn: its text's place with
+     * 5dp above and below (KitSpaced), where a note of a column of Views was a view of its own.
+     */
+    private fun note(root: View, text: String): Bitmap {
+        val drawn = drawn(root)
+        val line = UiNodes.texts(root, whole = true).first { it.value == text }.bounds
+        val origin = IntArray(2).also { root.getLocationOnScreen(it) }
+        val ends = Math.round(NOTE_ENDS_DP * activity.resources.displayMetrics.density)
+        val shown = Rect(line).apply {
+            offset(-origin[0], -origin[1])
+            inset(0, -ends)
+        }
+        assertTrue("«$text» is in view", shown.top >= 0 && shown.bottom <= drawn.height)
+        return Bitmap.createBitmap(drawn, shown.left, shown.top, shown.width(), shown.height())
+    }
+
     /** The note of [scene] in the dialog on screen, as the dialog shows it. */
     private fun capture(scene: Scene): Bitmap {
         val dialog: Dialog = ShadowDialog.getLatestDialog()
         val root = dialog.window!!.decorView
         val text = I18n.tr(scene.text).orEmpty()
+        if (form(root, text) != null) return note(root, text)
         val shown = holding(root, text) ?: error("${scene.name}: «$text» is not in the dialog")
         shown.requestRectangleOnScreen(Rect(0, 0, shown.width, shown.height), true)
         settle()
@@ -183,6 +209,9 @@ class DialogNotesLookTest {
         const val STEP_MS = 100L
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
+
+        /** A note has this much above and below its text (KitSpaced). */
+        const val NOTE_ENDS_DP = 5
 
         val APPEARANCE: (SettingsDialogs) -> Unit = { it.showAppearance() }
 

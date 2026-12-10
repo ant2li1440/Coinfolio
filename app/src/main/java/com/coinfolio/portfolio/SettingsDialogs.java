@@ -6,12 +6,19 @@ import android.app.TimePickerDialog;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
+import com.coinfolio.portfolio.ui.kit.FormButton;
+import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormEdges;
+import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormSwitch;
+import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitCheckView;
 import com.coinfolio.portfolio.ui.kit.KitChoicesView;
+import com.coinfolio.portfolio.ui.kit.KitForm;
+import com.coinfolio.portfolio.ui.kit.KitFormControls;
 import com.coinfolio.portfolio.ui.kit.KitSliderView;
 import com.coinfolio.portfolio.ui.kit.KitSwitchView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
-import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 
 import java.util.Arrays;
@@ -87,28 +94,27 @@ final class SettingsDialogs {
 
     /** «Уведомления»: only the daily summary, at a time the user chooses. */
     void showNotifications() {
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(kit.dp(20), kit.dp(6), kit.dp(20), kit.dp(6));
-        KitSwitchView daily = toggle("Ежедневная сводка",
-                DailySummary.enabled(activity) && DailySummary.permitted(activity));
-        box.addView(daily, new LinearLayout.LayoutParams(-1, -2));
-        kit.addNote(box, "Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
-                + "Если суммы скрыты, в уведомлении будут только проценты.", 12, kit.muted);
-        PageButtonView time = kit.dialogButton("Время: " + DailySummary.time(activity), () -> {});
+        FormSwitch daily = new FormSwitch("Ежедневная сводка",
+                DailySummary.enabled(activity) && DailySummary.permitted(activity), on -> {
+                    if (on) host.requestNotifications();
+                    host.settings().setDailySummary(on);
+                    host.render();
+                });
+        FormButton time = new FormButton("Время: " + DailySummary.time(activity), false, () -> {});
         time.setAction(() -> new TimePickerDialog(activity, (picker, h, m) -> {
             host.settings().setDailySummaryTime(h, m);
             // Said in the interface's language: the button translates what it is given, as it draws it.
             time.setTitle("Время: " + DailySummary.time(activity));
             host.render();
         }, DailySummary.time(activity).getHour(), DailySummary.time(activity).getMinute(), true).show());
-        box.addView(time);
-        daily.setOnCheckedChange(on -> {
-            if (on) host.requestNotifications();
-            host.settings().setDailySummary(on);
-            host.render();
-        });
-        host.question().setTitle("Уведомления").setView(box).setPositiveButton("Готово", null).show();
+        List<FormPart> form = Arrays.asList(
+                KitFormControls.toggle(daily),
+                KitForm.remark("Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
+                        + "Если суммы скрыты, в уведомлении будут только проценты.", 12, FormTone.MUTED, false),
+                KitForm.button(time));
+        host.question().setTitle("Уведомления")
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(20, 6)))
+                .setPositiveButton("Готово", null).show();
     }
 
     /** «Внешний вид»: theme, motion, rounding, display currency and the artworks. */

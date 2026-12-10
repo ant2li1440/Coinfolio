@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormWords;
+import com.coinfolio.portfolio.ui.kit.FormTint;
 import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
@@ -163,11 +164,11 @@ final class FormParts {
 
     /** What the form works out from what is typed, saying what [line] says: 13sp, semi-bold, in ink ([preview]). */
     FormPart preview(KitLineText line) {
-        return KitForm.line(line, 13, FormTone.INK, true);
+        return KitForm.line(line, 13, new FormTint(FormTone.INK), true);
     }
 
     /** What is wrong with what is typed, saying what [line] says: 12sp in the loss colour ([error]). */
     FormPart error(KitLineText line) {
-        return KitForm.line(line, 12, FormTone.NEGATIVE, false);
+        return KitForm.line(line, 12, new FormTint(FormTone.NEGATIVE), false);
     }
 }
