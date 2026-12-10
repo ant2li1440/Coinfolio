@@ -324,8 +324,13 @@ public class AuroraScreenshotTest {
 
     void assertAssetHeadingSpacing() {
         View root=activity.getWindow().getDecorView();
-        UiNodes.Node search=UiNodes.find(root,"Поиск в портфеле");
-        UiNodes.Node filter=UiNodes.find(root,"Сортировка активов");
+        // Where the buttons are on the page, all of each, also below the screen's edge: a narrow screen shows the row
+        // only once the page is scrolled to it, and a page drawn as one Compose view cuts off what it does not show.
+        UiNodes.Node search=null,filter=null;
+        for(UiNodes.Node node:UiNodes.all(root,true)){
+            if(search==null&&"Поиск в портфеле".equals(node.getDescription()))search=node;
+            if(filter==null&&"Сортировка активов".equals(node.getDescription()))filter=node;
+        }
         assertNotNull("Поиск в портфеле",search);
         assertNotNull("Сортировка активов",filter);
         // The «Активы» row is a part of the page drawn as one Compose view: the title and both buttons are drawn in
