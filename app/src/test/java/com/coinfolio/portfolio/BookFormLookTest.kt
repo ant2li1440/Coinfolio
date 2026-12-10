@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -27,7 +27,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -61,7 +60,6 @@ class BookFormLookTest {
         override fun session() = BooleanSupplier { true }
         override fun open(id: String?) = Unit
         override fun operation(action: Consumer<CloudRepository.Completion>) = Unit
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) = Unit
         override fun post(action: Runnable) = action.run()
@@ -96,19 +94,19 @@ class BookFormLookTest {
      * Opens the dialog of [scene] in [theme], on a phone in a hand (touch mode), its window drawn after each layout as
      * on a device ([WindowFrames]), and returns it.
      */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         theme(theme)
         screen.edit(scene.book)
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        return ShadowAlertDialog.getLatestAlertDialog()
+        return ShadowDialog.getLatestDialog()
     }
 
     /** What [dialog] shows between its title and its buttons, the field without the cursor. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()

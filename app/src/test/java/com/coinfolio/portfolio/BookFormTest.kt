@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
@@ -23,6 +23,7 @@ import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -38,7 +39,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * A portfolio's name in «Новый портфель» and «Портфель» (BooksScreen.edit), as the app shows these dialogs on a phone
@@ -46,7 +47,8 @@ import org.robolectric.shadows.ShadowAlertDialog
  * and later give none at first), a tap gives it the cursor after the name wherever the finger lands, and the dialog
  * lets the keyboard open, one that starts the name with a capital. Delete with the cursor at the very start deletes
  * the letter after it. What is typed is the name «Сохранить» writes to the cloud (users/{uid}/portfolios/{id}), for a
- * new portfolio, which then opens, and for the open one, which stays. In English the dialog says so too.
+ * new portfolio, which then opens, and for the open one, which stays. «Отмена» writes nothing; «В архив», offered for
+ * the open portfolio only, asks first. In English the dialog says so too.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -80,7 +82,6 @@ class BookFormTest {
         }
 
         override fun operation(action: Consumer<CloudRepository.Completion>) = action.accept { answers += it }
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) = Unit
         override fun post(action: Runnable) = action.run()
@@ -133,26 +134,26 @@ class BookFormTest {
      * Opens the dialog for [id] (null: a new portfolio) on a phone in a hand (touch mode), its window drawn after each
      * layout as on a device ([WindowFrames]); returns it once shown.
      */
-    private fun open(id: String?): AlertDialog {
+    private fun open(id: String?): Dialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         screen.edit(id)
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        return ShadowAlertDialog.getLatestAlertDialog()
+        return ShadowDialog.getLatestDialog()
     }
 
     /** The dialog's one text field. */
-    private fun field(dialog: AlertDialog): UiFields.Field = UiFields.all(dialog.window!!.decorView).single()
+    private fun field(dialog: Dialog): UiFields.Field = UiFields.all(dialog.window!!.decorView).single()
 
-    private fun keyboard(dialog: AlertDialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
+    private fun keyboard(dialog: Dialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
 
-    private fun texts(dialog: AlertDialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
+    private fun texts(dialog: Dialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
 
     /**
      * A finger's tap on the dialog's field, just inside its text's start (in the first letter, where a field that
      * kept the finger's place would put the cursor before the name's end).
      */
-    private fun tap(dialog: AlertDialog) {
+    private fun tap(dialog: Dialog) {
         val root = dialog.window!!.decorView
         val origin = IntArray(2).also { root.getLocationOnScreen(it) }
         val bounds = field(dialog).bounds
@@ -168,12 +169,16 @@ class BookFormTest {
     }
 
     /** Types [name] in the dialog's field and taps «Сохранить». */
-    private fun save(dialog: AlertDialog, name: String) {
+    private fun save(dialog: Dialog, name: String) {
         field(dialog).type(name)
         settle()
         UiDialogs.positive(dialog).press()
         settle()
     }
+
+    /** The labels of the dialog's buttons: «Отмена», «Сохранить», then the third one, or null where none is. */
+    private fun buttons(dialog: Dialog): List<String?> = listOf(UiDialogs.negative(dialog), UiDialogs.positive(dialog),
+        UiDialogs.neutral(dialog)).map { button -> button.text.takeIf { button.shown } }
 
     @Test fun aNewPortfolioIsNamedInItsFieldAndThenOpens() {
         val dialog = open(null)
@@ -238,6 +243,41 @@ class BookFormTest {
         UiDialogs.positive(dialog).press()
         settle()
         assertEquals(listOf("trade" to "йди"), written.map { (id, fields) -> id to fields["name"] })
+    }
+
+    /** A new portfolio's dialog offers «Отмена» and «Сохранить»; the open one's «В архив» too, and nothing more. */
+    @Test fun theDialogOffersCancelSaveAndForTheOpenPortfolioArchive() {
+        assertEquals(listOf("Отмена", "Сохранить", null), buttons(open(null)))
+        dialogs.dismissAll()
+        assertEquals(listOf("Отмена", "Сохранить", "В архив"), buttons(open("trade")))
+    }
+
+    /**
+     * «Отмена» closes the dialog and writes nothing. «В архив» closes it and asks first whether to archive the open
+     * portfolio, writing nothing either until that is answered.
+     */
+    @Test fun cancelWritesNothingAndArchiveAsksFirst() {
+        val cancelled = open("trade")
+        field(cancelled).type("Другое имя")
+        settle()
+        assertTrue(UiDialogs.negative(cancelled).press())
+        settle()
+        assertFalse("«Отмена» closes the dialog", cancelled.isShowing)
+        val archived = open("trade")
+        assertTrue(UiDialogs.neutral(archived).press())
+        settle()
+        assertFalse("«В архив» closes the dialog", archived.isShowing)
+        val asked = ShadowDialog.getLatestDialog()
+        assertTrue("The question is open", asked.isShowing)
+        assertEquals("Убрать портфель «Трейдинг» в архив?", UiDialogs.title(asked))
+        assertEquals("Nothing is written", emptyList<Pair<String, Map<String, Any?>>>(), written)
+        assertEquals("Nothing opens", emptyList<String?>(), opened)
+    }
+
+    @Test fun theDialogIsDrawnByCompose() {
+        assertEquals(listOf("KitDialog", "KitDialog"), listOf(null, "trade").map { id ->
+            open(id).javaClass.simpleName.also { dialogs.dismissAll() }
+        })
     }
 
     /** A dialog without a text field in its view at first keeps the keyboard away from its window (AlertController). */

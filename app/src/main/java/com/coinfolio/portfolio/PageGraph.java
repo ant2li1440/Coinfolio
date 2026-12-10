@@ -110,7 +110,6 @@ final class PageGraph {
             @Override public void operation(java.util.function.Consumer<CloudRepository.Completion> action){
                 a.operation(action);
             }
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void toast(String message){a.toast(message);}
             @Override public void post(Runnable action){a.timers.post(action);}

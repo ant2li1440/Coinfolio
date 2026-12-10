@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -68,7 +67,6 @@ class BookQuestionsTest {
         }
 
         override fun operation(action: Consumer<CloudRepository.Completion>) = Unit
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) = Unit
         override fun post(action: Runnable) = action.run()
