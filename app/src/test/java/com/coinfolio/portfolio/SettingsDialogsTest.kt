@@ -6,9 +6,6 @@ import android.content.DialogInterface
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
-import android.widget.SeekBar
-import android.widget.Switch
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -89,15 +86,12 @@ class SettingsDialogsTest {
         return ShadowDialog.getLatestDialog()
     }
 
-    private fun <T : View> find(v: View, type: Class<T>, out: MutableList<T> = mutableListOf()): List<T> {
-        if (type.isInstance(v)) out += type.cast(v)!!
-        if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i), type, out)
-        return out
-    }
+    /** What the switches, check boxes and choices of [dialog] say, each with its kind and whether it is on. */
+    private fun toggles(dialog: Dialog): List<String> =
+        UiToggles.all(dialog.window!!.decorView).map { "${it.kind} ${it.label}${if (it.on) " ✓" else ""}" }
 
-    /** What the switches of [dialog] say. */
-    private fun switches(dialog: Dialog) =
-        find(dialog.window!!.decorView, Switch::class.java).map { it.text.toString() }
+    /** The switch, check box or choice of the dialog on screen that says [label]. */
+    private fun toggle(label: String): UiToggles.Toggle = UiToggles.find(latest().window!!.decorView, label)
 
     /** The dialog shown last (a message or a form, drawn by Compose or not), once Compose has drawn it. */
     private fun shown(): Dialog {
@@ -160,30 +154,100 @@ class SettingsDialogsTest {
     }
 
     @Test fun appearanceIsSaidInEnglish() {
+        Formats.rounded = false
         I18n.use(true)
         dialogs.showAppearance()
         val appearance = shown()
         assertEquals("Appearance", UiDialogs.title(appearance))
         assertEquals("Close", UiDialogs.negative(appearance).text)
-        val said = switches(appearance)
-        assertTrue(said.toString(), said.containsAll(listOf("Interface animation", "Round amounts")))
+        assertEquals(APPEARANCE_EN, toggles(appearance))
+        val strength = UiToggles.sliders(appearance.window!!.decorView).single()
+        assertEquals("Artwork intensity", strength.description)
+    }
+
+    /**
+     * «Внешний вид» offers the theme («Авто» chosen at first), the interface animation (on) and rounding (off), whether
+     * to show the artworks (on), when they change («Смена при запуске» chosen), the categories that have artworks (all
+     * checked), and how strongly they show: a slider from 0 to 70 (intensity 10 to 80) at 35 (intensity 45).
+     */
+    @Test fun appearanceOffersItsChoicesSwitchesCheckBoxesAndSlider() {
+        Formats.rounded = false
+        dialogs.showAppearance()
+        val appearance = shown()
+        assertEquals(APPEARANCE_RU, toggles(appearance))
+        val strength = UiToggles.sliders(appearance.window!!.decorView).single()
+        assertEquals("Интенсивность изображений", strength.description)
+        assertEquals(INTENSITY_SHOWN, strength.value, 0f)
+        assertEquals(0f..INTENSITY_RANGE, strength.range)
+    }
+
+    /** «Анимация интерфейса» turns the interface animation off and on again; the dialog stays open. */
+    @Test fun theAnimationSwitchTurnsTheInterfaceAnimationOffAndOn() {
+        dialogs.showAppearance()
+        assertTrue(toggle("Анимация интерфейса").click())
+        assertFalse(motion.preferenceEnabled())
+        assertFalse(toggle("Анимация интерфейса").on)
+        assertTrue(toggle("Анимация интерфейса").click())
+        assertTrue(motion.preferenceEnabled())
+        assertTrue(toggle("Анимация интерфейса").on)
+        assertTrue(latest().isShowing)
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    /** «Показывать изображения» is saved, and the page is drawn again with or without its artwork. */
+    @Test fun theArtworksSwitchIsSavedAndThePageDrawnAgain() {
+        dialogs.showAppearance()
+        assertTrue(toggle("Показывать изображения").click())
+        assertFalse(LivingArt.enabled(activity))
+        assertFalse(toggle("Показывать изображения").on)
+        assertEquals(listOf("render"), calls)
+    }
+
+    /** When the artworks change is one choice of four: the one chosen is saved and shown, the page drawn again. */
+    @Test fun aChosenArtworkChangeIsSavedAndThePageDrawnAgain() {
+        dialogs.showAppearance()
+        assertTrue(toggle("Смена раз в день").click())
+        assertEquals(LivingArt.MODE_DAILY, LivingArt.mode(activity))
+        assertTrue(toggle("Смена раз в день").on)
+        assertFalse(toggle("Смена при запуске").on)
+        assertTrue(latest().isShowing)
+        assertEquals(listOf("render"), calls)
+    }
+
+    /** A category unchecked is left out of the artworks, and checked again is back; the page is drawn each time. */
+    @Test fun aCategoryUncheckedIsLeftOutAndCheckedAgainIsBack() {
+        dialogs.showAppearance()
+        assertTrue(toggle("Чёрный гранит").click())
+        assertFalse("granite_black" in LivingArt.categories(activity))
+        assertFalse(toggle("Чёрный гранит").on)
+        assertTrue(toggle("Чёрный гранит").click())
+        assertTrue("granite_black" in LivingArt.categories(activity))
+        assertTrue(toggle("Чёрный гранит").on)
+        assertEquals(listOf("render", "render"), calls)
+    }
+
+    /** The artworks' strength set on its slider is saved: the slider's 0 to 70 is an intensity of 10 to 80. */
+    @Test fun theArtworksStrengthSetIsSaved() {
+        dialogs.showAppearance()
+        val root = latest().window!!.decorView
+        assertTrue(UiToggles.sliders(root).single().set(INTENSITY_SET))
+        assertEquals(INTENSITY_SAVED, LivingArt.intensity(activity))
+        assertEquals(INTENSITY_SET, UiToggles.sliders(root).single().value, 0f)
     }
 
     @Test fun roundingIsSavedAndAmountsAreFormattedAnew() {
         Formats.rounded = false
         dialogs.showAppearance()
-        val rounding = find(latest().window!!.decorView, Switch::class.java).single { it.text == "Округлять суммы" }
-        rounding.performClick()
+        assertTrue(toggle("Округлять суммы").click())
         assertTrue(Formats.rounded)
+        assertTrue(toggle("Округлять суммы").on)
         assertEquals(listOf("format"), calls)
     }
 
     @Test fun choosingAThemeClosesTheDialogAndAppliesIt() {
         dialogs.showAppearance()
         val dialog = latest()
-        val dark = find(dialog.window!!.decorView, android.widget.RadioButton::class.java)
-            .single { it.text == "Тёмная" }
-        dark.performClick()
+        assertTrue(toggle("Тёмная").click())
         assertEquals(listOf("theme dark"), calls)
         assertTrue(!dialog.isShowing)
     }
@@ -228,7 +292,7 @@ class SettingsDialogsTest {
         dialogs.showAppearance()
         val dialog = latest()
         compose.waitForIdleIfShown() // laid out
-        val strength = find(dialog.window!!.decorView, SeekBar::class.java).single()
+        val strength = UiToggles.sliders(dialog.window!!.decorView).single().holder
         assertTrue("The strength of the artworks is laid out", strength.height > 0)
         strength.requestRectangleOnScreen(Rect(0, 0, strength.width, strength.height), true)
         compose.waitForIdleIfShown()
@@ -267,13 +331,13 @@ class SettingsDialogsTest {
         assertEquals(listOf("Time: 07:45"), drawn(root).map { it.description }.filter { it.endsWith("07:45") })
     }
 
+    /** «Ежедневная сводка» is off while notifications are not allowed; turned on, it asks for them. */
     @Test fun turningTheDailySummaryOnAsksForPermission() {
         dialogs.showNotifications()
-        val daily = find(shown().window!!.decorView, Switch::class.java).single { it.text == "Ежедневная сводка" }
-        daily.isChecked = false
-        calls.clear()
-        daily.isChecked = true
+        assertFalse(toggle("Ежедневная сводка").on)
+        assertTrue(toggle("Ежедневная сводка").click())
         assertEquals(listOf("permission", "render"), calls)
+        assertTrue(toggle("Ежедневная сводка").on)
     }
 
     /** «Уведомления» shows its switch and «Готово», and nothing else to press; «Готово» closes it. */
@@ -285,7 +349,7 @@ class SettingsDialogsTest {
         assertEquals("Готово", UiDialogs.positive(notifications).text)
         assertFalse("No «Отмена»", UiDialogs.negative(notifications).shown)
         assertFalse("No third button", UiDialogs.neutral(notifications).shown)
-        assertEquals(listOf("Ежедневная сводка"), switches(notifications))
+        assertEquals(listOf("SWITCH Ежедневная сводка"), toggles(notifications))
         assertTrue(UiDialogs.positive(notifications).press())
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(notifications.isShowing)
@@ -306,13 +370,37 @@ class SettingsDialogsTest {
 
         assertEquals("Notifications", UiDialogs.title(notifications))
         assertEquals("Done", UiDialogs.positive(notifications).text)
-        assertEquals(listOf("Daily summary"), switches(notifications))
+        assertEquals(listOf("SWITCH Daily summary"), toggles(notifications))
     }
 
     private companion object {
         /** What «О приложении» says, with the version the host gives. */
         const val ABOUT = "Coinfolio 3.2 — Vogue Edition\nВерсия 9.9.9\n\nЛичный портфель: криптовалюта и другие " +
             "активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.\n\nFinance meets Art."
+
+        /** What «Внешний вид» offers at first, each with its kind, «✓» where it is on (see appearanceOffers…). */
+        val APPEARANCE_RU = listOf(
+            "CHOICE Светлая", "CHOICE Тёмная", "CHOICE Авто ✓",
+            "SWITCH Анимация интерфейса ✓", "SWITCH Округлять суммы", "SWITCH Показывать изображения ✓",
+            "CHOICE Смена при запуске ✓", "CHOICE Смена при открытии карточек", "CHOICE Смена раз в день",
+            "CHOICE Постоянное изображение",
+            "CHECK_BOX Белый мрамор ✓", "CHECK_BOX Чёрный гранит ✓", "CHECK_BOX Изумрудный мрамор ✓",
+            "CHECK_BOX Бордовый мрамор ✓",
+        )
+        val APPEARANCE_EN = listOf(
+            "CHOICE Light", "CHOICE Dark", "CHOICE Auto ✓",
+            "SWITCH Interface animation ✓", "SWITCH Round amounts", "SWITCH Show artworks ✓",
+            "CHOICE Change at launch ✓", "CHOICE Change when cards open", "CHOICE Change once a day",
+            "CHOICE Fixed artwork",
+            "CHECK_BOX White marble ✓", "CHECK_BOX Black granite ✓", "CHECK_BOX Emerald marble ✓",
+            "CHECK_BOX Burgundy marble ✓",
+        )
+
+        /** The artworks' slider: 0 to 70 for an intensity of 10 to 80, at first 35 (45); set to 60, it saves 70. */
+        const val INTENSITY_RANGE = 70f
+        const val INTENSITY_SHOWN = 35f
+        const val INTENSITY_SET = 60f
+        const val INTENSITY_SAVED = 70
 
         /** The summary time chosen on the clock: 07:45. */
         const val SUMMARY_HOUR = 7
