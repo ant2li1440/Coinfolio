@@ -326,14 +326,20 @@ private fun FormAssetRow(sign: KitCoinSignLook, title: String, size: Int, look: 
     PaddingValues(vertical = ASSET_ENDS_DP.dp),
 )
 
-/** How far in a form's column is: [side] dp from its sides, [ends] dp from its top and bottom. */
-private class FormEdges(val side: Int, val ends: Int)
+/**
+ * How far in a form's column is, as the LinearLayout of the form was padded: [side] dp from its sides, [top] dp from
+ * its top and [bottom] dp from its bottom.
+ */
+class FormEdges(val side: Int, val top: Int, val bottom: Int) {
+    /** [side] dp from its sides, [ends] dp from its top and bottom. */
+    constructor(side: Int, ends: Int) : this(side, ends, ends)
+}
 
 /**
  * A form of [parts] drawn as one Compose view, in [look] (the theme's, as the dialog it is in has it: [restyle] gives
- * it the new one when the theme changes under it), [side] dp in from its sides and [ends] dp from its top and bottom,
- * as the LinearLayout of the form was padded. It scrolls when it is higher than its place, as its ScrollView did.
- * Only made from code, so it needs no layout constructors.
+ * it the new one when the theme changes under it), as far in as [edges] say: 20dp from its sides and 8dp from its top
+ * and bottom unless the form says otherwise. It scrolls when it is higher than its place, as its ScrollView did. Only
+ * made from code, so it needs no layout constructors.
  */
 @SuppressLint("ViewConstructor")
 class FormColumnView @JvmOverloads constructor(
@@ -341,10 +347,8 @@ class FormColumnView @JvmOverloads constructor(
     private val parts: List<FormPart>,
     look: FormLook,
     private val motion: BooleanSupplier,
-    side: Int = SIDE_DP,
-    ends: Int = ENDS_DP,
+    private val edges: FormEdges = FormEdges(SIDE_DP, ENDS_DP),
 ) : AbstractComposeView(context) {
-    private val edges = FormEdges(side, ends)
     private var drawn by mutableStateOf(look)
 
     /** Draws the form in [look] from now on. */
@@ -386,7 +390,8 @@ private fun FormColumn(
     fun px(dp: Int) = (dp * density).roundToInt()
 
     val side = px(edges.side)
-    val ends = px(edges.ends)
+    val top = px(edges.top)
+    val bottom = px(edges.bottom)
     val above = parts.map { px(it.above) }
     val below = parts.map { px(it.below) }
     Layout(
@@ -403,9 +408,9 @@ private fun FormColumn(
         val width = if (wraps) (widest + 2 * side).coerceIn(constraints.minWidth, most) else most
         val inside = (width - 2 * side).coerceAtLeast(0)
         val placed = measurables.map { it.measure(Constraints(inside, inside, 0, Constraints.Infinity)) }
-        val height = ends + placed.indices.sumOf { above[it] + placed[it].height + below[it] } + ends
+        val height = top + placed.indices.sumOf { above[it] + placed[it].height + below[it] } + bottom
         layout(width, height.coerceAtLeast(constraints.minHeight)) {
-            var y = ends
+            var y = top
             placed.forEachIndexed { i, part ->
                 y += above[i]
                 part.place(side, y)

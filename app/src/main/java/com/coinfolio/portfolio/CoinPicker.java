@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormCoin;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormFind;
 import com.coinfolio.portfolio.ui.kit.FormFinds;
 import com.coinfolio.portfolio.ui.kit.FormPart;
@@ -114,7 +115,7 @@ final class CoinPicker {
                 KitForm.button(search),
                 KitForm.found(results));
         KitDialog dialog = host.question().setTitle("Добавить монету")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), 18, 10))
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(18, 10)))
                 .setNegativeButton("Закрыть", null)
                 .setNeutralButton("Ввести вручную", (d, w) -> {
                     if (session.getAsBoolean()) confirm(null, picked);
@@ -174,7 +175,7 @@ final class CoinPicker {
                 KitForm.field("Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS),
                 KitForm.line(error, 12, FormTone.NEGATIVE, false));
         KitDialog dialog = host.question().setTitle("Данные монеты")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), 18, 10))
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(18, 10)))
                 .setPositiveButton("Добавить", null).setNegativeButton("Отмена", null).create();
         final String[] previewId = {null};
         MainTimer previewUpdate = timers.timer(() -> {
