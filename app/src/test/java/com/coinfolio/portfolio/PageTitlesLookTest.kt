@@ -6,10 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.compose.foundation.ScrollState
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.coinfolio.portfolio.ui.kit.PageColumnView
@@ -36,9 +33,8 @@ import org.robolectric.annotation.GraphicsMode
  * The titles over the history on «Аналитика» («История портфеля») and on a coin's page («История»), and the note
  * «Аналитика» shows while the portfolio loads, in the real MainActivity, pixel for pixel as the screen shows them; in
  * the light and dark themes and in English. Each is recorded in titles/, so it can be drawn another way (by
- * Compose) and shown to look the same. A history panel with its title stands as far under the view over it as the
- * page placed the title before. «Аналитика» is drawn as one Compose view (PageColumnView): there the note is a part
- * of the page, and the title's line stands as far under the part over it.
+ * Compose) and shown to look the same. Each page is drawn as one Compose view (PageColumnView): the note is a part of
+ * the page, and a history panel's title line stands as far under the part over it as the page of Views placed it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -98,16 +94,6 @@ class PageTitlesLookTest {
         assertTrue("Ready in time", ready())
     }
 
-    /**
-     * The view that shows [text]: a text view, or the Compose view that draws it (alone, or with more: the history
-     * panel).
-     */
-    private fun holding(view: View, text: String?): View? = when (view) {
-        is TextView, is AbstractComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
-        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
-        else -> null
-    }
-
     /** The page of [scene], drawn once its chart is calculated. */
     private fun draw(scene: Scene) {
         fixture.set("purchasesLoaded", scene.loaded)
@@ -132,26 +118,12 @@ class PageTitlesLookTest {
     private fun onPage(text: String?): Boolean =
         UiNodes.texts(fixture.activity.window.decorView, whole = true).any { it.value == text }
 
-    /** Draws [scene] and returns the view showing its text, as the screen shows it. */
+    /** Draws [scene] and returns its text, as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
-        val text = I18n.tr(scene.text)
-        (fixture.get("column") as PageColumnView?)?.let { return showPart(scene, it, text) }
-        val shown = holding(fixture.get("content") as View, text)
-        assertTrue("${scene.name}: «$text» on the page", shown != null)
-        shown!!
-        if (shown is HistoryPanel) {
-            assertEquals("${scene.name}: ${scene.gap}dp under what is over it", dp(scene.gap), gapOver(shown))
-        }
-        // A history panel's title is its first line: from the spacing (KitSpaced) over its text to the spacing under
-        // it. A note of its own is its whole view.
-        val (top, height) = if (shown is HistoryPanel) titleLine(shown, text) else 0 to shown.height
-        shown.requestRectangleOnScreen(Rect(0, top, shown.width, top + height), true)
-        settle()
-        val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { shown.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the text is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1] + top, shown.width, height)
+        val page = fixture.get("column") as PageColumnView?
+        assertTrue("${scene.name}: the page is drawn as one Compose view", page != null)
+        return showPart(scene, page!!, I18n.tr(scene.text))
     }
 
     /**
@@ -173,7 +145,7 @@ class PageTitlesLookTest {
 
     /**
      * Where [text] is on screen on [page]: the whole part of the page that is a note, or a history panel's title line
-     * (as [titleLine]), which stands [Scene.gap] dp under the part over it.
+     * with the spacing over and under its text, which stands [Scene.gap] dp under the part over it.
      */
     private fun line(scene: Scene, page: PageColumnView, text: String?): Rect {
         val said = UiNodes.texts(page, whole = true).filter { it.value == text }
@@ -190,20 +162,6 @@ class PageTitlesLookTest {
         val gap = line.top - parts[index - 1].bottom
         assertEquals("${scene.name}: ${scene.gap}dp under the part over it", dp(scene.gap), gap)
         return line
-    }
-
-    /** Where the line of [title] starts in [panel] and how tall it is, with the spacing over and under its text. */
-    private fun titleLine(panel: HistoryPanel, title: String?): Pair<Int, Int> {
-        val y = IntArray(2).also { panel.getLocationOnScreen(it) }[1]
-        val spacing = Math.round(SPACING_DP * panel.resources.displayMetrics.density)
-        val text = UiNodes.texts(panel).first { it.value == title }.bounds
-        return text.top - y - spacing to text.height() + 2 * spacing
-    }
-
-    /** How far [view] stands under the view over it on the page. */
-    private fun gapOver(view: View): Int {
-        val page = view.parent as ViewGroup
-        return view.top - page.getChildAt(page.indexOfChild(view) - 1).bottom
     }
 
     /** [value] dp in whole pixels, as ViewKit.dp. */

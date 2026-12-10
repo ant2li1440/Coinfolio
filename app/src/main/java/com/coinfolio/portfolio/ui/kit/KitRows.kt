@@ -142,7 +142,7 @@ fun KitLedgerRow(line: LedgerLine, c: KitColors, press: Boolean, open: () -> Uni
 }
 
 /**
- * The filled primary button (ViewKit.pageButton, kind 1): full width, at least 48dp high, 4dp
+ * The filled primary button (ViewKit.pageButtonLook, kind 1): full width, at least 48dp high, 4dp
  * above and below, the primary gradient that darkens while held, and its title centred as a
  * Button centres it (with the font's own padding, which a Button keeps).
  */

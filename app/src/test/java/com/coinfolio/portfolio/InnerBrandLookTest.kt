@@ -113,7 +113,7 @@ class InnerBrandLookTest {
         }
         settle()
         // A chart is calculated off the main thread, then the page is drawn again with it.
-        waitFor { holding(fixture.get("content") as View, I18n.tr(PREPARING)) == null }
+        waitFor { holding(fixture.activity.window.decorView, I18n.tr(PREPARING)) == null }
         settle()
     }
 
@@ -124,8 +124,8 @@ class InnerBrandLookTest {
     }
 
     /**
-     * The «Coinfolio» row of [scene], drawn: the first view of a page's column of Views (a text view's row of Views,
-     * or the Compose view that draws the whole row), or the first part of a page drawn as one Compose view.
+     * The «Coinfolio» row of [scene], drawn: the first view of the sign-in page's column of Views (the Compose view
+     * that draws the whole row), or the first part of a page drawn as one Compose view.
      */
     private fun row(scene: Scene): Row {
         val content = fixture.get("content") as ViewGroup

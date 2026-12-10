@@ -133,20 +133,13 @@ final class ViewKit {
         return text;
     }
 
-    /** Gives [line] the colour [color] from now on, and the role of that colour (as [recolorText] a text). */
+    /**
+     * Gives [line] the colour [color] from now on, and the role of that colour: a dialog restyled for a new theme
+     * (AccountDialogs.styleView) then gives it that role's colour, not the role of the colour it was made with.
+     */
     void recolorLine(KitFormLineView line, int color) {
         KitNote.recolor(line, color);
         line.setTag(role(resolved(color)));
-    }
-
-    /**
-     * Gives [label], a [text] on screen, the colour [color] from now on, and the role of that colour: a dialog restyled
-     * for a new theme (AccountDialogs.styleView) then gives it that role's colour, not the role of the colour it was
-     * made with.
-     */
-    void recolorText(TextView label, int color) {
-        label.setTextColor(color);
-        label.setTag(role(resolved(color)));
     }
 
     /** Vogue typography: Cormorant Garamond for headings and large figures, Manrope for the interface. */
@@ -302,20 +295,9 @@ final class ViewKit {
     }
 
     /**
-     * A button on a page, drawn by Compose ([PageButtonView]) as the platform Button drew it: [kind] 0 outlined,
-     * 1 filled primary, 2 gold. A screen reader says it by its [title]; setEnabled makes it usable or not.
+     * The look of a button on a page (KitPageButton), drawn as the platform Button drew it: [kind] 0 outlined,
+     * 1 filled primary, 2 gold; with a surface of its own for its own states.
      */
-    View pageButton(String title, Runnable action, int kind) {
-        return pageButton(title, null, action, kind);
-    }
-
-    /** A page button a screen reader says by [description] instead of its title. */
-    View pageButton(String title, String description, Runnable action, int kind) {
-        return new PageButtonView(context, new ButtonLabel(title, description), pageButtonLook(kind), motion(),
-                action);
-    }
-
-    /** The look of a page button of [kind] (as [pageButton]), with a surface of its own for its own states. */
     ButtonLook pageButtonLook(int kind) {
         StateListDrawable surface = kind == 1 ? primarySurface() : kind == 2
                 ? interactiveSurface(palette.goldSoft, palette.goldSoft, 0)

@@ -163,11 +163,11 @@ fun KitPageAction(action: PageAction, motion: BooleanSupplier, modifier: Modifie
 }
 
 /**
- * A page button for pages, dialogs and forms built from Views: as wide as its parent, 4dp above and below,
+ * A page button for dialogs and forms built from Views: as wide as its parent, 4dp above and below,
  * like the Button it replaces. As the Button did, without drawing the page again, [setEnabled] makes it
  * usable or not, [setTitle] has it say another title, [setAction] has a tap do something else, and
  * [restyle] draws it with another look (the theme changed under its dialog). Only made from code
- * (ViewKit.pageButton, ViewKit.dialogButton), never from a layout file, so it needs no layout constructors.
+ * (ViewKit.dialogButton), never from a layout file, so it needs no layout constructors.
  */
 @SuppressLint("ViewConstructor")
 class PageButtonView(
