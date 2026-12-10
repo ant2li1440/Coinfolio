@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * the warning), each drawn as ViewKit.addNote drew one. Then a line whose text changes ([progress]: the download's, the
  * quotes' status), drawn as a TextView from ViewKit.text was, with nothing around it, and changed on screen by
  * [showProgress]. Then a [button] («Повторить загрузку», «Начать историю заново», «↻ Обновить цены и историю»), 4dp
- * above and below it, as ViewKit.pageButton placed one; [usable] makes it usable or not while it is on screen, as
+ * above and below it, as a page button of Views stood; [usable] makes it usable or not while it is on screen, as
  * setEnabled did the button's View. All of it but those changes is given before the panel is placed on the page.
  */
 internal class HistoryStatus(private val motion: BooleanSupplier) {

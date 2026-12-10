@@ -3,10 +3,7 @@ package com.coinfolio.portfolio
 import android.content.Context
 import android.graphics.Rect
 import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.compose.foundation.ScrollState
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.coinfolio.portfolio.ui.kit.PageColumnView
@@ -20,11 +17,10 @@ internal fun linesView(context: Context, lines: HistoryStatus): View =
     ComposeView(context).apply { setContent { lines.Content() } }
 
 /**
- * The history panel of the page on screen, whatever draws it ([drawer]): the panel itself, a View in a page of Views,
- * or the page drawn as one Compose view it is a part of, which [scroll] scrolls. Where its parts are is said on
- * screen, all of each, also what the page has scrolled out of sight.
+ * The history panel of the page on screen: a part of the page drawn as one Compose view ([drawer]), which [scroll]
+ * scrolls. Where its parts are is said on screen, all of each, also what the page has scrolled out of sight.
  */
-internal class ShownPanel(val panel: HistoryPanel, private val drawer: View, private val scroll: ScrollState?) {
+internal class ShownPanel(val panel: HistoryPanel, private val drawer: View, private val scroll: ScrollState) {
     private fun origin() = IntArray(2).also { drawer.getLocationOnScreen(it) }
 
     private fun onScreen(rect: Rect) = Rect(rect).apply { origin().let { offset(it[0], it[1]) } }
@@ -53,10 +49,6 @@ internal class ShownPanel(val panel: HistoryPanel, private val drawer: View, pri
 
     /** How far the panel stands under what is over it on its page. */
     fun gapOver(): Int {
-        if (scroll == null) {
-            val page = panel.parent as ViewGroup
-            return panel.top - page.getChildAt(page.indexOfChild(panel) - 1).bottom
-        }
         // The panel's part of the page starts where the part over it ends.
         val panel = bounds
         val part = UiNodes.tagged(drawer, PAGE_PART_TAG, whole = true).first { it.contains(panel) }
@@ -67,34 +59,16 @@ internal class ShownPanel(val panel: HistoryPanel, private val drawer: View, pri
      * Scrolls the page as little as brings [rect] (on screen) into view, as a ScrollView brings a View's rectangle
      * on screen (ScrollView.requestChildRectangleOnScreen).
      */
-    fun show(rect: Rect) {
-        if (scroll != null) {
-            showOnPage(drawer, scroll, rect)
-        } else {
-            val at = bounds
-            panel.requestRectangleOnScreen(Rect(rect).apply { offset(-at.left, -at.top) }, true)
-        }
-    }
+    fun show(rect: Rect) = showOnPage(drawer, scroll, rect)
 }
 
 /**
- * The history panel on the page of [fixture] that shows [text]: a part of a page drawn as one Compose view, or a View
- * in the page's column; null when there is none.
+ * The history panel on the page of [fixture] that shows [text], a part of the page drawn as one Compose view; null
+ * when there is none.
  */
 internal fun shownPanel(fixture: ScreensVisualTest, text: String?): ShownPanel? {
-    val page = fixture.get("column") as PageColumnView?
-    val shown = if (page != null) {
-        page.parts.firstNotNullOfOrNull { it as? HistoryPanel }
-            ?.let { ShownPanel(it, page, fixture.get("columnScroll") as ScrollState) }
-    } else {
-        (holdingView(fixture.get("content") as View, text) as? HistoryPanel)?.let { ShownPanel(it, it, null) }
-    }
+    val page = fixture.get("column") as PageColumnView? ?: return null
+    val shown = page.parts.firstNotNullOfOrNull { it as? HistoryPanel }
+        ?.let { ShownPanel(it, page, fixture.get("columnScroll") as ScrollState) }
     return shown?.takeIf { panel -> panel.texts().any { it.value == text } }
-}
-
-/** The view that shows [text] under [view]: a text view, or the Compose view that draws it (alone, or with more). */
-internal fun holdingView(view: View, text: String?): View? = when (view) {
-    is TextView, is AbstractComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
-    is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holdingView(view.getChildAt(it), text) }
-    else -> null
 }

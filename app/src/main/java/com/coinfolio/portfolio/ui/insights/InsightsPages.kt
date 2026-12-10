@@ -214,7 +214,7 @@ fun AnalysisPage(report: Insights.Report, animate: Boolean, c: InsightsColors) {
     }
 }
 
-/** How the report's paragraphs appear the first time (AuroraMotion.sequence): rise and fade in, in turn. */
+/** How the report's paragraphs appear the first time, as paragraphs of Views did: rise 8dp and fade in, in turn. */
 private const val REVEAL_MILLIS = 300
 private const val REVEAL_DELAY_MILLIS = 260
 private const val REVEAL_STEP_MILLIS = 150

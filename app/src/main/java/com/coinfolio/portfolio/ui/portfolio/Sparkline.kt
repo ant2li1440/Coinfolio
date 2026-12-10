@@ -2,10 +2,7 @@
 
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -17,7 +14,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.AuroraTheme
@@ -56,14 +52,6 @@ fun Sparkline(records: List<BalanceHistory.Record>, palette: AuroraTheme.Palette
             drawPath(line(runs), color, style = Stroke(STROKE.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
-}
-
-/** The sparkline as a view for a row built of Views (PortfolioRows); a screen reader skips it. */
-fun sparklineView(context: Context, records: List<BalanceHistory.Record>): View = ComposeView(context).apply {
-    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-    isFocusable = false
-    val palette = AuroraTheme.palette(context)
-    setContent { Sparkline(records, palette, Modifier.fillMaxSize()) }
 }
 
 /** Up, down or flat from the first observation to the last. */

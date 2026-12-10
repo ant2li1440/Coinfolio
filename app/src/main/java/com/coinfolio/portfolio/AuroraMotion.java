@@ -119,18 +119,9 @@ final class AuroraMotion {
         animator.start();
     }
 
-    void navigate(View viewport, View header, int offsetDp) {
-        reveal(viewport, 1f, offsetDp, 245, 0);
-        if(header!=null && enabled())beforeDraw(header, () -> {
-            int max=Math.round(72*activity.getResources().getDisplayMetrics().density);
-            if(header.getHeight()>0 && header.getHeight()<=max && moving.containsKey(viewport))
-                reveal(header, .76f, 0, 245, 0);
-        });
-    }
-
     /**
-     * A page drawn by Compose ([viewport]: one Compose view, or the purchases' list) comes on screen, as [navigate]
-     * brings a page of Views: the page slides in and its first part (the top row, [top]) is revealed apart.
+     * A page drawn by Compose ([viewport]: one Compose view, or the purchases' list) comes on screen: the page slides
+     * in and its first part (the top row, [top]) is revealed apart.
      */
     void navigateCompose(View viewport, RevealsTop top, int offsetDp) {
         reveal(viewport, 1f, offsetDp, 245, 0);
@@ -143,9 +134,6 @@ final class AuroraMotion {
             }
         });
     }
-
-    /** Paragraphs of a written analysis appear one after another, as if being composed. */
-    void sequence(View view, int index) { reveal(view, 0f, 8, 300, 260 + index * 150L); }
 
     /**
      * A chart comes on screen: it is drawn faint from its first frame and becomes opaque; one beyond the screen's
