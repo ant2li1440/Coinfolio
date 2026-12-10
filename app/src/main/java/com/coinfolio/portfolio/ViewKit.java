@@ -36,6 +36,7 @@ import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
+import com.coinfolio.portfolio.ui.kit.Options;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.kit.PagePart;
@@ -483,6 +484,12 @@ final class ViewKit {
     OptionsView options(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
         OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
         return new OptionsView(context, row, optionColors(), motion::enabled, onSelect);
+    }
+
+    /** A row of options ([OptionRow]) as a part of a page drawn as one Compose view, as [options] draws it. */
+    PagePart optionsPart(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
+        OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
+        return Options.optionsPart(row, optionColors(), motion::enabled, onSelect);
     }
 
     /** A decorative icon that screen readers and touches pass over. */

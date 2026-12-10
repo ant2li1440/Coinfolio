@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.asset
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import com.coinfolio.portfolio.LivingArt
 import com.coinfolio.portfolio.LivingArtPicture
 import com.coinfolio.portfolio.ui.kit.KitColors
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
 
 /**
@@ -34,11 +32,13 @@ class CoinTopLook(
     val artWidth: Int,
 )
 
-/** The row, the gold line and the value at the top of a coin's page over its artwork, drawn by Compose as one view. */
+/** The row, the gold line and the value at the top of a coin's page over its artwork, as a part of the page. */
 object CoinTop {
     @JvmStatic
-    fun view(context: Context, look: CoinTopLook, colors: KitColors): View =
-        ComposeView(context).apply { setContent { Top(look, colors) } }
+    fun part(look: CoinTopLook, colors: KitColors): PagePart = object : PagePart {
+        @Composable
+        override fun Content() = Top(look, colors)
+    }
 }
 
 private const val ROW_TOP_DP = 6

@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.asset
 
-import android.content.Context
-import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,8 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +35,7 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.util.Locale
 
 /** Colours of the coin page; the activity passes its current palette. */
@@ -58,32 +55,29 @@ data class AssetColors(val text: Int, val muted: Int, val line: Int, val pressed
 }
 
 /**
- * The Compose parts of a coin's page: the statement (figures under the hero) and, on the
- * operations tab, the ledger. The hero, tabs, chart and buttons stay Views for now. One
- * instance per activity; both views are reused across rebuilds of the page.
+ * The Compose parts of a coin's page: the statement (figures under the hero) and, on the operations tab, the
+ * ledger, as parts of the page ([PagePart]). One instance per activity; both parts show the model's state as it
+ * changes, in the colours of the palette the page was last drawn in ([show]).
  */
-class AssetHost(context: Context, private val model: AssetViewModel,
+class AssetHost(private val model: AssetViewModel,
                 private val openPurchase: (Portfolio.Purchase) -> Unit,
                 private val openOperation: (Portfolio.BalanceOperation) -> Unit) {
     private val colors = mutableStateOf<AssetColors?>(null)
 
-    val statement: ComposeView = compose(context) { state, c -> Statement(state, c) }
-    val ledger: ComposeView = compose(context) { state, c -> Ledger(state, c, openPurchase, openOperation) }
+    val statement: PagePart = part { state, c -> Statement(state, c) }
+    val ledger: PagePart = part { state, c -> Ledger(state, c, openPurchase, openOperation) }
 
-    private fun compose(context: Context, body: @Composable (AssetUiState, AssetColors) -> Unit) =
-        ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val state by model.state.collectAsStateWithLifecycle()
-                colors.value?.let { body(state, it) }
-            }
+    private fun part(body: @Composable (AssetUiState, AssetColors) -> Unit) = object : PagePart {
+        @Composable
+        override fun Content() {
+            val state by model.state.collectAsStateWithLifecycle()
+            colors.value?.let { body(state, it) }
         }
+    }
 
-    /** Places [view] (one of this host's) at the end of [parent] with [params]. */
-    fun attach(view: ComposeView, parent: ViewGroup, params: ViewGroup.LayoutParams, palette: AuroraTheme.Palette) {
+    /** The parts are drawn in [palette]'s colours. */
+    fun show(palette: AuroraTheme.Palette) {
         colors.value = AssetColors.from(palette)
-        (view.parent as? ViewGroup)?.removeView(view)
-        parent.addView(view, params)
     }
 }
 

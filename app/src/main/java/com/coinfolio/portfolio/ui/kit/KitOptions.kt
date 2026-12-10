@@ -179,6 +179,13 @@ private fun SharedRow(modifier: Modifier, content: @Composable () -> Unit) = Lay
     }
 }
 
+/** The row as a part of a page drawn as one Compose view; [choose] gets the index of a newly chosen option. */
+fun optionsPart(row: OptionRow, colors: OptionColors, motion: BooleanSupplier, choose: IntConsumer): PagePart =
+    object : PagePart {
+        @Composable
+        override fun Content() = KitOptions(row, colors, motion) { choose.accept(it) }
+    }
+
 /**
  * The row for pages and dialogs built from Views, which give it its width. A dialog's row takes new [colors]
  * when the dialog is restyled (AccountDialogs): the theme changed while it was on screen. Only made from code

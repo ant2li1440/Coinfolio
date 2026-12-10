@@ -159,6 +159,9 @@ public class ScreensTest {
         assertTrue(UiNodes.texts(root()).stream().anyMatch(t -> t.getValue().equals("$30 752,64")));
         // The figures under the hero are Compose: AssetScreenTest checks them.
         assertNotNull(fixture.get("assetHost"));
+        // The page is drawn as one Compose view, its column of Views left empty.
+        assertNotNull("the page is one Compose view", fixture.get("column"));
+        assertEquals(0, ((android.view.ViewGroup) fixture.get("content")).getChildCount());
     }
 
     @Test public void coinTabsOperationMenuAndBack() throws Exception {
