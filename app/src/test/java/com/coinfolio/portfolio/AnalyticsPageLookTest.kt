@@ -36,7 +36,9 @@ import org.robolectric.annotation.GraphicsMode
  * English, every pixel of the window at the page's top and, for a page longer than the screen, at its end, as
  * recorded in analytics-page/. The page drawn again (as when its chart is calculated) and the page given new prices
  * keep their place. The pictures were recorded while the page was a column of Views, so the page can be drawn
- * another way (as one Compose view) and shown to look the same.
+ * another way (as one Compose view) and shown to look the same. One was recorded again from the Compose page:
+ * light-en-preparing-top, where the column of Views cut one pixel off the left of «Allocation»'s A (its view began
+ * there); the page draws the letter whole.
  *
  * The app is HistoryScreen's: its prices and clock are fixed, so the pictures do not depend on today. The coins'
  * logos are not loaded (the loader is closed), so the coin table shows each coin's letter, as before a logo comes.

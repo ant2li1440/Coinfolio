@@ -122,8 +122,6 @@ final class ScreenRenderer {
         String section = nav.selectedSection;
         if (nav.selectedCoinId != null) {
             pages.coinPage().render(content, nav.selectedCoinId);
-        } else if ("analytics".equals(section)) {
-            pages.analyticsPage().render(content);
         } else if ("purchases".equals(section)) {
             pages.purchasesPage().render(content);
         } else {
@@ -133,14 +131,15 @@ final class ScreenRenderer {
 
     /**
      * The pages drawn as one Compose view: a coin's history, «История портфеля», «Что произошло сегодня», «Анализ
-     * портфеля», «Биржи», «Другие активы», «Настройки».
+     * портфеля», «Биржи», «Другие активы», «Настройки», «Аналитика».
      */
     private static boolean oneView(Navigator nav) {
         if (nav.assetHistoryCoin != null) return true;
         if (nav.selectedCoinId != null) return false;
         String section = nav.selectedSection;
         return "history".equals(section) || "today".equals(section) || "insights".equals(section)
-                || "exchanges".equals(section) || "other".equals(section) || "settings".equals(section);
+                || "exchanges".equals(section) || "other".equals(section) || "settings".equals(section)
+                || "analytics".equals(section);
     }
 
     /** A page drawn as one Compose view: its heading and what is under it, as [parts]. */
@@ -158,6 +157,8 @@ final class ScreenRenderer {
             parts.add(pages.historyPage().part(null));
         } else if ("settings".equals(section)) {
             pages.settingsPage().addTo(parts);
+        } else if ("analytics".equals(section)) {
+            pages.analyticsPage().addTo(parts);
         } else if ("today".equals(section)) {
             header.addBack(parts, "Что произошло сегодня");
             parts.add(today());

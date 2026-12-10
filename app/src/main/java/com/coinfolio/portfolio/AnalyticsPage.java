@@ -15,12 +15,14 @@ import com.coinfolio.portfolio.ui.analytics.AnalyticsState;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 
 import java.util.Collections;
+import java.util.List;
 
 /**
- * «Аналитика»: the title, the Compose summary and details ([AnalyticsHost]) and the portfolio
- * history chart between them. New quotes update the Compose state in place, and the first
+ * «Аналитика», a page drawn as one Compose view: the title, the summary and details ([AnalyticsHost]) and the
+ * portfolio history chart between them, as its parts. New quotes update the Compose state in place, and the first
  * composition is done ahead, invisibly, while the home screen sits idle.
  */
 final class AnalyticsPage {
@@ -41,12 +43,17 @@ final class AnalyticsPage {
         /** A finger is on the screen. */
         boolean touching();
         HeadingEye eye();
-        /** The portfolio's history panel under its [title], filled before the page places it (HistoryCharts.panel). */
-        View history(String title);
+        /**
+         * The portfolio's history panel under its [title], [top] dp under what is over it, filled before the page
+         * places it (HistoryCharts.panel).
+         */
+        PagePart history(String title, int top);
         void openAsset(String coin);
     }
 
     static final long WARM_DELAY = 1200, WARM_RETRY = 700;
+    /** How far under the summary the portfolio's history panel is, in dp. */
+    private static final int HISTORY_TOP = 22;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -55,6 +62,8 @@ final class AnalyticsPage {
     private final Host host;
     private AnalyticsHost analyticsHost;
     private LinearLayout warmHolder;
+    /** The summary and details composed ahead in [warmHolder], until the page is first drawn. */
+    private View ahead;
     private boolean analyticsWarm;
 
     AnalyticsPage(Activity activity, ViewKit kit, CoinLogoLoader logos, MainTimers timers, Host host) {
@@ -67,7 +76,7 @@ final class AnalyticsPage {
 
     /** The Compose screen, created on first use. */
     AnalyticsHost analyticsHost() {
-        if (analyticsHost == null) analyticsHost = new AnalyticsHost(activity, host.model(), new AnalyticsActions() {
+        if (analyticsHost == null) analyticsHost = new AnalyticsHost(host.model(), new AnalyticsActions() {
             @Override public void openCoin(String id) {
                 if (Portfolio.validCoinId(id)) host.openAsset(id);
             }
@@ -90,6 +99,7 @@ final class AnalyticsPage {
         host.model().reset();
         analyticsWarm = false;
         warm.cancel();
+        ahead = null;
         if (warmHolder != null) {
             warmHolder.removeAllViews();
             if (warmHolder.getParent() != null) ((ViewGroup) warmHolder.getParent()).removeView(warmHolder);
@@ -104,21 +114,26 @@ final class AnalyticsPage {
         return AnalyticsViewModel.state(data, host::asset, host.amountsHidden(), portfolioReturn);
     }
 
-    /** Draws the page into [content]. */
-    void render(LinearLayout content) {
-        content.addView(kit.heading(new Heading("Аналитика", 23, null, null, host.eye(), Collections.emptyList())));
+    /** Adds the page's parts to [parts]: the title, then the summary, the portfolio's history and the details. */
+    void addTo(List<PagePart> parts) {
+        parts.add(kit.headingPart(new Heading("Аналитика", 23, null, null, host.eye(), Collections.emptyList())));
         if (!host.ledgerReady()) {
-            kit.addNote(content, "Загружаем портфель…", 14, kit.muted);
+            parts.add(kit.notePart("Загружаем портфель…", 14, kit.muted));
             return;
         }
         AnalyticsHost compose = analyticsHost();
-        compose.detach();
         compose.update(state(host.snapshot()), kit.palette);
-        content.addView(compose.getSummary(), new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.topMargin = kit.dp(22);
-        content.addView(host.history("История портфеля"), hp);
-        content.addView(compose.getDetails(), new LinearLayout.LayoutParams(-1, -2));
+        // What was composed ahead gives way to the page itself.
+        dropAhead();
+        parts.add(compose.getSummary());
+        parts.add(host.history("История портфеля", HISTORY_TOP));
+        parts.add(compose.getDetails());
+    }
+
+    /** The summary and details composed ahead leave the window (the holder stays, unseen and empty). */
+    private void dropAhead() {
+        if (ahead != null && ahead.getParent() != null) ((ViewGroup) ahead.getParent()).removeView(ahead);
+        ahead = null;
     }
 
     /** New quotes on the analytics tab update the Compose state in place, without a rebuild. */
@@ -163,9 +178,8 @@ final class AnalyticsPage {
         }
         if (warmHolder.getParent() == null) decor.addView(warmHolder, new FrameLayout.LayoutParams(
                 Math.max(1, decor.getWidth() - kit.dp(32)), ViewGroup.LayoutParams.WRAP_CONTENT));
-        compose.detach();
-        warmHolder.addView(compose.getSummary(), new LinearLayout.LayoutParams(-1, -2));
-        warmHolder.addView(compose.getDetails(), new LinearLayout.LayoutParams(-1, -2));
+        ahead = compose.ahead(activity);
+        warmHolder.addView(ahead, new LinearLayout.LayoutParams(-1, -2));
         analyticsWarm = true;
     }
 

@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -66,15 +67,23 @@ import kotlin.math.max
 // ------------------------------------------------------------------ details
 
 @Composable
-internal fun Details(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions) {
+internal fun Details(
+    s: AnalyticsState,
+    p: AuroraTheme.Palette,
+    m: AnalyticsViewModel,
+    actions: AnalyticsActions,
+    bars: Bars,
+) {
     Column(Modifier.fillMaxWidth()) {
         if (s.hidden) {
             Text(I18n.tr("Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.")!!, style = VogueType.text(14.sp),
                 color = Color(p.muted), modifier = Modifier.padding(top = 24.dp))
+            // No bars while the amounts are hidden: they grow again when shown.
+            SideEffect { bars.keep(0) }
             return@Column
         }
         Allocation(s, p, m, actions)
-        Contribution(s, p, m)
+        Contribution(s, p, m, bars)
         CoinTable(s, p, m, actions)
         Spacer(Modifier.height(24.dp))
     }
@@ -210,13 +219,19 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
 
 /** Diverging bars: what each coin earned or lost, worst first. */
 @Composable
-private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel) {
+private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, bars: Bars) {
     val percent = m.contributionPercent
     fun amount(c: AnalyticsCoin): Double? = if (percent) c.profitPercent else c.profit
     val valued = AnalyticsViewModel.byContribution(s.coins, percent)
-    if (valued.isEmpty()) return
+    if (valued.isEmpty()) {
+        SideEffect { bars.keep(0) }
+        return
+    }
     // Compact by default (the biggest losers and winners), every coin after «Показать все».
     val shown = AnalyticsViewModel.shownContribution(valued, m.contributionOpen)
+    // The bars drawn whole (every coin shown) or no longer shown are forgotten: they grow again when next shown.
+    val growing = if (m.contributionOpen) 0 else shown.size
+    SideEffect { bars.keep(growing) }
     val rest = valued - shown.toSet()
     val maxLoss = max(0.0, -(valued.minOf { amount(it)!! }))
     val maxGain = max(0.0, valued.maxOf { amount(it)!! })
@@ -232,25 +247,8 @@ private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: Analytics
         val profit = amount(coin)!!
         val label = if (percent) Formats.signedPercent(profit) else Formats.signedMoney(profit)
         val target = (abs(profit) / span).toFloat()
-        val width = if (m.contributionOpen) target else appear(target, index)
-        Row(
-            Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = "${coin.name}: $label" },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(coin.symbol, style = VogueType.text(13.sp, FontWeight.SemiBold), color = Color(p.text),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(58.dp))
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val full = maxWidth
-                Box(Modifier.offset(x = full * zero).width(1.dp).fillMaxHeight().background(Color(p.border)))
-                val bar = full * width
-                val start = if (profit < 0) full * zero - bar else full * zero
-                Box(Modifier.offset(x = start).align(Alignment.CenterStart).width(bar).height(10.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color(if (profit < 0) p.negative else p.positive).copy(alpha = .85f)))
-            }
-            Text(label, style = VogueType.text(12.sp, FontWeight.SemiBold),
-                color = tone(profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(90.dp))
-        }
+        val width = if (m.contributionOpen) target else appear(target, index, bars.at(index))
+        ContributionBar(coin, profit, label, BarPlace(zero, width), p)
     }
     if (valued.size > 6)
         Text(if (m.contributionOpen) I18n.t("Свернуть", "Collapse")
@@ -260,6 +258,39 @@ private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: Analytics
             style = VogueType.text(12.sp, FontWeight.SemiBold), color = Color(p.accent),
             modifier = Modifier.clickable { m.contributionOpen = !m.contributionOpen }
                 .padding(top = 8.dp, bottom = 4.dp))
+}
+
+/** Where a bar of «Вклад в результат» is: from the zero line at [zero] of the width, [width] of the width long. */
+private class BarPlace(val zero: Float, val width: Float)
+
+/** One coin's bar: what it earned ([profit], said as [label]) from the zero line ([place]), left of it for a loss. */
+@Composable
+private fun ContributionBar(
+    coin: AnalyticsCoin,
+    profit: Double,
+    label: String,
+    place: BarPlace,
+    p: AuroraTheme.Palette,
+) {
+    val zero = place.zero
+    Row(
+        Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = "${coin.name}: $label" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(coin.symbol, style = VogueType.text(13.sp, FontWeight.SemiBold), color = Color(p.text),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(58.dp))
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+            val full = maxWidth
+            Box(Modifier.offset(x = full * zero).width(1.dp).fillMaxHeight().background(Color(p.border)))
+            val bar = full * place.width
+            val start = if (profit < 0) full * zero - bar else full * zero
+            Box(Modifier.offset(x = start).align(Alignment.CenterStart).width(bar).height(10.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color(if (profit < 0) p.negative else p.positive).copy(alpha = .85f)))
+        }
+        Text(label, style = VogueType.text(12.sp, FontWeight.SemiBold),
+            color = tone(profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(90.dp))
+    }
 }
 
 /** Compact table with a sliding m.sort selector. */

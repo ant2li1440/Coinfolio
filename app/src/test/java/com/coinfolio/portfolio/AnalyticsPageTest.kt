@@ -2,12 +2,16 @@ package com.coinfolio.portfolio
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
@@ -15,13 +19,14 @@ import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import com.coinfolio.portfolio.ui.kit.PageColumnView
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -48,7 +53,7 @@ class AnalyticsPageTest {
     private var showing = true
     private var home = true
     private var touching = false
-    private val charts = mutableListOf<View>()
+    private val charts = mutableListOf<PagePart>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
     private val snapshot =
         PortfolioAnalytics.calculate(Portfolio.holdings(buys), mapOf("bitcoin" to 68400.0), emptyMap())
@@ -69,10 +74,10 @@ class AnalyticsPageTest {
             override fun home() = home
             override fun touching() = touching
             override fun eye() = HeadingEye(EyeLook(false, false, 0)) {}
-            override fun history(title: String) = TextView(activity).also {
-                it.text = title
-                charts += it
-            }
+            override fun history(title: String, top: Int): PagePart = object : PagePart {
+                @Composable
+                override fun Content() = BasicText(title)
+            }.also { charts += it }
             override fun openAsset(coin: String) {}
         })
     }
@@ -95,12 +100,19 @@ class AnalyticsPageTest {
         return UiNodes.texts(v).map { it.value }
     }
 
-    private fun shown(): LinearLayout {
-        val content = LinearLayout(activity)
-        activity.setContentView(content)
-        page.render(content)
-        return content
+    /** The page as the frame draws it: its parts in one Compose view, a new one each time it is drawn. */
+    private fun shown(): PageColumnView {
+        val parts = mutableListOf<PagePart>()
+        page.addTo(parts)
+        val view = PageColumnView(activity, parts, Rect(), ScrollState(0))
+        activity.setContentView(view)
+        shadowOf(Looper.getMainLooper()).idle()
+        drawn = view
+        return view
     }
+
+    /** The page last drawn by [shown]. */
+    private var drawn: View? = null
 
     private fun idleFor(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
@@ -117,11 +129,11 @@ class AnalyticsPageTest {
     @Test fun theSummaryChartAndDetailsFollowTheTitle() {
         val content = shown()
         val compose = page.analyticsHost()
-        assertEquals(4, content.childCount)
-        assertSame(compose.summary, content.getChildAt(1))
-        assertSame("The history goes between them", charts.single(), content.getChildAt(2))
-        assertEquals("Under its title", listOf("История портфеля"), texts(content.getChildAt(2)))
-        assertSame(compose.details, content.getChildAt(3))
+        assertEquals(4, content.parts.size)
+        assertSame(compose.summary, content.parts[1])
+        assertSame("The history goes between them", charts.single(), content.parts[2])
+        assertTrue("Under its title", "История портфеля" in texts(content))
+        assertSame(compose.details, content.parts[3])
     }
 
     @Test fun newQuotesUpdateTheShownPageInPlaceOnly() {
@@ -144,13 +156,54 @@ class AnalyticsPageTest {
         idleFor(AnalyticsPage.WARM_RETRY)
         assertTrue(page.warmed())
         assertEquals("An invisible holder", before + 1, decor().childCount)
-        val holder = decor().getChildAt(before)
+        val holder = decor().getChildAt(before) as ViewGroup
         assertEquals(View.INVISIBLE, holder.visibility)
-        assertSame(page.analyticsHost().summary, (holder as ViewGroup).getChildAt(0))
+        assertEquals("The summary and details composed in it", 1, holder.childCount)
+        assertTrue(holder.getChildAt(0) is ComposeView)
+        assertFalse("Composed ahead is not the page shown", page.analyticsHost().isShowing)
         page.reset()
         assertFalse(page.warmed())
         assertEquals("Another account drops the prepared screen", before, decor().childCount)
-        assertNull(page.analyticsHost().summary.parent)
+        assertEquals(0, holder.childCount)
+    }
+
+    @Test fun thePageShownTakesOverFromWhatWasComposedAhead() {
+        activity.setContentView(LinearLayout(activity))
+        val before = decor().childCount
+        page.scheduleWarm()
+        idleFor(AnalyticsPage.WARM_DELAY)
+        assertTrue(page.warmed())
+        val holder = decor().getChildAt(before) as ViewGroup
+        assertEquals(1, holder.childCount)
+        shown()
+        assertEquals("What was composed ahead leaves the window", 0, holder.childCount)
+        assertTrue(page.analyticsHost().isShowing)
+        page.scheduleWarm()
+        idleFor(AnalyticsPage.WARM_DELAY)
+        assertEquals("Prepared once", 0, holder.childCount)
+    }
+
+    @Test fun theBarsGrowOnceAndNotAgainWhenThePageIsDrawnAgain() {
+        shown()
+        val bar = page.analyticsHost().bars.at(0)
+        idleFor(BARS_GROWN)
+        val grown = bar.value
+        assertTrue("The bar grew", grown > 0f)
+        // A period tapped, the chart calculated: the page is drawn again in a new view.
+        shown()
+        assertSame("The same width goes on", bar, page.analyticsHost().bars.at(0))
+        idleFor(FRAME)
+        assertEquals("Not grown again from nothing", grown, bar.value, 0f)
+    }
+
+    @Test fun barsHiddenWithTheAmountsGrowAgainWhenShown() {
+        shown()
+        idleFor(BARS_GROWN)
+        val grown = page.analyticsHost().bars.at(0)
+        val hidden = AnalyticsViewModel.state(snapshot, { coin -> Portfolio.asset(coin) }, true, null)
+        page.analyticsHost().update(hidden, kit.palette)
+        idleFor(FRAME)
+        assertFalse("Hidden, the bar is forgotten", page.analyticsHost().bars.at(0) === grown)
     }
 
     @Test fun nothingIsPreparedAwayFromHome() {
@@ -160,8 +213,8 @@ class AnalyticsPageTest {
         assertFalse(page.warmed())
     }
 
-    /** The texts of the details, the coin table's among them, with what is due run. */
-    private fun details(): List<String> = texts(page.analyticsHost().details)
+    /** The texts of the page shown, the coin table's among them, with what is due run. */
+    private fun details(): List<String> = texts(drawn!!)
 
     @Test fun theCoinTableShowsTheCoinsLetterWhileItHasNoLogo() {
         logos.close()
@@ -192,5 +245,11 @@ class AnalyticsPageTest {
         const val FULL = 100
         const val STEP_MS = 20L
         const val WAIT_STEPS = 250
+
+        /** Long enough for the bars to grow: 340 ms, after 25 ms more for each bar before. */
+        const val BARS_GROWN = 1000L
+
+        /** A frame or two. */
+        const val FRAME = 50L
     }
 }

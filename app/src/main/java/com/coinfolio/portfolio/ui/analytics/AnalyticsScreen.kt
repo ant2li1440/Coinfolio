@@ -1,9 +1,9 @@
 package com.coinfolio.portfolio.ui.analytics
 
 import android.content.Context
-import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,10 +30,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +52,7 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
+import com.coinfolio.portfolio.ui.kit.PagePart
 
 interface AnalyticsActions {
     fun openCoin(id: String)
@@ -64,34 +65,60 @@ interface AnalyticsActions {
 }
 
 /**
- * Hosts the Compose parts of the analytics tab. The same views are reused across
- * screen rebuilds, so updates animate from the previous values instead of restarting.
- * Figures and choices live in [model]; only the palette is the host's own.
+ * The Compose parts of the analytics tab: its [summary] and [details], parts of the page drawn as one Compose view
+ * (AnalyticsPage puts the portfolio's history between them). Figures and choices live in [model]; only the palette is
+ * the host's own. A page drawn again composes the parts anew: the bars' growth is kept here ([Bars]), so they go on
+ * from where they were and do not grow again, as they did not while the same views were reused.
  */
-class AnalyticsHost(context: Context, private val model: AnalyticsViewModel, private val actions: AnalyticsActions) {
+class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: AnalyticsActions) {
     private val palette = mutableStateOf(AuroraTheme.light())
 
-    val summary: ComposeView = host(context) { s, p -> Summary(s, p, model) }
-    val details: ComposeView = host(context) { s, p -> Details(s, p, model, actions) }
+    /** The bars' widths, kept across the page's compositions. */
+    internal val bars = Bars()
 
-    private fun host(context: Context, body: @Composable (AnalyticsState, AuroraTheme.Palette) -> Unit) =
-        ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { model.data?.let { body(it, palette.value) } }
+    /** How many summaries are on a page now: the page is on screen while one is. */
+    private var placed = 0
+
+    val summary: PagePart = object : PagePart {
+        @Composable
+        override fun Content() {
+            DisposableEffect(Unit) {
+                placed++
+                onDispose { placed-- }
+            }
+            model.data?.let { Summary(it, palette.value, model) }
         }
+    }
+
+    val details: PagePart = object : PagePart {
+        @Composable
+        override fun Content() {
+            model.data?.let { Details(it, palette.value, model, actions, bars) }
+        }
+    }
 
     fun update(next: AnalyticsState, colors: AuroraTheme.Palette) {
         palette.value = colors
         model.data = next
     }
 
-    /** Detaches both views from the previous screen before they join a new one. */
-    fun detach() {
-        (summary.parent as? ViewGroup)?.removeView(summary)
-        (details.parent as? ViewGroup)?.removeView(details)
+    /**
+     * The summary and the details in one view, for the page to be composed ahead, unseen, before it is first shown
+     * (AnalyticsPage's warm-up). It is not the page: the page is not on screen while only it is.
+     */
+    fun ahead(context: Context): ComposeView = ComposeView(context).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
+        setContent {
+            model.data?.let { s ->
+                Column {
+                    Summary(s, palette.value, model)
+                    Details(s, palette.value, model, actions, bars)
+                }
+            }
+        }
     }
 
-    val isShowing: Boolean get() = summary.isAttachedToWindow
+    val isShowing: Boolean get() = placed > 0
 }
 
 // ------------------------------------------------------------------ summary
@@ -225,10 +252,26 @@ internal fun tone(value: Double?, hidden: Boolean, p: AuroraTheme.Palette): Colo
 
 internal fun hide(s: AnalyticsState, text: String) = if (s.hidden) "••••" else text
 
-/** Grows a value from 0 the first time it is shown, then follows later changes smoothly. */
+/**
+ * The widths of the contribution bars, by their place in the list, kept outside a composition: a page drawn again
+ * goes on from where they were. A bar no longer shown (the list is shorter, or drawn whole after «Показать все») is
+ * forgotten, and grows from 0 when it is shown again, as a remembered width did.
+ */
+internal class Bars {
+    private val widths = HashMap<Int, Animatable<Float, AnimationVector1D>>()
+
+    /** The width of the bar at [index]: 0 until it first grows. */
+    fun at(index: Int): Animatable<Float, AnimationVector1D> = widths.getOrPut(index) { Animatable(0f) }
+
+    /** Only the first [count] bars are shown now. */
+    fun keep(count: Int) {
+        widths.keys.removeAll { it >= count }
+    }
+}
+
+/** Grows [anim] from 0 the first time it is shown, then follows later changes smoothly. */
 @Composable
-internal fun appear(target: Float, index: Int): Float {
-    val anim = remember { Animatable(0f) }
+internal fun appear(target: Float, index: Int, anim: Animatable<Float, AnimationVector1D>): Float {
     LaunchedEffect(target) {
         val delay = if (anim.value == 0f) index * 25 else 0
         anim.animateTo(target, tween(340, delayMillis = delay, easing = FastOutSlowInEasing))

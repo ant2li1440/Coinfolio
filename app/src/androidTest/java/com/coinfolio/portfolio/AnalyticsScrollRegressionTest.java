@@ -6,8 +6,8 @@ import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
-import android.widget.ScrollView;
 
+import androidx.compose.foundation.ScrollState;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Test;
@@ -86,21 +86,26 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
         awaitHistoricalChart();
     }
 
-    private ScrollView page() throws Exception {
-        ScrollView current = (ScrollView) get("scroll");
+    /** How far the page, drawn as one Compose view, is scrolled. */
+    private ScrollState place() throws Exception {
+        assertNotNull("The page is drawn as one Compose view", get("column"));
+        ScrollState current = (ScrollState) get("columnScroll");
         assertNotNull(current);
         return current;
     }
 
     private void assertAtBottom() throws Exception {
-        assertFalse("The page has reached the bottom", page().canScrollVertically(1));
+        ScrollState place = place();
+        assertTrue("The page is longer than the screen", place.getMaxValue() > 0);
+        assertEquals("The page has reached the bottom", place.getMaxValue(), place.getValue());
     }
 
     private void scrollToBottom() throws Exception {
         for (int step = 0; step < 40; step++) {
             onMain(() -> {
-                ScrollView page = page();
-                if (page.canScrollVertically(1)) page.scrollBy(0, Math.max(1, page.getHeight() * 3 / 4));
+                ScrollState place = place();
+                if (place.getCanScrollForward())
+                    place.dispatchRawDelta(Math.max(1, movingPage().getHeight() * 3 / 4));
             });
             instrumentation.waitForIdleSync();
         }

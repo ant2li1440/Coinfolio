@@ -24,6 +24,13 @@ object KitNote {
     fun view(context: Context, value: String?, size: Int, color: Int, bold: Boolean = false): View =
         note(context, color) { shown -> KitSpaced(value.orEmpty(), size.sp, shown, bold) }
 
+    /** A note as a part of a page drawn as one Compose view (ViewKit.notePart), drawn as [view] draws one. */
+    @JvmStatic
+    fun part(value: String?, size: Int, color: Int): PagePart = object : PagePart {
+        @Composable
+        override fun Content() = KitSpaced(value.orEmpty(), size.sp, color)
+    }
+
     /**
      * A note of a dialog or form (ViewKit.addFormNote), below 20sp: as [view] draws one, but as a TextView of a dialog
      * was ([KitFormText]): at [size] sized as the TextView sized it, and only as wide as its text needs while the
