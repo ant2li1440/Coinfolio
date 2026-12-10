@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.ScrollState
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -70,6 +71,17 @@ class TabMemoryTest {
         assertArrayEquals(intArrayOf(0, 0, 900), tabs.saved("settings"))
         tabs.remember(null, null, scroll)
         assertArrayEquals("Not a tab: nothing changes", intArrayOf(0, 0, 900), tabs.saved("settings"))
+    }
+
+    @Test fun aComposeTabIsKeptAsFarAsItsColumnIsScrolled() {
+        val column = ScrollState(640)
+        tabs.remember("settings", column)
+        assertNull("Not drawn with content yet", tabs.saved("settings"))
+        tabs.drawn(true)
+        tabs.remember("settings", column)
+        assertArrayEquals(intArrayOf(0, 0, 640), tabs.saved("settings"))
+        tabs.remember(null, ScrollState(80))
+        assertArrayEquals("Not a tab: nothing changes", intArrayOf(0, 0, 640), tabs.saved("settings"))
     }
 
     @Test fun aNewPageScrollsToTheSavedPlaceOnItsFirstFrame() {

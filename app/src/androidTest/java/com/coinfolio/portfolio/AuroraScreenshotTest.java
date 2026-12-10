@@ -187,8 +187,9 @@ public class AuroraScreenshotTest {
                 capture(mode+"-10-prices");
                 onMain(this::dismissDialogs);
                 onMain(() -> {
-                    ScrollView scroll = (ScrollView) get("scroll");
-                    scroll.fullScroll(View.FOCUS_DOWN);
+                    // «Настройки» are one Compose view that scrolls by itself.
+                    ScrollState page = (ScrollState) get("columnScroll");
+                    page.dispatchRawDelta(page.getMaxValue());
                 });
                 capture(mode + "-05-settings-bottom");
                 onMain(() -> {
@@ -819,6 +820,12 @@ public class AuroraScreenshotTest {
         prices.putAll(changed);
         quotes.replace(prices, quotes.getRanks(), quotes.getTime());
     }
+    /** What moves when the page changes: the page drawn as one Compose view, or the scroll of a page of Views. */
+    View movingPage() throws Exception {
+        Object compose = get("composePage");
+        return compose != null ? (View) compose : (View) get("scroll");
+    }
+
     Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }
     void set(String name, Object value) throws Exception { Field f = field(name); f.set(holder(f), value); }
     /**

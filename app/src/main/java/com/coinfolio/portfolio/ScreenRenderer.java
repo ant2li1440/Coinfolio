@@ -46,7 +46,9 @@ final class ScreenRenderer {
     /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
     void rememberTabPosition() {
         ScreenFrame frame = a.services.frame();
-        a.tabs.remember(frame.composePage == null ? a.nav.renderedTab() : null, frame.rowsList, frame.scroll);
+        String tab = a.nav.renderedTab();
+        if (frame.column != null) a.tabs.remember(tab, frame.columnScroll());
+        else if (frame.composePage == null) a.tabs.remember(tab, frame.rowsList, frame.scroll);
     }
 
     void render() {
@@ -99,7 +101,7 @@ final class ScreenRenderer {
         else addPage();
         services.history().afterRender();
         if (!"settings".equals(nav.selectedSection) && services.sync().needsStatus()) addSyncLine(parts);
-        if (parts != null) frame.showColumn(parts, samePage);
+        if (parts != null) frame.showColumn(parts, samePage, position[2]);
         pages.homePage().afterRender();
         I18n.translateTree(frame.screenRoot);
         // The list header is not attached yet.
@@ -124,8 +126,6 @@ final class ScreenRenderer {
             pages.analyticsPage().render(content);
         } else if ("purchases".equals(section)) {
             pages.purchasesPage().render(content);
-        } else if ("settings".equals(section)) {
-            pages.settingsPage().render(content);
         } else {
             pages.homePage().render(content);
         }
@@ -133,14 +133,14 @@ final class ScreenRenderer {
 
     /**
      * The pages drawn as one Compose view: a coin's history, «История портфеля», «Что произошло сегодня», «Анализ
-     * портфеля», «Биржи», «Другие активы».
+     * портфеля», «Биржи», «Другие активы», «Настройки».
      */
     private static boolean oneView(Navigator nav) {
         if (nav.assetHistoryCoin != null) return true;
         if (nav.selectedCoinId != null) return false;
         String section = nav.selectedSection;
         return "history".equals(section) || "today".equals(section) || "insights".equals(section)
-                || "exchanges".equals(section) || "other".equals(section);
+                || "exchanges".equals(section) || "other".equals(section) || "settings".equals(section);
     }
 
     /** A page drawn as one Compose view: its heading and what is under it, as [parts]. */
@@ -156,6 +156,8 @@ final class ScreenRenderer {
         } else if ("history".equals(section)) {
             header.addBack(parts, "История портфеля");
             parts.add(pages.historyPage().part(null));
+        } else if ("settings".equals(section)) {
+            pages.settingsPage().addTo(parts);
         } else if ("today".equals(section)) {
             header.addBack(parts, "Что произошло сегодня");
             parts.add(today());

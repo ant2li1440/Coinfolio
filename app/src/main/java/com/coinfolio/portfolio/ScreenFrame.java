@@ -173,12 +173,13 @@ final class ScreenFrame {
 
     /**
      * Draws the page as one Compose view of [parts] in place of the scroll, with the column's padding round them;
-     * [samePage]: the page drawn last is this one, which stays where it was scrolled to, and not at its top.
+     * [samePage]: the page drawn last is this one, which stays where it was scrolled to. Another page starts [top]
+     * pixels down: a tab where it was left, any other page at its top (0).
      */
-    void showColumn(List<PagePart> parts, boolean samePage) {
+    void showColumn(List<PagePart> parts, boolean samePage, int top) {
         Rect padding = new Rect(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(),
                 content.getPaddingBottom());
-        if (!samePage || columnScroll == null) columnScroll = new ScrollState(0);
+        if (!samePage || columnScroll == null) columnScroll = new ScrollState(top);
         column = new PageColumnView(activity, parts, padding, columnScroll);
         showComposePage(column);
     }
@@ -193,6 +194,11 @@ final class ScreenFrame {
     /** The home list is at rest, so rows may be rebuilt without a jump. */
     boolean listIdle() {
         return !listMoving;
+    }
+
+    /** How far the page drawn as one Compose view is scrolled; null for any other page. */
+    ScrollState columnScroll() {
+        return column != null ? columnScroll : null;
     }
 
     /** What moves when the page changes: the Compose page, the list or the scroll. */

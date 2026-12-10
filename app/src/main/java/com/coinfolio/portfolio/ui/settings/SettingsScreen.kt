@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.settings
 
-import android.content.Context
-import android.view.ViewGroup
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -20,14 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +33,7 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.kit.KitIcon
+import com.coinfolio.portfolio.ui.kit.PagePart
 
 /** Colours of the settings list; the activity passes its current palette. */
 data class SettingsColors(val text: Int, val muted: Int, val accent: Int, val line: Int, val pressed: Int,
@@ -55,29 +51,20 @@ data class SettingsColors(val text: Int, val muted: Int, val accent: Int, val li
     }
 }
 
-/**
- * Hosts the settings list in the activity's View layout. One view per activity: it is
- * detached before each rebuild and attached to the new page.
- */
-class SettingsHost(context: Context, private val viewModel: SettingsViewModel,
+/** The settings list of the activity, as a part of the «Настройки» page drawn as one Compose view. */
+class SettingsHost(private val viewModel: SettingsViewModel,
                    private val pressMotion: () -> Boolean, private val open: (SettingsItem) -> Unit) {
-    private val colors = mutableStateOf<SettingsColors?>(null)
-
-    val view: ComposeView = ComposeView(context).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setContent {
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            colors.value?.let { SettingsList(state, it, pressMotion(), open) }
-        }
-    }
-
-    /** Called on every rebuild of the page: new palette, re-read settings. */
-    fun attach(parent: ViewGroup, palette: AuroraTheme.Palette) {
-        (view.parent as? ViewGroup)?.removeView(view)
-        colors.value = SettingsColors.from(palette)
+    /** The list in [palette], for a page drawn anew (the settings are read again). */
+    fun part(palette: AuroraTheme.Palette): PagePart {
+        val colors = SettingsColors.from(palette)
         viewModel.refresh()
-        val size = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        parent.addView(view, size)
+        return object : PagePart {
+            @Composable
+            override fun Content() {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                SettingsList(state, colors, pressMotion(), open)
+            }
+        }
     }
 }
 

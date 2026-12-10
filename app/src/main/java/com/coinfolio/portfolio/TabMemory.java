@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.os.Bundle;
 import android.widget.ScrollView;
+import androidx.compose.foundation.ScrollState;
 
 /**
  * Where each bottom tab was scrolled to, so switching tabs (and rebuilding the screen) returns to
@@ -32,7 +33,8 @@ final class TabMemory {
 
     /**
      * Before the screen is rebuilt: keeps the position of [tab], the tab on display, unless it
-     * was not a tab ([tab] null), its content was not ready or it was a Compose page.
+     * was not a tab ([tab] null), its content was not ready or it was a Compose page of its own
+     * (it keeps its place itself).
      */
     void remember(String tab, RowsList list, ScrollView scroll) {
         if (!ready || tab == null || scroll == null) return;
@@ -45,6 +47,15 @@ final class TabMemory {
         } else if (list == null && scroll.isLaidOut()) {
             positions.putIntArray(tab, new int[]{0, 0, scroll.getScrollY()});
         }
+    }
+
+    /**
+     * As [remember], for a tab drawn as one Compose view: how far its [column] is scrolled, kept
+     * as a plain scrolling page's.
+     */
+    void remember(String tab, ScrollState column) {
+        if (!ready || tab == null || column == null) return;
+        positions.putIntArray(tab, new int[]{0, 0, column.getValue()});
     }
 
     /** The saved position of [tab], or null. */
