@@ -42,7 +42,8 @@ private const val LONG_TITLE_LINES = 2
  * How the platform's DialogTitle fits a title: on one line at 20sp ([one]); one that does not fit goes on two at 18sp
  * ([two]), cut short after them. DialogTitle decides once, at the narrowest it is laid out: a window as wide as its
  * content is first laid out at the platform's preferred dialog width ([first], pixels) when the screen is wider, so a
- * title that fits the dialog but not that width is on two lines at 18sp too.
+ * title that fits the dialog but not that width is on two lines at 18sp too. A window set across the screen is laid
+ * out at its own width only ([first] is 0).
  */
 internal class TitleFit(
     private val measurer: TextMeasurer,
@@ -70,16 +71,20 @@ internal class TitleFit(
     }
 }
 
-/** How a dialog's title is fitted on this screen, in the platform's type ([TitleFit]). */
+/**
+ * How a dialog's title is fitted on this screen, in the platform's type ([TitleFit]): in a window as wide as what it
+ * shows ([wraps]), or in one set across the screen, as a form's on the whole screen (AccountDialogs.showForm).
+ */
 @Composable
-internal fun rememberTitleFit(): TitleFit {
+internal fun rememberTitleFit(wraps: Boolean = true): TitleFit {
     val one = platformType(TITLE_SP)
     val two = platformType(LONG_TITLE_SP)
     val measurer = rememberTextMeasurer()
     val resources = LocalContext.current.resources
     val sides = 2 * with(LocalDensity.current) { kitPixels(DIALOG_SIDE_DP).roundToPx() }
-    return remember(measurer, one, two, resources, sides) {
-        TitleFit(measurer, one, two, preferredDialogWidth(resources), resources.displayMetrics.widthPixels, sides)
+    return remember(measurer, one, two, resources, sides, wraps) {
+        val first = if (wraps) preferredDialogWidth(resources) else 0
+        TitleFit(measurer, one, two, first, resources.displayMetrics.widthPixels, sides)
     }
 }
 

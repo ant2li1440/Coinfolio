@@ -36,9 +36,10 @@ import org.robolectric.shadows.ShadowDialog
  * message, the list of choices (to pick one, or one of them checked) or the place of a form, and the buttons under
  * them. Each kind as the app has it: «Удалить покупку?» (a question with two answers), «Уведомления выключены» (a
  * message with one), «Экспорт» (choices), «Порядок покупок» (one choice checked), «Аккаунт и синхронизация» (choices
- * under a title that says more on its second line), «Выберите монету» (a form with three buttons) and «Изменить
- * актив» (a form on the whole screen); the fields of forms are left out, as other tests draw them. In the light and
- * dark themes, in English, and with the system's type made larger. Each is recorded in dialog-frames/, so the frames
+ * under a title that says more on its second line), «Выберите монету» (a form with three buttons), «Изменить актив» (a
+ * form on the whole screen) and «Указать фактический остаток» (one whose title fits across the screen but not across a
+ * dialog as wide as its content); the fields of forms are left out, as other tests draw them. In the light and dark
+ * themes, in English, and with the system's type made larger. Each is recorded in dialog-frames/, so the frames
  * can be drawn another way (by Compose) and shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -103,6 +104,11 @@ class DialogFrameLookTest {
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null)
                 .setNeutralButton("Удалить") { _, _ -> }
         },
+        wholeForm("whole-form-long-title") {
+            // On the whole screen the title has all of it: one line, in full size, as the platform drew it.
+            it.setTitle(LONG_FORM_TITLE).setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
+                .setNegativeButton("Отмена", null).setPositiveButton("Проверить разницу", null)
+        },
     )
 
     /**
@@ -138,6 +144,10 @@ class DialogFrameLookTest {
             it.setTitle("Изменить актив").setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null)
                 .setNeutralButton("Удалить") { _, _ -> }
+        },
+        drawnWholeForm("whole-form-long-title") {
+            it.setTitle(LONG_FORM_TITLE).setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
+                .setNegativeButton("Отмена", null).setPositiveButton("Проверить разницу", null)
         },
     )
 
@@ -301,6 +311,12 @@ class DialogFrameLookTest {
 
         /** The title of «Аккаунт и синхронизация» with the account under it, as the settings page shows it. */
         const val TITLED_LIST = "Аккаунт и синхронизация\nЛичный аккаунт"
+
+        /**
+         * The title of the actual balance's form (OperationForms): wider than a dialog as wide as its content is first
+         * laid out (the platform's preferred dialog width), narrower than the screen.
+         */
+        const val LONG_FORM_TITLE = "Указать фактический остаток"
 
         /** The choices of «Экспорт», as the purchases page offers them. */
         val EXPORTS = arrayOf("Excel (.xlsx) — таблицы для просмотра", "JSON — резервная копия для импорта")

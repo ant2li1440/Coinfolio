@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
 import android.view.Window
 import android.view.WindowManager
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import com.coinfolio.portfolio.ui.kit.KitDialogChoices
 import com.coinfolio.portfolio.ui.kit.KitDialogFrame
 import com.coinfolio.portfolio.ui.kit.KitDialogLook
 import com.coinfolio.portfolio.ui.kit.KitDialogParts
+import com.coinfolio.portfolio.ui.kit.KitDialogWindow
 import com.coinfolio.portfolio.ui.kit.ownWindowByActivity
 import java.util.function.BooleanSupplier
 
@@ -53,9 +55,26 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
     private var look by mutableStateOf(KitDialogLook(Color.BLACK, Color.BLACK, Color.GRAY))
     private val handler = Handler(Looper.getMainLooper())
 
+    /**
+     * Whether the window is as wide as what it shows, as a dialog's window is: the platform lays such a window out
+     * first at its preferred dialog width, so a title wider than that goes on two lines (TitleFit). A form shown
+     * across the screen (AccountDialogs.showForm) is not: its title has all of the screen, as AlertDialog's has there.
+     * Read from the window's own layout as it changes (onWindowAttributesChanged).
+     */
+    private lateinit var wraps: MutableState<Boolean>
+
     init {
         // As AlertDialog's window: the dialog draws its own title.
         requestWindowFeature(Window.FEATURE_NO_TITLE)
+        wraps = mutableStateOf(window?.attributes?.width == LayoutParams.WRAP_CONTENT)
+    }
+
+    /** The window's layout changed: a form set across the screen gives its title all of it from the next frame. */
+    override fun onWindowAttributesChanged(params: WindowManager.LayoutParams) {
+        super.onWindowAttributesChanged(params)
+        // Told from Dialog's own constructor too, before this dialog's fields are set: init reads the window then.
+        if (!::wraps.isInitialized) return
+        Snapshot.withMutableSnapshot { wraps.value = params.width == LayoutParams.WRAP_CONTENT }
     }
 
     override fun setTitle(title: CharSequence?) {
@@ -132,7 +151,9 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         }
         ownWindowByActivity(window.decorView)
         val narrowest = narrowest(context)
-        val frame = ComposeView(context).apply { setContent { KitDialogFrame(parts(), look, motion, narrowest) } }
+        val frame = ComposeView(context).apply {
+            setContent { KitDialogFrame(parts(), look, motion, KitDialogWindow(narrowest, wraps.value)) }
+        }
         setContentView(frame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 

@@ -45,7 +45,7 @@ private class Bar(val buttons: List<Placeable>, val places: List<IntOffset>, val
  *
  * The buttons are in a row; when the row is wider than the dialog, they go into a column at its end, the positive at
  * the top, as ButtonBarLayout stacks them. The platform measures a window as wide as its content first at its
- * preferred dialog width and then at its narrowest ([narrowest], pixels): a row wider than that is stacked there, and
+ * preferred dialog width and then at its narrowest ([window]'s): a row wider than that is stacked there, and
  * in a dialog wider than the narrowest it is a row again but keeps the height of the column's peek (the first button
  * and 16dp of the second), its buttons at the bottom. This is how the platform drew «Выберите монету» in Russian.
  */
@@ -55,11 +55,11 @@ internal fun KitDialogForm(
     form: View,
     look: KitDialogLook,
     motion: BooleanSupplier,
-    narrowest: Int,
+    window: KitDialogWindow,
 ) {
     val context = LocalContext.current
     val place = remember(form) { formPlace(context, form) }
-    val fit = rememberTitleFit()
+    val fit = rememberTitleFit(window.wraps)
     val sizes = with(LocalDensity.current) {
         BarSizes(
             kitPixels(BAR_SIDE_DP).roundToPx(),
@@ -76,7 +76,7 @@ internal fun KitDialogForm(
             AndroidView({ place })
             parts.buttons.forEach { DialogButton(it, look, motion) }
         },
-        measurePolicy = FormLayout(wide, place, parts.buttons.map { it.which == NEUTRAL }, sizes, narrowest),
+        measurePolicy = FormLayout(wide, place, parts.buttons.map { it.which == NEUTRAL }, sizes, window.narrowest),
     )
 }
 
