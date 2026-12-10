@@ -133,10 +133,14 @@ class CoinChoiceLookTest {
         settle()
     }
 
-    /** What [scene] shows: the dialog's panel with the list closed in it, or the list's own window open over it. */
-    private fun capture(scene: Scene, theme: String): Bitmap {
-        val dialog = open(theme)
+    /** What [scene] shows in a dialog opened in [theme] (see the other capture). */
+    private fun capture(scene: Scene, theme: String): Bitmap = open(theme).let { dialog ->
         choose(dialog, scene.chosen)
+        capture(dialog, scene)
+    }
+
+    /** What [scene] shows: the dialog's panel with the list closed in it, or the list's own window open over it. */
+    private fun capture(dialog: Dialog, scene: Scene): Bitmap {
         if (!scene.open) return drawn(panel(dialog))
         assertTrue("The list opened", UiDropDowns.find(dialog.window!!.decorView).open())
         settle()
@@ -214,6 +218,25 @@ class CoinChoiceLookTest {
     @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
     @Test
     fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS.take(1), "type-200-android-14-")
+
+    /**
+     * «Выберите монету» stays open while the theme changes under it («Авто» follows the system): its list then looks
+     * just as in the dialog opened in the dark theme (`dark-ru-*.png`), closed and opened after the change: the arrow,
+     * the coin it shows, and the open window with every coin in it. The test records no pictures: those it is held
+     * against are of the dialog opened in the dark theme.
+     */
+    @Test fun aDialogOnScreenWhenTheThemeChangesDrawsItsListInTheNewColours() {
+        I18n.use(false)
+        val wrong = SCENES.mapNotNull { scene ->
+            val dialog = open("light")
+            choose(dialog, scene.chosen)
+            theme("dark")
+            dialogs.restyle()
+            settle()
+            compare("dark-ru-${scene.name}", capture(dialog, scene), null)
+        }
+        assertEquals("Not drawn in the new colours", emptyList<String>(), wrong)
+    }
 
     /**
      * Every coin the app knows does not fit on the screen: the list opens over the closed one and reaches down to the
