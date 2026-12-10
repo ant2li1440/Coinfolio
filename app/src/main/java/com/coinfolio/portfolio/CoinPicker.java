@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.DialogInterface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -44,8 +45,10 @@ final class CoinPicker {
         Map<String, Portfolio.Asset> customAssets();
         /** Saves [asset] in the cloud; [answered] gets null or the error. */
         void save(Portfolio.Asset asset, Consumer<String> answered);
-        AlertDialog.Builder dialog();
-        void show(AlertDialog dialog);
+        /** A question (a title, a text and buttons) or a form, drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
+        /** Shows [dialog] with the app's motion and theme (AccountDialogs.show). */
+        void show(Dialog dialog);
         void render();
     }
 
@@ -92,7 +95,7 @@ final class CoinPicker {
         };
         spinner.setAdapter(adapter);
         box.addView(spinner);
-        AlertDialog dialog = host.dialog().setTitle("Выберите монету").setView(box)
+        KitDialog dialog = host.question().setTitle("Выберите монету").setView(box)
                 .setPositiveButton("Продолжить", (d, w) -> {
                     if (session.getAsBoolean()) picked.accept(available.get(spinner.getSelectedItemPosition()));
                 })
@@ -121,7 +124,7 @@ final class CoinPicker {
         box.addView(results);
         ScrollView container = new ScrollView(activity);
         container.addView(box);
-        AlertDialog dialog = host.dialog().setTitle("Добавить монету").setView(container)
+        KitDialog dialog = host.question().setTitle("Добавить монету").setView(container)
                 .setNegativeButton("Закрыть", null)
                 .setNeutralButton("Ввести вручную", (d, w) -> {
                     if (session.getAsBoolean()) confirm(null, picked);
@@ -150,7 +153,7 @@ final class CoinPicker {
     }
 
     /** One search result; choosing it opens the coin form. */
-    private LinearLayout result(Portfolio.Asset a, AlertDialog dialog, BooleanSupplier session,
+    private LinearLayout result(Portfolio.Asset a, Dialog dialog, BooleanSupplier session,
                                 Consumer<Portfolio.Asset> picked) {
         LinearLayout result = kit.assetRow(a, 14, true);
         result.setPadding(dp(8), dp(10), dp(8), dp(10));
@@ -189,7 +192,7 @@ final class CoinPicker {
         box.addView(error);
         ScrollView container = new ScrollView(activity);
         container.addView(box);
-        AlertDialog dialog = host.dialog().setTitle("Данные монеты").setView(container)
+        KitDialog dialog = host.question().setTitle("Данные монеты").setView(container)
                 .setPositiveButton("Добавить", null).setNegativeButton("Отмена", null).create();
         final String[] previewId = {null};
         MainTimer previewUpdate = timers.timer(() -> {
@@ -211,7 +214,8 @@ final class CoinPicker {
             previewUpdate.schedule(800);
         });
         dialog.setOnDismissListener(d -> previewUpdate.cancel());
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // «Добавить» adds only a coin whose data are right, and says what is wrong otherwise: the form stays open.
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
                 return;
@@ -226,7 +230,7 @@ final class CoinPicker {
             } catch (IllegalArgumentException ex) {
                 error.setText(ex.getMessage());
             }
-        }));
+        });
         host.show(dialog);
     }
 

@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
@@ -156,12 +155,17 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
     private void openAndClosePurchase(View bar,int index,Rect geometry) throws Exception {
         onMain(()->tapCenter(bar,tab(bar,2)));
         instrumentation.waitForIdleSync();
-        onMain(()->{
-            List<Dialog> pending=(List<Dialog>)get("accountDialogs");
-            AlertDialog chooser=(AlertDialog)pending.stream().filter(Dialog::isShowing).findFirst().orElseThrow();
-            assertNotNull(chooser.getButton(AlertDialog.BUTTON_POSITIVE));
-            assertTrue(chooser.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
-        });
+        // «Выберите монету» is drawn by Compose (KitDialog): its buttons are in the window from its next frame.
+        AtomicReference<Dialog> chooser=new AtomicReference<>();
+        long shown=SystemClock.uptimeMillis()+5_000;
+        while(chooser.get()==null&&SystemClock.uptimeMillis()<shown){
+            onMain(()->((List<Dialog>)get("accountDialogs")).stream().filter(Dialog::isShowing)
+                    .filter(dialog->UiDialogs.positive(dialog).getShown())
+                    .findFirst().ifPresent(chooser::set));
+            if(chooser.get()==null)SystemClock.sleep(50);
+        }
+        assertNotNull("The coin choice is open",chooser.get());
+        onMain(()->assertTrue(UiDialogs.positive(chooser.get()).press()));
         instrumentation.waitForIdleSync();
         // The form's heading is drawn by Compose, which shows it in the window's next frame.
         AtomicReference<Dialog> open=new AtomicReference<>();

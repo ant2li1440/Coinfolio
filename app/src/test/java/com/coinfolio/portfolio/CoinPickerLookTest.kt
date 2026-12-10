@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -32,7 +32,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -69,8 +68,8 @@ class CoinPickerLookTest {
         override fun assets() = listOf(Portfolio.asset("bitcoin"), Portfolio.asset("ethereum"))
         override fun customAssets() = LinkedHashMap<String, Portfolio.Asset>()
         override fun save(asset: Portfolio.Asset, answered: Consumer<String?>) = Unit
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
-        override fun show(dialog: AlertDialog) = dialogs.show(dialog)
+        override fun question(): KitDialog.Builder = dialogs.question()
+        override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun render() = Unit
     })
 
@@ -132,13 +131,13 @@ class CoinPickerLookTest {
      * Opens the dialog of [scene] in [theme], on a phone in a hand (touch mode), its window drawn after each layout as
      * on a device ([WindowFrames]), and returns it as the scene says.
      */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         theme(theme)
         if (scene.coin) picker.confirm(scene.proposed) {} else picker.search {}
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(dialog.window!!)
         settle()
         scene.term?.let { term ->
@@ -158,7 +157,7 @@ class CoinPickerLookTest {
     }
 
     /** What the dialog shows in its scrolling panel (the fields and what is under them), no field with the cursor. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
@@ -170,7 +169,7 @@ class CoinPickerLookTest {
     }
 
     /** The dialog's scrolling panel: the fields and what is under them. */
-    private fun panel(dialog: AlertDialog): View =
+    private fun panel(dialog: Dialog): View =
         (dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0)
 
     /** The dialog's window, drawn as it is on screen. */
