@@ -2,21 +2,26 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
+import com.coinfolio.portfolio.ui.kit.KitLineText;
+import com.coinfolio.portfolio.ui.purchases.PurchaseButton;
+import com.coinfolio.portfolio.ui.purchases.PurchaseEnd;
+import com.coinfolio.portfolio.ui.purchases.PurchaseIcon;
+import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
+import com.coinfolio.portfolio.ui.purchases.PurchaseParts;
+import com.coinfolio.portfolio.ui.purchases.PurchaseRow;
+import com.coinfolio.portfolio.ui.purchases.PurchaseTop;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /** The full-screen purchase form and the confirmation that deletes a purchase. */
@@ -48,42 +53,28 @@ final class PurchaseForm {
         host.chooseAsset(a -> showPurchaseFor(null, a.id));
     }
 
-    /** The full-screen purchase form: date, price, quantity and the amount paid with fees. */
+    /**
+     * The full-screen purchase form, drawn by Compose (PurchasePageView): the coin, then the date, the price, the
+     * quantity and the amount paid with fees, each a row of an icon, a label and a field.
+     */
     void showPurchaseFor(Portfolio.Purchase existing, String coinId) {
         if (!parts.canEdit()) return;
         BooleanSupplier session = host.session();
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(kit.dp(12), kit.dp(6), kit.dp(12), kit.dp(8));
-        box.setTag("aurora.purchasePage");
-        box.setFocusableInTouchMode(true);
-        LinearLayout heading = kit.horizontal();
-        kit.addIcon(heading, "back", "Закрыть форму", dialog::dismiss);
-        heading.addView(kit.formText(existing == null ? "Добавить покупку" : "Изменить покупку", 21, kit.ink, true),
-                new LinearLayout.LayoutParams(0, -2, 1));
-        box.addView(heading);
         Portfolio.Asset definition = host.asset(coinId);
-        LinearLayout selection = formRow(box);
-        selection.addView(kit.coinIcon(definition, 38));
-        View coin = kit.formText(definition.name + " · " + definition.symbol, 15, kit.ink, true);
-        coin.setPadding(kit.dp(11), 0, 0, 0);
-        selection.addView(coin, new LinearLayout.LayoutParams(0, -2, 1));
-
-        LinearLayout dateRow = formRow(box);
-        KitFieldState date = formField(dateRow, "calendar", "Дата покупки", "ДД-ММ-ГГГГ",
-                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date),
-                KitKeyboard.TEXT);
-        kit.addIcon(dateRow, "calendar", "Выбрать дату", () -> parts.pickDate(date));
-        KitFieldState price = formField(formRow(box), "currency", "Цена за 1 " + definition.symbol + " (USD)", "",
-                existing == null ? "" : Double.toString(existing.price), KitKeyboard.DECIMAL);
-        KitFieldState qty = formField(formRow(box), "coins", "Количество (" + definition.symbol + ")", "",
-                existing == null ? "" : Double.toString(existing.quantity), KitKeyboard.DECIMAL);
-        KitFieldState amount = formField(formRow(box), "fee", "Вложено с комиссией (USD)", "",
-                existing == null ? "" : Double.toString(existing.invested), KitKeyboard.DECIMAL);
-        KitFormLineView calculation = kit.formLine(12, kit.muted, false);
-        box.addView(calculation);
+        KitFieldState date = new KitFieldState(
+                Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
+        KitFieldState price = new KitFieldState(existing == null ? "" : Double.toString(existing.price));
+        KitFieldState qty = new KitFieldState(existing == null ? "" : Double.toString(existing.quantity));
+        KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.invested));
+        List<PurchaseRow> rows = Arrays.asList(
+                row("calendar", "Дата покупки", "ДД-ММ-ГГГГ", date, KitKeyboard.TEXT,
+                        new PurchaseIcon("calendar", "Выбрать дату", () -> parts.pickDate(date))),
+                row("currency", "Цена за 1 " + definition.symbol + " (USD)", "", price, KitKeyboard.DECIMAL, null),
+                row("coins", "Количество (" + definition.symbol + ")", "", qty, KitKeyboard.DECIMAL, null),
+                row("fee", "Вложено с комиссией (USD)", "", amount, KitKeyboard.DECIMAL, null));
+        KitLineText calculation = new KitLineText();
         final boolean[] manual = {existing != null}, programmatic = {false};
         Runnable recalculate = () -> {
             try {
@@ -109,19 +100,13 @@ final class PurchaseForm {
                 recalculate.run();
             }
         });
-        box.addView(kit.dialogButton("Подставить цену × количество", () -> {
+        PurchaseButton follow = new PurchaseButton("Подставить цену × количество", () -> {
             manual[0] = false;
             recalculate.run();
-        }));
+        });
         if (existing != null) recalculate.run();
-        KitFormLineView error = kit.formLine(12, kit.negative, false);
-        error.setPolite(true);
-        box.addView(error);
-        LinearLayout actions = kit.horizontal();
-        actions.addView(kit.dialogButton("Отмена", dialog::dismiss), new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(0, -2, 1.25f);
-        saveParams.leftMargin = kit.dp(8);
-        actions.addView(kit.dialogButton(existing == null ? "✓  Добавить" : "✓  Сохранить", () -> {
+        KitLineText error = new KitLineText();
+        PurchaseButton save = new PurchaseButton(existing == null ? "✓  Добавить" : "✓  Сохранить", () -> {
             if (!dialog.isShowing()) return;
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
@@ -140,60 +125,28 @@ final class PurchaseForm {
                 error.setText(ex instanceof NumberFormatException
                         ? "Укажите корректную цену, количество и вложенную сумму." : ex.getMessage());
             }
-        }, true), saveParams);
-        box.addView(actions);
-        box.addView(new View(activity), new LinearLayout.LayoutParams(-1, 0, 1));
-
-        ScrollView formScroll = new ScrollView(activity);
-        formScroll.setFillViewport(true);
-        formScroll.addView(box);
-        dialog.setContentView(formScroll);
+        });
+        PurchaseTop top = new PurchaseTop(existing == null ? "Добавить покупку" : "Изменить покупку",
+                new PurchaseIcon("back", "Закрыть форму", dialog::dismiss), kit.coinSign(definition),
+                definition.name + " · " + definition.symbol);
+        PurchaseEnd end = new PurchaseEnd(calculation, follow, error,
+                new PurchaseButton("Отмена", dialog::dismiss), save);
+        dialog.setContentView(new PurchasePageView(activity, new PurchaseParts(top, rows, end),
+                kit.purchasePageLook(), kit.motion()));
         Window window = dialog.getWindow();
         if (window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        box.requestFocus();
         host.show(dialog);
         if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
-    private LinearLayout formRow(LinearLayout box) {
-        LinearLayout row = kit.horizontal();
-        row.setMinimumHeight(kit.dp(52));
-        row.setPadding(kit.dp(10), kit.dp(2), kit.dp(10), kit.dp(2));
-        row.setTag("aurora.purchaseRow");
-        row.setBackground(kit.lightSurface(kit.palette.card, kit.palette.card, kit.line, 12));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = kit.dp(6);
-        box.addView(row, params);
-        return row;
-    }
-
     /**
-     * A row's icon, its label [title] and its value drawn by Compose (ViewKit.rowField): [value] typed in it, [hint]
-     * shown while it is empty, the [keyboard] asked for, a screen reader calling it by its label. Returns what it
-     * holds.
+     * A row of the form: icon [icon], its label [title] and its field holding [state], showing [hint] while it is
+     * empty and called by its label by a screen reader, asking for [keyboard]; [beside] it, an icon button or none.
      */
-    private KitFieldState formField(LinearLayout row, String icon, String title, String hint, String value,
-            KitKeyboard keyboard) {
-        View glyph = kit.glyph(icon, kit.accent);
-        glyph.setTag("aurora.purchaseGlyph");
-        row.addView(glyph, new LinearLayout.LayoutParams(kit.dp(30), kit.dp(30)));
-        View label = kit.formText(title, 13, kit.ink, false);
-        label.setPadding(kit.dp(7), 0, kit.dp(3), 0);
-        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.15f));
-        KitFieldState state = new KitFieldState(value);
-        View field = kit.rowField(state, new KitFieldWords(hint, title), keyboard);
-        row.addView(field, new LinearLayout.LayoutParams(0, -2, 1.3f));
-        // A tap anywhere on the row edits the value, with the cursor after the last digit.
-        View.OnClickListener edit = v -> {
-            state.takeCursorAtEnd();
-            View typing = field.findFocus();
-            InputMethodManager keys = activity.getSystemService(InputMethodManager.class);
-            if (keys != null && typing != null) keys.showSoftInput(typing, 0);
-        };
-        label.setOnClickListener(edit);
-        row.setOnClickListener(edit);
-        return state;
+    private static PurchaseRow row(String icon, String title, String hint, KitFieldState state, KitKeyboard keyboard,
+            PurchaseIcon beside) {
+        return new PurchaseRow(icon, title, state, new KitFieldWords(hint, title), keyboard, beside);
     }
 
     void confirmDelete(Portfolio.Purchase p) {

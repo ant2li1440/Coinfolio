@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -118,17 +117,16 @@ class PurchaseFormLookTest {
         return dialog
     }
 
-    /** The form in its scrolling view: the heading first, the buttons last, the rest of the screen under them. */
-    private fun form(dialog: Dialog): ViewGroup =
-        (dialog.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ScrollView).getChildAt(0) as ViewGroup
+    /**
+     * The form, all of its window's content: the heading first, the buttons last, the rest of the screen under them
+     * (once a column of Views in a ScrollView filling the window, now one view drawn by Compose).
+     */
+    private fun form(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
 
-    /** What the form shows in its scrolling view, no field focused. */
+    /** What the form shows, no field focused. */
     private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
-        // Without the form's scroll bar: with larger type the form is taller than the window shows, and the bar fades
-        // in its own time; it is not part of the form.
-        (form(dialog).parent as ScrollView).isVerticalScrollBarEnabled = false
         settle()
         assertEquals("No field has the cursor", List(FIELDS) { null }, UiFields.all(root).map { it.cursor })
         val form = form(dialog)

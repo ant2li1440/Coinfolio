@@ -31,6 +31,7 @@ import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.KitToggleView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
+import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -210,6 +211,10 @@ final class AccountDialogs {
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
+        if (view instanceof PurchasePageView) {
+            ((PurchasePageView) view).restyle(kit.purchasePageLook());
+            return;
+        }
         if (view instanceof CoinChoiceView) {
             CoinChoiceView choice = (CoinChoiceView) view;
             choice.restyle(kit.coinChoiceLook(choice.getCoins()));

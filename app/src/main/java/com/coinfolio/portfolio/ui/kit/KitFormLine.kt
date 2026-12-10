@@ -75,3 +75,19 @@ class KitFormLineView(context: Context, private val size: Int, color: Int, priva
         KitFormText(said, size, tone.intValue, bold, spoken)
     }
 }
+
+/**
+ * What a line of a form drawn as one Compose view says, changing as the form is used (as [KitFormLineView] says it):
+ * set from outside Compose, so written in a snapshot of its own and applied at once; drawn in the next frame.
+ */
+class KitLineText {
+    private var said by mutableStateOf("")
+
+    /** What the line says, as it was given (before it is translated). */
+    val text: String get() = said
+
+    /** Says [text] from now on; nothing, for null. */
+    fun setText(text: String?) {
+        Snapshot.withMutableSnapshot { said = text.orEmpty() }
+    }
+}
