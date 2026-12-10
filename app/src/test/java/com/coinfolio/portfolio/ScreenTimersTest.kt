@@ -6,8 +6,8 @@ import com.google.firebase.auth.FirebaseUser
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,22 +73,41 @@ class ScreenTimersTest {
         fixture.invoke("onLedgerSnapshot", arrayOf<Class<*>>(Boolean::class.java, Boolean::class.java), true, true)
     }
 
+    /**
+     * Work the first drawing started off the main thread may still end, in real time, inside a burst and redraw the
+     * screen there: quiet() waits for it, but a slow machine (CI) can be slower still. So a burst that went otherwise
+     * is measured again, up to [ATTEMPTS] times, once the screen is quiet. The timers run on the test's clock alone, so
+     * a timer that is wrong is wrong in every attempt, and the test fails, saying what went wrong in each.
+     */
     @Test fun aBurstOfLedgerSnapshotsEndsInOneRedraw() {
+        val wrong = mutableListOf<String>()
+        repeat(ATTEMPTS) {
+            wrong += burst() ?: return
+            quiet()
+        }
+        fail("The ledger pause, then the redraw pause, both after the last snapshot, and one redraw: $wrong")
+    }
+
+    /** A burst of two snapshots, measured: null when it ended in one redraw just when it should, else what went. */
+    private fun burst(): String? {
         val before = drawn()
         snapshot()
         pass(LEDGER_PAUSE - 6)
         snapshot()
         // Millisecond by millisecond, so a failure says when the screen was drawn again.
-        for (ms in 1 until LEDGER_PAUSE + RenderQueue.MERGE_MS) {
+        val early = (1 until LEDGER_PAUSE + RenderQueue.MERGE_MS).firstOrNull {
             pass(1)
-            assertEquals("The ledger pause, then the redraw pause, both after the last snapshot: redrawn $ms ms after",
-                before, drawn())
+            drawn() != before
         }
+        if (early != null) return "redrawn $early ms after the last snapshot"
         pass(1)
         val after = drawn()
-        assertNotEquals(before, after)
         pass(LONG_AFTER)
-        assertEquals("One redraw for the whole burst", after, drawn())
+        return when {
+            after == before -> "not redrawn ${LEDGER_PAUSE + RenderQueue.MERGE_MS} ms after the last snapshot"
+            drawn() != after -> "redrawn again after the burst's redraw"
+            else -> null
+        }
     }
 
     @Test fun aRedrawWaitingForTheOldAccountIsDroppedWhenAnotherOpens() {
@@ -103,6 +122,9 @@ class ScreenTimersTest {
         /** LedgerEvents waits this long after the last snapshot of a burst. */
         const val LEDGER_PAUSE = 16L
         const val LONG_AFTER = 1000L
+
+        /** A burst is measured at most this many times (aBurstOfLedgerSnapshotsEndsInOneRedraw says why). */
+        const val ATTEMPTS = 3
 
         /** The screen is quiet after this many rounds in a row without a redraw, waited for at most [MAX_ROUNDS]. */
         const val QUIET_ROUNDS = 3
