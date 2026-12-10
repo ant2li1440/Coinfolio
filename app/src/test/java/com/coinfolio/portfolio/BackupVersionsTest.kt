@@ -126,7 +126,7 @@ class BackupVersionsTest {
 
     /** The question asked before a copy is imported, if one is on screen. */
     private fun importQuestion(): AlertDialog? = ShadowAlertDialog.getLatestAlertDialog()
-        ?.takeIf { it.isShowing && shadowOf(it).title.toString() == "Импортировать портфель?" }
+        ?.takeIf { it.isShowing && UiDialogs.title(it) == "Импортировать портфель?" }
 
     /** The device's copy no longer matches its name: it was damaged. */
     private fun damage() = backups.versions().single().writeText("{}")
@@ -144,7 +144,7 @@ class BackupVersionsTest {
         answer()
         val list = shownList()
         assertTrue("The list is shown", list != null && list.isShowing)
-        assertEquals("Восстановить локальную копию", shadowOf(list).title.toString())
+        assertEquals("Восстановить локальную копию", UiDialogs.title(list))
         assertEquals(1, shadowOf(list).items.size)
         assertEquals(emptyList<String>(), toasts)
     }

@@ -114,7 +114,7 @@ class OtherAssetFormLookTest {
         settle()
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
         if (scene.saved) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            UiDialogs.positive(dialog).press()
             settle()
             assertTrue("The form stays open", dialog.isShowing)
         }

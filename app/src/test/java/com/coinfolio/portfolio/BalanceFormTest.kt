@@ -150,7 +150,7 @@ class BalanceFormTest {
 
     /** Taps the dialog's [button] («Сохранить», «Проверить разницу», «Применить», «Назад»). */
     private fun tapButton(dialog: AlertDialog, button: Int = AlertDialog.BUTTON_POSITIVE) {
-        dialog.getButton(button).performClick()
+        UiDialogs.button(dialog, button).press()
         settle()
     }
 
@@ -161,10 +161,10 @@ class BalanceFormTest {
 
     @Test fun aFeeIsTypedAndWrittenAsCoinsTakenAway() {
         val dialog = open(null, fee = true)
-        assertEquals("Списать комиссию", shadowOf(dialog).title.toString())
+        assertEquals("Списать комиссию", UiDialogs.title(dialog))
         val labels = listOf("Дата, ДД-ММ-ГГГГ", "Выбрать дату", "Списать монет, BTC", "Комментарий")
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
-        assertEquals("Сохранить", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Сохранить", UiDialogs.positive(dialog).text)
         assertEquals("Today, nothing else", listOf(TODAY, "", ""), typed(dialog))
         assertEquals("No cursor in a field as the form opens", listOf(null, null, null), cursors(dialog))
         assertEquals("Укажите количество монет.", preview(dialog))
@@ -190,7 +190,7 @@ class BalanceFormTest {
 
     @Test fun aSavedFeeShowsWhatItHoldsAndIsWrittenUnderItsId() {
         val dialog = open(FEE, fee = true)
-        assertEquals("Изменить комиссию", shadowOf(dialog).title.toString())
+        assertEquals("Изменить комиссию", UiDialogs.title(dialog))
         assertEquals("The coins taken away, without a sign", listOf("15-03-2026", "0.001", "сеть"), typed(dialog))
         assertEquals("No cursor in a field as the form opens", listOf(null, null, null), cursors(dialog))
         assertEquals("The fee in place of itself", "Сейчас: 0,5 BTC\nИзменение: −0,001\nПосле операции: 0,5",
@@ -214,7 +214,7 @@ class BalanceFormTest {
      */
     @Test fun anAdjustmentTakesASignAtTheStartOnly() {
         val dialog = open(ADJUSTMENT, fee = false)
-        assertEquals("Изменить корректировку", shadowOf(dialog).title.toString())
+        assertEquals("Изменить корректировку", UiDialogs.title(dialog))
         val label = "Изменение количества со знаком + или −, BTC"
         assertTrue(texts(dialog).toString(), texts(dialog).contains(label))
         assertEquals(listOf("15-03-2026", "0.01", "сверка"), typed(dialog))
@@ -251,9 +251,9 @@ class BalanceFormTest {
      */
     @Test fun theActualBalanceIsWrittenAsTheDifferenceOnceConfirmed() {
         val dialog = open(null, fee = false)
-        assertEquals("Указать фактический остаток", shadowOf(dialog).title.toString())
+        assertEquals("Указать фактический остаток", UiDialogs.title(dialog))
         assertTrue(texts(dialog).toString(), texts(dialog).contains("Фактический остаток, BTC"))
-        assertEquals("Проверить разницу", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Проверить разницу", UiDialogs.positive(dialog).text)
         assertEquals("What is held", listOf(TODAY, "0.5", ""), typed(dialog))
         assertEquals("Сейчас: 0,5 BTC\nИзменение: 0\nПосле операции: 0,5", preview(dialog))
         tapButton(dialog)
@@ -267,11 +267,11 @@ class BalanceFormTest {
         tapButton(dialog)
         val confirmation = ShadowAlertDialog.getLatestAlertDialog()
         assertNotSame("A confirmation over the form", dialog, confirmation)
-        assertEquals("Применить корректировку?", shadowOf(confirmation).title.toString())
+        assertEquals("Применить корректировку?", UiDialogs.title(confirmation))
         val said = "Текущий остаток: 0,5 BTC\nФактический остаток: 0,55\nЗапишем изменение: +0,05\n" +
             "Вложенная сумма останется прежней."
-        assertEquals(said, shadowOf(confirmation).message.toString())
-        assertEquals("Применить", confirmation.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals(said, UiDialogs.message(confirmation))
+        assertEquals("Применить", UiDialogs.positive(confirmation).text)
         tapButton(confirmation, AlertDialog.BUTTON_NEGATIVE)
         assertTrue("«Назад» keeps the form", dialog.isShowing)
         assertTrue("Nothing is written before it is confirmed", balance.saved.isEmpty())
@@ -391,10 +391,10 @@ class BalanceFormTest {
     @Test fun inEnglishTheFormsSaySoToo() {
         I18n.use(true)
         val fee = open(null, fee = true)
-        assertEquals("Deduct a fee", shadowOf(fee).title.toString())
+        assertEquals("Deduct a fee", UiDialogs.title(fee))
         val labels = listOf("Date, DD-MM-YYYY", "Choose date", "Coins to deduct, BTC", "Comment")
         assertTrue(texts(fee).toString(), texts(fee).containsAll(labels))
-        assertEquals("Save", fee.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Save", UiDialogs.positive(fee).text)
         assertEquals("Enter the number of coins.", preview(fee))
         tapButton(fee)
         assertEquals("Enter a valid number of coins.", error(fee))
@@ -404,11 +404,11 @@ class BalanceFormTest {
         tapButton(fee)
         assertEquals(-0.001, balance.saved.single().quantity, 0.0)
         val actual = open(null, fee = false)
-        assertEquals("Set the actual balance", shadowOf(actual).title.toString())
+        assertEquals("Set the actual balance", UiDialogs.title(actual))
         assertTrue(texts(actual).toString(), texts(actual).contains("Actual balance, BTC"))
-        assertEquals("Check the difference", actual.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Check the difference", UiDialogs.positive(actual).text)
         val adjustment = open(ADJUSTMENT, fee = false)
-        assertEquals("Edit adjustment", shadowOf(adjustment).title.toString())
+        assertEquals("Edit adjustment", UiDialogs.title(adjustment))
         assertTrue(texts(adjustment).toString(), texts(adjustment).contains("Quantity change with + or −, BTC"))
     }
 

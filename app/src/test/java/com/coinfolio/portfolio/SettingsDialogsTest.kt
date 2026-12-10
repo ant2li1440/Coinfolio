@@ -166,7 +166,7 @@ class SettingsDialogsTest {
         strength.requestRectangleOnScreen(Rect(0, 0, strength.width, strength.height), true)
         compose.waitForIdleIfShown()
         assertTrue("The strength of the artworks is on screen", wholeOnScreen(strength))
-        assertTrue("«Закрыть» is on screen", wholeOnScreen(dialog.getButton(AlertDialog.BUTTON_NEGATIVE)))
+        assertTrue("«Закрыть» is on screen", UiDialogs.negative(dialog).wholeOnScreen)
     }
 
     /**

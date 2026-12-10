@@ -298,7 +298,7 @@ class PageButtonsTest {
         opens({ tap("Подключить OKX") })
         show(EXCHANGES)
         opens({ tap("Отключить") }) { confirm ->
-            assertTrue(shadowOf(confirm as AlertDialog).title.toString().startsWith("Отключить Binance"))
+            assertTrue(UiDialogs.title(confirm)!!.startsWith("Отключить Binance"))
         }
         show(EXCHANGES)
         tap("Обновить")
@@ -314,11 +314,11 @@ class PageButtonsTest {
         settle()
         show(DAMAGED)
         opens({ tap("Начать историю заново") }) { question ->
-            assertEquals("Начать историю заново?", shadowOf(question as AlertDialog).title.toString())
+            assertEquals("Начать историю заново?", UiDialogs.title(question))
         }
         show(COIN_DAMAGED)
         opens({ tap("Начать историю актива заново") }) { question ->
-            assertTrue(shadowOf(question as AlertDialog).message.toString().startsWith("История Bitcoin (BTC)"))
+            assertTrue(UiDialogs.message(question)!!.startsWith("История Bitcoin (BTC)"))
         }
     }
 

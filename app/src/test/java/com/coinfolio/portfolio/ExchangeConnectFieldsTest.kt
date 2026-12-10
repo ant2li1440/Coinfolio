@@ -181,7 +181,7 @@ class ExchangeConnectFieldsTest {
 
     /** «Подключить» of the form tapped. */
     private fun connect(form: AlertDialog) {
-        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(form).press()
         settle()
     }
 
@@ -193,7 +193,7 @@ class ExchangeConnectFieldsTest {
 
     @Test fun binanceAsksForItsKeyAndSecret() {
         val form = form("Binance")
-        assertEquals("Подключить Binance", shadowOf(form).title.toString())
+        assertEquals("Подключить Binance", UiDialogs.title(form))
         assertTrue(texts(form).toString(), texts(form).containsAll(listOf("API Key", "Secret Key")))
         assertFalse("Binance has no passphrase", texts(form).contains("Passphrase"))
         assertEquals("Empty", listOf("", ""), fields(form, 2).map { it.text })
@@ -206,7 +206,7 @@ class ExchangeConnectFieldsTest {
 
     @Test fun okxAsksForItsPassphraseToo() {
         val form = form("OKX")
-        assertEquals("Подключить OKX", shadowOf(form).title.toString())
+        assertEquals("Подключить OKX", UiDialogs.title(form))
         val labels = listOf("API Key", "Secret Key", "Passphrase")
         assertTrue(texts(form).toString(), texts(form).containsAll(labels))
         assertEquals("Empty", listOf("", "", ""), fields(form, 3).map { it.text })
@@ -300,7 +300,7 @@ class ExchangeConnectFieldsTest {
     @Test fun inEnglishTheFormSaysSoToo() {
         I18n.use(true)
         val form = form("OKX")
-        assertEquals("Connect OKX", shadowOf(form).title.toString())
+        assertEquals("Connect OKX", UiDialogs.title(form))
         val said = listOf(
             "On OKX: Profile → API → Create API key. Permissions: only “Read”. Set a passphrase and save the key.",
             "Coinfolio will not accept a key that can trade or withdraw.",
@@ -309,8 +309,8 @@ class ExchangeConnectFieldsTest {
             "Passphrase",
         )
         assertTrue(texts(form).toString(), texts(form).containsAll(said))
-        assertEquals("Connect", form.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
-        assertEquals("Cancel", form.getButton(AlertDialog.BUTTON_NEGATIVE).text.toString())
+        assertEquals("Connect", UiDialogs.positive(form).text)
+        assertEquals("Cancel", UiDialogs.negative(form).text)
         fill(form, listOf("key", "secret", "pass"), 3)
         connect(form)
         assertTrue(texts(form).toString(), texts(form).contains("Checking the key…"))

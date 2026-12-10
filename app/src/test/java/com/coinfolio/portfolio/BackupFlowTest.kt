@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.net.Uri
 import android.os.Looper
 import android.view.View
@@ -106,7 +105,7 @@ class BackupFlowTest {
         await("the import question") { ShadowAlertDialog.getLatestAlertDialog() != null }
         val question = ShadowAlertDialog.getLatestAlertDialog()
         assertTrue(texts(question.window!!.decorView).any { it.startsWith("Покупок: 7. Комиссий и корректировок: 3.") })
-        question.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(question).press()
         idle()
         @Suppress("UNCHECKED_CAST")
         val imported = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.Purchase>>

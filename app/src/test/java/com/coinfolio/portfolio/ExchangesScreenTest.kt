@@ -190,7 +190,7 @@ class ExchangesScreenTest {
         val fields = UiFields.all(form.window!!.decorView)
         fields[0].type("key")
         fields[1].type("secret")
-        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(form).press()
         return form
     }
 

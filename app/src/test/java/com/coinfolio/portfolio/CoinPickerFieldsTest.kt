@@ -197,7 +197,7 @@ class CoinPickerFieldsTest {
 
     /** «Добавить» of «Данные монеты» tapped. */
     private fun add(dialog: AlertDialog) {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         settle()
     }
 
@@ -256,7 +256,7 @@ class CoinPickerFieldsTest {
         WindowFrames.drawAfterLayout(form.window!!)
         settle()
         assertFalse("«Добавить монету» closes", search.isShowing)
-        assertEquals("Данные монеты", shadowOf(form).title.toString())
+        assertEquals("Данные монеты", UiDialogs.title(form))
         assertEquals(listOf("solana", "Solana", "SOL"), fields(form, 3).map { it.text })
         assertTrue(texts(form).toString(), texts(form).contains("Solana · SOL"))
         add(form)
@@ -350,7 +350,7 @@ class CoinPickerFieldsTest {
     @Test fun inEnglishTheDialogsSaySoToo() {
         I18n.use(true)
         val search = search()
-        assertEquals("Add a coin", shadowOf(search).title.toString())
+        assertEquals("Add a coin", UiDialogs.title(search))
         assertTrue(texts(search).toString(), texts(search).contains("Coin name or ticker"))
         find(search)
         assertTrue(texts(search).toString(), texts(search).contains("Enter a name or ticker."))
@@ -362,9 +362,9 @@ class CoinPickerFieldsTest {
         answer()
         assertTrue(texts(search).toString(), texts(search).contains("No coins found"))
         val form = confirm(null)
-        assertEquals("Coin details", shadowOf(form).title.toString())
+        assertEquals("Coin details", UiDialogs.title(form))
         assertTrue(texts(form).toString(), texts(form).containsAll(listOf("CoinGecko ID", "Coin name", "Ticker")))
-        assertEquals("Add", form.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Add", UiDialogs.positive(form).text)
     }
 
     private companion object {

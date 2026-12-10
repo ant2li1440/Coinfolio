@@ -138,8 +138,8 @@ class HistoryPageTest {
             texts(content))
         tap(content, "Начать историю заново")
         val question = latest()
-        assertEquals("Начать историю заново?", shadowOf(question).title.toString())
-        question.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertEquals("Начать историю заново?", UiDialogs.title(question))
+        UiDialogs.positive(question).press()
         var waited = 0
         while (changes == 0 && waited++ < 500) {
             idle()
@@ -160,9 +160,9 @@ class HistoryPageTest {
         val question = latest()
         assertEquals(
             "История Bitcoin (BTC) будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.",
-            shadowOf(question).message.toString())
+            UiDialogs.message(question))
         sameSession = false
-        question.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(question).press()
         repeat(20) { idle(); Thread.sleep(5) }
         assertEquals("Nothing is cleared for another account", 0, changes)
         assertEquals("Файл истории повреждён", recorder.forAsset("bitcoin")!!.warning)

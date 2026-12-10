@@ -154,7 +154,7 @@ class SaleFormTest {
 
     /** Taps the form's «Сохранить». */
     private fun save(dialog: AlertDialog) {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         settle()
     }
 
@@ -167,13 +167,13 @@ class SaleFormTest {
 
     @Test fun aSaleIsTypedAndWrittenWithWhatCameIn() {
         val dialog = open(null)
-        assertEquals("Продажа BTC", shadowOf(dialog).title.toString())
+        assertEquals("Продажа BTC", UiDialogs.title(dialog))
         val labels = listOf(
             "Дата, ДД-ММ-ГГГГ", "Выбрать дату", "Продано, BTC", "Цена за 1 BTC, USD",
             "Получено на счёт, USD (после комиссии биржи)", "Комментарий",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
-        assertEquals("Сохранить", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Сохранить", UiDialogs.positive(dialog).text)
         assertEquals("Today, today's quote", listOf(TODAY, "", "60000.0", "", ""), typed(dialog))
         assertEquals("No cursor in a field as the form opens", listOf(null, null, null, null, null), cursors(dialog))
         assertEquals("Укажите количество, цену и полученную сумму.", preview(dialog))
@@ -233,7 +233,7 @@ class SaleFormTest {
 
     @Test fun aSavedSaleShowsWhatItHoldsAndIsWrittenUnderItsId() {
         val dialog = open(SALE)
-        assertEquals("Изменить продажу", shadowOf(dialog).title.toString())
+        assertEquals("Изменить продажу", UiDialogs.title(dialog))
         val held = listOf("15-03-2026", "0.1", "50000.0", "4990.0", "Binance")
         assertEquals("What it holds, not today's quote", held, typed(dialog))
         assertEquals("No cursor in a field as the form opens", listOf(null, null, null, null, null), cursors(dialog))
@@ -372,13 +372,13 @@ class SaleFormTest {
     @Test fun inEnglishTheFormSaysSoToo() {
         I18n.use(true)
         val dialog = open(null)
-        assertEquals("Sale BTC", shadowOf(dialog).title.toString())
+        assertEquals("Sale BTC", UiDialogs.title(dialog))
         val labels = listOf(
             "Date, DD-MM-YYYY", "Choose date", "Sold, BTC", "Price per 1 BTC, USD",
             "Received to account, USD (after exchange fee)", "Comment",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
-        assertEquals("Save", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Save", UiDialogs.positive(dialog).text)
         assertEquals("Enter the quantity, price and amount received.", preview(dialog))
         save(dialog)
         assertEquals("Check the numbers: quantity, price and amount.", error(dialog))
@@ -390,7 +390,7 @@ class SaleFormTest {
         save(dialog)
         assertEquals(-0.1, coin.saved.single().quantity, 0.0)
         val edited = open(SALE)
-        assertEquals("Edit sale", shadowOf(edited).title.toString())
+        assertEquals("Edit sale", UiDialogs.title(edited))
     }
 
     private companion object {

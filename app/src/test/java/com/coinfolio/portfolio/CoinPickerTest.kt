@@ -117,7 +117,7 @@ class CoinPickerTest {
     @Test fun theChosenCoinIsPassedOn() {
         picker.choose { picked += it }
         idle()
-        latest().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(latest()).press()
         idle()
         assertEquals(listOf("bitcoin"), picked.map { it.id })
     }
@@ -141,7 +141,7 @@ class CoinPickerTest {
         val ethereum = list.getChildAt(1)
         list.performItemClick(ethereum, 1, list.getItemIdAtPosition(1))
         pass(FRAME_MS)
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         idle()
         assertEquals(listOf("ethereum"), picked.map { it.id })
     }
@@ -153,7 +153,7 @@ class CoinPickerTest {
 
     @Test fun aCoinAddedByHandIsShownAtOnceAndRemovedWhenTheCloudRefusesIt() {
         val form = fill("my-coin", "Моя монета", "my")
-        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(form).press()
         idle()
         assertFalse(form.isShowing)
         assertEquals("MY", custom["my-coin"]!!.symbol)
@@ -167,11 +167,11 @@ class CoinPickerTest {
 
     @Test fun aRefusedEditBringsBackThePreviousDefinition() {
         custom["my-coin"] = Portfolio.Asset("my-coin", "OLD", "Старая", "◈")
-        fill("my-coin", "Новая", "new").getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(fill("my-coin", "Новая", "new")).press()
         assertEquals("NEW", custom["my-coin"]!!.symbol)
         answer!!.accept(null)
         assertEquals("A saved edit stays", "NEW", custom["my-coin"]!!.symbol)
-        fill("my-coin", "Ещё", "more").getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(fill("my-coin", "Ещё", "more")).press()
         answer!!.accept("network")
         assertEquals("NEW", custom["my-coin"]!!.symbol)
     }
@@ -189,7 +189,7 @@ class CoinPickerTest {
 
     @Test fun anInvalidIdKeepsTheFormOpenWithItsError() {
         val form = fill("Not An Id!", "Монета", "x")
-        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(form).press()
         idle()
         assertTrue(form.isShowing)
         assertTrue(saved.isEmpty())
@@ -249,7 +249,7 @@ class CoinPickerTest {
     @Test fun nothingIsSavedForAnotherAccountOrWithoutTheCloud() {
         val form = fill("my-coin", "Моя монета", "my")
         sameSession = false
-        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(form).press()
         idle()
         assertFalse(form.isShowing)
         assertTrue(saved.isEmpty())
