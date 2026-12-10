@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.graphics.Color
 import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
@@ -12,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.KitSwitchView
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,14 +36,14 @@ import org.robolectric.annotation.Config
  * - a swipe up that starts on the thumb scrolls the form and leaves the switch alone.
  *
  * The switch is on at first, so its thumb is at its end. Each test runs on the platform's Switch made as the app made
- * it (its words, at least 48dp high), so that what it did stays written down once the app's switches are drawn by
- * Compose.
+ * it (its words, at least 48dp high), and on the app's switch drawn by Compose (KitSwitchView), which is to take a
+ * finger as that one did.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [33])
 class SwitchTouchTest(private val kind: Kind) {
     /** The switch under the finger. */
-    enum class Kind { PLATFORM }
+    enum class Kind { PLATFORM, COMPOSE }
 
     @get:Rule val compose = createEmptyComposeRule()
 
@@ -60,6 +62,10 @@ class SwitchTouchTest(private val kind: Kind) {
                 minHeight = dp(LEAST_HEIGHT).toInt()
                 isChecked = true
                 setOnCheckedChangeListener { _, on -> changes += on }
+            }
+            Kind.COMPOSE -> KitSwitchView(activity, LABEL, Color.BLACK).apply {
+                isChecked = true
+                setOnCheckedChange { changes += it }
             }
         }
         val form = LinearLayout(activity).apply {
@@ -163,7 +169,8 @@ class SwitchTouchTest(private val kind: Kind) {
     @Test fun theThumbDraggedOverAndBackLeavesTheSwitchAsItWas() {
         val at = switch().bounds
         val x = thumb(at)
-        drag(x, at.exactCenterY(), x - dp(FAR), x + dp(FAR))
+        // Back where it started, on the switch: were it not a drag, lifted there it would be a tap.
+        drag(x, at.exactCenterY(), x - dp(FAR), x)
 
         assertEquals(true, switch().on)
         assertEquals(emptyList<Boolean>(), changes)
