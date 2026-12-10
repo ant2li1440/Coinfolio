@@ -51,7 +51,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 assertEquals("portfolio",get("selectedSection"));
                 tap("Настройки");
                 assertEquals("settings",get("selectedSection"));
-                assertTrue(((View)get("scroll")).getTranslationY()>0f);
+                assertTrue(movingPage().getTranslationY()>0f);
                 // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
                 assertNotNull(get("settingsHost"));
                 activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.APPEARANCE);
@@ -127,7 +127,7 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             onMain(()->{
                 seedInMemoryFixture();
                 tap("Настройки");
-                assertEquals(0f,((View)get("scroll")).getTranslationY(),0);
+                assertEquals(0f,movingPage().getTranslationY(),0);
                 assertTrue(motion().preferenceEnabled());
             });
             systemScale("animator_duration_scale",1);

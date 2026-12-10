@@ -2,19 +2,19 @@ package com.coinfolio.portfolio;
 
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
-import android.view.View;
-import android.widget.LinearLayout;
 
 import androidx.activity.ComponentActivity;
 
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.settings.SettingsHost;
 import com.coinfolio.portfolio.ui.settings.SettingsItem;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -68,7 +68,7 @@ final class SettingsPage {
 
     /** The Compose list, created on first use. */
     SettingsHost settingsHost() {
-        if (settingsHost == null) settingsHost = new SettingsHost(activity, host.settings(), motion::enabled, item -> {
+        if (settingsHost == null) settingsHost = new SettingsHost(host.settings(), motion::enabled, item -> {
             open(item);
             return kotlin.Unit.INSTANCE;
         });
@@ -85,15 +85,14 @@ final class SettingsPage {
         shown = false;
     }
 
-    /** Draws the page into [content]; an empty space below a short list fills the screen. */
-    void render(LinearLayout content) {
+    /** The page as [parts] of a page drawn as one Compose view: its heading and the list of sections. */
+    void addTo(List<PagePart> parts) {
         HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
         Heading heading = new Heading("Настройки", 22, back, "settings", host.eye(), Collections.emptyList());
-        content.addView(kit.heading(heading));
-        settingsHost().attach(content, kit.palette);
+        parts.add(kit.headingPart(heading));
+        parts.add(settingsHost().part(kit.palette));
         shown = true;
         host.shown();
-        content.addView(new View(activity), new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
     /** A tap on a settings row. */
