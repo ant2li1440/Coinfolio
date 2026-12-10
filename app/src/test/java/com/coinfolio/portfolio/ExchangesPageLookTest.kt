@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -55,9 +55,8 @@ class ExchangesPageLookTest {
     private val host = object : ExchangesScreen.Host {
         override fun amountsHidden() = hidden
         override fun recordedByTicker() = mapOf("BTC" to 0.5)
-        override fun dialog() = AlertDialog.Builder(activity)
         override fun question() = KitDialog.Builder(activity) { false }
-        override fun showForm(dialog: AlertDialog) = dialog.show()
+        override fun showForm(dialog: Dialog) = dialog.show()
         override fun sessionScope() = session.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false

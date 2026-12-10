@@ -1,7 +1,8 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.DialogInterface;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
@@ -36,10 +37,10 @@ final class ExchangesScreen {
         boolean amountsHidden();
         /** Quantities the portfolio records, by upper-case ticker; empty when they cannot be counted. */
         Map<String, Double> recordedByTicker();
-        AlertDialog.Builder dialog();
-        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        /** A question (a title, a text and buttons) or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
-        void showForm(AlertDialog dialog);
+        /** Shows the form [dialog] as wide as the screen, above the keyboard (AccountDialogs.showForm). */
+        void showForm(Dialog dialog);
         /** Where the open account's work runs: another account cancels it, and its answers never come. */
         kotlinx.coroutines.CoroutineScope sessionScope();
         boolean showingExchanges();
@@ -184,14 +185,15 @@ final class ExchangesScreen {
         box.addView(status);
         ScrollView container = new ScrollView(activity);
         container.addView(box);
-        AlertDialog dialog = host.dialog().setTitle(I18n.t("Подключить ", "Connect ") + Exchanges.title(exchange))
+        KitDialog dialog = host.question().setTitle(I18n.t("Подключить ", "Connect ") + Exchanges.title(exchange))
                 .setView(container).setNegativeButton("Отмена", null).setPositiveButton("Подключить", null).create();
         // The form belongs to the account open now: its check is cancelled, and the form closed, by another one.
         kotlinx.coroutines.CoroutineScope session = host.sessionScope();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // «Подключить» checks the key, and is unusable until the exchange answers: one check at a time.
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             Exchanges.Credentials credentials = new Exchanges.Credentials(key.getText().trim(),
                     secret.getText().trim(), pass == null ? "" : pass.getText());
-            v.setEnabled(false);
+            dialog.setButtonUsable(DialogInterface.BUTTON_POSITIVE, false);
             kit.recolorLine(status, kit.muted);
             status.setText("Проверяем ключ…");
             boolean[] answered = {false};
@@ -204,13 +206,13 @@ final class ExchangesScreen {
                             host.render();
                             return;
                         }
-                        v.setEnabled(true);
+                        dialog.setButtonUsable(DialogInterface.BUTTON_POSITIVE, true);
                         kit.recolorLine(status, kit.negative);
                         status.setText(message);
                     }, () -> {
                         if (!answered[0]) dialog.dismiss();
                     });
-        }));
+        });
         host.showForm(dialog);
     }
 }

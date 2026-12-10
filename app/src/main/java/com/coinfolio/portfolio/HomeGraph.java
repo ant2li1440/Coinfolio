@@ -4,7 +4,6 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.graphics.Rect;
 import android.widget.*;
@@ -61,9 +60,8 @@ final class HomeGraph {
                 catch(IllegalArgumentException ignored){}
                 return recorded;
             }
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
-            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
+            @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public boolean showingExchanges(){return "exchanges".equals(a.nav.selectedSection);}
             @Override public boolean showingHome(){return a.nav.home();}

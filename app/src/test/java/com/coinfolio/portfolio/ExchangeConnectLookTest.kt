@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -32,7 +32,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -62,9 +61,8 @@ class ExchangeConnectLookTest {
     private val screen = ExchangesScreen(activity, kit, object : ExchangesScreen.Host {
         override fun amountsHidden() = false
         override fun recordedByTicker() = emptyMap<String, Double>()
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
-        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
+        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
         override fun sessionScope() = account.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false
@@ -131,7 +129,7 @@ class ExchangeConnectLookTest {
      * Opens the form of [scene] in [theme] by its button on the «Биржи» page, on a phone in a hand (touch mode), its
      * window drawn after each layout as on a device ([WindowFrames]), and returns it as the scene says.
      */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
@@ -141,7 +139,7 @@ class ExchangeConnectLookTest {
         settle()
         val button = I18n.t("Подключить ", "Connect ") + scene.exchange
         assertTrue("«$button» handled the tap", UiNodes.find(page, button)!!.click())
-        val form = ShadowAlertDialog.getLatestAlertDialog()
+        val form = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(form.window!!)
         settle()
         val fields = UiFields.all(form.window!!.decorView)
@@ -160,7 +158,7 @@ class ExchangeConnectLookTest {
     }
 
     /** What the form shows in its scrolling panel (the fields and what is around them), no field with the cursor. */
-    private fun capture(form: AlertDialog): Bitmap {
+    private fun capture(form: Dialog): Bitmap {
         val root = form.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
@@ -172,7 +170,7 @@ class ExchangeConnectLookTest {
     }
 
     /** The form's scrolling panel: the fields and what is around them. */
-    private fun panel(form: AlertDialog): View =
+    private fun panel(form: Dialog): View =
         (form.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0)
 
     /** The form's window, drawn as it is on screen. */

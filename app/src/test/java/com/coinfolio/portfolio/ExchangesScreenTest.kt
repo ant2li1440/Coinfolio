@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.os.Looper
@@ -27,7 +26,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -56,9 +54,8 @@ class ExchangesScreenTest {
     private val host = object : ExchangesScreen.Host {
         override fun amountsHidden() = hidden
         override fun recordedByTicker() = mapOf("BTC" to 0.5)
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
-        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
+        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
         override fun sessionScope() = session.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false
@@ -190,18 +187,50 @@ class ExchangesScreenTest {
         assertEquals("No longer busy: the exchange is asked again", asked + 1, gateway.refreshes)
     }
 
-    /** The form for [exchange] with a key typed in and «Подключить» pressed. */
-    private fun connect(exchange: String): AlertDialog {
+    /** The form for [exchange], opened by its button on the page. */
+    private fun opened(exchange: String): Dialog {
         val page = onScreen(LinearLayout(activity).also { it.addPart(screen.part()) })
         assertTrue(UiNodes.find(page, "Подключить $exchange")!!.click())
         shadowOf(Looper.getMainLooper()).idle()
-        val form = ShadowAlertDialog.getLatestAlertDialog()
+        return ShadowDialog.getLatestDialog()
+    }
+
+    /** The form for [exchange] with a key typed in and «Подключить» pressed. */
+    private fun connect(exchange: String): Dialog {
+        val form = opened(exchange)
         // Its fields as a screen reader finds them, EditTexts or drawn by Compose (UiFields).
         val fields = UiFields.all(form.window!!.decorView)
         fields[0].type("key")
         fields[1].type("secret")
         UiDialogs.positive(form).press()
         return form
+    }
+
+    /** The labels of [dialog]'s buttons in their places: negative, positive, neutral; null where none is. */
+    private fun buttons(dialog: Dialog): List<String?> = listOf(UiDialogs.negative(dialog), UiDialogs.positive(dialog),
+        UiDialogs.neutral(dialog)).map { button -> button.text.takeIf { button.shown } }
+
+    /** The form of an exchange offers «Отмена» and «Подключить», and nothing more. */
+    @Test fun theConnectFormOffersCancelAndConnect() {
+        val form = opened("Binance")
+        assertEquals("Подключить Binance", UiDialogs.title(form))
+        assertEquals(listOf("Отмена", "Подключить", null), buttons(form))
+    }
+
+    /** «Отмена» closes the form: no key is checked or kept, and the page is not drawn again. */
+    @Test fun cancelClosesTheConnectFormAndChecksNoKey() {
+        val form = opened("OKX")
+        assertTrue(UiDialogs.negative(form).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse("«Отмена» closes the form", form.isShowing)
+        answer()
+        assertEquals("No key is checked", 0, gateway.connects)
+        assertFalse(Exchanges.connected(activity, Exchanges.OKX))
+        assertEquals(0, renders)
+    }
+
+    @Test fun theConnectFormIsDrawnByCompose() {
+        assertEquals("KitDialog", opened("Binance").javaClass.simpleName)
     }
 
     @Test fun aRejectedKeyIsExplainedInTheFormForTheSameAccount() {
