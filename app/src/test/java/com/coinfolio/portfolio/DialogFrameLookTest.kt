@@ -67,6 +67,10 @@ class DialogFrameLookTest {
     private fun drawn(name: String, build: (KitDialog.Builder) -> KitDialog.Builder) =
         Scene(name) { build(dialogs.question()).show() }
 
+    /** A form drawn by Compose (KitDialog), shown on the whole screen (AccountDialogs.showForm). */
+    private fun drawnWholeForm(name: String, build: (KitDialog.Builder) -> KitDialog.Builder) =
+        Scene(name) { build(dialogs.question()).create().also(dialogs::showForm) }
+
     private val scenes = listOf(
         platform("question") {
             it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
@@ -101,7 +105,10 @@ class DialogFrameLookTest {
         },
     )
 
-    /** The question, the message and the lists drawn by Compose: each is to look just as the platform drew it. */
+    /**
+     * The question, the message, the lists and the forms drawn by Compose: each is to look just as the platform drew
+     * it.
+     */
     private val drawnScenes = listOf(
         drawn("question") {
             it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
@@ -119,6 +126,18 @@ class DialogFrameLookTest {
         drawn("titled-list") {
             it.setTitle(TITLED_LIST).setItems(arrayOf("Выйти из аккаунта")) { _, _ -> }
                 .setNegativeButton("Закрыть", null)
+        },
+        drawn("form") {
+            val place = FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) }
+            it.setTitle("Выберите монету").setView(place)
+                .setPositiveButton("Продолжить") { _, _ -> }
+                .setNeutralButton("Добавить монету") { _, _ -> }
+                .setNegativeButton("Отмена", null)
+        },
+        drawnWholeForm("whole-form") {
+            it.setTitle("Изменить актив").setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
+                .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null)
+                .setNeutralButton("Удалить") { _, _ -> }
         },
     )
 

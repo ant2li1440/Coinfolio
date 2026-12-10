@@ -3,11 +3,14 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
+import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
 import android.view.Window
 import android.view.WindowManager
@@ -26,16 +29,18 @@ import com.coinfolio.portfolio.ui.kit.ownWindowByActivity
 import java.util.function.BooleanSupplier
 
 /**
- * A dialog of a title, a message or a list of choices, and buttons, drawn by Compose (KitDialogFrame) as the platform's
- * AlertDialog drew it, in a window of the same theme (the theme's alertDialogTheme), so it opens, sits on screen and
- * closes as that did. A tap on a button tells its listener and then closes the dialog, each on a later turn of the
- * main thread, as AlertDialog does; so does a tap on a row of a list of actions, and one on a row of a list to pick one
- * of checks the row and tells the listener, leaving the dialog open. A button held while [motion] (the app's motion)
- * is on shrinks a little. What it shows is set from outside Compose, so each change is written in a snapshot of its own
- * and applied at once (as KitNote.recolor writes a colour); it is drawn in the next frame.
+ * A dialog of a title, a message, a list of choices or a form, and buttons, drawn by Compose (KitDialogFrame) as the
+ * platform's AlertDialog drew it, in a window of the same theme (the theme's alertDialogTheme), so it opens, sits on
+ * screen and closes as that did. A tap on a button tells its listener and then closes the dialog, each on a later
+ * turn of the main thread, as AlertDialog does; so does a tap on a row of a list of actions, and one on a row of a list
+ * to pick one of checks the row and tells the listener, leaving the dialog open. A button held while [motion] (the
+ * app's motion) is on shrinks a little. What it shows is set from outside Compose, so each change is written in a
+ * snapshot of its own and applied at once (as KitNote.recolor writes a colour); it is drawn in the next frame.
  */
+@Suppress("TooManyFunctions") // its setters are AlertDialog's, so the dialogs are set up alike
 class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(context, alertTheme(context)) {
     private var title by mutableStateOf<String?>(null)
+    private var form by mutableStateOf<View?>(null)
     private var message by mutableStateOf<String?>(null)
     private val labels = mutableStateMapOf<Int, String>()
     private val unusable = mutableStateMapOf<Int, Boolean>()
@@ -84,6 +89,14 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         }
     }
 
+    /**
+     * The form under the title, in place of a message or a list: [view], its fields, as AlertDialog.setView shows it
+     * (KitDialogForm).
+     */
+    fun setView(view: View) {
+        Snapshot.withMutableSnapshot { form = view }
+    }
+
     /** Whether the button in the place [which] can be used: one that cannot is muted and does nothing when tapped. */
     fun setButtonUsable(which: Int, usable: Boolean) {
         Snapshot.withMutableSnapshot { unusable[which] = !usable }
@@ -97,11 +110,14 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val window = window ?: return
-        // No text field: the keyboard stays as it was, as AlertDialog leaves it for a dialog without one.
-        val keyboard = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
-        window.setFlags(keyboard, keyboard)
+        // No text field: the keyboard stays as it was, as AlertDialog leaves it; a form that takes text lets it open.
+        if (form?.let(::takesText) != true) {
+            val keyboard = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            window.setFlags(keyboard, keyboard)
+        }
         ownWindowByActivity(window.decorView)
-        val frame = ComposeView(context).apply { setContent { KitDialogFrame(parts(), look, motion) } }
+        val narrowest = narrowest(context)
+        val frame = ComposeView(context).apply { setContent { KitDialogFrame(parts(), look, motion, narrowest) } }
         setContentView(frame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
@@ -112,6 +128,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             KitDialogButton(which, labels.getValue(which), unusable[which] != true) { press(which) }
         },
         rows?.let { KitDialogChoices(it, checked, ::pick) },
+        form,
     )
 
     /**
@@ -147,6 +164,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         private var title: CharSequence? = null
         private var message: CharSequence? = null
         private var choices: Triple<Array<out CharSequence>, Int?, DialogInterface.OnClickListener?>? = null
+        private var view: View? = null
         private val buttons = LinkedHashMap<Int, Pair<CharSequence, DialogInterface.OnClickListener?>>()
         private var cancelable = true
         private var dismissed: DialogInterface.OnDismissListener? = null
@@ -179,6 +197,9 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             listener: DialogInterface.OnClickListener?,
         ): Builder = apply { choices = Triple(items, checkedItem, listener) }
 
+        /** A form under the title (KitDialog.setView). */
+        fun setView(view: View): Builder = apply { this.view = view }
+
         fun setCancelable(cancelable: Boolean): Builder = apply { this.cancelable = cancelable }
 
         fun setOnDismissListener(listener: DialogInterface.OnDismissListener?): Builder =
@@ -191,6 +212,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             title?.let(dialog::setTitle)
             dialog.setMessage(message)
             choices?.let { (rows, checked, listener) -> dialog.setChoices(rows, checked, listener) }
+            view?.let(dialog::setView)
             for ((which, button) in buttons) dialog.setButton(which, button.first, button.second)
             dialog.setCancelable(cancelable)
             if (cancelable) dialog.setCanceledOnTouchOutside(true)
@@ -208,6 +230,33 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             DialogInterface.BUTTON_NEGATIVE,
             DialogInterface.BUTTON_POSITIVE,
         )
+
+        /**
+         * Whether [view] or a view in it takes text: AlertDialog then lets the keyboard open for the dialog, as it
+         * checks a view of its own.
+         */
+        fun takesText(view: View): Boolean = view.onCheckIsTextEditor() ||
+            (view is ViewGroup && (0 until view.childCount).any { takesText(view.getChildAt(it)) })
+
+        /**
+         * The narrowest the window of a dialog in [context]'s theme can be, pixels, as DecorView makes a window as
+         * wide as its content no narrower: the theme's windowMinWidthMinor across a phone held upright, its
+         * windowMinWidthMajor across one held on its side; 0 where the theme names none.
+         */
+        fun narrowest(context: Context): Int {
+            val resources = context.resources
+            val upright = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+            val attribute = if (upright) android.R.attr.windowMinWidthMinor else android.R.attr.windowMinWidthMajor
+            val value = TypedValue()
+            if (!context.theme.resolveAttribute(attribute, value, true)) return 0
+            val metrics = resources.displayMetrics
+            val across = metrics.widthPixels.toFloat()
+            return when (value.type) {
+                TypedValue.TYPE_DIMENSION -> value.getDimension(metrics).toInt()
+                TypedValue.TYPE_FRACTION -> value.getFraction(across, across).toInt()
+                else -> 0
+            }
+        }
 
         /** The theme AlertDialog.Builder gives its dialog in [context]: the theme's alertDialogTheme. */
         fun alertTheme(context: Context): Int =

@@ -1,13 +1,10 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
-import android.content.res.Resources
-import android.util.TypedValue
+import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -28,16 +25,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -45,13 +42,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import com.coinfolio.portfolio.VogueType
 import java.util.function.BooleanSupplier
 import kotlin.math.floor
-import kotlin.math.min
 
 /*
  * The frame of a dialog drawn by Compose as the platform's AlertDialog drew it in the app's theme (Material, light):
@@ -59,9 +53,8 @@ import kotlin.math.min
  * and typed as there.
  */
 
-/** The platform's title: 24dp in from the sides, 18dp from the top, 8dp above what follows it. */
-private const val SIDE_DP = 24
-private const val TITLE_TOP_DP = 18
+/** The platform's title and message: 24dp in from the sides; 8dp between the title and a message or a list. */
+internal const val DIALOG_SIDE_DP = 24
 private const val TITLE_GAP_DP = 8
 
 /** Where a part above or below the message is missing, the message keeps 18dp from that edge. */
@@ -71,26 +64,21 @@ private const val EDGE_DP = 18
 private const val MESSAGE_MIN_DP = 48
 
 /** The row of buttons: 12dp in from the sides, 4dp above and below; a button 64dp wide and 48dp high at least. */
-private const val BAR_SIDE_DP = 12
-private const val BAR_TOP_DP = 4
+internal const val BAR_SIDE_DP = 12
+internal const val BAR_TOP_DP = 4
 private const val BUTTON_MIN_WIDTH_DP = 64
 private const val BUTTON_MIN_HEIGHT_DP = 48
 
 /** A button's title: 12dp in from its sides and 10dp from its top, its ripple 4dp and 6dp inside them, 2dp round. */
 private const val BUTTON_SIDE_DP = 12
-private const val BUTTON_TOP_DP = 10
+internal const val BUTTON_TOP_DP = 10
 private const val RIPPLE_SIDE_DP = 4
 private const val RIPPLE_TOP_DP = 6
 private const val RIPPLE_CORNER_DP = 2
 
-/** The platform's sizes, sp: the title, the title on two lines, the message and a button. */
-private const val TITLE_SP = 20
-private const val LONG_TITLE_SP = 18
+/** The platform's sizes, sp: the message and a button. */
 private const val MESSAGE_SP = 16
 private const val BUTTON_SP = 14
-
-/** The title on two lines at most when it does not fit on one, as the platform's DialogTitle does. */
-private const val LONG_TITLE_LINES = 2
 
 /** Where tests find the parts of a dialog (UiDialogs): its title, its message and the buttons by their place. */
 const val KIT_DIALOG_TITLE = "kit-dialog-title"
@@ -107,13 +95,15 @@ class KitDialogButton(val which: Int, val label: String, val usable: Boolean, va
 
 /**
  * What a dialog shows: its [title] and [message] (either may be missing), its list of [choices] (shown only without a
- * message, as AlertDialog shows it) and its [buttons], in the order of a row.
+ * message, as AlertDialog shows it) or its [form] (a View of fields, shown in place of both: KitDialogForm) and its
+ * [buttons], in the order of a row.
  */
 class KitDialogParts(
     val title: String?,
     val message: String?,
     val buttons: List<KitDialogButton>,
     val choices: KitDialogChoices? = null,
+    val form: View? = null,
 )
 
 /**
@@ -131,12 +121,17 @@ internal fun platformType(sp: Int, family: FontFamily = VogueType.body) = TextSt
 )
 
 /**
- * The frame of a dialog: the title, the message or the list of choices, and the buttons of [parts], in [look]'s
- * colours. A button held while [motion] (the app's motion) is on shrinks a little, as AuroraMotion.press shrinks a
- * View.
+ * The frame of a dialog: the title, the message, the list of choices or the form, and the buttons of [parts], in
+ * [look]'s colours. A button held while [motion] (the app's motion) is on shrinks a little, as AuroraMotion.press
+ * shrinks a View. A dialog with a form is as wide as what it shows, as AlertDialog's window with a view of its own,
+ * no narrower than its window lets it be ([narrowest], pixels: KitDialogForm).
  */
 @Composable
-fun KitDialogFrame(parts: KitDialogParts, look: KitDialogLook, motion: BooleanSupplier) {
+fun KitDialogFrame(parts: KitDialogParts, look: KitDialogLook, motion: BooleanSupplier, narrowest: Int = 0) {
+    parts.form?.let {
+        KitDialogForm(parts, it, look, motion, narrowest)
+        return
+    }
     val choices = parts.choices.takeIf { parts.message == null }
     Column(Modifier.fillMaxWidth()) {
         parts.title?.let { DialogTitle(it, look.ink) }
@@ -152,40 +147,6 @@ fun KitDialogFrame(parts: KitDialogParts, look: KitDialogLook, motion: BooleanSu
 }
 
 /**
- * The title on one line at 20sp; one that does not fit goes on two at 18sp, cut short after them, as DialogTitle
- * does. DialogTitle decides once, at the narrowest it is laid out: a window as wide as its content is first laid out
- * at the platform's preferred dialog width when the screen is wider, so a title that fits the dialog but not that
- * width is on two lines at 18sp too. A screen reader hears it as the dialog's heading.
- */
-@Composable
-private fun DialogTitle(title: String, ink: Int) {
-    val one = platformType(TITLE_SP)
-    val two = platformType(LONG_TITLE_SP)
-    val measurer = rememberTextMeasurer()
-    val resources = LocalContext.current.resources
-    val first = remember(resources) { preferredDialogWidth(resources) }
-    val sides = 2 * with(LocalDensity.current) { kitPixels(SIDE_DP).roundToPx() }
-    BoxWithConstraints(
-        Modifier.fillMaxWidth()
-            .padding(start = kitPixels(SIDE_DP), end = kitPixels(SIDE_DP), top = kitPixels(TITLE_TOP_DP)),
-    ) {
-        val narrowest = first > 0 && first < resources.displayMetrics.widthPixels
-        val room = if (narrowest) min(constraints.maxWidth, first - sides) else constraints.maxWidth
-        val cut = remember(title, one, room) {
-            val line = Constraints(maxWidth = room)
-            measurer.measure(title, one, TextOverflow.Ellipsis, maxLines = 1, constraints = line).isLineEllipsized(0)
-        }
-        BasicText(
-            title,
-            Modifier.fillMaxWidth().testTag(KIT_DIALOG_TITLE).semantics { heading() },
-            (if (cut) two else one).copy(color = Color(ink)),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = if (cut) LONG_TITLE_LINES else 1,
-        )
-    }
-}
-
-/**
  * The message, 24dp in from the sides, in a place at least 48dp high that scrolls when the dialog has no room for all
  * of it; 18dp under it when no buttons follow.
  */
@@ -195,7 +156,7 @@ private fun ColumnScope.DialogMessage(message: String, ink: Int, last: Boolean) 
         Column(Modifier.verticalScroll(rememberScrollState())) {
             BasicText(
                 message,
-                Modifier.fillMaxWidth().padding(horizontal = kitPixels(SIDE_DP)).testTag(KIT_DIALOG_MESSAGE),
+                Modifier.fillMaxWidth().padding(horizontal = kitPixels(DIALOG_SIDE_DP)).testTag(KIT_DIALOG_MESSAGE),
                 platformType(MESSAGE_SP, FontFamily.SansSerif).copy(color = Color(ink)),
             )
             if (last) Spacer(Modifier.height(kitPixels(EDGE_DP)))
@@ -220,10 +181,11 @@ private fun ButtonBar(buttons: List<KitDialogButton>, look: KitDialogLook, motio
 
 /**
  * A button: its label in capitals, centred, in the accent (muted while it cannot be used), 12dp from its sides and
- * 10dp from its top, 64dp wide and 48dp high at least. A screen reader hears it as a button said by its label.
+ * 10dp from its top, 64dp wide and 48dp high at least; a letter that reaches past its sides' padding is cut there, as
+ * a TextView cuts its text. A screen reader hears it as a button said by its label.
  */
 @Composable
-private fun DialogButton(button: KitDialogButton, look: KitDialogLook, motion: BooleanSupplier) {
+internal fun DialogButton(button: KitDialogButton, look: KitDialogLook, motion: BooleanSupplier) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean && button.usable, pressed)
@@ -245,7 +207,8 @@ private fun DialogButton(button: KitDialogButton, look: KitDialogLook, motion: B
             .padding(
                 horizontal = kitPixels(BUTTON_SIDE_DP - RIPPLE_SIDE_DP),
                 vertical = kitPixels(BUTTON_TOP_DP - RIPPLE_TOP_DP),
-            ),
+            )
+            .clipAcross(),
         contentAlignment = lineCentered(rememberTextMeasurer().measure(label, type)),
     ) {
         BasicText(label, Modifier.clearAndSetSemantics {}, type, maxLines = 1)
@@ -253,16 +216,11 @@ private fun DialogButton(button: KitDialogButton, look: KitDialogLook, motion: B
 }
 
 /**
- * The width (pixels) ViewRootImpl first lays out a window as wide as its content at, when the screen is wider: the
- * platform's preferred dialog width (config_prefDialogWidth), cut to whole pixels as it reads it; 0 where the platform
- * names none.
+ * Cuts what is drawn at the sides of the place, but not above or below it: TextView.onDraw clips its text to its
+ * padding across, and only to its own height down.
  */
-@SuppressLint("DiscouragedApi") // The platform's own preference has no public name.
-private fun preferredDialogWidth(resources: Resources): Int {
-    val id = resources.getIdentifier("config_prefDialogWidth", "dimen", "android")
-    if (id == 0) return 0
-    val value = TypedValue().also { resources.getValue(id, it, true) }
-    return if (value.type == TypedValue.TYPE_DIMENSION) value.getDimension(resources.displayMetrics).toInt() else 0
+private fun Modifier.clipAcross() = drawWithContent {
+    clipRect(top = -size.height, bottom = 2 * size.height) { this@drawWithContent.drawContent() }
 }
 
 /**
@@ -279,4 +237,4 @@ private fun lineCentered(line: TextLayoutResult) = Alignment { size, space, _ ->
 /** The places of a dialog's buttons, as DialogInterface numbers them. */
 private const val POSITIVE = -1
 private const val NEGATIVE = -2
-private const val NEUTRAL = -3
+internal const val NEUTRAL = -3
