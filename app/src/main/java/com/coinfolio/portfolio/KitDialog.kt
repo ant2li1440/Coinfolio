@@ -32,10 +32,11 @@ import java.util.function.BooleanSupplier
  * A dialog of a title, a message, a list of choices or a form, and buttons, drawn by Compose (KitDialogFrame) as the
  * platform's AlertDialog drew it, in a window of the same theme (the theme's alertDialogTheme), so it opens, sits on
  * screen and closes as that did. A tap on a button tells its listener and then closes the dialog, each on a later
- * turn of the main thread, as AlertDialog does; so does a tap on a row of a list of actions, and one on a row of a list
- * to pick one of checks the row and tells the listener, leaving the dialog open. A button held while [motion] (the
- * app's motion) is on shrinks a little. What it shows is set from outside Compose, so each change is written in a
- * snapshot of its own and applied at once (as KitNote.recolor writes a colour); it is drawn in the next frame.
+ * turn of the main thread, as AlertDialog does (a button given an action of its own runs it instead: a form's check);
+ * so does a tap on a row of a list of actions, and one on a row of a list to pick one of checks the row and tells the
+ * listener, leaving the dialog open. A button held while [motion] (the app's motion) is on shrinks a little. What it
+ * shows is set from outside Compose, so each change is written in a snapshot of its own and applied at once (as
+ * KitNote.recolor writes a colour); it is drawn in the next frame.
  */
 @Suppress("TooManyFunctions") // its setters are AlertDialog's, so the dialogs are set up alike
 class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(context, alertTheme(context)) {
@@ -45,6 +46,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
     private val labels = mutableStateMapOf<Int, String>()
     private val unusable = mutableStateMapOf<Int, Boolean>()
     private val listeners = HashMap<Int, DialogInterface.OnClickListener?>()
+    private val actions = HashMap<Int, Runnable>()
     private var rows by mutableStateOf<List<String>?>(null)
     private var checked by mutableStateOf<Int?>(null)
     private var picked: DialogInterface.OnClickListener? = null
@@ -100,6 +102,16 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
     /** The form set by [setView], or null: it is in the window only once Compose has laid the dialog out. */
     val formView: View? get() = form
 
+    /**
+     * A tap on the button in the place [which] runs [action] at once, instead of telling the button's listener and
+     * closing the dialog, as a listener set on AlertDialog's own button does: a form checks what was typed, and
+     * closes the dialog itself once it is right.
+     */
+    fun setButtonAction(which: Int, action: Runnable) {
+        require(which in PLACES) { "No place $which for a button" }
+        actions[which] = action
+    }
+
     /** Whether the button in the place [which] can be used: one that cannot is muted and does nothing when tapped. */
     fun setButtonUsable(which: Int, usable: Boolean) {
         Snapshot.withMutableSnapshot { unusable[which] = !usable }
@@ -140,9 +152,13 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
      */
     private fun press(which: Int) {
         if (unusable[which] == true) return
-        val listener = listeners[which]
-        if (listener != null) handler.post { listener.onClick(this, which) }
-        handler.post { dismiss() }
+        val action = actions[which]
+        if (action != null) {
+            action.run()
+        } else {
+            listeners[which]?.let { listener -> handler.post { listener.onClick(this, which) } }
+            handler.post { dismiss() }
+        }
     }
 
     /**
