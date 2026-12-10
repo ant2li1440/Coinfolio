@@ -102,7 +102,7 @@ final class OperationForms {
             return;
         }
         BooleanSupplier session = host.session();
-        host.dialog().setTitle(host.asset(purchase.coin).symbol + " · " + Portfolio.displayDate(purchase.date))
+        host.question().setTitle(host.asset(purchase.coin).symbol + " · " + Portfolio.displayDate(purchase.date))
                 .setItems(new String[]{"Изменить покупку", "Удалить покупку"}, (d, index) -> {
                     if (!session.getAsBoolean()) return;
                     if (index == 0) purchaseForm.showPurchase(purchase);
@@ -118,7 +118,7 @@ final class OperationForms {
         }
         if (!host.requireRevealed()) return;
         BooleanSupplier session = host.session();
-        host.dialog().setTitle(AssetViewModel.title(o) + " · " + Portfolio.displayDate(o.date))
+        host.question().setTitle(AssetViewModel.title(o) + " · " + Portfolio.displayDate(o.date))
                 .setItems(new String[]{"Изменить операцию", "Удалить операцию"}, (d, index) -> {
                     if (!session.getAsBoolean()) return;
                     if (index == 0) {

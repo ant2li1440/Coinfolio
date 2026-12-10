@@ -91,6 +91,7 @@ class DialogButtonsLookTest {
         override fun saveAuto(on: Boolean) = Unit
         override fun saveMinutes(minutes: Int) = Unit
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun show(dialog: AlertDialog) = dialogs.show(dialog)
     })
 

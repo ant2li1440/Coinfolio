@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.os.Looper
 import android.view.View
@@ -115,6 +116,7 @@ class QuoteControlsTest {
             override fun saveAuto(on: Boolean) { saved += "auto=$on" }
             override fun saveMinutes(minutes: Int) { saved += "minutes=$minutes" }
             override fun dialog(): AlertDialog.Builder = shower.builder()
+            override fun question(): KitDialog.Builder = shower.question()
             override fun show(dialog: AlertDialog) = shower.show(dialog)
         })
     }
@@ -163,6 +165,14 @@ class QuoteControlsTest {
         Snapshot.sendApplyNotifications()
         compose.waitForIdleIfShown()
         return UiNodes.find(root, description)
+    }
+
+    /** The dialog opened last, as Compose shows it after its next frame (see [onScreen]). */
+    private fun latestDialog(): Dialog {
+        shadowOf(Looper.getMainLooper()).idle()
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
     }
 
     /** The panel's status line, on the screen, as it reads there (a View or Compose). */
@@ -266,7 +276,7 @@ class QuoteControlsTest {
         val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
         val root = dialog.window!!.decorView
         assertTrue("«$EVERY_5» handled the tap", button(root, EVERY_5)!!.click())
-        val choices = ShadowDialog.getLatestDialog()
+        val choices = latestDialog()
         assertEquals("Интервал обновления", UiDialogs.title(choices))
         assertEquals(listOf("5 минут", "15 минут", "30 минут", "60 минут"), UiDialogs.items(choices))
         assertTrue(UiDialogs.choose(choices, 1)) // «15 минут»
@@ -275,6 +285,24 @@ class QuoteControlsTest {
         assertEquals(listOf("minutes=15"), saved)
         assertNull(button(root, EVERY_5))
         assertTrue("The button says the interval chosen", button(root, "Каждые 15 мин")!!.enabled)
+    }
+
+    @Test fun theIntervalListIsOfferedInEnglishWithNothingButItsRows() = quotes {
+        I18n.use(true)
+        try {
+            controls.showSettings()
+            val root = (ShadowAlertDialog.getLatestAlertDialog() as AlertDialog).window!!.decorView
+            assertTrue(button(root, "Every 5 min")!!.click())
+            val choices = latestDialog()
+
+            assertEquals("drawn by Compose", "KitDialog", choices.javaClass.simpleName)
+            assertEquals("Refresh interval", UiDialogs.title(choices))
+            assertEquals(listOf("5 minutes", "15 minutes", "30 minutes", "60 minutes"), UiDialogs.items(choices))
+            assertFalse("No button under the rows", UiDialogs.negative(choices).shown)
+            assertFalse(UiDialogs.positive(choices).shown)
+        } finally {
+            I18n.use(false)
+        }
     }
 
     private companion object {

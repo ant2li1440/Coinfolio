@@ -24,7 +24,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The heading row of every inner page (the back button, the title, the eye and the page's own buttons)
@@ -189,12 +189,13 @@ class PageHeadingTest {
     @Test fun thePurchasesHeadingOffersTheOrderAndTheExport() {
         start("light", english = false)
         val purchases = PAGES.first { it.section == "purchases" }
+        // The dialog opened last, of whatever kind (a platform dialog or KitDialog).
         tap(purchases, "Порядок покупок")
-        assertEquals("Порядок покупок", UiDialogs.title(ShadowAlertDialog.getLatestAlertDialog()))
-        ShadowAlertDialog.getLatestAlertDialog().dismiss()
+        assertEquals("Порядок покупок", UiDialogs.title(ShadowDialog.getLatestDialog()))
+        ShadowDialog.getLatestDialog().dismiss()
         tap(purchases, "Экспорт")
-        assertEquals("Экспорт", UiDialogs.title(ShadowAlertDialog.getLatestAlertDialog()))
-        ShadowAlertDialog.getLatestAlertDialog().dismiss()
+        assertEquals("Экспорт", UiDialogs.title(ShadowDialog.getLatestDialog()))
+        ShadowDialog.getLatestDialog().dismiss()
     }
 
     @Test fun everyHeadingIsDrawnAsRecorded() {
