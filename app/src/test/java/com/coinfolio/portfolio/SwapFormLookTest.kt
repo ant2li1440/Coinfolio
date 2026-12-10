@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -27,7 +27,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -90,7 +89,7 @@ class SwapFormLookTest {
      * seconds at each call for something to come; the form, drawn by views alone, would take that at each step.
      */
     private fun composing(): Boolean =
-        listOfNotNull(activity.window.decorView, ShadowAlertDialog.getLatestAlertDialog()?.window?.decorView)
+        listOfNotNull(activity.window.decorView, ShadowDialog.getLatestDialog()?.window?.decorView)
             .any(::composes)
 
     private fun composes(view: View): Boolean =
@@ -101,15 +100,15 @@ class SwapFormLookTest {
      * a device ([WindowFrames]), and returns it: the date typed over, the coin received chosen (with the form's button
      * and the coin picker), the coins given and received typed, «Сохранить» tapped if the scene says so.
      */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         coin.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         coin.theme(theme)
         coin.swap()
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog()
         val root = dialog.window!!.decorView
         UiFields.all(root)[DATE].type(DAY)
         settle()
@@ -133,11 +132,11 @@ class SwapFormLookTest {
     }
 
     /** The form's panel in its scrolling view: the coin given first, then the fields, the preview and the error. */
-    private fun form(dialog: AlertDialog): ViewGroup =
+    private fun form(dialog: Dialog): ViewGroup =
         (dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0) as ViewGroup
 
     /** What the form shows in its scrolling panel (the fields, the button, the preview, the error), none focused. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         // Without the form's scroll bar: with larger type the form is taller than the window shows, and the bar fades

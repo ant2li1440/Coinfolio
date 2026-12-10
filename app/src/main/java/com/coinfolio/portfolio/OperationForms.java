@@ -55,7 +55,8 @@ final class OperationForms {
         AlertDialog.Builder dialog();
         /** A question or a message (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
-        void showForm(AlertDialog dialog);
+        /** Shows the form [dialog] as wide as the screen, above the keyboard (AccountDialogs.showForm). */
+        void showForm(Dialog dialog);
         void show(Dialog dialog);
         void toast(String message);
     }

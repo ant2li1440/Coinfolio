@@ -72,6 +72,13 @@ class OperationFormsTest {
 
     private fun alert(): AlertDialog { idle(); return ShadowAlertDialog.getLatestAlertDialog() }
 
+    /** The trade form opened last (sale, income, swap): the platform's or drawn by Compose, once Compose shows it. */
+    private fun opened(): Dialog {
+        idle()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
+    }
+
     /** The question the form asked last (drawn by Compose, so not an AlertDialog), once Compose has shown it. */
     private fun question(): Dialog {
         idle()
@@ -145,7 +152,7 @@ class OperationFormsTest {
 
     @Test fun saleFormWritesTheSale() {
         fixture.activity.services.forms().showSale(null, "bitcoin")
-        val form = alert()
+        val form = opened()
         val (date, sold, price) = typing(form)
         assertEquals("68400.0", price.text) // today's quote as the default price
         date.type("15-03-2026")
@@ -164,7 +171,7 @@ class OperationFormsTest {
 
     @Test fun saleOfMoreThanIsHeldWritesNothing() {
         fixture.activity.services.forms().showSale(null, "bitcoin")
-        val form = alert()
+        val form = opened()
         val (_, sold, price) = typing(form)
         sold.type("100")
         price.type("70000")
@@ -176,7 +183,7 @@ class OperationFormsTest {
 
     @Test fun incomeFormWritesTheIncomeAtItsValue() {
         fixture.activity.services.forms().showIncome(null, "ethereum")
-        val form = alert()
+        val form = opened()
         val (date, amount, price) = typing(form)
         date.type("10-04-2026")
         amount.type("0.5")
@@ -230,7 +237,7 @@ class OperationFormsTest {
 
     @Test fun swapWritesASaleAndAPurchaseUnderOneId() {
         fixture.activity.services.forms().showSwap("bitcoin")
-        val form = alert()
+        val form = opened()
         typing(form)[0].type("20-05-2026")
         assertTrue(UiNodes.all(form.window!!.decorView).single { it.description.startsWith("Выбрать монету") }.click())
         val chooser = question() // «Выберите монету», drawn by Compose (CoinPicker on KitDialog)

@@ -82,7 +82,7 @@ class CoinForms(private val activity: ComponentActivity) {
         }
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
-        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
+        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
         override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun toast(message: String) = Unit
     })
