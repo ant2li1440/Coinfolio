@@ -13,6 +13,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.coinfolio.portfolio.ui.kit.DrawnRow;
 import com.coinfolio.portfolio.ui.kit.PageColumnView;
 import com.coinfolio.portfolio.ui.kit.PagePart;
+import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.nav.BottomBar;
 
 import java.util.List;
@@ -54,6 +55,8 @@ final class ScreenFrame {
     RowsList rowsList;
     /** The page shown instead of the scrolling column; it scrolls by itself. Null for View pages. */
     View composePage;
+    /** The top row of [composePage], revealed as the page comes on screen; null for View pages. */
+    private RevealsTop composeTop;
     /** The page drawn as one Compose view in place of the column, or null. */
     PageColumnView column;
     /** How far the page drawn as one Compose view is scrolled; kept while the same page is drawn again. */
@@ -76,6 +79,7 @@ final class ScreenFrame {
         View previous = screenRoot;
         rowsList = null;
         composePage = null;
+        composeTop = null;
         column = null;
         screenRoot = new LinearLayout(activity);
         screenRoot.setOrientation(LinearLayout.VERTICAL);
@@ -160,8 +164,8 @@ final class ScreenFrame {
         return rowsList;
     }
 
-    /** Puts [page] where the page's scroll was; the column becomes the page's first item. */
-    void showComposePage(View page) {
+    /** Puts [page], drawn by Compose with [top] as its top row, where the page's scroll was. */
+    void showComposePage(View page, RevealsTop top) {
         ViewGroup parent = takeScrollPlace();
         int index = parent.indexOfChild(scroll);
         ViewGroup.LayoutParams size = scroll.getLayoutParams();
@@ -169,6 +173,18 @@ final class ScreenFrame {
         if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
         parent.addView(page, index, size);
         composePage = page;
+        composeTop = top;
+    }
+
+    /** The top row of the page drawn by Compose, or null for a page of Views. */
+    RevealsTop composeTop() {
+        return composeTop;
+    }
+
+    /** The padding the page's column has (in pixels), for a page drawn by Compose to have round its parts. */
+    Rect padding() {
+        return new Rect(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(),
+                content.getPaddingBottom());
     }
 
     /**
@@ -177,11 +193,9 @@ final class ScreenFrame {
      * pixels down: a tab where it was left, any other page at its top (0).
      */
     void showColumn(List<PagePart> parts, boolean samePage, int top) {
-        Rect padding = new Rect(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(),
-                content.getPaddingBottom());
         if (!samePage || columnScroll == null) columnScroll = new ScrollState(top);
-        column = new PageColumnView(activity, parts, padding, columnScroll);
-        showComposePage(column);
+        column = new PageColumnView(activity, parts, padding(), columnScroll);
+        showComposePage(column, column);
     }
 
     /** [list] started or stopped [moving]; only the current list on the home page is tracked. */

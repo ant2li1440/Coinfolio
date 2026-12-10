@@ -7,6 +7,7 @@ import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.PagePart;
+import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.domain.*;
@@ -133,7 +134,9 @@ final class PageGraph {
             @Override public void purchaseActions(Portfolio.Purchase purchase) {
                 a.services.forms().purchaseActions(purchase);
             }
-            @Override public void showComposePage(View page){a.services.frame().showComposePage(page);}
+            @Override public void showComposePage(View page, RevealsTop top){
+                a.services.frame().showComposePage(page, top);
+            }
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }

@@ -7,6 +7,7 @@ import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
+import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import com.coinfolio.portfolio.ui.sync.SyncLine;
 import com.google.firebase.auth.FirebaseUser;
@@ -101,29 +102,29 @@ final class ScreenRenderer {
         else addPage();
         services.history().afterRender();
         if (!"settings".equals(nav.selectedSection) && services.sync().needsStatus()) addSyncLine(parts);
-        if (parts != null) frame.showColumn(parts, samePage, position[2]);
+        // «Покупки» is a list of its own, with the page's parts at its top.
+        boolean list = "purchases".equals(nav.selectedSection);
+        if (parts != null && list) pages.purchasesPage().show(parts, frame.padding());
+        else if (parts != null) frame.showColumn(parts, samePage, position[2]);
         pages.homePage().afterRender();
         I18n.translateTree(frame.screenRoot);
         // The list header is not attached yet.
         if (frame.rowsList != null || frame.composePage != null) I18n.translateTree(content);
         int offset = nav.backwardMotion ? -7 : 9;
-        if (pageMotion && frame.column != null) a.motion.navigate(frame.page(), frame.column, offset);
+        RevealsTop top = frame.composeTop();
+        if (pageMotion && top != null) a.motion.navigateCompose(frame.page(), top, offset);
         else if (pageMotion) a.motion.navigate(frame.page(), content.getChildAt(0), offset);
         nav.backwardMotion = false;
         // A Compose page keeps its own position.
         if (frame.composePage == null) a.tabs.restore(position, frame.rowsList, frame.scroll);
     }
 
-    /** The page itself, with the back header of an inner page. */
+    /** The page itself: a coin's page, or the home page. */
     private void addPage() {
         Navigator nav = a.nav;
         PageGraph pages = a.pages;
-        PageHeader header = pages.header();
-        String section = nav.selectedSection;
         if (nav.selectedCoinId != null) {
             pages.coinPage().render(content, nav.selectedCoinId);
-        } else if ("purchases".equals(section)) {
-            pages.purchasesPage().render(content);
         } else {
             pages.homePage().render(content);
         }
@@ -131,7 +132,7 @@ final class ScreenRenderer {
 
     /**
      * The pages drawn as one Compose view: a coin's history, «История портфеля», «Что произошло сегодня», «Анализ
-     * портфеля», «Биржи», «Другие активы», «Настройки», «Аналитика».
+     * портфеля», «Биржи», «Другие активы», «Настройки», «Аналитика», and «Покупки» (its parts at the top of its list).
      */
     private static boolean oneView(Navigator nav) {
         if (nav.assetHistoryCoin != null) return true;
@@ -139,7 +140,7 @@ final class ScreenRenderer {
         String section = nav.selectedSection;
         return "history".equals(section) || "today".equals(section) || "insights".equals(section)
                 || "exchanges".equals(section) || "other".equals(section) || "settings".equals(section)
-                || "analytics".equals(section);
+                || "analytics".equals(section) || "purchases".equals(section);
     }
 
     /** A page drawn as one Compose view: its heading and what is under it, as [parts]. */
@@ -159,6 +160,8 @@ final class ScreenRenderer {
             pages.settingsPage().addTo(parts);
         } else if ("analytics".equals(section)) {
             pages.analyticsPage().addTo(parts);
+        } else if ("purchases".equals(section)) {
+            pages.purchasesPage().addTo(parts);
         } else if ("today".equals(section)) {
             header.addBack(parts, "Что произошло сегодня");
             parts.add(today());

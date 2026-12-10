@@ -350,7 +350,7 @@ class ScreenFrameTest {
         frame.attach(frame.begin(theme, true, false), theme, true, "purchases")
         val page = LinearLayout(activity)
         LinearLayout(activity).addView(page)
-        frame.showComposePage(page)
+        frame.showComposePage(page, null)
         assertSame(frame.screenRoot, page.parent)
         assertNull(frame.scroll.parent)
         assertNull("The column waits to be put into the page", frame.content.parent)

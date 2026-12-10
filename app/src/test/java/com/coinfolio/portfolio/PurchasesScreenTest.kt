@@ -9,10 +9,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -63,12 +65,24 @@ class PurchasesScreenTest {
 
     @Test fun headerAndEveryPurchaseAreShown() {
         open()
-        // The count line and column labels are still Views (the emulator screenshot test reads them).
+        // The count line and column labels: a part of the page at the top of its list.
         assertNotNull(findText(fixture.activity.window.decorView, "7 покупок"))
         assertNotNull(findText(fixture.activity.window.decorView, "Дата"))
         for (p in purchases()) compose.onNodeWithTag("purchase." + p.id).assertExists()
         // Seven purchases: the add button follows the rows.
         assertNotNull(UiNodes.find(fixture.activity.window.decorView, "+  Добавить покупку"))
+    }
+
+    @Test fun theHeadingIsThePagesTopRowRevealedAsThePageComes() {
+        open()
+        val page = (fixture.invoke("purchasesPage") as PurchasesPage).purchasesHost()
+        assertSame("The page's top row is its list's", page, fixture.get("composeTop"))
+        // The heading, then the table: the parts at the top of the list, the heading first.
+        val parts = UiNodes.tagged(fixture.activity.window.decorView, PAGE_PART_TAG)
+        assertEquals(2, parts.size)
+        assertEquals("The heading is the row revealed", parts[0].height(), page.firstHeight)
+        val heading = UiNodes.find(fixture.activity.window.decorView, "К портфелю")!!.bounds
+        assertTrue("«К портфелю» is in the first part", parts[0].contains(heading))
     }
 
     @Test fun newestFirstByDefaultAndOldestFirstOnRequest() {

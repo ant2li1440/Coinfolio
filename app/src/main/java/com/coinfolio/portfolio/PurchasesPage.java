@@ -2,8 +2,8 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Rect;
 import android.view.View;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
@@ -12,6 +12,8 @@ import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PagePart;
+import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
 import com.coinfolio.portfolio.ui.purchases.PurchasesTable;
 import com.coinfolio.portfolio.ui.purchases.PurchasesTableState;
@@ -25,8 +27,9 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * «Покупки»: the header with back, order and export, the count and column labels, and the rows,
- * which Compose builds lazily ([PurchasesHost]); the page scrolls by itself.
+ * «Покупки», a page drawn by Compose: the heading with back, order and export, the count and column labels, and the
+ * rows, which Compose builds lazily ([PurchasesHost]); the page scrolls by itself. Its heading and table are parts of
+ * the page, at the top of the list.
  */
 final class PurchasesPage {
     /** What the page needs from the activity. */
@@ -43,8 +46,8 @@ final class PurchasesPage {
         void chooseExport();
         void addPurchase();
         void purchaseActions(Portfolio.Purchase purchase);
-        /** Puts [page] where the scrolling column was. */
-        void showComposePage(View page);
+        /** Puts [page], drawn by Compose with [top] as its top row, where the scrolling column was. */
+        void showComposePage(View page, RevealsTop top);
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
         AlertDialog.Builder dialog();
@@ -55,6 +58,8 @@ final class PurchasesPage {
     private final ViewKit kit;
     private final Host host;
     private PurchasesHost purchasesHost;
+    /** The button to add a purchase under the rows, from the last [addTo]; null when it is above them. */
+    private PageAction below;
 
     PurchasesPage(Activity activity, ViewKit kit, Host host) {
         this.activity = activity;
@@ -77,10 +82,10 @@ final class PurchasesPage {
         if (purchasesHost != null) purchasesHost.reset();
     }
 
-    /** Draws the page: [content] becomes the first item of the Compose list. */
-    void render(LinearLayout content) {
+    /** Adds the page's parts above the rows to [parts]: the heading, then the table. */
+    void addTo(List<PagePart> parts) {
         HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
-        content.addView(kit.heading(new Heading("Покупки", 22, back, null, host.eye(), Arrays.asList(
+        parts.add(kit.headingPart(new Heading("Покупки", 22, back, null, host.eye(), Arrays.asList(
                 new HeadingButton("filter", "Порядок покупок", this::showOrder),
                 new HeadingButton("download", "Экспорт", host::chooseExport)))));
         List<Portfolio.Purchase> purchases = host.purchases();
@@ -91,7 +96,7 @@ final class PurchasesPage {
         PageAction add = new PageAction(new ButtonLabel("+  Добавить покупку", null), kit.pageButtonLook(1), true,
                 host::addPurchase);
         PurchasesTableState table;
-        PageAction below = null;
+        below = null;
         if (!ready) {
             table = new PurchasesTableState(true, "", false, null);
         } else {
@@ -102,9 +107,16 @@ final class PurchasesPage {
             table = new PurchasesTableState(false, label, count == 0, above ? add : null);
             if (!above) below = add;
         }
-        content.addView(new PurchasesTable(activity).view(table, KitColors.from(kit.palette), kit.motion()));
-        host.showComposePage(purchasesHost().getView());
-        purchasesHost().attach(content, below, kit.palette, 12, kit.motion());
+        parts.add(PurchasesTable.part(table, KitColors.from(kit.palette), kit.motion()));
+    }
+
+    /**
+     * Shows the page: its list, with [parts] (the page's parts, [addTo] among them) and the column's [padding] (in
+     * pixels) round them at its top, where the scrolling column was.
+     */
+    void show(List<PagePart> parts, Rect padding) {
+        purchasesHost().attach(parts, padding, below, kit.palette, kit.motion());
+        host.showComposePage(purchasesHost().getView(), purchasesHost());
     }
 
     /** «Сначала новые» or «Сначала старые». */
