@@ -71,7 +71,10 @@ public class ScreensTest {
         fixture.activity = controller.get();
     }
 
-    @After public void stop() { controller.pause().stop().destroy(); }
+    @After public void stop() {
+        I18n.use(false);
+        controller.pause().stop().destroy();
+    }
 
     private View root() { return fixture.activity.getWindow().getDecorView(); }
 
@@ -253,11 +256,30 @@ public class ScreensTest {
         tap("Сортировка активов");
         idle();
         Dialog dialog = ShadowDialog.getLatestDialog();
+        assertEquals("drawn by Compose", "KitDialog", dialog.getClass().getSimpleName());
+        assertEquals("Сортировка активов", UiDialogs.title(dialog));
         assertEquals(java.util.Arrays.asList("По доле ↓", "По рейтингу ↑"), UiDialogs.items(dialog));
         assertEquals("By share is checked", 0, UiDialogs.chosen(dialog));
+        assertEquals("Закрыть", UiDialogs.negative(dialog).getText());
         assertTrue(UiDialogs.choose(dialog, 1));
         idle();
+        assertFalse("A choice closes the list", dialog.isShowing());
         assertEquals(PortfolioAnalytics.SORT_RANK, ((PortfolioViewModel) fixture.invoke("portfolioModel")).getSort());
+    }
+
+    @Test public void homeSortIsOfferedInEnglishAndClosingItKeepsTheSort() throws Exception {
+        I18n.use(true);
+        showHome();
+        tap("Sort assets");
+        idle();
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        assertEquals("Sort assets", UiDialogs.title(dialog));
+        assertEquals(java.util.Arrays.asList("By share ↓", "By rank ↑"), UiDialogs.items(dialog));
+        assertEquals("Close", UiDialogs.negative(dialog).getText());
+        assertTrue(UiDialogs.negative(dialog).press());
+        idle();
+        assertFalse("«Close» closes the list", dialog.isShowing());
+        assertEquals(PortfolioAnalytics.SORT_SHARE, ((PortfolioViewModel) fixture.invoke("portfolioModel")).getSort());
     }
 
     @Test public void aConnectedExchangeIsListedBelowTheAssetsAndOpensItsPage() throws Exception {

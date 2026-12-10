@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.graphics.Rect;
 
 import com.coinfolio.portfolio.data.Exchanges;
@@ -42,7 +41,8 @@ final class HomePage {
         /** The ledger has purchases or balance operations. */
         boolean hasRecords();
         boolean amountsHidden();
-        AlertDialog.Builder dialog();
+        /** A list of choices (a title, its rows and a button), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
         /** The list the rows went into, or null when they are parts of the page. */
         RowsList list();
         /** The padding the page's column has round its parts, in pixels. */
@@ -151,7 +151,7 @@ final class HomePage {
 
     private void showSort() {
         boolean byRank = PortfolioAnalytics.SORT_RANK.equals(host.model().getSort());
-        host.dialog().setTitle("Сортировка активов")
+        host.question().setTitle("Сортировка активов")
                 .setSingleChoiceItems(new String[]{"По доле ↓", "По рейтингу ↑"}, byRank ? 1 : 0, (dialog, index) -> {
                     dialog.dismiss();
                     host.rows().selectSort(index == 0 ? PortfolioAnalytics.SORT_SHARE : PortfolioAnalytics.SORT_RANK);

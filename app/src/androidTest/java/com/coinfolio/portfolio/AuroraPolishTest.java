@@ -77,6 +77,22 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
 
     private View root() { return activity.getWindow().getDecorView(); }
 
+    /** The sort's dialog once it shows its choices, five seconds at most. */
+    private Dialog awaitSortDialog() throws Exception {
+        long deadline = android.os.SystemClock.uptimeMillis() + 5_000;
+        java.util.concurrent.atomic.AtomicReference<Dialog> shown = new java.util.concurrent.atomic.AtomicReference<>();
+        while (true) {
+            onMain(() -> {
+                for (Object candidate : (List<?>) get("accountDialogs"))
+                    if (candidate instanceof Dialog && ((Dialog) candidate).isShowing()
+                            && !UiDialogs.items((Dialog) candidate).isEmpty()) shown.set((Dialog) candidate);
+            });
+            if (shown.get() != null) return shown.get();
+            if (android.os.SystemClock.uptimeMillis() > deadline) fail("Missing sort dialog");
+            android.os.SystemClock.sleep(50);
+        }
+    }
+
     private RowsList list() throws Exception { return (RowsList) get("rowsList"); }
 
     /**
@@ -128,14 +144,10 @@ public final class AuroraPolishTest extends AuroraScreenshotTest {
             quotes.replace(quotes.getPrices(), ranks, quotes.getTime());
             set("calculatedAnalytics", null);
             tap("Сортировка активов");
-            for (Object candidate : (List<?>)get("accountDialogs")) {
-                if (candidate instanceof Dialog && ((Dialog) candidate).isShowing()) {
-                    assertTrue(UiDialogs.choose((Dialog) candidate, 1)); // «По рейтингу ↑»
-                    return;
-                }
-            }
-            fail("Missing sort dialog");
         });
+        // The sort's choices are drawn by Compose, which shows them in the dialog window's next frame.
+        Dialog sort = awaitSortDialog();
+        onMain(() -> assertTrue(UiDialogs.choose(sort, 1))); // «По рейтингу ↑»
         awaitNextLayout();
         revealRows();
         onMain(() -> {

@@ -36,7 +36,7 @@ final class HomeGraph {
                 return !a.records.purchases.isEmpty()||!a.records.balanceOperations.isEmpty();
             }
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}

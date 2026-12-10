@@ -87,7 +87,7 @@ class HomeTopLookTest {
         override fun ledgerReady() = true
         override fun hasRecords() = true
         override fun amountsHidden() = false
-        override fun dialog() = error("not asked")
+        override fun question() = error("not asked")
         override fun list() = null
         override fun padding() = padding
         override fun warmAnalytics() = Unit
