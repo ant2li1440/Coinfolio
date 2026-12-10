@@ -199,7 +199,7 @@ final class PurchaseForm {
     void confirmDelete(Portfolio.Purchase p) {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return;
         BooleanSupplier session = host.session();
-        host.dialog().setTitle("Удалить покупку?")
+        host.question().setTitle("Удалить покупку?")
                 .setMessage("Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.")
                 .setNegativeButton("Отмена", null).setPositiveButton("Удалить", (d, w) -> {
                     if (session.getAsBoolean() && host.requireLedgerReady()) try {
