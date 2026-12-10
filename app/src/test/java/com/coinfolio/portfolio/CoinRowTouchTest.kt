@@ -7,7 +7,6 @@ import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -88,7 +87,7 @@ class CoinRowTouchTest {
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = list
         override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) { list?.setRows(count, makeRow, 0) }
-        override fun screenRoot(): View = activity.window.decorView
+        override fun screen() = 1
         override fun scrollIdle() = true
         override fun openAsset(coin: String) { opened += coin }
         override fun render() = Unit

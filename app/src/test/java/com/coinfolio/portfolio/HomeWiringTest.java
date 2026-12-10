@@ -192,7 +192,7 @@ public class HomeWiringTest {
         PortfolioRows.Host rows = host(a.pages.portfolioRows());
         assertSame(a.models.portfolioModel(), rows.model());
         assertSame(a.services.frame().rowsList, rows.list());
-        assertSame(a.services.frame().screenRoot, rows.screenRoot());
+        assertEquals(a.services.frame().screens, rows.screen());
         assertEquals(a.services.frame().listIdle(), rows.scrollIdle());
         assertEquals("Сбой", rows.privateMessage("Сбой"));
         a.amounts.balancesHidden = true;

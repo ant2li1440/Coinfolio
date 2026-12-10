@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.view.View;
 import androidx.compose.foundation.ScrollState;
 
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -36,12 +35,12 @@ final class ScreenRenderer {
         this.a = a;
     }
 
-    private void attachScreen(FirebaseUser user, View previous) {
+    private void attachScreen(FirebaseUser user) {
         Navigator nav = a.nav;
         boolean mainTab = nav.mainTab();
         boolean history = nav.underPortfolio();
         String tab = mainTab ? nav.selectedSection : history ? "portfolio" : null;
-        a.services.frame().attach(previous, a.look.palette, user != null && (mainTab || history), tab);
+        a.services.frame().attach(a.look.palette, user != null && (mainTab || history), tab);
     }
 
     /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
@@ -70,7 +69,7 @@ final class ScreenRenderer {
         services.history().beforeRender();
         updateHistoryInputs();
         boolean samePage = nav.samePage();
-        boolean pageMotion = !samePage && frame.screenRoot != null && a.auth.getCurrentUser() != null;
+        boolean pageMotion = !samePage && frame.screens > 0 && a.auth.getCurrentUser() != null;
         if (pageMotion) a.motion.finishTheme();
         boolean mainTab = nav.mainTab();
         int[] saved = mainTab ? a.tabs.saved(nav.selectedSection) : null;
@@ -84,9 +83,9 @@ final class ScreenRenderer {
         nav.rendered();
         FirebaseUser user = a.auth.getCurrentUser();
         boolean keepExistingLayout = user == null || nav.roomy();
-        View previous = frame.begin(a.look.palette, keepExistingLayout, user != null && a.nav.home());
+        frame.begin(a.look.palette, keepExistingLayout, user != null && a.nav.home());
         drawn = true;
-        attachScreen(user, previous);
+        attachScreen(user);
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
         // Every page, the sign-in page too, is drawn by Compose; it gathers its parts here.
         List<PagePart> parts = new ArrayList<>();
@@ -108,7 +107,6 @@ final class ScreenRenderer {
         else if (frame.rowsList != null) frame.showRowsTop(parts);
         else frame.showColumn(parts, keepScroll, position[2]);
         pages.homePage().afterRender();
-        I18n.translateTree(frame.screenRoot);
         int offset = nav.backwardMotion ? -7 : 9;
         RevealsTop top = frame.composeTop();
         if (pageMotion && top != null) a.motion.navigateCompose(frame.page(), top, offset);

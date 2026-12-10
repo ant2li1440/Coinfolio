@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.view.View;
 import android.widget.LinearLayout;
 
 
@@ -38,7 +37,7 @@ final class Appearance {
         AuroraMotion motion = a.motion;
         motion.settle();
         ScreenFrame frame = a.services.frame();
-        View previous = frame.screenRoot;
+        int screens = frame.screens;
         LinearLayout appShell = frame.appShell;
         AuroraMotion.Reveal reveal = animate && appShell != null ? themeReveal(appShell) : null;
         boolean oldDark = palette != null && palette.dark;
@@ -47,10 +46,8 @@ final class Appearance {
         AuroraTheme.applyWindow(a);
         if (a.auth != null && a.screen.drawn) a.render();
         a.dialogs().restyle();
-        if (animate && oldDark != palette.dark && previous != a.services.frame().screenRoot) {
-            if (reveal != null) motion.revealTheme(appShell, reveal);
-            else if (appShell != null) motion.switchTheme(appShell, previous);
-        }
+        // The new theme spreads over a snapshot of the old screen, once the screen is drawn anew in it.
+        if (reveal != null && oldDark != palette.dark && screens != frame.screens) motion.revealTheme(appShell, reveal);
         if (reveal != null) reveal.release();
     }
 

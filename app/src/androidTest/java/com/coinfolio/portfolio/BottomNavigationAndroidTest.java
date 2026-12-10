@@ -50,9 +50,9 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     if(index==1)awaitHistoricalChart();
                     onMain(()->{
                         assertNavigation(bar,index,baseline);
-                        Object screen=get("screenRoot");
+                        Object screen=get("screens");
                         tab(bar,index).click();
-                        assertSame("Tapping the active tab must keep the current screen",screen,get("screenRoot"));
+                        assertEquals("Tapping the active tab must keep the current screen",screen,get("screens"));
                     });
                     awaitCoinfolioWindow();
                     capture(theme+"-"+ROUTES[index]);

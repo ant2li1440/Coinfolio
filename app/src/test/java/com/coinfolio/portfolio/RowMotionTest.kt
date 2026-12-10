@@ -60,8 +60,8 @@ class RowMotionTest {
     /** Whether the page is still, as PortfolioRows.Host.scrollIdle tells. */
     private var still = true
 
-    /** The screen shown, as PortfolioRows.Host.screenRoot tells; null: the activity's window. */
-    private var screen: View? = null
+    /** Which page is shown, as PortfolioRows.Host.screen tells: each new page counts one more. */
+    private var screen = 1
     private val quotes = PRICES
 
     /** The long portfolio's list the rows are shown in, or null: they are in the page's column. */
@@ -103,7 +103,7 @@ class RowMotionTest {
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = list
         override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) { list?.setRows(count, makeRow, 0) }
-        override fun screenRoot(): View = screen ?: activity.window.decorView
+        override fun screen() = screen
         override fun scrollIdle() = still
         override fun openAsset(coin: String) = Unit
         override fun render() = rows.refresh()
@@ -324,7 +324,7 @@ class RowMotionTest {
         settle()
         val before = drawn()
         rows.selectSort(PortfolioAnalytics.SORT_RANK)
-        screen = View(activity)
+        screen++
         laidOut()
         val moved = drawn()
         settle()
