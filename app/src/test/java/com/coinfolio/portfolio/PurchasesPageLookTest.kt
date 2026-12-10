@@ -7,6 +7,7 @@ import android.os.Looper
 import android.view.View
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.PAGE_TAG
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -91,8 +92,9 @@ class PurchasesPageLookTest {
         settle()
         val list = fixture.get("pageView") as View
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { list.getLocationOnScreen(it) }
-        return Bitmap.createBitmap(screen, at[0], at[1], list.width, min(list.height, screen.height - at[1]))
+        // The page's place in its view: the tabs under it are not the page's.
+        val at = UiNodes.tagged(list, PAGE_TAG).single()
+        return Bitmap.createBitmap(screen, at.left, at.top, at.width(), min(at.height(), screen.height - at.top))
     }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */

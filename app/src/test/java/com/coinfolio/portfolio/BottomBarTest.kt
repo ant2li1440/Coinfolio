@@ -1,9 +1,11 @@
 package com.coinfolio.portfolio
 
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.nav.BottomBar
 import com.coinfolio.portfolio.ui.nav.PageRoute
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,8 +57,8 @@ class BottomBarTest {
         controller.pause().stop().destroy()
     }
 
-    /** The bar with [tab] open, laid out on the whole screen, once Compose (if it draws it) is idle. */
-    private fun bar(tab: String?): View {
+    /** Where the bar with [tab] open is on screen, laid out on the whole screen, once Compose is idle. */
+    private fun bar(tab: String?): Rect {
         frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, tab)
         shadowOf(Looper.getMainLooper()).idle()
@@ -68,15 +70,12 @@ class BottomBarTest {
             View.MeasureSpec.makeMeasureSpec(metrics.heightPixels, View.MeasureSpec.EXACTLY),
         )
         decor.layout(0, 0, metrics.widthPixels, metrics.heightPixels)
-        return frame.bottomNavigation
+        return UiNodes.tagged(decor, BottomBar.TAG).single()
     }
 
     /** The tabs inside [bar], left to right. */
-    private fun tabs(bar: View): List<UiNodes.Node> {
-        val at = IntArray(2).also { bar.getLocationOnScreen(it) }
-        val area = android.graphics.Rect(at[0], at[1], at[0] + bar.width, at[1] + bar.height)
-        return UiNodes.all(bar.rootView).filter { area.contains(it.bounds) }.sortedBy { it.bounds.left }
-    }
+    private fun tabs(bar: Rect): List<UiNodes.Node> =
+        UiNodes.all(activity.window.decorView).filter { bar.contains(it.bounds) }.sortedBy { it.bounds.left }
 
     @Test fun fiveTabsInOrderWithTheOpenOneSelected() {
         val tabs = tabs(bar("analytics"))
@@ -94,11 +93,11 @@ class BottomBarTest {
     @Test fun theBarIs66dpHighAndItsTabsShareItsWidth() {
         val bar = bar("portfolio")
         val density = activity.resources.displayMetrics.density
-        assertEquals(Math.round(66 * density), bar.height)
-        assertEquals(Math.round(activity.resources.displayMetrics.widthPixels - 24 * density), bar.width)
+        assertEquals(Math.round(66 * density), bar.height())
+        assertEquals(Math.round(activity.resources.displayMetrics.widthPixels - 24 * density), bar.width())
         val widths = tabs(bar).map { it.bounds.width() }
         assertTrue("Equal tabs: $widths", widths.max() - widths.min() <= 1)
-        assertTrue("The tabs fill the bar but its padding: $widths", widths.sum() >= bar.width - 8 * density - 5)
+        assertTrue("The tabs fill the bar but its padding: $widths", widths.sum() >= bar.width() - 8 * density - 5)
     }
 
     @Test fun theTabsSpeakEnglishInEnglish() {

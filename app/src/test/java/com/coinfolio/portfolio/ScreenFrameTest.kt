@@ -20,8 +20,10 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
+import com.coinfolio.portfolio.ui.kit.PAGE_TAG
 import com.coinfolio.portfolio.ui.kit.PageContent
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.nav.BottomBar
 import com.coinfolio.portfolio.ui.nav.PageRoute
 import java.time.Duration
 import org.junit.Assert.assertEquals
@@ -196,19 +198,33 @@ class ScreenFrameTest {
 
     @Test fun theShellIsMadeOnceWithThePageAboveTheTabs() {
         frame.begin(theme, false, false, PageRoute.START)
+        assertNull("No shell before the page is shown", frame.shell())
         frame.attach(theme, true, "portfolio")
-        val shell = frame.appShell
+        frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
+        val shell = frame.shell()
+        assertSame("The page's view is the shell", frame.pageView, shell)
         assertSame(shell, (activity.findViewById<ViewGroup>(android.R.id.content)).getChildAt(0))
-        assertEquals(2, shell.childCount)
-        assertSame(frame.pageView, shell.getChildAt(0))
-        assertSame(frame.bottomNavigation, shell.getChildAt(1))
-        assertEquals(View.VISIBLE, frame.bottomNavigation.visibility)
+        idle()
+        val page = UiNodes.tagged(shell, PAGE_TAG).single()
+        val tabs = UiNodes.tagged(shell, BottomBar.TAG).single()
+        // Inside the room the system bars take.
+        val top = top(shell) + shell.paddingTop
+        val bottom = top(shell) + shell.height - shell.paddingBottom
+        assertEquals("The page from the top", top, page.top)
+        assertEquals("The tabs 3dp under the page", page.bottom + kit.dp(3), tabs.top)
+        assertEquals("66dp high", kit.dp(66), tabs.height())
+        assertEquals("6dp over the bottom", bottom - kit.dp(6), tabs.bottom)
+        assertEquals("12dp from each side", page.width() - 2 * kit.dp(12), tabs.width())
+        assertEquals(page.left + kit.dp(12), tabs.left)
         frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, false, null)
-        assertSame(shell, frame.appShell)
-        assertEquals("The same page view, showing the next page", 2, shell.childCount)
-        assertSame(frame.pageView, shell.getChildAt(0))
-        assertEquals(View.GONE, frame.bottomNavigation.visibility)
+        frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
+        idle()
+        assertSame(shell, frame.shell())
+        assertSame("The same view, showing the next page", frame.pageView, shell)
+        assertEquals("No tabs", emptyList<Rect>(), UiNodes.tagged(shell, BottomBar.TAG))
+        val alone = UiNodes.tagged(shell, PAGE_TAG).single()
+        assertEquals("The page is all of the view", Rect(page.left, top, page.right, bottom), alone)
     }
 
     @Test fun rowsGoOnThePageAndThePagesPartsAreOnTopOfTheList() {
@@ -391,7 +407,8 @@ class ScreenFrameTest {
         frame.showRows(30, BlankRows.focusable(FOCUS_ROW_DP), 0)
         idle()
         val list = frame.rowsList
-        val bottom = top(list.view()) + list.view().height
+        // Where the page ends, over the tabs.
+        val bottom = UiNodes.tagged(list.view(), PAGE_TAG).single().bottom
         val (cut, cutTop) = rowsOnScreen(list).first { it.second + kit.dp(FOCUS_ROW_DP) > bottom }
         val root = composeRoot(list.view())!!
         val row = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).first {

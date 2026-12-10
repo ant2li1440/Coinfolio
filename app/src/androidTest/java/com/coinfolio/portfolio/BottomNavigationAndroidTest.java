@@ -14,6 +14,8 @@ import android.view.ViewGroup;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
+import com.coinfolio.portfolio.ui.kit.KitPageViewKt;
+import com.coinfolio.portfolio.ui.nav.BottomBar;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -40,9 +42,10 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             try{
                 onMain(()->{ seedInMemoryFixture(); quotesModel().setAuto(false); });
                 instrumentation.waitForIdleSync();
-                View bar=(View)get("bottomNavigation");
+                // The tabs are drawn under the page by the page's Compose view, the window's content.
+                View bar=(View)get("pageView");
                 Rect baseline=new Rect();
-                onMain(()->baseline.set(bounds(bar)));
+                onMain(()->baseline.set(tabsPlace(bar)));
                 assertTrue(baseline.height()>0);
                 for(int index:new int[]{0,1,3,4}){
                     onMain(()->assertTrue(tab(bar,index).click()));
@@ -60,7 +63,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                 }
                 onMain(()->{
                     for(int index:new int[]{1,3,4,0,3,1,0})tab(bar,index).click();
-                    assertSame(bar,get("bottomNavigation"));
+                    assertSame(bar,get("pageView"));
                     assertEquals("portfolio",get("selectedSection"));
                     populateLargeLedger();
                 });
@@ -76,7 +79,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     assertEquals(list.count()-1,list.lastShown());
                     // At its end, the list's last item ends where the list does: above the bar.
                     assertFalse(list.canScroll(1));
-                    assertTrue(bounds(list.view()).bottom<=baseline.top);
+                    assertTrue(pagePlace(bar).bottom<=baseline.top);
                     assertTrue(list.firstShown()>0);
                     tab(bar,4).click();
                     tab(bar,0).click();
@@ -97,9 +100,10 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     assertNotNull("The last asset's row is found as a screen reader finds it",last);
                     assertTrue("Its click handler ran",last.click());
                     assertNotNull(get("selectedCoinId"));
-                    assertEquals(View.GONE,bar.getVisibility());
+                    assertTrue("No tabs under the coin's page",
+                            UiNodes.tagged(bar,BottomBar.TAG).isEmpty());
                     activity.onBackPressed();
-                    assertSame(bar,get("bottomNavigation"));
+                    assertSame(bar,get("pageView"));
                 });
             }finally{
                 onMain(()->activity.finish());
@@ -125,9 +129,9 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             assertEquals(Configuration.ORIENTATION_LANDSCAPE,activity.getResources().getConfiguration().orientation);
             onMain(()->{seedInMemoryFixture();quotesModel().setAuto(false);});
             instrumentation.waitForIdleSync();
-            View bar=(View)get("bottomNavigation");
+            View bar=(View)get("pageView");
             Rect geometry=new Rect();
-            onMain(()->geometry.set(bounds(bar)));
+            onMain(()->geometry.set(tabsPlace(bar)));
             for(int index:new int[]{0,1,3,4}){
                 onMain(()->assertTrue(tab(bar,index).click()));
                 instrumentation.waitForIdleSync();
@@ -176,12 +180,24 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
         instrumentation.waitForIdleSync();
     }
 
+    /** Where the tabs are drawn on screen, under the page in [shell], the page's view. */
+    private static Rect tabsPlace(View shell){
+        List<Rect> places=UiNodes.tagged(shell,BottomBar.TAG);
+        assertEquals("The tabs are drawn",1,places.size());
+        return places.get(0);
+    }
+
+    /** Where the page is drawn on screen in [shell], over the tabs. */
+    private static Rect pagePlace(View shell){
+        return UiNodes.tagged(shell,KitPageViewKt.PAGE_TAG).get(0);
+    }
+
     /**
-     * The five tabs as a screen reader finds them inside the bar, left to right: a View or a Compose
-     * node, each tappable with its label.
+     * The five tabs as a screen reader finds them in the tabs' place under the page, left to right: a View or a
+     * Compose node, each tappable with its label.
      */
     private static List<UiNodes.Node> tabs(View bar){
-        Rect area=bounds(bar);
+        Rect area=tabsPlace(bar);
         List<UiNodes.Node> tabs=new ArrayList<>();
         for(UiNodes.Node node:UiNodes.all(bar.getRootView()))
             if(Arrays.asList(LABELS).contains(node.getDescription())&&area.contains(node.getBounds()))tabs.add(node);
@@ -196,11 +212,11 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
     }
 
     private void assertNavigation(View bar,int active,Rect geometry) throws Exception {
-        assertSame(bar,get("bottomNavigation"));
+        assertSame(bar,get("pageView"));
         assertEquals(View.VISIBLE,bar.getVisibility());
-        assertEquals(geometry,bounds(bar));
+        assertEquals(geometry,tabsPlace(bar));
         float density=activity.getResources().getDisplayMetrics().density;
-        assertEquals(Math.round(66*density),bar.getHeight());
+        assertEquals(Math.round(66*density),tabsPlace(bar).height());
         List<UiNodes.Node> tabs=tabs(bar);
         assertEquals(LABELS.length,tabs.size());
         int width=tabs.get(0).getBounds().width();
@@ -210,8 +226,8 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
             assertEquals(i==active,item.getSelected());
             assertTrue("Five tabs of one width",Math.abs(item.getBounds().width()-width)<=1);
         }
-        View viewport=(View)get("pageView");  // The page's Compose view scrolls by itself
-        assertTrue("The last rows have their own viewport above the bar",bounds(viewport).bottom<=geometry.top);
+        // The page in the page's Compose view scrolls by itself
+        assertTrue("The last rows have their own viewport above the bar",pagePlace(bar).bottom<=geometry.top);
     }
 
     private static Rect bounds(View view){
@@ -220,7 +236,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
         return new Rect(position[0],position[1],position[0]+view.getWidth(),position[1]+view.getHeight());
     }
 
-    /** A real touch, down and up, in the middle of [item] (where the plus is drawn), sent to the bar. */
+    /** A real touch, down and up, in the middle of [item] (where the plus is drawn), sent to the page's view. */
     private static void tapCenter(View bar,UiNodes.Node item){
         Rect area=bounds(bar);
         float x=item.getBounds().exactCenterX()-area.left;

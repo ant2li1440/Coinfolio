@@ -212,7 +212,7 @@ class InnerBrandLookTest {
             start("light", false, scene.signedIn)
             draw(scene)
             val activity = fixture.activity
-            val shell = activity.services.frame().appShell
+            val shell = activity.services.frame().shell()
             val reveal = activity.look.themeReveal(shell)
             assertNotNull("${scene.name}: the screen before the change is kept", reveal)
             val switch = row(scene).controls.firstOrNull { it.description == SWITCH_TO_DARK }

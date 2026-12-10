@@ -119,7 +119,7 @@ public class AuroraScreenshotTest {
                 awaitHistoricalChart();
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
-                    requireView(root,v -> v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
+                    requireView(root,v -> v instanceof androidx.compose.ui.platform.AbstractComposeView && v.getHeight()>0);
                     assertTrue("«История портфеля» is on the page", shows(root, "История портфеля"));
                     assertNotNull(get("analyticsHost"));
                 });
@@ -238,7 +238,7 @@ public class AuroraScreenshotTest {
                 capture(mode+"-11-large-portfolio");
                 onMain(()->tap("Аналитика"));
                 awaitHistoricalChart();
-                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0));
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof androidx.compose.ui.platform.AbstractComposeView && v.getHeight()>0));
                 capture(mode+"-12-large-analytics");
             } finally {
                 onMain(() -> { dismissDialogs(); activity.finish(); });
@@ -295,7 +295,7 @@ public class AuroraScreenshotTest {
                 instrumentation.waitForIdleSync();
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
-                    View panel=requireView(root,v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
+                    View panel=requireView(root,v->v instanceof androidx.compose.ui.platform.AbstractComposeView && v.getHeight()>0);
                     assertTrue(activity.getResources().getConfiguration().screenWidthDp<=345);
                     assertTrue(panel.getWidth()<=root.getWidth());
                 });
@@ -315,7 +315,7 @@ public class AuroraScreenshotTest {
             Object list = get("rowsList");
             if (list instanceof RowsList) {
                 RowsList rows = (RowsList) list;
-                rows.showAt(1, rows.view().getHeight() / 3);
+                rows.showAt(1, pageHeight(rows.view()) / 3);
             }
         });
         instrumentation.waitForIdleSync();
@@ -683,9 +683,16 @@ public class AuroraScreenshotTest {
     private void showBlock(View panel, android.graphics.Rect place) throws Exception {
         if (panel instanceof HistoryPanel) {
             panel.requestRectangleOnScreen(new android.graphics.Rect(place), true);
-        } else if (place.bottom >= panel.getHeight()) {
+        } else if (place.bottom >= pageHeight(panel)) {
             ((ScrollState) get("columnScroll")).dispatchRawDelta(place.top);
         }
+    }
+
+    /** How high the page is in [view], the page's Compose view: all of it but the tabs under the page. */
+    static int pageHeight(View view) {
+        java.util.List<android.graphics.Rect> places =
+                UiNodes.tagged(view, com.coinfolio.portfolio.ui.kit.KitPageViewKt.PAGE_TAG);
+        return places.isEmpty() ? view.getHeight() : places.get(0).height();
     }
 
     static View findView(View root, Predicate<View> selector) {

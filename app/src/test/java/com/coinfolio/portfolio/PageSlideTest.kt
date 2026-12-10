@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.animation.LinearInterpolator
 import android.widget.LinearLayout
@@ -21,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
+import com.coinfolio.portfolio.ui.kit.PAGE_TAG
 import com.coinfolio.portfolio.ui.kit.PageColumn
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.PageView
 import com.coinfolio.portfolio.ui.kit.RevealsTop
+import com.coinfolio.portfolio.ui.nav.BottomBar
 import java.time.Duration
 import java.util.function.BooleanSupplier
 import kotlin.math.abs
@@ -207,6 +210,29 @@ class PageSlideTest {
         assertTrue("Drawn faint from its first frame: $first", first < FAINT)
     }
 
+    @Test fun aSlidingPageIsNotDrawnOverTheTabsUnderIt() {
+        // The page's view is the screen, with the tabs under the page, as the frame has it.
+        page.tabs = BottomBar({ false }, {}, {}).apply { update(AuroraTheme.palette(activity), "portfolio", true) }
+        (page.parent as ViewGroup).removeView(page)
+        activity.setContentView(page)
+        laidOut()
+        val at = IntArray(2).also { page.getLocationOnScreen(it) }
+        val place = UiNodes.tagged(page, PAGE_TAG).single()
+        val tabs = UiNodes.tagged(page, BottomBar.TAG).single()
+        // Moved down to the tabs, the page's black top row is half over them: drawn above them, not by their side.
+        val half = px(ROW_DP) / 2
+        page.slide.slide((tabs.top - half - place.top).toFloat(), SLIDE_MS.toInt(), LinearInterpolator())
+        laidOut()
+        fun picture() = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+            .also { page.draw(Canvas(it)) }
+        picture()
+        val drawn = picture()
+        val side = px(TABS_SIDE_DP) / 2
+        assertEquals("The page is drawn in its place", Color.BLACK, drawn.getPixel(side, place.bottom - at[1] - 1))
+        val beside = drawn.getPixel(side, tabs.top + half / 2 - at[1])
+        assertTrue("Not by the tabs: ${Integer.toHexString(beside)}", beside != Color.BLACK)
+    }
+
     @Test fun aTopTallerThanARowIsNotRevealedApart() {
         val top = Top(px(TALL_DP))
         motion.navigateCompose(page, top, FORWARD_DP)
@@ -262,6 +288,9 @@ class PageSlideTest {
         val BLACK = androidx.compose.ui.graphics.Color.Black
 
         const val BAR_DP = 40
+
+        /** The room at each side of the tabs. */
+        const val TABS_SIDE_DP = 12
         const val PART_DP = 300
         const val PART = "slide.part"
         const val TOP = "slide.top"

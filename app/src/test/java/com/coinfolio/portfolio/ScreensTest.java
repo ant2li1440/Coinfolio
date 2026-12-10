@@ -208,7 +208,7 @@ public class ScreensTest {
         // The page's title, on the page drawn as one Compose view.
         View page = (View) fixture.get("pageView");
         assertTrue(UiNodes.texts(page).stream().anyMatch(t -> t.getValue().equals("Аналитика")));
-        assertNotNull(find(root(), v -> v instanceof androidx.compose.ui.platform.ComposeView));
+        assertNotNull(find(root(), v -> v instanceof androidx.compose.ui.platform.AbstractComposeView));
         assertNotNull(fixture.get("analyticsHost"));
     }
 
