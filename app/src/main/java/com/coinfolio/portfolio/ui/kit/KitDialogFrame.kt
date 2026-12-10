@@ -107,6 +107,13 @@ class KitDialogParts(
 )
 
 /**
+ * A dialog's window: no narrower than [narrowest] pixels (as its theme lets it be: KitDialogForm), and as wide as what
+ * it shows ([wraps]), as a dialog's window is, or set across the screen, as a form's on the whole screen
+ * (AccountDialogs.showForm). The title is fitted as the platform fits it in either (TitleFit).
+ */
+class KitDialogWindow(val narrowest: Int = 0, val wraps: Boolean = true)
+
+/**
  * The type of a dialog's TextView at [sp], as it takes it from a style, with the font's own padding, in [family]
  * regular. The title and the buttons are in Manrope, since the app's theme gives them its font family over the one of
  * their text appearance; the message is in the platform's sans serif, since its own style names that family.
@@ -124,17 +131,23 @@ internal fun platformType(sp: Int, family: FontFamily = VogueType.body) = TextSt
  * The frame of a dialog: the title, the message, the list of choices or the form, and the buttons of [parts], in
  * [look]'s colours. A button held while [motion] (the app's motion) is on shrinks a little, as AuroraMotion.press
  * shrinks a View. A dialog with a form is as wide as what it shows, as AlertDialog's window with a view of its own,
- * no narrower than its window lets it be ([narrowest], pixels: KitDialogForm).
+ * no narrower than its [window] lets it be (KitDialogForm). The title is fitted as the platform fits it in [window]
+ * (TitleFit).
  */
 @Composable
-fun KitDialogFrame(parts: KitDialogParts, look: KitDialogLook, motion: BooleanSupplier, narrowest: Int = 0) {
+fun KitDialogFrame(
+    parts: KitDialogParts,
+    look: KitDialogLook,
+    motion: BooleanSupplier,
+    window: KitDialogWindow = KitDialogWindow(),
+) {
     parts.form?.let {
-        KitDialogForm(parts, it, look, motion, narrowest)
+        KitDialogForm(parts, it, look, motion, window)
         return
     }
     val choices = parts.choices.takeIf { parts.message == null }
     Column(Modifier.fillMaxWidth()) {
-        parts.title?.let { DialogTitle(it, look.ink) }
+        parts.title?.let { DialogTitle(it, look.ink, rememberTitleFit(window.wraps)) }
         when {
             parts.message == null && choices == null -> Unit
             parts.title != null -> Spacer(Modifier.height(kitPixels(TITLE_GAP_DP)))
