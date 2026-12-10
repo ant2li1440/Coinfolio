@@ -55,7 +55,8 @@ import kotlin.math.min
 
 /*
  * The frame of a dialog drawn by Compose as the platform's AlertDialog drew it in the app's theme (Material, light):
- * the title, the message under it and the row of buttons, each placed, sized and typed as there.
+ * the title, the message or the list of choices (KitDialogChoices) under it and the row of buttons, each placed, sized
+ * and typed as there.
  */
 
 /** The platform's title: 24dp in from the sides, 18dp from the top, 8dp above what follows it. */
@@ -104,8 +105,16 @@ class KitDialogLook(val ink: Int, val accent: Int, val muted: Int)
 /** A button of a dialog: its place ([which]), what it says, whether it can be used and what a tap does. */
 class KitDialogButton(val which: Int, val label: String, val usable: Boolean, val tap: () -> Unit)
 
-/** What a dialog shows: its [title] and [message] (either may be missing) and its [buttons], in the order of a row. */
-class KitDialogParts(val title: String?, val message: String?, val buttons: List<KitDialogButton>)
+/**
+ * What a dialog shows: its [title] and [message] (either may be missing), its list of [choices] (shown only without a
+ * message, as AlertDialog shows it) and its [buttons], in the order of a row.
+ */
+class KitDialogParts(
+    val title: String?,
+    val message: String?,
+    val buttons: List<KitDialogButton>,
+    val choices: KitDialogChoices? = null,
+)
 
 /**
  * The type of a dialog's TextView at [sp], as it takes it from a style, with the font's own padding, in [family]
@@ -113,7 +122,7 @@ class KitDialogParts(val title: String?, val message: String?, val buttons: List
  * their text appearance; the message is in the platform's sans serif, since its own style names that family.
  */
 @Composable
-private fun platformType(sp: Int, family: FontFamily = VogueType.body) = TextStyle(
+internal fun platformType(sp: Int, family: FontFamily = VogueType.body) = TextStyle(
     fontSize = kitStyleSize(sp),
     fontFamily = family,
     fontWeight = FontWeight.Normal,
@@ -122,19 +131,22 @@ private fun platformType(sp: Int, family: FontFamily = VogueType.body) = TextSty
 )
 
 /**
- * The frame of a dialog: the title, the message and the buttons of [parts], in [look]'s colours. A button held while
- * [motion] (the app's motion) is on shrinks a little, as AuroraMotion.press shrinks a View.
+ * The frame of a dialog: the title, the message or the list of choices, and the buttons of [parts], in [look]'s
+ * colours. A button held while [motion] (the app's motion) is on shrinks a little, as AuroraMotion.press shrinks a
+ * View.
  */
 @Composable
 fun KitDialogFrame(parts: KitDialogParts, look: KitDialogLook, motion: BooleanSupplier) {
+    val choices = parts.choices.takeIf { parts.message == null }
     Column(Modifier.fillMaxWidth()) {
         parts.title?.let { DialogTitle(it, look.ink) }
         when {
-            parts.message == null -> Unit
+            parts.message == null && choices == null -> Unit
             parts.title != null -> Spacer(Modifier.height(kitPixels(TITLE_GAP_DP)))
-            else -> Spacer(Modifier.height(kitPixels(EDGE_DP)))
+            parts.message != null -> Spacer(Modifier.height(kitPixels(EDGE_DP)))
         }
         parts.message?.let { DialogMessage(it, look.ink, parts.buttons.isEmpty()) }
+        choices?.let { DialogChoices(it, look.ink, top = parts.title == null, bottom = parts.buttons.isEmpty()) }
         if (parts.buttons.isNotEmpty()) ButtonBar(parts.buttons, look, motion)
     }
 }

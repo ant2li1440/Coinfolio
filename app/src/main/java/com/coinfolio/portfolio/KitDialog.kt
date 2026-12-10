@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.ui.kit.KitDialogButton
+import com.coinfolio.portfolio.ui.kit.KitDialogChoices
 import com.coinfolio.portfolio.ui.kit.KitDialogFrame
 import com.coinfolio.portfolio.ui.kit.KitDialogLook
 import com.coinfolio.portfolio.ui.kit.KitDialogParts
@@ -25,12 +26,13 @@ import com.coinfolio.portfolio.ui.kit.ownWindowByActivity
 import java.util.function.BooleanSupplier
 
 /**
- * A dialog of a title, a message and buttons, drawn by Compose (KitDialogFrame) as the platform's AlertDialog drew
- * it, in a window of the same theme (the theme's alertDialogTheme), so it opens, sits on screen and closes as that did.
- * A tap on a button tells its listener and then closes the dialog, each on a later turn of the main thread, as
- * AlertDialog does. A button held while [motion] (the app's motion) is on shrinks a little. What it shows is set from
- * outside Compose, so each change is written in a snapshot of its own and applied at once (as KitNote.recolor writes a
- * colour); it is drawn in the next frame.
+ * A dialog of a title, a message or a list of choices, and buttons, drawn by Compose (KitDialogFrame) as the platform's
+ * AlertDialog drew it, in a window of the same theme (the theme's alertDialogTheme), so it opens, sits on screen and
+ * closes as that did. A tap on a button tells its listener and then closes the dialog, each on a later turn of the
+ * main thread, as AlertDialog does; so does a tap on a row of a list of actions, and one on a row of a list to pick one
+ * of checks the row and tells the listener, leaving the dialog open. A button held while [motion] (the app's motion)
+ * is on shrinks a little. What it shows is set from outside Compose, so each change is written in a snapshot of its own
+ * and applied at once (as KitNote.recolor writes a colour); it is drawn in the next frame.
  */
 class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(context, alertTheme(context)) {
     private var title by mutableStateOf<String?>(null)
@@ -38,6 +40,9 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
     private val labels = mutableStateMapOf<Int, String>()
     private val unusable = mutableStateMapOf<Int, Boolean>()
     private val listeners = HashMap<Int, DialogInterface.OnClickListener?>()
+    private var rows by mutableStateOf<List<String>?>(null)
+    private var checked by mutableStateOf<Int?>(null)
+    private var picked: DialogInterface.OnClickListener? = null
     private var look by mutableStateOf(KitDialogLook(Color.BLACK, Color.BLACK, Color.GRAY))
     private val handler = Handler(Looper.getMainLooper())
 
@@ -64,6 +69,19 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         require(which in PLACES) { "No place $which for a button" }
         listeners[which] = listener
         Snapshot.withMutableSnapshot { labels[which] = label.toString() }
+    }
+
+    /**
+     * The list of choices: its [rows]; [checked] is the row checked in a list to pick one of (-1 when none is), or
+     * null for a list of actions. A tap on a row tells [listener], if any, which: on a row of a list of actions it then
+     * closes the dialog; on a row of a list to pick one of, it checks the row first and the dialog stays open.
+     */
+    fun setChoices(rows: Array<out CharSequence>, checked: Int?, listener: DialogInterface.OnClickListener?) {
+        picked = listener
+        Snapshot.withMutableSnapshot {
+            this.rows = rows.map(CharSequence::toString)
+            this.checked = checked
+        }
     }
 
     /** Whether the button in the place [which] can be used: one that cannot is muted and does nothing when tapped. */
@@ -93,6 +111,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         PLACES.filter { it in labels }.map { which ->
             KitDialogButton(which, labels.getValue(which), unusable[which] != true) { press(which) }
         },
+        rows?.let { KitDialogChoices(it, checked, ::pick) },
     )
 
     /**
@@ -107,12 +126,27 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
     }
 
     /**
+     * As AlertDialog's list: on the main thread's next turn, a row of a list to pick one of is checked and the
+     * listener told; a row of a list of actions tells the listener and the dialog closes.
+     */
+    private fun pick(row: Int) {
+        handler.post {
+            val single = checked != null
+            if (single) Snapshot.withMutableSnapshot { checked = row }
+            picked?.onClick(this, row)
+            if (!single) dismiss()
+        }
+    }
+
+    /**
      * Builds a [KitDialog] as AlertDialog.Builder builds an AlertDialog: what was set, then [create] or [show]. Open,
      * so the account's dialogs can translate its texts and keep the dialogs it makes (AccountDialogs.question).
      */
+    @Suppress("TooManyFunctions") // each is one of AlertDialog.Builder's, so the dialogs are built alike
     open class Builder(private val context: Context, private val motion: BooleanSupplier) {
         private var title: CharSequence? = null
         private var message: CharSequence? = null
+        private var choices: Triple<Array<out CharSequence>, Int?, DialogInterface.OnClickListener?>? = null
         private val buttons = LinkedHashMap<Int, Pair<CharSequence, DialogInterface.OnClickListener?>>()
         private var cancelable = true
         private var dismissed: DialogInterface.OnDismissListener? = null
@@ -131,6 +165,20 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         open fun setNeutralButton(label: CharSequence, listener: DialogInterface.OnClickListener?): Builder =
             apply { buttons[DialogInterface.BUTTON_NEUTRAL] = label to listener }
 
+        /** A list of actions: a tap on a row tells [listener] which, and closes the dialog. */
+        open fun setItems(items: Array<out CharSequence>, listener: DialogInterface.OnClickListener?): Builder =
+            apply { choices = Triple(items, null, listener) }
+
+        /**
+         * A list to pick one of, the row [checkedItem] checked (none when -1): a tap on a row checks it and tells
+         * [listener] which; the dialog stays open.
+         */
+        open fun setSingleChoiceItems(
+            items: Array<out CharSequence>,
+            checkedItem: Int,
+            listener: DialogInterface.OnClickListener?,
+        ): Builder = apply { choices = Triple(items, checkedItem, listener) }
+
         fun setCancelable(cancelable: Boolean): Builder = apply { this.cancelable = cancelable }
 
         fun setOnDismissListener(listener: DialogInterface.OnDismissListener?): Builder =
@@ -142,6 +190,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         open fun create(): KitDialog = KitDialog(context, motion).also { dialog ->
             title?.let(dialog::setTitle)
             dialog.setMessage(message)
+            choices?.let { (rows, checked, listener) -> dialog.setChoices(rows, checked, listener) }
             for ((which, button) in buttons) dialog.setButton(which, button.first, button.second)
             dialog.setCancelable(cancelable)
             if (cancelable) dialog.setCanceledOnTouchOutside(true)
