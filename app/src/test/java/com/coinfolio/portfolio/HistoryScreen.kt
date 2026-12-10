@@ -34,8 +34,11 @@ internal class HistoryScreen {
     /** How the charts are calculated in this activity, so a page that holds the calculation can give it back. */
     private lateinit var calculation: Any
 
-    /** Where a panel is: the «История» page (a coin's, or the portfolio's), a coin's page or «Аналитика». */
-    enum class Page { HISTORY, COIN, ANALYTICS }
+    /**
+     * Where a panel is: the «История» page (a coin's, or the portfolio's), a coin's page or «Аналитика»; or the home
+     * page, which has none.
+     */
+    enum class Page { HISTORY, COIN, ANALYTICS, HOME }
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio at fixed prices. */
     fun start(theme: String, english: Boolean) {
@@ -153,6 +156,10 @@ internal class HistoryScreen {
             Page.COIN -> {
                 fixture.set("selectedSection", "portfolio")
                 fixture.invoke("openAsset", arrayOf(String::class.java), coin)
+            }
+            Page.HOME -> {
+                fixture.set("selectedSection", "portfolio")
+                fixture.invoke("render")
             }
         }
         settle()
