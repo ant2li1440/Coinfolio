@@ -766,7 +766,7 @@ public class AuroraScreenshotTest {
             set("dailyHistory",diary);
         }
         invoke("render", new Class<?>[0]);
-        assertNotNull(get("screenRoot"));
+        assertNotNull(get("pageView"));
         assertEquals(5, Portfolio.holdings(buys, new ArrayList<>()).size());
     }
 

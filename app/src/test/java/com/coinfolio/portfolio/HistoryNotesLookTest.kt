@@ -115,6 +115,8 @@ class HistoryNotesLookTest {
         var waited = 0
         while (!ready() && waited++ < WAIT_STEPS) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(WAIT_MS))
+            // The page's Compose view stays and shows the page drawn again in a frame to come.
+            compose.mainClock.advanceTimeByFrame()
             Thread.sleep(WAIT_MS)
         }
         assertTrue("Ready in time", ready())

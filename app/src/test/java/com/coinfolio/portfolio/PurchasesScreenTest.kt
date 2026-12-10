@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.os.Looper
 import android.view.View
+import android.view.animation.LinearInterpolator
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -80,7 +81,14 @@ class PurchasesScreenTest {
         // The heading, then the table: the parts at the top of the list, the heading first.
         val parts = UiNodes.tagged(fixture.activity.window.decorView, PAGE_PART_TAG)
         assertEquals(2, parts.size)
-        assertEquals("The heading is the row revealed", parts[0].height(), page.firstHeight)
+        // The row revealed is as high as the heading: a row lower than it is not, and one as high is asked if the page
+        // still slides (it is not here: nothing is revealed).
+        val high = parts[0].height()
+        var asked = 0
+        page.reveal(high - 1, { asked++ > 0 }, REVEAL_ALPHA, REVEAL_MS, LinearInterpolator())
+        assertEquals("Higher than a row a pixel lower", 0, asked)
+        page.reveal(high, { asked++ > 0 }, REVEAL_ALPHA, REVEAL_MS, LinearInterpolator())
+        assertEquals("As high as the heading", 1, asked)
         val heading = UiNodes.find(fixture.activity.window.decorView, "К портфелю")!!.bounds
         assertTrue("«К портфелю» is in the first part", parts[0].contains(heading))
     }
@@ -141,5 +149,11 @@ class PurchasesScreenTest {
         assertTrue("composed $composed of 127", composed in 1..40)
         compose.onNodeWithTag("purchases.list").performScrollToNode(hasTestTag("purchase.v1"))
         compose.onNodeWithTag("purchase.v1").assertExists()
+    }
+
+    private companion object {
+        /** A reveal as the frame asks it: from this opacity, over this many ms. */
+        const val REVEAL_ALPHA = .76f
+        const val REVEAL_MS = 245
     }
 }

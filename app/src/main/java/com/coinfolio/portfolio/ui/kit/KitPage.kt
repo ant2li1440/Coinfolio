@@ -46,11 +46,12 @@ interface PagePart {
  * AuroraMotion revealed the first View of a column.
  */
 interface RevealsTop : Settles {
-    /** How high the first part is, in pixels; 0 until it is laid out. */
-    val firstHeight: Int
-
-    /** The first part fades in from [alpha] over [millis] ms, eased as [easing] eases a View's animation. */
-    fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator)
+    /**
+     * As the first part is laid out (at once, if it is), it fades in from [alpha] over [millis] ms, eased as [easing]
+     * eases a View's animation, if it is at most [tallest] pixels high and [still] says so then. A page drawn where
+     * the page before it was is laid out only as it is drawn: what it shows is not known until then.
+     */
+    fun reveal(tallest: Int, still: BooleanSupplier, alpha: Float, millis: Int, easing: TimeInterpolator)
 }
 
 /**
@@ -59,8 +60,10 @@ interface RevealsTop : Settles {
  */
 class PageTop {
     /** How high the first part is, in pixels; 0 until it is laid out. */
-    var height = 0
-        internal set
+    private var height = 0
+
+    /** A reveal waiting for the first part to be laid out ([reveal]), or null. */
+    private var waiting: (() -> Unit)? = null
 
     /** How opaque the first part is: set at once when a reveal starts, so the page's first frame draws it so. */
     private val alpha = mutableFloatStateOf(1f)
@@ -68,11 +71,31 @@ class PageTop {
     /** The last reveal asked for: the first part fades to opaque over its time, or (no easing) is at rest. */
     private val reveals = mutableStateOf(Reveal(0, 0, null))
 
-    /** The first part fades in from [alpha] over [millis] ms, eased as [easing] eases a View's animation. */
-    fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator) = ask(alpha, millis, easing)
+    /**
+     * As the first part is laid out (at once, if it is), it fades in from [alpha] over [millis] ms, eased as [easing]
+     * eases a View's animation, if it is at most [tallest] pixels high and [still] says so then.
+     */
+    fun reveal(tallest: Int, still: BooleanSupplier, alpha: Float, millis: Int, easing: TimeInterpolator) {
+        waiting = { if (height in 1..tallest && still.asBoolean) ask(alpha, millis, easing) }
+        if (height > 0) laidOut(height)
+    }
 
-    /** The first part is put at rest at once, opaque. */
-    fun settle() = ask(1f, 0, null)
+    /**
+     * The first part is laid out [height] pixels high: a reveal waiting for it starts, before the part is first drawn,
+     * so its first frame draws it as the reveal has it.
+     */
+    internal fun laidOut(height: Int) {
+        this.height = height
+        val reveal = waiting ?: return
+        waiting = null
+        reveal()
+    }
+
+    /** The first part is put at rest at once, opaque; a reveal waiting for it to be laid out does not start. */
+    fun settle() {
+        waiting = null
+        ask(1f, 0, null)
+    }
 
     /** Told from outside Compose: written in a snapshot of its own and applied at once (see SyncLine). */
     private fun ask(alpha: Float, millis: Int, easing: TimeInterpolator?) {
@@ -133,7 +156,7 @@ fun PageParts(parts: List<PagePart>, top: PageTop, padding: PaddingValues, modif
         parts.forEachIndexed { index, part ->
             // The first part is drawn as opaque as its reveal has it, telling how high it is.
             val first = if (index == 0) {
-                Modifier.graphicsLayer { alpha = top.opacity }.onSizeChanged { top.height = it.height }
+                Modifier.graphicsLayer { alpha = top.opacity }.onSizeChanged { top.laidOut(it.height) }
             } else {
                 Modifier
             }
@@ -164,9 +187,8 @@ class PageColumn(
 ) : PageContent, RevealsTop {
     private val top = PageTop()
 
-    override val firstHeight: Int get() = top.height
-
-    override fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator) = top.reveal(alpha, millis, easing)
+    override fun reveal(tallest: Int, still: BooleanSupplier, alpha: Float, millis: Int, easing: TimeInterpolator) =
+        top.reveal(tallest, still, alpha, millis, easing)
 
     override fun settle() = top.settle()
 

@@ -6,7 +6,6 @@ import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import android.app.AlertDialog;
 import android.graphics.Rect;
-import android.view.View;
 import android.widget.*;
 import java.util.*;
 
@@ -172,7 +171,7 @@ final class HomeGraph {
                     java.util.function.IntFunction<com.coinfolio.portfolio.ui.kit.DrawnRow> makeRow){
                 a.services.frame().showRows(count,makeRow,a.nav.home()?0:a.kit.dp(2));
             }
-            @Override public View screenRoot(){return a.services.frame().screenRoot;}
+            @Override public int screen(){return a.services.frame().screens;}
             @Override public boolean scrollIdle(){return a.services.frame().listIdle();}
             @Override public void openAsset(String coin){a.go.openAsset(coin);}
             @Override public void render(){a.render();}

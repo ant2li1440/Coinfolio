@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 class HistoryPanelLookTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    private val screen = HistoryScreen()
+    private val screen = HistoryScreen { compose.mainClock.advanceTimeByFrame() }
 
     /**
      * A panel in a state: the [page] it is on, the coin whose history it is ([coin], null for the portfolio), what

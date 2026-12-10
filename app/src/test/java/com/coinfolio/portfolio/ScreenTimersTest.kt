@@ -1,13 +1,12 @@
 package com.coinfolio.portfolio
 
 import android.os.Looper
-import android.view.View
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
 import java.time.Duration
 import org.junit.After
-import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertSame
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -62,12 +61,12 @@ class ScreenTimersTest {
             assertTrue("The screen became quiet", rounds++ < MAX_ROUNDS)
             Thread.sleep(REAL_PAUSE_MS)
             pass(LONG_AFTER)
-            if (drawn() === shown) still++ else shown = drawn().also { still = 0 }
+            if (drawn() == shown) still++ else shown = drawn().also { still = 0 }
         }
     }
 
-    /** What is on screen now: every redraw draws a new page, one Compose view of the page's parts or rows. */
-    private fun drawn(): View? = fixture.get("pageView") as View?
+    /** Which page is on screen now: every redraw begins a new page in the frame, counted by it. */
+    private fun drawn(): Int = fixture.get("screens") as Int
 
     /** A ledger snapshot with new records, as Firestore delivers it. */
     private fun snapshot() {
@@ -82,14 +81,14 @@ class ScreenTimersTest {
         // Millisecond by millisecond, so a failure says when the screen was drawn again.
         for (ms in 1 until LEDGER_PAUSE + RenderQueue.MERGE_MS) {
             pass(1)
-            assertSame("The ledger pause, then the redraw pause, both after the last snapshot: redrawn $ms ms after",
+            assertEquals("The ledger pause, then the redraw pause, both after the last snapshot: redrawn $ms ms after",
                 before, drawn())
         }
         pass(1)
         val after = drawn()
-        assertNotSame(before, after)
+        assertNotEquals(before, after)
         pass(LONG_AFTER)
-        assertSame("One redraw for the whole burst", after, drawn())
+        assertEquals("One redraw for the whole burst", after, drawn())
     }
 
     @Test fun aRedrawWaitingForTheOldAccountIsDroppedWhenAnotherOpens() {
@@ -97,7 +96,7 @@ class ScreenTimersTest {
         fixture.activity.switcher.switchAccount(null as FirebaseUser?)
         val signedOut = drawn()
         pass(LONG_AFTER)
-        assertSame(signedOut, drawn())
+        assertEquals(signedOut, drawn())
     }
 
     private companion object {

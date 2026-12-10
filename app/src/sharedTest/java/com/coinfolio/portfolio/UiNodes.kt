@@ -1,10 +1,12 @@
 package com.coinfolio.portfolio
 
 import android.graphics.Rect
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
@@ -101,7 +103,7 @@ object UiNodes {
     internal fun walk(view: View, compose: (ViewRootForTest, SemanticsNode) -> Unit, plain: (View) -> Unit) {
         if (view.visibility != View.VISIBLE) return
         if (view is ViewRootForTest) {
-            for (node in view.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+            for (node in view.laidOutNodes(merging = false)) {
                 if (node.isShown()) compose(view, node)
             }
         } else {
@@ -129,7 +131,7 @@ object UiNodes {
 
     private fun composeNodes(root: ViewRootForTest, out: MutableList<Node>, whole: Boolean) {
         val holder = root.view.parent as? View ?: root.view
-        for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)) {
+        for (node in root.laidOutNodes(merging = true)) {
             val click = node.config.getOrNull(SemanticsActions.OnClick)?.action
             // Compose tells a screen reader a Role.Button node is an android.widget.Button.
             val button = node.config.getOrNull(SemanticsProperties.Role) == Role.Button
@@ -157,6 +159,17 @@ object UiNodes {
         val at = IntArray(2).also { view.getLocationOnScreen(it) }
         return Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
     }
+}
+
+/**
+ * The nodes of this Compose root as it is laid out now. A Compose view lays out what changed since as it is drawn,
+ * and a device draws each frame; a Robolectric test draws nothing, so it is laid out here (on the main thread, where it
+ * is laid out) as the next frame would.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+private fun ViewRootForTest.laidOutNodes(merging: Boolean): List<SemanticsNode> {
+    if (Looper.myLooper() == Looper.getMainLooper()) measureAndLayoutForTest()
+    return semanticsOwner.getAllSemanticsNodes(mergingEnabled = merging)
 }
 
 /** Where [this] node is in its root: the part of it not cut off by what holds it, or all of it ([whole]). */

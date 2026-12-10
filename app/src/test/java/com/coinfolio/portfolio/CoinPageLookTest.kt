@@ -54,7 +54,7 @@ import org.robolectric.annotation.GraphicsMode
 class CoinPageLookTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    private val screen = HistoryScreen()
+    private val screen = HistoryScreen { compose.mainClock.advanceTimeByFrame() }
     private val fixture get() = screen.fixture
 
     /**

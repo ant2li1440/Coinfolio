@@ -24,9 +24,9 @@ import org.robolectric.android.controller.ActivityController
  * The real MainActivity signed in with ScreensVisualTest's portfolio, as the history panel's tests
  * (HistoryPanelLookTest, HistoryChartMotionTest) show it: every price, the time of the prices and the chart's clock
  * are fixed (1 July 2026, on a clock in UTC), and the coins' daily prices are a walk that is the same on every run,
- * so the panel does not depend on today.
+ * so the panel does not depend on today. [frame] runs a frame of Compose (the test's clock) while it waits.
  */
-internal class HistoryScreen {
+internal class HistoryScreen(private val frame: () -> Unit = {}) {
     private var controller: ActivityController<MainActivity>? = null
     val fixture = ScreensVisualTest()
     private val zone: TimeZone = TimeZone.getDefault()
@@ -111,12 +111,14 @@ internal class HistoryScreen {
 
     /**
      * Runs the main thread until [ready], in real time: the history is read and calculated off it, and the page
-     * is drawn again a moment after the calculation answers (so the main thread's clock moves on too).
+     * is drawn again a moment after the calculation answers (so the main thread's clock moves on too). The page's
+     * Compose view stays and shows the page drawn again in a frame to come: each step runs a [frame] of Compose too.
      */
     fun waitFor(ready: () -> Boolean) {
         var waited = 0
         while (!ready() && waited++ < WAIT_STEPS) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(WAIT_MS))
+            frame()
             Thread.sleep(WAIT_MS)
         }
         assertTrue("Ready in time", ready())

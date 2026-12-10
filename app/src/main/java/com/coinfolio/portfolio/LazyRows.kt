@@ -30,6 +30,7 @@ import com.coinfolio.portfolio.ui.kit.PageParts
 import com.coinfolio.portfolio.ui.kit.PageTop
 import com.coinfolio.portfolio.ui.kit.RevealsTop
 import com.coinfolio.portfolio.ui.kit.paddingOf
+import java.util.function.BooleanSupplier
 import java.util.function.IntFunction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
@@ -114,9 +115,8 @@ internal class LazyRows(
         this.footer = footer
     }
 
-    override val firstHeight: Int get() = pageTop.height
-
-    override fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator) = pageTop.reveal(alpha, millis, easing)
+    override fun reveal(tallest: Int, still: BooleanSupplier, alpha: Float, millis: Int, easing: TimeInterpolator) =
+        pageTop.reveal(tallest, still, alpha, millis, easing)
 
     override fun settle() = pageTop.settle()
 

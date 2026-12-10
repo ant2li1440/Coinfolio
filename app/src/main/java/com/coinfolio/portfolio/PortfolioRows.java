@@ -55,8 +55,11 @@ final class PortfolioRows {
         RowsList list();
         /** Shows [count] rows made by [makeRow] in the list, drawn by it, creating it on first use. */
         void showRows(int count, IntFunction<DrawnRow> makeRow);
-        /** The current screen; a later screen stops a pending row animation. */
-        View screenRoot();
+        /**
+         * Which page is shown: each render begins a new one, and a later page stops a pending row animation; 0
+         * before the first, when rows do not move.
+         */
+        int screen();
         /** The list is not being scrolled. */
         boolean scrollIdle();
         void openAsset(String coin);
@@ -186,11 +189,12 @@ final class PortfolioRows {
         Map<String, Integer> prior = positionsBeforeSort;
         positionsBeforeSort = Collections.emptyMap();
         firstHomeRows = false;
-        View root = host.screenRoot();
-        if (root == null) return coin -> null;
+        int screen = host.screen();
+        if (screen == 0) return coin -> null;
         boolean[] fresh = {true};
-        AuroraMotion.beforeDraw(root, () -> root.post(() -> fresh[0] = false));
-        BooleanSupplier allowed = () -> fresh[0] && host.screenRoot() == root && motion.enabled() && host.scrollIdle();
+        View window = activity.getWindow().getDecorView();
+        AuroraMotion.beforeDraw(window, () -> window.post(() -> fresh[0] = false));
+        BooleanSupplier allowed = () -> fresh[0] && host.screen() == screen && motion.enabled() && host.scrollIdle();
         if (first) {
             int[] turn = {0};
             float lift = ENTER_LIFT_DP * activity.getResources().getDisplayMetrics().density;

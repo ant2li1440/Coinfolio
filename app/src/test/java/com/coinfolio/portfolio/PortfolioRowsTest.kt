@@ -54,7 +54,7 @@ class PortfolioRowsTest {
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = null
         override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) { listed += count }
-        override fun screenRoot(): View? = null
+        override fun screen() = 0
         override fun scrollIdle() = true
         override fun openAsset(coin: String) { opened += coin }
         override fun render() { renders++ }

@@ -41,7 +41,6 @@ final class AuroraMotion {
     /** What Compose moves: the page, its top row, coin rows, charts; put at rest when the screen is replaced. */
     private final Map<Settles, Boolean> drawn = new WeakHashMap<>();
     private final Map<Window, Boolean> windows = new WeakHashMap<>();
-    private final Layer theme = new Layer();
     private boolean observing, allowed;
     private int chartRevision;
     private final ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
@@ -130,12 +129,10 @@ final class AuroraMotion {
         PageSlide slide = page.getSlide();
         slide.slide(offsetDp * density, 245, EASE);
         moving(slide);
+        // As the page is first drawn, its top row is revealed if it is no higher than a row and the page still slides.
         beforeDraw(page, () -> {
-            int height = top.getFirstHeight();
-            if (height > 0 && height <= Math.round(72 * density) && slide.getMoving()) {
-                top.reveal(.76f, 245, EASE);
-                moving(top);
-            }
+            top.reveal(Math.round(72 * density), slide::getMoving, .76f, 245, EASE);
+            moving(top);
         });
     }
 
@@ -156,10 +153,7 @@ final class AuroraMotion {
     }
 
     void finishChart(ChartState fresh) { chartRevision++; fresh.settle(); }
-    void switchTheme(ViewGroup host, View old) {
-        if (enabled() && old != null && old.getWidth() > 0) theme.show(host, old, 420);
-    }
-    void finishTheme() { theme.clear(); revealing.finish(); }
+    void finishTheme() { revealing.finish(); }
 
     /** A snapshot of the screen before a theme change and the point the new theme grows from. */
     static final class Reveal {
@@ -200,7 +194,6 @@ final class AuroraMotion {
     void revealTheme(ViewGroup host, Reveal reveal) {
         android.graphics.Bitmap shot = reveal.take();
         if (shot == null) return;
-        theme.clear();
         revealing.start(host, shot, reveal.x, reveal.y);
     }
 
@@ -274,7 +267,6 @@ final class AuroraMotion {
 
     void settle() {
         beforeReplace();
-        theme.clear();
         revealing.finish();
     }
 
@@ -286,31 +278,5 @@ final class AuroraMotion {
                 return true;
             }
         });
-    }
-
-    private static final class Layer {
-        private ViewGroup host;
-        private View drawn;
-
-        void show(ViewGroup destination, View old, long millis) {
-            clear();
-            host = destination;
-            drawn = old;
-            destination.getOverlay().add(old);
-            old.setAlpha(1f);
-            old.animate().alpha(0f).setStartDelay(0).setDuration(millis).setInterpolator(EASE)
-                    .withEndAction(this::clear).start();
-        }
-
-        void clear() {
-            if (drawn == null) return;
-            View old = drawn;
-            ViewGroup destination = host;
-            drawn = null;
-            host = null;
-            old.animate().cancel();
-            destination.getOverlay().remove(old);
-            old.setAlpha(1f);
-        }
     }
 }

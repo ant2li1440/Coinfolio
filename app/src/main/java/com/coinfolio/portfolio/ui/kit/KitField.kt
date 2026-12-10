@@ -252,8 +252,8 @@ private fun numberOnly(now: TextFieldValue, next: TextFieldValue, signed: Boolea
 }
 
 /**
- * What is typed in a field and where its cursor is, kept outside the view that shows the field: a page drawn again
- * (with a new view) shows the field as it was, and [takeCursor] puts the cursor back in it. [changed] hears each new
+ * What is typed in a field and where its cursor is, kept outside what shows the field: a page drawn again
+ * (composed anew) shows the field as it was, and [takeCursor] puts the cursor back in it. [changed] hears each new
  * text as it is typed, and so does what [hear] is given.
  */
 class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<String> = Consumer {}) {
@@ -273,8 +273,9 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
     private var focus: FocusRequester? = null
 
     /**
-     * The cursor was asked for while no field showed this state (a page drawn anew is composed as it is first laid
-     * out): the field shown next takes it.
+     * The cursor was asked for and no field showing this state has taken it since: a field shown later takes it as
+     * it is shown. So a page drawn anew, which shows its old fields until its new ones are composed, puts the cursor
+     * in the new field, as it does when no field showed this state yet.
      */
     private var cursorAsked = false
 
@@ -304,17 +305,18 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
     }
 
     /**
-     * Gives the field shown now the cursor, where it was (after the text when nothing moved it); with no field shown
-     * yet, the field shown next takes it as it is shown.
+     * Gives the field shown now the cursor, where it was (after the text when nothing moved it); until a field takes
+     * it (with no field shown yet, or one that already has it about to be shown anew), the field shown next takes it
+     * as it is shown.
      */
     fun takeCursor() {
-        val requester = focus
-        if (requester == null) {
-            cursorAsked = true
-            return
-        }
+        cursorAsked = true
+        focus?.let(::give)
+    }
+
+    /** A field showing this state took the cursor: it is asked for no more. */
+    internal fun cursorTaken() {
         cursorAsked = false
-        give(requester)
     }
 
     private fun give(requester: FocusRequester) {
@@ -588,6 +590,7 @@ fun KitField(
                         val gained = it.isFocused && !focused
                         focused = it.isFocused
                         state.hasCursor = it.isFocused
+                        if (gained) state.cursorTaken()
                         // As NumberField: after the tap that gave the cursor has put it where the finger landed.
                         if (gained && !state.placing) view.post { if (state.hasCursor) state.toEnd() }
                     }

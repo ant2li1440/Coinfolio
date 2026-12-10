@@ -20,9 +20,10 @@ import java.util.List;
 import java.util.function.IntFunction;
 
 /**
- * The frame every screen is drawn into: the app shell with the bottom tabs, and per render a new
- * page root; the page is one Compose view ([PageView]) and scrolls by itself: it shows the page's parts or, for a long
- * home page, a list of rows with the page's parts on top, and is pulled to refresh prices on the home page.
+ * The frame every screen is drawn into: the app shell with the page above the bottom tabs. The page is one Compose
+ * view ([PageView]) for the activity's life, which scrolls by itself; each render begins a new page in it: the page's
+ * parts or, for a long home page, a list of rows with the page's parts on top, pulled to refresh prices on the home
+ * page.
  */
 final class ScreenFrame {
     interface Host {
@@ -46,9 +47,9 @@ final class ScreenFrame {
     /** The bottom tabs (a Compose view); [bottomBar] draws them. */
     View bottomNavigation;
     private BottomBar bottomBar;
-    /** The page drawn by the last render. */
-    LinearLayout screenRoot;
-    /** What draws the page: one Compose view, all of [screenRoot]. */
+    /** How many pages have been begun: each render begins one; 0 before the first. */
+    int screens;
+    /** What draws the page: one Compose view, made with the first page and kept. */
     PageView pageView;
     /** The room round the page's parts (in pixels), as the page's column of Views had round its Views. */
     private Rect padding;
@@ -70,30 +71,25 @@ final class ScreenFrame {
     }
 
     /**
-     * Starts a new page: a fresh root, pulled to refresh prices when [pull]. [roomy] pages get wider margins. Returns
-     * the previous page's root, or null.
+     * Starts a new page, showing nothing yet, pulled to refresh prices when [pull]. [roomy] pages get wider margins.
      */
-    View begin(AuroraTheme.Palette palette, boolean roomy, boolean pull) {
-        View previous = screenRoot;
+    void begin(AuroraTheme.Palette palette, boolean roomy, boolean pull) {
+        screens++;
         rowsList = null;
         composeTop = null;
         column = null;
-        screenRoot = new LinearLayout(activity);
-        screenRoot.setOrientation(LinearLayout.VERTICAL);
-        screenRoot.setBackgroundColor(palette.background);
         int side = kit.dp(roomy ? 16 : 12);
         padding = new Rect(side, kit.dp(roomy ? 10 : 4), side, kit.dp(roomy ? 24 : 8));
-        pageView = new PageView(activity, pull ? new PageView.Pull(palette.accent, palette.card, host::refreshPrices)
-                : null);
-        screenRoot.addView(pageView, new LinearLayout.LayoutParams(-1, 0, 1));
-        return previous;
+        if (pageView == null) pageView = new PageView(activity, null);
+        pageView.setContent(null);
+        pageView.setPull(pull ? new PageView.Pull(palette.accent, palette.card, host::refreshPrices) : null);
     }
 
     /**
-     * Puts the new page in the shell in place of [previous]; the bottom tabs show [tab] selected
-     * (null: none) or are hidden unless [tabsShown]. The shell is created on the first call.
+     * Shows the page in the shell; the bottom tabs show [tab] selected (null: none) or are hidden unless
+     * [tabsShown]. The shell is created, with the page in it, on the first call.
      */
-    void attach(View previous, AuroraTheme.Palette palette, boolean tabsShown, String tab) {
+    void attach(AuroraTheme.Palette palette, boolean tabsShown, String tab) {
         if (appShell == null) {
             appShell = new LinearLayout(activity);
             appShell.setOrientation(LinearLayout.VERTICAL);
@@ -106,13 +102,12 @@ final class ScreenFrame {
             bottomNavigation = bottomBar.getView();
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, kit.dp(66));
             size.setMargins(kit.dp(12), kit.dp(3), kit.dp(12), kit.dp(6));
+            appShell.addView(pageView, new LinearLayout.LayoutParams(-1, 0, 1));
             appShell.addView(bottomNavigation, size);
             activity.setContentView(appShell);
             appShell.requestApplyInsets();
         }
         appShell.setBackgroundColor(palette.background);
-        if (previous != null) appShell.removeView(previous);
-        appShell.addView(screenRoot, 0, new LinearLayout.LayoutParams(-1, 0, 1));
         bottomNavigation.setVisibility(tabsShown ? View.VISIBLE : View.GONE);
         bottomBar.update(palette, tab);
     }

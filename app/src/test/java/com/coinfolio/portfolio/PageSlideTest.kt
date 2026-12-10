@@ -4,12 +4,14 @@ import android.animation.TimeInterpolator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.animation.LinearInterpolator
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,7 @@ import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.PageView
 import com.coinfolio.portfolio.ui.kit.RevealsTop
 import java.time.Duration
+import java.util.function.BooleanSupplier
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.After
@@ -60,12 +63,11 @@ class PageSlideTest {
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private lateinit var page: PageView
 
-    /** The page's top row, as the page tells it to motion: [height] tall, and the reveals asked of it. */
+    /** The page's top row, laid out already [height] tall, as the page tells it to motion, and its reveals. */
     private class Top(private val height: Int) : RevealsTop {
         val reveals = ArrayList<Pair<Float, Int>>()
-        override val firstHeight: Int get() = height
-        override fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator) {
-            reveals += alpha to millis
+        override fun reveal(tallest: Int, still: BooleanSupplier, alpha: Float, millis: Int, easing: TimeInterpolator) {
+            if (height <= tallest && still.asBoolean) reveals += alpha to millis
         }
         override fun settle() = Unit
     }
@@ -192,6 +194,19 @@ class PageSlideTest {
         assertEquals(listOf(REVEAL_ALPHA to SLIDE_MS.toInt()), top.reveals)
     }
 
+    @Test fun aPageShownWhereThePageBeforeWasHasItsTopRevealedFromItsFirstFrame() {
+        // The page before is drawn; the next is shown in the same view, as the frame shows one page after another.
+        val next = PageColumn(listOf(BlackRow(ROW_DP), BlankPart(PART_DP, PART)), Rect(), ScrollState(0))
+        page.content = next
+        motion.navigateCompose(page, next, FORWARD_DP)
+        // On a device the view keeps its size, so the new page is laid out only as the view is drawn: the window's
+        // frame tells that drawing starts before then, while how high the top row is is not yet known.
+        page.viewTreeObserver.dispatchOnPreDraw()
+        laidOut()
+        val first = topOpacity()
+        assertTrue("Drawn faint from its first frame: $first", first < FAINT)
+    }
+
     @Test fun aTopTallerThanARowIsNotRevealedApart() {
         val top = Top(px(TALL_DP))
         motion.navigateCompose(page, top, FORWARD_DP)
@@ -210,7 +225,7 @@ class PageSlideTest {
     @Test fun aTopRowPutAtRestWhileItIsRevealedIsOpaqueAtOnce() {
         val column = page.content as PageColumn
         assertEquals(OPAQUE, topOpacity())
-        column.reveal(REVEAL_ALPHA, SLIDE_MS.toInt(), LinearInterpolator())
+        column.reveal(Int.MAX_VALUE, { true }, REVEAL_ALPHA, SLIDE_MS.toInt(), LinearInterpolator())
         laidOut()
         run(STEP_MS)
         val revealing = topOpacity()
@@ -241,6 +256,9 @@ class PageSlideTest {
 
         const val ONE_PX = 1
         const val OPAQUE = 255
+
+        /** Fainter than this, a top row is still being revealed: it starts at 194 (.76 of 255). */
+        const val FAINT = 230
         val BLACK = androidx.compose.ui.graphics.Color.Black
 
         const val BAR_DP = 40

@@ -67,7 +67,7 @@ class SparklineTest {
         override fun privateMessage(message: String) = message
         override fun list(): RowsList? = null
         override fun showRows(count: Int, makeRow: IntFunction<DrawnRow>) = Unit
-        override fun screenRoot(): View? = null
+        override fun screen() = 0
         override fun scrollIdle() = true
         override fun openAsset(coin: String) = Unit
         override fun render() = Unit

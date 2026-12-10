@@ -56,7 +56,8 @@ class BottomBarTest {
 
     /** The bar with [tab] open, laid out on the whole screen, once Compose (if it draws it) is idle. */
     private fun bar(tab: String?): View {
-        frame.attach(frame.begin(theme, false, false), theme, true, tab)
+        frame.begin(theme, false, false)
+        frame.attach(theme, true, tab)
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdle()
         val decor = activity.window.decorView

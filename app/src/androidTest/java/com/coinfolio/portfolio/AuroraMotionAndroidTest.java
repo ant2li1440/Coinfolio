@@ -25,6 +25,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
@@ -68,17 +69,17 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             });
             onMain(()->motion().setEnabled(true));
             verifyExactMoneyWhenUpdated();
-            await(()->((View)get("screenRoot")).getWidth()>0);
-            AtomicReference<View> previousPalette=new AtomicReference<>();
+            await(()->movingPage().getWidth()>0);
+            AtomicInteger previousPalette=new AtomicInteger();
             onMain(()->{
-                previousPalette.set((View)get("screenRoot"));
+                previousPalette.set((int)get("screens"));
                 tap("Включить тёмную тему");
                 assertTrue(AuroraTheme.isDark(activity));
+                assertNotEquals("The screen is drawn anew in the new theme",previousPalette.get(),get("screens"));
                 // The old screen stays visible as a snapshot while the new theme spreads in a circle.
-                assertTrue("The old palette is visible during the transition",
-                        motion().revealingTheme()||previousPalette.get().getParent()!=null);
+                assertTrue("The old palette is visible during the transition",motion().revealingTheme());
             });
-            await(()->!motion().revealingTheme()&&previousPalette.get().getParent()==null);
+            await(()->!motion().revealingTheme());
             awaitCoinfolioWindow();
             capture("dark-portfolio");
             onMain(()->{
