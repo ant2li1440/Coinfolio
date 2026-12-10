@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
  * type, translation, spacing and hairline as the View version.
  */
 
-/** Sizes from here up are figures and headings in Cormorant, drawn a quarter larger (ViewKit.applyType). */
+/** Sizes from here up are figures and headings in Cormorant, drawn a quarter larger, as the View version drew them. */
 private const val DISPLAY_FROM = 20f
 private const val DISPLAY_SCALE = 1.25f
 
@@ -80,7 +80,7 @@ internal val KitTextViewBreaks = LineBreak(
 val KitCenterVertically = Alignment.Vertical { size, space -> (space - size) / 2 }
 
 /**
- * A text as LocalizedTextView showed it: translated on the way to the screen, as wide as its column
+ * A text as the View version's TextView showed it: translated on the way to the screen, as wide as its column
  * (a TextView in a vertical LinearLayout) and cut at its edges like a TextView, so a letter's
  * overhang does not spill a pixel past them.
  */
