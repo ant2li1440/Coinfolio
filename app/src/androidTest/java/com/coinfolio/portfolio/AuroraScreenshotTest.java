@@ -152,9 +152,10 @@ public class AuroraScreenshotTest {
                     panel.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
                 });
                 capture(mode+"-09-history");
+                // Each step is its own: the page a step opens is drawn by Compose in a frame to come.
+                onMain(() -> tap("Назад"));
+                onMain(this::openEthereum);
                 onMain(() -> {
-                    tap("Назад");
-                    openEthereum();
                     // 3.0 editorial header: coin name overline and the ticker set large, whether a TextView or
                     // Compose shows it.
                     assertTrue("The ticker is on the coin's page", UiNodes.texts(activity.getWindow().getDecorView())
@@ -193,11 +194,9 @@ public class AuroraScreenshotTest {
                     page.dispatchRawDelta(page.getMaxValue());
                 });
                 capture(mode + "-05-settings-bottom");
-                onMain(() -> {
-                    tap("К портфелю");
-                    openEthereum();
-                    tap("Купить");
-                });
+                onMain(() -> tap("К портфелю"));
+                onMain(this::openEthereum);
+                onMain(() -> tap("Купить"));
                 // The form's fields are drawn by Compose, which shows them in the window's next frame.
                 awaitDialogFields(4, "The real purchase form keeps its four editable fields");
                 onMain(() -> {
@@ -972,11 +971,32 @@ public class AuroraScreenshotTest {
     }
 
     interface Checked { void run() throws Exception; }
+
+    /**
+     * Runs [action] on the main thread once the window has drawn two more frames: Compose shows what a step changed in
+     * a frame to come, as a person's next touch comes after it, so each step finds the screen the last one left.
+     */
     void onMain(Checked action) throws Exception {
+        awaitFrames(2);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> { try { action.run(); } catch (Throwable error) { failure.set(error); } });
         Throwable error = failure.get();
         if (error instanceof Exception) throw (Exception) error;
         if (error != null) throw new AssertionError("Native screenshot setup failed", error);
+    }
+
+    /** Waits until the main thread has run [count] frames from now, five seconds at most. */
+    private void awaitFrames(int count) throws InterruptedException {
+        java.util.concurrent.CountDownLatch frames = new java.util.concurrent.CountDownLatch(count);
+        instrumentation.runOnMainSync(() -> nextFrame(frames));
+        frames.await(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** Counts down [frames] in the next frame, and in each after it until it is at zero. */
+    private static void nextFrame(java.util.concurrent.CountDownLatch frames) {
+        android.view.Choreographer.getInstance().postFrameCallback(time -> {
+            frames.countDown();
+            if (frames.getCount() > 0) nextFrame(frames);
+        });
     }
 }
