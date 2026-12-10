@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -28,7 +28,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -89,15 +88,15 @@ class SaleFormLookTest {
      * a device ([WindowFrames]), and returns it: a new one's date typed over, the coins sold typed, «Сохранить» tapped
      * if the scene says so.
      */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         coin.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         coin.theme(theme)
         coin.sale(scene.sale)
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog()
         if (scene.sale == null) {
             UiFields.all(dialog.window!!.decorView)[DATE].type(DAY)
             settle()
@@ -115,11 +114,11 @@ class SaleFormLookTest {
     }
 
     /** The form's panel in its scrolling view: the coin's row first, then the fields, the preview and the error. */
-    private fun form(dialog: AlertDialog): ViewGroup =
+    private fun form(dialog: Dialog): ViewGroup =
         (dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0) as ViewGroup
 
     /** What the form shows in its scrolling panel (the coin, the fields, the preview, the error), no field focused. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         // Without the form's scroll bar: with larger type the form is taller than the window shows, and the bar fades

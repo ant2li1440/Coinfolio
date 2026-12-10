@@ -1,7 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -91,9 +91,10 @@ final class TradeForms {
             update.run();
         });
         update.run();
-        AlertDialog dialog = host.dialog().setTitle("Обмен " + from.symbol).setView(parts.scroll(box))
+        KitDialog dialog = host.question().setTitle("Обмен " + from.symbol).setView(parts.scroll(box))
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
                 return;
@@ -119,7 +120,7 @@ final class TradeForms {
             } catch (IllegalArgumentException ex) {
                 error.setText(ex instanceof NumberFormatException ? "Проверьте числа." : ex.getMessage());
             }
-        }));
+        });
         host.showForm(dialog);
     }
 
@@ -154,11 +155,12 @@ final class TradeForms {
         amount.hear(typed -> update.run());
         price.hear(typed -> update.run());
         update.run();
-        AlertDialog dialog = host.dialog()
+        KitDialog dialog = host.question()
                 .setTitle(existing == null ? "Начисление " + definition.symbol : "Изменить начисление")
                 .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", null).create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
                 return;
@@ -176,7 +178,7 @@ final class TradeForms {
             } catch (IllegalArgumentException ex) {
                 error.setText(ex instanceof NumberFormatException ? "Проверьте количество и цену." : ex.getMessage());
             }
-        }));
+        });
         host.showForm(dialog);
     }
 
@@ -241,11 +243,12 @@ final class TradeForms {
             updatePreview.run();
         });
         updatePreview.run();
-        AlertDialog dialog = host.dialog()
+        KitDialog dialog = host.question()
                 .setTitle(existing == null ? "Продажа " + definition.symbol : "Изменить продажу")
                 .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", null).create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
                 return;
@@ -267,7 +270,7 @@ final class TradeForms {
                 error.setText(ex instanceof NumberFormatException
                         ? "Проверьте числа: количество, цену и сумму." : ex.getMessage());
             }
-        }));
+        });
         host.showForm(dialog);
     }
 }

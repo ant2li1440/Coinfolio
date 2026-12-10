@@ -188,7 +188,7 @@ final class ServiceGraph {
             }
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
-            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
+            @Override public void showForm(android.app.Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public void show(android.app.Dialog dialog){a.dialogs().show(dialog);}
             @Override public void toast(String message){a.toast(message);}
         });
