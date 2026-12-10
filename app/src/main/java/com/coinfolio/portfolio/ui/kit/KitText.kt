@@ -61,13 +61,13 @@ fun kitType(size: TextUnit, bold: Boolean = false): TextStyle =
     if (size.value >= DISPLAY_FROM) {
         val weight = if (bold) FontWeight.SemiBold else FontWeight.Medium
         VogueType.figure((size.value * DISPLAY_SCALE).roundToInt().sp, weight)
-            .copy(letterSpacing = (-0.01).em, lineBreak = TEXT_VIEW_BREAKS)
+            .copy(letterSpacing = (-0.01).em, lineBreak = KitTextViewBreaks)
     } else {
-        VogueType.text(size, if (bold) FontWeight.SemiBold else FontWeight.Normal).copy(lineBreak = TEXT_VIEW_BREAKS)
+        VogueType.text(size, if (bold) FontWeight.SemiBold else FontWeight.Normal).copy(lineBreak = KitTextViewBreaks)
     }
 
 /** TextView's line breaking: the whole paragraph is balanced (BREAK_STRATEGY_HIGH_QUALITY), not filled greedily. */
-private val TEXT_VIEW_BREAKS = LineBreak(
+internal val KitTextViewBreaks = LineBreak(
     strategy = LineBreak.Strategy.HighQuality,
     strictness = LineBreak.Strictness.Default,
     wordBreak = LineBreak.WordBreak.Default,

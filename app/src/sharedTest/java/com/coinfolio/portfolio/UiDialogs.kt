@@ -7,11 +7,14 @@ import android.content.res.Resources
 import android.graphics.Rect
 import android.view.View
 import android.widget.TextView
+import com.coinfolio.portfolio.ui.kit.KIT_DIALOG_MESSAGE
+import com.coinfolio.portfolio.ui.kit.KIT_DIALOG_TITLE
 
 /**
  * What an open dialog shows, read from its window as a person sees it: its title, its message and its buttons.
  * Robolectric and device tests read a dialog through it, not through what the platform's AlertDialog was given, so a
- * dialog can come to be drawn by Compose without rewriting them. Each fails when there is no [Dialog] to read.
+ * dialog can come to be drawn by Compose without rewriting them: a platform dialog and one drawn by Compose (KitDialog)
+ * are read alike. Each fails when there is no [Dialog] to read.
  */
 object UiDialogs {
     /**
@@ -31,10 +34,16 @@ object UiDialogs {
     }
 
     /** The title [dialog] shows, or null when it shows none. */
-    @JvmStatic fun title(dialog: Dialog?): String? = shownText(dialog, platformId("alertTitle"))
+    @JvmStatic fun title(dialog: Dialog?): String? = when (val opened = opened(dialog)) {
+        is KitDialog -> UiDrawnDialogs.text(opened, KIT_DIALOG_TITLE)
+        else -> shownText(dialog, platformId("alertTitle"))
+    }
 
     /** The message [dialog] shows, or null when it shows none. */
-    @JvmStatic fun message(dialog: Dialog?): String? = shownText(dialog, android.R.id.message)
+    @JvmStatic fun message(dialog: Dialog?): String? = when (val opened = opened(dialog)) {
+        is KitDialog -> UiDrawnDialogs.text(opened, KIT_DIALOG_MESSAGE)
+        else -> shownText(dialog, android.R.id.message)
+    }
 
     /** The button that agrees («Сохранить», «Удалить», «Да»). */
     @JvmStatic fun positive(dialog: Dialog?): Button = button(dialog, DialogInterface.BUTTON_POSITIVE)
@@ -47,7 +56,9 @@ object UiDialogs {
 
     /** The button of [dialog] in the place [which] (DialogInterface.BUTTON_POSITIVE, _NEGATIVE or _NEUTRAL). */
     @JvmStatic fun button(dialog: Dialog?, which: Int): Button {
-        val view = (opened(dialog) as? AlertDialog)?.getButton(which)
+        val opened = opened(dialog)
+        if (opened is KitDialog) return UiDrawnDialogs.button(opened, which)
+        val view = (opened as? AlertDialog)?.getButton(which)
             ?: error("No button $which in $dialog: it is not open, or it is not a dialog with buttons")
         val shown = view.isShown
         val visible = Rect()

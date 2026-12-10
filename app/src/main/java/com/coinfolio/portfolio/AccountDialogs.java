@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
 import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
+import com.coinfolio.portfolio.ui.kit.KitDialogLook;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
@@ -104,6 +105,44 @@ final class AccountDialogs {
         };
     }
 
+    /**
+     * A builder of a question or a message (a title, a text and buttons) drawn by Compose (KitDialog), whose texts
+     * are translated and whose dialog is kept and styled here, as [builder]'s.
+     */
+    KitDialog.Builder question() {
+        return new KitDialog.Builder(context, motion::enabled) {
+            @Override public KitDialog.Builder setTitle(CharSequence title) {
+                return super.setTitle(I18n.tr(title));
+            }
+            @Override public KitDialog.Builder setMessage(CharSequence message) {
+                return super.setMessage(I18n.tr(message));
+            }
+            @Override public KitDialog.Builder setPositiveButton(CharSequence label,
+                    DialogInterface.OnClickListener listener) {
+                return super.setPositiveButton(I18n.tr(label), listener);
+            }
+            @Override public KitDialog.Builder setNegativeButton(CharSequence label,
+                    DialogInterface.OnClickListener listener) {
+                return super.setNegativeButton(I18n.tr(label), listener);
+            }
+            @Override public KitDialog.Builder setNeutralButton(CharSequence label,
+                    DialogInterface.OnClickListener listener) {
+                return super.setNeutralButton(I18n.tr(label), listener);
+            }
+            @Override public KitDialog create() {
+                accountDialogs.removeIf(dialog -> !dialog.isShowing());
+                KitDialog dialog = super.create();
+                accountDialogs.add(dialog);
+                return dialog;
+            }
+            @Override public KitDialog show() {
+                KitDialog dialog = create();
+                AccountDialogs.this.show(dialog);
+                return dialog;
+            }
+        };
+    }
+
     /** Shows [dialog] with the app's motion and theme, and keeps it. */
     void show(Dialog dialog) {
         motion.configure(dialog.getWindow());
@@ -181,6 +220,10 @@ final class AccountDialogs {
         int flags = window.getDecorView().getSystemUiVisibility();
         window.getDecorView().setSystemUiVisibility(palette.dark ? flags & ~lightFlags : flags | lightFlags);
         styleView(window.getDecorView());
+        // Its title and message in ink, its buttons in the accent (muted while one cannot be used), as AlertDialog's.
+        if (dialog instanceof KitDialog) {
+            ((KitDialog) dialog).restyle(new KitDialogLook(kit.ink, kit.accent, kit.muted));
+        }
         if (!(dialog instanceof AlertDialog)) return;
         AlertDialog alert = (AlertDialog) dialog;
         for (int id : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
