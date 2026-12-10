@@ -72,6 +72,13 @@ class OperationFormsTest {
 
     private fun alert(): AlertDialog { idle(); return ShadowAlertDialog.getLatestAlertDialog() }
 
+    /** The question the form asked last (drawn by Compose, so not an AlertDialog), once Compose has shown it. */
+    private fun question(): Dialog {
+        idle()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
+    }
+
     /**
      * Every text of [dialog], from a TextView or a Compose text alike, once Compose has shown its last change: the
      * form's error line is drawn by Compose, which shows a new text on its next frame.
@@ -85,7 +92,7 @@ class OperationFormsTest {
     /** The form's text fields, an EditText or a Compose field alike; each is typed in as a person would. */
     private fun typing(dialog: Dialog) = UiFields.all(dialog.window!!.decorView)
 
-    private fun save(dialog: AlertDialog) {
+    private fun save(dialog: Dialog) {
         UiDialogs.positive(dialog).press()
         idle()
     }
@@ -212,7 +219,8 @@ class OperationFormsTest {
         note.type("сверка")
         save(form)
         verify(cloud, never()).upsertBalanceOperation(any(), any())
-        val confirmation = alert()
+        val confirmation = question()
+        assertEquals("Применить корректировку?", UiDialogs.title(confirmation))
         save(confirmation)
         val saved = savedOperation()
         val delta = Portfolio.quantityDifference(0.5, 0.4496)

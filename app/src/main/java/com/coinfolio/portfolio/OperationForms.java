@@ -53,6 +53,8 @@ final class OperationForms {
         void deleteSwap(String id);
         void chooseAsset(Consumer<Portfolio.Asset> picked);
         AlertDialog.Builder dialog();
+        /** A question or a message (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
         void showForm(AlertDialog dialog);
         void show(Dialog dialog);
         void toast(String message);
@@ -130,7 +132,7 @@ final class OperationForms {
     private void confirmDeleteOperation(Portfolio.BalanceOperation o) {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return;
         BooleanSupplier session = host.session();
-        host.dialog().setTitle("Удалить операцию?")
+        host.question().setTitle("Удалить операцию?")
                 .setMessage("Изменение " + parts.signedQuantity(o.quantity) + " " + host.asset(o.coin).symbol
                         + " будет отменено. История покупок и вложенная сумма сохранятся.")
                 .setNegativeButton("Отмена", null).setPositiveButton("Удалить", (d, w) -> {
@@ -231,7 +233,7 @@ final class OperationForms {
     private void confirmAdjustment(Portfolio.BalanceOperation o, double before, double entered, double delta,
                                    AlertDialog form, KitFormLineView error, BooleanSupplier session) {
         String symbol = host.asset(o.coin).symbol;
-        host.dialog().setTitle("Применить корректировку?")
+        host.question().setTitle("Применить корректировку?")
                 .setMessage("Текущий остаток: " + parts.quantity(before) + " " + symbol + "\nФактический остаток: "
                         + parts.quantity(entered) + "\nЗапишем изменение: " + parts.signedQuantity(delta)
                         + "\nВложенная сумма останется прежней.")
@@ -252,7 +254,7 @@ final class OperationForms {
     /** A swap is one sale and one purchase sharing an id: it is shown and deleted as one. */
     void swapActions(String id) {
         BooleanSupplier session = host.session();
-        host.dialog().setTitle("Обмен")
+        host.question().setTitle("Обмен")
                 .setMessage("Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. "
                         + "Чтобы изменить его, удалите и запишите заново.")
                 .setNegativeButton("Закрыть", null).setPositiveButton("Удалить обмен", (d, w) -> {

@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import android.app.AlertDialog
 import android.app.DatePickerDialog
+import android.app.Dialog
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
@@ -149,7 +150,7 @@ class BalanceFormTest {
     }
 
     /** Taps the dialog's [button] («Сохранить», «Проверить разницу», «Применить», «Назад»). */
-    private fun tapButton(dialog: AlertDialog, button: Int = AlertDialog.BUTTON_POSITIVE) {
+    private fun tapButton(dialog: Dialog, button: Int = AlertDialog.BUTTON_POSITIVE) {
         UiDialogs.button(dialog, button).press()
         settle()
     }
@@ -265,7 +266,7 @@ class BalanceFormTest {
         assertEquals("No minus is typed", "0.55" to 4, coins(dialog))
         assertEquals("Сейчас: 0,5 BTC\nИзменение: +0,05\nПосле операции: 0,55", preview(dialog))
         tapButton(dialog)
-        val confirmation = ShadowAlertDialog.getLatestAlertDialog()
+        val confirmation = ShadowDialog.getLatestDialog()
         assertNotSame("A confirmation over the form", dialog, confirmation)
         assertEquals("Применить корректировку?", UiDialogs.title(confirmation))
         val said = "Текущий остаток: 0,5 BTC\nФактический остаток: 0,55\nЗапишем изменение: +0,05\n" +
@@ -276,7 +277,7 @@ class BalanceFormTest {
         assertTrue("«Назад» keeps the form", dialog.isShowing)
         assertTrue("Nothing is written before it is confirmed", balance.saved.isEmpty())
         tapButton(dialog)
-        tapButton(ShadowAlertDialog.getLatestAlertDialog())
+        tapButton(ShadowDialog.getLatestDialog())
         val written = balance.saved.single()
         assertTrue("A new id: ${written.id}", written.id.matches(NEW_ID))
         val difference = Portfolio.quantityDifference(0.55, CoinForms.HELD)

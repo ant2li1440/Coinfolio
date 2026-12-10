@@ -25,6 +25,9 @@ class CoinForms(private val activity: ComponentActivity) {
     /** Each purchase written. */
     val purchases = mutableListOf<Portfolio.Purchase>()
 
+    /** The id of each purchase, operation and swap deleted, in turn: «purchase buy1», «operation fee1», «swap …». */
+    val deleted = mutableListOf<String>()
+
     /** Whom to tell of the coin chosen, as the coin picker a form opened tells it ([pick]); null when none is open. */
     private var choosing: Consumer<Portfolio.Asset>? = null
 
@@ -56,20 +59,29 @@ class CoinForms(private val activity: ComponentActivity) {
             purchases += purchase
         }
 
-        override fun deletePurchase(id: String) = Unit
+        override fun deletePurchase(id: String) {
+            deleted += "purchase $id"
+        }
+
         override fun saveOperation(operation: Portfolio.BalanceOperation) {
             saved += operation
         }
 
-        override fun deleteOperation(id: String) = Unit
+        override fun deleteOperation(id: String) {
+            deleted += "operation $id"
+        }
+
         override fun saveSwap(`in`: Portfolio.Purchase, out: Portfolio.BalanceOperation) {
             swaps += `in` to out
         }
-        override fun deleteSwap(id: String) = Unit
+        override fun deleteSwap(id: String) {
+            deleted += "swap $id"
+        }
         override fun chooseAsset(picked: Consumer<Portfolio.Asset>) {
             choosing = picked
         }
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
         override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun toast(message: String) = Unit
@@ -89,6 +101,15 @@ class CoinForms(private val activity: ComponentActivity) {
 
     /** Shows the form of the purchase [existing] (null: a new purchase of Bitcoin, the coin on screen). */
     fun purchase(existing: Portfolio.Purchase?) = forms.showPurchase(existing)
+
+    /**
+     * Shows what can be done with the purchase [purchase] («Изменить покупку», «Удалить покупку»;
+     * a swap's: «Обмен»).
+     */
+    fun purchaseActions(purchase: Portfolio.Purchase) = forms.purchaseActions(purchase)
+
+    /** Shows what can be done with the operation [operation] («Изменить операцию», «Удалить операцию»). */
+    fun operationActions(operation: Portfolio.BalanceOperation) = forms.operationActions(operation)
 
     /** Whether a form asked for a coin to be chosen (the coin picker open) and none has been yet. */
     val choosingCoin: Boolean get() = choosing != null
