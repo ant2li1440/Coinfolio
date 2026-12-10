@@ -98,9 +98,7 @@ public class ScreensTest {
         idle();
         // The sign-in card is Compose: LoginScreenTest checks its texts and button.
         assertNotNull("sign-in card", fixture.get("loginHost"));
-        // The page is drawn as one Compose view, its column of Views left empty.
         assertNotNull("the page is one Compose view", fixture.get("column"));
-        assertEquals(0, ((android.view.ViewGroup) fixture.get("content")).getChildCount());
         assertFalse("The Google button", UiNodes.tagged(root(), "login.google").isEmpty());
     }
 
@@ -164,9 +162,7 @@ public class ScreensTest {
         assertTrue(UiNodes.texts(root()).stream().anyMatch(t -> t.getValue().equals("$30 752,64")));
         // The figures under the hero are Compose: AssetScreenTest checks them.
         assertNotNull(fixture.get("assetHost"));
-        // The page is drawn as one Compose view, its column of Views left empty.
         assertNotNull("the page is one Compose view", fixture.get("column"));
-        assertEquals(0, ((android.view.ViewGroup) fixture.get("content")).getChildCount());
     }
 
     @Test public void coinTabsOperationMenuAndBack() throws Exception {

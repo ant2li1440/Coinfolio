@@ -45,7 +45,7 @@ final class Appearance {
         AuroraTheme.applyThemeResource(a);
         updatePalette();
         AuroraTheme.applyWindow(a);
-        if (a.auth != null && a.screen.content != null) a.render();
+        if (a.auth != null && a.screen.drawn) a.render();
         a.dialogs().restyle();
         if (animate && oldDark != palette.dark && previous != a.services.frame().screenRoot) {
             if (reveal != null) motion.revealTheme(appShell, reveal);

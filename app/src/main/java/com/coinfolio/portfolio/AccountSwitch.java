@@ -26,7 +26,7 @@ final class AccountSwitch {
         AccountSession account = a.account;
         Navigator nav = a.nav;
         String uid = user == null ? null : user.getUid();
-        if (Objects.equals(uid, account.activeUid) && a.screen.content != null) return;
+        if (Objects.equals(uid, account.activeUid) && a.screen.drawn) return;
         if (uid == null || (account.activeUid != null && !uid.equals(account.activeUid))) {
             DailySummary.clear(a);
             Exchanges.clearAll(a);

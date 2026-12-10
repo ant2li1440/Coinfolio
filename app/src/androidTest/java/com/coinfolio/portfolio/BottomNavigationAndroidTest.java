@@ -212,7 +212,6 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
         }
         View viewport=(View)get("composePage");  // Compose pages (purchases) scroll by themselves
         if(viewport==null&&get("rowsList")!=null)viewport=((RowsList)get("rowsList")).view();
-        if(viewport==null)viewport=(View)get("scroll");
         assertTrue("The last rows have their own viewport above the bar",bounds(viewport).bottom<=geometry.top);
     }
 

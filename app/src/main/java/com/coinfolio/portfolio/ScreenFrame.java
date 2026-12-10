@@ -4,7 +4,6 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import androidx.activity.ComponentActivity;
 import androidx.compose.foundation.ScrollState;
@@ -22,8 +21,8 @@ import java.util.function.IntFunction;
 
 /**
  * The frame every screen is drawn into: the app shell with the bottom tabs, and per render a new
- * page root holding a scrolling [content] column. Every page swaps the scroll for a Compose page that
- * scrolls by itself or, for a long home page, for a list of rows with the page's parts on top.
+ * page root; the page is drawn by Compose and scrolls by itself: one Compose view of the page's parts
+ * or, for a long home page, a list of rows with the page's parts on top.
  */
 final class ScreenFrame {
     interface Host {
@@ -49,20 +48,13 @@ final class ScreenFrame {
     private BottomBar bottomBar;
     /** The page drawn by the last render. */
     LinearLayout screenRoot;
-    ScrollView scroll;
-    /**
-     * The page's column of Views, left empty: every page is drawn by Compose, with this column's padding round its
-     * parts.
-     */
-    LinearLayout content;
+    /** The room round the page's parts (in pixels), as the page's column of Views had round its Views. */
+    private Rect padding;
     /** The rows of a long list, or null. */
     RowsList rowsList;
-    /** The page shown instead of the scrolling column; it scrolls by itself. Null for View pages. */
+    /** The page drawn by Compose, which scrolls by itself; null for a list of rows. */
     View composePage;
-    /**
-     * The top row of [composePage] or of the parts over [rowsList], revealed as the page comes on screen; null for
-     * View pages.
-     */
+    /** The top row of [composePage] or of the parts over [rowsList], revealed as the page comes on screen. */
     private RevealsTop composeTop;
     /** The page drawn as one Compose view in place of the column, or null. */
     PageColumnView column;
@@ -79,8 +71,8 @@ final class ScreenFrame {
     }
 
     /**
-     * Starts a new page: a fresh root with an empty scrolling column, wrapped in a pull-to-refresh
-     * when [pull]. [roomy] pages get wider margins. Returns the previous page's root, or null.
+     * Starts a new page: a fresh root, with a pull-to-refresh in it for the page when [pull]. [roomy] pages get wider
+     * margins. Returns the previous page's root, or null.
      */
     View begin(AuroraTheme.Palette palette, boolean roomy, boolean pull) {
         View previous = screenRoot;
@@ -91,28 +83,19 @@ final class ScreenFrame {
         screenRoot = new LinearLayout(activity);
         screenRoot.setOrientation(LinearLayout.VERTICAL);
         screenRoot.setBackgroundColor(palette.background);
-        scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(palette.background);
-        content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
         int side = kit.dp(roomy ? 16 : 12);
-        content.setPadding(side, kit.dp(roomy ? 10 : 4), side, kit.dp(roomy ? 24 : 8));
-        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
+        padding = new Rect(side, kit.dp(roomy ? 10 : 4), side, kit.dp(roomy ? 24 : 8));
         pullPrices = null;
         if (pull) {
             pullPrices = new SwipeRefreshLayout(activity);
             pullPrices.setColorSchemeColors(palette.accent);
             pullPrices.setProgressBackgroundColorSchemeColor(palette.card);
-            pullPrices.addView(scroll);
             SwipeRefreshLayout refresh = pullPrices;
             pullPrices.setOnRefreshListener(() -> {
                 refresh.setRefreshing(false);
                 host.refreshPrices();
             });
             screenRoot.addView(pullPrices, new LinearLayout.LayoutParams(-1, 0, 1));
-        } else {
-            screenRoot.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         }
         return previous;
     }
@@ -147,69 +130,73 @@ final class ScreenFrame {
 
     /**
      * Shows [count] rows made by [makeRow] in a list, drawn by it, in Compose, under the page's parts
-     * ([showRowsTop]); the first call on a page replaces the scroll with the list. Rows are [rowGap] apart.
+     * ([showRowsTop]); the first call on a page puts the list on the page. Rows are [rowGap] apart.
      */
     void showRows(int count, IntFunction<DrawnRow> makeRow, int rowGap) {
         list().setRows(count, makeRow, rowGap);
     }
 
     /**
-     * The list of rows; the first call on a page puts it in the scroll's place, or, once the page is drawn as one
-     * Compose view (a portfolio grown long), in that view's place, with the view's parts at the list's top.
+     * The list of rows; the first call on a page puts it on the page, or, once the page is drawn as one Compose view
+     * (a portfolio grown long), in that view's place, with the view's parts at the list's top.
      */
     private RowsList list() {
         if (rowsList == null) {
-            View place = composePage != null ? composePage : scroll;
-            ViewGroup parent = composePage != null ? (ViewGroup) composePage.getParent() : takeScrollPlace();
-            int index = parent.indexOfChild(place);
-            ViewGroup.LayoutParams size = place.getLayoutParams();
-            parent.removeView(place);
             LazyRows list = new LazyRows(activity, kit.dp(12), this::scrollStateChanged);
+            // Until the page gives it its parts, the list's top is the page's padding.
+            list.setTop(column != null ? column.getParts() : Collections.emptyList(), padding());
+            put(list.view());
             rowsList = list;
             composeTop = list;
             listMoving = false;
-            parent.addView(list.view(), index, size);
-            // Until the page gives it its parts, the list's top is the column's padding, as the empty column was.
-            list.setTop(column != null ? column.getParts() : Collections.emptyList(), padding());
             composePage = null;
             column = null;
-            if (parent instanceof SwipeRefreshLayout) {
-                ((SwipeRefreshLayout) parent).setOnChildScrollUpCallback((layout, child) -> list.canScroll(-1));
+            if (list.view().getParent() instanceof SwipeRefreshLayout) {
+                ((SwipeRefreshLayout) list.view().getParent())
+                        .setOnChildScrollUpCallback((layout, child) -> list.canScroll(-1));
             }
         }
         return rowsList;
     }
 
-    /** The page's [parts] over the rows of the list, with the column's padding round them, as [showColumn] has them. */
+    /** The page's [parts] over the rows of the list, with the page's padding round them, as [showColumn] has them. */
     void showRowsTop(List<PagePart> parts) {
         list().setTop(parts, padding());
     }
 
-    /** Puts [page], drawn by Compose with [top] as its top row, where the page's scroll was. */
+    /** Puts [page], drawn by Compose with [top] as its top row, on the page. */
     void showComposePage(View page, RevealsTop top) {
-        ViewGroup parent = takeScrollPlace();
-        int index = parent.indexOfChild(scroll);
-        ViewGroup.LayoutParams size = scroll.getLayoutParams();
-        parent.removeView(scroll);
-        if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
-        parent.addView(page, index, size);
+        put(page);
         composePage = page;
         composeTop = top;
+        rowsList = null;
     }
 
-    /** The top row of the page drawn by Compose, or null for a page of Views. */
+    /**
+     * Puts [view] on the page: in the pull-to-refresh, if the page has one, or under the page's root; in place of what
+     * was put there before on this page.
+     */
+    private void put(View view) {
+        ViewGroup place = pullPrices != null ? pullPrices : screenRoot;
+        View before = composePage != null ? composePage : rowsList != null ? rowsList.view() : null;
+        if (before != null) place.removeView(before);
+        if (view.getParent() != null) ((ViewGroup) view.getParent()).removeView(view);
+        if (pullPrices != null) pullPrices.addView(view);
+        else screenRoot.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    /** The top row of the page, or null before the page is shown. */
     RevealsTop composeTop() {
         return composeTop;
     }
 
-    /** The padding the page's column has (in pixels), for a page drawn by Compose to have round its parts. */
+    /** The room round the page's parts (in pixels): 16dp at the sides of a roomy page, 12dp of another. */
     Rect padding() {
-        return new Rect(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(),
-                content.getPaddingBottom());
+        return new Rect(padding);
     }
 
     /**
-     * Draws the page as one Compose view of [parts] in place of the scroll, with the column's padding round them;
+     * Draws the page as one Compose view of [parts], with the page's padding round them;
      * [keepScroll]: the page drawn last is this one, which stays where it was scrolled to. Otherwise the page starts
      * [top] pixels down: a tab where it was left, any other page at its top (0).
      */
@@ -217,7 +204,7 @@ final class ScreenFrame {
         if (!keepScroll || columnScroll == null) columnScroll = new ScrollState(top);
         column = new PageColumnView(activity, parts, padding(), columnScroll);
         showComposePage(column, column);
-        // The home page's pull refreshes prices only at the page's top, as with the scroll.
+        // The home page's pull refreshes prices only at the page's top.
         ScrollState scrolled = columnScroll;
         if (column.getParent() instanceof SwipeRefreshLayout) {
             ((SwipeRefreshLayout) column.getParent()).setOnChildScrollUpCallback(
@@ -242,15 +229,9 @@ final class ScreenFrame {
         return column != null ? columnScroll : null;
     }
 
-    /** What moves when the page changes: the Compose page, the list or the scroll. */
+    /** What moves when the page changes: the Compose page or the list; null before the page is shown. */
     View page() {
         if (composePage != null) return composePage;
-        return rowsList == null ? scroll : rowsList.view();
-    }
-
-    /** The scroll's parent, with the column taken out of the scroll for a new owner. */
-    private ViewGroup takeScrollPlace() {
-        scroll.removeView(content);
-        return (ViewGroup) scroll.getParent();
+        return rowsList == null ? null : rowsList.view();
     }
 }

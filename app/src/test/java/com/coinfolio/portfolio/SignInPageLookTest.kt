@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import android.widget.ScrollView
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -88,9 +87,8 @@ class SignInPageLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The page's scrollbar is not drawn, whatever draws the page. */
+    /** The page's scrollbar is not drawn. */
     private fun noScrollbar() {
-        (fixture.get("scroll") as View?)?.isVerticalScrollBarEnabled = false
         (fixture.get("column") as View?)?.isVerticalScrollBarEnabled = false
     }
 
@@ -100,24 +98,13 @@ class SignInPageLookTest {
         settle()
     }
 
-    /** Whether the page is longer than the screen shows it, whatever draws it: a scroll of Views or a Compose page. */
-    private fun scrolls(): Boolean {
-        val page = fixture.get("columnScroll") as ScrollState?
-        if (fixture.get("column") != null) return page!!.maxValue > 0
-        val scroll = fixture.get("scroll") as ScrollView
-        return scroll.getChildAt(0).height > scroll.height - scroll.paddingTop - scroll.paddingBottom
-    }
+    /** Whether the page scrolls: it is drawn as one Compose view. */
+    private fun scrolls(): Boolean = (fixture.get("columnScroll") as ScrollState).maxValue > 0
 
-    /** Scrolls the page to its end, whatever draws it. */
+    /** Scrolls the page to its end. */
     private fun scrollToEnd() {
-        val page = fixture.get("columnScroll") as ScrollState?
-        if (fixture.get("column") != null) {
-            page!!.dispatchRawDelta(page.maxValue.toFloat())
-        } else {
-            // A ScrollView keeps a place past its end to its end (a place far past it would overflow its sum).
-            val scroll = fixture.get("scroll") as ScrollView
-            scroll.scrollTo(0, scroll.getChildAt(0).height)
-        }
+        val page = fixture.get("columnScroll") as ScrollState
+        page.dispatchRawDelta(page.maxValue.toFloat())
         settle()
     }
 

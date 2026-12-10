@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** Each render gets a fresh page in one shell; a page can trade its scroll for a list or a Compose page. */
+/** Each render gets a fresh page in one shell; on it goes a list of rows or a page drawn by Compose. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ScreenFrameTest {
@@ -74,19 +74,17 @@ class ScreenFrameTest {
         else -> null
     }
 
-    @Test fun aPageIsAScrollingColumnWithTheMarginsAndPullItAskedFor() {
+    @Test fun aPageHasTheMarginsAndPullItAskedFor() {
         assertNull("Nothing was drawn before", frame.begin(theme, true, false))
-        assertSame(frame.screenRoot, frame.scroll.parent)
-        assertSame(frame.scroll, frame.content.parent)
-        assertEquals(kit.dp(16), frame.content.paddingLeft)
-        assertEquals(kit.dp(24), frame.content.paddingBottom)
+        assertEquals(Rect(kit.dp(16), kit.dp(10), kit.dp(16), kit.dp(24)), frame.padding())
         assertNull(frame.pullPrices)
-        assertSame(frame.scroll, frame.page())
+        assertEquals("Nothing on the page yet", 0, frame.screenRoot.childCount)
+        assertNull(frame.page())
         val first = frame.screenRoot
         assertSame("The previous page is handed back to be replaced", first, frame.begin(theme, false, true))
-        assertEquals(kit.dp(12), frame.content.paddingLeft)
-        assertSame(frame.pullPrices, frame.scroll.parent)
+        assertEquals(Rect(kit.dp(12), kit.dp(4), kit.dp(12), kit.dp(8)), frame.padding())
         assertSame(frame.screenRoot, frame.pullPrices.parent)
+        assertNull(frame.page())
     }
 
     @Test fun pullingTheHomePageRefreshesPricesAndStopsTheSpinner() {
@@ -114,14 +112,13 @@ class ScreenFrameTest {
         assertEquals(View.GONE, frame.bottomNavigation.visibility)
     }
 
-    @Test fun rowsReplaceTheScrollAndThePagesPartsAreOnTopOfTheList() {
+    @Test fun rowsGoOnThePageAndThePagesPartsAreOnTopOfTheList() {
         frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
         frame.showRows(3, BlankRows.of(ROW_DP), kit.dp(2))
         frame.showRowsTop(listOf(BlankPart(ROW_DP, HEADER)))
         val list = frame.rowsList
         assertNotNull(list)
         assertSame(frame.pullPrices, list.view().parent)
-        assertNull("The scroll left the page", frame.scroll.parent)
         assertSame(list.view(), frame.page())
         assertSame("The list reveals its first part", list, frame.composeTop())
         assertEquals("The parts and three rows", 4, list.count())
@@ -129,13 +126,13 @@ class ScreenFrameTest {
         assertEquals("The parts first", 0, list.firstShown())
         val header = UiNodes.tagged(list.view(), HEADER).single()
         val left = IntArray(2).also { list.view().getLocationOnScreen(it) }[0]
-        assertEquals("Within the column's margins", left + frame.content.paddingLeft, header.left)
-        assertEquals("Under the column's top margin", top(list.view()) + frame.content.paddingTop, header.top)
+        assertEquals("Within the column's margins", left + frame.padding().left, header.left)
+        assertEquals("Under the column's top margin", top(list.view()) + frame.padding().top, header.top)
         val rows = rowsOnScreen(list)
         assertEquals(listOf(0, 1, 2), rows.map { it.first })
         assertEquals(
             "The rows under the parts and the column's bottom margin",
-            header.bottom + frame.content.paddingBottom,
+            header.bottom + frame.padding().bottom,
             rows[0].second,
         )
         assertEquals("Rows 2dp apart", kit.dp(2), rows[1].second - rows[0].second - kit.dp(ROW_DP))
@@ -341,17 +338,34 @@ class ScreenFrameTest {
         assertEquals(2, calls.size)
     }
 
-    @Test fun aComposePageTakesTheScrollPlaceAndLeavesItsOldParent() {
+    @Test fun aComposePageGoesOnThePageAndLeavesItsOldParent() {
         frame.attach(frame.begin(theme, true, false), theme, true, "purchases")
         val page = LinearLayout(activity)
         LinearLayout(activity).addView(page)
         frame.showComposePage(page, null)
         assertSame(frame.screenRoot, page.parent)
-        assertNull(frame.scroll.parent)
-        assertNull("The column waits to be put into the page", frame.content.parent)
         assertSame(page, frame.page())
         assertEquals(1, frame.screenRoot.childCount)
         assertNull(frame.rowsList)
+        val next = LinearLayout(activity)
+        frame.showComposePage(next, null)
+        assertNull("The first page left", page.parent)
+        assertSame(frame.screenRoot, next.parent)
+        assertEquals(1, frame.screenRoot.childCount)
+    }
+
+    /** A portfolio grown long: the list takes the place of the page drawn as one Compose view, with its parts. */
+    @Test fun aListTakesThePlaceOfTheComposePage() {
+        frame.attach(frame.begin(theme, false, true), theme, true, "portfolio")
+        frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
+        val column = frame.column
+        frame.showRows(3, BlankRows.of(ROW_DP), 0)
+        assertNull("The page left", column.parent)
+        assertSame(frame.pullPrices, frame.rowsList.view().parent)
+        assertNull(frame.column)
+        assertSame(frame.rowsList.view(), frame.page())
+        idle()
+        assertEquals("The page's parts are on top of the list", 1, UiNodes.tagged(frame.rowsList.view(), HEADER).size)
     }
 
     private companion object {

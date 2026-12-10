@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.view.View;
-import android.widget.LinearLayout;
 import androidx.compose.foundation.ScrollState;
 
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -28,8 +27,8 @@ final class ScreenRenderer {
     boolean historicalInputsDirty = true;
     /** The next «Анализ портфеля» render composes its paragraphs one by one. */
     boolean insightsFresh;
-    /** The frame's column, left empty: its padding is the one round a page's parts. */
-    LinearLayout content;
+    /** A screen has been drawn (the splash waits for the first). */
+    boolean drawn;
     /** The sync line under the page, when the page shows one. */
     SyncLine cloudStatus;
 
@@ -50,7 +49,7 @@ final class ScreenRenderer {
         ScreenFrame frame = a.services.frame();
         String tab = a.nav.renderedTab();
         if (frame.column != null) a.tabs.remember(tab, frame.columnScroll());
-        else if (frame.composePage == null) a.tabs.remember(tab, frame.rowsList, frame.scroll);
+        else if (frame.rowsList != null) a.tabs.remember(tab, frame.rowsList);
     }
 
     void render() {
@@ -77,18 +76,16 @@ final class ScreenRenderer {
         int[] saved = mainTab ? a.tabs.saved(nav.selectedSection) : null;
         int[] position = saved;
         // A page drawn as one Compose view keeps its scroll when drawn again, unless the tab was left somewhere else
-        // than it is now (it was loading, too short to be scrolled there): it goes back there, as a page of Views did.
-        ScrollState drawn = frame.columnScroll();
-        boolean keepScroll = samePage && (saved == null || drawn != null && drawn.getValue() == saved[2]);
-        if (position == null && samePage && frame.scroll != null) {
-            position = a.tabs.current(frame.rowsList, frame.scroll);
-        }
+        // than it is now (it was loading, too short to be scrolled there): it goes back there.
+        ScrollState scrolled = frame.columnScroll();
+        boolean keepScroll = samePage && (saved == null || scrolled != null && scrolled.getValue() == saved[2]);
+        if (position == null && samePage && frame.rowsList != null) position = a.tabs.current(frame.rowsList);
         if (position == null) position = new int[3];
         nav.rendered();
         FirebaseUser user = a.auth.getCurrentUser();
         boolean keepExistingLayout = user == null || nav.roomy();
         View previous = frame.begin(a.look.palette, keepExistingLayout, user != null && a.nav.home());
-        content = frame.content;
+        drawn = true;
         attachScreen(user, previous);
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
         // Every page, the sign-in page too, is drawn by Compose; it gathers its parts here.
@@ -116,8 +113,8 @@ final class ScreenRenderer {
         RevealsTop top = frame.composeTop();
         if (pageMotion && top != null) a.motion.navigateCompose(frame.page(), top, offset);
         nav.backwardMotion = false;
-        // A Compose page keeps its own position.
-        if (frame.composePage == null) a.tabs.restore(position, frame.rowsList, frame.scroll);
+        // A Compose page keeps its own position; a list is put where the tab was.
+        if (frame.rowsList != null) a.tabs.restore(position, frame.rowsList);
     }
 
     /** The page drawn by Compose: its heading and what is under it, as [parts]. */
