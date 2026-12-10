@@ -147,6 +147,14 @@ class FormCoin {
 }
 
 /**
+ * The tone a line of a form is drawn in ([tone]), changed when the form says so, as ViewKit.recolorLine recoloured the
+ * line's View: what is being done muted, what is wrong in the loss colour.
+ */
+class FormTint(tone: FormTone) {
+    var tone by mutableStateOf(tone)
+}
+
+/**
  * A coin a form lists to be chosen: its [sign] and [title] (drawn as [KitForm.found] draws it), what a screen reader
  * calls it ([said]) and what a tap on it does ([choose]).
  */
@@ -229,10 +237,15 @@ object KitForm {
      * semi-bold when [bold]; a line high while it says nothing (ViewKit.formLine).
      */
     @JvmStatic
-    fun line(line: KitLineText, size: Int, tone: FormTone, bold: Boolean): FormPart = object : FormPart(0, 0) {
+    fun line(line: KitLineText, size: Int, tone: FormTone, bold: Boolean): FormPart =
+        line(line, size, FormTint(tone), bold)
+
+    /** A line as [line] draws it, in the tone [tint] gives it now: the form can change it while it is open. */
+    @JvmStatic
+    fun line(line: KitLineText, size: Int, tint: FormTint, bold: Boolean): FormPart = object : FormPart(0, 0) {
         @Composable
         override fun Content(look: FormLook, motion: BooleanSupplier) =
-            KitFormText(line.text, size, look.color(tone), bold)
+            KitFormText(line.text, size, look.color(tint.tone), bold)
     }
 
     /** A row of options, the [choice]'s chosen one filled ([KitOptions], as ViewKit.options drew it), no margins. */
