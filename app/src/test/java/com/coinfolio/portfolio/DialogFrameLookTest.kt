@@ -58,11 +58,11 @@ class DialogFrameLookTest {
 
     /** A dialog built by the platform's AlertDialog, as [build] sets it up, and shown. */
     private fun platform(name: String, build: (AlertDialog.Builder) -> AlertDialog.Builder) =
-        Scene(name) { build(dialogs.builder()).show() }
+        Scene(name) { build(dialogs.builder(activity)).show() }
 
     /** A form shown on the whole screen (AccountDialogs.showForm). */
     private fun wholeForm(name: String, build: (AlertDialog.Builder) -> AlertDialog.Builder) =
-        Scene(name) { build(dialogs.builder()).create().also(dialogs::showForm) }
+        Scene(name) { build(dialogs.builder(activity)).create().also(dialogs::showForm) }
 
     /** A question or message drawn by Compose (KitDialog), as [build] sets it up, and shown. */
     private fun drawn(name: String, build: (KitDialog.Builder) -> KitDialog.Builder) =

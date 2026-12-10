@@ -54,60 +54,9 @@ final class AccountDialogs {
         this.amountsHidden = amountsHidden;
     }
 
-    /** A builder whose texts are translated and whose dialog is kept and styled here. */
-    AlertDialog.Builder builder() {
-        return new AlertDialog.Builder(context) {
-            @Override public AlertDialog.Builder setTitle(CharSequence title) {
-                return super.setTitle(I18n.tr(title));
-            }
-            @Override public AlertDialog.Builder setMessage(CharSequence message) {
-                return super.setMessage(I18n.tr(message));
-            }
-            @Override public AlertDialog.Builder setPositiveButton(CharSequence label,
-                    DialogInterface.OnClickListener listener) {
-                return super.setPositiveButton(I18n.tr(label), listener);
-            }
-            @Override public AlertDialog.Builder setNegativeButton(CharSequence label,
-                    DialogInterface.OnClickListener listener) {
-                return super.setNegativeButton(I18n.tr(label), listener);
-            }
-            @Override public AlertDialog.Builder setNeutralButton(CharSequence label,
-                    DialogInterface.OnClickListener listener) {
-                return super.setNeutralButton(I18n.tr(label), listener);
-            }
-            @Override
-            public AlertDialog.Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) {
-                return super.setItems(I18n.tr(items), listener);
-            }
-            @Override public AlertDialog.Builder setSingleChoiceItems(CharSequence[] items, int checked,
-                    DialogInterface.OnClickListener listener) {
-                return super.setSingleChoiceItems(I18n.tr(items), checked, listener);
-            }
-            @Override public AlertDialog.Builder setMultiChoiceItems(CharSequence[] items, boolean[] checked,
-                    DialogInterface.OnMultiChoiceClickListener listener) {
-                return super.setMultiChoiceItems(I18n.tr(items), checked, listener);
-            }
-            @Override public AlertDialog.Builder setView(View view) {
-                I18n.translateTree(view);
-                return super.setView(view);
-            }
-            @Override public AlertDialog create() {
-                accountDialogs.removeIf(dialog -> !dialog.isShowing());
-                AlertDialog dialog = super.create();
-                accountDialogs.add(dialog);
-                return dialog;
-            }
-            @Override public AlertDialog show() {
-                AlertDialog dialog = create();
-                AccountDialogs.this.show(dialog);
-                return dialog;
-            }
-        };
-    }
-
     /**
      * A builder of a question, a message, a list of choices or a form (a title, a text, a list or a view, and buttons)
-     * drawn by Compose (KitDialog), whose texts are translated and whose dialog is kept and styled here, as [builder]'s.
+     * drawn by Compose (KitDialog), whose texts are translated and whose dialog is kept and styled here.
      */
     KitDialog.Builder question() {
         return new KitDialog.Builder(context, motion::enabled) {

@@ -35,11 +35,11 @@ class AccountDialogsTest {
 
     @Test fun textsAreTranslatedAndEveryDialogIsKeptUntilClosed() {
         I18n.use(true)
-        val shown = dialogs.builder().setTitle("Закрыть").setPositiveButton("Закрыть", null).show()
+        val shown = dialogs.builder(activity).setTitle("Закрыть").setPositiveButton("Закрыть", null).show()
         idle()
         assertEquals("Close", UiDialogs.title(shown))
         assertEquals("Close", UiDialogs.positive(shown).text)
-        val created = dialogs.builder().setMessage("Закрыть").create()
+        val created = dialogs.builder(activity).setMessage("Закрыть").create()
         assertEquals(listOf<Any>(shown, created), dialogs.accountDialogs)
         assertTrue(dialogs.anyShowing())
         dialogs.dismissAll()
@@ -49,7 +49,7 @@ class AccountDialogsTest {
     }
 
     @Test fun buttonsTakeTheAccentAndAComfortableHeight() {
-        val dialog = dialogs.builder().setPositiveButton("Да", null).setNegativeButton("Нет", null).show()
+        val dialog = dialogs.builder(activity).setPositiveButton("Да", null).setNegativeButton("Нет", null).show()
         idle()
         for (id in intArrayOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE)) {
             val button = dialog.getButton(id)
@@ -71,7 +71,7 @@ class AccountDialogsTest {
     @Test fun viewsAreColouredByRoleAndGainsAreMutedWhileAmountsAreHidden() {
         val (page, views) = page()
         val (loss, gain, plain) = views
-        dialogs.show(dialogs.builder().setView(page).create())
+        dialogs.show(dialogs.builder(activity).setView(page).create())
         idle()
         assertEquals(kit.negative, loss.currentTextColor)
         assertEquals(kit.positive, gain.currentTextColor)
@@ -83,7 +83,7 @@ class AccountDialogsTest {
 
     @Test fun aThemeChangeRestylesTheDialogsOnScreen() {
         val (page, views) = page()
-        dialogs.show(dialogs.builder().setView(page).create())
+        dialogs.show(dialogs.builder(activity).setView(page).create())
         idle()
         val light = kit.ink
         kit.setPalette(AuroraTheme.dark())
@@ -93,7 +93,7 @@ class AccountDialogsTest {
     }
 
     @Test fun aFormFillsTheScreenAndShrinksForTheKeyboard() {
-        val form = dialogs.builder().setView(LinearLayout(activity)).create()
+        val form = dialogs.builder(activity).setView(LinearLayout(activity)).create()
         dialogs.showForm(form)
         idle()
         val attributes = form.window!!.attributes

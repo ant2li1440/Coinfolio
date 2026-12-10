@@ -102,7 +102,7 @@ class KitDialogTest {
         val message = dialogs.question().setTitle("Coinfolio").setMessage(QUESTION_TEXT)
             .setPositiveButton("Закрыть", null).show()
         settle()
-        val platform = dialogs.builder().setTitle("Coinfolio").setMessage(QUESTION_TEXT)
+        val platform = dialogs.builder(activity).setTitle("Coinfolio").setMessage(QUESTION_TEXT)
             .setPositiveButton("Закрыть", null).show()
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -167,7 +167,7 @@ class KitDialogTest {
     @Test fun aButtonWithAnActionOfItsOwnRunsItAndLeavesTheDialogOpenAsAPlatformDialogs() {
         val drawn = question()
         drawn.setButtonAction(DialogInterface.BUTTON_POSITIVE) { said += "check" }
-        val platform = dialogs.builder().setTitle(QUESTION).setMessage(QUESTION_TEXT)
+        val platform = dialogs.builder(activity).setTitle(QUESTION).setMessage(QUESTION_TEXT)
             .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> said += "tap" }
             .setOnDismissListener { said += "close" }.create()
         platform.setOnShowListener {

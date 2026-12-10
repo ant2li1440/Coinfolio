@@ -77,7 +77,7 @@ class KitDialogListTest {
             dialogs.question().setTitle("Экспорт").setItems(EXPORTS, ::told).setNegativeButton("Отмена", null)
                 .setOnDismissListener { said += "close" }.show()
         } else {
-            dialogs.builder().setTitle("Экспорт").setItems(EXPORTS, ::told).setNegativeButton("Отмена", null)
+            dialogs.builder(activity).setTitle("Экспорт").setItems(EXPORTS, ::told).setNegativeButton("Отмена", null)
                 .setOnDismissListener { said += "close" }.show()
         }
         settle()
@@ -90,7 +90,7 @@ class KitDialogListTest {
             dialogs.question().setTitle("Порядок покупок").setSingleChoiceItems(ORDERS, 0, ::told)
                 .setNegativeButton("Закрыть", null).setOnDismissListener { said += "close" }.show()
         } else {
-            dialogs.builder().setTitle("Порядок покупок").setSingleChoiceItems(ORDERS, 0, ::told)
+            dialogs.builder(activity).setTitle("Порядок покупок").setSingleChoiceItems(ORDERS, 0, ::told)
                 .setNegativeButton("Закрыть", null).setOnDismissListener { said += "close" }.show()
         }
         settle()
@@ -103,7 +103,7 @@ class KitDialogListTest {
         val dialog = if (drawn) {
             dialogs.question().setTitle("Восстановить").setSingleChoiceItems(rows, checked, null).show()
         } else {
-            dialogs.builder().setTitle("Восстановить").setSingleChoiceItems(rows, checked, null).show()
+            dialogs.builder(activity).setTitle("Восстановить").setSingleChoiceItems(rows, checked, null).show()
         }
         settle()
         return dialog
