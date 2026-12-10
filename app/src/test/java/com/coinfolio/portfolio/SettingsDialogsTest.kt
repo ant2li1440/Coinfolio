@@ -229,13 +229,15 @@ class SettingsDialogsTest {
         assertEquals(listOf("render", "render"), calls)
     }
 
-    /** The artworks' strength set on its slider is saved: the slider's 0 to 70 is an intensity of 10 to 80. */
+    /**
+     * The artworks' strength set on its slider is saved: the slider's 0 to 70 is an intensity of 10 to 80. A slider
+     * drawn by Compose tells its new value from the frame after it was set.
+     */
     @Test fun theArtworksStrengthSetIsSaved() {
         dialogs.showAppearance()
-        val root = latest().window!!.decorView
-        assertTrue(UiToggles.sliders(root).single().set(INTENSITY_SET))
+        assertTrue(UiToggles.sliders(shown().window!!.decorView).single().set(INTENSITY_SET))
         assertEquals(INTENSITY_SAVED, LivingArt.intensity(activity))
-        assertEquals(INTENSITY_SET, UiToggles.sliders(root).single().value, 0f)
+        assertEquals(INTENSITY_SET, UiToggles.sliders(shown().window!!.decorView).single().value, 0f)
     }
 
     @Test fun roundingIsSavedAndAmountsAreFormattedAnew() {
