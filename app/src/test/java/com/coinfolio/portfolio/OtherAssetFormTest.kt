@@ -144,13 +144,13 @@ class OtherAssetFormTest {
 
     /** Taps «Сохранить». */
     private fun save(dialog: AlertDialog) {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         settle()
     }
 
     @Test fun aNewAssetIsTypedAndSavedInTheChosenCurrency() {
         val dialog = open(null)
-        assertEquals("Другой актив", shadowOf(dialog).title.toString())
+        assertEquals("Другой актив", UiDialogs.title(dialog))
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(listOf(NAME_LABEL, "Стоимость")))
         assertEquals(listOf("", ""), fields(dialog).map { it.text })
         assertEquals("No cursor in a field as the form opens", listOf(null, null), fields(dialog).map { it.cursor })
@@ -174,7 +174,7 @@ class OtherAssetFormTest {
 
     @Test fun aSavedAssetShowsWhatItHoldsAndIsSavedUnderItsId() {
         val dialog = open(SAFE)
-        assertEquals("Изменить актив", shadowOf(dialog).title.toString())
+        assertEquals("Изменить актив", UiDialogs.title(dialog))
         assertEquals(listOf("Сейф", "500.0"), fields(dialog).map { it.text })
         assertEquals("No cursor in a field as the form opens", listOf(null, null), fields(dialog).map { it.cursor })
         val chosen = UiNodes.all(dialog.window!!.decorView).map { it.description }.filter { it.startsWith("Валюта: ") }
@@ -301,10 +301,10 @@ class OtherAssetFormTest {
     @Test fun inEnglishTheFormSaysSoToo() {
         I18n.use(true)
         val dialog = open(null)
-        assertEquals("Other asset", shadowOf(dialog).title.toString())
+        assertEquals("Other asset", UiDialogs.title(dialog))
         val labels = listOf("Name (for example, “Bank deposit”)", "Value")
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
-        assertEquals("Save", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Save", UiDialogs.positive(dialog).text)
         save(dialog)
         assertTrue(texts(dialog).toString(), texts(dialog).contains("Enter the value as a number."))
         tap(dialog, NAME)

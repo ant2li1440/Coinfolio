@@ -147,7 +147,7 @@ class ExchangeConnectLookTest {
         for ((at, text) in scene.typed.withIndex()) fields[at].type(text)
         settle()
         if (scene.connected) {
-            form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            UiDialogs.positive(form).press()
             settle()
         }
         if (scene.answered) {

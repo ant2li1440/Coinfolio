@@ -170,13 +170,13 @@ class BookFormTest {
     private fun save(dialog: AlertDialog, name: String) {
         field(dialog).type(name)
         settle()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         settle()
     }
 
     @Test fun aNewPortfolioIsNamedInItsFieldAndThenOpens() {
         val dialog = open(null)
-        assertEquals("Новый портфель", shadowOf(dialog).title.toString())
+        assertEquals("Новый портфель", UiDialogs.title(dialog))
         assertTrue(texts(dialog).contains("Название портфеля"))
         assertTrue(texts(dialog).any { it.startsWith("Отдельный портфель со своими покупками") })
         assertEquals("", field(dialog).text)
@@ -194,7 +194,7 @@ class BookFormTest {
 
     @Test fun theOpenPortfolioShowsItsNameAndIsRenamed() {
         val dialog = open("trade")
-        assertEquals("Портфель", shadowOf(dialog).title.toString())
+        assertEquals("Портфель", UiDialogs.title(dialog))
         assertEquals("Трейдинг", field(dialog).text)
         assertNull("No cursor in the field as the dialog opens", field(dialog).cursor)
         tap(dialog)
@@ -234,7 +234,7 @@ class BookFormTest {
             assertEquals("$how after the name", left, field(dialog).text)
             assertEquals("$how after the name", left.length, field(dialog).cursor)
         }
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         settle()
         assertEquals(listOf("trade" to "йди"), written.map { (id, fields) -> id to fields["name"] })
     }
@@ -251,9 +251,9 @@ class BookFormTest {
     @Test fun inEnglishTheDialogSaysSoToo() {
         I18n.use(true)
         val dialog = open(null)
-        assertEquals("New portfolio", shadowOf(dialog).title.toString())
+        assertEquals("New portfolio", UiDialogs.title(dialog))
         assertTrue(texts(dialog).contains("Portfolio name"))
-        assertEquals("Save", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Save", UiDialogs.positive(dialog).text)
         save(dialog, "Long term")
         assertEquals("Long term", written.single().second["name"])
     }

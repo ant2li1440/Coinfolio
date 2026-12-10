@@ -150,7 +150,7 @@ class CoinPickerLookTest {
             settle()
         }
         if (scene.added) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            UiDialogs.positive(dialog).press()
             settle()
             assertTrue("The dialog stays open", dialog.isShowing)
         }

@@ -86,7 +86,7 @@ class OperationFormsTest {
     private fun typing(dialog: Dialog) = UiFields.all(dialog.window!!.decorView)
 
     private fun save(dialog: AlertDialog) {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         idle()
     }
 

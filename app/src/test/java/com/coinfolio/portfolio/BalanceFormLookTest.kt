@@ -102,7 +102,7 @@ class BalanceFormLookTest {
             settle()
         }
         if (scene.saved) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            UiDialogs.positive(dialog).press()
             settle()
             assertTrue("The form stays open", dialog.isShowing)
         }

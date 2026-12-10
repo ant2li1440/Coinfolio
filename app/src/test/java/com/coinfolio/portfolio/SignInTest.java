@@ -6,7 +6,6 @@ import static org.mockito.Mockito.verify;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.os.Looper;
 
 import com.google.firebase.FirebaseApp;
@@ -63,16 +62,16 @@ public class SignInTest {
         fixture.activity.signIn.signOut();
         idle();
 
-        assertEquals("Есть несохранённые изменения", shadowOf(latest()).getTitle().toString());
+        assertEquals("Есть несохранённые изменения", UiDialogs.title(latest()));
     }
 
     @Test public void signOutAsksAndThenSignsOut() throws Exception {
         fixture.activity.signIn.signOut();
         idle();
         AlertDialog dialog = latest();
-        assertEquals("Выйти из аккаунта?", shadowOf(dialog).getTitle().toString());
+        assertEquals("Выйти из аккаунта?", UiDialogs.title(dialog));
 
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        UiDialogs.positive(dialog).press();
         idle();
 
         verify((FirebaseAuth) fixture.get("auth")).signOut();

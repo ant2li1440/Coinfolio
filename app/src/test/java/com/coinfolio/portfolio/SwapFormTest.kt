@@ -172,7 +172,7 @@ class SwapFormTest {
 
     /** Taps the form's «Сохранить». */
     private fun save(dialog: AlertDialog) {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        UiDialogs.positive(dialog).press()
         settle()
     }
 
@@ -186,14 +186,14 @@ class SwapFormTest {
 
     @Test fun aSwapIsTypedAndWrittenAsASaleAndAPurchaseUnderOneId() {
         val dialog = open()
-        assertEquals("Обмен BTC", shadowOf(dialog).title.toString())
+        assertEquals("Обмен BTC", UiDialogs.title(dialog))
         val labels = listOf(
             "Отдаёте BTC", "Дата, ДД-ММ-ГГГГ", "Отдано, BTC", "Выбрать монету, которую получаете", "Получено монет",
             "Стоимость сделки, USD",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
         assertFalse("No calendar: the date is typed", texts(dialog).contains("Выбрать дату"))
-        assertEquals("Сохранить", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Сохранить", UiDialogs.positive(dialog).text)
         assertEquals("Today, nothing else", listOf(TODAY, "", "", ""), typed(dialog))
         assertEquals("No hint before a coin is chosen", listOf("", "", "", ""), fields(dialog).map { it.hint })
         assertEquals("No cursor in a field as the form opens", listOf(null, null, null, null), cursors(dialog))
@@ -354,13 +354,13 @@ class SwapFormTest {
     @Test fun inEnglishTheFormSaysSoToo() {
         I18n.use(true)
         val dialog = open()
-        assertEquals("Swap BTC", shadowOf(dialog).title.toString())
+        assertEquals("Swap BTC", UiDialogs.title(dialog))
         val labels = listOf(
             "You give BTC", "Date, DD-MM-YYYY", "Given, BTC", "Choose the coin you receive", "Coins received",
             "Trade value, USD",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
-        assertEquals("Save", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Save", UiDialogs.positive(dialog).text)
         assertEquals("Enter the quantities and the trade value.", preview(dialog))
         save(dialog)
         assertEquals("Choose the coin you receive.", error(dialog))

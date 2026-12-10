@@ -190,10 +190,10 @@ class PageHeadingTest {
         start("light", english = false)
         val purchases = PAGES.first { it.section == "purchases" }
         tap(purchases, "Порядок покупок")
-        assertEquals("Порядок покупок", shadowOf(ShadowAlertDialog.getLatestAlertDialog()).title.toString())
+        assertEquals("Порядок покупок", UiDialogs.title(ShadowAlertDialog.getLatestAlertDialog()))
         ShadowAlertDialog.getLatestAlertDialog().dismiss()
         tap(purchases, "Экспорт")
-        assertEquals("Экспорт", shadowOf(ShadowAlertDialog.getLatestAlertDialog()).title.toString())
+        assertEquals("Экспорт", UiDialogs.title(ShadowAlertDialog.getLatestAlertDialog()))
         ShadowAlertDialog.getLatestAlertDialog().dismiss()
     }
 

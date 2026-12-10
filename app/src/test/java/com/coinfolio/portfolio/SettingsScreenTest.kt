@@ -101,7 +101,7 @@ class SettingsScreenTest {
         shadowOf(Looper.getMainLooper()).idle()
         val dialog = latest()
         // The fixture signs in as visual@example.invalid.
-        assertEquals("Аккаунт и синхронизация\nvisual@example.invalid", shadowOf(dialog).title.toString())
+        assertEquals("Аккаунт и синхронизация\nvisual@example.invalid", UiDialogs.title(dialog))
         assertEquals("Выйти из аккаунта", dialog.listView.adapter.getItem(0).toString())
     }
 
@@ -109,7 +109,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag("settings.data").performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val dialog = openDialog() as android.app.AlertDialog
-        assertEquals("Данные и источники", shadowOf(dialog).title.toString())
+        assertEquals("Данные и источники", UiDialogs.title(dialog))
     }
 
     @Test fun refusedNotificationsTurnTheSummaryOffAndSayWhere() {
@@ -120,6 +120,6 @@ class SettingsScreenTest {
             intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(false, DailySummary.enabled(activity))
-        assertEquals("Уведомления выключены", shadowOf(latest()).title.toString())
+        assertEquals("Уведомления выключены", UiDialogs.title(latest()))
     }
 }

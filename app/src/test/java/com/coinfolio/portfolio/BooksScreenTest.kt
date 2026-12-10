@@ -76,7 +76,7 @@ class BooksScreenTest {
         val list = latest()
         assertEquals(listOf("Основной", "Трейдинг", "Архив · 1"), items(list))
         // The main portfolio is open: nothing to rename.
-        assertFalse(list.getButton(AlertDialog.BUTTON_NEUTRAL).isShown)
+        assertFalse(UiDialogs.neutral(list).shown)
         list.listView.performItemClick(null, 1, 1)
         assertEquals(listOf<String?>("trade"), opened)
     }
@@ -85,7 +85,7 @@ class BooksScreenTest {
         active = "trade"
         screen.showList()
         val list = latest()
-        assertTrue(list.getButton(AlertDialog.BUTTON_NEUTRAL).isShown)
+        assertTrue(UiDialogs.neutral(list).shown)
         list.listView.performItemClick(null, 2, 2)
         val archive = latest()
         assertEquals(listOf("Старый"), items(archive))

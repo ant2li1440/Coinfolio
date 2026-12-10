@@ -266,7 +266,7 @@ class QuoteControlsTest {
         val root = dialog.window!!.decorView
         assertTrue("«$EVERY_5» handled the tap", button(root, EVERY_5)!!.click())
         val choices = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
-        assertEquals("Интервал обновления", shadowOf(choices).title)
+        assertEquals("Интервал обновления", UiDialogs.title(choices))
         shadowOf(choices).clickOnItem(1) // «15 минут»
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(15, model.minutes)
