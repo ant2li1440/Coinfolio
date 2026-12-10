@@ -2,7 +2,6 @@ package com.coinfolio.portfolio
 
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
@@ -66,11 +65,8 @@ class PortfolioRowsTest {
         model.sort = PortfolioAnalytics.SORT_SHARE
     }
 
-    private fun shown(): LinearLayout {
-        val content = LinearLayout(activity)
-        rows.addTo(content)
-        return content
-    }
+    /** The rows, drawn as the page draws them. */
+    private fun shown(): View = partsView(activity, partsOf { rows.addTo(it) })
 
     /** The coin rows of [v], put on screen, as a screen reader finds them: top first. */
     private fun said(v: View): List<UiNodes.Node> {
@@ -79,9 +75,12 @@ class PortfolioRowsTest {
         return UiNodes.all(v).filter { it.description.startsWith("Позиция ") }
     }
 
-    /** The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. */
+    /**
+     * The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. [v] is put
+     * on screen unless it is there already (put there again, the page would wait for a draw to be laid out anew).
+     */
     private fun shownTexts(v: View): List<String> {
-        activity.setContentView(v)
+        if (!v.isAttachedToWindow) activity.setContentView(v)
         shadowOf(Looper.getMainLooper()).idle()
         return UiNodes.texts(v).map { it.value }
     }

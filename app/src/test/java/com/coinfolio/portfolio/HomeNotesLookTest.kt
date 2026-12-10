@@ -6,11 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -19,6 +15,7 @@ import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -66,7 +63,7 @@ class HomeNotesLookTest {
     private class Scene(
         val name: String,
         val text: String,
-        val draw: HomeNotesLookTest.(ViewKit, LinearLayout) -> Unit,
+        val draw: HomeNotesLookTest.(ViewKit, MutableList<PagePart>) -> Unit,
     )
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
@@ -129,24 +126,16 @@ class HomeNotesLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The view that shows [text]: a text view, or the Compose view that draws it. */
-    private fun holding(view: View, text: String): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
-        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
-        else -> null
-    }
-
     /**
-     * Where the note [text] in [shown] is on screen: the whole view when it shows the note alone; in a view that
-     * draws more (a coin's row), the note's line with the space a note has above and below it (KitSpaced).
+     * Where the note [text] on [page] is on screen: the whole part of the page when it shows the note alone; in a
+     * part that draws more (the coins' rows, the summary), the note's line with the space a note has above and below
+     * it (KitSpaced).
      */
-    private fun noteBounds(shown: View, text: String): Rect {
-        val texts = UiNodes.texts(shown)
-        if (texts.size == 1) {
-            val at = IntArray(2).also { shown.getLocationOnScreen(it) }
-            return Rect(at[0], at[1], at[0] + shown.width, at[1] + shown.height)
-        }
-        val line = texts.first { it.value == text }.bounds
+    private fun noteBounds(scene: Scene, page: View, text: String): Rect {
+        val texts = UiNodes.texts(page, whole = true)
+        val line = texts.firstOrNull { it.value == text }?.bounds ?: error("${scene.name}: «$text» is not on the page")
+        val part = partBounds(page).first { it.contains(line) }
+        if (texts.count { part.contains(it.bounds) } == 1) return part
         val space = (NOTE_SPACE_DP * activity.resources.displayMetrics.density).roundToInt()
         return Rect(line.left, line.top - space, line.right, line.bottom + space)
     }
@@ -160,19 +149,15 @@ class HomeNotesLookTest {
         operations = emptyList()
         model.query = ""
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }.apply { setPalette(palette) }
-        val page = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.background)
-            val side = (SIDE_DP * resources.displayMetrics.density).toInt()
-            setPadding(side, 0, side, 0)
-        }
+        val side = (SIDE_DP * activity.resources.displayMetrics.density).toInt()
+        // The page drawn as the app draws it, of the parts the scene puts on it.
+        val page = partsView(activity, partsOf { scene.draw(this, kit, it) }, Rect(side, 0, side, 0))
+        page.setBackgroundColor(palette.background)
         activity.setContentView(page)
-        scene.draw(this, kit, page)
         settle()
         val text = I18n.tr(scene.text).orEmpty()
-        val shown = holding(page, text) ?: error("${scene.name}: «$text» is not on the page")
         val screen = drawn(activity.window.decorView)
-        val note = noteBounds(shown, text)
+        val note = noteBounds(scene, page, text)
         assertTrue("${scene.name}: the note is on screen", note.top >= 0 && note.bottom <= screen.height)
         return Bitmap.createBitmap(screen, note.left, note.top, note.width(), note.height())
     }
@@ -268,7 +253,8 @@ class HomeNotesLookTest {
             },
             Scene("summary overdrawn", "Отрицательный остаток. Проверьте операции.") { kit, page ->
                 operations = OVERDRAWN
-                summary(kit).addTop(page, LinearLayout(activity), null)
+                // The brand and the value, with the warning under the value (not the figures).
+                page += partsOf { summary(kit).addTop(it, Rect(), null) }.first()
             },
         )
     }

@@ -3,13 +3,12 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ScrollView
-import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -74,18 +73,22 @@ class HomeSearchLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
-    private fun holding(view: View, text: String?): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
-        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
-        else -> null
+    /**
+     * Of the [parts] of [page] (where each is on screen, all of it), the first after the one at [after] that shows
+     * [text]: its index.
+     */
+    private fun part(page: View, parts: List<Rect>, text: String, after: Int = -1): Int {
+        val said = I18n.tr(text) ?: text
+        val shown = UiNodes.texts(page, whole = true).filter { it.value == said }.map { it.bounds }
+        return parts.indices.firstOrNull { index -> index > after && shown.any { parts[index].contains(it) } }
+            ?: error("«$text» is not on the page")
     }
 
-    /** The part of the page's [content] column that holds [text]. */
-    private fun part(content: ViewGroup, text: String): View {
-        var part = holding(content, I18n.tr(text) ?: text) ?: error("«$text» is not on the page")
-        while (part.parent !== content) part = part.parent as View
-        return part
+    /** Where, on screen, [page] has the bottom of the heading «Активы» and the top of the first coin, [coin]. */
+    private fun between(page: View, coin: String): Pair<Int, Int> {
+        val parts = UiNodes.tagged(page, PAGE_PART_TAG, whole = true)
+        val heading = part(page, parts, "Активы")
+        return parts[heading].bottom to parts[part(page, parts, coin, heading)].top
     }
 
     /**
@@ -102,21 +105,17 @@ class HomeSearchLookTest {
         settle()
         fixture.activity.window.decorView.findFocus()?.clearFocus()
         settle()
-        val content = fixture.get("content") as ViewGroup
-        val top = part(content, "Активы").bottom
-        val bottom = part(content, if (scene.query == "eth") "Ethereum" else "Bitcoin").top
-        // The page scrolled, as far as it goes, so the search is at the top of what the page shows; without the page's
-        // scroll bar, which fades in its own time and is not part of the search.
-        val scroll = content.parent as ScrollView
-        scroll.isVerticalScrollBarEnabled = false
-        scroll.scrollTo(0, top)
+        val page = fixture.get("column") as View
+        val coin = if (scene.query == "eth") "Ethereum" else "Bitcoin"
+        val at = IntArray(2).also { page.getLocationOnScreen(it) }
+        // The page scrolled, as far as it goes, so the search is at the top of what the page shows.
+        (fixture.get("columnScroll") as ScrollState).dispatchRawDelta((between(page, coin).first - at[1]).toFloat())
         settle()
+        val (top, bottom) = between(page, coin)
         val screen = drawn(fixture.activity.window.decorView)
-        val at = IntArray(2).also { content.getLocationOnScreen(it) }
-        val shown = IntArray(2).also { scroll.getLocationOnScreen(it) }
-        val inView = at[1] + top >= shown[1] && at[1] + bottom <= shown[1] + scroll.height
+        val inView = top >= at[1] && bottom <= at[1] + page.height
         assertTrue("${scene.name}: the search is in what the page shows (not under the tabs)", inView)
-        return Bitmap.createBitmap(screen, at[0], at[1] + top, content.width, bottom - top)
+        return Bitmap.createBitmap(screen, at[0], top, page.width, bottom - top)
     }
 
     /** The whole window, drawn as it is on screen. */

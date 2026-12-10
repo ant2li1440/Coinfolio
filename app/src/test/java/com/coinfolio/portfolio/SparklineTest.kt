@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -100,15 +99,10 @@ class SparklineTest {
      * row), or null when the row has none.
      */
     private fun sparkline(): Bitmap? {
-        val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        rows.addTo(content)
+        val content = partsView(activity, partsOf { rows.addTo(it) })
         activity.setContentView(content)
+        // The page scrolls by itself, so the window lays it out as it lays out a page.
         shadowOf(Looper.getMainLooper()).idle()
-        content.measure(
-            View.MeasureSpec.makeMeasureSpec(activity.resources.displayMetrics.widthPixels, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
-        content.layout(0, 0, content.measuredWidth, content.measuredHeight)
         for (root in roots(content)) {
             val tagged = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
                 .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == SPARKLINE_TAG } ?: continue

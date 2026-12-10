@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
@@ -100,11 +101,10 @@ class HomeBrandLookTest {
             val side = (SIDE_DP * density).toInt()
             setPadding(side, 0, side, 0)
         }
-        // The top of the home page's header: the row, then the value (the figures go to a panel off screen).
-        val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        // The top of the home page's header, as the page draws it: the row, then the value (not the figures).
+        val hero = partsView(activity, partsOf { summary(kit).addTop(it, Rect(), null) }.take(1))
         page.addView(hero, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         activity.setContentView(page)
-        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, null)
         settle()
         val screen = drawn(activity.window.decorView)
         val row = UiNodes.tagged(hero, HomeTop.BRAND_TAG).single()

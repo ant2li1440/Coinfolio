@@ -4,7 +4,6 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.domain.PerformanceSeries
@@ -81,7 +80,17 @@ class HomeSummaryTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
     }
 
-    private fun panel() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    /**
+     * The top of the home page, each drawn as the page draws it: the brand with the value and its result, then the
+     * three figures.
+     */
+    private fun top(): Pair<View, View> {
+        val parts = partsOf { home.addTop(it, Rect(), null) }
+        return partsView(activity, parts.take(1)) to partsView(activity, parts.drop(1))
+    }
+
+    /** «Что произошло сегодня» and the button to «Анализ портфеля», drawn as the page draws them. */
+    private fun today(): View = partsView(activity, partsOf { home.addToday(it, true) })
 
     /** The texts [v] shows on screen, from TextViews and Compose alike: Compose draws a note only on screen. */
     private fun shownTexts(v: View): List<String> {
@@ -94,9 +103,7 @@ class HomeSummaryTest {
     private fun control(root: View, start: String) = UiNodes.all(root).single { it.description.startsWith(start) }
 
     @Test fun valueResultAndFigures() {
-        val hero = panel()
-        val content = panel()
-        home.addTop(hero, content, null)
+        val (hero, content) = top()
         val figures = shownTexts(content)
         assertTrue(figures.toString(), figures.contains(Formats.money(30000.0)))
         assertTrue(figures.contains(Formats.signedMoney(4200.0)))
@@ -113,25 +120,21 @@ class HomeSummaryTest {
 
     @Test fun hiddenLoadingAndBrokenFigures() {
         hidden = true
-        val hero = panel()
-        home.addTop(hero, panel(), null)
+        val hero = top().first
         assertFalse(shownTexts(hero).any { it.contains("34") })
         control(hero, "Стоимость портфеля скрыта. Открыть историю стоимости")
         hidden = false
         ready = false
-        val loading = panel()
-        home.addTop(loading, panel(), null)
+        val loading = top().first
         assertTrue(shownTexts(loading).contains("Загрузка…"))
         ready = true
         failing = true
-        val broken = panel()
-        home.addTop(broken, panel(), null)
+        val broken = top().first
         assertTrue("A ledger that cannot be valued shows no amount", shownTexts(broken).contains("Загрузка…"))
     }
 
     @Test fun theCurrencySwitchesToTheNextOne() {
-        val hero = panel()
-        home.addTop(hero, panel(), null)
+        val hero = top().first
         shownTexts(hero) // on screen, where Compose and Views alike can be tapped
         val switch = UiNodes.all(hero).single { it.description.startsWith("Валюта отображения: ") }
         assertEquals("Валюта отображения: ${Formats.currency}. Сменить", switch.description)
@@ -141,8 +144,7 @@ class HomeSummaryTest {
     }
 
     @Test fun brandShowsThePortfolioAndItsSwitch() {
-        val hero = panel()
-        home.addTop(hero, panel(), null)
+        val hero = top().first
         // On screen, where Compose and Views alike can be read and tapped; the row is over the value.
         val all = shownTexts(hero)
         val row = UiNodes.tagged(hero, HomeTop.BRAND_TAG).single()
@@ -161,8 +163,7 @@ class HomeSummaryTest {
     @Test
     fun aLongPortfolioNameGivesWayToTheBrandAndTheThemeSwitch() {
         book = "Долгосрочные накопления на пенсию"
-        val hero = panel()
-        home.addTop(hero, panel(), null)
+        val hero = top().first
         // A narrow phone's column.
         val width = (NARROW_DP * activity.resources.displayMetrics.density).toInt()
         activity.setContentView(FrameLayout(activity).apply { addView(hero, FrameLayout.LayoutParams(width, -2)) })
@@ -180,8 +181,7 @@ class HomeSummaryTest {
     }
 
     @Test fun todayWaitsForYesterdayThenShowsTheMove() {
-        val waiting = panel()
-        home.addToday(waiting)
+        val waiting = today()
         assertTrue(shownTexts(waiting).contains(
             "Ждём вчерашние котировки — сводка появится, как только загрузится история цен."))
         CoinGeckoClient.CHANGE_24H["bitcoin"] = 10.0
@@ -189,8 +189,7 @@ class HomeSummaryTest {
         val expected = .5 * (68400.0 - 68400.0 / 1.1)
         assertEquals(expected, coin.changeToday!!, 1e-9)
         assertEquals(10.0, coin.changeTodayPercent!!, 1e-9)
-        val content = panel()
-        home.addToday(content)
+        val content = today()
         assertTrue(shownTexts(content).contains(Formats.signedMoney(expected)))
         activity.setContentView(content)
         shadowOf(Looper.getMainLooper()).idle()

@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -82,9 +81,8 @@ class CoinRowLogoTest {
     /** The row of Bitcoin, with its logo from [logos], on screen. */
     private fun shown(logos: CoinLogoLoader): View {
         val kit = ViewKit(activity, motion, logos) { false }.apply { setPalette(AuroraTheme.light()) }
-        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val column = partsView(activity, partsOf { rows(kit).addTo(it) })
         activity.setContentView(column)
-        rows(kit).addTo(column)
         settle()
         return column
     }

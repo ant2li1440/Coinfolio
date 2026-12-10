@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,12 +8,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.IconLook
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitIconButton
 import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.kitViewSize
@@ -27,11 +25,17 @@ class AssetsHeadingLook(val ink: Int, val search: IconLook, val sort: IconLook)
 /** What the row's buttons do: [search] shows or hides the search, [sort] asks how to sort the coins. */
 class AssetsHeadingActions(val search: Runnable, val sort: Runnable)
 
-/** The row «Активы» over the coins on the home page, with its search and sort buttons, drawn by Compose as one view. */
+/**
+ * The row «Активы» over the coins on the home page, with its search and sort buttons, drawn by Compose as a part of
+ * the page.
+ */
 object AssetsHeading {
     @JvmStatic
-    fun view(context: Context, look: AssetsHeadingLook, actions: AssetsHeadingActions, motion: BooleanSupplier): View =
-        ComposeView(context).apply { setContent { Heading(look, actions, motion) } }
+    fun part(look: AssetsHeadingLook, actions: AssetsHeadingActions, motion: BooleanSupplier): PagePart =
+        object : PagePart {
+            @Composable
+            override fun Content() = Heading(look, actions, motion)
+        }
 }
 
 private const val TITLE_SP = 19

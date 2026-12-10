@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.view.View;
 import android.widget.LinearLayout;
+import androidx.compose.foundation.ScrollState;
 
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
@@ -27,7 +28,7 @@ final class ScreenRenderer {
     boolean historicalInputsDirty = true;
     /** The next «Анализ портфеля» render composes its paragraphs one by one. */
     boolean insightsFresh;
-    /** The column the page is being drawn into: the frame's column, or a footer for a while. */
+    /** The frame's column: the sign-in page is drawn into it; its padding is the one round a page's parts. */
     LinearLayout content;
     /** The sync line under the page, when the page shows one. */
     SyncLine cloudStatus;
@@ -73,7 +74,12 @@ final class ScreenRenderer {
         boolean pageMotion = !samePage && frame.screenRoot != null && a.auth.getCurrentUser() != null;
         if (pageMotion) a.motion.finishTheme();
         boolean mainTab = nav.mainTab();
-        int[] position = mainTab ? a.tabs.saved(nav.selectedSection) : null;
+        int[] saved = mainTab ? a.tabs.saved(nav.selectedSection) : null;
+        int[] position = saved;
+        // A page drawn as one Compose view keeps its scroll when drawn again, unless the tab was left somewhere else
+        // than it is now (it was loading, too short to be scrolled there): it goes back there, as a page of Views did.
+        ScrollState drawn = frame.columnScroll();
+        boolean keepScroll = samePage && (saved == null || drawn != null && drawn.getValue() == saved[2]);
         if (position == null && samePage && frame.scroll != null) {
             position = a.tabs.current(frame.rowsList, frame.scroll);
         }
@@ -85,8 +91,8 @@ final class ScreenRenderer {
         content = frame.content;
         attachScreen(user, previous);
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
-        // A page drawn as one Compose view gathers its parts here; the others are drawn as Views in the column.
-        List<PagePart> parts = user != null && oneView(nav) ? new ArrayList<>() : null;
+        // A page drawn by Compose gathers its parts here; the sign-in page is drawn as Views in the column.
+        List<PagePart> parts = user != null ? new ArrayList<>() : null;
         if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) {
             if (parts != null) pages.header().addBrand(parts);
             else pages.header().addBrand(content);
@@ -98,46 +104,24 @@ final class ScreenRenderer {
             services.loginHost().attach(content, a.look.palette);
             return;
         }
-        if (parts != null) addPage(parts);
-        else addPage();
+        addPage(parts);
         services.history().afterRender();
         if (!"settings".equals(nav.selectedSection) && services.sync().needsStatus()) addSyncLine(parts);
-        // «Покупки» is a list of its own, with the page's parts at its top.
-        boolean list = "purchases".equals(nav.selectedSection);
-        if (parts != null && list) pages.purchasesPage().show(parts, frame.padding());
-        else if (parts != null) frame.showColumn(parts, samePage, position[2]);
+        // «Покупки» is a list of its own, with the page's parts at its top; so is a long portfolio's home page.
+        if ("purchases".equals(nav.selectedSection)) pages.purchasesPage().show(parts, frame.padding());
+        else if (frame.rowsList != null) frame.showRowsTop(parts);
+        else frame.showColumn(parts, keepScroll, position[2]);
         pages.homePage().afterRender();
         I18n.translateTree(frame.screenRoot);
-        // The list header is not attached yet.
-        if (frame.rowsList != null || frame.composePage != null) I18n.translateTree(content);
         int offset = nav.backwardMotion ? -7 : 9;
         RevealsTop top = frame.composeTop();
         if (pageMotion && top != null) a.motion.navigateCompose(frame.page(), top, offset);
-        else if (pageMotion) a.motion.navigate(frame.page(), content.getChildAt(0), offset);
         nav.backwardMotion = false;
         // A Compose page keeps its own position.
         if (frame.composePage == null) a.tabs.restore(position, frame.rowsList, frame.scroll);
     }
 
-    /** The page itself: the home page. */
-    private void addPage() {
-        a.pages.homePage().render(content);
-    }
-
-    /**
-     * The pages drawn as one Compose view: a coin's history, a coin's page, «История портфеля», «Что произошло
-     * сегодня», «Анализ портфеля», «Биржи», «Другие активы», «Настройки», «Аналитика», and «Покупки» (its parts at
-     * the top of its list).
-     */
-    private static boolean oneView(Navigator nav) {
-        if (nav.assetHistoryCoin != null || nav.selectedCoinId != null) return true;
-        String section = nav.selectedSection;
-        return "history".equals(section) || "today".equals(section) || "insights".equals(section)
-                || "exchanges".equals(section) || "other".equals(section) || "settings".equals(section)
-                || "analytics".equals(section) || "purchases".equals(section);
-    }
-
-    /** A page drawn as one Compose view: its heading and what is under it, as [parts]. */
+    /** The page drawn by Compose: its heading and what is under it, as [parts]. */
     private void addPage(List<PagePart> parts) {
         PageGraph pages = a.pages;
         PageHeader header = pages.header();
@@ -167,10 +151,12 @@ final class ScreenRenderer {
         } else if ("exchanges".equals(section)) {
             header.addBack(parts, "Биржи");
             parts.add(pages.exchanges().part());
-        } else {
+        } else if ("other".equals(section)) {
             header.addBack(parts, "Другие активы");
             PagePart others = pages.others().part();
             if (others != null) parts.add(others);
+        } else {
+            pages.homePage().addTo(parts);
         }
     }
 
@@ -182,12 +168,12 @@ final class ScreenRenderer {
                 ? new PageAction(new ButtonLabel("Аккаунт и синхронизация", null), kit.pageButtonLook(0), true,
                         () -> a.go.navigate("settings"))
                 : null;
-        // The button is cut at its edges as the column cut its View (the home page's column does not cut).
-        cloudStatus = new SyncLine(a, account, kit.motion(), content.getClipChildren());
+        // The button is cut at its edges as the column cut its View (the home page's column with its picture did not).
+        boolean cut = !a.nav.home() || a.pages.homePage().cutsParts();
+        cloudStatus = new SyncLine(a, account, kit.motion(), cut);
         // Told before it is on the page: Compose would show it only from the next frame, a line shorter until then.
         updateCloudStatus();
-        if (parts != null) parts.add(cloudStatus.getPart());
-        else content.addView(cloudStatus.getView());
+        parts.add(cloudStatus.getPart());
     }
 
     private PagePart today() {

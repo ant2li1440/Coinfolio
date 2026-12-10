@@ -130,7 +130,7 @@ class PurchasesHost(context: Context, private val model: PurchasesViewModel,
         LazyColumn(Modifier.fillMaxSize().background(Color(c.page)).testTag("purchases.list"), state = list,
             contentPadding = PaddingValues(bottom = 8.dp)) {
             item(key = "header") {
-                PageParts(header.value, pageTop, Modifier.fillMaxWidth().padding(paddingOf(headerPadding.value)))
+                PageParts(header.value, pageTop, paddingOf(headerPadding.value), Modifier.fillMaxWidth())
             }
             items(state.lines, key = { it.purchase.id }) { line ->
                 Line(line, c, Modifier.padding(horizontal = SIDE_DP.dp)) { open(line.purchase) }

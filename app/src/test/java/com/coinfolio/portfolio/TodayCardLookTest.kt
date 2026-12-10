@@ -3,9 +3,9 @@ package com.coinfolio.portfolio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinGeckoClient
@@ -97,20 +97,18 @@ class TodayCardLookTest {
         // The same artwork behind the card in every run (one is otherwise chosen at random).
         LivingArt.setMode(activity, LivingArt.MODE_FIXED)
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }.apply { setPalette(palette) }
-        val page = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.background)
-            val side = (SIDE_DP * resources.displayMetrics.density).toInt()
-            setPadding(side, 0, side, 0)
-        }
+        val density = activity.resources.displayMetrics.density
+        val side = (SIDE_DP * density).toInt()
+        // The card and «Анализ портфеля», drawn as the page draws them.
+        val page = partsView(activity, partsOf { summary(kit).addToday(it, true) }, Rect(side, 0, side, 0))
+        page.setBackgroundColor(palette.background)
         activity.setContentView(page)
-        summary(kit).addToday(page)
         settle()
-        val card = page.getChildAt(0) // then «Анализ портфеля»
+        // The card, under the space over it; then «Анализ портфеля».
+        val card = partBounds(page).first().under(CARD_TOP_DP, density)
         val screen = drawn(activity.window.decorView)
-        val at = IntArray(2).also { card.getLocationOnScreen(it) }
-        assertTrue("${scene.name}: the card is on screen", at[1] >= 0 && at[1] + card.height <= screen.height)
-        return Bitmap.createBitmap(screen, at[0], at[1], card.width, card.height)
+        assertTrue("${scene.name}: the card is on screen", card.top >= 0 && card.bottom <= screen.height)
+        return Bitmap.createBitmap(screen, card.left, card.top, card.width(), card.height())
     }
 
     /** The whole window, drawn as it is on screen. */
@@ -158,6 +156,9 @@ class TodayCardLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
         const val SIDE_DP = 16
+
+        /** The card is 18dp under what is over it on the page. */
+        const val CARD_TOP_DP = 18
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 

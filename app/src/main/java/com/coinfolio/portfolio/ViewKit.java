@@ -27,6 +27,7 @@ import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldLook;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
@@ -449,6 +450,14 @@ final class ViewKit {
         lp.bottomMargin = dp(10);
         box.addView(field, lp);
         return field;
+    }
+
+    /**
+     * A form field as a part of a page drawn by Compose: [label] above it and, 3dp under, the field with what [state]
+     * holds, asking for [keyboard], 10dp above what follows, as [field] placed it in a column of Views.
+     */
+    PagePart fieldPart(String label, KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
+        return KitPages.spaced(KitPages.formFieldPart(label, state, words, formFieldLook(), keyboard), 0, 10);
     }
 
     /**

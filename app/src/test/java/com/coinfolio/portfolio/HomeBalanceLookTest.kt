@@ -134,12 +134,11 @@ class HomeBalanceLookTest {
             val side = (SIDE_DP * density).toInt()
             setPadding(side, 0, side, 0)
         }
-        // The top of the home page's header: the brand row, then the value (the figures go to a panel off screen).
-        val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        // The top of the home page's header, as the page draws it: the brand row, then the value (not the figures).
+        val hero = partsView(activity, partsOf { summary(kit).addTop(it, Rect(), null) }.take(1))
         page.addView(hero, LinearLayout.LayoutParams((shown.width * density).toInt(), -2))
         this.hero = hero
         activity.setContentView(page)
-        summary(kit).addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, null)
         settle()
         val screen = drawn(activity.window.decorView)
         val value = UiNodes.tagged(hero, HomeTop.BALANCE_TAG).single()
@@ -228,7 +227,7 @@ class HomeBalanceLookTest {
                 .map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
             Laid(text, view.textSize, whole, lines)
         }
-        // Only the value's texts: the brand row is over it, and the figures the summary adds go to a panel off screen.
+        // Only the value's texts: the brand row is over it (the figures under it are not drawn).
         val drawn = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and
             hasAnyAncestor(hasTestTag(HomeTop.BALANCE_TAG))
         val composed = compose.onAllNodes(drawn, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
@@ -372,11 +371,10 @@ class HomeBalanceLookTest {
             val side = (SIDE_DP * density).toInt()
             setPadding(side, 0, side, 0)
         }
-        val hero = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val hero = partsView(activity, partsOf { home.addTop(it, Rect(), null) }.take(1))
         page.addView(hero, LinearLayout.LayoutParams((USUAL_DP * density).toInt(), -2))
         this.hero = hero
         activity.setContentView(page)
-        home.addTop(hero, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }, null)
         // A frame of the page's own clock lays the page out; Compose's clock, held, keeps the motion at its start.
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
         val first = drawn(activity.window.decorView)

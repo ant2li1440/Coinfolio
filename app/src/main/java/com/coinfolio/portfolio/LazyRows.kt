@@ -1,12 +1,9 @@
 package com.coinfolio.portfolio
 
+import android.animation.TimeInterpolator
 import android.content.Context
 import android.graphics.Rect
 import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,45 +23,51 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.testTag
 import com.coinfolio.portfolio.ui.kit.DrawnRow
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
+import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.kit.PageParts
+import com.coinfolio.portfolio.ui.kit.PageTop
+import com.coinfolio.portfolio.ui.kit.RevealsTop
+import com.coinfolio.portfolio.ui.kit.paddingOf
 import java.util.function.IntFunction
-import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
- * [RowsList] as a LazyColumn: the column and the footer are Views it holds, each in a frame of its own; each row is a
- * row it draws itself ([DrawnRow]). Rows are made when they come on screen and let go when they leave it.
+ * [RowsList] as a LazyColumn: the page's parts first, with the column's padding round them, then the rows, each a row
+ * it draws itself ([DrawnRow]), then the footer, a part of the page too ([PAGE_PART_TAG]). Rows are made when they come
+ * on screen and let go when they leave it. As the page comes on screen its first part (the page's top row) can be
+ * revealed apart ([reveal]).
  */
-@Suppress("TooManyFunctions") // each function but the Compose ones is one of RowsList's
+@Suppress("TooManyFunctions") // each function but the Compose ones is one of RowsList's or RevealsTop's
 internal class LazyRows(
     private val context: Context,
-    private val column: LinearLayout,
     private val side: Int,
     private val motion: RowsList.Motion,
-) : RowsList {
+) : RowsList, RevealsTop {
     /** Rows shown together, made by [draw]: a new batch is made anew, also at the places of the last one. */
     private class Batch(val count: Int, val draw: IntFunction<DrawnRow>?, val gap: Int)
 
+    /** The page's parts over the rows and the column's padding round them, in pixels. */
+    private class Top(val parts: List<PagePart>, val padding: Rect)
+
     private val state = LazyListState()
     private var batch by mutableStateOf(Batch(0, null, 0))
-    private var footer by mutableStateOf<View?>(null)
+    private var top by mutableStateOf(Top(emptyList(), Rect()))
+    private var footer by mutableStateOf<PagePart?>(null)
+    private val pageTop = PageTop()
 
     /** The rows composed now, by item. */
     private val drawn = HashMap<Int, DrawnRow>()
     private var scope: CoroutineScope? = null
     private val list = Items()
 
-    init {
-        column.layoutParams =
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
-
     /**
      * The list on screen. It is composed when first measured, not when put on the page: by then the page has given it
-     * its rows, its footer and the place to show, and its first frame has them.
+     * its parts, its rows, its footer and the place to show, and its first frame has them.
      */
     private inner class Items : AbstractComposeView(context) {
         override val shouldCreateCompositionOnAttachedToWindow: Boolean get() = false
@@ -79,29 +82,22 @@ internal class LazyRows(
         LaunchedEffect(Unit) {
             snapshotFlow { state.isScrollInProgress }.drop(1).collect { motion.changed(this@LazyRows, it) }
         }
+        pageTop.Motion()
         val batch = batch
+        val top = top
         val footer = footer
         LazyColumn(Modifier.fillMaxSize(), state) {
-            item(COLUMN) { Held(column) }
+            item(COLUMN) { PageParts(top.parts, pageTop, paddingOf(top.padding), Modifier.fillMaxWidth()) }
             val draw = batch.draw
             if (draw != null) items(batch.count) { index -> key(batch) { Drawn(batch, index, draw) } }
-            if (footer != null) item(FOOTER) { Held(footer) }
+            if (footer != null) {
+                item(FOOTER) {
+                    Box(Modifier.fillMaxWidth().testTag(PAGE_PART_TAG), propagateMinConstraints = true) {
+                        footer.Content()
+                    }
+                }
+            }
         }
-    }
-
-    /**
-     * [view] as an item, taken from the frame it had: the list lets an item's frame go when it leaves the screen, and
-     * makes a new one when it comes back.
-     */
-    @Composable
-    private fun Held(view: View) {
-        AndroidView(
-            factory = {
-                (view.parent as? ViewGroup)?.removeView(view)
-                Frame().apply { addView(view) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 
     /** The row at [index] of [batch], [side] px from each edge, with the batch's gap under it. */
@@ -117,40 +113,25 @@ internal class LazyRows(
         Box(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = gap)) { row.Content() }
     }
 
-    /**
-     * An item's frame. A view inside it asking to be seen (a field taking focus) has the list scrolled to it, as a
-     * ScrollView or a ListView scrolls to it.
-     */
-    private inner class Frame : FrameLayout(context) {
-        override fun requestChildRectangleOnScreen(child: View, rectangle: Rect, immediate: Boolean): Boolean {
-            val childAt = IntArray(2).also { child.getLocationInWindow(it) }
-            val listAt = IntArray(2).also { list.getLocationInWindow(it) }
-            val top = childAt[1] - child.scrollY + rectangle.top - listAt[1]
-            val bottom = top + rectangle.height()
-            val delta = when {
-                bottom > list.height && top > 0 -> min(bottom - list.height, top)
-                top < 0 -> top
-                else -> 0
-            }
-            if (delta == 0) return false
-            if (immediate) {
-                state.dispatchRawDelta(delta.toFloat())
-            } else {
-                scope?.launch { state.animateScrollBy(delta.toFloat()) }
-            }
-            return true
-        }
-    }
-
     override fun view(): View = list
+
+    override fun setTop(parts: List<PagePart>, padding: Rect) {
+        top = Top(parts, Rect(padding))
+    }
 
     override fun setRows(count: Int, makeRow: IntFunction<DrawnRow>, rowGap: Int) {
         batch = Batch(count, makeRow, rowGap)
     }
 
-    override fun addFooter(footer: View) {
+    override fun addFooter(footer: PagePart) {
         this.footer = footer
     }
+
+    override val firstHeight: Int get() = pageTop.height
+
+    override fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator) = pageTop.reveal(alpha, millis, easing)
+
+    override fun settle() = pageTop.settle()
 
     override fun count(): Int = 1 + batch.count + if (footer != null) 1 else 0
 
@@ -178,9 +159,9 @@ internal class LazyRows(
         if (direction > 0) state.canScrollForward else state.canScrollBackward
 
     override fun rowsOnScreen(): Map<Any, Int> {
-        val top = IntArray(2).also { list.getLocationOnScreen(it) }[1]
+        val listTop = IntArray(2).also { list.getLocationOnScreen(it) }[1]
         return state.layoutInfo.visibleItemsInfo
-            .mapNotNull { item -> drawn[item.index]?.let { it.key to top + item.offset } }
+            .mapNotNull { item -> drawn[item.index]?.let { it.key to listTop + item.offset } }
             .toMap()
     }
 

@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.portfolio
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,12 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import com.coinfolio.portfolio.HeroArt
 import com.coinfolio.portfolio.HeroArtPicture
+import com.coinfolio.portfolio.ui.kit.EdgeToEdge
 import com.coinfolio.portfolio.ui.kit.KitColors
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import java.util.function.BooleanSupplier
 
@@ -43,9 +42,20 @@ object HomeTop {
     /** The tag of the portfolio's value (Modifier.testTag), for tests to find it in the view. */
     const val BALANCE_TAG = "home-balance"
 
+    /** The top as a part of the page: over the column's margins when it has a picture ([EdgeToEdge]). */
     @JvmStatic
-    fun view(context: Context, look: HomeTopLook, actions: BalanceActions, colors: KitColors, motion: BooleanSupplier):
-        View = ComposeView(context).apply { setContent { Top(look, actions, colors, motion) } }
+    fun part(look: HomeTopLook, actions: BalanceActions, colors: KitColors, motion: BooleanSupplier): PagePart {
+        if (look.art == null) {
+            return object : PagePart {
+                @Composable
+                override fun Content() = Top(look, actions, colors, motion)
+            }
+        }
+        return object : EdgeToEdge {
+            @Composable
+            override fun Content() = Top(look, actions, colors, motion)
+        }
+    }
 }
 
 private const val GAP_DP = 14

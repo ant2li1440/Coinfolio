@@ -2,8 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.view.View;
-import android.widget.LinearLayout;
+import android.graphics.Rect;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -11,7 +10,9 @@ import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeading;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingActions;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingLook;
@@ -25,7 +26,9 @@ import java.util.List;
 /**
  * The home page: the picture header with the balance, today's move, other assets, the asset list
  * with its search and sort, and below the rows the closed other assets and the connected exchanges.
- * Keeps what is typed in the search and its cursor, so a rebuild shows the field as it was.
+ * Drawn by Compose, as parts of a page: one Compose view, or, for a long portfolio, the frame's list
+ * of rows with the parts on top. Keeps what is typed in the search and its cursor, so a rebuild shows
+ * the field as it was.
  */
 final class HomePage {
     static final String PRIVATE_VALUE = "••••";
@@ -40,8 +43,10 @@ final class HomePage {
         boolean hasRecords();
         boolean amountsHidden();
         AlertDialog.Builder dialog();
-        /** The list the rows went into, or null when they are in the page's column. */
+        /** The list the rows went into, or null when they are parts of the page. */
         RowsList list();
+        /** The padding the page's column has round its parts, in pixels. */
+        Rect padding();
         /** Analytics are prepared in the background while the home page is read. */
         void warmAnalytics();
         void openExchanges();
@@ -51,6 +56,9 @@ final class HomePage {
     /** The search field's hint and what a screen reader calls it. */
     private static final KitFieldWords SEARCH_WORDS =
             new KitFieldWords("Название или тикер", "Поиск по названию или тикеру актива");
+    /** «Активы» is 12dp under what is over it; under a long portfolio's list its sections keep 12dp below them. */
+    private static final int HEADING_TOP = 12;
+    private static final int FOOTER_BOTTOM = 12;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -58,6 +66,8 @@ final class HomePage {
     /** What is typed in the search and where its cursor is, across rebuilds; null until it is first shown. */
     private KitFieldState search;
     private boolean searchFocused;
+    /** The page's top has a picture over the column's margins: then the page's parts are not cut at their edges. */
+    private boolean pictured;
 
     HomePage(Activity activity, ViewKit kit, Host host) {
         this.activity = activity;
@@ -86,51 +96,57 @@ final class HomePage {
         focusSearch();
     }
 
-    void render(LinearLayout content) {
-        addTop(content);
+    /**
+     * The page's [parts]: the top, the figures, today's card, other assets, «Активы» with the search, and the rows;
+     * under them «Проданные монеты» and «Биржи», or, under a long portfolio's list, as its footer.
+     */
+    void addTo(List<PagePart> parts) {
+        addTop(parts);
         // The value chart lives in Аналитика; the home page stays light and quick.
-        if (host.ledgerReady() && host.hasRecords()) host.summary().addToday(content);
-        host.others().renderEntry(content);
-        addHeading(content);
-        if (host.model().getSearchShown()) addSearch(content);
-        host.rows().addTo(content);
-        // Sections after the assets, as one view: below the rows, also when a long portfolio uses a list.
-        View footer = HomeSections.footer(activity, host.others().closed(), exchanges(), KitColors.from(kit.palette),
+        if (host.ledgerReady() && host.hasRecords()) host.summary().addToday(parts, cutsParts());
+        PagePart others = host.others().entry();
+        if (others != null) parts.add(others);
+        addHeading(parts);
+        if (host.model().getSearchShown()) addSearch(parts);
+        host.rows().addTo(parts);
+        // Sections after the assets, as one part: below the rows, also when a long portfolio uses a list.
+        PagePart footer = HomeSections.part(host.others().closed(), exchanges(), KitColors.from(kit.palette),
                 kit.motion().getAsBoolean());
         host.warmAnalytics();
         RowsList list = host.list();
         if (list != null) {
-            footer.setPadding(content.getPaddingLeft(), 0, content.getPaddingRight(), kit.dp(12));
-            list.addFooter(footer);
+            Rect column = host.padding();
+            list.addFooter(KitPages.padded(footer, new Rect(column.left, 0, column.right, kit.dp(FOOTER_BOTTOM))));
         } else {
-            content.addView(footer);
+            parts.add(footer);
         }
     }
 
     /**
-     * The header at the top of [content]: the brand and the portfolio's value over the full-width picture; then the
-     * three figures under it.
+     * Whether the page's parts are cut at their edges, as the column of Views cut its Views: not when the top's
+     * picture reaches over the column's margins (the column let its Views draw past their edges).
      */
-    void addTop(LinearLayout content) {
-        // A full-width picture behind the header (the user's artworks, one set per theme).
-        HeroArt.Hero art = HeroArt.pick(activity, kit.palette.dark);
-        if (art != null) {
-            // The header reaches over the column's margins to draw it: the column must not cut it there.
-            content.setClipToPadding(false);
-            // As before the header was one view: the sync line follows whether the column cuts its Views.
-            content.setClipChildren(false);
-        }
-        host.summary().addTop(content, content, art);
+    boolean cutsParts() {
+        return !pictured;
     }
 
-    /** «Активы» with the search and sort buttons. */
-    void addHeading(LinearLayout content) {
+    /**
+     * The header at the top of [parts]: the brand and the portfolio's value over the full-width picture; then the
+     * three figures under it.
+     */
+    void addTop(List<PagePart> parts) {
+        // A full-width picture behind the header (the user's artworks, one set per theme).
+        HeroArt.Hero art = HeroArt.pick(activity, kit.palette.dark);
+        pictured = art != null;
+        host.summary().addTop(parts, host.padding(), art);
+    }
+
+    /** «Активы» with the search and sort buttons, 12dp under what is over it. */
+    void addHeading(List<PagePart> parts) {
         AssetsHeadingLook look = new AssetsHeadingLook(kit.ink, kit.iconLook("search"), kit.iconLook("filter"));
-        View heading = AssetsHeading.view(activity, look, new AssetsHeadingActions(this::toggleSearch, this::showSort),
+        PagePart heading = AssetsHeading.part(look, new AssetsHeadingActions(this::toggleSearch, this::showSort),
                 kit.motion());
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
-        size.topMargin = kit.dp(12);
-        content.addView(heading, size);
+        parts.add(KitPages.spaced(heading, HEADING_TOP, 0));
     }
 
     private void showSort() {
@@ -147,10 +163,10 @@ final class HomePage {
      * «Найти в портфеле» and the field under it, laid out as a form's field, 10dp above the rows. The field shows
      * the query; once it is another (the search was closed, or the account changed) it starts again from it.
      */
-    private void addSearch(LinearLayout content) {
+    private void addSearch(List<PagePart> parts) {
         String query = host.model().getQuery();
         if (search == null || !search.getText().equals(query)) search = new KitFieldState(query, this::searched);
-        kit.field(content, "Найти в портфеле", search, SEARCH_WORDS, KitKeyboard.TEXT);
+        parts.add(kit.fieldPart("Найти в портфеле", search, SEARCH_WORDS, KitKeyboard.TEXT));
     }
 
     /** What is typed in the search filters the rows at once. */
