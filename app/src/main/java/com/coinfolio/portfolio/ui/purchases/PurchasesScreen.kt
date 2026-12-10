@@ -1,9 +1,8 @@
 package com.coinfolio.portfolio.ui.purchases
 
+import android.animation.TimeInterpolator
 import android.content.Context
-import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
+import android.graphics.Rect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.I18n
@@ -52,7 +50,12 @@ import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.kit.PageParts
+import com.coinfolio.portfolio.ui.kit.PageTop
+import com.coinfolio.portfolio.ui.kit.RevealsTop
 import com.coinfolio.portfolio.ui.kit.kitPixels
+import com.coinfolio.portfolio.ui.kit.paddingOf
 import java.util.function.BooleanSupplier
 
 /** Colours of the table; the activity passes its current palette. */
@@ -67,37 +70,47 @@ data class PurchasesColors(val text: Int, val muted: Int, val line: Int, val pre
 }
 
 /**
- * The purchases page: a lazy list whose first item is the page's column (the activity's Views with
- * the Compose table above the rows), then the rows and, after a short table, the button to add one.
- * One instance per activity.
+ * The purchases page, drawn by Compose: a lazy list whose first item is the page's parts (its heading and the table
+ * above the rows, with the column's padding round them), then the rows and, after a short table, the button to add
+ * one. As the page comes on screen its heading can be revealed apart ([RevealsTop]). One instance per activity.
  */
 class PurchasesHost(context: Context, private val model: PurchasesViewModel,
-                    private val open: (Portfolio.Purchase) -> Unit) {
-    private val top = mutableStateOf<View?>(null)
+                    private val open: (Portfolio.Purchase) -> Unit) : RevealsTop {
+    private val header = mutableStateOf<List<PagePart>>(emptyList())
+    private val headerPadding = mutableStateOf(Rect())
+
+    /** The heading, the first of the page's parts, and its reveal. */
+    private val pageTop = PageTop()
     private val bottom = mutableStateOf<PageAction?>(null)
     private var motion = BooleanSupplier { false }
     private val colors = mutableStateOf<PurchasesColors?>(null)
-    private val side = mutableStateOf(12)
     private val list = model.listPosition.let { LazyListState(it[0], it[1]) }
 
     val view: ComposeView = ComposeView(context).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
+            pageTop.Motion()
             val state by model.state.collectAsStateWithLifecycle()
             colors.value?.let { Page(state, it) }
         }
     }
 
+    override val firstHeight: Int get() = pageTop.height
+
+    override fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator) = pageTop.reveal(alpha, millis, easing)
+
+    override fun settle() = pageTop.settle()
+
     /**
-     * Fills the page (already placed by the activity) with [header] (the activity's content column)
-     * on top and the button [add] after the rows (null when the button is in the header or the ledger
-     * is still loading); [motion] (the app's motion) shrinks it while held.
+     * Fills the page with [header] (its parts, with [padding] in pixels round them, as the column had) on top and
+     * the button [add] after the rows (null when the button is in the header or the ledger is still loading);
+     * [motion] (the app's motion) shrinks it while held. The rows and the button stand [SIDE_DP] from the sides.
      */
-    fun attach(header: View, add: PageAction?, palette: AuroraTheme.Palette, sidePaddingDp: Int,
+    fun attach(header: List<PagePart>, padding: Rect, add: PageAction?, palette: AuroraTheme.Palette,
                motion: BooleanSupplier) {
         colors.value = PurchasesColors.from(palette)
-        side.value = sidePaddingDp
-        top.value = header
+        this.header.value = header.toList()
+        headerPadding.value = Rect(padding)
         this.motion = motion
         bottom.value = add
     }
@@ -116,14 +129,16 @@ class PurchasesHost(context: Context, private val model: PurchasesViewModel,
         }
         LazyColumn(Modifier.fillMaxSize().background(Color(c.page)).testTag("purchases.list"), state = list,
             contentPadding = PaddingValues(bottom = 8.dp)) {
-            item(key = "header") { Hosted(top.value) }
+            item(key = "header") {
+                PageParts(header.value, pageTop, Modifier.fillMaxWidth().padding(paddingOf(headerPadding.value)))
+            }
             items(state.lines, key = { it.purchase.id }) { line ->
-                Line(line, c, Modifier.padding(horizontal = side.value.dp)) { open(line.purchase) }
+                Line(line, c, Modifier.padding(horizontal = SIDE_DP.dp)) { open(line.purchase) }
             }
             bottom.value?.let { add ->
                 item(key = "add") {
                     // 4dp above and below, as the button's View had.
-                    KitPageAction(add, motion, Modifier.padding(horizontal = side.value.dp)
+                    KitPageAction(add, motion, Modifier.padding(horizontal = SIDE_DP.dp)
                         .padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
                 }
             }
@@ -131,30 +146,11 @@ class PurchasesHost(context: Context, private val model: PurchasesViewModel,
     }
 }
 
+/** Space between the sides of the page and the rows or the button under them (dp). */
+private const val SIDE_DP = 12
+
 /** Space above and below the button to add a purchase (dp). */
 private const val BUTTON_MARGIN_DP = 4
-
-/** A View built by the activity, moved into this list item. */
-@Composable
-private fun Hosted(child: View?, modifier: Modifier = Modifier) {
-    if (child == null) return
-    AndroidView(
-        factory = { c -> FrameLayout(c) },
-        update = { frame ->
-            if (frame.childCount != 1 || frame.getChildAt(0) !== child) {
-                frame.removeAllViews()
-                (child.parent as? ViewGroup)?.removeView(child)
-                val size = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT)
-                (child.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-                    size.setMargins(it.leftMargin, it.topMargin, it.rightMargin, it.bottomMargin)
-                }
-                frame.addView(child, size)
-            }
-        },
-        modifier = modifier.fillMaxWidth(),
-    )
-}
 
 /** One purchase: coin and date, then price, quantity and invested, aligned right. */
 @Composable

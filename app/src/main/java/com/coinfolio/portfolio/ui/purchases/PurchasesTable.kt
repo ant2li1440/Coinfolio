@@ -1,14 +1,11 @@
 package com.coinfolio.portfolio.ui.purchases
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
@@ -18,13 +15,15 @@ import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import java.util.function.BooleanSupplier
 import kotlin.math.max
 
 /*
  * The table above the purchases (the count, «Покупок пока нет» or the columns' labels, and the button when it
- * goes above the rows) drawn by Compose, as the Views of PurchasesPage drew it before, to the pixel.
+ * goes above the rows) drawn by Compose, as the Views of PurchasesPage drew it before, to the pixel: a part of the
+ * page under its heading, at the top of the purchases' list.
  */
 
 /** Space above the table, under the count, round a label and round the row of labels (dp). */
@@ -49,15 +48,16 @@ private val COLUMNS = listOf("Дата" to DATE_SHARE, "Цена, USD" to 1f, "�
  */
 class PurchasesTableState(val loading: Boolean, val count: String, val empty: Boolean, val add: PageAction?)
 
-/** The table for the page's column, where its Views were. */
-class PurchasesTable(private val context: Context) {
-    /** The table's view; [motion] (the app's motion) shrinks a held button. */
-    fun view(state: PurchasesTableState, colors: KitColors, motion: BooleanSupplier): View =
-        ComposeView(context).apply { setContent { Table(state, colors, motion) } }
+/** The table as a part of the page, under its heading. */
+object PurchasesTable {
+    const val LOADING = "Загружаем портфель…"
+    const val EMPTY = "Покупок пока нет"
 
-    companion object {
-        const val LOADING = "Загружаем портфель…"
-        const val EMPTY = "Покупок пока нет"
+    /** The table in [state] as a part of the page; [motion] (the app's motion) shrinks a held button. */
+    @JvmStatic
+    fun part(state: PurchasesTableState, colors: KitColors, motion: BooleanSupplier): PagePart = object : PagePart {
+        @Composable
+        override fun Content() = Table(state, colors, motion)
     }
 }
 
