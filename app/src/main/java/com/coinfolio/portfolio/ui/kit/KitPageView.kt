@@ -13,7 +13,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
@@ -23,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.coinfolio.portfolio.ui.nav.PageNav
+import com.coinfolio.portfolio.ui.nav.PageRoute
 
 /** What a page shows, drawn by Compose where the page is: a column of parts, a list of rows, the purchases. */
 interface PageContent {
@@ -33,7 +34,8 @@ interface PageContent {
 
 /**
  * The page on screen: one Compose view drawing what the page shows ([content]), all of the page, which scrolls by
- * itself; it shows one page after another, each drawn afresh. With a [pull] the page is pulled down from its top to
+ * itself; it shows one page after another, each drawn afresh, as the destination of the pages' navigation graph
+ * ([PageNav]) at the page's route ([show]). With a [pull] the page is pulled down from its top to
  * refresh the prices: a spinner comes down with it, and a pull far enough runs [Pull.refresh] as the finger lifts; the
  * spinner goes back at once. A pull on a page scrolled down scrolls the page back first.
  *
@@ -45,18 +47,18 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
     /** The pull that refreshes prices: its spinner in [color] on a circle of [circle], and what a pull runs. */
     class Pull(val color: Int, val circle: Int, val refresh: Runnable)
 
-    private val shown = mutableStateOf<PageContent?>(null)
     private val pulled = mutableStateOf(pull)
 
-    /**
-     * What the page shows; null before it is given any. Told from outside Compose, so it is written in a snapshot of
-     * its own and applied at once (see SyncLine).
-     */
+    /** The pages' navigation graph: the page shown is its destination at the page's route. */
+    val nav = PageNav(context)
+
+    /** What the page shows; null before it is given any. Given here, it is shown at the route shown now ([show]). */
     var content: PageContent?
-        get() = shown.value
-        set(value) {
-            Snapshot.withMutableSnapshot { shown.value = value }
-        }
+        get() = nav.page
+        set(value) = show(nav.route, value)
+
+    /** Shows [page] (none: nothing) at [route]: the graph goes there at once, as a page of [PageRoute] it is. */
+    fun show(route: String, page: PageContent?) = nav.show(route, page)
 
     /**
      * The pull that refreshes prices on the page shown, or null: the page is not pulled. Told from outside Compose,
@@ -78,13 +80,13 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
 
     @Composable
     override fun Content() {
-        val page = shown.value ?: return
+        if (nav.page == null) return
         val pull = pulled.value
         slide.Motion()
         // All of the page moves, as the page's View did: read as it is drawn, so a slide draws again, not composes.
         val slid = Modifier.graphicsLayer { translationY = slide.offsetPx }
-        // Each page is drawn afresh, remembering nothing of the page before it, as a new View for each page did.
-        val drawn: @Composable () -> Unit = { key(page) { page.Content() } }
+        // The graph draws the page shown: its destination at the page's route.
+        val drawn: @Composable () -> Unit = { nav.Host() }
         if (pull == null) Whole(slid, drawn) else Pulled(pull, slid, drawn)
     }
 }

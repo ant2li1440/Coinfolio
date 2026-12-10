@@ -32,6 +32,22 @@ class PageRouteTest {
         for (page in pages) assertEquals(page.route, page, PageRoute.parse(page.route))
     }
 
+    @Test fun backGoesThroughThePagesUnderARoute() {
+        assertEquals(listOf("portfolio"), PageRoute.stack("portfolio"))
+        for (section in PageRoute.SECTIONS - "portfolio") {
+            assertEquals(section, listOf("portfolio", section), PageRoute.stack(section))
+        }
+        assertEquals(listOf("portfolio", "coin/bitcoin"), PageRoute.stack("coin/bitcoin"))
+        assertEquals(
+            listOf("portfolio", "coin/bitcoin", "coin/bitcoin/history"),
+            PageRoute.stack("coin/bitcoin/history"),
+        )
+        assertEquals("The sign-in page is alone", listOf("signin"), PageRoute.stack(PageRoute.SIGN_IN))
+        for (route in listOf("", "add", "coin/Bitcoin", PageRoute.COIN)) {
+            assertEquals("Drawn where the home page is: $route", listOf("portfolio"), PageRoute.stack(route))
+        }
+    }
+
     @Test fun aRouteThatNamesNoPageIsNotParsed() {
         for (route in listOf(null, "", "Portfolio", "add", "coin/", "coin//history", "coin/Bitcoin", "coin/a/b",
             "coin/bitcoin/history/x", "coins/bitcoin", PageRoute.COIN, PageRoute.COIN_HISTORY)) {

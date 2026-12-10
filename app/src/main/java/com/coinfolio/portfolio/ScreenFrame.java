@@ -14,6 +14,7 @@ import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.PageView;
 import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.nav.BottomBar;
+import com.coinfolio.portfolio.ui.nav.PageRoute;
 
 import java.util.Collections;
 import java.util.List;
@@ -21,9 +22,9 @@ import java.util.function.IntFunction;
 
 /**
  * The frame every screen is drawn into: the app shell with the page above the bottom tabs. The page is one Compose
- * view ([PageView]) for the activity's life, which scrolls by itself; each render begins a new page in it: the page's
- * parts or, for a long home page, a list of rows with the page's parts on top, pulled to refresh prices on the home
- * page.
+ * view ([PageView]) for the activity's life, which scrolls by itself; each render begins a new page in it, at the
+ * page's route in the pages' navigation graph: the page's parts or, for a long home page, a list of rows with the
+ * page's parts on top, pulled to refresh prices on the home page.
  */
 final class ScreenFrame {
     interface Host {
@@ -49,6 +50,8 @@ final class ScreenFrame {
     private BottomBar bottomBar;
     /** How many pages have been begun: each render begins one; 0 before the first. */
     int screens;
+    /** The route of the page begun last ([PageRoute]): where the page is shown in the pages' navigation graph. */
+    private String route = PageRoute.START;
     /** What draws the page: one Compose view, made with the first page and kept. */
     PageView pageView;
     /** The room round the page's parts (in pixels), as the page's column of Views had round its Views. */
@@ -71,17 +74,19 @@ final class ScreenFrame {
     }
 
     /**
-     * Starts a new page, showing nothing yet, pulled to refresh prices when [pull]. [roomy] pages get wider margins.
+     * Starts a new page at [route], showing nothing yet, pulled to refresh prices when [pull]. [roomy] pages get wider
+     * margins.
      */
-    void begin(AuroraTheme.Palette palette, boolean roomy, boolean pull) {
+    void begin(AuroraTheme.Palette palette, boolean roomy, boolean pull, String route) {
         screens++;
+        this.route = route;
         rowsList = null;
         composeTop = null;
         column = null;
         int side = kit.dp(roomy ? 16 : 12);
         padding = new Rect(side, kit.dp(roomy ? 10 : 4), side, kit.dp(roomy ? 24 : 8));
         if (pageView == null) pageView = new PageView(activity, null);
-        pageView.setContent(null);
+        pageView.show(route, null);
         pageView.setPull(pull ? new PageView.Pull(palette.accent, palette.card, host::refreshPrices) : null);
     }
 
@@ -129,7 +134,7 @@ final class ScreenFrame {
             LazyRows list = new LazyRows(pageView, kit.dp(12), this::scrollStateChanged);
             // Until the page gives it its parts, the list's top is the page's padding.
             list.setTop(column != null ? column.getParts() : Collections.emptyList(), padding());
-            pageView.setContent(list);
+            pageView.show(route, list);
             rowsList = list;
             composeTop = list;
             listMoving = false;
@@ -145,7 +150,7 @@ final class ScreenFrame {
 
     /** Shows [page], drawn by Compose with [top] as its top row, on the page, in place of what it showed before. */
     void showPage(PageContent page, RevealsTop top) {
-        pageView.setContent(page);
+        pageView.show(route, page);
         composeTop = top;
         rowsList = null;
     }

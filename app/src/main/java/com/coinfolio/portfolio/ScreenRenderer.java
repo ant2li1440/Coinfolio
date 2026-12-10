@@ -7,6 +7,7 @@ import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.RevealsTop;
+import com.coinfolio.portfolio.ui.nav.PageRoute;
 import com.coinfolio.portfolio.ui.settings.Tone;
 import com.coinfolio.portfolio.ui.sync.SyncLine;
 import com.google.firebase.auth.FirebaseUser;
@@ -83,7 +84,8 @@ final class ScreenRenderer {
         nav.rendered();
         FirebaseUser user = a.auth.getCurrentUser();
         boolean keepExistingLayout = user == null || nav.roomy();
-        frame.begin(a.look.palette, keepExistingLayout, user != null && a.nav.home());
+        frame.begin(a.look.palette, keepExistingLayout, user != null && a.nav.home(),
+                user == null ? PageRoute.SIGN_IN : nav.route());
         drawn = true;
         attachScreen(user);
         a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.ui.kit.PageContent
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.nav.PageRoute
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,7 +111,7 @@ class ScreenFrameTest {
 
     @Test fun aPageHasTheMarginsAndPullItAskedFor() {
         assertEquals("No page before the first", 0, frame.screens)
-        frame.begin(theme, true, false)
+        frame.begin(theme, true, false, PageRoute.START)
         assertEquals(1, frame.screens)
         assertEquals(Rect(kit.dp(16), kit.dp(10), kit.dp(16), kit.dp(24)), frame.padding())
         assertFalse(frame.pageView.pulls)
@@ -118,7 +119,7 @@ class ScreenFrameTest {
         assertNull(frame.page())
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         val view = frame.pageView
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         assertEquals("A new page", 2, frame.screens)
         assertSame("Drawn by the same view", view, frame.pageView)
         assertEquals(Rect(kit.dp(12), kit.dp(4), kit.dp(12), kit.dp(8)), frame.padding())
@@ -130,12 +131,12 @@ class ScreenFrameTest {
     /** Each page is drawn afresh, remembering nothing of the page before it, though drawn by the same view. */
     @Test fun eachPageIsDrawnAfresh() {
         val made = intArrayOf(0)
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showColumn(listOf(Remembering(made)), false, 0)
         idle()
         assertEquals(1, made[0])
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showColumn(listOf(Remembering(made)), false, 0)
         idle()
@@ -153,17 +154,17 @@ class ScreenFrameTest {
 
     /** A page without the pull after the home page, drawn by the same view, is not pulled. */
     @Test fun onlyThePageThatAsksForThePullIsPulled() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         idle()
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, "analytics")
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         idle()
         pull(frame.pageView, kit.dp(PULL_DP))
         assertEquals(emptyList<String>(), calls)
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         idle()
@@ -173,7 +174,7 @@ class ScreenFrameTest {
 
     /** A finger pulling the home page down from its top far enough refreshes the prices as it lifts. */
     @Test fun aPullFromTheTopOfTheHomePageRefreshesPrices() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         idle()
@@ -185,7 +186,7 @@ class ScreenFrameTest {
 
     /** A page without the pull (any but the home page) pulled down refreshes nothing. */
     @Test fun aPageWithoutThePullRefreshesNothing() {
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, "analytics")
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         idle()
@@ -194,7 +195,7 @@ class ScreenFrameTest {
     }
 
     @Test fun theShellIsMadeOnceWithThePageAboveTheTabs() {
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         val shell = frame.appShell
         assertSame(shell, (activity.findViewById<ViewGroup>(android.R.id.content)).getChildAt(0))
@@ -202,7 +203,7 @@ class ScreenFrameTest {
         assertSame(frame.pageView, shell.getChildAt(0))
         assertSame(frame.bottomNavigation, shell.getChildAt(1))
         assertEquals(View.VISIBLE, frame.bottomNavigation.visibility)
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, false, null)
         assertSame(shell, frame.appShell)
         assertEquals("The same page view, showing the next page", 2, shell.childCount)
@@ -211,7 +212,7 @@ class ScreenFrameTest {
     }
 
     @Test fun rowsGoOnThePageAndThePagesPartsAreOnTopOfTheList() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(3, BlankRows.of(ROW_DP), kit.dp(2))
         frame.showRowsTop(listOf(BlankPart(ROW_DP, HEADER)))
@@ -250,7 +251,7 @@ class ScreenFrameTest {
 
     /** On a list the pull refreshes prices only at the list's start: scrolled down, the list scrolls back first. */
     @Test fun thePullRefreshesPricesOnlyWhenTheListIsAtItsStart() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
@@ -277,7 +278,7 @@ class ScreenFrameTest {
 
     /** On a page showing its parts the pull refreshes prices only when the page is at its top. */
     @Test fun thePullRefreshesPricesOnlyWhenThePageIsAtItsTop() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showColumn(listOf(BlankPart(TALLER_PART_DP, HEADER), BlankPart(TALLER_PART_DP, FIELD)), false, 0)
         idle()
@@ -296,7 +297,7 @@ class ScreenFrameTest {
      * that it is at rest once the fling ends.
      */
     @Test fun aListDraggedUpByAFingerScrollsWithoutARefresh() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
@@ -345,7 +346,7 @@ class ScreenFrameTest {
      * on screen: up when it is below the list's bottom, down when it is above the list's top.
      */
     @Test fun aPartAskingToBeSeenIsScrolledOnScreen() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         val field = AskingPart(FIELD_DP, FIELD)
         frame.showRows(30, BlankRows.of(TALL_ROW_DP), 0)
@@ -366,7 +367,7 @@ class ScreenFrameTest {
 
     /** A part taller than the list asking to be seen has its top brought to the list's top, as a ScrollView does. */
     @Test fun aPartTallerThanTheListAskingToBeSeenShowsItsTop() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         val taller = AskingPart(TALLER_PART_DP, FIELD)
         frame.showRows(30, BlankRows.of(TALL_ROW_DP), 0)
@@ -385,7 +386,7 @@ class ScreenFrameTest {
      * is whole on screen.
      */
     @Test fun aRowTakingFocusIsScrolledOnScreen() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(30, BlankRows.focusable(FOCUS_ROW_DP), 0)
         idle()
@@ -406,7 +407,7 @@ class ScreenFrameTest {
 
     /** The parts scrolled off the list and back are in the list again: their item is made anew with them. */
     @Test fun thePartsScrolledAwayAndBackAreInTheListAgain() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(60, BlankRows.of(TALL_ROW_DP), 0)
         frame.showRowsTop(listOf(BlankPart(ROW_DP, HEADER)))
@@ -422,7 +423,7 @@ class ScreenFrameTest {
 
     /** Asked to glide to an item, the list gets there with it at its top. */
     @Test fun aListGlidesToAnItem() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(60, BlankRows.of(TALL_ROW_DP), 0)
         idle()
@@ -434,7 +435,7 @@ class ScreenFrameTest {
     }
 
     @Test fun onlyTheHomeListReportsScrollingAndANewListStartsAtRest() {
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(2, BlankRows.of(ROW_DP), 0)
         val earlier = frame.rowsList
@@ -444,7 +445,7 @@ class ScreenFrameTest {
         frame.scrollStateChanged(earlier, false)
         assertTrue("Stopped", frame.listIdle())
         frame.scrollStateChanged(earlier, true)
-        frame.begin(theme, false, false)
+        frame.begin(theme, false, false, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showRows(2, BlankRows.of(ROW_DP), 0)
         assertTrue("A new list starts at rest", frame.listIdle())
@@ -457,7 +458,7 @@ class ScreenFrameTest {
     }
 
     @Test fun aPageShowsWhatItIsGivenInPlaceOfWhatItShowed() {
-        frame.begin(theme, true, false)
+        frame.begin(theme, true, false, PageRoute.START)
         frame.attach(theme, true, "purchases")
         val page = Blank()
         frame.showPage(page, null)
@@ -478,7 +479,7 @@ class ScreenFrameTest {
 
     /** A portfolio grown long: the list takes the place of the page drawn as one Compose view, with its parts. */
     @Test fun aListTakesThePlaceOfTheComposePage() {
-        frame.begin(theme, false, true)
+        frame.begin(theme, false, true, PageRoute.START)
         frame.attach(theme, true, "portfolio")
         frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
         val column = frame.column
