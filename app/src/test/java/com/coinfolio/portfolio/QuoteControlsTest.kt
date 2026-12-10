@@ -4,10 +4,8 @@ import android.app.Dialog
 import android.content.Context
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.LinearLayout
-import android.widget.Switch
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -133,12 +131,6 @@ class QuoteControlsTest {
         }
     }
 
-    private fun views(v: View, out: MutableList<View> = mutableListOf()): MutableList<View> {
-        out += v
-        if (v is ViewGroup) for (i in 0 until v.childCount) views(v.getChildAt(i), out)
-        return out
-    }
-
     /** The status line and «↻ Обновить цены и историю» as the history panel ends with them. */
     private fun panel() = LinearLayout(activity).also { addRefresh(it) }
 
@@ -258,10 +250,14 @@ class QuoteControlsTest {
         controls.showSettings()
         val dialog = latestDialog()
         val root = dialog.window!!.decorView
-        val auto = views(root).filterIsInstance<Switch>().single()
+        val auto = UiToggles.all(root).single()
+        assertEquals(UiToggles.Kind.SWITCH, auto.kind)
+        assertEquals("Автоматическое обновление", auto.label)
+        assertTrue(auto.on)
         assertTrue("The interval can be chosen", button(root, EVERY_5)!!.enabled)
-        auto.performClick()
+        assertTrue(auto.click())
         assertFalse(model.auto)
+        assertFalse(UiToggles.all(root).single().on)
         assertFalse("Not while prices are refreshed by hand", button(root, EVERY_5)!!.enabled)
         assertEquals(listOf("auto=false"), saved)
     }

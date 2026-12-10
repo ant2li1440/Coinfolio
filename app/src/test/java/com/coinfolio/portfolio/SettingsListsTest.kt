@@ -2,9 +2,6 @@ package com.coinfolio.portfolio
 
 import android.app.Dialog
 import android.os.Looper
-import android.view.View
-import android.view.ViewGroup
-import android.widget.RadioButton
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -93,18 +90,12 @@ class SettingsListsTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun <T : View> find(v: View, type: Class<T>, out: MutableList<T> = mutableListOf()): List<T> {
-        if (type.isInstance(v)) out += type.cast(v)!!
-        if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i), type, out)
-        return out
-    }
-
     /** Opens «Внешний вид» and picks «Постоянное изображение» [named] so in it: that opens the list of artworks. */
     private fun fixedArtList(named: String = "Постоянное изображение"): Dialog {
         dialogs.showAppearance()
         shadowOf(Looper.getMainLooper()).idle()
         val appearance = ShadowDialog.getLatestDialog()
-        find(appearance.window!!.decorView, RadioButton::class.java).single { it.text == named }.performClick()
+        assertTrue(UiToggles.find(appearance.window!!.decorView, named).click())
         return shown()
     }
 

@@ -13,7 +13,6 @@ import android.view.FrameMetrics;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
-import android.widget.Switch;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
@@ -58,13 +57,14 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
                 activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.APPEARANCE);
             });
             // «Внешний вид» is drawn by Compose (KitDialog): its form joins the window after Compose lays it out.
-            await(()->findView(activeDialog().getWindow().getDecorView(),v->v instanceof Switch)!=null);
+            await(()->UiToggles.all(activeDialog().getWindow().getDecorView()).stream()
+                    .anyMatch(toggle->ANIMATION.equals(toggle.getLabel())));
             onMain(()->{
                 Dialog dialog=activeDialog();
                 assertEquals(R.style.AuroraMotionWindow,dialog.getWindow().getAttributes().windowAnimations);
-                Switch toggle=(Switch)findView(dialog.getWindow().getDecorView(),v->v instanceof Switch);
-                assertTrue(toggle.isChecked());
-                toggle.performClick();
+                UiToggles.Toggle toggle=UiToggles.find(dialog.getWindow().getDecorView(),ANIMATION);
+                assertTrue(toggle.getOn());
+                assertTrue(toggle.click());
                 assertFalse(motion().enabled());
                 assertEquals(0,dialog.getWindow().getAttributes().windowAnimations);
                 dialog.dismiss();
@@ -320,6 +320,8 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
 
     /** The portfolio's value on the home page is described as «<amount>. Открыть историю стоимости». */
     private static final String HISTORY=". Открыть историю стоимости";
+    /** The switch of «Внешний вид» that turns the interface animation off and on. */
+    private static final String ANIMATION="Анимация интерфейса";
 
     /** The first coin's row on the home page is described as beginning so. */
     private static final String FIRST_COIN="Позиция 1.";

@@ -98,18 +98,24 @@ object UiNodes {
 
     /**
      * The visible views under [view], in drawing order: [compose] meets each node of a Compose root a screen reader
-     * finds ([isShown]) as it is (not merged into its parent), [plain] every other view.
+     * finds ([isShown]) as it is (not merged into its parent), or as a screen reader hears it, its parts merged into it
+     * ([merging]); [plain] every other view.
      */
-    internal fun walk(view: View, compose: (ViewRootForTest, SemanticsNode) -> Unit, plain: (View) -> Unit) {
+    internal fun walk(
+        view: View,
+        compose: (ViewRootForTest, SemanticsNode) -> Unit,
+        merging: Boolean = false,
+        plain: (View) -> Unit,
+    ) {
         if (view.visibility != View.VISIBLE) return
         if (view is ViewRootForTest) {
-            for (node in view.laidOutNodes(merging = false)) {
+            for (node in view.laidOutNodes(merging)) {
                 if (node.isShown()) compose(view, node)
             }
         } else {
             plain(view)
         }
-        if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i), compose, plain)
+        if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i), compose, merging, plain)
     }
 
     private fun collect(view: View, out: MutableList<Node>, whole: Boolean) {
