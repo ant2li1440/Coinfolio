@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.app.AlertDialog;
 import android.graphics.Rect;
 
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -49,7 +48,7 @@ final class PurchasesPage {
         void showPage(PageContent page, RevealsTop top);
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
-        AlertDialog.Builder dialog();
+        KitDialog.Builder question();
         void render();
     }
 
@@ -120,7 +119,7 @@ final class PurchasesPage {
     void showOrder() {
         BooleanSupplier session = host.session();
         PurchasesViewModel model = host.model();
-        host.dialog().setTitle("Порядок покупок")
+        host.question().setTitle("Порядок покупок")
                 .setSingleChoiceItems(new String[]{"Сначала новые", "Сначала старые"},
                         model.getNewestFirst() ? 0 : 1, (dialog, index) -> {
                             dialog.dismiss();

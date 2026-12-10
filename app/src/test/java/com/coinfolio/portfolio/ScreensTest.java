@@ -175,9 +175,15 @@ public class ScreensTest {
         idle();
         Dialog menu = ShadowDialog.getLatestDialog();
         assertNotNull("operation menu", menu);
-        assertEquals("sale, swap, income, fee, actual balance", 5, UiDialogs.items(menu).size());
-        assertEquals("Продать", UiDialogs.items(menu).get(0));
-        menu.dismiss();
+        assertEquals("drawn by Compose", "KitDialog", menu.getClass().getSimpleName());
+        assertEquals("BTC · Операция", UiDialogs.title(menu));
+        assertEquals("sale, swap, income, fee, actual balance", java.util.Arrays.asList("Продать",
+                "Обменять на другую монету", "Начисление (стейкинг, аирдроп)", "Списать комиссию",
+                "Указать фактический остаток"), UiDialogs.items(menu));
+        assertEquals("Закрыть", UiDialogs.negative(menu).getText());
+        assertTrue(UiDialogs.negative(menu).press());
+        idle();
+        assertFalse("«Закрыть» closes the menu", menu.isShowing());
         tap("К портфелю");
         idle();
         assertEquals(null, fixture.get("selectedCoinId"));

@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -108,7 +107,7 @@ class CoinValueLookTest {
         override fun back() = Unit
         override fun history(coin: String, title: String, top: Int): PagePart = NoHistory
         override fun forms(): OperationForms = error("No forms on this page")
-        override fun dialog() = AlertDialog.Builder(activity)
+        override fun question() = KitDialog.Builder(activity) { false }
         override fun render() = Unit
     })
 

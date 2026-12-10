@@ -273,6 +273,7 @@ final class ServiceGraph {
             @Override public void saveAuto(boolean on){a.models.settings().setAutoPrices(on);}
             @Override public void saveMinutes(int minutes){a.models.settings().setPriceMinutes(minutes);}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void show(AlertDialog dialog){a.dialogs().show(dialog);}
         });
         return quoteControls;

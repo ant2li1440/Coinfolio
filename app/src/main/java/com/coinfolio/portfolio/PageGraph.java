@@ -141,7 +141,7 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void render(){a.render();}
         });
         return purchasesPage;
@@ -248,7 +248,7 @@ final class PageGraph {
                 return panel;
             }
             @Override public OperationForms forms(){return a.services.forms();}
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void render(){a.render();}
         });
         return coinPage;

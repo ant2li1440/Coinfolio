@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
@@ -57,7 +56,7 @@ final class CoinPage {
          */
         PagePart history(String coin, String title, int top);
         OperationForms forms();
-        AlertDialog.Builder dialog();
+        KitDialog.Builder question();
         void render();
     }
 
@@ -182,7 +181,7 @@ final class CoinPage {
     void showOperationMenu(String id) {
         String[] items = {"Продать", "Обменять на другую монету", "Начисление (стейкинг, аирдроп)",
                 "Списать комиссию", "Указать фактический остаток"};
-        host.dialog().setTitle(host.asset(id).symbol + " · Операция")
+        host.question().setTitle(host.asset(id).symbol + " · Операция")
                 .setItems(items, (d, index) -> {
                     OperationForms forms = host.forms();
                     if (index == 0) forms.showSale(null, id);

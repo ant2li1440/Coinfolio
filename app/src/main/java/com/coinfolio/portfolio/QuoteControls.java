@@ -58,6 +58,7 @@ final class QuoteControls {
         void saveAuto(boolean on);
         void saveMinutes(int minutes);
         AlertDialog.Builder dialog();
+        KitDialog.Builder question();
         void show(AlertDialog dialog);
     }
 
@@ -203,7 +204,7 @@ final class QuoteControls {
         int minutes = q.getMinutes();
         String every = I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min");
         PageButtonView interval = kit.dialogButton(every, () -> {});
-        interval.setAction(() -> host.dialog().setTitle("Интервал обновления")
+        interval.setAction(() -> host.question().setTitle("Интервал обновления")
                 .setItems(new String[]{"5 минут", "15 минут", "30 минут", "60 минут"}, (dialog, index) -> {
                     int chosen = new int[]{5, 15, 30, 60}[index];
                     q.setMinutes(chosen);

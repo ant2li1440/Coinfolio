@@ -14,6 +14,7 @@ import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -133,6 +134,48 @@ class PurchasesScreenTest {
         assertNotNull(findText(fixture.activity.window.decorView, "Покупок пока нет"))
         assertNotNull(findText(fixture.activity.window.decorView, "0 покупок"))
         assertNotNull(UiNodes.find(fixture.activity.window.decorView, "+  Добавить покупку"))
+    }
+
+    /** «Порядок покупок», opened from its icon on the purchases page. */
+    private fun orderList(): Dialog {
+        open()
+        assertTrue(UiNodes.find(fixture.activity.window.decorView, I18n.tr("Порядок покупок")!!)!!.click())
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdleIfShown()
+        return org.robolectric.shadows.ShadowDialog.getLatestDialog()
+    }
+
+    private fun model() = fixture.invoke("purchasesModel") as com.coinfolio.portfolio.ui.purchases.PurchasesViewModel
+
+    @Test fun theOrderListClosesOnAChoiceAndClosingItKeepsTheOrder() {
+        val order = orderList()
+        assertEquals("drawn by Compose", "KitDialog", order.javaClass.simpleName)
+        assertEquals("Порядок покупок", UiDialogs.title(order))
+        assertEquals("Закрыть", UiDialogs.negative(order).text)
+
+        UiDialogs.negative(order).press()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(order.isShowing)
+        assertEquals("«Закрыть» keeps the order", true, model().newestFirst)
+
+        val again = orderList()
+        assertTrue(UiDialogs.choose(again, 1))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse("a choice closes the list", again.isShowing)
+        assertEquals(false, model().newestFirst)
+    }
+
+    @Test fun theOrderListIsOfferedInEnglish() {
+        I18n.use(true)
+        try {
+            val order = orderList()
+
+            assertEquals("Purchase order", UiDialogs.title(order))
+            assertEquals(listOf("Newest first", "Oldest first"), UiDialogs.items(order))
+            assertEquals("Close", UiDialogs.negative(order).text)
+        } finally {
+            I18n.use(false)
+        }
     }
 
     @Test fun aLongTableBuildsRowsLazily() {
