@@ -255,6 +255,26 @@ class SettingsDialogsTest {
         assertTrue(!dialog.isShowing)
     }
 
+    /** The theme in use («Авто» at first), chosen again, changes nothing: the dialog stays open. */
+    @Test fun theThemeInUseChosenAgainChangesNothing() {
+        dialogs.showAppearance()
+        assertTrue(toggle("Авто").on)
+        assertTrue(toggle("Авто").click())
+        assertTrue(toggle("Авто").on)
+        assertTrue(latest().isShowing)
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    /** The artworks' change in use («Смена при запуске» at first), chosen again, is saved and the page drawn again. */
+    @Test fun theArtworkChangeInUseChosenAgainDrawsThePageAgain() {
+        dialogs.showAppearance()
+        assertTrue(toggle("Смена при запуске").click())
+        assertEquals(LivingArt.MODE_LAUNCH, LivingArt.mode(activity))
+        assertTrue(toggle("Смена при запуске").on)
+        assertTrue(latest().isShowing)
+        assertEquals(listOf("render"), calls)
+    }
+
     /**
      * «Внешний вид» stays open after a currency is chosen: its row shows the new choice, and the currency
      * chosen before can be chosen again.
