@@ -129,12 +129,10 @@ final class AuroraMotion {
         PageSlide slide = page.getSlide();
         slide.slide(offsetDp * density, 245, EASE);
         moving(slide);
+        // As the page is first drawn, its top row is revealed if it is no higher than a row and the page still slides.
         beforeDraw(page, () -> {
-            int height = top.getFirstHeight();
-            if (height > 0 && height <= Math.round(72 * density) && slide.getMoving()) {
-                top.reveal(.76f, 245, EASE);
-                moving(top);
-            }
+            top.reveal(Math.round(72 * density), slide::getMoving, .76f, 245, EASE);
+            moving(top);
         });
     }
 

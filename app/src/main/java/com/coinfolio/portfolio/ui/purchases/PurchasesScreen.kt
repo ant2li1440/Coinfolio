@@ -91,9 +91,8 @@ class PurchasesHost(private val model: PurchasesViewModel, private val open: (Po
         colors.value?.let { Page(state, it) }
     }
 
-    override val firstHeight: Int get() = pageTop.height
-
-    override fun reveal(alpha: Float, millis: Int, easing: TimeInterpolator) = pageTop.reveal(alpha, millis, easing)
+    override fun reveal(tallest: Int, still: BooleanSupplier, alpha: Float, millis: Int, easing: TimeInterpolator) =
+        pageTop.reveal(tallest, still, alpha, millis, easing)
 
     override fun settle() = pageTop.settle()
 
