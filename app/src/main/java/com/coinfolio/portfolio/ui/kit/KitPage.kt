@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,11 +85,14 @@ class PageTop {
     /** Runs the reveal asked for last, where the page is composed. */
     @Composable
     fun Motion() {
-        val reveal by reveals
+        val reveal = reveals.value
         LaunchedEffect(reveal) {
             val easing = reveal.easing ?: return@LaunchedEffect
-            val spec = tween<Float>(reveal.millis, easing = Easing { easing.getInterpolation(it) })
-            animate(alpha.floatValue, 1f, animationSpec = spec) { value, _ -> alpha.floatValue = value }
+            val spec = tween<Float>(reveal.millis, easing = easingOf(easing))
+            animate(alpha.floatValue, 1f, animationSpec = spec) { value, _ ->
+                // A reveal asked for since (a settle) is not undone by a frame of this one before it is stopped.
+                if (reveals.value === reveal) alpha.floatValue = value
+            }
         }
     }
 
@@ -99,6 +101,9 @@ class PageTop {
 
     private class Reveal(val count: Int, val millis: Int, val easing: TimeInterpolator?)
 }
+
+/** [interpolator], which eases a View's animation, as Compose's easing: the same curve. */
+internal fun easingOf(interpolator: TimeInterpolator): Easing = Easing { interpolator.getInterpolation(it) }
 
 /**
  * A part of a page drawn over the column's margins: as wide as the page, not the column, and, first on the page, from

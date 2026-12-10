@@ -828,8 +828,8 @@ public class AuroraScreenshotTest {
         quotes.replace(prices, quotes.getRanks(), quotes.getTime());
     }
     /** What moves when the page changes: the page's Compose view. */
-    View movingPage() throws Exception {
-        return (View) get("pageView");
+    PageView movingPage() throws Exception {
+        return (PageView) get("pageView");
     }
 
     Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }
