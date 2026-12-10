@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.graphics.Rect;
 import android.view.View;
 
@@ -30,7 +29,7 @@ final class PageHeader {
         void toggleSearch();
         /** The eye that hides and shows amounts. */
         HeadingEye eye();
-        AlertDialog.Builder dialog();
+        KitDialog.Builder question();
         String uid();
         long generation();
         /** [uid]'s session [generation] is still the open one. */
@@ -93,7 +92,7 @@ final class PageHeader {
         long generation = host.generation();
         String[] items = {"История портфеля", "Обновить цены", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON",
                 "Настройки"};
-        host.dialog().setTitle("Портфель").setItems(items, (d, index) -> {
+        host.question().setTitle("Портфель").setItems(items, (d, index) -> {
             if (!host.sameSession(uid, generation)) return;
             if (index == 0) host.openHistory();
             else if (index == 1) host.refreshPrices();

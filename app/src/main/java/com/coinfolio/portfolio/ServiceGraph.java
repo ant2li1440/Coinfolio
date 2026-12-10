@@ -232,7 +232,6 @@ final class ServiceGraph {
             @Override public void requestFolder(Intent intent){
                 a.folder.request(intent);
             }
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){
                 a.pages.settingsPage().showActions(title,message,labels,actions);

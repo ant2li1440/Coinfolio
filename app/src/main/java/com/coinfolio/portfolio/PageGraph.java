@@ -56,7 +56,7 @@ final class PageGraph {
                 homePage().focusSearch();
             }
             @Override public HeadingEye eye(){return a.amounts.headingEye();}
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public String uid(){return a.account.activeUid;}
             @Override public long generation(){return a.account.accountGeneration;}
             @Override public boolean sameSession(String uid,long generation){

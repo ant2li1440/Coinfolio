@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye
 import com.coinfolio.portfolio.ui.kit.PagePart
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -39,6 +40,7 @@ class PageHeaderTest {
     private var subpage = false
     private var home = true
     private var session = true
+    private val dialogs = AccountDialogs(activity, kit, motion) { false }
 
     private val header = PageHeader(activity, kit, object : PageHeader.Host {
         override fun signedIn() = signed
@@ -47,7 +49,7 @@ class PageHeaderTest {
         override fun toggleTheme() { calls += "theme" }
         override fun toggleSearch() { calls += "search" }
         override fun eye() = HeadingEye(EyeLook(false, false, kit.accent)) { calls += "eye" }
-        override fun dialog() = AlertDialog.Builder(activity)
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun uid() = "alice"
         override fun generation() = 7L
         override fun sameSession(uid: String, generation: Long): Boolean {
@@ -71,9 +73,33 @@ class PageHeaderTest {
 
     /** Lets Compose finish what the test started (see InsightsScreenTest). */
     @After fun settle() {
+        dialogs.dismissAll()
+        I18n.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
+
+    /** «Портфель», once it shows. */
+    private fun menu(): Dialog {
+        header.showMenu()
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
+    }
+
+    /** Picks the row [index] of [list] as a finger would, and lets what it does happen. */
+    private fun choose(list: Dialog, index: Int) {
+        assertTrue(UiDialogs.choose(list, index))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** What [list] offers: its title, its rows, its button that goes back and whether it offers another. */
+    private fun offered(list: Dialog) = listOf(
+        UiDialogs.title(list),
+        UiDialogs.items(list),
+        UiDialogs.negative(list).text,
+        UiDialogs.positive(list).shown,
+    )
 
     /**
      * What [add] puts in a page, drawn as the app draws a page: one Compose view, with TOP_DP of room over its parts so
@@ -158,18 +184,44 @@ class PageHeaderTest {
     @Test fun theMenuRunsTheChosenActionForTheSameSession() {
         val expected = listOf("history", "refresh", "excel", "export", "import", "settings")
         for (index in expected.indices) {
-            header.showMenu()
-            assertTrue(UiDialogs.choose(ShadowDialog.getLatestDialog(), index))
+            val menu = menu()
+            choose(menu, index)
+            assertFalse("A choice closes the menu", menu.isShowing)
         }
         assertEquals(expected, calls.filter { !it.startsWith("check") })
         assertTrue(calls.contains("check alice 7"))
     }
 
     @Test fun aMenuChoiceAfterTheAccountChangedDoesNothing() {
-        header.showMenu()
+        val menu = menu()
         session = false
-        assertTrue(UiDialogs.choose(ShadowDialog.getLatestDialog(), 0))
+        choose(menu, 0)
         assertEquals(listOf("check alice 7"), calls)
+    }
+
+    @Test fun theMenuOffersWhatCanBeDoneWithThePortfolioAndClosingItDoesNothing() {
+        val menu = menu()
+
+        assertEquals("drawn by Compose", "KitDialog", menu.javaClass.simpleName)
+        assertEquals(
+            listOf("Портфель", listOf("История портфеля", "Обновить цены", "Экспорт в Excel", "Экспорт JSON",
+                "Импорт JSON", "Настройки"), "Закрыть", false),
+            offered(menu),
+        )
+        assertTrue(UiDialogs.negative(menu).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(menu.isShowing)
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test fun theMenuIsOfferedInEnglish() {
+        I18n.use(true)
+
+        assertEquals(
+            listOf("Portfolio", listOf("Portfolio history", "Refresh prices", "Export to Excel", "Export JSON",
+                "Import JSON", "Settings"), "Close", false),
+            offered(menu()),
+        )
     }
 
     @Test fun anInnerPageHasABackButtonAndItsTitle() {

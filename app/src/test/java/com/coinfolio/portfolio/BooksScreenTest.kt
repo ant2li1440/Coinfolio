@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.data.CloudRepository
 import com.google.firebase.FirebaseApp
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -36,6 +37,7 @@ class BooksScreenTest {
     private var revealed = true
     private var repository: CloudRepository? = null
     private val opened = mutableListOf<String?>()
+    private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private val screen = BooksScreen(activity, kit, object : BooksScreen.Host {
         override fun books() = books
         override fun activeBook() = active
@@ -44,8 +46,8 @@ class BooksScreenTest {
         override fun session() = BooleanSupplier { true }
         override fun open(id: String?) { opened += id }
         override fun operation(action: Consumer<CloudRepository.Completion>) {}
-        override fun dialog() = AlertDialog.Builder(activity)
-        override fun question() = KitDialog.Builder(activity) { false }
+        override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) {}
         override fun post(action: Runnable) = action.run()
     })
@@ -57,10 +59,31 @@ class BooksScreenTest {
         repository = CloudRepository("books-test") // constructor only: no listeners, no writes
     }
 
+    @After fun close() {
+        dialogs.dismissAll()
+        I18n.use(false)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     private fun latest(): Dialog {
         shadowOf(Looper.getMainLooper()).idle()
         return ShadowDialog.getLatestDialog()
     }
+
+    /** Picks the row [index] of [list] as a finger would, and lets what it does happen. */
+    private fun choose(list: Dialog, index: Int) {
+        assertTrue(UiDialogs.choose(list, index))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** What [list] offers: its title, its rows, the row checked (-1: none) and its buttons (null: not shown). */
+    private fun offered(list: Dialog) = listOf(
+        UiDialogs.title(list),
+        UiDialogs.items(list),
+        UiDialogs.chosen(list),
+        listOf(UiDialogs.positive(list), UiDialogs.neutral(list), UiDialogs.negative(list))
+            .map { it.text.takeIf { _ -> it.shown } },
+    )
 
     @Test fun namesFallBackToMainAndPortfolio() {
         assertEquals("Основной", BooksScreen.name(books, null))
@@ -74,8 +97,36 @@ class BooksScreenTest {
         assertEquals(listOf("Основной", "Трейдинг", "Архив · 1"), UiDialogs.items(list))
         // The main portfolio is open: nothing to rename.
         assertFalse(UiDialogs.neutral(list).shown)
-        assertTrue(UiDialogs.choose(list, 1))
+        choose(list, 1)
         assertEquals(listOf<String?>("trade"), opened)
+        assertFalse("A choice closes the list", list.isShowing)
+    }
+
+    @Test fun theListChecksTheOpenBookAndOffersANewOneOrToEditTheOpenOne() {
+        active = "trade"
+        screen.showList()
+        val list = latest()
+
+        assertEquals(
+            listOf("Портфели", listOf("Основной", "Трейдинг", "Архив · 1"), 1,
+                listOf("Новый портфель", "Изменить текущий", null)),
+            offered(list),
+        )
+        choose(list, 1)
+        assertFalse("Choosing the open book closes the list", list.isShowing)
+        assertTrue("and opens nothing", opened.isEmpty())
+    }
+
+    @Test fun theListIsOfferedInEnglish() {
+        I18n.use(true)
+        active = "trade"
+        screen.showList()
+
+        assertEquals(
+            listOf("Portfolios", listOf("Main", "Трейдинг", "Archive · 1"), 1,
+                listOf("New portfolio", "Edit current", null)),
+            offered(latest()),
+        )
     }
 
     @Test fun theArchiveListsArchivedBooks() {
@@ -83,10 +134,50 @@ class BooksScreenTest {
         screen.showList()
         val list = latest()
         assertTrue(UiDialogs.neutral(list).shown)
-        assertTrue(UiDialogs.choose(list, 2))
+        choose(list, 2)
         val archive = latest()
-        assertEquals(listOf("Старый"), UiDialogs.items(archive))
+        assertEquals(listOf("Архив портфелей", listOf("Старый"), -1, listOf(null, null, "Закрыть")), offered(archive))
         assertTrue(opened.isEmpty())
+    }
+
+    @Test fun anArchivedBookOffersToRestoreItOrDeleteItForeverAndDeletingAsksFirst() {
+        screen.showList()
+        val list = latest()
+        choose(list, 2)
+        val archive = latest()
+        choose(archive, 0)
+        val actions = latest()
+
+        assertFalse("A choice closes the archive", archive.isShowing)
+        assertEquals(
+            listOf("Старый", listOf("Восстановить", "Удалить навсегда"), -1, listOf(null, null, "Закрыть")),
+            offered(actions),
+        )
+        assertEquals(
+            "all three drawn by Compose",
+            listOf("KitDialog", "KitDialog", "KitDialog"),
+            listOf(list, archive, actions).map { it.javaClass.simpleName },
+        )
+        choose(actions, 1)
+        val question = latest()
+        assertFalse(actions.isShowing)
+        assertEquals("Удалить «Старый» навсегда?", UiDialogs.title(question))
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test fun theArchiveIsOfferedInEnglish() {
+        I18n.use(true)
+        screen.showList()
+        choose(latest(), 2)
+        val archive = latest()
+        val archiveOffers = offered(archive)
+        choose(archive, 0)
+
+        assertEquals(listOf("Portfolio archive", listOf("Старый"), -1, listOf(null, null, "Close")), archiveOffers)
+        assertEquals(
+            listOf("Старый", listOf("Restore", "Delete forever"), -1, listOf(null, null, "Close")),
+            offered(latest()),
+        )
     }
 
     @Test fun nothingOpensWithoutAnAccountOrWhileAmountsAreHidden() {

@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 
@@ -71,7 +70,6 @@ final class BackupActions {
         void requestFile(int kind, Intent intent);
         /** Opens the system folder picker for automatic copies. */
         void requestFolder(Intent intent);
-        AlertDialog.Builder dialog();
         /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
         /** A settings list whose rows run only for the account that opened it. */
@@ -115,7 +113,7 @@ final class BackupActions {
 
     /** «Экспорт» on the purchases page: Excel to look at, JSON to import later. */
     void chooseExport() {
-        host.dialog().setTitle("Экспорт").setItems(new String[]{"Excel (.xlsx) — таблицы для просмотра",
+        host.question().setTitle("Экспорт").setItems(new String[]{"Excel (.xlsx) — таблицы для просмотра",
                         "JSON — резервная копия для импорта"},
                 (d, index) -> {
                     if (index == 0) exportExcel();
@@ -137,7 +135,7 @@ final class BackupActions {
             String[] dates = new String[versions.length];
             DateFormat format = DateFormat.getDateTimeInstance();
             for (int i = 0; i < versions.length; i++) dates[i] = format.format(new Date(versions[i].lastModified()));
-            host.dialog().setTitle("Восстановить локальную копию")
+            host.question().setTitle("Восстановить локальную копию")
                     .setItems(dates, (dialog, index) -> {
                         if (!session.getAsBoolean() || !host.requireRevealed()) return;
                         readImport(Uri.fromFile(versions[index]), store);
