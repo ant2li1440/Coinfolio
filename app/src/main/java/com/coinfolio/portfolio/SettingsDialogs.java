@@ -74,17 +74,17 @@ final class SettingsDialogs {
     /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
     void showLanguage() {
         String[] modes = {I18n.RU, I18n.EN, I18n.SYSTEM};
-        // Language names stay in their own language, so they can be found in either.
-        CharSequence[] labels = {"Русский", "English", I18n.getEnglish() ? "As on the phone" : "Как в системе"};
+        // Language names stay in their own language, so they can be found in either: «Русский» is not translated.
+        CharSequence[] labels = {"Русский", "English", "Как в системе"};
         int selected = Arrays.asList(modes).indexOf(I18n.mode(activity));
-        new AlertDialog.Builder(activity).setTitle(I18n.getEnglish() ? "Interface language" : "Язык интерфейса")
+        host.question().setTitle("Язык интерфейса")
                 .setSingleChoiceItems(labels, selected, (d, index) -> {
                     d.dismiss();
                     if (index == selected) return;
                     host.settings().setLanguage(modes[index]);
                     PortfolioWidget.updateAll(activity);
                     host.recreate();
-                }).setNegativeButton(I18n.getEnglish() ? "Cancel" : "Отмена", null).show();
+                }).setNegativeButton("Отмена", null).show();
     }
 
     /** «Уведомления»: only the daily summary, at a time the user chooses. */
@@ -256,7 +256,7 @@ final class SettingsDialogs {
         String[] names = new String[arts.size()];
         for (int i = 0; i < arts.size(); i++)
             names[i] = LivingArt.CATEGORIES.get(arts.get(i).getCategory()) + " · " + (i + 1);
-        host.dialog().setTitle("Постоянное изображение").setItems(names, (d, index) -> {
+        host.question().setTitle("Постоянное изображение").setItems(names, (d, index) -> {
             LivingArt.setFixed(activity, arts.get(index).getName());
             host.render();
         }).setNegativeButton("Закрыть", null).show();

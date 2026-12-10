@@ -166,7 +166,7 @@ final class SettingsPage {
      */
     void showActions(String title, String message, String[] labels, Runnable[] actions) {
         BooleanSupplier session = host.session();
-        AlertDialog.Builder builder = host.dialog().setTitle(title)
+        KitDialog.Builder builder = host.question().setTitle(title)
                 .setItems(labels, (dialog, index) -> {
                     if (session.getAsBoolean()) actions[index].run();
                 }).setNegativeButton("Закрыть", null);

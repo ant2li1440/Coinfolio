@@ -2,9 +2,6 @@ package com.coinfolio.portfolio
 
 import android.app.Dialog
 import android.os.Looper
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -13,7 +10,7 @@ import com.google.firebase.FirebaseApp
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -60,12 +57,6 @@ class SettingsScreenTest {
         return dialogs.lastOrNull { it.isShowing }
     }
 
-    private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
-        if (v is TextView) out.add(v.text.toString())
-        if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
-        return out
-    }
-
     @Test fun listShowsEverySectionWithItsCurrentValue() {
         for (title in listOf("Внешний вид", "Данные и источники", "Биржи", "Язык", "Уведомления",
                 "Резервная копия", "Аккаунт и синхронизация", "О приложении"))
@@ -79,12 +70,30 @@ class SettingsScreenTest {
 
     @Test fun backupRowOpensBackupActions() {
         compose.onNodeWithTag("settings.backup").performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-        val dialog = openDialog()
-        assertNotNull("backup dialog", dialog)
-        val labels = texts(dialog!!.window!!.decorView)
-        assertNotNull(labels.firstOrNull { it == "Экспорт JSON" })
-        assertNotNull(labels.firstOrNull { it == "Импорт JSON" })
+        val dialog = shown()
+        assertEquals("Резервная копия", UiDialogs.title(dialog))
+        assertEquals(listOf("Локальные версии", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON",
+            "Выбрать папку для копий"), UiDialogs.items(dialog))
+        assertEquals("Закрыть", UiDialogs.negative(dialog).text)
+    }
+
+    @Test fun theBackupActionsAreOfferedInEnglish() {
+        I18n.use(true)
+        compose.onNodeWithTag("settings.backup").performClick()
+        val dialog = shown()
+        assertEquals("Backup", UiDialogs.title(dialog))
+        assertEquals(listOf("Local versions", "Export to Excel", "Export JSON", "Import JSON",
+            "Choose a backup folder"), UiDialogs.items(dialog))
+        assertEquals("Close", UiDialogs.negative(dialog).text)
+    }
+
+    @Test fun theAccountAndBackupListsAreDrawnByCompose() {
+        compose.onNodeWithTag("settings.account").performClick()
+        val account = shown()
+        assertEquals("KitDialog", account.javaClass.simpleName)
+        account.dismiss()
+        compose.onNodeWithTag("settings.backup").performClick()
+        assertEquals("KitDialog", shown().javaClass.simpleName)
     }
 
     @Test fun exchangesRowOpensExchangesPage() {
@@ -106,6 +115,35 @@ class SettingsScreenTest {
         // The fixture signs in as visual@example.invalid.
         assertEquals("Аккаунт и синхронизация\nvisual@example.invalid", UiDialogs.title(dialog))
         assertEquals(listOf("Выйти из аккаунта"), UiDialogs.items(dialog))
+        assertEquals("Закрыть", UiDialogs.negative(dialog).text)
+        assertFalse("Nothing to agree to", UiDialogs.positive(dialog).shown)
+    }
+
+    @Test fun closingTheAccountListKeepsTheAccount() {
+        compose.onNodeWithTag("settings.account").performClick()
+        val dialog = shown()
+        assertTrue(UiDialogs.negative(dialog).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse("The list closed", dialog.isShowing)
+        assertEquals("Nothing more was asked", dialog, shown())
+    }
+
+    @Test fun signingOutFromTheAccountListAsksFirst() {
+        compose.onNodeWithTag("settings.account").performClick()
+        val dialog = shown()
+        assertTrue(UiDialogs.choose(dialog, 0))
+        val question = shown()
+        assertFalse("The list closed", dialog.isShowing)
+        assertEquals("Выйти из аккаунта?", UiDialogs.title(question))
+    }
+
+    @Test fun theAccountListIsOfferedInEnglish() {
+        I18n.use(true)
+        compose.onNodeWithTag("settings.account").performClick()
+        val dialog = shown()
+        assertEquals("Account and sync\nvisual@example.invalid", UiDialogs.title(dialog))
+        assertEquals(listOf("Sign out"), UiDialogs.items(dialog))
+        assertEquals("Close", UiDialogs.negative(dialog).text)
     }
 
     @Test fun dataRowOpensPricesAndSources() {
