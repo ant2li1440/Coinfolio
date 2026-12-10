@@ -6,6 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
 import java.util.function.BooleanSupplier
 import org.junit.After
@@ -48,11 +51,10 @@ class HistoryPageTest {
         override fun recorder() = recorder
         override fun asset(coin: String) = com.coinfolio.portfolio.domain.Portfolio.asset(coin)
         override fun session() = BooleanSupplier { sameSession }
-        override fun history(coin: String?, after: List<HistoryStatus>): View {
+        override fun history(coin: String?, after: List<HistoryStatus>, top: Int): PagePart {
             charts += coin
-            return LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                for (lines in after) addView(linesView(activity, lines), LinearLayout.LayoutParams(-1, -2))
+            return object : PagePart {
+                @Composable override fun Content() = Column { for (lines in after) lines.Content() }
             }
         }
 
@@ -90,7 +92,7 @@ class HistoryPageTest {
     /** The texts [content] shows, whether Views or Compose draw them (it is put on screen for that). */
     private fun texts(content: View) = UiNodes.texts(onScreen(content)).map { it.value }
 
-    private fun shown(coin: String?) = LinearLayout(activity).also { page.render(it, coin) }
+    private fun shown(coin: String?) = LinearLayout(activity).also { it.addPart(page.part(coin)) }
 
     /** [content] on the screen, so its buttons (Views or Compose) are found as a screen reader finds them. */
     private fun onScreen(content: View): View {

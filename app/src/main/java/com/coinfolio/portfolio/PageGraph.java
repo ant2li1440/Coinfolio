@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.domain.*;
@@ -81,8 +82,10 @@ final class PageGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
-            @Override public View history(String coin,List<HistoryStatus> after){
-                return a.services.history().card(coin,after);
+            @Override public PagePart history(String coin,List<HistoryStatus> after,int top){
+                HistoryPanel panel=a.services.history().card(coin,after);
+                panel.top(top);
+                return panel;
             }
             @Override public HistoryStatus refresh(){return a.services.quoteControls().refreshLines();}
             @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
