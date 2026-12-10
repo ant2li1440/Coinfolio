@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The pictures behind the pages' headers, as the screen and a screen reader meet them: an artwork
- * that dissolves into the page (LivingArtView) and the home header picture (HeroArtPicture) are drawn
+ * that dissolves into the page (LivingArtPicture) and the home header picture (HeroArtPicture) are drawn
  * exactly as recorded in art/pictures.png, a newly shown picture fades in once, and a screen reader
  * passes over them.
  */
@@ -76,6 +76,10 @@ class LivingArtTest {
         return picture
     }
 
+    /** [art] fading towards [fadeToStart], as a view of its own. */
+    private fun artwork(art: LivingArt.Art, fadeToStart: Boolean): View =
+        ComposeView(activity).apply { setContent { LivingArtPicture(art, fadeToStart) } }
+
     /** The home header picture [hero] on a page of the colour PAGE, as a view of its own. */
     private fun heroPicture(hero: HeroArt.Hero): View =
         ComposeView(activity).apply { setContent { HeroArtPicture(hero, PAGE) } }
@@ -101,8 +105,8 @@ class LivingArtTest {
     @Test fun eachPictureIsDrawnAsRecorded() {
         val art = LivingArt.all().first()
         val row = shown(
-            LivingArtView(activity, art, true),
-            LivingArtView(activity, art, false),
+            artwork(art, true),
+            artwork(art, false),
             heroPicture(hero()),
         )
         after(SETTLED_MS)
@@ -130,8 +134,8 @@ class LivingArtTest {
 
     @Test fun anArtworkDissolvesTowardsTheTextAndTheBottom() {
         val art = LivingArt.all().first()
-        val towardsStart = LivingArtView(activity, art, true)
-        val towardsEnd = LivingArtView(activity, art, false)
+        val towardsStart = artwork(art, true)
+        val towardsEnd = artwork(art, false)
         shown(towardsStart, towardsEnd)
         after(SETTLED_MS)
         fun alphaAt(view: View, x: Int, y: Int) = drawn(view).getPixel(x, y) ushr ALPHA_SHIFT
@@ -154,7 +158,7 @@ class LivingArtTest {
         val art = LivingArt.Art(NEW, first.category, first.res)
         val hero = hero().let { HeroArt.Hero(NEW, it.res, it.focus) }
         val pictures = listOf<Pair<String, () -> View>>(
-            "artwork" to { LivingArtView(activity, art, true) },
+            "artwork" to { artwork(art, true) },
             "home header picture" to { heroPicture(hero) },
         )
         for ((name, make) in pictures) {
@@ -168,19 +172,9 @@ class LivingArtTest {
     }
 
     @Test fun aScreenReaderPassesOverThePictures() {
-        val artwork = LivingArtView(activity, LivingArt.all().first(), true)
-        val row = shown(artwork, heroPicture(hero()))
+        val row = shown(artwork(LivingArt.all().first(), true), heroPicture(hero()))
         // Neither picture has anything to say or to tap.
         assertEquals(emptyList<String>(), UiNodes.all(row).map { it.description })
-        // The artwork's own view, on pages of Views, is not for screen readers either.
-        for (picture in listOf<View>(artwork)) {
-            assertTrue(
-                "Not for screen readers: ${picture.importantForAccessibility}",
-                picture.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO ||
-                    picture.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
-            )
-            assertTrue(!picture.isClickable)
-        }
     }
 
     private companion object {

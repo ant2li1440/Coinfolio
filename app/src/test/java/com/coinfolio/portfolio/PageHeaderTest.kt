@@ -77,10 +77,27 @@ class PageHeaderTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun row(): View {
+    /**
+     * What [add] puts in a page, drawn as the app draws a page: one Compose view, with TOP_DP of room over its parts so
+     * they are not at the corner of the screen.
+     */
+    private fun page(add: (MutableList<PagePart>) -> Unit): View {
+        val parts = mutableListOf<PagePart>()
+        add(parts)
+        content.removeAllViews()
+        val page = PageColumnView(activity, parts, Rect(0, kit.dp(TOP_DP), 0, 0), ScrollState(0))
+        content.addView(page, LinearLayout.LayoutParams(-1, -1))
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdle()
-        return content.getChildAt(content.childCount - 1)
+        return page
+    }
+
+    /** The theme switch said as [expected] is where the header says it is: the new theme grows from there. */
+    private fun assertSwitchPlace(page: View, expected: String) {
+        val switch = UiNodes.find(page, expected)!!
+        val view = header.themeSwitchView()!!
+        val at = IntArray(2).also { view.getLocationOnScreen(it) }
+        assertEquals(switch.bounds, Rect(header.themeSwitchPlace()).apply { offset(at[0], at[1]) })
     }
 
     /** The labels of the controls in [parent], in order, as a screen reader finds them. */
@@ -90,17 +107,13 @@ class PageHeaderTest {
         assertTrue(description, UiNodes.find(parent, description)!!.click())
 
     @Test fun theHomeRowHasTheThemeSwitchSearchAndMenu() {
-        header.addBrand(content)
-        val brand = row()
+        val brand = page { header.addBrand(it) }
         assertEquals(listOf("Coinfolio"), UiNodes.texts(brand).map { it.value })
         val expected = if (theme.dark) "Включить светлую тему" else "Включить тёмную тему"
         assertEquals(listOf(expected, "Поиск активов", "Действия портфеля"), described(brand))
         assertTrue("Every one is a button", UiNodes.all(brand).all { it.button })
-        assertSame(brand, header.brand)
-        // Where the row says its theme switch is: the new theme grows from there.
-        val switch = UiNodes.find(brand, expected)!!
-        val at = IntArray(2).also { brand.getLocationOnScreen(it) }
-        assertEquals(switch.bounds, Rect(header.brand.themeSwitch).apply { offset(at[0], at[1]) })
+        assertSame("The switch is drawn in the page", brand, header.themeSwitchView()!!.parent)
+        assertSwitchPlace(brand, expected)
         tap(brand, expected)
         tap(brand, "Поиск активов")
         assertEquals(listOf("theme", "search"), calls)
@@ -109,30 +122,21 @@ class PageHeaderTest {
     @Test fun aRowInAPageDrawnAsOneComposeViewSaysWhereItsThemeSwitchIs() {
         home = false
         subpage = true
-        val parts = mutableListOf<PagePart>()
-        header.addBrand(parts)
-        val page = PageColumnView(activity, parts, Rect(0, kit.dp(TOP_DP), 0, 0), ScrollState(0))
-        content.addView(page, LinearLayout.LayoutParams(-1, -1))
-        val brand = row()
+        val brand = page { header.addBrand(it) }
         val expected = if (theme.dark) "Включить светлую тему" else "Включить тёмную тему"
         assertEquals(listOf(expected, EYE), described(brand))
-        // The new theme grows from the switch: where the page says it is, it is on screen.
-        val switch = UiNodes.find(brand, expected)!!
-        val view = header.themeSwitchView()!!
-        val at = IntArray(2).also { view.getLocationOnScreen(it) }
-        assertEquals(switch.bounds, Rect(header.themeSwitchPlace()).apply { offset(at[0], at[1]) })
+        assertSwitchPlace(brand, expected)
         tap(brand, expected)
         assertEquals(listOf("theme"), calls)
     }
 
     @Test fun otherPagesAddTheEyeAndInnerPagesDropSearchAndMenu() {
         home = false
-        header.addBrand(content)
-        assertEquals(listOf("Поиск активов", "Действия портфеля", EYE), described(row()).drop(1))
+        assertEquals(listOf("Поиск активов", "Действия портфеля", EYE), described(page { header.addBrand(it) }).drop(1))
         subpage = true
-        header.addBrand(content)
-        assertEquals(listOf(EYE), described(row()).drop(1))
-        tap(row(), EYE)
+        val inner = page { header.addBrand(it) }
+        assertEquals(listOf(EYE), described(inner).drop(1))
+        tap(inner, EYE)
         assertEquals(listOf("eye"), calls)
     }
 
@@ -140,7 +144,7 @@ class PageHeaderTest {
         /** What a screen reader says of the eye while amounts are shown. */
         const val EYE = "Скрыть все суммы"
 
-        /** The room over a page drawn as one Compose view, so its row is not at the corner of the screen. */
+        /** The room over a page's parts, so its row is not at the corner of the screen. */
         const val TOP_DP = 24
 
         /** The picture over the sign-in form: its height and the room over it. */
@@ -150,8 +154,7 @@ class PageHeaderTest {
 
     @Test fun signedOutTheRowHasOnlyTheThemeSwitch() {
         signed = false
-        header.addBrand(content)
-        assertEquals(1, described(row()).size)
+        assertEquals(1, described(page { header.addBrand(it) }).size)
     }
 
     @Test fun theMenuRunsTheChosenActionForTheSameSession() {
@@ -172,10 +175,7 @@ class PageHeaderTest {
     }
 
     @Test fun anInnerPageHasABackButtonAndItsTitle() {
-        header.addBack(content, "Биржи")
-        shadowOf(Looper.getMainLooper()).idle()
-        compose.waitForIdle()
-        val back = content.getChildAt(content.childCount - 1)
+        val back = page { header.addBack(it, "Биржи") }
         assertEquals(listOf("Назад"), described(back))
         assertEquals("Shown in the app's language", listOf(I18n.tr("Биржи")), UiNodes.texts(back).map { it.value })
         tap(back, "Назад")
@@ -187,14 +187,12 @@ class PageHeaderTest {
      * artwork, with nothing to tap or hear.
      */
     @Test fun thePictureIsAnArtworkAcrossThePage() {
-        header.addPicture(content)
-        val picture = row()
-        assertEquals("As wide as the page", content.width, picture.width)
-        assertEquals("128dp high", kit.dp(PICTURE_DP), picture.height)
-        assertEquals("4dp under the top", kit.dp(PICTURE_GAP_DP), picture.top)
+        val picture = page { header.addPicture(it) }
         val at = IntArray(2).also { picture.getLocationOnScreen(it) }
-        val whole = Rect(at[0], at[1], at[0] + picture.width, at[1] + picture.height)
-        assertEquals("The artwork fills it", listOf(whole), UiNodes.tagged(picture, LivingArt.TAG))
+        val top = at[1] + kit.dp(TOP_DP) + kit.dp(PICTURE_GAP_DP)
+        val whole = Rect(at[0], top, at[0] + picture.width, top + kit.dp(PICTURE_DP))
+        val drawn = UiNodes.tagged(picture, LivingArt.TAG)
+        assertEquals("As wide as the page, 128dp high, 4dp under the top", listOf(whole), drawn)
         assertEquals("Nothing to tap", emptyList<UiNodes.Node>(), UiNodes.all(picture))
         assertEquals("Nothing said", emptyList<String>(), UiNodes.descriptions(picture))
     }
