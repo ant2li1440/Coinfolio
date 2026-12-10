@@ -8,8 +8,11 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
+import com.coinfolio.portfolio.ui.kit.PageColumnView
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -34,7 +37,8 @@ import org.robolectric.annotation.GraphicsMode
  * «Аналитика» shows while the portfolio loads, in the real MainActivity, pixel for pixel as the screen shows them; in
  * the light and dark themes and in English. Each is recorded in titles/, so it can be drawn another way (by
  * Compose) and shown to look the same. A history panel with its title stands as far under the view over it as the
- * page placed the title before.
+ * page placed the title before. «Аналитика» is drawn as one Compose view (PageColumnView): there the note is a part
+ * of the page, and the title's line stands as far under the part over it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -120,14 +124,19 @@ class PageTitlesLookTest {
         }
         settle()
         // The chart is calculated off the main thread, then the page is drawn again with it.
-        waitFor { holding(fixture.get("content") as View, I18n.tr(PREPARING)) == null }
+        waitFor { !onPage(I18n.tr(PREPARING)) }
         settle()
     }
+
+    /** Whether [text] is on the page: on screen or where the page is scrolled to. */
+    private fun onPage(text: String?): Boolean =
+        UiNodes.texts(fixture.activity.window.decorView, whole = true).any { it.value == text }
 
     /** Draws [scene] and returns the view showing its text, as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         val text = I18n.tr(scene.text)
+        (fixture.get("column") as PageColumnView?)?.let { return showPart(scene, it, text) }
         val shown = holding(fixture.get("content") as View, text)
         assertTrue("${scene.name}: «$text» on the page", shown != null)
         shown!!
@@ -143,6 +152,44 @@ class PageTitlesLookTest {
         val at = IntArray(2).also { shown.getLocationOnScreen(it) }
         assertTrue("${scene.name}: the text is on screen", at[1] + top >= 0 && at[1] + top + height <= screen.height)
         return Bitmap.createBitmap(screen, at[0], at[1] + top, shown.width, height)
+    }
+
+    /**
+     * [text] on [page], a page drawn as one Compose view, as the screen shows it: the page is scrolled so that it is
+     * in the middle.
+     */
+    private fun showPart(scene: Scene, page: PageColumnView, text: String?): Bitmap {
+        val before = line(scene, page, text)
+        val top = IntArray(2).also { page.getLocationOnScreen(it) }[1]
+        (fixture.get("columnScroll") as ScrollState).dispatchRawDelta(
+            (before.centerY() - top - page.height / 2).toFloat(),
+        )
+        settle()
+        val shown = line(scene, page, text)
+        val screen = drawn(fixture.activity.window.decorView)
+        assertTrue("${scene.name}: the text is on screen", shown.top >= top && shown.bottom <= top + page.height)
+        return Bitmap.createBitmap(screen, shown.left, shown.top, shown.width(), shown.height())
+    }
+
+    /**
+     * Where [text] is on screen on [page]: the whole part of the page that is a note, or a history panel's title line
+     * (as [titleLine]), which stands [Scene.gap] dp under the part over it.
+     */
+    private fun line(scene: Scene, page: PageColumnView, text: String?): Rect {
+        val said = UiNodes.texts(page, whole = true).filter { it.value == text }
+        assertEquals("${scene.name}: «$text» on the page once", 1, said.size)
+        val bounds = said[0].bounds
+        val parts = UiNodes.tagged(page, PAGE_PART_TAG, whole = true)
+        val index = parts.indexOfFirst { it.contains(bounds) }
+        assertTrue("${scene.name}: «$text» in a part of the page", index >= 0)
+        val part = parts[index]
+        if (scene.gap == 0) return part
+        val spacing = Math.round(SPACING_DP * page.resources.displayMetrics.density)
+        val line = Rect(part.left, bounds.top - spacing, part.right, bounds.bottom + spacing)
+        assertTrue("${scene.name}: a part over the title", index > 0)
+        val gap = line.top - parts[index - 1].bottom
+        assertEquals("${scene.name}: ${scene.gap}dp under the part over it", dp(scene.gap), gap)
+        return line
     }
 
     /** Where the line of [title] starts in [panel] and how tall it is, with the spacing over and under its text. */

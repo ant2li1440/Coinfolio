@@ -654,8 +654,8 @@ public class AuroraScreenshotTest {
     }
 
     /**
-     * The history panel under [root]: a View of a page of Views («Аналитика», a coin's page), or a part of a page drawn
-     * as one Compose view (the «История» pages); null without one.
+     * The history panel under [root]: a View of a page of Views (a coin's page), or a part of a page drawn as one
+     * Compose view (the «История» pages, «Аналитика»); null without one.
      */
     static HistoryPanel historyPanel(View root) {
         View panel = findView(root, v -> v instanceof HistoryPanel);

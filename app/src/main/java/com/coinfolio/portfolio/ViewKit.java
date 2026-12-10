@@ -165,6 +165,11 @@ final class ViewKit {
         addNote(parent, value, size, color, false);
     }
 
+    /** A note (not bold) with 5dp above and below, as a part of a page drawn as one Compose view. */
+    PagePart notePart(String value, int size, int color) {
+        return KitNote.part(value, size, shown(resolved(color)));
+    }
+
     /**
      * A note or title in a column of Views, drawn by Compose ([KitNote]) as a TextView with 5dp above and below drew
      * it: [size] sp in [color], semi-bold when [bold].

@@ -1,11 +1,13 @@
 package com.coinfolio.portfolio
 
 import android.os.Looper
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.google.firebase.FirebaseApp
@@ -66,10 +68,13 @@ class AnalyticsScreenTest {
         compose.onNodeWithContentDescription("Лучшая и худшая монета", substring = true).performClick()
         idle()
         assertEquals(true, model().extremesInMoney)
-        compose.onAllNodesWithContentDescription("Вложено").onFirst().performClick()
+        // The page is one Compose view: «Вложено» is also the summary's figure, which is not a choice.
+        compose.onAllNodes(hasContentDescription("Вложено") and hasClickAction()).onFirst().performScrollTo()
+            .performClick()
         idle()
         assertEquals(true, model().investedMode)
-        compose.onNodeWithContentDescription("По убыванию").performClick()
+        // Under the screen's edge on the page: scrolled to first, as a finger would.
+        compose.onNodeWithContentDescription("По убыванию").performScrollTo().performClick()
         idle()
         assertEquals(true, model().sortAscending)
     }

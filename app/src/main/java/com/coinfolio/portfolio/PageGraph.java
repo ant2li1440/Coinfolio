@@ -210,8 +210,10 @@ final class PageGraph {
             @Override public boolean home() { return a.nav.home(); }
             @Override public boolean touching() { return a.renders.touching(); }
             @Override public HeadingEye eye() { return a.amounts.headingEye(); }
-            @Override public View history(String title) {
-                return a.services.history().panel(null, title, Collections.emptyList());
+            @Override public PagePart history(String title, int top) {
+                HistoryPanel panel = a.services.history().panel(null, title, Collections.emptyList());
+                panel.top(top);
+                return panel;
             }
             @Override public void openAsset(String coin) { a.go.openAsset(coin); }
         });
