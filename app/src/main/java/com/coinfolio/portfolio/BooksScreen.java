@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.data.CloudRepository;
@@ -36,8 +35,7 @@ final class BooksScreen {
         void open(String id);
         /** Runs a cloud write with the pending-writes counter and its error message. */
         void operation(Consumer<CloudRepository.Completion> action);
-        AlertDialog.Builder dialog();
-        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        /** A question (a title, a text and buttons) or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
         void toast(String message);
         void post(Runnable action);
@@ -115,7 +113,7 @@ final class BooksScreen {
                         + "Переключаться можно в шапке главного экрана.",
                 12, kit.muted);
         BooleanSupplier session = host.session();
-        AlertDialog.Builder builder = host.dialog().setTitle(id == null ? "Новый портфель" : "Портфель").setView(box)
+        KitDialog.Builder builder = host.question().setTitle(id == null ? "Новый портфель" : "Портфель").setView(box)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", (d, w) -> {
                     if (!session.getAsBoolean()) return;

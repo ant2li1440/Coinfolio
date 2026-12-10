@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -46,7 +45,6 @@ class BooksScreenTest {
         override fun session() = BooleanSupplier { true }
         override fun open(id: String?) { opened += id }
         override fun operation(action: Consumer<CloudRepository.Completion>) {}
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) {}
         override fun post(action: Runnable) = action.run()
