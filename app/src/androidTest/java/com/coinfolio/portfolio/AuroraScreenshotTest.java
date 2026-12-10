@@ -20,7 +20,10 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import androidx.compose.foundation.ScrollState;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.coinfolio.portfolio.ui.kit.PageColumnView;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -129,11 +132,14 @@ public class AuroraScreenshotTest {
                     instrumentation.waitForIdleSync();
                 }
                 onMain(() -> {
-                    View panel=requireView(activity.getWindow().getDecorView(),
-                            v->v instanceof HistoryPanel&&((HistoryPanel)v).getBlock()!=null);
+                    HistoryPanel shown=historyPanel(activity.getWindow().getDecorView());
+                    assertNotNull("The history panel is on the page",shown);
+                    ChartBlock block=shown.getBlock();
+                    assertNotNull("The history panel has its chart",block);
+                    // The panel draws itself in a page of Views, or the page drawn as one Compose view draws it.
+                    View panel=get("column")!=null?(View)get("column"):shown;
                     // The chart's block (its readout, the chart and the explanation) all on screen.
-                    ChartBlock block=((HistoryPanel)panel).getBlock();
-                    panel.requestRectangleOnScreen(new android.graphics.Rect(block.getPlace()),true);
+                    showBlock(panel,block.getPlace());
                     // The chart as a screen reader meets it: what it hears says how to pick a date.
                     UiNodes.Node chart=UiNodes.all(panel).stream()
                             .filter(n -> n.getDescription().contains("выбрать дату")).findFirst().orElse(null);
@@ -641,9 +647,37 @@ public class AuroraScreenshotTest {
 
     /** The chart's block in the history panel under [root], once it is laid out there; null before. */
     static ChartBlock chartBlock(View root) {
-        View panel = findView(root, v -> v instanceof HistoryPanel && ((HistoryPanel) v).getBlock() != null
-                && ((HistoryPanel) v).getBlock().getPlace() != null);
-        return panel == null ? null : ((HistoryPanel) panel).getBlock();
+        HistoryPanel panel = historyPanel(root);
+        ChartBlock block = panel == null ? null : panel.getBlock();
+        return block != null && block.getPlace() != null ? block : null;
+    }
+
+    /**
+     * The history panel under [root]: a View of a page of Views («Аналитика», a coin's page), or a part of a page drawn
+     * as one Compose view (the «История» pages); null without one.
+     */
+    static HistoryPanel historyPanel(View root) {
+        View panel = findView(root, v -> v instanceof HistoryPanel);
+        if (panel != null) return (HistoryPanel) panel;
+        View page = findView(root, v -> v instanceof PageColumnView);
+        if (page == null) return null;
+        for (PagePart part : ((PageColumnView) page).getParts()) {
+            if (part instanceof HistoryPanel) return (HistoryPanel) part;
+        }
+        return null;
+    }
+
+    /**
+     * Shows [place] (where the chart's block is in [panel], the view that draws it) on screen. A panel in a page of
+     * Views asks its ScrollView. A page drawn as one Compose view, opened at its top, scrolls the block's top to its
+     * own top, unless all of the block is already in sight (a place cut off by the page's end reaches it).
+     */
+    private void showBlock(View panel, android.graphics.Rect place) throws Exception {
+        if (panel instanceof HistoryPanel) {
+            panel.requestRectangleOnScreen(new android.graphics.Rect(place), true);
+        } else if (place.bottom >= panel.getHeight()) {
+            ((ScrollState) get("columnScroll")).dispatchRawDelta(place.top);
+        }
     }
 
     static View findView(View root, Predicate<View> selector) {
