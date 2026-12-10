@@ -1,7 +1,10 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
@@ -30,7 +33,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The text fields of «Подключить Binance» and «Подключить OKX» (ExchangesScreen), opened from the «Биржи» page as the
@@ -66,9 +70,8 @@ class ExchangeConnectFieldsTest {
     private val screen = ExchangesScreen(activity, kit, object : ExchangesScreen.Host {
         override fun amountsHidden() = false
         override fun recordedByTicker() = emptyMap<String, Double>()
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
-        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
+        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
         override fun sessionScope() = account.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false
@@ -122,32 +125,32 @@ class ExchangeConnectFieldsTest {
      * The form of [exchange] («Binance» or «OKX»), opened by its button on the «Биржи» page, on a phone in a hand
      * (touch mode), its window drawn after each layout as on a device ([WindowFrames]).
      */
-    private fun form(exchange: String): AlertDialog {
+    private fun form(exchange: String): Dialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         val page = LinearLayout(activity).also { it.addPart(screen.part()) }
         activity.setContentView(page)
         settle()
         val button = I18n.t("Подключить ", "Connect ") + exchange
         assertTrue("«$button» handled the tap", UiNodes.find(page, button)!!.click())
-        val form = ShadowAlertDialog.getLatestAlertDialog()
+        val form = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(form.window!!)
         settle()
         return form
     }
 
     /** The form's text fields, as many as [count]. */
-    private fun fields(form: AlertDialog, count: Int): List<UiFields.Field> =
+    private fun fields(form: Dialog, count: Int): List<UiFields.Field> =
         UiFields.all(form.window!!.decorView).also { assertEquals("Text fields", count, it.size) }
 
-    private fun keyboard(form: AlertDialog): Int? = UiFields.keyboard(form.window!!.decorView)
+    private fun keyboard(form: Dialog): Int? = UiFields.keyboard(form.window!!.decorView)
 
-    private fun texts(form: AlertDialog): List<String> = UiNodes.texts(form.window!!.decorView).map { it.value }
+    private fun texts(form: Dialog): List<String> = UiNodes.texts(form.window!!.decorView).map { it.value }
 
     /**
      * A finger's tap on the form's field [at] of [count], just inside its text's start (in the first character, where
      * a field that kept the finger's place would put the cursor before the end).
      */
-    private fun tap(form: AlertDialog, at: Int, count: Int) {
+    private fun tap(form: Dialog, at: Int, count: Int) {
         val root = form.window!!.decorView
         val origin = IntArray(2).also { root.getLocationOnScreen(it) }
         val bounds = fields(form, count)[at].bounds
@@ -165,7 +168,7 @@ class ExchangeConnectFieldsTest {
     /**
      * Types [keys] at the cursor one key at a time, as the system's keyboard types them, the form drawn after each.
      */
-    private fun press(form: AlertDialog, keys: String) {
+    private fun press(form: Dialog, keys: String) {
         for (key in keys) {
             assertTrue("A field has the cursor for «$key»", UiFields.press(form.window!!.decorView, key.toString()))
             settle()
@@ -173,7 +176,7 @@ class ExchangeConnectFieldsTest {
     }
 
     /** Types each of [typed] in its field of the form's [count]. */
-    private fun fill(form: AlertDialog, typed: List<String>, count: Int) {
+    private fun fill(form: Dialog, typed: List<String>, count: Int) {
         for ((at, text) in typed.withIndex()) {
             tap(form, at, count)
             press(form, text)
@@ -181,7 +184,7 @@ class ExchangeConnectFieldsTest {
     }
 
     /** «Подключить» of the form tapped. */
-    private fun connect(form: AlertDialog) {
+    private fun connect(form: Dialog) {
         UiDialogs.positive(form).press()
         settle()
     }
@@ -230,20 +233,40 @@ class ExchangeConnectFieldsTest {
         assertEquals("The page is drawn again", 1, renders)
     }
 
-    @Test fun theFormSaysItIsCheckingTheKeyAndExplainsARefusedOne() {
+    /** The one colour [form]'s «Подключить» is drawn in (its pixels apart from those around its label). */
+    private fun inkOf(form: Dialog): Int {
+        val root = form.window!!.decorView
+        val picture = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(picture))
+        val at = IntArray(2).also { root.getLocationOnScreen(it) }
+        val box = Rect(UiDialogs.positive(form).bounds).apply { offset(-at[0], -at[1]) }
+        val around = picture.getPixel(box.left, box.top)
+        val counts = HashMap<Int, Int>()
+        for (y in box.top until box.bottom) {
+            for (x in box.left until box.right) {
+                val pixel = picture.getPixel(x, y)
+                if (pixel != around) counts.merge(pixel, 1, Int::plus)
+            }
+        }
+        return counts.maxBy { it.value }.key
+    }
+
+    // Real drawing, so the colour of «Подключить» can be read.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun theFormSaysItIsCheckingTheKeyAndExplainsARefusedOne() {
         gateway.failure = "Ключ с правом торговли не подходит"
         val form = form("Binance")
         fill(form, listOf("key", "secret"), 2)
         connect(form)
         assertTrue(texts(form).toString(), texts(form).contains("Проверяем ключ…"))
-        val button = form.getButton(AlertDialog.BUTTON_POSITIVE)
-        assertFalse("One check at a time", button.isEnabled)
-        assertEquals("«Подключить» looks unusable: muted", kit.muted, button.currentTextColor)
+        assertFalse("One check at a time", UiDialogs.positive(form).enabled)
+        assertEquals("«Подключить» looks unusable: muted", kit.muted, inkOf(form))
         answer()
         assertTrue(texts(form).toString(), texts(form).contains("Ключ с правом торговли не подходит"))
         assertFalse(texts(form).contains("Проверяем ключ…"))
-        assertTrue("The key can be checked again", button.isEnabled)
-        assertEquals("«Подключить» in the accent colour again", kit.accent, button.currentTextColor)
+        assertTrue("The key can be checked again", UiDialogs.positive(form).enabled)
+        assertEquals("«Подключить» in the accent colour again", kit.accent, inkOf(form))
         assertTrue("The form stays open", form.isShowing)
         assertEquals("Nothing is drawn", 0, renders)
     }
