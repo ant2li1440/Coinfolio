@@ -82,8 +82,29 @@ abstract class FormPart internal constructor(
     internal abstract fun Content(look: FormLook, motion: BooleanSupplier)
 }
 
-/** A button of a form: what it says ([title]), whether it is the filled [primary] one, and what a tap does. */
-class FormButton(val title: String, val primary: Boolean, val action: Runnable)
+/**
+ * A button of a form: what it says ([title], translated as it is drawn), whether it is the filled [primary] one, and
+ * what a tap does ([action]). The form can change what it says and does while it is open, as a Button's text and
+ * click listener were set.
+ */
+class FormButton(title: String, val primary: Boolean, action: Runnable) {
+    var title by mutableStateOf(title)
+    var action: Runnable = action
+}
+
+/**
+ * What a field of a form says ([KitFieldWords]: its hint, what a screen reader calls it), changed when the form says
+ * so ([reword]), as EditText.setHint changed it.
+ */
+class FormWords(words: KitFieldWords) {
+    internal var said by mutableStateOf(words)
+        private set
+
+    /** Says [words] from now on. */
+    fun reword(words: KitFieldWords) {
+        said = words
+    }
+}
 
 /** The parts a form is made of, each drawn as the View it replaces was in the form's column. */
 object KitForm {
@@ -100,10 +121,15 @@ object KitForm {
      */
     @JvmStatic
     fun field(label: String?, state: KitFieldState, words: KitFieldWords, keyboard: KitKeyboard): FormPart =
+        field(label, state, FormWords(words), keyboard)
+
+    /** A field as [field] makes it, saying what [words] says now: the form can change it while it is open. */
+    @JvmStatic
+    fun field(label: String?, state: KitFieldState, words: FormWords, keyboard: KitKeyboard): FormPart =
         object : FormPart(if (label == null) FIELD_ABOVE_DP else 0, FIELD_BELOW_DP, typed = true) {
             @Composable
             override fun Content(look: FormLook, motion: BooleanSupplier) =
-                KitFormField(label, state, words, look.field, keyboard)
+                KitFormField(label, state, words.said, look.field, keyboard)
         }
 
     /**

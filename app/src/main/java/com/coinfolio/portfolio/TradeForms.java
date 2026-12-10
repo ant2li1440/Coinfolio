@@ -1,18 +1,15 @@
 package com.coinfolio.portfolio;
 
-import android.app.Activity;
 import android.content.DialogInterface;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormWords;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
-import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitLineText;
-import com.coinfolio.portfolio.ui.kit.PageButtonView;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -25,15 +22,11 @@ import java.util.function.BooleanSupplier;
  * result), swap (a sale and a purchase sharing one id) and income (staking, earn, airdrop).
  */
 final class TradeForms {
-    private final Activity activity;
-    private final ViewKit kit;
     private final OperationForms.Host host;
     private final FormParts parts;
 
     TradeForms(FormParts parts) {
         this.parts = parts;
-        this.activity = parts.activity;
-        this.kit = parts.kit;
         this.host = parts.host;
     }
 
@@ -43,21 +36,20 @@ final class TradeForms {
         BooleanSupplier session = host.session();
         Portfolio.Asset from = host.asset(coinId);
         Portfolio.Asset[] to = {null};
-        LinearLayout box = parts.box();
-        kit.addFormNote(box, "Отдаёте " + from.symbol, 19, kit.ink);
         KitFieldState date = new KitFieldState(Portfolio.displayDate(LocalDate.now().toString()));
-        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
         KitFieldState given = new KitFieldState("");
-        kit.field(box, "Отдано, " + from.symbol, given, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
-        PageButtonView target = kit.dialogButton("Выбрать монету, которую получаете", () -> {});
-        box.addView(target);
+        FormButton target = new FormButton("Выбрать монету, которую получаете", false, () -> {});
         KitFieldState received = new KitFieldState("");
-        KitFormFieldView receivedField = kit.field(box, "Получено монет", received, FormParts.NO_WORDS,
-                KitKeyboard.DECIMAL);
+        FormWords receivedWords = new FormWords(FormParts.NO_WORDS);
         KitFieldState value = new KitFieldState("");
-        kit.field(box, "Стоимость сделки, USD", value, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
-        KitFormLineView preview = parts.preview(box);
-        KitFormLineView error = parts.error(box);
+        KitLineText preview = new KitLineText();
+        KitLineText error = new KitLineText();
+        List<FormPart> form = Arrays.asList(parts.note("Отдаёте " + from.symbol, 19),
+                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
+                parts.field("Отдано, " + from.symbol, given, KitKeyboard.DECIMAL), parts.button(target),
+                parts.field("Получено монет", received, receivedWords, KitKeyboard.DECIMAL),
+                parts.field("Стоимость сделки, USD", value, KitKeyboard.DECIMAL), parts.preview(preview),
+                parts.error(error));
         boolean[] valueEdited = {false}, filling = {false};
         Runnable update = () -> {
             try {
@@ -81,9 +73,9 @@ final class TradeForms {
         };
         target.setAction(() -> host.chooseAsset(picked -> {
             to[0] = picked;
-            // Set after the form was translated (AccountDialogs), so translated here; the field translates its hint.
-            target.setTitle(I18n.tr("Получаете: " + picked.symbol));
-            receivedField.reword(new KitFieldWords("Получено, " + picked.symbol, ""));
+            // The button and the field translate what they say as they draw it.
+            target.setTitle("Получаете: " + picked.symbol);
+            receivedWords.reword(new KitFieldWords("Получено, " + picked.symbol, ""));
             update.run();
         }));
         given.hear(typed -> update.run());
@@ -95,7 +87,7 @@ final class TradeForms {
             update.run();
         });
         update.run();
-        KitDialog dialog = host.question().setTitle("Обмен " + from.symbol).setView(parts.scroll(box))
+        KitDialog dialog = host.question().setTitle("Обмен " + from.symbol).setView(parts.column(form))
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
