@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Intent
 import android.os.Looper
@@ -14,6 +13,7 @@ import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -43,6 +43,10 @@ class BackupVersionsTest {
         repository = mock(CloudRepository::class.java)
     }
     private val backups = LocalBackups(activity, "a")
+    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
+    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
+    private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private var actions: Array<Runnable> = emptyArray()
     private val toasts = mutableListOf<String>()
 
@@ -73,8 +77,7 @@ class BackupVersionsTest {
         override fun backups() = backups
         override fun requestFile(kind: Int, intent: Intent) = Unit
         override fun requestFolder(intent: Intent) = Unit
-        override fun dialog() = AlertDialog.Builder(activity)
-        override fun question() = KitDialog.Builder(activity) { false }
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) {
             this@BackupVersionsTest.actions = actions
         }
@@ -94,7 +97,8 @@ class BackupVersionsTest {
     }
 
     @After fun close() {
-        ShadowDialog.getLatestDialog()?.dismiss()
+        dialogs.dismissAll()
+        I18n.use(false)
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -125,6 +129,7 @@ class BackupVersionsTest {
         openVersions()
         answer()
         assertTrue(UiDialogs.choose(shownList(), 0))
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     /** The question asked before a copy is imported, if one is on screen. */
@@ -147,9 +152,35 @@ class BackupVersionsTest {
         answer()
         val list = shownList()
         assertTrue("The list is shown", list != null && list.isShowing)
+        assertEquals("drawn by Compose", "KitDialog", list!!.javaClass.simpleName)
         assertEquals("Восстановить локальную копию", UiDialogs.title(list))
         assertEquals(1, UiDialogs.items(list).size)
+        assertEquals("Отмена", UiDialogs.negative(list).text)
         assertEquals(emptyList<String>(), toasts)
+    }
+
+    @Test fun theListOfCopiesIsOfferedInEnglish() {
+        I18n.use(true)
+        oneCopy()
+        openVersions()
+        answer()
+        val list = shownList()
+
+        assertEquals("Restore a local backup", UiDialogs.title(list))
+        assertEquals(1, UiDialogs.items(list).size)
+        assertEquals("Cancel", UiDialogs.negative(list).text)
+    }
+
+    @Test fun cancelClosesTheListOfCopiesAndReadsNothing() {
+        oneCopy()
+        openVersions()
+        answer()
+        val list = shownList()!!
+
+        assertTrue(UiDialogs.negative(list).press())
+        answer()
+        assertFalse(list.isShowing)
+        assertNull("Nothing is offered for import", importQuestion())
     }
 
     @Test fun aListThatComesAfterTheAccountChangedIsDroppedAndCanBeAskedForAgain() {

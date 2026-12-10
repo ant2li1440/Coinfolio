@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Intent
 import android.net.Uri
@@ -103,7 +102,6 @@ class BackupQuestionsTest {
         override fun requestFolder(intent: Intent) {
             asked += "folder" to intent
         }
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) {
             this@BackupQuestionsTest.actions = actions
@@ -158,6 +156,20 @@ class BackupQuestionsTest {
     private fun press(button: UiDialogs.Button) {
         button.press()
         settle()
+    }
+
+    /** What [list] offers: its title, its rows, its button that goes back and whether it offers another. */
+    private fun offered(list: Dialog) = listOf(
+        UiDialogs.title(list),
+        UiDialogs.items(list),
+        UiDialogs.negative(list).text,
+        UiDialogs.positive(list).shown,
+    )
+
+    /** «Экспорт» on the purchases page, once it shows. */
+    private fun exportList(): Dialog {
+        copies.chooseExport()
+        return question()
     }
 
     /** «Резервная копия» → «Выбрать папку для копий». */
@@ -252,6 +264,29 @@ class BackupQuestionsTest {
         assertEquals(listOf("KitDialog", "KitDialog", "KitDialog"), kinds)
     }
 
+    @Test fun theExportListOffersExcelOrJsonAndClosesOnAChoiceOrOnCancel() {
+        val list = exportList()
+
+        assertEquals("drawn by Compose", "KitDialog", list.javaClass.simpleName)
+        assertEquals(listOf("Экспорт", listOf(EXCEL_ROW, JSON_ROW), "Отмена", false), offered(list))
+        press(UiDialogs.negative(list))
+        assertFalse("«Отмена» closes the list", list.isShowing)
+        assertEquals("«Отмена» asks for no file", emptyList<String>(), asked.map { it.first })
+
+        val again = exportList()
+        assertTrue(UiDialogs.choose(again, 1))
+        val warning = question()
+        assertFalse("A choice closes the list", again.isShowing)
+        assertEquals("JSON warns first", "Экспортировать реальные данные?", UiDialogs.title(warning))
+    }
+
+    @Test fun theExportListIsOfferedInEnglish() {
+        I18n.use(true)
+
+        val rows = listOf("Excel (.xlsx) — spreadsheets to view", "JSON — a backup to import")
+        assertEquals(listOf("Export", rows, "Cancel", false), offered(exportList()))
+    }
+
     @Test fun theQuestionsAreAskedInEnglish() {
         I18n.use(true)
 
@@ -282,6 +317,8 @@ class BackupQuestionsTest {
         const val IMPORT_TEXT = "Покупок: 2. Комиссий и корректировок: 1.\n" +
             "Совпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются."
         const val SAVED_AT = "2026-06-02T00:00:00Z"
+        const val EXCEL_ROW = "Excel (.xlsx) — таблицы для просмотра"
+        const val JSON_ROW = "JSON — резервная копия для импорта"
 
         val BUY = Portfolio.Purchase("buy1", "bitcoin", 0.1, 50_000.0, "2026-03-15", 5_000.0)
         val SECOND_BUY = Portfolio.Purchase("buy2", "bitcoin", 0.2, 60_000.0, "2026-04-15", 12_000.0)

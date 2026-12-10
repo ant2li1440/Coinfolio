@@ -91,7 +91,7 @@ final class BooksScreen {
         }
         String active = host.activeBook();
         int checked = Math.max(0, ids.indexOf(active));
-        AlertDialog.Builder builder = host.dialog().setTitle("Портфели")
+        KitDialog.Builder builder = host.question().setTitle("Портфели")
                 .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, index) -> {
                     d.dismiss();
                     if (ARCHIVE.equals(ids.get(index))) showArchive(archived);
@@ -153,9 +153,9 @@ final class BooksScreen {
     private void showArchive(List<CloudRepository.Book> archived) {
         String[] names = new String[archived.size()];
         for (int i = 0; i < names.length; i++) names[i] = archived.get(i).name;
-        host.dialog().setTitle("Архив портфелей").setItems(names, (d, index) -> {
+        host.question().setTitle("Архив портфелей").setItems(names, (d, index) -> {
             CloudRepository.Book b = archived.get(index);
-            host.dialog().setTitle(b.name)
+            host.question().setTitle(b.name)
                     .setItems(new String[]{"Восстановить", "Удалить навсегда"}, (dd, which) -> {
                         if (which == 0) restore(b);
                         else confirmDeleteForever(b);
