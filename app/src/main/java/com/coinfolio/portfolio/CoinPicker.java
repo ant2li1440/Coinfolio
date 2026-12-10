@@ -8,11 +8,18 @@ import android.widget.ScrollView;
 import androidx.activity.ComponentActivity;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.FormCoin;
+import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -160,23 +167,21 @@ final class CoinPicker {
     void confirm(Portfolio.Asset proposed, Consumer<Portfolio.Asset> picked) {
         if (!host.canSave()) return;
         BooleanSupplier session = host.session();
-        LinearLayout box = box(10);
-        LinearLayout preview = new LinearLayout(activity);
-        preview.setOrientation(LinearLayout.VERTICAL);
-        box.addView(preview);
-        if (proposed != null) preview.addView(kit.assetRow(proposed, 17, false));
+        FormCoin preview = new FormCoin();
+        if (proposed != null) preview.show(kit.coinSign(proposed), ViewKit.assetTitle(proposed, false));
         KitFieldState id = new KitFieldState(proposed == null ? "" : proposed.id);
-        // In each language's word order: I18n.tr leaves a text without Cyrillic letters as it is.
-        kit.field(box, I18n.t("ID CoinGecko", "CoinGecko ID"), id, FormParts.NO_WORDS, KitKeyboard.NO_SUGGESTIONS);
         KitFieldState name = new KitFieldState(proposed == null ? "" : proposed.name);
-        kit.field(box, "Название монеты", name, FormParts.NO_WORDS, KitKeyboard.TEXT);
         KitFieldState symbol = new KitFieldState(proposed == null ? "" : proposed.symbol);
-        kit.field(box, "Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS);
-        KitFormLineView error = kit.formLine(12, 0xffc84d62, false);
-        box.addView(error);
-        ScrollView container = new ScrollView(activity);
-        container.addView(box);
-        KitDialog dialog = host.question().setTitle("Данные монеты").setView(container)
+        KitLineText error = new KitLineText();
+        // In each language's word order: I18n.tr leaves a text without Cyrillic letters as it is.
+        List<FormPart> form = Arrays.asList(KitForm.asset(preview, 17),
+                KitForm.field(I18n.t("ID CoinGecko", "CoinGecko ID"), id, FormParts.NO_WORDS,
+                        KitKeyboard.NO_SUGGESTIONS),
+                KitForm.field("Название монеты", name, FormParts.NO_WORDS, KitKeyboard.TEXT),
+                KitForm.field("Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS),
+                KitForm.line(error, 12, FormTone.NEGATIVE, false));
+        KitDialog dialog = host.question().setTitle("Данные монеты")
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), 18, 10))
                 .setPositiveButton("Добавить", null).setNegativeButton("Отмена", null).create();
         final String[] previewId = {null};
         MainTimer previewUpdate = timers.timer(() -> {
@@ -184,14 +189,14 @@ final class CoinPicker {
                 String exactId = previewId[0];
                 String label = name.getText().trim();
                 String ticker = symbol.getText().trim().toUpperCase(Locale.ROOT);
-                preview.removeAllViews();
-                preview.addView(kit.assetRow(new Portfolio.Asset(exactId, ticker.isEmpty() ? exactId : ticker,
-                        label.isEmpty() ? "Монета" : label, "◈"), 17, false));
+                Portfolio.Asset typed = new Portfolio.Asset(exactId, ticker.isEmpty() ? exactId : ticker,
+                        label.isEmpty() ? "Монета" : label, "◈");
+                preview.show(kit.coinSign(typed), ViewKit.assetTitle(typed, false));
             }
         });
         id.hear(typed -> {
             previewUpdate.cancel();
-            preview.removeAllViews();
+            preview.hide();
             String exactId = typed.trim().toLowerCase(Locale.ROOT);
             if (!Portfolio.validCoinId(exactId)) return;
             previewId[0] = exactId;

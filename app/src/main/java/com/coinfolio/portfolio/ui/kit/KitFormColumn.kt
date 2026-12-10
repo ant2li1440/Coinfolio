@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
  * sides and 8dp from the top and bottom, in a ScrollView), each View drawn by Compose on its own.
  */
 
-/** The column is this far in from its sides, and from its top and bottom. */
+/** The column is this far in from its sides, and from its top and bottom, unless the form says otherwise. */
 private const val SIDE_DP = 20
 private const val ENDS_DP = 8
 
@@ -111,6 +111,25 @@ class FormChoice(val labels: List<String>, chosen: Int, val prefix: String, priv
 }
 
 /**
+ * A coin's row a form shows or not: what was a box of the form it filled with the coin's row ([show]) or emptied
+ * ([hide]). Shown, the row is drawn as [KitForm.asset] draws it.
+ */
+class FormCoin {
+    internal var shown by mutableStateOf<Pair<KitCoinSignLook, String>?>(null)
+        private set
+
+    /** Shows the row of a coin: its [sign] and [title]. */
+    fun show(sign: KitCoinSignLook, title: String) {
+        shown = sign to title
+    }
+
+    /** Shows no row: the place of it is empty, no higher than nothing. */
+    fun hide() {
+        shown = null
+    }
+}
+
+/**
  * What a field of a form says ([KitFieldWords]: its hint, what a screen reader calls it), changed when the form says
  * so ([reword]), as EditText.setHint changed it.
  */
@@ -189,28 +208,48 @@ object KitForm {
     @JvmStatic
     fun asset(sign: KitCoinSignLook, title: String, size: Int): FormPart = object : FormPart(0, 0) {
         @Composable
-        override fun Content(look: FormLook, motion: BooleanSupplier) = KitAssetRow(
-            sign.recolored(look.raised, look.accent),
-            title,
-            size,
-            look.ink,
-            PaddingValues(vertical = ASSET_ENDS_DP.dp),
-        )
+        override fun Content(look: FormLook, motion: BooleanSupplier) = FormAssetRow(sign, title, size, look)
+    }
+
+    /** The row of the coin [coin] shows now, as [asset] draws it; nothing (no height) while it shows none. */
+    @JvmStatic
+    fun asset(coin: FormCoin, size: Int): FormPart = object : FormPart(0, 0) {
+        @Composable
+        override fun Content(look: FormLook, motion: BooleanSupplier) {
+            coin.shown?.let { (sign, title) -> FormAssetRow(sign, title, size, look) }
+        }
     }
 }
 
+/** A row naming a coin in a form: its [sign] in the form's colours and [title] at [size] sp, 6dp above and below. */
+@Composable
+private fun FormAssetRow(sign: KitCoinSignLook, title: String, size: Int, look: FormLook) = KitAssetRow(
+    sign.recolored(look.raised, look.accent),
+    title,
+    size,
+    look.ink,
+    PaddingValues(vertical = ASSET_ENDS_DP.dp),
+)
+
+/** How far in a form's column is: [side] dp from its sides, [ends] dp from its top and bottom. */
+private class FormEdges(val side: Int, val ends: Int)
+
 /**
  * A form of [parts] drawn as one Compose view, in [look] (the theme's, as the dialog it is in has it: [restyle] gives
- * it the new one when the theme changes under it). It scrolls when it is higher than its place, as its ScrollView
- * did. Only made from code, so it needs no layout constructors.
+ * it the new one when the theme changes under it), [side] dp in from its sides and [ends] dp from its top and bottom,
+ * as the LinearLayout of the form was padded. It scrolls when it is higher than its place, as its ScrollView did.
+ * Only made from code, so it needs no layout constructors.
  */
 @SuppressLint("ViewConstructor")
-class FormColumnView(
+class FormColumnView @JvmOverloads constructor(
     context: Context,
     private val parts: List<FormPart>,
     look: FormLook,
     private val motion: BooleanSupplier,
+    side: Int = SIDE_DP,
+    ends: Int = ENDS_DP,
 ) : AbstractComposeView(context) {
+    private val edges = FormEdges(side, ends)
     private var drawn by mutableStateOf(look)
 
     /** Draws the form in [look] from now on. */
@@ -228,25 +267,31 @@ class FormColumnView(
     @Composable
     override fun Content() {
         // The column scrolls itself: as wide as the form is laid out, as the LinearLayout in its ScrollView was.
-        FormColumn(parts, drawn, motion, Modifier.verticalScroll(rememberScrollState()))
+        FormColumn(parts, drawn, motion, edges, Modifier.verticalScroll(rememberScrollState()))
     }
 }
 
 /**
- * The [parts] one under another, as a vertical LinearLayout laid out its Views: 20dp in from the sides, 8dp from the
- * top and bottom, each with its margins, exactly as wide as the column. Where the column is only given room (a dialog
- * finding how wide to be), it is as wide as its widest part needs, as the LinearLayout was. [modifier] goes
- * round it (its scrolling).
+ * The [parts] one under another, as a vertical LinearLayout laid out its Views: as far in from the sides and from the
+ * top and bottom as [edges] say, each with its margins, exactly as wide as the column. Where the column is only given
+ * room (a dialog finding how wide to be), it is as wide as its widest part needs, as the LinearLayout was. [modifier]
+ * goes round it (its scrolling).
  */
 @Composable
-private fun FormColumn(parts: List<FormPart>, look: FormLook, motion: BooleanSupplier, modifier: Modifier) {
+private fun FormColumn(
+    parts: List<FormPart>,
+    look: FormLook,
+    motion: BooleanSupplier,
+    edges: FormEdges,
+    modifier: Modifier,
+) {
     val density = LocalDensity.current.density
 
     // In whole pixels as ViewKit.dp gives them: a margin of 0 is none.
     fun px(dp: Int) = (dp * density).roundToInt()
 
-    val side = px(SIDE_DP)
-    val ends = px(ENDS_DP)
+    val side = px(edges.side)
+    val ends = px(edges.ends)
     val above = parts.map { px(it.above) }
     val below = parts.map { px(it.below) }
     Layout(

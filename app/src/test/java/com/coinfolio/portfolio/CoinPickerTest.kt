@@ -90,8 +90,9 @@ class CoinPickerTest {
     private fun texts(v: View): List<String> = UiNodes.texts(v).map { it.value }
 
     /**
-     * Every text of [dialog] once Compose has shown its last change: a line of the dialog drawn by Compose (what the
-     * search is doing, what is wrong) shows a new text on its next frame, which the test's own clock gives.
+     * Every text of [dialog] once Compose has shown its last change: a part of the dialog drawn by Compose (what the
+     * search is doing, what is wrong, the coin's row) shows a change on its next frame, which the test's own clock
+     * gives.
      */
     private fun shown(dialog: Dialog): List<String> {
         Snapshot.sendApplyNotifications()
@@ -325,9 +326,11 @@ class CoinPickerTest {
         pass(PREVIEW_PAUSE / 2)
         fields(form.window!!.decorView)[0].type("my-coin")
         pass(PREVIEW_PAUSE - 1)
+        // Read as it is: waiting for Compose's next frame would move the clock on past the pause. Any row shown before
+        // would be drawn already: Compose draws a frame as the clock passes.
         assertFalse("Each change restarts the pause", texts(form.window!!.decorView).contains("Моя монета · MY"))
         pass(1)
-        val shown = texts(form.window!!.decorView)
+        val shown = shown(form)
         assertTrue(shown.toString(), shown.contains("Моя монета · MY"))
     }
 
