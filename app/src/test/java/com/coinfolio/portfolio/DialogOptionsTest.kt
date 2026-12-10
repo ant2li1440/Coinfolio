@@ -70,6 +70,7 @@ class DialogOptionsTest {
     private val settings = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
         override fun settings() = SettingsViewModel(SettingsRepository(activity))
         override fun dialog(): AlertDialog.Builder = dialogs.builder()
+        override fun question(): KitDialog.Builder = dialogs.question()
         override fun show(dialog: AlertDialog) {
             appearance = dialog
             dialogs.show(dialog)

@@ -180,6 +180,7 @@ final class PageGraph {
                 return a.account.session();
             }
             @Override public AlertDialog.Builder dialog() { return a.dialogs().builder(); }
+            @Override public KitDialog.Builder question() { return a.dialogs().question(); }
             @Override public void show(AlertDialog dialog) { a.dialogs().show(dialog); }
             @Override public void render() { a.render(); }
             @Override public void setAppearance(String mode) { a.look.setAppearance(mode); }

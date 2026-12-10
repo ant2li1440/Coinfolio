@@ -98,6 +98,25 @@ class KitDialogTest {
         assertFalse(dialog.isShowing)
     }
 
+    @Test fun aButtonItDoesNotOfferIsReadAsNotShownLikeAPlatformDialogs() {
+        val message = dialogs.question().setTitle("Coinfolio").setMessage(QUESTION_TEXT)
+            .setPositiveButton("Закрыть", null).show()
+        settle()
+        val platform = dialogs.builder().setTitle("Coinfolio").setMessage(QUESTION_TEXT)
+            .setPositiveButton("Закрыть", null).show()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        for (dialog in listOf(message, platform)) {
+            assertTrue(UiDialogs.positive(dialog).shown)
+            assertFalse(UiDialogs.negative(dialog).shown)
+            assertFalse(UiDialogs.neutral(dialog).shown)
+        }
+        val missing = runCatching { UiDialogs.negative(message).press() }.exceptionOrNull()
+        assertEquals("No button ${DialogInterface.BUTTON_NEGATIVE} in $message: it shows no such button",
+            missing?.message)
+        assertTrue(message.isShowing)
+    }
+
     @Test fun backAndATapOutsideCancelADialogThatCanBeCancelled() {
         val dialog = question()
         assertTrue("a tap outside closes it", shadowOf(dialog).isCancelableOnTouchOutside)

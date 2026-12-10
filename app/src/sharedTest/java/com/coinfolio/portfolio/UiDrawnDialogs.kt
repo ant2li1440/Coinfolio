@@ -15,11 +15,14 @@ import com.coinfolio.portfolio.ui.kit.kitDialogButtonTag
 internal object UiDrawnDialogs {
     /**
      * The button [which] of [dialog]: the node tagged so, said by its label; it is shown while it is laid out where a
-     * screen reader finds it, whole while nothing cuts it, its window's view included.
+     * screen reader finds it, whole while nothing cuts it, its window's view included. A button the dialog does not
+     * offer is read as a platform dialog's: not shown (and pressing it fails, as nothing is there to tap).
      */
     fun button(dialog: Dialog, which: Int): UiDialogs.Button {
         val (root, node) = find(dialog, kitDialogButtonTag(which))
-            ?: error("No button $which in $dialog: it shows no such button")
+            ?: return UiDialogs.Button("", enabled = false, shown = false, wholeOnScreen = false, bounds = Rect()) {
+                error("No button $which in $dialog: it shows no such button")
+            }
         val label = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
         val enabled = SemanticsProperties.Disabled !in node.config
         val seen = UiNodes.onScreen(root, node.boundsInRoot)

@@ -32,6 +32,8 @@ final class SettingsDialogs {
     interface Host {
         SettingsViewModel settings();
         AlertDialog.Builder dialog();
+        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
         void show(AlertDialog dialog);
         void render();
         /** Rebuilds the activity, for a new interface language. */
@@ -58,7 +60,7 @@ final class SettingsDialogs {
     }
 
     void showAbout() {
-        host.dialog().setTitle("Coinfolio")
+        host.question().setTitle("Coinfolio")
                 .setMessage("Coinfolio 3.2 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + host.versionName()
                         + "\n\n"
                         + I18n.t("Личный портфель: криптовалюта и другие активы. "

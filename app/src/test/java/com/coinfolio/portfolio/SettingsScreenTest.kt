@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import com.google.firebase.FirebaseApp
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
@@ -23,6 +24,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** The Compose settings list inside the real MainActivity: rows, values, and taps that open each section. */
 @RunWith(RobolectricTestRunner::class)
@@ -47,7 +49,10 @@ class SettingsScreenTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    @After fun stop() { controller.pause().stop().destroy() }
+    @After fun stop() {
+        I18n.use(false)
+        controller.pause().stop().destroy()
+    }
 
     private fun openDialog(): Dialog? {
         @Suppress("UNCHECKED_CAST")
@@ -120,6 +125,44 @@ class SettingsScreenTest {
             intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(false, DailySummary.enabled(activity))
-        assertEquals("Уведомления выключены", UiDialogs.title(latest()))
+        val refused = shown()
+        assertEquals("Уведомления выключены", UiDialogs.title(refused))
+        assertEquals(NOTIFICATIONS_OFF, UiDialogs.message(refused))
+        assertEquals("Понятно", UiDialogs.positive(refused).text)
+        assertFalse("Nothing to go back to", UiDialogs.negative(refused).shown)
+        UiDialogs.positive(refused).press()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(refused.isShowing)
+    }
+
+    @Test fun refusedNotificationsAreExplainedByCompose() {
+        fixture.activity.onRequestPermissionsResult(SettingsPage.NOTIFICATIONS,
+            arrayOf("android.permission.POST_NOTIFICATIONS"),
+            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+
+        assertEquals("KitDialog", shown().javaClass.simpleName)
+    }
+
+    @Test fun refusedNotificationsAreExplainedInEnglish() {
+        I18n.use(true)
+        fixture.activity.onRequestPermissionsResult(SettingsPage.NOTIFICATIONS,
+            arrayOf("android.permission.POST_NOTIFICATIONS"),
+            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        val refused = shown()
+        assertEquals(I18n.tr("Уведомления выключены"), UiDialogs.title(refused))
+        assertEquals(I18n.tr(NOTIFICATIONS_OFF), UiDialogs.message(refused))
+        assertEquals("OK", UiDialogs.positive(refused).text)
+    }
+
+    /** The dialog shown last (drawn by Compose or not), once Compose has drawn it. */
+    private fun shown(): Dialog {
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
+    }
+
+    private companion object {
+        const val NOTIFICATIONS_OFF = "Android не разрешил приложению показывать уведомления. " +
+            "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления."
     }
 }
