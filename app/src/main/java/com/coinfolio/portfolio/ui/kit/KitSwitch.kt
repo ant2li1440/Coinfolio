@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import com.coinfolio.portfolio.I18n
 import kotlin.math.PI
 import kotlin.math.cos
@@ -86,7 +87,8 @@ fun KitSwitch(label: String, checked: Boolean, ink: Int, change: (Boolean) -> Un
         val beside = parts.padding(said.isNotEmpty())
         val room = if (constraints.hasBoundedWidth) max(0, constraints.maxWidth - beside) else Constraints.Infinity
         val text = measurables[0].measure(Constraints(maxWidth = room))
-        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else text.width + beside
+        // As wide as its text and switch, or as wide as it is told to be (a Switch measured «at most» or «exactly»).
+        val width = constraints.constrainWidth(text.width + beside)
         val height = constraints.constrainHeight(maxOf(text.height, least.roundToPx(), parts.height))
         val thumb = measurables[1].measure(Constraints.fixed(parts.thumbSize.width, parts.thumbSize.height))
         layout(width, height) {
