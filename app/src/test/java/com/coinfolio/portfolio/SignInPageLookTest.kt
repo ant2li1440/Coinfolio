@@ -89,7 +89,7 @@ class SignInPageLookTest {
 
     /** The page's scrollbar is not drawn. */
     private fun noScrollbar() {
-        (fixture.get("column") as View?)?.isVerticalScrollBarEnabled = false
+        (fixture.get("pageView") as View?)?.isVerticalScrollBarEnabled = false
     }
 
     /** Signing in has started: the button is unusable until it answers. */

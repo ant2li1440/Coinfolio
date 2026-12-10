@@ -40,7 +40,7 @@ class TabMemoryTest {
     }
 
     /** A list of 300 rows under no parts of a page. */
-    private fun list(): RowsList = LazyRows(activity, 0) { _, _ -> }.apply {
+    private fun list(): RowsList = rowsOnPage(activity).apply {
         setRows(300, BlankRows.of(ROW_DP), 0)
     }
 

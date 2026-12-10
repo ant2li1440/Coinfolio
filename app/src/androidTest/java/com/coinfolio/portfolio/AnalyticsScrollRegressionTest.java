@@ -88,7 +88,7 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
 
     /** How far the page, drawn as one Compose view, is scrolled. */
     private ScrollState place() throws Exception {
-        assertNotNull("The page is drawn as one Compose view", get("column"));
+        assertNotNull("The page shows its parts", get("column"));
         ScrollState current = (ScrollState) get("columnScroll");
         assertNotNull(current);
         return current;

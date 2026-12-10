@@ -3,8 +3,6 @@
 package com.coinfolio.portfolio.ui.kit
 
 import android.animation.TimeInterpolator
-import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.Rect
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
@@ -28,7 +26,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -148,20 +145,18 @@ fun PageParts(parts: List<PagePart>, top: PageTop, padding: PaddingValues, modif
 }
 
 /**
- * A page drawn as one Compose view: its [parts] one under another, as wide as the page, with the column's [padding]
- * (in pixels) round them, scrolled by [scroll]. The frame keeps [scroll] while the page stays, so a page drawn again
+ * A page's [parts] one under another, as wide as the page, with the column's [padding] (in pixels) round them,
+ * scrolled by [scroll]: what a [PageView] shows. The frame keeps [scroll] while the page stays, so a page drawn again
  * stays where it was. Each part is measured as a View of the column was ([PageParts]).
  *
  * As the page comes on screen its first part (the page's top row) can be revealed apart, as AuroraMotion revealed
  * the first View of the column: [reveal].
  */
-@SuppressLint("ViewConstructor")
-class PageColumnView(
-    context: Context,
+class PageColumn(
     val parts: List<PagePart>,
     private val padding: Rect,
     private val scroll: ScrollState,
-) : AbstractComposeView(context), RevealsTop {
+) : PageContent, RevealsTop {
     private val top = PageTop()
 
     override val firstHeight: Int get() = top.height

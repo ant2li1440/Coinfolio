@@ -145,7 +145,7 @@ class HomeFooterLookTest {
      * they are on screen.
      */
     private fun onThePage(scene: Scene, title: String): Rect {
-        val page = fixture.get("column") as View
+        val page = fixture.get("pageView") as View
         showOnPage(page, fixture.get("columnScroll") as ScrollState, sections(scene, page, title))
         settle()
         return sections(scene, page, title)

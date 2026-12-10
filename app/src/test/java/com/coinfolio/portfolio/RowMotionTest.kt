@@ -14,7 +14,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.DrawnRow
-import com.coinfolio.portfolio.ui.kit.PageColumnView
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.time.Duration
@@ -122,13 +121,13 @@ class RowMotionTest {
             .apply { setPalette(AuroraTheme.light()) }
         val parts = ArrayList<PagePart>()
         if (headerDp > 0) parts += BlankPart(headerDp, HEADER)
-        list = if (inList) LazyRows(activity, 0) { _, _ -> } else null
+        list = if (inList) rowsOnPage(activity) else null
         rows = PortfolioRows(activity, kit, motion, host())
         rows.addTo(parts)
         val shown = list?.let {
             it.setTop(parts, Rect())
             it.view()
-        } ?: PageColumnView(activity, parts, Rect(), ScrollState(0).also { pageScroll = it }).also { page = it }
+        } ?: partsView(activity, parts, scroll = ScrollState(0).also { pageScroll = it }).also { page = it }
         // Under a bar, as on the home page: a row's place on screen is not its place in the column or the list.
         activity.setContentView(
             LinearLayout(activity).apply {

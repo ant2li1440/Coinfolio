@@ -6,13 +6,13 @@ import androidx.lifecycle.ViewModelProvider;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.PageContent;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.domain.*;
 import android.app.AlertDialog;
-import android.view.View;
 import com.google.firebase.auth.*;
 import java.util.*;
 
@@ -121,7 +121,7 @@ final class PageGraph {
     private PurchasesPage purchasesPage;
 
     PurchasesPage purchasesPage(){
-        if(purchasesPage==null)purchasesPage=new PurchasesPage(a,a.kit,new PurchasesPage.Host(){
+        if(purchasesPage==null)purchasesPage=new PurchasesPage(a.kit,new PurchasesPage.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
@@ -134,8 +134,8 @@ final class PageGraph {
             @Override public void purchaseActions(Portfolio.Purchase purchase) {
                 a.services.forms().purchaseActions(purchase);
             }
-            @Override public void showComposePage(View page, RevealsTop top){
-                a.services.frame().showComposePage(page, top);
+            @Override public void showPage(PageContent page, RevealsTop top){
+                a.services.frame().showPage(page, top);
             }
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();

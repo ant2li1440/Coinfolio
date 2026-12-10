@@ -197,7 +197,8 @@ class PageButtonsTest {
         // All of the button, also what the page has scrolled out of sight.
         val found = UiNodes.all(root(), whole = true).firstOrNull { it.description == said(text) }
         assertNotNull("«${said(text)}» is on the page", found)
-        val page = fixture.get("column") as View?
+        // A page showing its parts scrolls them; a long portfolio's list scrolls itself.
+        val page = if (fixture.get("column") != null) fixture.get("pageView") as View else null
         if (page != null) {
             showOnPage(page, fixture.get("columnScroll") as ScrollState, found!!.bounds)
         } else {

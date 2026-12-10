@@ -9,13 +9,11 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.DrawnRow
-import com.coinfolio.portfolio.ui.kit.PageColumnView
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.portfolio.COIN_DIVIDER_TAG
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
@@ -105,14 +103,14 @@ class CoinRowTouchTest {
             .apply { setPalette(AuroraTheme.light()) }
         val parts = mutableListOf<PagePart>()
         if (inList) {
-            val rowsList = LazyRows(activity, 0) { _, _ -> }
+            val rowsList = rowsOnPage(activity)
             list = rowsList
             rows(kit).addTo(parts)
             rowsList.setTop(parts, Rect())
             activity.setContentView(rowsList.view())
         } else {
             rows(kit).addTo(parts)
-            activity.setContentView(PageColumnView(activity, parts, Rect(), ScrollState(0)))
+            activity.setContentView(partsView(activity, parts))
         }
         settle()
         return UiNodes.all(activity.window.decorView).single { it.description.startsWith(said) }

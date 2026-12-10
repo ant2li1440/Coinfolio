@@ -1,9 +1,7 @@
 package com.coinfolio.portfolio;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Rect;
-import android.view.View;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
@@ -12,6 +10,7 @@ import com.coinfolio.portfolio.ui.kit.HeadingButton;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.PageAction;
+import com.coinfolio.portfolio.ui.kit.PageContent;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.purchases.PurchasesHost;
@@ -46,30 +45,28 @@ final class PurchasesPage {
         void chooseExport();
         void addPurchase();
         void purchaseActions(Portfolio.Purchase purchase);
-        /** Puts [page], drawn by Compose with [top] as its top row, where the scrolling column was. */
-        void showComposePage(View page, RevealsTop top);
+        /** Shows [page], drawn by Compose with [top] as its top row, where the scrolling column was. */
+        void showPage(PageContent page, RevealsTop top);
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
         AlertDialog.Builder dialog();
         void render();
     }
 
-    private final Activity activity;
     private final ViewKit kit;
     private final Host host;
     private PurchasesHost purchasesHost;
     /** The button to add a purchase under the rows, from the last [addTo]; null when it is above them. */
     private PageAction below;
 
-    PurchasesPage(Activity activity, ViewKit kit, Host host) {
-        this.activity = activity;
+    PurchasesPage(ViewKit kit, Host host) {
         this.kit = kit;
         this.host = host;
     }
 
     /** The Compose rows, created on first use. */
     PurchasesHost purchasesHost() {
-        if (purchasesHost == null) purchasesHost = new PurchasesHost(activity, host.model(),
+        if (purchasesHost == null) purchasesHost = new PurchasesHost(host.model(),
                 purchase -> {
                     host.purchaseActions(purchase);
                     return kotlin.Unit.INSTANCE;
@@ -116,7 +113,7 @@ final class PurchasesPage {
      */
     void show(List<PagePart> parts, Rect padding) {
         purchasesHost().attach(parts, padding, below, kit.palette, kit.motion());
-        host.showComposePage(purchasesHost().getView(), purchasesHost());
+        host.showPage(purchasesHost(), purchasesHost());
     }
 
     /** «Сначала новые» or «Сначала старые». */

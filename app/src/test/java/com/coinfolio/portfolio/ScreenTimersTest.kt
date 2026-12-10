@@ -66,8 +66,8 @@ class ScreenTimersTest {
         }
     }
 
-    /** What is on screen now: every redraw draws a new page, one Compose view or a long portfolio's list. */
-    private fun drawn(): View? = fixture.get("column") as View? ?: (fixture.get("rowsList") as RowsList?)?.view()
+    /** What is on screen now: every redraw draws a new page, one Compose view of the page's parts or rows. */
+    private fun drawn(): View? = fixture.get("pageView") as View?
 
     /** A ledger snapshot with new records, as Firestore delivers it. */
     private fun snapshot() {

@@ -7,8 +7,9 @@ import android.widget.LinearLayout
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
-import com.coinfolio.portfolio.ui.kit.PageColumnView
+import com.coinfolio.portfolio.ui.kit.PageColumn
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.kit.PageView
 import kotlin.math.roundToInt
 
 /**
@@ -42,11 +43,27 @@ internal fun showOnPage(page: View, scroll: ScrollState, rect: Rect) {
 internal fun partsOf(add: (MutableList<PagePart>) -> Unit): List<PagePart> = ArrayList<PagePart>().also(add)
 
 /**
- * [parts] drawn as the app draws a page: one Compose view of them from its top, with [padding] (in pixels) round
- * them as the screen's column has.
+ * [parts] drawn as the app draws a page: a page's Compose view ([PageView]) showing them one under another from its
+ * top, with [padding] (in pixels) round them as the screen's column has, scrolled by [scroll].
  */
-internal fun partsView(activity: Activity, parts: List<PagePart>, padding: Rect = Rect()): PageColumnView =
-    PageColumnView(activity, parts, padding, ScrollState(0))
+internal fun partsView(
+    activity: Activity,
+    parts: List<PagePart>,
+    padding: Rect = Rect(),
+    scroll: ScrollState = ScrollState(0),
+): PageView = PageView(activity, null).apply { content = PageColumn(parts, padding, scroll) }
+
+/**
+ * A long page's list of rows ([LazyRows]) under no parts yet, drawn by a page's Compose view of its own: the list's
+ * [RowsList.view].
+ */
+internal fun rowsOnPage(activity: Activity): LazyRows {
+    val page = PageView(activity, null)
+    return LazyRows(page, 0) { _, _ -> }.also { page.content = it }
+}
+
+/** The parts a page shows one under another ([partsView]). */
+internal val PageView.parts: List<PagePart> get() = (content as PageColumn).parts
 
 /** Where each part of [page], a page drawn as one Compose view, is on screen, all of it, in order. */
 internal fun partBounds(page: View): List<Rect> = UiNodes.tagged(page, PAGE_PART_TAG, whole = true)

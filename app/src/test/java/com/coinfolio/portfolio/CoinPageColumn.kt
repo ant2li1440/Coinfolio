@@ -3,9 +3,7 @@ package com.coinfolio.portfolio
 import android.app.Activity
 import android.graphics.Rect
 import android.view.View
-import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
-import com.coinfolio.portfolio.ui.kit.PageColumnView
 import com.coinfolio.portfolio.ui.kit.PagePart
 
 /**
@@ -15,7 +13,7 @@ import com.coinfolio.portfolio.ui.kit.PagePart
 internal fun coinPageView(activity: Activity, page: CoinPage, coin: String, background: Int, side: Int): View {
     val parts = ArrayList<PagePart>()
     page.addTo(parts, coin)
-    return PageColumnView(activity, parts, Rect(side, 0, side, 0), ScrollState(0)).apply {
+    return partsView(activity, parts, Rect(side, 0, side, 0)).apply {
         setBackgroundColor(background)
     }
 }

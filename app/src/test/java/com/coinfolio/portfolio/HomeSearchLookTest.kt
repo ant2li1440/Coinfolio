@@ -105,7 +105,7 @@ class HomeSearchLookTest {
         settle()
         fixture.activity.window.decorView.findFocus()?.clearFocus()
         settle()
-        val page = fixture.get("column") as View
+        val page = fixture.get("pageView") as View
         val coin = if (scene.query == "eth") "Ethereum" else "Bitcoin"
         val at = IntArray(2).also { page.getLocationOnScreen(it) }
         // The page scrolled, as far as it goes, so the search is at the top of what the page shows.

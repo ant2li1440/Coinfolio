@@ -2,13 +2,11 @@ package com.coinfolio.portfolio
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
@@ -19,8 +17,8 @@ import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
-import com.coinfolio.portfolio.ui.kit.PageColumnView
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.kit.PageView
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -101,10 +99,10 @@ class AnalyticsPageTest {
     }
 
     /** The page as the frame draws it: its parts in one Compose view, a new one each time it is drawn. */
-    private fun shown(): PageColumnView {
+    private fun shown(): PageView {
         val parts = mutableListOf<PagePart>()
         page.addTo(parts)
-        val view = PageColumnView(activity, parts, Rect(), ScrollState(0))
+        val view = partsView(activity, parts)
         activity.setContentView(view)
         shadowOf(Looper.getMainLooper()).idle()
         drawn = view

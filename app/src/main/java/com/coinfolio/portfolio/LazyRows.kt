@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio
 
 import android.animation.TimeInterpolator
-import android.content.Context
 import android.graphics.Rect
 import android.view.View
 import androidx.compose.foundation.layout.Box
@@ -21,11 +20,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
+import com.coinfolio.portfolio.ui.kit.PageContent
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.PageParts
 import com.coinfolio.portfolio.ui.kit.PageTop
@@ -44,10 +43,10 @@ import kotlinx.coroutines.launch
  */
 @Suppress("TooManyFunctions") // each function but the Compose ones is one of RowsList's or RevealsTop's
 internal class LazyRows(
-    private val context: Context,
+    private val page: View,
     private val side: Int,
     private val motion: RowsList.Motion,
-) : RowsList, RevealsTop {
+) : RowsList, RevealsTop, PageContent {
     /** Rows shown together, made by [draw]: a new batch is made anew, also at the places of the last one. */
     private class Batch(val count: Int, val draw: IntFunction<DrawnRow>?, val gap: Int)
 
@@ -63,21 +62,9 @@ internal class LazyRows(
     /** The rows composed now, by item. */
     private val drawn = HashMap<Int, DrawnRow>()
     private var scope: CoroutineScope? = null
-    private val list = Items()
-
-    /**
-     * The list on screen. It is composed when first measured, not when put on the page: by then the page has given it
-     * its parts, its rows, its footer and the place to show, and its first frame has them.
-     */
-    private inner class Items : AbstractComposeView(context) {
-        override val shouldCreateCompositionOnAttachedToWindow: Boolean get() = false
-
-        @Composable
-        override fun Content() = Rows()
-    }
 
     @Composable
-    private fun Rows() {
+    override fun Content() {
         scope = rememberCoroutineScope()
         LaunchedEffect(Unit) {
             snapshotFlow { state.isScrollInProgress }.drop(1).collect { motion.changed(this@LazyRows, it) }
@@ -113,7 +100,7 @@ internal class LazyRows(
         Box(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = gap)) { row.Content() }
     }
 
-    override fun view(): View = list
+    override fun view(): View = page
 
     override fun setTop(parts: List<PagePart>, padding: Rect) {
         top = Top(parts, Rect(padding))
@@ -159,7 +146,7 @@ internal class LazyRows(
         if (direction > 0) state.canScrollForward else state.canScrollBackward
 
     override fun rowsOnScreen(): Map<Any, Int> {
-        val listTop = IntArray(2).also { list.getLocationOnScreen(it) }[1]
+        val listTop = IntArray(2).also { page.getLocationOnScreen(it) }[1]
         return state.layoutInfo.visibleItemsInfo
             .mapNotNull { item -> drawn[item.index]?.let { it.key to listTop + item.offset } }
             .toMap()

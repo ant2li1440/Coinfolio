@@ -22,8 +22,9 @@ import android.widget.TextView;
 import androidx.compose.foundation.ScrollState;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.coinfolio.portfolio.ui.kit.KitPages;
-import com.coinfolio.portfolio.ui.kit.PageColumnView;
+import com.coinfolio.portfolio.ui.kit.PageColumn;
 import com.coinfolio.portfolio.ui.kit.PagePart;
+import com.coinfolio.portfolio.ui.kit.PageView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -137,7 +138,7 @@ public class AuroraScreenshotTest {
                     ChartBlock block=shown.getBlock();
                     assertNotNull("The history panel has its chart",block);
                     // The panel draws itself in a page of Views, or the page drawn as one Compose view draws it.
-                    View panel=get("column")!=null?(View)get("column"):shown;
+                    View panel=get("column")!=null?(View)get("pageView"):shown;
                     // The chart's block (its readout, the chart and the explanation) all on screen.
                     showBlock(panel,block.getPlace());
                     // The chart as a screen reader meets it: what it hears says how to pick a date.
@@ -267,7 +268,7 @@ public class AuroraScreenshotTest {
         }
         AtomicReference<String> state=new AtomicReference<>();
         onMain(()->{
-            View page=(View)get("column");
+            View page=(View)get("pageView");
             ChartBlock chart=chartBlock(activity.getWindow().getDecorView());
             Object list=get("rowsList");
             state.set("section="+get("selectedSection")+" pending="+get("pendingChart")
@@ -667,9 +668,9 @@ public class AuroraScreenshotTest {
     static HistoryPanel historyPanel(View root) {
         View panel = findView(root, v -> v instanceof HistoryPanel);
         if (panel != null) return (HistoryPanel) panel;
-        View page = findView(root, v -> v instanceof PageColumnView);
-        if (page == null) return null;
-        for (PagePart part : ((PageColumnView) page).getParts()) {
+        View page = findView(root, v -> v instanceof PageView);
+        if (page == null || !(((PageView) page).getContent() instanceof PageColumn)) return null;
+        for (PagePart part : ((PageColumn) ((PageView) page).getContent()).getParts()) {
             if (part instanceof HistoryPanel) return (HistoryPanel) part;
         }
         return null;
@@ -827,10 +828,9 @@ public class AuroraScreenshotTest {
         prices.putAll(changed);
         quotes.replace(prices, quotes.getRanks(), quotes.getTime());
     }
-    /** What moves when the page changes: the page drawn by Compose, or the list of rows. */
+    /** What moves when the page changes: the page's Compose view. */
     View movingPage() throws Exception {
-        Object compose = get("composePage");
-        return compose != null ? (View) compose : ((RowsList) get("rowsList")).view();
+        return (View) get("pageView");
     }
 
     Object get(String name) throws Exception { Field f = field(name); return f.get(holder(f)); }
