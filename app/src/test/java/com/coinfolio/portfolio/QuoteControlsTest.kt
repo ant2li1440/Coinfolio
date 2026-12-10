@@ -257,7 +257,8 @@ class QuoteControlsTest {
         assertTrue("The interval can be chosen", button(root, EVERY_5)!!.enabled)
         assertTrue(auto.click())
         assertFalse(model.auto)
-        assertFalse(UiToggles.all(root).single().on)
+        // The switch shows its new state from the next frame.
+        assertFalse(UiToggles.all(latestDialog().window!!.decorView).single().on)
         assertFalse("Not while prices are refreshed by hand", button(root, EVERY_5)!!.enabled)
         assertEquals(listOf("auto=false"), saved)
     }

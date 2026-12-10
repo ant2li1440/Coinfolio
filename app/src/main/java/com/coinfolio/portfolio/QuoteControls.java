@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
+import com.coinfolio.portfolio.ui.kit.KitSwitchView;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.util.Date;
@@ -193,10 +194,8 @@ final class QuoteControls {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(kit.dp(18), 0, kit.dp(18), kit.dp(8));
         kit.addFormNote(box, "Текущие котировки · CoinGecko", 14, kit.ink);
-        android.widget.Switch auto = new android.widget.Switch(context);
-        auto.setText("Автоматическое обновление");
+        KitSwitchView auto = new KitSwitchView(context, "Автоматическое обновление", kit.ink);
         auto.setChecked(q.getAuto());
-        auto.setMinHeight(kit.dp(48));
         box.addView(auto);
         int minutes = q.getMinutes();
         String every = I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min");
@@ -211,7 +210,7 @@ final class QuoteControls {
                 }).show());
         interval.setEnabled(q.getAuto());
         box.addView(interval);
-        auto.setOnCheckedChangeListener((view, enabled) -> {
+        auto.setOnCheckedChange(enabled -> {
             q.setAuto(enabled);
             host.saveAuto(enabled);
             interval.setEnabled(enabled);
