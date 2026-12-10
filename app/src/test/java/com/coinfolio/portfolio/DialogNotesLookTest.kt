@@ -82,11 +82,16 @@ class DialogNotesLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The view that shows [text] on its own: a text view, or the Compose view that draws it. */
-    private fun holding(view: View, text: String): View? = when (view) {
-        is TextView, is ComposeView -> view.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
-        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { holding(view.getChildAt(it), text) }
-        else -> null
+    /**
+     * The innermost view that shows [text]: a text view, or the Compose view that draws it. A dialog drawn by Compose
+     * (KitDialog) holds its form inside its own Compose view, which shows the form's texts too.
+     */
+    private fun holding(view: View, text: String): View? {
+        val inner = (view as? ViewGroup)?.let { group ->
+            (0 until group.childCount).firstNotNullOfOrNull { holding(group.getChildAt(it), text) }
+        }
+        return inner ?: view.takeIf { it is TextView || it is ComposeView }
+            ?.takeIf { UiNodes.texts(it).any { node -> node.value == text } }
     }
 
     /** The app in [theme], as Appearance hands the palette to the kit. */

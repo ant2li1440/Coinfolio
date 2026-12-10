@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -38,7 +39,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -147,7 +147,7 @@ class DialogButtonsLookTest {
     }
 
     /** Opens the dialog of [scene] in [theme], its window drawn after each layout as on a device ([WindowFrames]). */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         theme(theme)
@@ -160,14 +160,14 @@ class DialogButtonsLookTest {
                 elapsed = LongSupplier { 0L }, wall = LongSupplier { 0L })
             quotes.showSettings()
         }
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(dialog.window!!)
         settle()
         return dialog
     }
 
     /** What the dialog shows on its panel: its texts, switch and buttons, between its title and its row of buttons. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         val panel = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
         val drawn = drawn(root)

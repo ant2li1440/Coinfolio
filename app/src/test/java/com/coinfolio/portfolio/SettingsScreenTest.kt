@@ -96,6 +96,15 @@ class SettingsScreenTest {
         assertEquals("KitDialog", shown().javaClass.simpleName)
     }
 
+    /** «Уведомления» opens its form in a dialog drawn by Compose, with «Готово» to close it. */
+    @Test fun notificationsRowOpensTheNotifications() {
+        compose.onNodeWithTag("settings.notifications").performClick()
+        val dialog = shown()
+        assertEquals("Уведомления", UiDialogs.title(dialog))
+        assertEquals("Готово", UiDialogs.positive(dialog).text)
+        assertEquals("KitDialog", dialog.javaClass.simpleName)
+    }
+
     @Test fun exchangesRowOpensExchangesPage() {
         compose.onNodeWithTag("settings.exchanges").performClick()
         shadowOf(Looper.getMainLooper()).idle()
