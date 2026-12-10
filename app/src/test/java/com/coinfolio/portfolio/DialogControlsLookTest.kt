@@ -212,6 +212,22 @@ class DialogControlsLookTest {
         assertEquals("Controls not drawn restyled as recorded", emptyList<String>(), wrong)
     }
 
+    /**
+     * «Анимация интерфейса» turned off and on again: once its thumb has slid back and changed back, the switch is drawn
+     * as it was when the dialog opened (light-ru-motion.png).
+     */
+    @Test fun aSwitchTurnedOffAndOnAgainIsDrawnAsItOpened() {
+        Formats.currency = "USD"
+        val scene = SCENES.single { it.name == "motion" }
+        val root = open(scene, "light")
+        repeat(2) {
+            assertTrue(UiToggles.find(root, scene.label).click())
+            settle()
+        }
+        assertTrue(UiToggles.find(root, scene.label).on)
+        assertEquals(null, compare("light-ru-motion", capture(root, scene), null))
+    }
+
     private companion object {
         /** Where the pictures are recorded: one for each control, look and language, as `light-ru-motion.png`. */
         const val FOLDER = "dialog-controls"

@@ -90,8 +90,11 @@ class SettingsDialogsTest {
     private fun toggles(dialog: Dialog): List<String> =
         UiToggles.all(dialog.window!!.decorView).map { "${it.kind} ${it.label}${if (it.on) " ✓" else ""}" }
 
-    /** The switch, check box or choice of the dialog on screen that says [label]. */
-    private fun toggle(label: String): UiToggles.Toggle = UiToggles.find(latest().window!!.decorView, label)
+    /**
+     * The switch, check box or choice of the dialog on screen that says [label], once Compose has drawn the dialog: a
+     * control drawn by Compose tells its new state from the frame after a tap.
+     */
+    private fun toggle(label: String): UiToggles.Toggle = UiToggles.find(shown().window!!.decorView, label)
 
     /** The dialog shown last (a message or a form, drawn by Compose or not), once Compose has drawn it. */
     private fun shown(): Dialog {

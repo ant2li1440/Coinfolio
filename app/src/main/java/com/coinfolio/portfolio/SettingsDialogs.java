@@ -10,8 +10,8 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Switch;
 
+import com.coinfolio.portfolio.ui.kit.KitSwitchView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
@@ -92,11 +92,8 @@ final class SettingsDialogs {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(kit.dp(20), kit.dp(6), kit.dp(20), kit.dp(6));
-        Switch daily = new Switch(activity);
-        daily.setText("Ежедневная сводка");
-        daily.setTextColor(kit.ink);
-        daily.setMinHeight(kit.dp(48));
-        daily.setChecked(DailySummary.enabled(activity) && DailySummary.permitted(activity));
+        KitSwitchView daily = toggle("Ежедневная сводка",
+                DailySummary.enabled(activity) && DailySummary.permitted(activity));
         box.addView(daily, new LinearLayout.LayoutParams(-1, -2));
         kit.addNote(box, "Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
                 + "Если суммы скрыты, в уведомлении будут только проценты.", 12, kit.muted);
@@ -108,7 +105,7 @@ final class SettingsDialogs {
             host.render();
         }, DailySummary.time(activity).getHour(), DailySummary.time(activity).getMinute(), true).show());
         box.addView(time);
-        daily.setOnCheckedChangeListener((b, on) -> {
+        daily.setOnCheckedChange(on -> {
             if (on) host.requestNotifications();
             host.settings().setDailySummary(on);
             host.render();
@@ -135,20 +132,12 @@ final class SettingsDialogs {
             if (modes[i].equals(AuroraTheme.getMode(activity))) themes.check(option.getId());
         }
         appearance.addView(themes);
-        Switch toggle = new Switch(activity);
-        toggle.setText("Анимация интерфейса");
-        toggle.setTextColor(kit.ink);
-        toggle.setMinHeight(kit.dp(48));
-        toggle.setChecked(motion.preferenceEnabled());
-        toggle.setOnCheckedChangeListener((button, checked) -> motion.setEnabled(checked));
-        appearance.addView(toggle, new LinearLayout.LayoutParams(-1, -2));
+        KitSwitchView animation = toggle("Анимация интерфейса", motion.preferenceEnabled());
+        animation.setOnCheckedChange(motion::setEnabled);
+        appearance.addView(animation, new LinearLayout.LayoutParams(-1, -2));
         kit.addNote(appearance, "Плавные переходы и эффекты", 12, kit.muted);
-        Switch rounding = new Switch(activity);
-        rounding.setText("Округлять суммы");
-        rounding.setTextColor(kit.ink);
-        rounding.setMinHeight(kit.dp(48));
-        rounding.setChecked(Formats.getRounded());
-        rounding.setOnCheckedChangeListener((button, checked) -> {
+        KitSwitchView rounding = toggle("Округлять суммы", Formats.getRounded());
+        rounding.setOnCheckedChange(checked -> {
             host.settings().setRounded(checked);
             host.formatChanged();
         });
@@ -183,12 +172,8 @@ final class SettingsDialogs {
     /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
     private void addLivingArt(LinearLayout box) {
         kit.addNote(box, "Художественные изображения", 19, kit.ink);
-        Switch enabled = new Switch(activity);
-        enabled.setText("Показывать изображения");
-        enabled.setTextColor(kit.ink);
-        enabled.setMinHeight(kit.dp(48));
-        enabled.setChecked(LivingArt.enabled(activity));
-        enabled.setOnCheckedChangeListener((b, on) -> {
+        KitSwitchView enabled = toggle("Показывать изображения", LivingArt.enabled(activity));
+        enabled.setOnCheckedChange(on -> {
             LivingArt.setEnabled(activity, on);
             host.render();
         });
@@ -249,6 +234,13 @@ final class SettingsDialogs {
             }
         });
         box.addView(strength, new LinearLayout.LayoutParams(-1, kit.dp(48)));
+    }
+
+    /** A switch of a dialog, drawn by Compose: [label] in the theme's ink, on when [on]. */
+    private KitSwitchView toggle(String label, boolean on) {
+        KitSwitchView toggle = new KitSwitchView(activity, label, kit.ink);
+        toggle.setChecked(on);
+        return toggle;
     }
 
     private void chooseFixedArt() {
