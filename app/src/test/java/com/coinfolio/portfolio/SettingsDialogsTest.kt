@@ -98,8 +98,12 @@ class SettingsDialogsTest {
         return out
     }
 
-    /** The message shown last (drawn by Compose or not), once Compose has drawn it. */
-    private fun message(): Dialog {
+    /** What the switches of [dialog] say. */
+    private fun switches(dialog: Dialog) =
+        find(dialog.window!!.decorView, Switch::class.java).map { it.text.toString() }
+
+    /** The dialog shown last (a message or a form, drawn by Compose or not), once Compose has drawn it. */
+    private fun shown(): Dialog {
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdleIfShown()
         return ShadowDialog.getLatestDialog()
@@ -113,7 +117,7 @@ class SettingsDialogsTest {
 
     @Test fun aboutSaysWhatTheAppIsWithItsVersionAndCloses() {
         dialogs.showAbout()
-        val about = message()
+        val about = shown()
 
         assertEquals(listOf("Coinfolio", ABOUT, "Закрыть"), said(about))
         UiDialogs.positive(about).press()
@@ -124,7 +128,7 @@ class SettingsDialogsTest {
     @Test fun aboutIsDrawnByCompose() {
         dialogs.showAbout()
 
-        assertEquals("KitDialog", message().javaClass.simpleName)
+        assertEquals("KitDialog", shown().javaClass.simpleName)
     }
 
     @Test fun aboutIsSaidInEnglish() {
@@ -133,7 +137,7 @@ class SettingsDialogsTest {
 
         val about = "Coinfolio 3.2 — Vogue Edition\nVersion 9.9.9\n\nA personal portfolio of crypto and other " +
             "assets. Data stays in your account; exchange keys stay on this phone.\n\nFinance meets Art."
-        assertEquals(listOf("Coinfolio", about, "Close"), said(message()))
+        assertEquals(listOf("Coinfolio", about, "Close"), said(shown()))
     }
 
     @Test fun roundingIsSavedAndAmountsAreFormattedAnew() {
@@ -209,7 +213,7 @@ class SettingsDialogsTest {
      */
     @Test fun theSummaryTimeChosenIsSavedAndSaidByItsButton() {
         dialogs.showNotifications()
-        val root = latest().window!!.decorView
+        val root = shown().window!!.decorView
         assertTrue("«Время: 09:00» handled the tap", button(root, "Время: 09:00")!!.click())
         val clock = ShadowDialog.getLatestDialog() as TimePickerDialog
         clock.updateTime(SUMMARY_HOUR, SUMMARY_MINUTE)
@@ -225,7 +229,7 @@ class SettingsDialogsTest {
     @Test fun theSummaryTimeChosenIsSaidInEnglish() {
         I18n.use(true)
         dialogs.showNotifications()
-        val root = latest().window!!.decorView
+        val root = shown().window!!.decorView
         assertTrue("«Time: 09:00» handled the tap", button(root, "Time: 09:00")!!.click())
         val clock = ShadowDialog.getLatestDialog() as TimePickerDialog
         clock.updateTime(SUMMARY_HOUR, SUMMARY_MINUTE)
@@ -236,11 +240,44 @@ class SettingsDialogsTest {
 
     @Test fun turningTheDailySummaryOnAsksForPermission() {
         dialogs.showNotifications()
-        val daily = find(latest().window!!.decorView, Switch::class.java).single { it.text == "Ежедневная сводка" }
+        val daily = find(shown().window!!.decorView, Switch::class.java).single { it.text == "Ежедневная сводка" }
         daily.isChecked = false
         calls.clear()
         daily.isChecked = true
         assertEquals(listOf("permission", "render"), calls)
+    }
+
+    /** «Уведомления» shows its switch and «Готово», and nothing else to press; «Готово» closes it. */
+    @Test fun notificationsCloseWithDoneAndChangeNothing() {
+        dialogs.showNotifications()
+        val notifications = shown()
+
+        assertEquals("Уведомления", UiDialogs.title(notifications))
+        assertEquals("Готово", UiDialogs.positive(notifications).text)
+        assertFalse("No «Отмена»", UiDialogs.negative(notifications).shown)
+        assertFalse("No third button", UiDialogs.neutral(notifications).shown)
+        assertEquals(listOf("Ежедневная сводка"), switches(notifications))
+        assertTrue(UiDialogs.positive(notifications).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(notifications.isShowing)
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test fun notificationsAreDrawnByCompose() {
+        dialogs.showNotifications()
+
+        assertEquals("KitDialog", shown().javaClass.simpleName)
+    }
+
+    /** In English: its title, its switch and «Done». */
+    @Test fun notificationsAreSaidInEnglish() {
+        I18n.use(true)
+        dialogs.showNotifications()
+        val notifications = shown()
+
+        assertEquals("Notifications", UiDialogs.title(notifications))
+        assertEquals("Done", UiDialogs.positive(notifications).text)
+        assertEquals(listOf("Daily summary"), switches(notifications))
     }
 
     private companion object {

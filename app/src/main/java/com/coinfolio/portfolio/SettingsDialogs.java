@@ -113,7 +113,7 @@ final class SettingsDialogs {
             host.settings().setDailySummary(on);
             host.render();
         });
-        host.dialog().setTitle("Уведомления").setView(box).setPositiveButton("Готово", null).show();
+        host.question().setTitle("Уведомления").setView(box).setPositiveButton("Готово", null).show();
     }
 
     /** «Внешний вид»: theme, motion, rounding, display currency and the artworks. */

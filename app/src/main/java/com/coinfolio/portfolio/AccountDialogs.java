@@ -106,8 +106,8 @@ final class AccountDialogs {
     }
 
     /**
-     * A builder of a question, a message or a list of choices (a title, a text or a list, and buttons) drawn by Compose
-     * (KitDialog), whose texts are translated and whose dialog is kept and styled here, as [builder]'s.
+     * A builder of a question, a message, a list of choices or a form (a title, a text, a list or a view, and buttons)
+     * drawn by Compose (KitDialog), whose texts are translated and whose dialog is kept and styled here, as [builder]'s.
      */
     KitDialog.Builder question() {
         return new KitDialog.Builder(context, motion::enabled) {
@@ -136,6 +136,10 @@ final class AccountDialogs {
             @Override public KitDialog.Builder setSingleChoiceItems(CharSequence[] items, int checked,
                     DialogInterface.OnClickListener listener) {
                 return super.setSingleChoiceItems(I18n.tr(items), checked, listener);
+            }
+            @Override public KitDialog.Builder setView(View view) {
+                I18n.translateTree(view);
+                return super.setView(view);
             }
             @Override public KitDialog create() {
                 accountDialogs.removeIf(dialog -> !dialog.isShowing());
@@ -230,7 +234,10 @@ final class AccountDialogs {
         styleView(window.getDecorView());
         // Its title and message in ink, its buttons in the accent (muted while one cannot be used), as AlertDialog's.
         if (dialog instanceof KitDialog) {
-            ((KitDialog) dialog).restyle(new KitDialogLook(kit.ink, kit.accent, kit.muted));
+            KitDialog drawn = (KitDialog) dialog;
+            // Its form comes into the window as Compose lays the dialog out, after this: it takes the theme here.
+            if (drawn.getFormView() != null) styleView(drawn.getFormView());
+            drawn.restyle(new KitDialogLook(kit.ink, kit.accent, kit.muted));
         }
         if (!(dialog instanceof AlertDialog)) return;
         AlertDialog alert = (AlertDialog) dialog;

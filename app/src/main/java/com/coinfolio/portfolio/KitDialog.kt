@@ -97,6 +97,9 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         Snapshot.withMutableSnapshot { form = view }
     }
 
+    /** The form set by [setView], or null: it is in the window only once Compose has laid the dialog out. */
+    val formView: View? get() = form
+
     /** Whether the button in the place [which] can be used: one that cannot is muted and does nothing when tapped. */
     fun setButtonUsable(which: Int, usable: Boolean) {
         Snapshot.withMutableSnapshot { unusable[which] = !usable }
@@ -198,7 +201,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         ): Builder = apply { choices = Triple(items, checkedItem, listener) }
 
         /** A form under the title (KitDialog.setView). */
-        fun setView(view: View): Builder = apply { this.view = view }
+        open fun setView(view: View): Builder = apply { this.view = view }
 
         fun setCancelable(cancelable: Boolean): Builder = apply { this.cancelable = cancelable }
 
