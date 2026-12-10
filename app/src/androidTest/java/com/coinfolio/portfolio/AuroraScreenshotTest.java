@@ -119,7 +119,7 @@ public class AuroraScreenshotTest {
                 awaitHistoricalChart();
                 onMain(() -> {
                     View root=activity.getWindow().getDecorView();
-                    requireView(root,v -> v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
+                    requireView(root,v -> v instanceof androidx.compose.ui.platform.AbstractComposeView && v.getHeight()>0);
                     assertTrue("«История портфеля» is on the page", shows(root, "История портфеля"));
                     assertNotNull(get("analyticsHost"));
                 });
@@ -162,16 +162,15 @@ public class AuroraScreenshotTest {
                             .stream().anyMatch(t -> t.getValue().equals("ETH")));
                 });
                 capture(mode + "-02-asset");
-                onMain(() -> {
-                    tap("К портфелю");
-                    tap("Покупки");
-                });
+                // The tabs come back under the portfolio in a frame to come: they are part of the page's view.
+                onMain(() -> tap("К портфелю"));
+                onMain(() -> tap("Покупки"));
                 // 3.0 ledger: a small-caps count line above the table. The page is a Compose list
                 // that shows it in its next frame, so wait for it.
                 awaitText("6 покупок");
                 capture(mode + "-03-purchases");
+                onMain(() -> tap("К портфелю"));
                 onMain(() -> {
-                    tap("К портфелю");
                     tap("Настройки");
                     // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
                     activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.BACKUP);
@@ -238,7 +237,7 @@ public class AuroraScreenshotTest {
                 capture(mode+"-11-large-portfolio");
                 onMain(()->tap("Аналитика"));
                 awaitHistoricalChart();
-                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0));
+                onMain(()->requireView(activity.getWindow().getDecorView(),v->v instanceof androidx.compose.ui.platform.AbstractComposeView && v.getHeight()>0));
                 capture(mode+"-12-large-analytics");
             } finally {
                 onMain(() -> { dismissDialogs(); activity.finish(); });
@@ -295,7 +294,7 @@ public class AuroraScreenshotTest {
                 instrumentation.waitForIdleSync();
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
-                    View panel=requireView(root,v->v instanceof androidx.compose.ui.platform.ComposeView && v.getHeight()>0);
+                    View panel=requireView(root,v->v instanceof androidx.compose.ui.platform.AbstractComposeView && v.getHeight()>0);
                     assertTrue(activity.getResources().getConfiguration().screenWidthDp<=345);
                     assertTrue(panel.getWidth()<=root.getWidth());
                 });
@@ -315,7 +314,7 @@ public class AuroraScreenshotTest {
             Object list = get("rowsList");
             if (list instanceof RowsList) {
                 RowsList rows = (RowsList) list;
-                rows.showAt(1, rows.view().getHeight() / 3);
+                rows.showAt(1, pageHeight(rows.view()) / 3);
             }
         });
         instrumentation.waitForIdleSync();
@@ -683,9 +682,16 @@ public class AuroraScreenshotTest {
     private void showBlock(View panel, android.graphics.Rect place) throws Exception {
         if (panel instanceof HistoryPanel) {
             panel.requestRectangleOnScreen(new android.graphics.Rect(place), true);
-        } else if (place.bottom >= panel.getHeight()) {
+        } else if (place.bottom >= pageHeight(panel)) {
             ((ScrollState) get("columnScroll")).dispatchRawDelta(place.top);
         }
+    }
+
+    /** How high the page is in [view], the page's Compose view: all of it but the tabs under the page. */
+    static int pageHeight(View view) {
+        java.util.List<android.graphics.Rect> places =
+                UiNodes.tagged(view, com.coinfolio.portfolio.ui.kit.KitPageViewKt.PAGE_TAG);
+        return places.isEmpty() ? view.getHeight() : places.get(0).height();
     }
 
     static View findView(View root, Predicate<View> selector) {

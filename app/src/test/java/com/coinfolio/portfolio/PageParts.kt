@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
+import com.coinfolio.portfolio.ui.kit.PAGE_TAG
 import com.coinfolio.portfolio.ui.kit.PageColumn
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.PageView
@@ -26,14 +27,16 @@ internal fun LinearLayout.addPart(part: PagePart?) {
  * view, as a ScrollView brings a View's rectangle on screen (ScrollView.requestChildRectangleOnScreen).
  */
 internal fun showOnPage(page: View, scroll: ScrollState, rect: Rect) {
-    val at = IntArray(2).also { page.getLocationOnScreen(it) }
-    val top = at[1]
-    val bottom = at[1] + page.height
+    // Where the page is on screen: all of its view but the tabs under it, if there are any.
+    val place = UiNodes.tagged(page, PAGE_TAG).singleOrNull() ?: IntArray(2).also { page.getLocationOnScreen(it) }
+        .let { Rect(it[0], it[1], it[0] + page.width, it[1] + page.height) }
+    val top = place.top
+    val bottom = place.bottom
     val delta = when {
         rect.bottom > bottom && rect.top > top ->
-            if (rect.height() > page.height) rect.top - top else rect.bottom - bottom
+            if (rect.height() > place.height()) rect.top - top else rect.bottom - bottom
         rect.top < top && rect.bottom < bottom ->
-            if (rect.height() > page.height) rect.bottom - bottom else rect.top - top
+            if (rect.height() > place.height()) rect.bottom - bottom else rect.top - top
         else -> 0
     }
     scroll.dispatchRawDelta(delta.toFloat())

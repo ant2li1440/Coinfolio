@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.graphics.Rect;
-import android.view.View;
-import android.widget.LinearLayout;
 
 import androidx.activity.ComponentActivity;
 import androidx.compose.foundation.ScrollState;
@@ -21,8 +19,8 @@ import java.util.List;
 import java.util.function.IntFunction;
 
 /**
- * The frame every screen is drawn into: the app shell with the page above the bottom tabs. The page is one Compose
- * view ([PageView]) for the activity's life, which scrolls by itself; each render begins a new page in it, at the
+ * The frame every screen is drawn into: one Compose view ([PageView]) for the activity's life, the window's content,
+ * drawing the page above the bottom tabs; the page scrolls by itself. Each render begins a new page in it, at the
  * page's route in the pages' navigation graph: the page's parts or, for a long home page, a list of rows with the
  * page's parts on top, pulled to refresh prices on the home page.
  */
@@ -43,16 +41,13 @@ final class ScreenFrame {
     private final AuroraMotion motion;
     private final Host host;
 
-    /** The window's root: the page on top, the bottom tabs below. */
-    LinearLayout appShell;
-    /** The bottom tabs (a Compose view); [bottomBar] draws them. */
-    View bottomNavigation;
+    /** The bottom tabs, drawn under the page by the page's view; null before the page is first shown ([attach]). */
     private BottomBar bottomBar;
     /** How many pages have been begun: each render begins one; 0 before the first. */
     int screens;
     /** The route of the page begun last ([PageRoute]): where the page is shown in the pages' navigation graph. */
     private String route = PageRoute.START;
-    /** What draws the page: one Compose view, made with the first page and kept. */
+    /** What draws the page and the tabs under it: one Compose view, made with the first page and kept. */
     PageView pageView;
     /** The room round the page's parts (in pixels), as the page's column of Views had round its Views. */
     private Rect padding;
@@ -91,30 +86,28 @@ final class ScreenFrame {
     }
 
     /**
-     * Shows the page in the shell; the bottom tabs show [tab] selected (null: none) or are hidden unless
-     * [tabsShown]. The shell is created, with the page in it, on the first call.
+     * Shows the page on screen; the bottom tabs under it show [tab] selected (null: none) or are taken away unless
+     * [tabsShown]. The first call makes the page's view the window's content, kept clear of the system bars.
      */
     void attach(AuroraTheme.Palette palette, boolean tabsShown, String tab) {
-        if (appShell == null) {
-            appShell = new LinearLayout(activity);
-            appShell.setOrientation(LinearLayout.VERTICAL);
-            appShell.setOnApplyWindowInsetsListener((view, insets) -> {
+        if (bottomBar == null) {
+            bottomBar = new BottomBar(motion::enabled, host::navigate, host::addPurchase);
+            pageView.setTabs(bottomBar);
+            pageView.setOnApplyWindowInsetsListener((view, insets) -> {
                 view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                         insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
                 return insets;
             });
-            bottomBar = new BottomBar(activity, motion::enabled, host::navigate, host::addPurchase);
-            bottomNavigation = bottomBar.getView();
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, kit.dp(66));
-            size.setMargins(kit.dp(12), kit.dp(3), kit.dp(12), kit.dp(6));
-            appShell.addView(pageView, new LinearLayout.LayoutParams(-1, 0, 1));
-            appShell.addView(bottomNavigation, size);
-            activity.setContentView(appShell);
-            appShell.requestApplyInsets();
+            activity.setContentView(pageView);
+            pageView.requestApplyInsets();
         }
-        appShell.setBackgroundColor(palette.background);
-        bottomNavigation.setVisibility(tabsShown ? View.VISIBLE : View.GONE);
-        bottomBar.update(palette, tab);
+        pageView.setBackgroundColor(palette.background);
+        bottomBar.update(palette, tab, tabsShown);
+    }
+
+    /** The window's content, the page with the tabs under it; null before the page is first shown ([attach]). */
+    PageView shell() {
+        return bottomBar != null ? pageView : null;
     }
 
     /**

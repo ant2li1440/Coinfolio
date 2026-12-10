@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio;
 
-import android.widget.LinearLayout;
+import android.view.ViewGroup;
 
 
 /**
@@ -38,8 +38,8 @@ final class Appearance {
         motion.settle();
         ScreenFrame frame = a.services.frame();
         int screens = frame.screens;
-        LinearLayout appShell = frame.appShell;
-        AuroraMotion.Reveal reveal = animate && appShell != null ? themeReveal(appShell) : null;
+        ViewGroup shell = frame.shell();
+        AuroraMotion.Reveal reveal = animate && shell != null ? themeReveal(shell) : null;
         boolean oldDark = palette != null && palette.dark;
         AuroraTheme.applyThemeResource(a);
         updatePalette();
@@ -47,14 +47,14 @@ final class Appearance {
         if (a.auth != null && a.screen.drawn) a.render();
         a.dialogs().restyle();
         // The new theme spreads over a snapshot of the old screen, once the screen is drawn anew in it.
-        if (reveal != null && oldDark != palette.dark && screens != frame.screens) motion.revealTheme(appShell, reveal);
+        if (reveal != null && oldDark != palette.dark && screens != frame.screens) motion.revealTheme(shell, reveal);
         if (reveal != null) reveal.release();
     }
 
-    /** A snapshot of [appShell] before a theme change: the new theme spreads over it from the sun/moon button. */
-    AuroraMotion.Reveal themeReveal(LinearLayout appShell) {
+    /** A snapshot of [shell] before a theme change: the new theme spreads over it from the sun/moon button. */
+    AuroraMotion.Reveal themeReveal(ViewGroup shell) {
         PageHeader header = a.pages.header();
-        return a.motion.captureTheme(appShell, header.themeSwitchView(), header.themeSwitchPlace());
+        return a.motion.captureTheme(shell, header.themeSwitchView(), header.themeSwitchPlace());
     }
 
     void setAppearance(String mode) {

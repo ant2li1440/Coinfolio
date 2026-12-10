@@ -18,10 +18,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+import com.coinfolio.portfolio.ui.nav.BottomBar
 import com.coinfolio.portfolio.ui.nav.PageNav
 import com.coinfolio.portfolio.ui.nav.PageRoute
 
@@ -34,8 +42,9 @@ interface PageContent {
 
 /**
  * The page on screen: one Compose view drawing what the page shows ([content]), all of the page, which scrolls by
- * itself; it shows one page after another, each drawn afresh, as the destination of the pages' navigation graph
- * ([PageNav]) at the page's route ([show]). With a [pull] the page is pulled down from its top to
+ * itself, and, given [tabs], the bottom tabs under it: then the page is as high as the tabs leave it, and the view is
+ * the window's whole screen. It shows one page after another, each drawn afresh, as the destination of the pages'
+ * navigation graph ([PageNav]) at the page's route ([show]). With a [pull] the page is pulled down from its top to
  * refresh the prices: a spinner comes down with it, and a pull far enough runs [Pull.refresh] as the finger lifts; the
  * spinner goes back at once. A pull on a page scrolled down scrolls the page back first.
  *
@@ -70,6 +79,15 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
             Snapshot.withMutableSnapshot { pulled.value = value }
         }
 
+    private val under = mutableStateOf<BottomBar?>(null)
+
+    /** The bottom tabs drawn under the page, or null: the page is all of the view. Told from outside Compose. */
+    var tabs: BottomBar?
+        get() = under.value
+        set(value) {
+            Snapshot.withMutableSnapshot { under.value = value }
+        }
+
     /** The page can be pulled to refresh prices. */
     val pulls: Boolean get() = pull != null
 
@@ -80,6 +98,20 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
 
     @Composable
     override fun Content() {
+        // The page's place first, always, so the page is not composed anew as the tabs come and go; what slides in it
+        // is not drawn over the tabs, as the page's View in the window's column of Views was not.
+        Layout(
+            content = {
+                Box(Modifier.clipToBounds().testTag(PAGE_TAG), propagateMinConstraints = true) { Page() }
+                under.value?.Content()
+            },
+            measurePolicy = PageOverTabs,
+        )
+    }
+
+    /** The page shown, as the graph draws it; nothing before the page is given any. */
+    @Composable
+    private fun Page() {
         if (nav.page == null) return
         val pull = pulled.value
         slide.Motion()
@@ -88,6 +120,29 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
         // The graph draws the page shown: its destination at the page's route.
         val drawn: @Composable () -> Unit = { nav.Host() }
         if (pull == null) Whole(slid, drawn) else Pulled(pull, slid, drawn)
+    }
+}
+
+/** The page's place, as tests find it: all of the view but the tabs under it. */
+const val PAGE_TAG = "page"
+
+/**
+ * The page over the tabs (if they are drawn): the tabs take their height at the bottom, the page all that is left
+ * (in a view as high as what it shows, as a test has it, as high as the page is).
+ */
+private val PageOverTabs = MeasurePolicy { measurables, constraints ->
+    val tabs = measurables.drop(1).map { it.measure(constraints.copy(minHeight = 0)) }
+    val under = tabs.sumOf { it.height }
+    val left = if (constraints.hasBoundedHeight) maxOf(0, constraints.maxHeight - under) else Constraints.Infinity
+    val fit = constraints.copy(minHeight = maxOf(0, constraints.minHeight - under), maxHeight = left)
+    val page = measurables.first().measure(fit)
+    layout(constraints.constrainWidth(page.width), constraints.constrainHeight(page.height + under)) {
+        page.place(0, 0)
+        var top = page.height
+        for (tab in tabs) {
+            tab.place(0, top)
+            top += tab.height
+        }
     }
 }
 
