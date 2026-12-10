@@ -35,10 +35,11 @@ import org.robolectric.shadows.ShadowDialog
  * What the frame of each kind of dialog shows, pixel for pixel as the app shows it: its window with the title, the
  * message, the list of choices (to pick one, or one of them checked) or the place of a form, and the buttons under
  * them. Each kind as the app has it: «Удалить покупку?» (a question with two answers), «Уведомления выключены» (a
- * message with one), «Экспорт» (choices), «Порядок покупок» (one choice checked), «Выберите монету» (a form with
- * three buttons) and «Изменить актив» (a form on the whole screen); the fields of forms are left out, as other tests
- * draw them. In the light and dark themes, in English, and with the system's type made larger. Each is recorded in
- * dialog-frames/, so the frames can be drawn another way (by Compose) and shown to look the same.
+ * message with one), «Экспорт» (choices), «Порядок покупок» (one choice checked), «Аккаунт и синхронизация» (choices
+ * under a title that says more on its second line), «Выберите монету» (a form with three buttons) and «Изменить
+ * актив» (a form on the whole screen); the fields of forms are left out, as other tests draw them. In the light and
+ * dark themes, in English, and with the system's type made larger. Each is recorded in dialog-frames/, so the frames
+ * can be drawn another way (by Compose) and shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -80,6 +81,11 @@ class DialogFrameLookTest {
                 .setSingleChoiceItems(arrayOf("Сначала новые", "Сначала старые"), 0) { _, _ -> }
                 .setNegativeButton("Закрыть", null)
         },
+        platform("titled-list") {
+            // A list whose title says more on a second line, as «Аккаунт и синхронизация» (SettingsPage.showActions).
+            it.setTitle(TITLED_LIST).setItems(arrayOf("Выйти из аккаунта")) { _, _ -> }
+                .setNegativeButton("Закрыть", null)
+        },
         platform("form") {
             // In place of the form's fields, room as high as a field: only the frame round it is drawn here.
             val place = FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) }
@@ -108,6 +114,10 @@ class DialogFrameLookTest {
         drawn("checked") {
             it.setTitle("Порядок покупок")
                 .setSingleChoiceItems(arrayOf("Сначала новые", "Сначала старые"), 0) { _, _ -> }
+                .setNegativeButton("Закрыть", null)
+        },
+        drawn("titled-list") {
+            it.setTitle(TITLED_LIST).setItems(arrayOf("Выйти из аккаунта")) { _, _ -> }
                 .setNegativeButton("Закрыть", null)
         },
     )
@@ -269,6 +279,9 @@ class DialogFrameLookTest {
         const val MESSAGE = "Уведомления выключены"
         const val MESSAGE_TEXT = "Android не разрешил приложению показывать уведомления. " +
             "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления."
+
+        /** The title of «Аккаунт и синхронизация» with the account under it, as the settings page shows it. */
+        const val TITLED_LIST = "Аккаунт и синхронизация\nЛичный аккаунт"
 
         /** The choices of «Экспорт», as the purchases page offers them. */
         val EXPORTS = arrayOf("Excel (.xlsx) — таблицы для просмотра", "JSON — резервная копия для импорта")
