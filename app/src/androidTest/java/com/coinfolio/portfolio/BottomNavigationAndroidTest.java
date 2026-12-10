@@ -100,6 +100,9 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     assertNotNull("The last asset's row is found as a screen reader finds it",last);
                     assertTrue("Its click handler ran",last.click());
                     assertNotNull(get("selectedCoinId"));
+                });
+                // The coin's page is drawn without the tabs in a frame to come: they are part of the page's view.
+                onMain(()->{
                     assertTrue("No tabs under the coin's page",
                             UiNodes.tagged(bar,BottomBar.TAG).isEmpty());
                     activity.onBackPressed();

@@ -80,6 +80,9 @@ public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
         onMain(() -> {
             seedInMemoryFixture();
             populateLargeLedger();
+        });
+        // The tabs are drawn under the portfolio in a frame to come: they are part of the page's view.
+        onMain(() -> {
             tap("Аналитика");
             assertNotNull("The Compose analytics host is shown", get("analyticsHost"));
         });

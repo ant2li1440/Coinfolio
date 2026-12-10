@@ -128,8 +128,9 @@ public final class AuroraMotionAndroidTest extends AuroraScreenshotTest {
             });
             systemScale("animator_duration_scale",0);
             await(()->!motion().enabled());
+            onMain(this::seedInMemoryFixture);
+            // The tabs are drawn under the portfolio in a frame to come: they are part of the page's view.
             onMain(()->{
-                seedInMemoryFixture();
                 tap("Настройки");
                 assertEquals(0f,movingPage().getSlide().getOffsetPx(),0);
                 assertTrue(motion().preferenceEnabled());

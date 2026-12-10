@@ -162,16 +162,15 @@ public class AuroraScreenshotTest {
                             .stream().anyMatch(t -> t.getValue().equals("ETH")));
                 });
                 capture(mode + "-02-asset");
-                onMain(() -> {
-                    tap("К портфелю");
-                    tap("Покупки");
-                });
+                // The tabs come back under the portfolio in a frame to come: they are part of the page's view.
+                onMain(() -> tap("К портфелю"));
+                onMain(() -> tap("Покупки"));
                 // 3.0 ledger: a small-caps count line above the table. The page is a Compose list
                 // that shows it in its next frame, so wait for it.
                 awaitText("6 покупок");
                 capture(mode + "-03-purchases");
+                onMain(() -> tap("К портфелю"));
                 onMain(() -> {
-                    tap("К портфелю");
                     tap("Настройки");
                     // The settings list is Compose; its rows call openSettingsItem (tapped in SettingsScreenTest).
                     activity.openSettingsItem(com.coinfolio.portfolio.ui.settings.SettingsItem.BACKUP);
