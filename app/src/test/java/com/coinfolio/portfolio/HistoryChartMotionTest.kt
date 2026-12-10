@@ -48,7 +48,7 @@ import org.robolectric.shadows.ShadowChoreographer
 class HistoryChartMotionTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    private val screen = HistoryScreen()
+    private val screen = HistoryScreen { compose.mainClock.advanceTimeByFrame() }
 
     /** How opaque the chart is and how far from the left it is drawn, at one moment. */
     private data class Seen(val opacity: Double, val reach: Double)

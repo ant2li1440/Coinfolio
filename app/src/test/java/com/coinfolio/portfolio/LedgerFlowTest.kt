@@ -84,6 +84,9 @@ class LedgerFlowTest {
         idle()
         fixture.invoke("render")
         idle()
+        // The page's Compose view stays and shows the page drawn again in a frame to come, on Compose's clock.
+        compose.mainClock.advanceTimeByFrame()
+        idle()
     }
 
     @Test fun snapshotsFillThePortfolio() {
