@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.os.Looper
@@ -41,7 +40,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowDialog
 
 /** The quote refresh as the screens use it: what is fetched, the status line, the button and settings. */
@@ -112,12 +110,10 @@ class QuoteControlsTest {
             override fun shown(changed: Boolean) { shown += changed }
             override fun render() {}
             override fun retryHistory() { saved += "history" }
-            override fun openHistory() {}
+            override fun openHistory() { saved += "open history" }
             override fun saveAuto(on: Boolean) { saved += "auto=$on" }
             override fun saveMinutes(minutes: Int) { saved += "minutes=$minutes" }
-            override fun dialog(): AlertDialog.Builder = shower.builder()
             override fun question(): KitDialog.Builder = shower.question()
-            override fun show(dialog: AlertDialog) = shower.show(dialog)
         })
     }
 
@@ -260,7 +256,7 @@ class QuoteControlsTest {
 
     @Test fun turningTheAutomaticRefreshOffIsSavedAndDisablesTheInterval() {
         controls.showSettings()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        val dialog = latestDialog()
         val root = dialog.window!!.decorView
         val auto = views(root).filterIsInstance<Switch>().single()
         assertTrue("The interval can be chosen", button(root, EVERY_5)!!.enabled)
@@ -273,7 +269,7 @@ class QuoteControlsTest {
     /** The interval chosen from the list «Каждые 5 мин» opens is saved, and the button then says it. */
     @Test fun theIntervalChosenIsSavedAndSaidByItsButton() = quotes {
         controls.showSettings()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        val dialog = latestDialog()
         val root = dialog.window!!.decorView
         assertTrue("«$EVERY_5» handled the tap", button(root, EVERY_5)!!.click())
         val choices = latestDialog()
@@ -291,7 +287,7 @@ class QuoteControlsTest {
         I18n.use(true)
         try {
             controls.showSettings()
-            val root = (ShadowAlertDialog.getLatestAlertDialog() as AlertDialog).window!!.decorView
+            val root = latestDialog().window!!.decorView
             assertTrue(button(root, "Every 5 min")!!.click())
             val choices = latestDialog()
 
@@ -300,6 +296,60 @@ class QuoteControlsTest {
             assertEquals(listOf("5 minutes", "15 minutes", "30 minutes", "60 minutes"), UiDialogs.items(choices))
             assertFalse("No button under the rows", UiDialogs.negative(choices).shown)
             assertFalse(UiDialogs.positive(choices).shown)
+        } finally {
+            I18n.use(false)
+        }
+    }
+
+    /** «Данные и источники»: its title, what it shows, «История цен» and «Закрыть», and no third button. */
+    @Test fun theSourcesOfferThePriceHistoryAndClose() {
+        controls.showSettings()
+        val dialog = latestDialog()
+
+        assertEquals("Данные и источники", UiDialogs.title(dialog))
+        assertEquals("История цен", UiDialogs.positive(dialog).text)
+        assertEquals("Закрыть", UiDialogs.negative(dialog).text)
+        assertFalse("No third button", UiDialogs.neutral(dialog).shown)
+        val texts = UiNodes.texts(dialog.window!!.decorView).map { it.value }
+        assertTrue(texts.toString(), "Текущие котировки · CoinGecko" in texts)
+        assertTrue(texts.toString(), "Автоматическое обновление" in texts)
+    }
+
+    /** «История цен» closes the dialog and opens the history; «Закрыть» only closes it. */
+    @Test fun thePriceHistoryIsOpenedAndCloseChangesNothing() {
+        controls.showSettings()
+        val sources = latestDialog()
+        assertTrue(UiDialogs.positive(sources).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(sources.isShowing)
+        assertEquals(listOf("open history"), saved)
+
+        saved.clear()
+        controls.showSettings()
+        val again = latestDialog()
+        assertTrue(UiDialogs.negative(again).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(again.isShowing)
+        assertEquals(emptyList<String>(), saved)
+    }
+
+    @Test fun theSourcesAreDrawnByCompose() {
+        controls.showSettings()
+
+        assertEquals("KitDialog", latestDialog().javaClass.simpleName)
+    }
+
+    @Test fun theSourcesAreSaidInEnglish() {
+        I18n.use(true)
+        try {
+            controls.showSettings()
+            val dialog = latestDialog()
+
+            assertEquals("Data and sources", UiDialogs.title(dialog))
+            assertEquals("Price history", UiDialogs.positive(dialog).text)
+            assertEquals("Close", UiDialogs.negative(dialog).text)
+            val texts = UiNodes.texts(dialog.window!!.decorView).map { it.value }
+            assertTrue(texts.toString(), "Automatic refresh" in texts)
         } finally {
             I18n.use(false)
         }

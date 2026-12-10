@@ -90,9 +90,7 @@ class DialogButtonsLookTest {
         override fun openHistory() = Unit
         override fun saveAuto(on: Boolean) = Unit
         override fun saveMinutes(minutes: Int) = Unit
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
         override fun question(): KitDialog.Builder = dialogs.question()
-        override fun show(dialog: AlertDialog) = dialogs.show(dialog)
     })
 
     private val settings = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {

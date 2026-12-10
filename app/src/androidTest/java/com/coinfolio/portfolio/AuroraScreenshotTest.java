@@ -182,7 +182,8 @@ public class AuroraScreenshotTest {
                 onMain(this::dismissDialogs);
                 capture(mode + "-04-settings");
                 onMain(() -> activity.services.quoteControls().showSettings());
-                onMain(() -> requireView(latestDialog().getWindow().getDecorView(),v->hasText(v,"Автоматическое обновление")));
+                // The form is put in the dialog as Compose lays it out, in the window's next frame.
+                awaitDialogText("Автоматическое обновление");
                 capture(mode+"-10-prices");
                 onMain(this::dismissDialogs);
                 onMain(() -> {

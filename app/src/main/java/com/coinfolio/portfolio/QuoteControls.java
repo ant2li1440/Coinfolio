@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.widget.LinearLayout;
 
@@ -57,9 +56,7 @@ final class QuoteControls {
         void openHistory();
         void saveAuto(boolean on);
         void saveMinutes(int minutes);
-        AlertDialog.Builder dialog();
         KitDialog.Builder question();
-        void show(AlertDialog dialog);
     }
 
     private final Context context;
@@ -225,10 +222,9 @@ final class QuoteControls {
         box.addView(dialogPriceStatus);
         updateStatus();
         box.addView(kit.dialogButton("Обновить котировки", () -> refresh(true)));
-        AlertDialog dialog = host.dialog().setTitle("Данные и источники").setView(box)
+        host.question().setTitle("Данные и источники").setView(box)
                 .setNegativeButton("Закрыть", null)
-                .setPositiveButton("История цен", (d, w) -> host.openHistory()).create();
-        dialog.setOnDismissListener(d -> dialogPriceStatus = null);
-        host.show(dialog);
+                .setPositiveButton("История цен", (d, w) -> host.openHistory())
+                .setOnDismissListener(d -> dialogPriceStatus = null).show();
     }
 }
