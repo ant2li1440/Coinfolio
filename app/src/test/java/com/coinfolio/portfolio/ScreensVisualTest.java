@@ -120,8 +120,14 @@ public class ScreensVisualTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
+    /** The fixture's portfolio, with its coins' daily prices up to yesterday. */
     void seed() throws Exception {
+        seed(java.time.LocalDate.now());
+    }
+
+    /** The fixture's portfolio, with its coins' daily prices up to the day before [today]. */
+    @SuppressWarnings("unchecked")
+    void seed(java.time.LocalDate today) throws Exception {
         FirebaseAuth real = (FirebaseAuth) get("auth");
         FirebaseAuth.AuthStateListener listener = (FirebaseAuth.AuthStateListener) get("authListener");
         if (listener != null) real.removeAuthStateListener(listener);
@@ -173,12 +179,12 @@ public class ScreensVisualTest {
         for (int c = 0; c < ids.length; c++) {
             Map<String, Double> series = new HashMap<>();
             double p = base[c];
-            for (java.time.LocalDate d = java.time.LocalDate.parse("2025-10-01"); d.isBefore(java.time.LocalDate.now()); d = d.plusDays(1)) {
+            for (java.time.LocalDate d = java.time.LocalDate.parse("2025-10-01"); d.isBefore(today); d = d.plusDays(1)) {
                 p *= 1 + random.nextGaussian() * 0.025 + 0.0006;
                 series.put(d.toString(), p);
             }
             // End the walk next to today's quote, so the 24-hour move is realistic.
-            java.time.LocalDate yesterday = java.time.LocalDate.now().minusDays(1);
+            java.time.LocalDate yesterday = today.minusDays(1);
             double[] moves = {-.012, .021, .064, -.038, .009};
             double scale = quotes.get(ids[c]) / (1 + moves[c]) / series.get(yesterday.toString());
             for (Map.Entry<String, Double> e : series.entrySet()) e.setValue(e.getValue() * scale);
