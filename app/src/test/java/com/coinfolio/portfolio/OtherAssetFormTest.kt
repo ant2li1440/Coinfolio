@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
@@ -28,7 +28,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The form of an asset other than coins, «Другой актив» for a new one and «Изменить актив» for one saved
@@ -55,6 +55,9 @@ class OtherAssetFormTest {
     /** Each asset «Сохранить» saved. */
     private val saved = mutableListOf<Portfolio.OtherAsset>()
 
+    /** The id of each asset «Удалить» deleted. */
+    private val deleted = mutableListOf<String>()
+
     private val screen = OtherAssetsScreen(activity, kit, motion, object : OtherAssetsScreen.Host {
         override fun amountsHidden() = false
         override fun ledgerReady() = true
@@ -70,9 +73,11 @@ class OtherAssetFormTest {
             saved += asset
         }
 
-        override fun delete(id: String) = Unit
-        override fun dialog(): AlertDialog.Builder = dialogs.builder()
-        override fun showForm(dialog: AlertDialog) = dialogs.showForm(dialog)
+        override fun delete(id: String) {
+            deleted += id
+        }
+        override fun question(): KitDialog.Builder = dialogs.question()
+        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
     })
 
     @Before fun russian() {
@@ -99,27 +104,27 @@ class OtherAssetFormTest {
      * Opens the form for [existing] (null: a new asset) on a phone in a hand (touch mode), its window drawn after each
      * layout as on a device ([WindowFrames]); returns it once shown.
      */
-    private fun open(existing: Portfolio.OtherAsset?): AlertDialog {
+    private fun open(existing: Portfolio.OtherAsset?): Dialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         screen.showEditor(existing)
-        WindowFrames.drawAfterLayout(ShadowAlertDialog.getLatestAlertDialog().window!!)
+        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
-        return ShadowAlertDialog.getLatestAlertDialog()
+        return ShadowDialog.getLatestDialog()
     }
 
     /** The form's two text fields: the name ([NAME]), then the value ([VALUE]). */
-    private fun fields(dialog: AlertDialog): List<UiFields.Field> =
+    private fun fields(dialog: Dialog): List<UiFields.Field> =
         UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 2, it.size) }
 
-    private fun keyboard(dialog: AlertDialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
+    private fun keyboard(dialog: Dialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
 
-    private fun texts(dialog: AlertDialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
+    private fun texts(dialog: Dialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
 
     /**
      * A finger's tap on the form's field [at], just inside its text's start (in the first character, where a field
      * that kept the finger's place would put the cursor before the end).
      */
-    private fun tap(dialog: AlertDialog, at: Int) {
+    private fun tap(dialog: Dialog, at: Int) {
         val root = dialog.window!!.decorView
         val origin = IntArray(2).also { root.getLocationOnScreen(it) }
         val bounds = fields(dialog)[at].bounds
@@ -135,15 +140,19 @@ class OtherAssetFormTest {
     }
 
     /** Types [keys] at the cursor one key at a time, as the system's keyboard types them, the form drawn after each. */
-    private fun press(dialog: AlertDialog, keys: String) {
+    private fun press(dialog: Dialog, keys: String) {
         for (key in keys) {
             assertTrue("A field has the cursor for «$key»", UiFields.press(dialog.window!!.decorView, key.toString()))
             settle()
         }
     }
 
+    /** The labels of the form's buttons: «Отмена», «Сохранить», then the third one, or null where none is. */
+    private fun buttons(dialog: Dialog): List<String?> = listOf(UiDialogs.negative(dialog), UiDialogs.positive(dialog),
+        UiDialogs.neutral(dialog)).map { button -> button.text.takeIf { button.shown } }
+
     /** Taps «Сохранить». */
-    private fun save(dialog: AlertDialog) {
+    private fun save(dialog: Dialog) {
         UiDialogs.positive(dialog).press()
         settle()
     }
@@ -296,6 +305,38 @@ class OtherAssetFormTest {
             assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, window.attributes.height)
             dialogs.dismissAll()
         }
+    }
+
+    /** A new asset's form offers «Отмена» and «Сохранить»; a saved one's «Удалить» too, and nothing more. */
+    @Test fun theFormOffersCancelSaveAndForASavedAssetDelete() {
+        val added = open(null)
+        assertEquals(listOf("Отмена", "Сохранить", null), buttons(added))
+        dialogs.dismissAll()
+        assertEquals("Изменить актив", UiDialogs.title(open(SAFE)))
+        assertEquals(listOf("Отмена", "Сохранить", "Удалить"), buttons(ShadowDialog.getLatestDialog()))
+    }
+
+    @Test fun theFormIsDrawnByCompose() {
+        assertEquals("KitDialog", open(null).javaClass.simpleName)
+    }
+
+    /** «Отмена» closes the form and saves nothing; «Удалить» closes it and deletes the asset. */
+    @Test fun cancelSavesNothingAndDeleteDeletesTheAsset() {
+        val cancelled = open(SAFE)
+        tap(cancelled, NAME)
+        press(cancelled, "1")
+        assertTrue(UiDialogs.negative(cancelled).press())
+        settle()
+        assertFalse(cancelled.isShowing)
+        assertTrue("Nothing is saved", saved.isEmpty())
+        assertTrue("Nothing is deleted", deleted.isEmpty())
+
+        val form = open(SAFE)
+        assertTrue(UiDialogs.neutral(form).press())
+        settle()
+        assertFalse(form.isShowing)
+        assertEquals(listOf(SAFE.id), deleted)
+        assertTrue("Nothing is saved", saved.isEmpty())
     }
 
     @Test fun inEnglishTheFormSaysSoToo() {

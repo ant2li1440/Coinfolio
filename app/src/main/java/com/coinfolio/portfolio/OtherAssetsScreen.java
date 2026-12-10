@@ -1,7 +1,8 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.DialogInterface;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -55,8 +56,8 @@ final class OtherAssetsScreen {
         BooleanSupplier session();
         void save(Portfolio.OtherAsset asset);
         void delete(String id);
-        AlertDialog.Builder dialog();
-        void showForm(AlertDialog dialog);
+        KitDialog.Builder question();
+        void showForm(Dialog dialog);
     }
 
     static final String PRIVATE_VALUE = "••••";
@@ -216,13 +217,14 @@ final class OtherAssetsScreen {
         box.addView(error);
         ScrollView container = new ScrollView(activity);
         container.addView(box);
-        AlertDialog.Builder builder = host.dialog().setTitle(existing == null ? "Другой актив" : "Изменить актив")
+        KitDialog.Builder builder = host.question().setTitle(existing == null ? "Другой актив" : "Изменить актив")
                 .setView(container).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null);
         if (existing != null) builder.setNeutralButton("Удалить", (d, w) -> {
             if (session.getAsBoolean()) host.delete(existing.id);
         });
-        AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        KitDialog dialog = builder.create();
+        // «Сохранить» saves only what is right, and says what is wrong otherwise: the form stays open until then.
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
                 return;
@@ -237,7 +239,7 @@ final class OtherAssetsScreen {
             } catch (IllegalArgumentException ex) {
                 error.setText(ex instanceof NumberFormatException ? "Укажите стоимость числом." : ex.getMessage());
             }
-        }));
+        });
         host.showForm(dialog);
     }
 }

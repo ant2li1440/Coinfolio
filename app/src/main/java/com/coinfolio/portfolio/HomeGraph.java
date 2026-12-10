@@ -5,6 +5,7 @@ import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.graphics.Rect;
 import android.widget.*;
 import java.util.*;
@@ -146,8 +147,8 @@ final class HomeGraph {
                 a.operation(done->a.account.repository.upsertOtherAsset(asset,done));
             }
             @Override public void delete(String id){a.operation(done->a.account.repository.deleteOtherAsset(id,done));}
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
-            @Override public void showForm(AlertDialog dialog){a.dialogs().showForm(dialog);}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
+            @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
         });
         return otherAssetsScreen;
     }

@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -33,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 /** «Другие активы»: the home row, the page with the total, and the form that saves an asset. */
 @RunWith(RobolectricTestRunner::class)
@@ -50,7 +50,7 @@ class OtherAssetsScreenTest {
     private var snapshot: PortfolioAnalytics.Snapshot? = null
     private val saved = mutableListOf<Portfolio.OtherAsset>()
     private var opened = 0
-    private var shownForm: AlertDialog? = null
+    private var shownForm: Dialog? = null
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
         .apply { setPalette(AuroraTheme.palette(activity)) }
 
@@ -73,8 +73,8 @@ class OtherAssetsScreenTest {
             saved += asset
         }
         override fun delete(id: String) = Unit
-        override fun dialog(): AlertDialog.Builder = shower.builder()
-        override fun showForm(dialog: AlertDialog) {
+        override fun question(): KitDialog.Builder = shower.question()
+        override fun showForm(dialog: Dialog) {
             shownForm = dialog
             shower.showForm(dialog)
         }
@@ -335,7 +335,7 @@ class OtherAssetsScreenTest {
         tapText(page, "+  Добавить актив")
         idle()
         assertEquals("", fields(shownForm!!.window!!.decorView)[0].text)
-        assertEquals(1, ShadowAlertDialog.getShownDialogs().size)
+        assertEquals(1, ShadowDialog.getShownDialogs().size)
         shownForm!!.dismiss()
         tapRow(page, "Сейф USD. " + Formats.moneyIn(500.0, "USD") + ". Изменить или удалить")
         idle()
