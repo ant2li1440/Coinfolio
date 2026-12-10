@@ -19,9 +19,10 @@ object ComposeWindows {
     @JvmStatic
     fun shown(): Boolean = windows().any { it.isAttachedToWindow && drawsCompose(it) }
 
-    /** The top views of the windows on screen, as the window manager keeps them. */
+    /** The top views of the windows on screen, as the window manager keeps them (bottom to top). */
+    @JvmStatic
     @Suppress("UNCHECKED_CAST")
-    private fun windows(): List<View> {
+    fun windows(): List<View> {
         val global = Class.forName("android.view.WindowManagerGlobal")
         val manager = global.getMethod("getInstance").invoke(null)
         val views = global.getDeclaredField("mViews").apply { isAccessible = true }.get(manager) as List<View>

@@ -2,9 +2,6 @@ package com.coinfolio.portfolio
 
 import android.app.Dialog
 import android.os.Looper
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Spinner
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CloudRepository
@@ -61,12 +58,6 @@ class OperationFormsTest {
     @After fun stop() { controller.pause().stop().destroy() }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
-
-    private fun <T : View> all(v: View, type: Class<T>, out: MutableList<T> = mutableListOf()): List<T> {
-        if (type.isInstance(v)) out += type.cast(v)!!
-        if (v is ViewGroup) for (i in 0 until v.childCount) all(v.getChildAt(i), type, out)
-        return out
-    }
 
     /** The form opened last: the platform's or drawn by Compose, once Compose shows it. */
     private fun opened(): Dialog {
@@ -237,10 +228,11 @@ class OperationFormsTest {
         typing(form)[0].type("20-05-2026")
         assertTrue(UiNodes.all(form.window!!.decorView).single { it.description.startsWith("Выбрать монету") }.click())
         val chooser = question() // «Выберите монету», drawn by Compose (CoinPicker on KitDialog)
-        val spinner = all(chooser.window!!.decorView, Spinner::class.java).single()
-        val eth = (0 until spinner.adapter.count)
-            .first { (spinner.adapter.getItem(it) as Portfolio.Asset).id == "ethereum" }
-        spinner.setSelection(eth)
+        assertTrue(UiDropDowns.find(chooser.window!!.decorView).open())
+        idle()
+        val list = UiDropDowns.open(ComposeWindows.windows())!!
+        assertTrue(list.rows.single { row -> row.texts.any { it.startsWith("Ethereum · ETH") } }.click())
+        idle()
         save(chooser)
         typing(form)[1].type("0.1")
         compose.waitForIdleIfShown() // what the form filled in, drawn (a Compose field shows it a frame later)

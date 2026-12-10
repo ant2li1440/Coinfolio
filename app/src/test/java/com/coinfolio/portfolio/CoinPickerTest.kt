@@ -4,8 +4,6 @@ import android.app.Dialog
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ListView
-import android.widget.Spinner
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -14,6 +12,7 @@ import com.coinfolio.portfolio.domain.Portfolio
 import java.time.Duration
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
+import kotlin.math.roundToInt
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,7 +24,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
@@ -123,27 +121,82 @@ class CoinPickerTest {
     }
 
     /**
-     * The list of «Выберите монету» opens over the dialog in a window of its own: each coin named with its ID, as
-     * the rows show it, and the coin tapped there is the one passed on.
+     * The list of «Выберите монету» shows the first coin, without its ID; it opens over the dialog in a window of its
+     * own, each coin named with its ID. The coin tapped there closes the list, is shown in it, and is passed on.
      */
     @Test fun theCoinTappedInTheOpenListIsPassedOn() {
         picker.choose { picked += it }
         idle()
         val dialog = latest()
-        val spinner = views(dialog.window!!.decorView).filterIsInstance<Spinner>().single()
-        assertTrue(spinner.performClick())
+        val choice = UiDropDowns.find(dialog.window!!.decorView)
+        assertEquals(listOf("Bitcoin · BTC"), choice.shown)
+        assertTrue(choice.open())
         pass(FRAME_MS)
-        val list = shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow.contentView
-            .let { views(it) }.filterIsInstance<ListView>().single()
-        val named = texts(list).filter { " · " in it }
-        assertEquals(listOf("Bitcoin · BTC\nID: bitcoin", "Ethereum · ETH\nID: ethereum"), named)
+        val list = openList()!!
+        val named = list.rows.map { row -> row.texts.filter { " · " in it } }
+        assertEquals(listOf(listOf("Bitcoin · BTC\nID: bitcoin"), listOf("Ethereum · ETH\nID: ethereum")), named)
 
-        val ethereum = list.getChildAt(1)
-        list.performItemClick(ethereum, 1, list.getItemIdAtPosition(1))
+        assertTrue(list.rows[1].click())
         pass(FRAME_MS)
+        assertNull("The list closed", openList())
+        assertEquals(listOf("Ethereum · ETH"), UiDropDowns.find(dialog.window!!.decorView).shown)
         UiDialogs.positive(dialog).press()
         idle()
         assertEquals(listOf("ethereum"), picked.map { it.id })
+    }
+
+    /** The list open over the dialog, or null. */
+    private fun openList(): UiDropDowns.OpenList? = UiDropDowns.open(ComposeWindows.windows())
+
+    /** «Выберите монету» with its list opened: the dialog and the list closed in it. */
+    private fun opened(): Pair<Dialog, UiDropDowns.DropDown> {
+        picker.choose { picked += it }
+        idle()
+        val dialog = latest()
+        val choice = UiDropDowns.find(dialog.window!!.decorView)
+        assertTrue(choice.open())
+        pass(FRAME_MS)
+        return dialog to choice
+    }
+
+    /**
+     * The list opens over the closed one, at its top left corner, as wide as it less the place its arrow takes at its
+     * end (48dp), and as tall as its rows when they fit on the screen.
+     */
+    @Test fun theListOpensOverTheClosedOneAtItsPlace() {
+        val (_, choice) = opened()
+        val list = openList()!!
+        val arrow = (ARROW_DP * activity.resources.displayMetrics.density).roundToInt()
+        assertEquals(choice.bounds.left, list.bounds.left)
+        assertEquals(choice.bounds.top, list.bounds.top)
+        assertEquals(choice.bounds.width() - arrow, list.bounds.width())
+        assertEquals(list.rows.sumOf { it.bounds.height() }, list.bounds.height())
+        assertEquals(list.bounds.top, list.rows.first().bounds.top)
+    }
+
+    /** Back closes the open list: the dialog stays, with the coin it showed, and that coin is passed on. */
+    @Test fun backClosesTheListAndKeepsTheCoin() {
+        val (dialog, _) = opened()
+        assertTrue(openList()!!.back())
+        pass(FRAME_MS)
+        assertNull("The list closed", openList())
+        assertTrue("The dialog stays", dialog.isShowing)
+        assertEquals(listOf("Bitcoin · BTC"), UiDropDowns.find(dialog.window!!.decorView).shown)
+        assertTrue(picked.isEmpty())
+        UiDialogs.positive(dialog).press()
+        idle()
+        assertEquals(listOf("bitcoin"), picked.map { it.id })
+    }
+
+    /** A tap outside the open list closes it, and only it: the dialog stays, with the coin it showed. */
+    @Test fun aTapOutsideTheListClosesItAndKeepsTheCoin() {
+        val (dialog, _) = opened()
+        assertTrue(openList()!!.tapBelow())
+        pass(FRAME_MS)
+        assertNull("The list closed", openList())
+        assertTrue("The dialog stays", dialog.isShowing)
+        assertEquals(listOf("Bitcoin · BTC"), UiDropDowns.find(dialog.window!!.decorView).shown)
+        assertTrue(picked.isEmpty())
     }
 
     /** The labels of [dialog]'s buttons in their places: negative, positive, neutral; null where none is. */
@@ -356,5 +409,8 @@ class CoinPickerTest {
 
         /** Long enough for a window just opened to be laid out. */
         const val FRAME_MS = 100L
+
+        /** The place the closed list's arrow takes at its end, which the open list leaves out. */
+        const val ARROW_DP = 48
     }
 }
