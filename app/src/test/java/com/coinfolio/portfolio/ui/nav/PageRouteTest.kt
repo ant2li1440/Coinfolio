@@ -1,0 +1,41 @@
+package com.coinfolio.portfolio.ui.nav
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** Every page of the app is named by one route, and a route names one page or none. */
+class PageRouteTest {
+    @Test fun aSectionIsItsOwnRoute() {
+        for (section in PageRoute.SECTIONS) {
+            assertEquals(section, PageRoute.of(section, null, null))
+            assertEquals(PageRoute(section), PageRoute.parse(section))
+        }
+    }
+
+    @Test fun aCoinsPageAndItsHistoryAreUnderThePortfolio() {
+        assertEquals("coin/bitcoin", PageRoute.of("portfolio", "bitcoin", null))
+        assertEquals("coin/bitcoin/history", PageRoute.of("portfolio", null, "bitcoin"))
+        assertEquals("A coin's history is drawn over its page", "coin/bitcoin/history",
+            PageRoute.of("portfolio", "ethereum", "bitcoin"))
+        assertEquals(PageRoute("portfolio", coin = "bitcoin"), PageRoute.parse("coin/bitcoin"))
+        assertEquals(PageRoute("portfolio", historyCoin = "bitcoin"), PageRoute.parse("coin/bitcoin/history"))
+    }
+
+    @Test fun everyPageComesBackFromItsRoute() {
+        val pages = PageRoute.SECTIONS.map { PageRoute(it) } + listOf(
+            PageRoute("portfolio", coin = "usd-coin"),
+            PageRoute("portfolio", coin = "history"),
+            PageRoute("portfolio", historyCoin = "wrapped.eth_2"),
+            PageRoute("portfolio", historyCoin = "history"),
+        )
+        for (page in pages) assertEquals(page.route, page, PageRoute.parse(page.route))
+    }
+
+    @Test fun aRouteThatNamesNoPageIsNotParsed() {
+        for (route in listOf(null, "", "Portfolio", "add", "coin/", "coin//history", "coin/Bitcoin", "coin/a/b",
+            "coin/bitcoin/history/x", "coins/bitcoin", PageRoute.COIN, PageRoute.COIN_HISTORY)) {
+            assertNull(route, PageRoute.parse(route))
+        }
+    }
+}

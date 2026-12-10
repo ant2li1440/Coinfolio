@@ -58,11 +58,30 @@ class NavigatorTest {
         assertFalse(nav.roomy())
     }
 
+    @Test fun eachPageIsNamedByItsRoute() {
+        assertEquals("portfolio", nav.route())
+        nav.open("today")
+        assertEquals("today", nav.route())
+        nav.openCoin("bitcoin")
+        assertEquals("coin/bitcoin", nav.route())
+        nav.selectedCoinId = null
+        nav.assetHistoryCoin = "bitcoin"
+        assertEquals("coin/bitcoin/history", nav.route())
+        nav.rendered()
+        assertEquals("coin/bitcoin/history", nav.lastRenderedRoute)
+        assertTrue(nav.samePage())
+        assertNull("A coin's history is not a tab", nav.renderedTab())
+        nav.back()
+        assertEquals("coin/bitcoin", nav.route())
+        assertFalse(nav.samePage())
+    }
+
     @Test fun aRenderRemembersThePageAndItsTab() {
         assertFalse("Nothing was drawn yet", nav.samePage())
         assertNull(nav.renderedTab())
         nav.rendered()
         assertTrue(nav.samePage())
+        assertEquals("portfolio", nav.lastRenderedRoute)
         assertEquals("portfolio", nav.renderedTab())
         nav.openCoin("ethereum")
         assertFalse(nav.samePage())

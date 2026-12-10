@@ -1,13 +1,15 @@
 package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.ui.nav.BottomBar;
+import com.coinfolio.portfolio.ui.nav.PageRoute;
 
 import java.util.Objects;
 
 /**
  * Where the user is: a bottom tab or another section, the open coin page, or a coin's value
  * history, and what the last render drew, so a rebuild of the same page keeps its place and
- * a new page animates in the right direction. Rendering itself is the caller's.
+ * a new page animates in the right direction. Rendering itself is the caller's. A page is named
+ * by one route ([PageRoute]): «portfolio», «coin/bitcoin», «coin/bitcoin/history», ….
  */
 final class Navigator {
     /** A tab («portfolio», «analytics», …) or a page under the portfolio («history», «today», …). */
@@ -16,9 +18,8 @@ final class Navigator {
     String selectedCoinId;
     /** The coin whose value history is on display, or null. */
     String assetHistoryCoin;
-    String lastRenderedSection;
-    String lastRenderedCoin;
-    String lastRenderedAssetHistoryCoin;
+    /** The route of the page the last render drew, or null before the first. */
+    String lastRenderedRoute;
     /** The next page change goes back, so it slides the other way. */
     boolean backwardMotion;
 
@@ -62,24 +63,24 @@ final class Navigator {
                 || subpage());
     }
 
-    /** The page to draw is the one drawn last. */
-    boolean samePage() {
-        return Objects.equals(lastRenderedCoin, selectedCoinId) && Objects.equals(lastRenderedSection, selectedSection)
-                && Objects.equals(lastRenderedAssetHistoryCoin, assetHistoryCoin);
+    /** The route of the page on display: a coin's value history, else a coin's page, else the section. */
+    String route() {
+        return PageRoute.of(selectedSection, selectedCoinId, assetHistoryCoin);
     }
 
-    /** The page drawn last was a bottom tab; its name, or null. */
+    /** The page to draw is the one drawn last. */
+    boolean samePage() {
+        return route().equals(lastRenderedRoute);
+    }
+
+    /** The page drawn last was a bottom tab; its name, or null. A coin's page or history is not a tab. */
     String renderedTab() {
-        boolean tab = lastRenderedCoin == null && lastRenderedAssetHistoryCoin == null
-                && BottomBar.isTab(lastRenderedSection);
-        return tab ? lastRenderedSection : null;
+        return BottomBar.isTab(lastRenderedRoute) ? lastRenderedRoute : null;
     }
 
     /** The page now being drawn becomes the last drawn. */
     void rendered() {
-        lastRenderedCoin = selectedCoinId;
-        lastRenderedSection = selectedSection;
-        lastRenderedAssetHistoryCoin = assetHistoryCoin;
+        lastRenderedRoute = route();
     }
 
     /** Opens [section] with no coin; any section, not only a tab. */
