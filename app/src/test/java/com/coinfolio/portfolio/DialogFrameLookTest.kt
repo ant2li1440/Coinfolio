@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -10,6 +11,8 @@ import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.io.FileOutputStream
@@ -18,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -40,45 +44,43 @@ import org.robolectric.shadows.ShadowDialog
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, so the pixels can be compared
 class DialogFrameLookTest {
+    @get:Rule val compose = createEmptyComposeRule()
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
 
-    /**
-     * A dialog the app shows, by its name in the pictures, as the app builds it; [whole] when it is a form shown on the
-     * whole screen (AccountDialogs.showForm).
-     */
-    private class Scene(
-        val name: String,
-        val whole: Boolean = false,
-        val build: (AlertDialog.Builder) -> AlertDialog.Builder,
-    )
+    /** A dialog the app shows, by its name in the pictures, opened as the app opens it. */
+    private class Scene(val name: String, val open: () -> Dialog)
+
+    /** A dialog built by the platform's AlertDialog, as [build] sets it up, and shown. */
+    private fun platform(name: String, build: (AlertDialog.Builder) -> AlertDialog.Builder) =
+        Scene(name) { build(dialogs.builder()).show() }
+
+    /** A form shown on the whole screen (AccountDialogs.showForm). */
+    private fun wholeForm(name: String, build: (AlertDialog.Builder) -> AlertDialog.Builder) =
+        Scene(name) { build(dialogs.builder()).create().also(dialogs::showForm) }
+
+    /** A question or message drawn by Compose (KitDialog), as [build] sets it up, and shown. */
+    private fun drawn(name: String, build: (KitDialog.Builder) -> KitDialog.Builder) =
+        Scene(name) { build(dialogs.question()).show() }
 
     private val scenes = listOf(
-        Scene("question") {
-            it.setTitle("Удалить покупку?")
-                .setMessage("Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.")
+        platform("question") {
+            it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
                 .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> }
         },
-        Scene("message") {
-            it.setTitle("Уведомления выключены")
-                .setMessage(
-                    "Android не разрешил приложению показывать уведомления. " +
-                        "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.",
-                )
-                .setPositiveButton("Понятно", null)
-        },
-        Scene("choices") {
+        platform("message") { it.setTitle(MESSAGE).setMessage(MESSAGE_TEXT).setPositiveButton("Понятно", null) },
+        platform("choices") {
             it.setTitle("Экспорт").setItems(EXPORTS) { _, _ -> }.setNegativeButton("Отмена", null)
         },
-        Scene("checked") {
+        platform("checked") {
             it.setTitle("Порядок покупок")
                 .setSingleChoiceItems(arrayOf("Сначала новые", "Сначала старые"), 0) { _, _ -> }
                 .setNegativeButton("Закрыть", null)
         },
-        Scene("form") {
+        platform("form") {
             // In place of the form's fields, room as high as a field: only the frame round it is drawn here.
             val place = FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) }
             it.setTitle("Выберите монету").setView(place)
@@ -86,31 +88,41 @@ class DialogFrameLookTest {
                 .setNeutralButton("Добавить монету") { _, _ -> }
                 .setNegativeButton("Отмена", null)
         },
-        Scene("whole-form", whole = true) {
+        wholeForm("whole-form") {
             it.setTitle("Изменить актив").setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null)
                 .setNeutralButton("Удалить") { _, _ -> }
         },
     )
 
+    /** The question and the message drawn by Compose: each is to look just as the platform drew it. */
+    private val drawnScenes = listOf(
+        drawn("question") {
+            it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
+                .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> }
+        },
+        drawn("message") { it.setTitle(MESSAGE).setMessage(MESSAGE_TEXT).setPositiveButton("Понятно", null) },
+    )
+
     @Before fun russian() = I18n.use(false)
 
-    /**
-     * Closes what the test opened. Nothing here is drawn by Compose, so the test does not wait for it: Compose's test
-     * rule waits two seconds for it each time when nothing of it is on screen.
-     */
+    /** Closes what the test opened. */
     @After fun close() {
         dialogs.dismissAll()
         I18n.use(false)
-        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
     }
 
-    /** Runs what is due, with the clock moved on so the dialog's motion ends. */
+    /**
+     * Runs what is due, with the clock moved on so the dialog's motion ends, and lets Compose show its last change
+     * when it draws the dialog; for a platform dialog it does not wait for it (waitForIdleIfShown).
+     */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        shadowOf(Looper.getMainLooper()).idle()
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
     }
 
     /** The app in [theme], as Appearance hands the palette to the kit. */
@@ -120,20 +132,19 @@ class DialogFrameLookTest {
     }
 
     /** Opens the dialog of [scene] in [theme] on a phone in a hand (touch mode), its window drawn after each layout. */
-    private fun open(scene: Scene, theme: String): AlertDialog {
+    private fun open(scene: Scene, theme: String): Dialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         theme(theme)
-        val built = scene.build(dialogs.builder())
-        val dialog = if (scene.whole) built.create().also(dialogs::showForm) else built.show()
+        val dialog = scene.open()
         WindowFrames.drawAfterLayout(dialog.window!!)
         settle()
         return dialog
     }
 
     /** The dialog's window, drawn as it is on screen: all of the frame. */
-    private fun capture(dialog: AlertDialog): Bitmap {
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
@@ -155,14 +166,21 @@ class DialogFrameLookTest {
         return if (kept == null) null else "$name: drawn differently"
     }
 
-    private fun assertDrawnAsRecorded(runs: List<Pair<String, Boolean>>, type: String = "") {
+    private fun assertDrawnAsRecorded(
+        runs: List<Pair<String, Boolean>>,
+        type: String = "",
+        shown: List<Scene> = scenes,
+    ) {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
             I18n.use(english)
-            for (scene in scenes) {
+            for (scene in shown) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
-                compare(name, capture(open(scene, theme)), out)?.let { wrong += it }
+                // A picture is written once, by the platform's dialog: one drawn by Compose is only held to it.
+                val written = out.takeIf { scene in scenes }
+                val drawnHow = if (scene in scenes) "" else "by Compose: "
+                compare(name, capture(open(scene, theme)), written)?.let { wrong += drawnHow + it }
             }
         }
         // A dialog not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to dialog-frames/.
@@ -179,13 +197,27 @@ class DialogFrameLookTest {
     @Test
     fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS.take(1), "type-200-android-14-")
 
+    /** A question and a message drawn by Compose look just as the platform drew them: the same pictures. */
+    @Test fun questionsDrawnByComposeAreDrawnAsThePlatformDrewThem() =
+        assertDrawnAsRecorded(RUNS, shown = drawnScenes)
+
+    @Config(fontScale = LARGER_TYPE)
+    @Test
+    fun questionsDrawnByComposeWithLargerTypeAreDrawnAsThePlatformDrewThem() =
+        assertDrawnAsRecorded(RUNS.take(1), "type-130-", drawnScenes)
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun questionsDrawnByComposeWithTheLargestTypeOnAndroid14AreDrawnAsThePlatformDrewThem() =
+        assertDrawnAsRecorded(RUNS.take(1), "type-200-android-14-", drawnScenes)
+
     /**
      * A dialog stays open while the theme changes under it («Авто» follows the system): it then shows just what it
      * shows when opened in the new theme, as `dark-ru-*.png`.
      */
     @Test fun aDialogOnScreenWhenTheThemeChangesIsDrawnAsOneOpenedInTheNewTheme() {
         I18n.use(false)
-        val wrong = scenes.mapNotNull { scene ->
+        val wrong = (scenes + drawnScenes).mapNotNull { scene ->
             val dialog = open(scene, "light")
             theme("dark")
             dialogs.restyle()
@@ -200,11 +232,10 @@ class DialogFrameLookTest {
      * scrolls: each is in the colour of the theme's text all the same. In the dark theme they were left black.
      */
     @Test fun rowsOfAListAreInTheColourOfTheThemeAsTheyAreMade() {
-        val many = Scene("many") {
+        val many = platform("many") {
             it.setTitle("Восстановить").setItems(Array(ROWS) { row -> "Копия ${row + 1}" }) { _, _ -> }
         }
-        val dialog = open(many, "dark")
-        val list = dialog.listView
+        val list = (open(many, "dark") as AlertDialog).listView
         assertEquals("Rows of the list when it opens", listOf(kit.ink), rowColours(list))
         list.setSelection(ROWS - 1)
         settle()
@@ -223,6 +254,13 @@ class DialogFrameLookTest {
         const val FOLDER = "dialog-frames"
         val PNG = Bitmap.CompressFormat.PNG
         const val FULL = 100
+
+        /** The question and the message, as the purchases page and the summary's switch ask and tell them. */
+        const val QUESTION = "Удалить покупку?"
+        const val QUESTION_TEXT = "Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии."
+        const val MESSAGE = "Уведомления выключены"
+        const val MESSAGE_TEXT = "Android не разрешил приложению показывать уведомления. " +
+            "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления."
 
         /** The choices of «Экспорт», as the purchases page offers them. */
         val EXPORTS = arrayOf("Excel (.xlsx) — таблицы для просмотра", "JSON — резервная копия для импорта")

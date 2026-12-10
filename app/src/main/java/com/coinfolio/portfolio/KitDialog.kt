@@ -1,0 +1,167 @@
+package com.coinfolio.portfolio
+
+import android.app.Dialog
+import android.content.Context
+import android.content.DialogInterface
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
+import android.view.ViewGroup.LayoutParams
+import android.view.Window
+import android.view.WindowManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.ComposeView
+import com.coinfolio.portfolio.ui.kit.KitDialogButton
+import com.coinfolio.portfolio.ui.kit.KitDialogFrame
+import com.coinfolio.portfolio.ui.kit.KitDialogLook
+import com.coinfolio.portfolio.ui.kit.KitDialogParts
+import com.coinfolio.portfolio.ui.kit.ownWindowByActivity
+import java.util.function.BooleanSupplier
+
+/**
+ * A dialog of a title, a message and buttons, drawn by Compose (KitDialogFrame) as the platform's AlertDialog drew
+ * it, in a window of the same theme (the theme's alertDialogTheme), so it opens, sits on screen and closes as that did.
+ * A tap on a button tells its listener and then closes the dialog, each on a later turn of the main thread, as
+ * AlertDialog does. A button held while [motion] (the app's motion) is on shrinks a little. What it shows is set from
+ * outside Compose, so each change is written in a snapshot of its own and applied at once (as KitNote.recolor writes a
+ * colour); it is drawn in the next frame.
+ */
+class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(context, alertTheme(context)) {
+    private var title by mutableStateOf<String?>(null)
+    private var message by mutableStateOf<String?>(null)
+    private val labels = mutableStateMapOf<Int, String>()
+    private val unusable = mutableStateMapOf<Int, Boolean>()
+    private val listeners = HashMap<Int, DialogInterface.OnClickListener?>()
+    private var look by mutableStateOf(KitDialogLook(Color.BLACK, Color.BLACK, Color.GRAY))
+    private val handler = Handler(Looper.getMainLooper())
+
+    init {
+        // As AlertDialog's window: the dialog draws its own title.
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
+    }
+
+    override fun setTitle(title: CharSequence?) {
+        super.setTitle(title)
+        Snapshot.withMutableSnapshot { this.title = title?.toString() }
+    }
+
+    /** The text under the title. */
+    fun setMessage(message: CharSequence?) {
+        Snapshot.withMutableSnapshot { this.message = message?.toString() }
+    }
+
+    /**
+     * The button in the place [which] (DialogInterface.BUTTON_POSITIVE, _NEGATIVE or _NEUTRAL) says [label]; a tap
+     * tells [listener], if any, and closes the dialog.
+     */
+    fun setButton(which: Int, label: CharSequence, listener: DialogInterface.OnClickListener?) {
+        require(which in PLACES) { "No place $which for a button" }
+        listeners[which] = listener
+        Snapshot.withMutableSnapshot { labels[which] = label.toString() }
+    }
+
+    /** Whether the button in the place [which] can be used: one that cannot is muted and does nothing when tapped. */
+    fun setButtonUsable(which: Int, usable: Boolean) {
+        Snapshot.withMutableSnapshot { unusable[which] = !usable }
+    }
+
+    /** Draws the dialog in [look]'s colours from now on: as it opens, and when the theme changes (AccountDialogs). */
+    fun restyle(look: KitDialogLook) {
+        Snapshot.withMutableSnapshot { this.look = look }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val window = window ?: return
+        // No text field: the keyboard stays as it was, as AlertDialog leaves it for a dialog without one.
+        val keyboard = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+        window.setFlags(keyboard, keyboard)
+        ownWindowByActivity(window.decorView)
+        val frame = ComposeView(context).apply { setContent { KitDialogFrame(parts(), look, motion) } }
+        setContentView(frame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun parts() = KitDialogParts(
+        title,
+        message,
+        PLACES.filter { it in labels }.map { which ->
+            KitDialogButton(which, labels.getValue(which), unusable[which] != true) { press(which) }
+        },
+    )
+
+    /**
+     * As AlertDialog's button: its listener is told on the main thread's next turn, and the dialog closes after; a
+     * button that cannot be used does nothing.
+     */
+    private fun press(which: Int) {
+        if (unusable[which] == true) return
+        val listener = listeners[which]
+        if (listener != null) handler.post { listener.onClick(this, which) }
+        handler.post { dismiss() }
+    }
+
+    /**
+     * Builds a [KitDialog] as AlertDialog.Builder builds an AlertDialog: what was set, then [create] or [show]. Open,
+     * so the account's dialogs can translate its texts and keep the dialogs it makes (AccountDialogs.question).
+     */
+    open class Builder(private val context: Context, private val motion: BooleanSupplier) {
+        private var title: CharSequence? = null
+        private var message: CharSequence? = null
+        private val buttons = LinkedHashMap<Int, Pair<CharSequence, DialogInterface.OnClickListener?>>()
+        private var cancelable = true
+        private var dismissed: DialogInterface.OnDismissListener? = null
+        private var cancelled: DialogInterface.OnCancelListener? = null
+
+        open fun setTitle(title: CharSequence?): Builder = apply { this.title = title }
+
+        open fun setMessage(message: CharSequence?): Builder = apply { this.message = message }
+
+        open fun setPositiveButton(label: CharSequence, listener: DialogInterface.OnClickListener?): Builder =
+            apply { buttons[DialogInterface.BUTTON_POSITIVE] = label to listener }
+
+        open fun setNegativeButton(label: CharSequence, listener: DialogInterface.OnClickListener?): Builder =
+            apply { buttons[DialogInterface.BUTTON_NEGATIVE] = label to listener }
+
+        open fun setNeutralButton(label: CharSequence, listener: DialogInterface.OnClickListener?): Builder =
+            apply { buttons[DialogInterface.BUTTON_NEUTRAL] = label to listener }
+
+        fun setCancelable(cancelable: Boolean): Builder = apply { this.cancelable = cancelable }
+
+        fun setOnDismissListener(listener: DialogInterface.OnDismissListener?): Builder =
+            apply { dismissed = listener }
+
+        fun setOnCancelListener(listener: DialogInterface.OnCancelListener?): Builder = apply { cancelled = listener }
+
+        /** The dialog, not shown yet; closed by a tap outside it while it can be cancelled, as AlertDialog. */
+        open fun create(): KitDialog = KitDialog(context, motion).also { dialog ->
+            title?.let(dialog::setTitle)
+            dialog.setMessage(message)
+            for ((which, button) in buttons) dialog.setButton(which, button.first, button.second)
+            dialog.setCancelable(cancelable)
+            if (cancelable) dialog.setCanceledOnTouchOutside(true)
+            dialog.setOnCancelListener(cancelled)
+            dialog.setOnDismissListener(dismissed)
+        }
+
+        open fun show(): KitDialog = create().also(KitDialog::show)
+    }
+
+    private companion object {
+        /** The places of the buttons along the row, as AlertDialog has them: neutral, negative, positive. */
+        val PLACES = listOf(
+            DialogInterface.BUTTON_NEUTRAL,
+            DialogInterface.BUTTON_NEGATIVE,
+            DialogInterface.BUTTON_POSITIVE,
+        )
+
+        /** The theme AlertDialog.Builder gives its dialog in [context]: the theme's alertDialogTheme. */
+        fun alertTheme(context: Context): Int =
+            TypedValue().also { context.theme.resolveAttribute(android.R.attr.alertDialogTheme, it, true) }.resourceId
+    }
+}
