@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -8,31 +8,42 @@ import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
 import java.util.function.BooleanSupplier
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
-/** The history pages: the chart and refresh, and starting a damaged history again only after a yes. */
+/**
+ * The history pages: the chart and refresh, and starting a damaged history again only after a yes. The question is
+ * drawn by Compose (KitDialog) and read as a person sees it (UiDialogs).
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class HistoryPageTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
+
+    /** The app's dialogs: translated and in the theme's colours. */
+    private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private var uid: String? = "history-page-" + System.nanoTime()
     private var sameSession = true
     private var changes = 0
@@ -62,7 +73,7 @@ class HistoryPageTest {
             refreshes++
             it.note(PRICES, 12, 0)
         }
-        override fun dialog() = AlertDialog.Builder(activity)
+        override fun question() = dialogs.question()
     })
 
     @Before fun open() {
@@ -110,6 +121,9 @@ class HistoryPageTest {
 
     /** The page leaves the screen and what it left scheduled runs, so the next test starts clean. */
     @After fun settle() {
+        dialogs.dismissAll()
+        I18n.use(false)
+        compose.waitForIdleIfShown()
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
     }
@@ -117,7 +131,34 @@ class HistoryPageTest {
     private fun warn(name: String, value: String?) = BalanceRecorder::class.java.getDeclaredField(name)
         .apply { isAccessible = true }.set(recorder, value)
 
-    private fun latest() = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+    /** The question shown last, once Compose has drawn its part of it. */
+    private fun latest(): Dialog {
+        idle()
+        compose.waitForIdleIfShown()
+        return ShadowDialog.getLatestDialog()
+    }
+
+    /** What [dialog] says: its title, its message and its buttons from the one that goes back. */
+    private fun said(dialog: Dialog) = listOf(
+        UiDialogs.title(dialog),
+        UiDialogs.message(dialog),
+        UiDialogs.negative(dialog).text,
+        UiDialogs.positive(dialog).text,
+    )
+
+    /** The portfolio's history is damaged, and its page offers to start it again. */
+    private fun damaged(): View {
+        warn("historyWarning", "Файл истории повреждён")
+        return shown(null)
+    }
+
+    /** Bitcoin's history is damaged, and its page offers to start it again. */
+    private fun coinDamaged(): View {
+        recorder.forAsset("bitcoin")
+        diskRead()
+        recorder.forAsset("bitcoin")!!.warning = "Файл истории повреждён"
+        return shown("bitcoin")
+    }
 
     @Test fun aHealthyHistoryShowsTheChartAndTheRefreshOnly() {
         val content = shown(null)
@@ -168,6 +209,50 @@ class HistoryPageTest {
         assertEquals("Файл истории повреждён", recorder.forAsset("bitcoin")!!.warning)
     }
 
+    @Test fun eachQuestionSaysWhatIsLostAndCancelKeepsTheHistory() {
+        tap(damaged(), "Начать историю заново")
+        val portfolio = latest()
+        assertEquals(listOf("Начать историю заново?", CLEAR_TEXT, "Отмена", "Начать заново"), said(portfolio))
+        UiDialogs.negative(portfolio).press()
+        idle()
+        assertFalse(portfolio.isShowing)
+
+        tap(coinDamaged(), "Начать историю актива заново")
+        val coin = latest()
+        assertEquals(listOf("Начать историю актива заново?", COIN_TEXT, "Отмена", "Начать заново"), said(coin))
+        UiDialogs.negative(coin).press()
+        repeat(20) { idle(); Thread.sleep(5) }
+        assertFalse(coin.isShowing)
+
+        assertEquals("«Отмена» clears nothing", 0, changes)
+        assertEquals("Файл истории повреждён", recorder.warning())
+        assertEquals("Файл истории повреждён", recorder.forAsset("bitcoin")!!.warning)
+    }
+
+    @Test fun theQuestionsAreDrawnByCompose() {
+        tap(damaged(), "Начать историю заново")
+        val portfolio = latest()
+        tap(coinDamaged(), "Начать историю актива заново")
+
+        val kinds = listOf(portfolio, latest()).map { it.javaClass.simpleName }
+        assertEquals(listOf("KitDialog", "KitDialog"), kinds)
+    }
+
+    @Test fun theQuestionsAreAskedInEnglish() {
+        I18n.use(true)
+
+        tap(damaged(), "Restart history")
+        val portfolio = said(latest())
+        dialogs.dismissAll()
+        tap(coinDamaged(), "Restart asset history")
+        val coin = said(latest())
+
+        assertEquals(listOf("Restart history?", I18n.tr(CLEAR_TEXT), "Cancel", "Restart"), portfolio)
+        val lost = "History Bitcoin (BTC) will be deleted permanently. " +
+            "Purchases, fees and other histories will be kept."
+        assertEquals(listOf("Restart asset history?", lost, "Cancel", "Restart"), coin)
+    }
+
     @Test fun withoutAnAccountACoinPageIsEmpty() {
         uid = null
         val content = shown("bitcoin")
@@ -178,5 +263,9 @@ class HistoryPageTest {
     private companion object {
         /** What the refresh shows here: the quotes' status line («↻ Обновить цены и историю» is QuoteControls'). */
         const val PRICES = "Цены не загружены"
+        const val CLEAR_TEXT =
+            "Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся."
+        const val COIN_TEXT =
+            "История Bitcoin (BTC) будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся."
     }
 }

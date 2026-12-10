@@ -89,7 +89,7 @@ final class PageGraph {
                 return panel;
             }
             @Override public HistoryStatus refresh(){return a.services.quoteControls().refreshLines();}
-            @Override public AlertDialog.Builder dialog(){return a.dialogs().builder();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
         });
         return historyPage;
     }

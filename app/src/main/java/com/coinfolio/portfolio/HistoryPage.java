@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.app.AlertDialog;
 
 import com.coinfolio.portfolio.data.BalanceHistoryStore;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -31,7 +30,8 @@ final class HistoryPage {
         PagePart history(String coin, List<HistoryStatus> after, int top);
         /** The quote status line and «Обновить цены и историю». */
         HistoryStatus refresh();
-        AlertDialog.Builder dialog();
+        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
+        KitDialog.Builder question();
     }
 
     private static final String CLEAR_MESSAGE =
@@ -79,7 +79,7 @@ final class HistoryPage {
         BalanceRecorder recorder = host.recorder();
         BalanceHistoryStore store = recorder.portfolioStore();
         if (store == null) return;
-        host.dialog().setTitle("Начать историю заново?")
+        host.question().setTitle("Начать историю заново?")
                 .setMessage(CLEAR_MESSAGE)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Начать заново", (d, w) -> {
@@ -94,7 +94,7 @@ final class HistoryPage {
         BalanceRecorder.AssetHistoryState saved = recorder.forAsset(coin);
         if (saved == null) return;
         Portfolio.Asset definition = host.asset(coin);
-        host.dialog().setTitle("Начать историю актива заново?")
+        host.question().setTitle("Начать историю актива заново?")
                 .setMessage("История " + definition.name + " (" + definition.symbol
                         + ") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.")
                 .setNegativeButton("Отмена", null)
