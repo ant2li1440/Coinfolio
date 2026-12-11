@@ -181,7 +181,7 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
             }
             for (o in operations) if (o.coin == coin) {
                 val detail = when {
-                    // The note was written in Russian when the swap was made: said as I18n.tr says it.
+                    // The note was written in Russian when the swap was made, and is kept so: said as written.
                     o.id.startsWith("swap_") ->
                         UiText.Resource(R.string.note_trade, listOf(UiText.Made(o.note), f.money(o.proceeds)))
                     o.isSale() ->

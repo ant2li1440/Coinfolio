@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 
 /**
- * A check box saying [label] (translated) in [ink], checked when [checked], as the platform's CheckBox drew it in the
+ * A check box saying [label] in [ink], checked when [checked], as the platform's CheckBox drew it in the
  * app's theme: the theme's box (checkboxStyle's button) at the start of a row at least [least] dp high, the text after
  * it ([MarkedRow]). A tap anywhere on the row tells [change] the other state; a screen reader hears it as a check box.
  */

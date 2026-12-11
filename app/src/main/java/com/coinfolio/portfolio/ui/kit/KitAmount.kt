@@ -12,7 +12,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
-import com.coinfolio.portfolio.I18n
 
 /* The amount of a value as the home page and a coin's page show it, as large as fits, as its TextView was. */
 
@@ -39,18 +38,17 @@ private val SMALLER_SIZES = SMALLEST_SP..TEXT_VIEW_SMALLEST_SP
 fun KitAmount(amount: String, sp: Int, ink: Int, modifier: Modifier, alignment: Alignment) {
     BoxWithConstraints(modifier, contentAlignment = alignment) {
         val style = kitType(sp.sp)
-        val shown = I18n.tr(amount) ?: amount
         val room = constraints
         val whole = { laid: TextLayoutResult -> laid.lineCount == 1 && laid.size.height <= room.maxHeight }
-        val usual = kitAutoSize(shown, style, TEXT_VIEW_SIZES, room, whole)
+        val usual = kitAutoSize(amount, style, TEXT_VIEW_SIZES, room, whole)
         val measurer = rememberTextMeasurer()
-        val fits = remember(shown, style, usual, room, measurer) {
+        val fits = remember(amount, style, usual, room, measurer) {
             val width = Constraints(maxWidth = room.maxWidth)
-            whole(measurer.measure(shown, style.copy(fontSize = usual), constraints = width))
+            whole(measurer.measure(amount, style.copy(fontSize = usual), constraints = width))
         }
-        val size = if (fits) usual else kitAutoSize(shown, style, SMALLER_SIZES, room, whole)
+        val size = if (fits) usual else kitAutoSize(amount, style, SMALLER_SIZES, room, whole)
         Text(
-            shown,
+            amount,
             color = Color(ink),
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,

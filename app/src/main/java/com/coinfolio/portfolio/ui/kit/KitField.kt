@@ -77,7 +77,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import java.util.function.Consumer
 import kotlin.math.ceil
@@ -100,8 +99,8 @@ class KitFieldLook @JvmOverloads constructor(
 class KitFormFieldLook(val muted: Int, val field: KitFieldLook)
 
 /**
- * What a field says: its [hint] while it is empty, and what a screen reader calls it ([spoken]); both translated, and
- * either can be empty (no hint; the screen reader reads the field as it is).
+ * What a field says: its [hint] while it is empty, and what a screen reader calls it ([spoken]); either can be empty
+ * (no hint; the screen reader reads the field as it is).
  */
 class KitFieldWords(val hint: String, val spoken: String)
 
@@ -577,7 +576,6 @@ fun KitField(
     val pressed by interaction.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
     val surface = states(pressed, focused)
-    val spoken = kitSpoken(words.spoken)
     val accent = Color(look.accent)
     val selection = TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = SELECTION_ALPHA))
     val type = fieldType(look.fit, keyboard)
@@ -598,7 +596,7 @@ fun KitField(
                         if (gained && !state.placing) view.post { if (state.hasCursor) state.toEnd() }
                     }
                     .deletingAtStart(state)
-                    .semantics { if (spoken.isNotEmpty()) contentDescription = spoken },
+                    .semantics { if (words.spoken.isNotEmpty()) contentDescription = words.spoken },
                 textStyle = type.copy(color = Color(look.ink)),
                 keyboardOptions = keyboard.options,
                 visualTransformation = keyboard.showing,
@@ -620,11 +618,10 @@ fun KitField(
                         // gravity): the line's start where its width, fractions and all, takes it. So the field is
                         // laid out at least as wide as the place, what is typed at its end ([FieldSize.placing]).
                         if (sizing.hinting) {
-                            val hint = I18n.tr(words.hint) ?: words.hint
                             // A row's hint wider than its place shows its start, cut at the end, as its EditText
                             // showed it, not its first words.
                             val hintType = type.copy(color = Color(look.muted))
-                            BasicText(hint, sizing.filling, hintType, softWrap = !sizing.atEnd, maxLines = 1)
+                            BasicText(words.hint, sizing.filling, hintType, softWrap = !sizing.atEnd, maxLines = 1)
                         }
                         Box(with(sizing) { filling.placing(focused) }, propagateMinConstraints = true) { field() }
                     }

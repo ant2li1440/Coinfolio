@@ -73,8 +73,6 @@ final class HomeSummary {
     }
 
     static final String PRIVATE_VALUE = "••••";
-    /** After the open portfolio's name: it opens the list of portfolios. */
-    private static final String ARROW = " ▾";
     /** «Что произошло сегодня» is 18dp under the figures, the button to «Анализ портфеля» 10dp under it. */
     private static final int TODAY_TOP = 18;
     private static final int ANALYSIS_TOP = 10;
@@ -124,9 +122,8 @@ final class HomeSummary {
     /** «Coinfolio», the open portfolio's name (tap to switch) and the theme switch. */
     private BrandLook brand() {
         String name = host.bookName();
-        // Translated and in capitals as a whole, as ViewKit.overline did, then the arrow is set apart.
-        String shown = I18n.tr(name + ARROW).toUpperCase(new java.util.Locale("ru"));
-        if (shown.endsWith(ARROW)) shown = shown.substring(0, shown.length() - ARROW.length());
+        // In capitals, as ViewKit.overline showed it.
+        String shown = name.toUpperCase(new java.util.Locale("ru"));
         String spoken = Texts.get(activity, R.string.portfolio_change_said, name);
         return new BrandLook(shown, spoken, kit.palette.dark, host::showBooks, host::toggleTheme);
     }

@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.kit.KitSpaced
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
 
@@ -49,7 +48,7 @@ class CoinFooter(val note: String?, val noteColor: Int, val divider: Int?)
 class CoinRowLook(val line: CoinLineLook, val footer: CoinFooter)
 
 /**
- * What a coin row does: a tap runs [open], and a screen reader hears [spoken], translated. Held, the row ripples in
+ * What a coin row does: a tap runs [open], and a screen reader hears [spoken]. Held, the row ripples in
  * [accent] and, while [motion] (the app's motion) is on, shrinks a little at once (AuroraMotion.press).
  */
 class CoinRowTouch(val spoken: String, val accent: Int, val motion: BooleanSupplier, val open: Runnable)
@@ -104,7 +103,6 @@ private fun RowContent(look: CoinRowLook, touch: CoinRowTouch, arrival: CoinRowA
     val interaction = remember { MutableInteractionSource() }
     var held by remember { mutableStateOf(false) }
     val scale = pressScale(touch.motion.asBoolean, held)
-    val spoken = kitSpoken(touch.spoken)
     val alpha = RippleAlpha(RIPPLE_ALPHA, RIPPLE_ALPHA, RIPPLE_ALPHA, RIPPLE_ALPHA)
     val ripple = RippleConfiguration(Color(touch.accent), alpha)
     CompositionLocalProvider(LocalRippleConfiguration provides ripple) {
@@ -126,7 +124,7 @@ private fun RowContent(look: CoinRowLook, touch: CoinRowTouch, arrival: CoinRowA
                     }
                 }
                 .clickable(interaction, ripple()) { touch.open.run() }
-                .clearAndSetSemantics { contentDescription = spoken },
+                .clearAndSetSemantics { contentDescription = touch.spoken },
         ) {
             CoinLine(look.line)
             footer.note?.let { KitSpaced(it, NOTE_SP.sp, footer.noteColor) }

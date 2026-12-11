@@ -32,8 +32,8 @@ import org.robolectric.annotation.GraphicsMode
  * A list of choices drawn by Compose (KitDialog, made by AccountDialogs.question) acts as the platform's AlertDialog's
  * did: a tap on a row of a list of actions tells its listener which and closes the dialog, one on a row of a list to
  * pick one of checks the row and tells the listener, the dialog staying open; the rows read as the platform's,
- * translated; a long list scrolls, and a row checked far down shows where the platform showed it. Each is held to the
- * platform's own dialog, built alike. How it looks is DialogFrameLookTest's.
+ * in the app's language; a long list scrolls, and a row checked far down shows where the platform showed it. Each is
+ * held to the platform's own dialog, built alike. How it looks is DialogFrameLookTest's.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -71,14 +71,25 @@ class KitDialogListTest {
         said += "row $row ${(dialog as Dialog).isShowing}"
     }
 
+    /**
+     * [russian] in the language the app shows: the app gives a dialog its texts so (from its resources), and the
+     * dialog says them as given.
+     */
+    private fun appText(russian: String): String = I18n.tr(russian) ?: russian
+
+    /** The texts [rows] give in Russian, in the language the app shows. */
+    private fun appTexts(rows: Array<CharSequence>) = Array<CharSequence>(rows.size) { appText(rows[it].toString()) }
+
     /** «Экспорт»: a list of actions with «Отмена», drawn by Compose ([drawn]) or by the platform, shown. */
     private fun exports(drawn: Boolean): Dialog {
+        val title = appText("Экспорт")
+        val cancel = appText("Отмена")
         val dialog = if (drawn) {
-            dialogs.question().setTitle("Экспорт").setItems(EXPORTS, ::told).setNegativeButton("Отмена", null)
+            dialogs.question().setTitle(title).setItems(appTexts(EXPORTS), ::told).setNegativeButton(cancel, null)
                 .setOnDismissListener { said += "close" }.show()
         } else {
-            dialogs.builder(activity).setTitle("Экспорт").setItems(EXPORTS, ::told).setNegativeButton("Отмена", null)
-                .setOnDismissListener { said += "close" }.show()
+            dialogs.builder(activity).setTitle(title).setItems(appTexts(EXPORTS), ::told)
+                .setNegativeButton(cancel, null).setOnDismissListener { said += "close" }.show()
         }
         settle()
         return dialog
@@ -86,12 +97,14 @@ class KitDialogListTest {
 
     /** «Порядок покупок»: a list to pick one of, the first row checked, with «Закрыть», drawn so or by the platform. */
     private fun order(drawn: Boolean): Dialog {
+        val title = appText("Порядок покупок")
+        val close = appText("Закрыть")
         val dialog = if (drawn) {
-            dialogs.question().setTitle("Порядок покупок").setSingleChoiceItems(ORDERS, 0, ::told)
-                .setNegativeButton("Закрыть", null).setOnDismissListener { said += "close" }.show()
+            dialogs.question().setTitle(title).setSingleChoiceItems(appTexts(ORDERS), 0, ::told)
+                .setNegativeButton(close, null).setOnDismissListener { said += "close" }.show()
         } else {
-            dialogs.builder(activity).setTitle("Порядок покупок").setSingleChoiceItems(ORDERS, 0, ::told)
-                .setNegativeButton("Закрыть", null).setOnDismissListener { said += "close" }.show()
+            dialogs.builder(activity).setTitle(title).setSingleChoiceItems(appTexts(ORDERS), 0, ::told)
+                .setNegativeButton(close, null).setOnDismissListener { said += "close" }.show()
         }
         settle()
         return dialog

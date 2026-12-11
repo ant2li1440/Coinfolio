@@ -100,14 +100,18 @@ class KitFormLineTest {
         assertEquals(empty, line.height)
     }
 
-    @Test fun inEnglishALineSaysItInEnglish() {
+    /**
+     * A line says what it is given, as it is: the app gives it its texts in its language (from its resources), and
+     * a text it is given in another (a name, a note the user wrote) is not translated on the way to the screen.
+     */
+    @Test fun inEnglishALineSaysWhatItIsGivenAsItIs() {
         I18n.use(true)
         val text = KitLineText()
         val line = line(text)
         text.setText("Ищем монеты…")
         shown()
-        assertEquals(listOf("Searching coins…"), said(line))
-        assertEquals("What it was given stays as it was", "Ищем монеты…", text.text)
+        assertEquals(listOf("Ищем монеты…"), said(line))
+        assertEquals("Ищем монеты…", text.text)
     }
 
     private companion object {

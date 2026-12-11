@@ -124,7 +124,7 @@ fun KitLedgerRow(line: LedgerLine, c: KitColors, press: Boolean, open: () -> Uni
             .background(if (pressed) Color(c.raised) else Color.Transparent, SURFACE)
             .border(edge(), if (pressed || focused) Color(c.accent) else Color.Transparent, SURFACE)
             .clickable(interaction, indication = null, onClick = open)
-            .semantics { contentDescription = kitSpoken(line.description) }
+            .semantics { contentDescription = line.description }
             .padding(vertical = 10.dp),
         verticalAlignment = KitCenterVertically,
     ) {

@@ -34,7 +34,6 @@ import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitBackground
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
@@ -91,7 +90,6 @@ private fun Card(look: TodayLook, frame: TodayFrame, motion: BooleanSupplier) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean, pressed)
-    val spoken = kitSpoken(frame.spoken)
     val card = Modifier
         .fillMaxWidth()
         .graphicsLayer {
@@ -100,7 +98,7 @@ private fun Card(look: TodayLook, frame: TodayFrame, motion: BooleanSupplier) {
         }
         .kitBackground(frame.frame)
         .clickable(interaction, indication = null) { frame.opens.run() }
-        .semantics { contentDescription = spoken }
+        .semantics { contentDescription = frame.spoken }
     Box(card) {
         frame.art?.let { art ->
             val width = with(LocalDensity.current) { frame.artWidth.toDp() }

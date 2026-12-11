@@ -129,9 +129,10 @@ class InsightsScreenTest {
         listOf(coin("bitcoin", "BTC", -200.0, -2.0), coin("ethereum", "ETH", 50.0, 1.0)),
     )
 
+    /** A report as Insights.analyze writes it: its risk named in the language the app shows. */
     private fun report() = Insights.Report(
         64,
-        "умеренный",
+        Texts.get(activity, R.string.moderate),
         false,
         listOf(
             Insights.Paragraph("Структура", "Биткоин — 60% портфеля.", 0),

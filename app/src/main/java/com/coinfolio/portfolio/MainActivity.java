@@ -92,6 +92,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     void toast(String value) {
-        Toast.makeText(this, I18n.tr(value), Toast.LENGTH_LONG).show();
+        Toast.makeText(this, value, Toast.LENGTH_LONG).show();
     }
 }

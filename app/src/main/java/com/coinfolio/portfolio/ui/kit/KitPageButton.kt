@@ -91,14 +91,14 @@ private fun states(usable: Boolean, pressed: Boolean, focused: Boolean): IntArra
 /**
  * A page button: [label]'s title centred on [look]'s surface, at least 48dp high, 14dp in from the sides and
  * 10dp from the top and bottom. A screen reader hears it as a button said by the label's description, or by
- * its title when there is none, each translated. Unless it is [usable], it is drawn so, is said to be
+ * its title when there is none. Unless it is [usable], it is drawn so, is said to be
  * unavailable and ignores a tap. Held, it shows the surface's held state once the page lets a tap begin and,
  * while [motion] (the app's motion) is on, shrinks a little at once (AuroraMotion.press).
  */
 @Composable
 fun KitPageButton(label: ButtonLabel, look: ButtonLook, usable: Boolean, motion: BooleanSupplier, tap: () -> Unit) {
     val description = label.description
-    val said = if (description == null) Modifier else Modifier.semantics { contentDescription = kitSpoken(description) }
+    val said = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()

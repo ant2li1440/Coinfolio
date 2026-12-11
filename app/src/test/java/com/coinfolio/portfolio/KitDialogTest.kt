@@ -29,9 +29,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * A question drawn by Compose (KitDialog, made by AccountDialogs.question) acts as the platform's AlertDialog did: a
  * tap on a button tells its listener and then closes the dialog, back and a tap outside close one that can be
- * cancelled, a button that cannot be used is muted and does nothing, its texts are translated, a screen reader hears
- * its title as a heading and its buttons as buttons, and the account keeps it to close it. How it looks is
- * DialogFrameLookTest's.
+ * cancelled, a button that cannot be used is muted and does nothing, it says the texts the app gives it in the app's
+ * language, a screen reader hears its title as a heading and its buttons as buttons, and the account keeps it to
+ * close it. How it looks is DialogFrameLookTest's.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -57,11 +57,19 @@ class KitDialogTest {
         controller.pause().stop().destroy()
     }
 
+    /**
+     * [russian] in the language the app shows: the app gives a dialog its texts so (from its resources), and the
+     * dialog says them as given.
+     */
+    private fun appText(russian: String): String = I18n.tr(russian) ?: russian
+
     /** «Удалить покупку?» with «Отмена» and «Удалить», each telling [said] what happened, shown. */
     private fun question(cancelable: Boolean = true): KitDialog {
-        val dialog = dialogs.question().setTitle(QUESTION).setMessage(QUESTION_TEXT)
-            .setNegativeButton("Отмена", null)
-            .setPositiveButton("Удалить") { shown, which -> said += "tap $which ${(shown as KitDialog).isShowing}" }
+        val dialog = dialogs.question().setTitle(appText(QUESTION)).setMessage(appText(QUESTION_TEXT))
+            .setNegativeButton(appText("Отмена"), null)
+            .setPositiveButton(appText("Удалить")) { shown, which ->
+                said += "tap $which ${(shown as KitDialog).isShowing}"
+            }
             .setCancelable(cancelable)
             .setOnCancelListener { said += "cancel" }
             .setOnDismissListener { said += "close" }
@@ -212,7 +220,7 @@ class KitDialogTest {
         assertTrue(dialog.isShowing)
     }
 
-    @Test fun itsTextsAreTranslatedIntoEnglish() {
+    @Test fun inEnglishItSaysTheTextsItIsGivenInEnglish() {
         I18n.use(true)
 
         val dialog = question()

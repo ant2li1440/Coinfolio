@@ -26,13 +26,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.AuroraTheme
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitCoinSign
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook
 import com.coinfolio.portfolio.ui.kit.kitFittedSize
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.kitViewSize
 
@@ -137,7 +135,7 @@ private fun Identity(look: CoinLineLook, modifier: Modifier) {
         OneLine(names.ticker, TICKER_SP, look.amounts.ink, bold = true)
         OneLine(names.name, NAME_SP, muted)
         if (look.largeType) {
-            Box(Modifier.fillMaxWidth().semantics { contentDescription = kitSpoken(names.quoteSaid) }) {
+            Box(Modifier.fillMaxWidth().semantics { contentDescription = names.quoteSaid }) {
                 Fitted(names.quote, QUOTE_SIZES, muted, bold = false, TextAlign.Start)
             }
         }
@@ -148,9 +146,8 @@ private fun Identity(look: CoinLineLook, modifier: Modifier) {
 @Composable
 private fun Quote(look: CoinLineLook, modifier: Modifier) {
     val names = look.names
-    val shown = I18n.tr(names.quote) ?: names.quote
-    val said = Modifier.semantics { contentDescription = kitSpoken(names.quoteSaid) }
-    Text(shown, modifier.then(said), Color(look.amounts.muted), style = kitType(kitViewSize(QUOTE_SP)))
+    val said = Modifier.semantics { contentDescription = names.quoteSaid }
+    Text(names.quote, modifier.then(said), Color(look.amounts.muted), style = kitType(kitViewSize(QUOTE_SP)))
 }
 
 /** The value over the result, each at the right of the column. */
@@ -166,9 +163,8 @@ private fun Values(look: CoinLineLook, modifier: Modifier) {
 /** A single-line TextView's text: as wide as its column, cut with an ellipsis at its end when too long. */
 @Composable
 private fun OneLine(text: String, sp: Int, color: Int, bold: Boolean = false) {
-    val shown = I18n.tr(text) ?: text
     Text(
-        shown,
+        text,
         Modifier.clipToBounds().fillMaxWidth(),
         Color(color),
         maxLines = 1,
@@ -185,19 +181,18 @@ private fun OneLine(text: String, sp: Int, color: Int, bold: Boolean = false) {
  */
 @Composable
 private fun Fitted(amount: String, sizes: IntRange, color: Int, bold: Boolean, align: TextAlign) {
-    val shown = I18n.tr(amount) ?: amount
     val density = LocalDensity.current
     val style = kitType(kitViewSize(sizes.last), bold)
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
-        val size = kitFittedSize(shown, style, sizes.first, sizes.last, Constraints(maxWidth = width))
-        val full = remember(shown, style, width, measurer) {
-            measurer.measure(shown, style, maxLines = 1, constraints = Constraints(maxWidth = width)).size.height
+        val size = kitFittedSize(amount, style, sizes.first, sizes.last, Constraints(maxWidth = width))
+        val full = remember(amount, style, width, measurer) {
+            measurer.measure(amount, style, maxLines = 1, constraints = Constraints(maxWidth = width)).size.height
         }
         Box(Modifier.fillMaxWidth().height(with(density) { full.toDp() })) {
             Text(
-                shown,
+                amount,
                 Modifier.clipToBounds().fillMaxWidth(),
                 Color(color),
                 textAlign = align,

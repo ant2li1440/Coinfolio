@@ -3,7 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.view.ViewGroup;
@@ -48,36 +47,10 @@ final class AccountDialogs {
 
     /**
      * A builder of a question, a message, a list of choices or a form (a title, a text, a list or fields, and buttons)
-     * drawn by Compose (KitDialog), whose texts are translated and whose dialog is kept and styled here.
+     * drawn by Compose (KitDialog), whose dialog is kept and styled here.
      */
     KitDialog.Builder question() {
         return new KitDialog.Builder(context, motion::enabled) {
-            @Override public KitDialog.Builder setTitle(CharSequence title) {
-                return super.setTitle(I18n.tr(title));
-            }
-            @Override public KitDialog.Builder setMessage(CharSequence message) {
-                return super.setMessage(I18n.tr(message));
-            }
-            @Override public KitDialog.Builder setPositiveButton(CharSequence label,
-                    DialogInterface.OnClickListener listener) {
-                return super.setPositiveButton(I18n.tr(label), listener);
-            }
-            @Override public KitDialog.Builder setNegativeButton(CharSequence label,
-                    DialogInterface.OnClickListener listener) {
-                return super.setNegativeButton(I18n.tr(label), listener);
-            }
-            @Override public KitDialog.Builder setNeutralButton(CharSequence label,
-                    DialogInterface.OnClickListener listener) {
-                return super.setNeutralButton(I18n.tr(label), listener);
-            }
-            @Override
-            public KitDialog.Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) {
-                return super.setItems(I18n.tr(items), listener);
-            }
-            @Override public KitDialog.Builder setSingleChoiceItems(CharSequence[] items, int checked,
-                    DialogInterface.OnClickListener listener) {
-                return super.setSingleChoiceItems(I18n.tr(items), checked, listener);
-            }
             @Override public KitDialog create() {
                 accountDialogs.removeIf(dialog -> !dialog.isShowing());
                 KitDialog dialog = super.create();

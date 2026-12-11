@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import com.coinfolio.portfolio.I18n
 import kotlin.math.max
 
 /*
@@ -49,7 +48,7 @@ private const val SWITCH_SP = 14
 private const val HALF = 0.5f
 
 /**
- * A switch saying [label] (translated) in [ink], on when [checked]; a tap, or its thumb dragged over, tells [change]
+ * A switch saying [label] in [ink], on when [checked]; a tap, or its thumb dragged over, tells [change]
  * the other state. A screen reader hears it as a switch.
  */
 @Composable
@@ -66,11 +65,10 @@ fun KitSwitch(label: String, checked: Boolean, ink: Int, change: (Boolean) -> Un
     SideEffect { thumb.update(checked, change, direction) }
     LaunchedEffect(checked) { thumb.slide(checked) }
     val interactions = remember { MutableInteractionSource() }
-    val said = I18n.tr(label) ?: label
     val least = kitPixels(SWITCH_MIN_DP)
     Layout(
         {
-            BasicText(said, style = platformType(SWITCH_SP).copy(color = Color(ink)))
+            BasicText(label, style = platformType(SWITCH_SP).copy(color = Color(ink)))
             // Where the thumb is: a press spreads round it, as the switch's own background spread round its thumb.
             Spacer(Modifier.indication(interactions, ripple(bounded = false)))
         },
@@ -86,7 +84,7 @@ fun KitSwitch(label: String, checked: Boolean, ink: Int, change: (Boolean) -> Un
                 drawIntoCanvas { at.draw(it.nativeCanvas) }
             },
     ) { measurables, constraints ->
-        val beside = parts.padding(said.isNotEmpty())
+        val beside = parts.padding(label.isNotEmpty())
         val room = if (constraints.hasBoundedWidth) max(0, constraints.maxWidth - beside) else Constraints.Infinity
         val text = measurables[0].measure(Constraints(maxWidth = room))
         // As wide as its text and switch, or as wide as it is told to be (a Switch measured «at most» or «exactly»).

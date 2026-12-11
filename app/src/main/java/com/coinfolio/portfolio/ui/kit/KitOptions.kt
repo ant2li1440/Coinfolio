@@ -83,7 +83,7 @@ data class OptionColors(val ground: Int, val fill: Int, val chosenText: Int, val
 /**
  * The row: options of equal width side by side on a rounded ground, the chosen one filled and its label
  * bold. A screen reader hears each option as the [OptionRow.prefix] and its label, «выбрано» after the
- * chosen one, each part translated. A tap on another option ticks and passes its index to [choose]; a tap
+ * chosen one. A tap on another option ticks and passes its index to [choose]; a tap
  * on the chosen one does nothing. Held, an option shrinks a little while [motion] (the app's motion) is on.
  * The row is as wide as [modifier] lets it be.
  */
@@ -117,7 +117,7 @@ private fun Option(row: OptionRow, index: Int, colors: OptionColors, motion: Boo
     val chosen = index == row.chosen
     // After the chosen option a screen reader hears that it is the one chosen.
     val after = if (chosen) Texts.get(LocalContext.current, R.string.chosen_after) else ""
-    val said = kitSpoken(row.prefix) + kitSpoken(label) + after
+    val said = row.prefix + label + after
     var held by remember { mutableStateOf(false) }
     val scale = pressScale(motion.asBoolean, held)
     Box(

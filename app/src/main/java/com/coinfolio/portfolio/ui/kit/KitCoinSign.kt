@@ -29,7 +29,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.CoinLogoLoader
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
 import kotlin.math.max
@@ -83,7 +82,7 @@ fun KitCoinSign(look: KitCoinSignLook, size: Int) {
         } else {
             val glyph = look.glyph?.takeIf { it.isNotEmpty() } ?: "◈"
             Text(
-                I18n.tr(glyph) ?: glyph,
+                glyph,
                 Modifier.fillMaxWidth().clearAndSetSemantics { },
                 Color(look.ink),
                 textAlign = TextAlign.Center,

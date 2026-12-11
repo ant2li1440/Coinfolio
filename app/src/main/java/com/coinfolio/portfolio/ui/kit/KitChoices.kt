@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import com.coinfolio.portfolio.I18n
 import kotlin.math.max
 
 /*
@@ -38,7 +37,7 @@ import kotlin.math.max
 private const val CHOICE_SP = 14
 
 /**
- * The [labels] (translated) in [ink], one under another, as a RadioGroup of RadioButtons showed them: the one
+ * The [labels] in [ink], one under another, as a RadioGroup of RadioButtons showed them: the one
  * [checked] chosen (none when it is -1), each in a row at least [least] dp high, as wide as it needs. A tap on a row
  * tells [tap] which, whether it was chosen or not, as a RadioButton's click listener heard it. A screen reader hears
  * each as one choice of the group.
@@ -66,7 +65,7 @@ fun KitChoices(labels: List<String>, checked: Int, ink: Int, least: Int, tap: (I
 }
 
 /**
- * A row saying [label] (translated) in [ink] after [mark], in its [checked] state, at least [least] dp high; a press
+ * A row saying [label] in [ink] after [mark], in its [checked] state, at least [least] dp high; a press
  * spreads round the mark, as the control's own background spread round it. [modifier] tells what a tap does.
  */
 @Composable
@@ -83,11 +82,10 @@ internal fun MarkedRow(
     val drawn = remember(mark) { KitThemeDrawables(mark) }
     DisposableEffect(drawn) { onDispose(drawn::release) }
     SideEffect { drawn.show(KitThemeDrawables.state(checked)) }
-    val said = I18n.tr(label) ?: label
     val lowest = kitPixels(least)
     Layout(
         {
-            BasicText(said, style = platformType(CHOICE_SP).copy(color = Color(ink)))
+            BasicText(label, style = platformType(CHOICE_SP).copy(color = Color(ink)))
             Spacer(Modifier.indication(interactions, ripple(bounded = false)))
         },
         modifier.drawWithContent {

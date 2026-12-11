@@ -49,7 +49,6 @@ import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitLineSpaced
 import com.coinfolio.portfolio.ui.kit.kitMuted
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
 import kotlin.math.max
 import kotlin.math.min
@@ -270,7 +269,7 @@ private const val FULL_SCORE = 100f
 @Composable
 private fun RiskScale(score: Int, c: InsightsColors, modifier: Modifier) {
     val description = appText(R.string.risk_score_said, score)
-    Canvas(modifier.semantics { contentDescription = kitSpoken(description) }) {
+    Canvas(modifier.semantics { contentDescription = description }) {
         fun px(dp: Int) = (dp * density).roundToInt().toFloat()
         val w = size.width
         val y = size.height / 2f
