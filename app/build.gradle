@@ -48,7 +48,11 @@ android {
             if (ciDebugKeystore) signingConfig signingConfigs.debug
         }
     }
-    lint { checkReleaseBuilds false }
+    lint {
+        checkReleaseBuilds false
+        // Every text a person reads comes from res/values*/strings.xml (stage 5).
+        error 'HardcodedText'
+    }
     // The app shows its texts in the language chosen in it, not only the phone's (Texts): an App Bundle keeps every
     // language in each install, so the other one is there when the choice changes.
     bundle { language { enableSplit = false } }
