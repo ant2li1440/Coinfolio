@@ -456,4 +456,20 @@
     <string name="profit_loss_dollars">Profit / loss, $</string>
     <string name="profit_percent_of_invested" formatted="false">Profit, % of invested</string>
     <string name="now_lower">now</string>
+    <string name="history_checking_cache">Checking cache and quotes…</string>
+    <string name="history_loading_batches">Loading history · batches checked: %1$d</string>
+    <string name="no_quotes_24h">No quotes for the last 24 hours yet. Daily history is in 7d.</string>
+    <string name="no_quotes_period">No quotes for the selected period yet</string>
+    <string name="no_quotes_hours">No quotes for %1$s in %2$d h — those days are counted without them (both value and invested).</string>
+    <string name="no_quotes_days">No quotes for %1$s in %2$d d — those days are counted without them (both value and invested).</string>
+    <string name="quote_gaps_filled">Quote gaps of up to 7 days are filled with the last known price (%1$s).</string>
+    <string name="history_sources">Sources: Binance, Coinbase, CoinGecko · days in UTC</string>
+    <string name="history_offline">Offline · saved history</string>
+    <string name="api_limit_next_try">API limit. Next attempt after %1$s</string>
+    <string name="source_unavailable_kept">Source temporarily unavailable. Loaded dates are kept.</string>
+    <string name="ranges_unchecked_kept">Some ranges are not checked yet. Loaded dates are kept.</string>
+    <string name="available_quotes_loaded">Available quotes loaded</string>
+    <string name="history_loaded">History loaded</string>
+    <string name="retry_download">Retry download</string>
+    <string name="next_try_after">Next attempt after %1$s</string>
 </resources>

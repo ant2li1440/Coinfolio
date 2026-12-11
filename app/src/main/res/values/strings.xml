@@ -583,4 +583,26 @@
     <string name="profit_percent_of_invested" formatted="false">Прибыль, % от вложенного</string>
     <!-- Under the right end of an hourly chart. -->
     <string name="now_lower">сейчас</string>
+    <!-- The lines under the history chart: how the quotes' download goes, gaps in the quotes, their sources. -->
+    <string name="history_checking_cache">Проверяем кэш и котировки…</string>
+    <!-- %1$d: how many batches of quotes the download has checked. -->
+    <string name="history_loading_batches">Загружаем историю · проверено пакетов: %1$d</string>
+    <string name="no_quotes_24h">За 24 часа пока нет котировок. Дневная история — в 7д.</string>
+    <string name="no_quotes_period">За выбранный период пока нет котировок</string>
+    <!-- %1$s: the coins without quotes; %2$d: in how many hours (days) of the chart. -->
+    <string name="no_quotes_hours">Нет котировок для %1$s в %2$d ч. — эти дни посчитаны без них (и стоимость, и вложения).</string>
+    <string name="no_quotes_days">Нет котировок для %1$s в %2$d дн. — эти дни посчитаны без них (и стоимость, и вложения).</string>
+    <!-- %1$s: the coins whose gaps were filled. -->
+    <string name="quote_gaps_filled">Пропуски котировок до 7 дней заполнены последней известной ценой (%1$s).</string>
+    <string name="history_sources">Источники: Binance, Coinbase, CoinGecko · дни по UTC</string>
+    <string name="history_offline">Без сети · сохранённая история</string>
+    <!-- %1$s: when the next try may start. -->
+    <string name="api_limit_next_try">Лимит API. Следующая попытка после %1$s</string>
+    <string name="source_unavailable_kept">Источник временно недоступен. Загруженные даты сохранены.</string>
+    <string name="ranges_unchecked_kept">Часть диапазонов ещё не проверена. Загруженные даты сохранены.</string>
+    <string name="available_quotes_loaded">Доступные котировки загружены</string>
+    <string name="history_loaded">История загружена</string>
+    <string name="retry_download">Повторить загрузку</string>
+    <!-- %1$s: when the next try may start. -->
+    <string name="next_try_after">Следующая попытка после %1$s</string>
 </resources>
