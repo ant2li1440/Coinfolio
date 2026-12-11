@@ -124,13 +124,13 @@ final class ScreenRenderer {
         Navigator nav = a.nav;
         String section = nav.selectedSection;
         if (nav.assetHistoryCoin != null) {
-            header.addBack(parts, "История · " + a.records.asset(nav.assetHistoryCoin).symbol);
+            header.addBack(parts, text(R.string.history_of, a.records.asset(nav.assetHistoryCoin).symbol));
             PagePart history = pages.historyPage().part(nav.assetHistoryCoin);
             if (history != null) parts.add(history);
         } else if (nav.selectedCoinId != null) {
             pages.coinPage().addTo(parts, nav.selectedCoinId);
         } else if ("history".equals(section)) {
-            header.addBack(parts, "История портфеля");
+            header.addBack(parts, text(R.string.portfolio_history));
             parts.add(pages.historyPage().part(null));
         } else if ("settings".equals(section)) {
             pages.settingsPage().addTo(parts);
@@ -139,16 +139,16 @@ final class ScreenRenderer {
         } else if ("purchases".equals(section)) {
             pages.purchasesPage().addTo(parts);
         } else if ("today".equals(section)) {
-            header.addBack(parts, "Что произошло сегодня");
+            header.addBack(parts, text(R.string.what_happened_today));
             parts.add(today());
         } else if ("insights".equals(section)) {
-            header.addBack(parts, "Анализ портфеля");
+            header.addBack(parts, text(R.string.portfolio_analysis));
             parts.add(insights());
         } else if ("exchanges".equals(section)) {
-            header.addBack(parts, "Биржи");
+            header.addBack(parts, text(R.string.exchanges));
             parts.add(pages.exchanges().part());
         } else if ("other".equals(section)) {
-            header.addBack(parts, "Другие активы");
+            header.addBack(parts, text(R.string.other_assets));
             PagePart others = pages.others().part();
             if (others != null) parts.add(others);
         } else {
@@ -161,7 +161,7 @@ final class ScreenRenderer {
     private void addSyncLine(List<PagePart> parts) {
         ViewKit kit = a.kit;
         PageAction account = a.services.sync().failed()
-                ? new PageAction(new ButtonLabel("Аккаунт и синхронизация", null), kit.pageButtonLook(0), true,
+                ? new PageAction(new ButtonLabel(text(R.string.account_and_sync), null), kit.pageButtonLook(0), true,
                         () -> a.go.navigate("settings"))
                 : null;
         // The button is cut at its edges as the column cut its View (the home page's column with its picture did not).
@@ -220,5 +220,10 @@ final class ScreenRenderer {
             historicalInputsDirty = false;
             a.services.history().invalidate();
         }
+    }
+
+    /** The app's text [id] in the language it shows ([Texts]), with [args] in its places. */
+    private String text(int id, Object... args) {
+        return Texts.get(a, id, args);
     }
 }

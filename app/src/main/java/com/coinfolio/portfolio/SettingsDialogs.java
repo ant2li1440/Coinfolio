@@ -173,10 +173,10 @@ final class SettingsDialogs {
         Set<String> chosen = new HashSet<>(LivingArt.categories(activity));
         Set<String> available = new HashSet<>();
         for (LivingArt.Art art : LivingArt.all()) available.add(art.getCategory());
-        for (Map.Entry<String, String> category : LivingArt.CATEGORIES.entrySet()) {
+        for (Map.Entry<String, Integer> category : LivingArt.CATEGORIES.entrySet()) {
             if (!available.contains(category.getKey())) continue;  // only categories with artworks in the app
             boolean checked = chosen.contains(category.getKey());
-            form.add(KitFormControls.check(new FormCheck(category.getValue(), checked, 44, on -> {
+            form.add(KitFormControls.check(new FormCheck(text(category.getValue()), checked, 44, on -> {
                 if (on) chosen.add(category.getKey());
                 else chosen.remove(category.getKey());
                 LivingArt.setCategories(activity, new HashSet<>(chosen));
@@ -194,7 +194,7 @@ final class SettingsDialogs {
         List<LivingArt.Art> arts = LivingArt.all();
         String[] names = new String[arts.size()];
         for (int i = 0; i < arts.size(); i++)
-            names[i] = LivingArt.CATEGORIES.get(arts.get(i).getCategory()) + " · " + (i + 1);
+            names[i] = text(LivingArt.CATEGORIES.get(arts.get(i).getCategory())) + " · " + (i + 1);
         host.question().setTitle(text(R.string.art_fixed)).setItems(names, (d, index) -> {
             LivingArt.setFixed(activity, arts.get(index).getName());
             host.render();

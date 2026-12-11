@@ -322,7 +322,7 @@ final class ServiceGraph {
     /** True when the portfolio has loaded; otherwise asks the user to wait. */
     boolean requireLedgerReady() {
         if (sync().ready()) return true;
-        a.toast("Дождитесь загрузки портфеля.");
+        a.toast(Texts.get(a, R.string.wait_for_portfolio));
         return false;
     }
 
