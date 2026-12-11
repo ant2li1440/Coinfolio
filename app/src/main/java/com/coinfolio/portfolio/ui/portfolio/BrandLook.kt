@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueTheme
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.IconLook
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
@@ -88,7 +90,7 @@ internal fun HomeBrandRow(look: BrandLook, colors: KitColors, motion: BooleanSup
         Text(BRAND, Modifier.width(textWidth(BRAND, logo)), Color(colors.ink), style = logo)
         Box(Modifier.weight(1f), contentAlignment = EndCenterVertically) { Book(look, colors, motion) }
         val icon = IconLook(if (look.dark) "sun" else "moon", colors.accent, colors.raised)
-        val label = if (look.dark) "Включить светлую тему" else "Включить тёмную тему"
+        val label = appText(if (look.dark) R.string.to_light_theme else R.string.to_dark_theme)
         KitIconButton(icon, label, motion) { look.theme.run() }
     }
 }

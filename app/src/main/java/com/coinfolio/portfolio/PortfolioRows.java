@@ -164,7 +164,8 @@ final class PortfolioRows {
         PortfolioViewModel model = host.model();
         List<PortfolioAnalytics.Row> filtered = model.rows(snapshot, host::asset);
         if (filtered.isEmpty()) {
-            shown.add(kit.notePart(PortfolioViewModel.emptyMessage(model.getQuery()), 16, kit.muted));
+            String empty = Texts.get(activity, PortfolioViewModel.emptyMessage(model.getQuery()));
+            shown.add(kit.notePart(empty, 16, kit.muted));
         }
         boolean moves = !filtered.isEmpty() && (firstHomeRows || !positionsBeforeSort.isEmpty());
         Function<String, CoinRowArrival> arrival = moves ? arrivals() : coin -> null;

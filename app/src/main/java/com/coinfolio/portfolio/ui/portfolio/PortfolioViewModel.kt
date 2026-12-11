@@ -1,10 +1,12 @@
 package com.coinfolio.portfolio.ui.portfolio
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
@@ -72,9 +74,11 @@ class PortfolioViewModel(private val saved: SavedStateHandle, private val settin
             }
         }
 
-        /** Shown instead of the rows when none are left. */
-        @JvmStatic fun emptyMessage(query: String): String =
-            if (query.trim().isEmpty()) "Начните с первой покупки" else "Активы не найдены"
+        /** Shown instead of the rows when none are left: one of the app's texts. */
+        @StringRes
+        @JvmStatic
+        fun emptyMessage(query: String): Int =
+            if (query.trim().isEmpty()) R.string.first_purchase else R.string.no_assets_found
 
         @JvmStatic fun factory(settings: SettingsRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

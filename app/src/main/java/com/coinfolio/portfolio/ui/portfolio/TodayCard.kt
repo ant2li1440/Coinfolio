@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.LivingArt
 import com.coinfolio.portfolio.LivingArtPicture
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
@@ -115,8 +117,6 @@ private fun Card(look: TodayLook, frame: TodayFrame, motion: BooleanSupplier) {
 private const val TICKER_DP = 64
 private const val PERCENT_DP = 72
 
-private const val WAITING = "Ждём вчерашние котировки — сводка появится, как только загрузится история цен."
-
 /**
  * As the card's column of Views was: the overline, the title (2dp above, 6dp below), then the day's change and
  * percent side by side, centred on each other, and a row for each mover 6dp below the last; or the note.
@@ -124,11 +124,14 @@ private const val WAITING = "Ждём вчерашние котировки — 
 @Composable
 private fun TodayText(look: TodayLook) {
     Column(Modifier.fillMaxWidth()) {
-        KitOverline("За 24 часа", look.muted)
-        KitLabel("Что произошло сегодня", kitType(20.sp), look.ink, Modifier.padding(top = 2.dp, bottom = 6.dp))
+        KitOverline(appText(R.string.last_24_hours), look.muted)
+        KitLabel(
+            appText(R.string.what_happened_today), kitType(20.sp), look.ink,
+            Modifier.padding(top = 2.dp, bottom = 6.dp),
+        )
         val change = look.change
         if (change == null) {
-            KitSpaced(WAITING, 13.sp, look.muted)
+            KitSpaced(appText(R.string.today_waiting), 13.sp, look.muted)
             return@Column
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
