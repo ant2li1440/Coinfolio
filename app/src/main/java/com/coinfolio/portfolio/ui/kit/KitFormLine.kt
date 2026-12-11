@@ -28,9 +28,9 @@ fun kitFormType(size: Int, bold: Boolean): TextStyle =
     kitType(size.sp, bold).copy(fontSize = kitViewSize(kitShownSp(size)))
 
 /**
- * What a line of a form drawn as one Compose view says, changing as the form is used (what a search is doing, what is
- * wrong with what was typed, what a form works out from it): set from outside Compose, so written in a snapshot of its
- * own and applied at once; drawn in the next frame.
+ * What a line of a form drawn by Compose says, changing as the form is used (what a search is doing, what is wrong
+ * with what was typed, what a form works out from it): set from outside Compose, so written in a snapshot of its own
+ * and applied at once; drawn in the next frame.
  */
 class KitLineText {
     private var said by mutableStateOf("")

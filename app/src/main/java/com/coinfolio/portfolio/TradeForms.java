@@ -87,7 +87,7 @@ final class TradeForms {
             update.run();
         });
         update.run();
-        KitDialog dialog = host.question().setTitle("Обмен " + from.symbol).setView(parts.column(form))
+        KitDialog dialog = host.question().setTitle("Обмен " + from.symbol).setForm(parts.column(form))
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
@@ -152,7 +152,7 @@ final class TradeForms {
         update.run();
         KitDialog dialog = host.question()
                 .setTitle(existing == null ? "Начисление " + definition.symbol : "Изменить начисление")
-                .setView(parts.column(form)).setNegativeButton("Отмена", null)
+                .setForm(parts.column(form)).setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
@@ -238,7 +238,7 @@ final class TradeForms {
         updatePreview.run();
         KitDialog dialog = host.question()
                 .setTitle(existing == null ? "Продажа " + definition.symbol : "Изменить продажу")
-                .setView(parts.column(form)).setNegativeButton("Отмена", null)
+                .setForm(parts.column(form)).setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {

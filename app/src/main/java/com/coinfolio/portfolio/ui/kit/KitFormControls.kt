@@ -21,8 +21,8 @@ import java.util.function.Consumer
 import java.util.function.IntConsumer
 
 /*
- * The controls of a form drawn as one Compose view ([FormColumnView]) that are turned or moved rather than typed in
- * or tapped once: a switch, choices, a check box and a slider.
+ * The controls of a form drawn by Compose ([DialogForm]) that are turned or moved rather than typed in or tapped
+ * once: a switch, choices, a check box and a slider.
  */
 
 /**
@@ -149,16 +149,17 @@ object KitFormControls {
  * was, whatever its other parts need (in English, say, where they need less).
  */
 private object TakesAllRoom : LayoutModifier {
-    /** The widest a layout can be: Compose holds no size wider. */
-    private const val WIDEST = 0xFFFFFF
-
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
-    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int = WIDEST
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        KIT_WIDEST
 }
+
+/** The widest a layout can be: Compose holds no size wider. */
+internal const val KIT_WIDEST = 0xFFFFFF
 
 /** A slider in a form is this high, as the column's LayoutParams held the SeekBar. */
 private const val SLIDER_DP = 48

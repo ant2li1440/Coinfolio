@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
-import com.coinfolio.portfolio.ui.kit.FormColumnView
+import com.coinfolio.portfolio.ui.kit.DialogForm
+import com.coinfolio.portfolio.ui.kit.DialogFormColumn
 import com.coinfolio.portfolio.ui.kit.FormEdges
 import com.coinfolio.portfolio.ui.kit.FormLook
 import com.coinfolio.portfolio.ui.kit.FormPart
@@ -46,9 +48,8 @@ import org.robolectric.annotation.Config
  * - a swipe up that starts on the thumb scrolls the form and leaves the switch alone.
  *
  * The switch is on at first, so its thumb is at its end. Each test runs on the platform's Switch made as the app made
- * it (its words, at least 48dp high) in a ScrollView, and on the app's switch drawn by Compose in a form drawn as one
- * Compose view that scrolls itself ([FormColumnView], as «Уведомления» holds it), which is to take a finger as that one
- * did.
+ * it (its words, at least 48dp high) in a ScrollView, and on the app's switch drawn by Compose in a form that scrolls
+ * itself ([DialogFormColumn], as «Уведомления» holds it), which is to take a finger as that one did.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -71,7 +72,8 @@ class SwitchTouchTest(private val kind: Kind) {
             val switch = KitFormControls.toggle(FormSwitch(LABEL, true) { changes += it })
             val parts = listOf(switch, room())
             val edges = FormEdges(SIDE.toInt(), 0)
-            activity.setContentView(FormColumnView(activity, parts, kit().formLook(), { false }, edges))
+            val form = DialogForm(activity, parts, kit().formLook(), edges)
+            activity.setContentView(ComposeView(activity).apply { setContent { DialogFormColumn(form, { false }) } })
             return
         }
         val switch = Switch(activity).apply {

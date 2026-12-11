@@ -3,7 +3,7 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 
 import com.coinfolio.portfolio.data.CloudRepository;
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
@@ -115,7 +115,7 @@ final class BooksScreen {
                 12, FormTone.MUTED));
         BooleanSupplier session = host.session();
         KitDialog.Builder builder = host.question().setTitle(id == null ? "Новый портфель" : "Портфель")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion()))
+                .setForm(new DialogForm(activity, form, kit.formLook()))
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", (d, w) -> {
                     if (!session.getAsBoolean()) return;

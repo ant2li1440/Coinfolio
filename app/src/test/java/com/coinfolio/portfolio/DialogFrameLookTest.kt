@@ -72,6 +72,9 @@ class DialogFrameLookTest {
     private fun drawnWholeForm(name: String, build: (KitDialog.Builder) -> KitDialog.Builder) =
         Scene(name) { build(dialogs.question()).create().also(dialogs::showForm) }
 
+    /** A form of nothing but room as high as a field, for a dialog drawn by Compose. */
+    private fun room() = DialogForms.room(activity, kit.formLook(), kit.dp(FIELD_DP))
+
     private val scenes = listOf(
         platform("question") {
             it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
@@ -134,19 +137,19 @@ class DialogFrameLookTest {
                 .setNegativeButton("Закрыть", null)
         },
         drawn("form") {
-            val place = FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) }
-            it.setTitle("Выберите монету").setView(place)
+            // In place of the form's fields, room as high as a field, as the platform's dialog has.
+            it.setTitle("Выберите монету").setForm(room())
                 .setPositiveButton("Продолжить") { _, _ -> }
                 .setNeutralButton("Добавить монету") { _, _ -> }
                 .setNegativeButton("Отмена", null)
         },
         drawnWholeForm("whole-form") {
-            it.setTitle("Изменить актив").setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
+            it.setTitle("Изменить актив").setForm(room())
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null)
                 .setNeutralButton("Удалить") { _, _ -> }
         },
         drawnWholeForm("whole-form-long-title") {
-            it.setTitle(LONG_FORM_TITLE).setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
+            it.setTitle(LONG_FORM_TITLE).setForm(room())
                 .setNegativeButton("Отмена", null).setPositiveButton("Проверить разницу", null)
         },
     )
