@@ -1,24 +1,20 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.content.Context
-import android.view.View
-import android.view.View.MeasureSpec
-import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams
-import android.widget.FrameLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.viewinterop.AndroidView
 import java.util.function.BooleanSupplier
 
 /*
@@ -39,8 +35,8 @@ private class BarSizes(val side: Int, val edge: Int, val buttonTop: Int, val pee
 private class Bar(val buttons: List<Placeable>, val places: List<IntOffset>, val height: Int)
 
 /**
- * A dialog of [parts]'s title, [form] (a View of fields) and buttons, as AlertDialog lays out a dialog with a view of
- * its own. Its window is as wide as its content (the title, the form as it wraps and the row of buttons), no narrower
+ * A dialog of [parts]'s title, [form] (its fields) and buttons, as AlertDialog lays out a dialog with a view of its
+ * own. Its window is as wide as its content (the title, the form as it wraps and the row of buttons), no narrower
  * than the window lets it be: so it is laid out at most as wide as the screen, and as wide as what it shows.
  *
  * The buttons are in a row; when the row is wider than the dialog, they go into a column at its end, the positive at
@@ -52,14 +48,14 @@ private class Bar(val buttons: List<Placeable>, val places: List<IntOffset>, val
 @Composable
 internal fun KitDialogForm(
     parts: KitDialogParts,
-    form: View,
+    form: DialogForm,
     look: KitDialogLook,
     motion: BooleanSupplier,
     window: KitDialogWindow,
 ) {
-    val context = LocalContext.current
-    val place = remember(form) { formPlace(context, form) }
     val fit = rememberTitleFit(window.wraps)
+    // At least as high as AlertDialog's customPanel, in whole pixels as it has them.
+    val least = with(LocalDensity.current) { (FORM_MIN_DP * density).toInt().toDp() }
     val sizes = with(LocalDensity.current) {
         BarSizes(
             kitPixels(BAR_SIDE_DP).roundToPx(),
@@ -73,20 +69,24 @@ internal fun KitDialogForm(
     Layout(
         content = {
             title?.let { DialogTitle(it, look.ink, fit) }
-            AndroidView({ place })
+            // The form's place, as AlertDialog's customPanel: the form across it, from its top.
+            Box(Modifier.heightIn(min = least).testTag(KIT_DIALOG_FORM)) {
+                DialogFormColumn(form, motion, Modifier.fillMaxWidth())
+            }
             parts.buttons.forEach { DialogButton(it, look, motion) }
         },
-        measurePolicy = FormLayout(wide, place, parts.buttons.map { it.which == NEUTRAL }, sizes, window.narrowest),
+        measurePolicy = FormLayout(wide, parts.buttons.map { it.which == NEUTRAL }, sizes, window.narrowest),
     )
 }
 
 /**
- * Lays out the title (as wide as [title] says, in a frame at most so wide; none when null), the form's [place] and the
- * buttons ([starts] says which goes at the start of the row: the neutral one), as KitDialogForm tells.
+ * Lays out the title (as wide as [title] says, in a frame at most so wide; none when null), the form's place and the
+ * buttons ([starts] says which goes at the start of the row: the neutral one), as KitDialogForm tells. The form is as
+ * wide as it wraps where it is only given room (its widest part needs), as a window as wide as its content measures
+ * it, and laid out at the width it is shown at.
  */
 private class FormLayout(
     private val title: ((Int) -> Int)?,
-    private val place: View,
     private val starts: List<Boolean>,
     private val sizes: BarSizes,
     private val narrowest: Int,
@@ -100,7 +100,8 @@ private class FormLayout(
         val most = constraints.maxWidth
         // A row too wide for the screen is a column, as wide as its widest button.
         val column = (lengths.maxOrNull() ?: 0).coerceAtMost(most - 2 * sizes.side) + 2 * sizes.side
-        val wide = maxOf(title?.invoke(most) ?: 0, wraps(place, constraints), if (row > most) column else row)
+        val wraps = fields.maxIntrinsicWidth(constraints.maxHeight).coerceAtMost(most)
+        val wide = maxOf(title?.invoke(most) ?: 0, wraps, if (row > most) column else row)
         val fixed = constraints.hasFixedWidth
         val width = if (fixed) most else wide.coerceIn(constraints.minWidth, most)
         val top = heading?.measure(Constraints.fixedWidth(width))
@@ -108,8 +109,6 @@ private class FormLayout(
         val above = top?.height ?: 0
         val high = constraints.maxHeight
         val room = if (constraints.hasBoundedHeight) (high - above - bar.height).coerceAtLeast(0) else high
-        // Measured as AndroidView measures it, so the form is laid out at the width it is shown at (see wraps).
-        place.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightSpec(room))
         val middle = fields.measure(Constraints(width, width, 0, room))
         val under = above + middle.height
         return layout(width, (under + bar.height).coerceAtMost(high)) {
@@ -132,36 +131,6 @@ private class FormLayout(
         }
     }
 }
-
-/**
- * The form's place, as AlertDialog's customPanel: at least 48dp high, the form filling it ([form] is taken from any
- * place it was in before). It has the id of AlertDialog's place for a view of its own, android.R.id.custom, so the
- * form is found in either dialog alike.
- */
-private fun formPlace(context: Context, form: View): FrameLayout {
-    (form.parent as? ViewGroup)?.removeView(form)
-    return FrameLayout(context).apply {
-        id = android.R.id.custom
-        minimumHeight = (FORM_MIN_DP * resources.displayMetrics.density).toInt()
-        addView(form, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-    }
-}
-
-/**
- * How wide [place] wraps the form in [constraints], as a window as wide as its content measures it: at most as wide.
- * It is measured again at the width it is shown at before it is laid out.
- */
-private fun wraps(place: View, constraints: Constraints): Int {
-    val most = MeasureSpec.makeMeasureSpec(constraints.maxWidth, MeasureSpec.AT_MOST)
-    place.measure(most, heightSpec(constraints.maxHeight))
-    return place.measuredWidth
-}
-
-/** As AndroidView asks a View that wraps its height: at most [max] high, or as high as it likes when unbounded. */
-private fun heightSpec(max: Int): Int =
-    if (max == Constraints.Infinity) MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-    else MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST)
 
 /** The buttons in a column at the end of a dialog [width] wide: the positive one at the top, the neutral one under. */
 private fun column(placed: List<Placeable>, width: Int, sizes: BarSizes): Bar {

@@ -188,7 +188,7 @@ final class OperationForms {
         KitDialog dialog = host.question()
                 .setTitle(fee ? (existing == null ? "Списать комиссию" : "Изменить комиссию")
                         : actualBalance ? "Указать фактический остаток" : "Изменить корректировку")
-                .setView(parts.column(form)).setNegativeButton("Отмена", null)
+                .setForm(parts.column(form)).setNegativeButton("Отмена", null)
                 .setPositiveButton(actualBalance ? "Проверить разницу" : "Сохранить", null).create();
         // The button checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {

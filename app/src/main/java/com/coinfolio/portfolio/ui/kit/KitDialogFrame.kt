@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -80,9 +79,13 @@ private const val RIPPLE_CORNER_DP = 2
 private const val MESSAGE_SP = 16
 private const val BUTTON_SP = 14
 
-/** Where tests find the parts of a dialog (UiDialogs): its title, its message and the buttons by their place. */
+/**
+ * Where tests find the parts of a dialog (UiDialogs, DialogForms): its title, its message, its form's place and the
+ * buttons by their place.
+ */
 const val KIT_DIALOG_TITLE = "kit-dialog-title"
 const val KIT_DIALOG_MESSAGE = "kit-dialog-message"
+const val KIT_DIALOG_FORM = "kit-dialog-form"
 
 /** The tag of the button in [which] place (DialogInterface.BUTTON_POSITIVE, _NEGATIVE or _NEUTRAL). */
 fun kitDialogButtonTag(which: Int): String = "kit-dialog-button$which"
@@ -95,7 +98,7 @@ class KitDialogButton(val which: Int, val label: String, val usable: Boolean, va
 
 /**
  * What a dialog shows: its [title] and [message] (either may be missing), its list of [choices] (shown only without a
- * message, as AlertDialog shows it) or its [form] (a View of fields, shown in place of both: KitDialogForm) and its
+ * message, as AlertDialog shows it) or its [form] (its fields, shown in place of both: KitDialogForm) and its
  * [buttons], in the order of a row.
  */
 class KitDialogParts(
@@ -103,7 +106,7 @@ class KitDialogParts(
     val message: String?,
     val buttons: List<KitDialogButton>,
     val choices: KitDialogChoices? = null,
-    val form: View? = null,
+    val form: DialogForm? = null,
 )
 
 /**

@@ -4,8 +4,8 @@ import android.app.Activity;
 import android.app.DatePickerDialog;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormButton;
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormWords;
 import com.coinfolio.portfolio.ui.kit.FormTint;
@@ -127,9 +127,9 @@ final class FormParts {
         host.show(picker);
     }
 
-    /** A form of [parts] drawn as one Compose view, in the theme's look ([FormColumnView]). */
-    FormColumnView column(List<FormPart> parts) {
-        return new FormColumnView(activity, parts, kit.formLook(), kit.motion());
+    /** A form of [parts] in the theme's look, for a dialog to show ([DialogForm]). */
+    DialogForm column(List<FormPart> parts) {
+        return new DialogForm(activity, parts, kit.formLook());
     }
 
     /** The coin's row at the top of a form: its sign, and «name · symbol» at [size] sp (KitAssetRow). */

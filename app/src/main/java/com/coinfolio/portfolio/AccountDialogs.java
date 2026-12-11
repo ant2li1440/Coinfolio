@@ -19,7 +19,6 @@ import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 
@@ -48,7 +47,7 @@ final class AccountDialogs {
     }
 
     /**
-     * A builder of a question, a message, a list of choices or a form (a title, a text, a list or a view, and buttons)
+     * A builder of a question, a message, a list of choices or a form (a title, a text, a list or fields, and buttons)
      * drawn by Compose (KitDialog), whose texts are translated and whose dialog is kept and styled here.
      */
     KitDialog.Builder question() {
@@ -78,10 +77,6 @@ final class AccountDialogs {
             @Override public KitDialog.Builder setSingleChoiceItems(CharSequence[] items, int checked,
                     DialogInterface.OnClickListener listener) {
                 return super.setSingleChoiceItems(I18n.tr(items), checked, listener);
-            }
-            @Override public KitDialog.Builder setView(View view) {
-                I18n.translateTree(view);
-                return super.setView(view);
             }
             @Override public KitDialog create() {
                 accountDialogs.removeIf(dialog -> !dialog.isShowing());
@@ -177,8 +172,8 @@ final class AccountDialogs {
         // Its title and message in ink, its buttons in the accent (muted while one cannot be used), as AlertDialog's.
         if (dialog instanceof KitDialog) {
             KitDialog drawn = (KitDialog) dialog;
-            // Its form comes into the window as Compose lays the dialog out, after this: it takes the theme here.
-            if (drawn.getFormView() != null) styleView(drawn.getFormView());
+            // Its form is drawn by Compose in the dialog's view, no View of its own: it takes the theme's look here.
+            if (drawn.getForm() != null) drawn.getForm().restyle(kit.formLook());
             drawn.restyle(new KitDialogLook(kit.ink, kit.accent, kit.muted));
         }
         if (!(dialog instanceof AlertDialog)) return;
@@ -201,10 +196,6 @@ final class AccountDialogs {
         if (view instanceof DatePicker) return;
         if (view instanceof PurchasePageView) {
             ((PurchasePageView) view).restyle(kit.purchasePageLook());
-            return;
-        }
-        if (view instanceof FormColumnView) {
-            ((FormColumnView) view).restyle(kit.formLook());
             return;
         }
         Object role = view.getTag();

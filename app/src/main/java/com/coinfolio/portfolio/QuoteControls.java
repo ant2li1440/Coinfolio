@@ -1,14 +1,13 @@
 package com.coinfolio.portfolio;
 
 import android.content.Context;
-import android.view.View;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormButton;
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormSwitch;
@@ -225,8 +224,8 @@ final class QuoteControls {
                 KitForm.button(interval),
                 KitForm.line(dialogPriceStatus, 12, new FormTint(FormTone.MUTED), false),
                 KitForm.button(new FormButton("Обновить котировки", false, () -> refresh(true))));
-        View sources = new FormColumnView(context, form, kit.formLook(), kit.motion(), new FormEdges(18, 0, 8));
-        host.question().setTitle("Данные и источники").setView(sources)
+        DialogForm sources = new DialogForm(context, form, kit.formLook(), new FormEdges(18, 0, 8));
+        host.question().setTitle("Данные и источники").setForm(sources)
                 .setNegativeButton("Закрыть", null)
                 .setPositiveButton("История цен", (d, w) -> host.openHistory())
                 .setOnDismissListener(d -> dialogPriceStatus = null).show();

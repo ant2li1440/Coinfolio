@@ -9,8 +9,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
-import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
 import android.view.Window
 import android.view.WindowManager
@@ -21,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.ComposeView
+import com.coinfolio.portfolio.ui.kit.DialogForm
 import com.coinfolio.portfolio.ui.kit.KitDialogButton
 import com.coinfolio.portfolio.ui.kit.KitDialogChoices
 import com.coinfolio.portfolio.ui.kit.KitDialogFrame
@@ -43,7 +42,7 @@ import java.util.function.BooleanSupplier
 @Suppress("TooManyFunctions") // its setters are AlertDialog's, so the dialogs are set up alike
 class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(context, alertTheme(context)) {
     private var title by mutableStateOf<String?>(null)
-    private var form by mutableStateOf<View?>(null)
+    private var drawnForm by mutableStateOf<DialogForm?>(null)
     private var message by mutableStateOf<String?>(null)
     private val labels = mutableStateMapOf<Int, String>()
     private val unusable = mutableStateMapOf<Int, Boolean>()
@@ -111,15 +110,15 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
     }
 
     /**
-     * The form under the title, in place of a message or a list: [view], its fields, as AlertDialog.setView shows it
-     * (KitDialogForm).
+     * The form under the title, in place of a message or a list: [form], its fields, as AlertDialog.setView shows a
+     * view of its own (KitDialogForm).
      */
-    fun setView(view: View) {
-        Snapshot.withMutableSnapshot { form = view }
+    fun setForm(form: DialogForm) {
+        Snapshot.withMutableSnapshot { drawnForm = form }
     }
 
-    /** The form set by [setView], or null: it is in the window only once Compose has laid the dialog out. */
-    val formView: View? get() = form
+    /** The form set by [setForm], or null. */
+    val form: DialogForm? get() = drawnForm
 
     /**
      * A tap on the button in the place [which] runs [action] at once, instead of telling the button's listener and
@@ -145,7 +144,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         super.onCreate(savedInstanceState)
         val window = window ?: return
         // No text field: the keyboard stays as it was, as AlertDialog leaves it; a form that takes text lets it open.
-        if (form?.let(::takesText) != true) {
+        if (drawnForm?.typed != true) {
             val keyboard = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
             window.setFlags(keyboard, keyboard)
         }
@@ -204,7 +203,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         private var title: CharSequence? = null
         private var message: CharSequence? = null
         private var choices: Triple<Array<out CharSequence>, Int?, DialogInterface.OnClickListener?>? = null
-        private var view: View? = null
+        private var form: DialogForm? = null
         private val buttons = LinkedHashMap<Int, Pair<CharSequence, DialogInterface.OnClickListener?>>()
         private var cancelable = true
         private var dismissed: DialogInterface.OnDismissListener? = null
@@ -237,8 +236,8 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             listener: DialogInterface.OnClickListener?,
         ): Builder = apply { choices = Triple(items, checkedItem, listener) }
 
-        /** A form under the title (KitDialog.setView). */
-        open fun setView(view: View): Builder = apply { this.view = view }
+        /** A form under the title (KitDialog.setForm). */
+        fun setForm(form: DialogForm): Builder = apply { this.form = form }
 
         fun setCancelable(cancelable: Boolean): Builder = apply { this.cancelable = cancelable }
 
@@ -252,7 +251,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             title?.let(dialog::setTitle)
             dialog.setMessage(message)
             choices?.let { (rows, checked, listener) -> dialog.setChoices(rows, checked, listener) }
-            view?.let(dialog::setView)
+            form?.let(dialog::setForm)
             for ((which, button) in buttons) dialog.setButton(which, button.first, button.second)
             dialog.setCancelable(cancelable)
             if (cancelable) dialog.setCanceledOnTouchOutside(true)
@@ -270,13 +269,6 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             DialogInterface.BUTTON_NEGATIVE,
             DialogInterface.BUTTON_POSITIVE,
         )
-
-        /**
-         * Whether [view] or a view in it takes text: AlertDialog then lets the keyboard open for the dialog, as it
-         * checks a view of its own.
-         */
-        fun takesText(view: View): Boolean = view.onCheckIsTextEditor() ||
-            (view is ViewGroup && (0 until view.childCount).any { takesText(view.getChildAt(it)) })
 
         /**
          * The narrowest the window of a dialog in [context]'s theme can be, pixels, as DecorView makes a window as

@@ -6,9 +6,9 @@ import android.content.DialogInterface;
 import androidx.activity.ComponentActivity;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormCoin;
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormFind;
 import com.coinfolio.portfolio.ui.kit.FormFinds;
@@ -77,7 +77,7 @@ final class CoinPicker {
         CoinChoice choice = new CoinChoice(available, kit.coinSigns(available));
         List<FormPart> form = Collections.singletonList(choice.part());
         KitDialog dialog = host.question().setTitle("Выберите монету")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(18, 12)))
+                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(18, 12)))
                 .setPositiveButton("Продолжить", (d, w) -> {
                     if (session.getAsBoolean()) picked.accept(available.get(choice.getChosen()));
                 })
@@ -104,7 +104,7 @@ final class CoinPicker {
                 KitForm.button(search),
                 KitForm.found(results));
         KitDialog dialog = host.question().setTitle("Добавить монету")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(18, 10)))
+                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(18, 10)))
                 .setNegativeButton("Закрыть", null)
                 .setNeutralButton("Ввести вручную", (d, w) -> {
                     if (session.getAsBoolean()) confirm(null, picked);
@@ -164,7 +164,7 @@ final class CoinPicker {
                 KitForm.field("Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS),
                 KitForm.line(error, 12, new FormTint(FormTone.NEGATIVE), false));
         KitDialog dialog = host.question().setTitle("Данные монеты")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(18, 10)))
+                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(18, 10)))
                 .setPositiveButton("Добавить", null).setNegativeButton("Отмена", null).create();
         final String[] previewId = {null};
         MainTimer previewUpdate = timers.timer(() -> {

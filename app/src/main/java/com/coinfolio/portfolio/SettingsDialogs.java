@@ -4,11 +4,11 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
 
+import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormCheck;
 import com.coinfolio.portfolio.ui.kit.FormChoice;
 import com.coinfolio.portfolio.ui.kit.FormChoices;
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormSlider;
@@ -111,7 +111,7 @@ final class SettingsDialogs {
                         + "Если суммы скрыты, в уведомлении будут только проценты.", 12, FormTone.MUTED, false),
                 KitForm.button(time));
         host.question().setTitle("Уведомления")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(20, 6)))
+                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
                 .setPositiveButton("Готово", null).show();
     }
 
@@ -150,7 +150,7 @@ final class SettingsDialogs {
         addLivingArt(form);
         // Taller than a phone's screen: it scrolls between the title and «Закрыть».
         dialog[0] = host.question().setTitle("Внешний вид")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(20, 6)))
+                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
                 .setNegativeButton("Закрыть", null).create();
         host.show(dialog[0]);
     }

@@ -5,8 +5,10 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import com.coinfolio.portfolio.ui.kit.FormColumnView
+import com.coinfolio.portfolio.ui.kit.DialogForm
+import com.coinfolio.portfolio.ui.kit.DialogFormColumn
 import com.coinfolio.portfolio.ui.kit.FormEdges
 import com.coinfolio.portfolio.ui.kit.FormTint
 import com.coinfolio.portfolio.ui.kit.FormTone
@@ -54,12 +56,14 @@ class KitFormLineTest {
     }
 
     /**
-     * A line as the forms make one (12sp in ink, not bold), saying what [text] holds, alone in a form drawn as one
-     * Compose view with nothing round it, at the top of a column, on screen: the form is as high as the line.
+     * A line as the forms make one (12sp in ink, not bold), saying what [text] holds, alone in a form drawn by Compose
+     * as a dialog draws one ([DialogFormColumn]) with nothing round it, at the top of a column, on screen: the form is
+     * as high as the line.
      */
     private fun line(text: KitLineText): View {
         val part = KitForm.line(text, LINE_SP, FormTint(FormTone.INK), false)
-        val form = FormColumnView(activity, listOf(part), kit.formLook(), { false }, FormEdges(0, 0))
+        val fields = DialogForm(activity, listOf(part), kit.formLook(), FormEdges(0, 0))
+        val form = ComposeView(activity).apply { setContent { DialogFormColumn(fields, { false }) } }
         activity.setContentView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             addView(form)

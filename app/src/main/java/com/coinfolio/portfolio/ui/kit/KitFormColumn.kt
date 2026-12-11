@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.foundation.clickable
@@ -11,14 +10,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,8 +37,9 @@ import java.util.function.IntConsumer
 import kotlin.math.roundToInt
 
 /*
- * A form of a dialog drawn as one Compose view: what was a column of Views (a vertical LinearLayout 20dp in from the
- * sides and 8dp from the top and bottom, in a ScrollView), each View drawn by Compose on its own.
+ * A form of a dialog drawn by Compose in the dialog's own view ([DialogForm]): what was a column of Views (a vertical
+ * LinearLayout 20dp in from the sides and 8dp from the top and bottom, in a ScrollView), each View drawn by Compose on
+ * its own, and then one Compose view in the dialog's.
  */
 
 /** The column is this far in from its sides, and from its top and bottom, unless the form says otherwise. */
@@ -61,7 +69,7 @@ private const val FOUND_SP = 14
 enum class FormTone { INK, MUTED, ACCENT, POSITIVE, NEGATIVE }
 
 /**
- * The colours of a form drawn as one Compose view (ViewKit.formLook), as a dialog of the app gave its Views: its texts
+ * The colours of a form drawn by Compose (ViewKit.formLook), as a dialog of the app gave its Views: its texts
  * by their [FormTone] (a gain and a loss muted while the amounts are hidden), the disc of a coin's sign [raised] and
  * its letter in the [accent], its fields' look ([field]), its buttons', outlined ([button]) and filled ([primary]),
  * and its rows of options' colours ([options]).
@@ -89,8 +97,8 @@ data class FormLook(
 }
 
 /**
- * A part of a form drawn as one Compose view: what one View of the form's column was, [above] and [below] it its
- * margins in dp. A part that is [typed] in (a field) makes the form one a keyboard is opened for.
+ * A part of a form drawn by Compose: what one View of the form's column was, [above] and [below] it its margins
+ * in dp. A part that is [typed] in (a field) makes the form one a keyboard is opened for.
  */
 abstract class FormPart internal constructor(
     internal val above: Int,
@@ -349,37 +357,45 @@ class FormEdges(val side: Int, val top: Int, val bottom: Int) {
 }
 
 /**
- * A form of [parts] drawn as one Compose view, in [look] (the theme's, as the dialog it is in has it: [restyle] gives
- * it the new one when the theme changes under it), as far in as [edges] say: 20dp from its sides and 8dp from its top
- * and bottom unless the form says otherwise. It scrolls when it is higher than its place, as its ScrollView did. Only
- * made from code, so it needs no layout constructors.
+ * The form of a dialog (KitDialog.setForm): its [parts] one under another, in [look] (the theme's, as the dialog it is
+ * in has it: [restyle] gives it the new one when the theme changes under it), as far in as [edges] say: 20dp from its
+ * sides and 8dp from its top and bottom unless the form says otherwise. It is drawn in [context]'s theme, as a View
+ * made in it was (its switches, checks, sliders and drop-down lists take their drawables from it), and scrolls when it
+ * is higher than its place, as its ScrollView did ([DialogFormColumn]).
  */
-@SuppressLint("ViewConstructor")
-class FormColumnView @JvmOverloads constructor(
-    context: Context,
-    private val parts: List<FormPart>,
+class DialogForm @JvmOverloads constructor(
+    internal val context: Context,
+    internal val parts: List<FormPart>,
     look: FormLook,
-    private val motion: BooleanSupplier,
-    private val edges: FormEdges = FormEdges(SIDE_DP, ENDS_DP),
-) : AbstractComposeView(context) {
-    private var drawn by mutableStateOf(look)
+    internal val edges: FormEdges = FormEdges(SIDE_DP, ENDS_DP),
+) {
+    internal var look by mutableStateOf(look)
+        private set
 
     /** Draws the form in [look] from now on. */
     fun restyle(look: FormLook) {
-        drawn = look
+        this.look = look
     }
 
     /**
-     * Says that a text is typed here when a part is a field: a dialog lets the keyboard open only when its view holds a
-     * text editor as it is made (AlertController.canTextInput), and a field drawn by Compose is no such view until it
-     * has the cursor.
+     * Whether a text is typed in the form (a part is a field): a dialog lets the keyboard open only for such a form,
+     * as AlertDialog lets it only for a view of its own that holds a text editor (AlertController.canTextInput).
      */
-    override fun onCheckIsTextEditor(): Boolean = parts.any { it.typed }
+    val typed: Boolean get() = parts.any { it.typed }
+}
 
-    @Composable
-    override fun Content() {
-        // The column scrolls itself: as wide as the form is laid out, as the LinearLayout in its ScrollView was.
-        FormColumn(parts, drawn, motion, edges, Modifier.verticalScroll(rememberScrollState()))
+/** Whether what is drawn is in a form that scrolls ([DialogFormColumn]): a slider there waits to see a drag across. */
+internal val LocalInScrollingForm = staticCompositionLocalOf { false }
+
+/**
+ * [form] as a dialog shows it: in its context's theme, as wide as it is laid out (or, only given room, as wide as its
+ * widest part needs), scrolling itself when it is higher than its place, as the LinearLayout in its ScrollView did.
+ * A held button shrinks while [motion] says the app's motion is on. [modifier] goes round it.
+ */
+@Composable
+internal fun DialogFormColumn(form: DialogForm, motion: BooleanSupplier, modifier: Modifier = Modifier) {
+    CompositionLocalProvider(LocalContext provides form.context, LocalInScrollingForm provides true) {
+        FormColumn(form.parts, form.look, motion, form.edges, modifier.verticalScroll(rememberScrollState()))
     }
 }
 
@@ -408,22 +424,36 @@ private fun FormColumn(
     val above = parts.map { px(it.above) }
     val below = parts.map { px(it.below) }
     Layout(
-        modifier = modifier,
         content = {
             // Each part cut at its edges, as a LinearLayout cuts each of its Views.
             parts.forEach { Box(Modifier.clipToBounds(), propagateMinConstraints = true) { it.Content(look, motion) } }
         },
-    ) { measurables, constraints ->
+        modifier = modifier,
+        measurePolicy = ColumnLayout(side, top to bottom, above, below),
+    )
+}
+
+/**
+ * Lays out the parts of a form's column, as FormColumn tells: [side] pixels in from its sides, [ends] (its top and
+ * bottom) pixels from its top and bottom, each part with [above] and [below] it. Asked how wide it would be, it is as
+ * wide as its widest part needs, as it lays itself out where it is only given room: so a dialog finds how wide its form
+ * wraps before laying it out at the width it is shown at.
+ */
+private class ColumnLayout(
+    private val side: Int,
+    private val ends: Pair<Int, Int>,
+    private val above: List<Int>,
+    private val below: List<Int>,
+) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         // Only given room, it is as wide as its widest part needs (a part measured in such room takes what it needs).
-        val wraps = !constraints.hasFixedWidth
         val most = constraints.maxWidth
-        val widest = if (wraps) measurables.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0 else 0
-        val width = if (wraps) (widest + 2 * side).coerceIn(constraints.minWidth, most) else most
+        val width = if (constraints.hasFixedWidth) most else wraps(measurables).coerceIn(constraints.minWidth, most)
         val inside = (width - 2 * side).coerceAtLeast(0)
         val placed = measurables.map { it.measure(Constraints(inside, inside, 0, Constraints.Infinity)) }
-        val height = top + placed.indices.sumOf { above[it] + placed[it].height + below[it] } + bottom
-        layout(width, height.coerceAtLeast(constraints.minHeight)) {
-            var y = top
+        val height = ends.first + placed.indices.sumOf { above[it] + placed[it].height + below[it] } + ends.second
+        return layout(width, height.coerceAtLeast(constraints.minHeight)) {
+            var y = ends.first
             placed.forEachIndexed { i, part ->
                 y += above[i]
                 part.place(side, y)
@@ -431,4 +461,14 @@ private fun FormColumn(
             }
         }
     }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
+        wraps(measurables)
+
+    /**
+     * As wide as the widest of [parts] needs, and as far in from the sides as the column is; no wider than a layout
+     * can be, where a part takes all the room it is offered (a slider): the dialog lays out what it is asked.
+     */
+    private fun wraps(parts: List<IntrinsicMeasurable>): Int =
+        minOf((parts.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + 2 * side, KIT_WIDEST)
 }

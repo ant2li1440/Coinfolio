@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
@@ -46,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -88,7 +85,7 @@ private val HELD = KitThemeDrawables.UNCHECKED + android.R.attr.state_pressed
 @Composable
 fun KitSlider(description: String, value: Int, most: Int, change: (Int) -> Unit, done: () -> Unit) {
     val context = LocalContext.current
-    val view = LocalView.current
+    val scrolls = LocalInScrollingForm.current
     val input = LocalInputModeManager.current
     val scope = rememberCoroutineScope()
     val slider = remember(context, most) { SliderState(SliderParts(context.theme), most, value, scope) }
@@ -115,7 +112,7 @@ fun KitSlider(description: String, value: Int, most: Int, change: (Int) -> Unit,
             .focusProperties { canFocus = input.inputMode != InputMode.Touch }
             .focusable(interactionSource = slider.interactions)
             .onKeyEvent(slider::key)
-            .pointerInput(slider) { awaitEachGesture { slide(slider, inScrollingContainer(view)) } }
+            .pointerInput(slider, scrolls) { awaitEachGesture { slide(slider, scrolls) } }
             .drawWithContent {
                 drawContent()
                 // Read here, so each frame of the thumb's change draws the slider again.
@@ -175,16 +172,6 @@ private suspend fun AwaitPointerEventScope.slide(slider: SliderState, scrolls: B
  */
 private suspend fun AwaitPointerEventScope.taken(id: PointerId): Boolean =
     awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == id }?.isConsumed == true
-
-/** Whether [view] is inside a form that scrolls, as View.isInScrollingContainer asks. */
-private fun inScrollingContainer(view: View): Boolean {
-    var parent = view.parent
-    while (parent is ViewGroup) {
-        if (parent.shouldDelayChildPressedState()) return true
-        parent = parent.parent
-    }
-    return false
-}
 
 /**
  * What a slider from 0 to [most] keeps between frames: where it is ([value], at once, as a seek bar's progress), the

@@ -6,8 +6,8 @@ import android.content.DialogInterface;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormChoice;
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormTint;
 import com.coinfolio.portfolio.ui.kit.FormTone;
@@ -208,7 +208,7 @@ final class OtherAssetsScreen {
                 KitForm.field(null, value, NO_WORDS, KitKeyboard.DECIMAL),
                 KitForm.line(error, 12, new FormTint(FormTone.NEGATIVE), false));
         KitDialog.Builder builder = host.question().setTitle(existing == null ? "Другой актив" : "Изменить актив")
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion()))
+                .setForm(new DialogForm(activity, form, kit.formLook()))
                 .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null);
         if (existing != null) builder.setNeutralButton("Удалить", (d, w) -> {
             if (session.getAsBoolean()) host.delete(existing.id);

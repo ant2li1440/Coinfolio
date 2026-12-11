@@ -11,7 +11,7 @@ import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesPage;
 import com.coinfolio.portfolio.ui.exchanges.Holdings;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
-import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormTint;
 import com.coinfolio.portfolio.ui.kit.FormTone;
@@ -187,7 +187,7 @@ final class ExchangesScreen {
         KitLineText status = new KitLineText();
         form.add(KitForm.line(status, 12, tint, false));
         KitDialog dialog = host.question().setTitle(I18n.t("Подключить ", "Connect ") + Exchanges.title(exchange))
-                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion()))
+                .setForm(new DialogForm(activity, form, kit.formLook()))
                 .setNegativeButton("Отмена", null).setPositiveButton("Подключить", null).create();
         // The form belongs to the account open now: its check is cancelled, and the form closed, by another one.
         kotlinx.coroutines.CoroutineScope session = host.sessionScope();
