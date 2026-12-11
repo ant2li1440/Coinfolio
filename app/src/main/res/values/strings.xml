@@ -533,4 +533,54 @@
     <string name="edit_sale">Изменить продажу</string>
     <string name="sold_above_zero">Количество проданных монет должно быть больше нуля.</string>
     <string name="check_sale_numbers">Проверьте числа: количество, цену и сумму.</string>
+    <!-- The history charts (ChartPanel, HistoryCharts, ChartState, PerformanceChartPainter). -->
+    <string name="profit">Прибыль</string>
+    <string name="price">Цена</string>
+    <string name="profit_chart_about">Прибыль = стоимость − вложено. Докупки не дают скачков.</string>
+    <string name="return_chart_about">Прибыль в процентах от вложенных денег. Докупки не дают скачков.</string>
+    <string name="price_chart_about">Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе.</string>
+    <string name="value_chart_about">Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток.</string>
+    <!-- %1$s: the moment, "01.03.2025 23:30 UTC". -->
+    <string name="now_at">Сейчас · %1$s</string>
+    <string name="no_valuation">Нет оценки</string>
+    <string name="no_price_yet">Нет цены</string>
+    <!-- The facts under the readout of a chosen date. Each but the first starts a line of its own or goes on one. -->
+    <string name="facts_value_invested">Стоимость %1$s · Вложено %2$s</string>
+    <!-- %1$s: the profit; %2$s: it in percent. -->
+    <string name="facts_profit">\nПрибыль %1$s (%2$s)</string>
+    <string name="facts_period_return">" · Доходность портфеля за период %1$s"</string>
+    <!-- %1$s: the coins held; %2$s: the price. -->
+    <string name="facts_balance_price">\nОстаток %1$s · Цена %2$s</string>
+    <string name="facts_average_break_even">\nСредняя цена покупки %1$s · Безубыточность %2$s</string>
+    <!-- %1$s: tickers. -->
+    <string name="facts_estimated">\nПо последней известной цене: %1$s</string>
+    <!-- %1$s: tickers. -->
+    <string name="facts_excluded">\nБез учёта (нет котировок): %1$s</string>
+    <!-- %1$s: five tickers; %2$d: how many more. -->
+    <string name="and_more">%1$s и ещё %2$d</string>
+    <!-- The periods of a history chart. -->
+    <string name="period_24h">24ч</string>
+    <string name="period_7d">7д</string>
+    <string name="period_1m">1м</string>
+    <string name="period_1y">1г</string>
+    <string name="period_all">Всё</string>
+    <string name="history_hidden">История скрыта</string>
+    <string name="preparing_history">Подготавливаем историю…</string>
+    <string name="history_failed">Не удалось рассчитать историю</string>
+    <!-- What a screen reader hears before the period, the chart and the profit's units. -->
+    <string name="period_said">"Период: "</string>
+    <string name="chart_said">"График: "</string>
+    <string name="profit_units_said">"Единицы прибыли: "</string>
+    <!-- What a screen reader hears for each chart. -->
+    <string name="profit_chart_said">График прибыли и убытка в долларах</string>
+    <string name="return_chart_said">График доходности в процентах</string>
+    <string name="price_chart_said">График цены монеты с ценой безубыточности и покупками</string>
+    <string name="value_chart_said">График стоимости и вложенной суммы</string>
+    <!-- %1$s: what the chart shows. -->
+    <string name="chart_spoken">%1$s. Коснитесь графика или используйте стрелки, чтобы выбрать дату.</string>
+    <!-- The chart's legends. -->
+    <string name="profit_loss_dollars">Прибыль / убыток, $</string>
+    <string name="profit_percent_of_invested" formatted="false">Прибыль, % от вложенного</string>
+    <!-- Under the right end of an hourly chart. -->
+    <string name="now_lower">сейчас</string>
 </resources>

@@ -71,7 +71,7 @@ internal class ChartState(
     private val dates = ChartDates(frame, painter, listener)
 
     /** What a screen reader hears: what the chart shows and how to pick a date. */
-    val spoken = description(type).let { I18n.tr(it) ?: it }
+    val spoken = description(context, type)
 
     /** Share of the plot already drawn; below 1 while the draw-in runs. */
     var progress by mutableFloatStateOf(1f)
@@ -138,15 +138,15 @@ internal class ChartState(
         /** The fade's curve: AuroraMotion's, a PathInterpolator through (.2, 0) and (0, 1). */
         val Ease = CubicBezierEasing(a = .2f, b = 0f, c = 0f, d = 1f)
 
-        /** What a screen reader hears, in Russian: what the chart shows and how to pick a date. */
-        fun description(type: ChartType): String {
+        /** What a screen reader hears: what the chart shows and how to pick a date. */
+        fun description(context: Context, type: ChartType): String {
             val name = when (type) {
-                ChartType.PROFIT -> "График прибыли и убытка в долларах"
-                ChartType.RETURN -> "График доходности в процентах"
-                ChartType.PRICE -> "График цены монеты с ценой безубыточности и покупками"
-                ChartType.VALUE -> "График стоимости и вложенной суммы"
+                ChartType.PROFIT -> R.string.profit_chart_said
+                ChartType.RETURN -> R.string.return_chart_said
+                ChartType.PRICE -> R.string.price_chart_said
+                ChartType.VALUE -> R.string.value_chart_said
             }
-            return "$name. Коснитесь графика или используйте стрелки, чтобы выбрать дату."
+            return Texts.get(context, R.string.chart_spoken, Texts.get(context, name))
         }
     }
 }

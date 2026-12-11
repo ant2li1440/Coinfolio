@@ -420,4 +420,40 @@
     <string name="edit_sale">Edit sale</string>
     <string name="sold_above_zero">The number of coins sold must be greater than zero.</string>
     <string name="check_sale_numbers">Check the numbers: quantity, price and amount.</string>
+    <string name="profit">Profit</string>
+    <string name="price">Price</string>
+    <string name="profit_chart_about">Profit = value − invested. Top-ups do not cause jumps.</string>
+    <string name="return_chart_about">Profit as a percentage of invested money. Top-ups do not cause jumps.</string>
+    <string name="price_chart_about">Dots are your purchases. Price above the break-even line means the position is in profit.</string>
+    <string name="value_chart_about">Dashed line — invested amount. Green area — profit, red — loss.</string>
+    <string name="now_at">Now · %1$s</string>
+    <string name="no_valuation">No valuation</string>
+    <string name="no_price_yet">No price</string>
+    <string name="facts_value_invested">Value %1$s · Invested %2$s</string>
+    <string name="facts_profit">\nProfit %1$s (%2$s)</string>
+    <string name="facts_period_return">" · Portfolio return for the period %1$s"</string>
+    <string name="facts_balance_price">\nBalance %1$s · Price %2$s</string>
+    <string name="facts_average_break_even">\nAverage buy price %1$s · Break-even %2$s</string>
+    <string name="facts_estimated">\nAt the last known price: %1$s</string>
+    <string name="facts_excluded">\nLeft out (no quotes): %1$s</string>
+    <string name="and_more">%1$s and %2$d</string>
+    <string name="period_24h">24h</string>
+    <string name="period_7d">7d</string>
+    <string name="period_1m">1m</string>
+    <string name="period_1y">1y</string>
+    <string name="period_all">All</string>
+    <string name="history_hidden">History hidden</string>
+    <string name="preparing_history">Preparing history…</string>
+    <string name="history_failed">Could not calculate history</string>
+    <string name="period_said">"Period: "</string>
+    <string name="chart_said">"Chart: "</string>
+    <string name="profit_units_said">"Profit units: "</string>
+    <string name="profit_chart_said">Profit and loss chart in dollars</string>
+    <string name="return_chart_said">Return chart in percent</string>
+    <string name="price_chart_said">Coin price chart with break-even price and purchases</string>
+    <string name="value_chart_said">Value and invested amount chart</string>
+    <string name="chart_spoken">%1$s. Touch the chart or use the arrows to choose a date.</string>
+    <string name="profit_loss_dollars">Profit / loss, $</string>
+    <string name="profit_percent_of_invested" formatted="false">Profit, % of invested</string>
+    <string name="now_lower">now</string>
 </resources>
