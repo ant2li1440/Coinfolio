@@ -32,8 +32,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          # Gradle downloads are cached between runs; Maven Central answers 429 to repeated full downloads.
-          cache: gradle
+
+      # Gradle downloads are kept between runs: Maven Central answers 429 to repeated full downloads.
+      # setup-java's own cache (cache: gradle) is restored only when the build files match exactly, so a
+      # change to build.gradle downloaded everything again. Here the newest earlier copy is restored instead
+      # and only what changed is downloaded. Same key prefix and paths as setup-java, so its earlier copies
+      # are found too.
+      - name: Restore Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: setup-java-Linux-x64-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/*.versions.toml') }}
+          restore-keys: |
+            setup-java-Linux-x64-gradle-
 
       - name: Set up Android SDK and Command-line Tools
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
