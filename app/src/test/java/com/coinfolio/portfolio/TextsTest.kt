@@ -116,11 +116,14 @@ class TextsTest {
     private fun missing(count: Int) = Texts.plural(app, R.plurals.coins_without_yesterday_price, count, count)
 
     /**
-     * Texts whose English their screen said itself (I18n.t with both languages), not through the dictionary: what it
-     * said. The analytics screen said « and N more» after the coins without quotes; the dictionary says « и ещё » as
-     * « and ».
+     * Texts whose English their screen said itself (I18n.t with both languages, or a list of its own), not through
+     * the dictionary: what it said. The analytics screen said « and N more» after the coins without quotes (the
+     * dictionary says « и ещё » as « and »); the Excel workbook named its operations' «Комментарий» column «Note».
      */
-    private val saidByTheirScreen = mapOf("no_quotes_and_more" to "No quotes: %1\$s and %2\$d more")
+    private val saidByTheirScreen = mapOf(
+        "no_quotes_and_more" to "No quotes: %1\$s and %2\$d more",
+        "sheet_note" to "Note",
+    )
 
     private class Text(val text: String, val translatable: Boolean)
 

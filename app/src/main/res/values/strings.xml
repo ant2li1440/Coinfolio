@@ -605,4 +605,47 @@
     <string name="retry_download">Повторить загрузку</string>
     <!-- %1$s: when the next try may start. -->
     <string name="next_try_after">Следующая попытка после %1$s</string>
+    <!-- «Резервная копия» in the settings, «Экспорт» on the purchases page, and their questions. -->
+    <string name="disconnect_folder">Отключить папку</string>
+    <string name="choose_backup_folder">Выбрать папку для копий</string>
+    <string name="local_versions">Локальные версии</string>
+    <string name="export_excel_about">Excel (.xlsx) — таблицы для просмотра</string>
+    <string name="export_json_about">JSON — резервная копия для импорта</string>
+    <string name="no_local_backups">Локальных копий пока нет.</string>
+    <string name="restore_local_backup">Восстановить локальную копию</string>
+    <string name="folder_copying_off">Копирование в выбранную папку отключено.</string>
+    <string name="copy_json_to_folder_question">Копировать JSON в выбранную папку?</string>
+    <string name="copy_json_to_folder_message">Файлы содержат суммы и покупки. Разрешите запись в отдельную папку. Если Google Drive не предлагает папку, его можно выбрать через «Экспорт JSON».</string>
+    <string name="choose_folder">Выбрать папку</string>
+    <string name="wait_before_export">Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.</string>
+    <string name="export_real_data_question">Экспортировать реальные данные?</string>
+    <string name="export_real_data_message">JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. Локальная история в копию не входит.</string>
+    <string name="do_export">Экспортировать</string>
+    <string name="excel_saved">Таблица Excel сохранена</string>
+    <string name="backup_write_failed">Не удалось записать копию. Выберите другой файл.</string>
+    <string name="json_backup_saved">JSON-копия с покупками и комиссиями сохранена</string>
+    <!-- %1$s: why the import failed. -->
+    <string name="import_failed">Импорт не выполнен: %1$s</string>
+    <string name="check_json_file">проверьте JSON-файл</string>
+    <string name="import_portfolio_question">Импортировать портфель?</string>
+    <!-- %1$d: purchases in the copy; %2$d: its fees and adjustments. -->
+    <string name="import_portfolio_message">Покупок: %1$d. Комиссий и корректировок: %2$d.\nСовпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются.</string>
+    <string name="do_import">Импортировать</string>
+    <!-- The Excel workbook: its sheets, their columns (with coin, ticker, quantity, price_usd, date, value), and words in its cells. -->
+    <string name="sheet_positions">Позиции</string>
+    <string name="sheet_invested_usd">Вложено, USD</string>
+    <string name="sheet_value_usd">Стоимость, USD</string>
+    <string name="sheet_profit_usd">Прибыль, USD</string>
+    <string name="sheet_return_percent" formatted="false">Доходность, %</string>
+    <string name="sheet_realised_usd">Реализовано, USD</string>
+    <string name="sheet_status">Статус</string>
+    <string name="sheet_kind">Вид</string>
+    <string name="sheet_type">Тип</string>
+    <string name="sheet_amount_usd">Сумма, USD</string>
+    <string name="sheet_note">Комментарий</string>
+    <string name="sheet_name">Название</string>
+    <string name="sheet_currency">Валюта</string>
+    <string name="sheet_sold">продана</string>
+    <string name="sheet_swap">обмен</string>
+    <string name="sheet_purchase">покупка</string>
 </resources>
