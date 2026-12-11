@@ -2,19 +2,26 @@ package com.coinfolio.portfolio.ui.kit
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import java.util.function.BooleanSupplier
@@ -39,6 +46,15 @@ private const val BUTTON_ENDS_DP = 4
 
 /** A row naming a coin has this much above and below it (ViewKit.assetRow). */
 private const val ASSET_ENDS_DP = 6
+
+/**
+ * A coin listed to be chosen is on a surface with corners this round (ViewKit.background), this far in from its sides
+ * and from its top and bottom, its title at this size.
+ */
+private const val FOUND_CORNER_DP = 14
+private const val FOUND_SIDE_DP = 8
+private const val FOUND_ENDS_DP = 10
+private const val FOUND_SP = 14
 
 /** What a text of a form is drawn in: a role of the palette, as the role tag of its TextView was. */
 enum class FormTone { INK, MUTED, ACCENT, POSITIVE, NEGATIVE }
@@ -88,11 +104,12 @@ abstract class FormPart internal constructor(
 /**
  * A button of a form: what it says ([title], translated as it is drawn), whether it is the filled [primary] one, and
  * what a tap does ([action]). The form can change what it says and does while it is open, as a Button's text and
- * click listener were set.
+ * click listener were set, and whether it can be used ([usable], muted while it cannot), as it was enabled.
  */
 class FormButton(title: String, val primary: Boolean, action: Runnable) {
     var title by mutableStateOf(title)
     var action: Runnable = action
+    var usable by mutableStateOf(true)
 }
 
 /**
@@ -126,6 +143,31 @@ class FormCoin {
     /** Shows no row: the place of it is empty, no higher than nothing. */
     fun hide() {
         shown = null
+    }
+}
+
+/**
+ * A coin a form lists to be chosen: its [sign] and [title] (drawn as [KitForm.found] draws it), what a screen reader
+ * calls it ([said]) and what a tap on it does ([choose]).
+ */
+class FormFind(val sign: KitCoinSignLook, val title: String, val said: String, val choose: Runnable)
+
+/**
+ * The coins a form lists to be chosen: what was a box of the form it filled with a row for each ([list]) or emptied
+ * ([clear]). Each is drawn as [KitForm.found] draws it.
+ */
+class FormFinds {
+    internal var listed by mutableStateOf<List<FormFind>>(emptyList())
+        private set
+
+    /** Lists [finds], in their order, in place of those listed before. */
+    fun list(finds: List<FormFind>) {
+        listed = finds.toList()
+    }
+
+    /** Lists none: the place of them is empty, no higher than nothing. */
+    fun clear() {
+        listed = emptyList()
     }
 }
 
@@ -171,14 +213,14 @@ object KitForm {
 
     /**
      * The [button] (ViewKit.dialogButton) in the look of a dialog's button, 4dp above and below: as wide as the form,
-     * and, while the dialog finds how wide to be, only as wide as its title needs.
+     * and, while the dialog finds how wide to be, only as wide as its title needs; muted while it cannot be used.
      */
     @JvmStatic
     fun button(button: FormButton): FormPart = object : FormPart(BUTTON_ENDS_DP, BUTTON_ENDS_DP) {
         @Composable
         override fun Content(look: FormLook, motion: BooleanSupplier) {
             val drawn = if (button.primary) look.primary else look.button
-            KitPageButton(ButtonLabel(button.title, null), drawn, true, motion) { button.action.run() }
+            KitPageButton(ButtonLabel(button.title, null), drawn, button.usable, motion) { button.action.run() }
         }
     }
 
@@ -218,6 +260,46 @@ object KitForm {
         override fun Content(look: FormLook, motion: BooleanSupplier) {
             coin.shown?.let { (sign, title) -> FormAssetRow(sign, title, size, look) }
         }
+    }
+
+    /**
+     * The coins [finds] lists now, one under another, no margins: each a coin's row (as [asset] draws it, at 14sp) on
+     * the raised colour with 14dp corners, 8dp in from its sides and 10dp from its top and bottom, a tap on it running
+     * its [FormFind.choose] (a row ViewKit.assetRow made, padded, on ViewKit.background); nothing while none is listed.
+     */
+    @JvmStatic
+    fun found(finds: FormFinds): FormPart = object : FormPart(0, 0) {
+        @Composable
+        override fun Content(look: FormLook, motion: BooleanSupplier) {
+            Column { finds.listed.forEach { FoundRow(it, look) } }
+        }
+    }
+}
+
+/** A coin listed to be chosen, as [KitForm.found] draws it. */
+@Composable
+private fun FoundRow(find: FormFind, look: FormLook) {
+    val density = LocalDensity.current.density
+    // The very drawable the row's background was (ViewKit.background), so its corners are drawn alike.
+    val surface = remember(look.raised, density) {
+        GradientDrawable().apply {
+            setColor(look.raised)
+            cornerRadius = (FOUND_CORNER_DP * density).roundToInt().toFloat()
+        }
+    }
+    // A clickable LinearLayout on its background was drawn neither held nor focused.
+    Box(
+        Modifier.kitBackground(surface)
+            .clickable(remember { MutableInteractionSource() }, indication = null) { find.choose.run() }
+            .semantics { contentDescription = find.said },
+    ) {
+        KitAssetRow(
+            find.sign.recolored(look.raised, look.accent),
+            find.title,
+            FOUND_SP,
+            look.ink,
+            PaddingValues(horizontal = FOUND_SIDE_DP.dp, vertical = FOUND_ENDS_DP.dp),
+        )
     }
 }
 

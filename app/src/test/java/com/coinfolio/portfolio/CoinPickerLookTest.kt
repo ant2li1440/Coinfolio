@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -170,13 +169,10 @@ class CoinPickerLookTest {
     }
 
     /**
-     * The dialog's scrolling panel: the fields and what is under them. «Добавить монету» is a column of Views in a
-     * ScrollView; «Данные монеты», once one too, is now one view drawn by Compose.
+     * The dialog's scrolling panel: the fields and what is under them. Each dialog, once a column of Views in a
+     * ScrollView, is now one view drawn by Compose.
      */
-    private fun panel(dialog: Dialog): View {
-        val form = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
-        return if (form is ScrollView) form.getChildAt(0) else form
-    }
+    private fun panel(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
 
     /** The dialog's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
