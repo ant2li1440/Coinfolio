@@ -111,10 +111,7 @@ class BookFormLookTest {
         root.findFocus()?.clearFocus()
         settle()
         assertNull("The field does not have the cursor", UiFields.all(root).single().cursor)
-        val content = dialog.findViewById<View>(android.R.id.custom)
-        val drawn = drawn(root)
-        val at = IntArray(2).also { content.getLocationInWindow(it) }
-        return Bitmap.createBitmap(drawn, at[0], at[1], content.width, content.height)
+        return DialogForms.cut(drawn(root), dialog)
     }
 
     /** The dialog's window, drawn as it is on screen. */

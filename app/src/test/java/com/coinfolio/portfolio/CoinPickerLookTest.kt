@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -161,18 +160,11 @@ class CoinPickerLookTest {
         root.findFocus()?.clearFocus()
         settle()
         assertTrue("No field has the cursor", UiFields.all(root).all { it.cursor == null })
-        val panel = panel(dialog)
+        // The dialog's scrolling panel: each dialog's, once a column of Views in a ScrollView, is now drawn by Compose.
         val drawn = drawn(root)
-        val at = IntArray(2).also { panel.getLocationInWindow(it) }
         // All of the panel, as a column in its ScrollView is: with larger type the part out of sight below too.
-        return Bitmap.createBitmap(drawn, at[0], at[1], panel.width, panel.height + UiScroll.belowSight(panel))
+        return DialogForms.cut(drawn, dialog, DialogForms.belowSight(dialog))
     }
-
-    /**
-     * The dialog's scrolling panel: the fields and what is under them. Each dialog, once a column of Views in a
-     * ScrollView, is now one view drawn by Compose.
-     */
-    private fun panel(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
 
     /** The dialog's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {

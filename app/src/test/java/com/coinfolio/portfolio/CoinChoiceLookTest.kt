@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -141,7 +140,7 @@ class CoinChoiceLookTest {
 
     /** What [scene] shows: the dialog's panel with the list closed in it, or the list's own window open over it. */
     private fun capture(dialog: Dialog, scene: Scene): Bitmap {
-        if (!scene.open) return drawn(panel(dialog))
+        if (!scene.open) return drawn(dialog)
         assertTrue("The list opened", UiDropDowns.find(dialog.window!!.decorView).open())
         settle()
         val list = UiDropDowns.open(ComposeWindows.windows())
@@ -169,12 +168,9 @@ class CoinChoiceLookTest {
     private fun picture(window: View): Bitmap =
         Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }
 
-    /** The dialog's panel: the list and the space around it. */
-    private fun panel(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
-
-    /** What [view] shows, drawn as its window shows it. */
-    private fun drawn(view: View): Bitmap {
-        val root = view.rootView
+    /** What [dialog]'s panel (the list and the space around it) shows, drawn as its window shows it. */
+    private fun drawn(dialog: Dialog): Bitmap {
+        val root = dialog.window!!.decorView
         root.measure(
             View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
@@ -182,8 +178,7 @@ class CoinChoiceLookTest {
         root.layout(root.left, root.top, root.right, root.bottom)
         shadowOf(Looper.getMainLooper()).idle()
         val whole = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
-        val at = IntArray(2).also { view.getLocationInWindow(it) }
-        return Bitmap.createBitmap(whole, at[0], at[1], view.width, view.height)
+        return DialogForms.cut(whole, dialog)
     }
 
     /** Holds [drawn] against its recorded picture [name]: what is wrong, or null. What is drawn is written to [out]. */

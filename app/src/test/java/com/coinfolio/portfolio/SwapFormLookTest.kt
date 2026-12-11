@@ -130,23 +130,16 @@ class SwapFormLookTest {
         return dialog
     }
 
-    /**
-     * The form: the coin given first, then the fields, the preview and the error. Once a column of Views in a
-     * ScrollView, now one view drawn by Compose.
-     */
-    private fun form(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
-
     /** What the form shows in its scrolling panel (the fields, the button, the preview, the error), none focused. */
     private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
         assertEquals("No field has the cursor", List(FIELDS) { null }, UiFields.all(root).map { it.cursor })
-        val form = form(dialog)
+        // The form, once a column of Views in a ScrollView, now drawn by Compose.
         val drawn = drawn(root)
-        val at = IntArray(2).also { form.getLocationInWindow(it) }
         // All of the form, as the column in its ScrollView was: with larger type the part out of sight below too.
-        return Bitmap.createBitmap(drawn, at[0], at[1], form.width, form.height + UiScroll.belowSight(form))
+        return DialogForms.cut(drawn, dialog, DialogForms.belowSight(dialog))
     }
 
     /** The form's window, drawn as it is on screen. */
