@@ -589,4 +589,13 @@
     <string name="file_request_read_failed">Data loaded with an error. After fixing it, repeat the import or export.</string>
     <string name="file_request_amounts_hidden">Show amounts with the eye button first, then repeat the import.</string>
     <string name="file_request_save_failed">Check the save error and repeat the export.</string>
+    <string name="cloud_error_hidden">Cloud error. Check the connection and data access.</string>
+    <string name="cloud_error">Cloud error: %1$s</string>
+    <string name="sync_saving">◷ Saving…</string>
+    <string name="sync_loading">◷ Loading portfolio…</string>
+    <string name="sync_connecting">◷ Connecting…</string>
+    <string name="synced">✓ Synced</string>
+    <string name="save_failed">Could not save: %1$s</string>
+    <string name="error_is">Error: %1$s</string>
+    <string name="not_enough_balance">Not enough %1$s. Balance after the operation: %2$s. Check fees and purchases.</string>
 </resources>

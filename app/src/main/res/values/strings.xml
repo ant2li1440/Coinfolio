@@ -747,4 +747,18 @@
     <string name="file_request_read_failed">Данные загружены с ошибкой. После исправления повторите импорт или экспорт.</string>
     <string name="file_request_amounts_hidden">Сначала покажите суммы кнопкой с глазом, затем повторите импорт.</string>
     <string name="file_request_save_failed">Проверьте ошибку сохранения и повторите экспорт.</string>
+    <!-- The sync line, cloud write errors and the balance check. -->
+    <string name="cloud_error_hidden">Ошибка облака. Проверьте подключение и доступ к данным.</string>
+    <!-- %1$s: the error the cloud answered. -->
+    <string name="cloud_error">Ошибка облака: %1$s</string>
+    <string name="sync_saving">◷ Сохраняем…</string>
+    <string name="sync_loading">◷ Загружаем портфель…</string>
+    <string name="sync_connecting">◷ Подключаемся…</string>
+    <string name="synced">✓ Синхронизировано</string>
+    <!-- %1$s: the error the cloud answered. -->
+    <string name="save_failed">Не удалось сохранить: %1$s</string>
+    <!-- %1$s: what went wrong. -->
+    <string name="error_is">Ошибка: %1$s</string>
+    <!-- %1$s: the coin's ticker, «ETH»; %2$s: its balance after the operation, «−5,5». -->
+    <string name="not_enough_balance">Недостаточно %1$s. После операции остаток: %2$s. Проверьте комиссии и покупки.</string>
 </resources>
