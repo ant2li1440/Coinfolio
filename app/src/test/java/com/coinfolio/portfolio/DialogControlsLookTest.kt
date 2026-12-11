@@ -123,24 +123,21 @@ class DialogControlsLookTest {
         return ShadowDialog.getLatestDialog().window!!.decorView
     }
 
-    /** Where the control of [scene] is on screen under [root], and the View that holds it. */
-    private fun place(root: View, scene: Scene): Pair<Rect, View> {
+    /** Where the control of [scene] is on screen under [root]. */
+    private fun place(root: View, scene: Scene): Rect {
         val label = I18n.tr(scene.label).orEmpty()
-        if (scene.slider) {
-            val slider = UiToggles.sliders(root).single { it.description == label }
-            return slider.bounds to slider.holder
-        }
-        val toggle = UiToggles.find(root, label)
-        return toggle.bounds to toggle.holder
+        if (scene.slider) return UiToggles.sliders(root).single { it.description == label }.bounds
+        return UiToggles.find(root, label).bounds
     }
 
-    /** The control of [scene] in the dialog under [root], brought into view and drawn as the dialog shows it. */
+    /**
+     * The control of [scene] in the dialog under [root], brought into view and drawn as the dialog shows it: the form
+     * scrolls itself (drawn by Compose) as its ScrollView scrolled to a child's rectangle.
+     */
     private fun capture(root: View, scene: Scene): Bitmap {
-        val (bounds, holder) = place(root, scene)
-        val at = IntArray(2).also { holder.getLocationOnScreen(it) }
-        holder.requestRectangleOnScreen(Rect(bounds).apply { offset(-at[0], -at[1]) }, true)
+        UiScroll.bringIntoSight(root, I18n.tr(scene.label).orEmpty())
         settle()
-        val (shown, _) = place(root, scene)
+        val shown = place(root, scene)
         val drawn = drawn(root)
         val origin = IntArray(2).also { root.getLocationOnScreen(it) }
         shown.offset(-origin[0], -origin[1])

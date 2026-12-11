@@ -3,24 +3,22 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import com.coinfolio.portfolio.ui.kit.FormButton;
+import com.coinfolio.portfolio.ui.kit.FormCheck;
+import com.coinfolio.portfolio.ui.kit.FormChoice;
+import com.coinfolio.portfolio.ui.kit.FormChoices;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormSlider;
 import com.coinfolio.portfolio.ui.kit.FormSwitch;
 import com.coinfolio.portfolio.ui.kit.FormTone;
-import com.coinfolio.portfolio.ui.kit.KitCheckView;
-import com.coinfolio.portfolio.ui.kit.KitChoicesView;
 import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitFormControls;
-import com.coinfolio.portfolio.ui.kit.KitSliderView;
-import com.coinfolio.portfolio.ui.kit.KitSwitchView;
-import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -120,100 +118,79 @@ final class SettingsDialogs {
     /** «Внешний вид»: theme, motion, rounding, display currency and the artworks. */
     void showAppearance() {
         String[] modes = {"light", "dark", "system"};
-        LinearLayout appearance = new LinearLayout(activity);
-        appearance.setOrientation(LinearLayout.VERTICAL);
-        appearance.setPadding(kit.dp(20), kit.dp(6), kit.dp(20), kit.dp(6));
         int theme = Arrays.asList(modes).indexOf(AuroraTheme.getMode(activity));
-        KitChoicesView themes = new KitChoicesView(activity, Arrays.asList("Светлая", "Тёмная", "Авто"), theme, 48,
-                kit.ink);
-        appearance.addView(themes);
-        KitSwitchView animation = toggle("Анимация интерфейса", motion.preferenceEnabled());
-        animation.setOnCheckedChange(motion::setEnabled);
-        appearance.addView(animation, new LinearLayout.LayoutParams(-1, -2));
-        kit.addNote(appearance, "Плавные переходы и эффекты", 12, kit.muted);
-        KitSwitchView rounding = toggle("Округлять суммы", Formats.getRounded());
-        rounding.setOnCheckedChange(checked -> {
-            host.settings().setRounded(checked);
-            host.formatChanged();
-        });
-        appearance.addView(rounding, new LinearLayout.LayoutParams(-1, -2));
-        kit.addNote(appearance, "$12 836 вместо $12 835,50 и −60% вместо −59,98%", 12, kit.muted);
-        kit.addNote(appearance, "Валюта отображения", 12, kit.muted, true);
-        int currency = Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency());
-        OptionsView[] currencies = new OptionsView[1];
-        currencies[0] = kit.options(Formats.CURRENCIES, currency, "Валюта: ", index -> {
-            host.setDisplayCurrency(Formats.CURRENCIES[index]);
-            // The dialog stays open: its row shows the currency now chosen, even before its rate comes.
-            currencies[0].showChosen(Arrays.asList(Formats.CURRENCIES).indexOf(Formats.getCurrency()));
-        });
-        appearance.addView(currencies[0], new LinearLayout.LayoutParams(-1, -2));
-        kit.addNote(appearance, "Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, kit.muted);
-        addLivingArt(appearance);
-        // Taller than a phone's screen: it scrolls between the title and «Закрыть».
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(appearance);
-        KitDialog dialog = host.question().setTitle("Внешний вид").setView(scroll)
-                .setNegativeButton("Закрыть", null).create();
-        themes.setOnChoose(index -> {
+        KitDialog[] dialog = new KitDialog[1];
+        FormChoices themes = new FormChoices(Arrays.asList("Светлая", "Тёмная", "Авто"), theme, 48, index -> {
             // As a RadioGroup heard it: the theme chosen already, chosen again, changes nothing.
             if (index == theme) return;
-            dialog.dismiss();
+            dialog[0].dismiss();
             host.setAppearance(modes[index]);
         });
-        host.show(dialog);
+        List<FormPart> form = new ArrayList<>();
+        form.add(KitFormControls.choices(themes));
+        form.add(KitFormControls.toggle(
+                new FormSwitch("Анимация интерфейса", motion.preferenceEnabled(), motion::setEnabled)));
+        form.add(KitForm.remark("Плавные переходы и эффекты", 12, FormTone.MUTED, false));
+        form.add(KitFormControls.toggle(new FormSwitch("Округлять суммы", Formats.getRounded(), checked -> {
+            host.settings().setRounded(checked);
+            host.formatChanged();
+        })));
+        form.add(KitForm.remark("$12 836 вместо $12 835,50 и −60% вместо −59,98%", 12, FormTone.MUTED, false));
+        form.add(KitForm.remark("Валюта отображения", 12, FormTone.MUTED, true));
+        List<String> codes = Arrays.asList(Formats.CURRENCIES);
+        FormChoice[] currencies = new FormChoice[1];
+        currencies[0] = new FormChoice(codes, codes.indexOf(Formats.getCurrency()), "Валюта: ", index -> {
+            host.setDisplayCurrency(Formats.CURRENCIES[index]);
+            // The dialog stays open: its row shows the currency now chosen, even before its rate comes.
+            currencies[0].show(codes.indexOf(Formats.getCurrency()));
+        });
+        form.add(KitForm.options(currencies[0]));
+        form.add(KitForm.remark("Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, FormTone.MUTED,
+                false));
+        addLivingArt(form);
+        // Taller than a phone's screen: it scrolls between the title and «Закрыть».
+        dialog[0] = host.question().setTitle("Внешний вид")
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(20, 6)))
+                .setNegativeButton("Закрыть", null).create();
+        host.show(dialog[0]);
     }
 
     /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
-    private void addLivingArt(LinearLayout box) {
-        kit.addNote(box, "Художественные изображения", 19, kit.ink);
-        KitSwitchView enabled = toggle("Показывать изображения", LivingArt.enabled(activity));
-        enabled.setOnCheckedChange(on -> {
+    private void addLivingArt(List<FormPart> form) {
+        form.add(KitForm.remark("Художественные изображения", 19, FormTone.INK, false));
+        form.add(KitFormControls.toggle(new FormSwitch("Показывать изображения", LivingArt.enabled(activity), on -> {
             LivingArt.setEnabled(activity, on);
             host.render();
-        });
-        box.addView(enabled, new LinearLayout.LayoutParams(-1, -2));
+        })));
         String[] modes = {LivingArt.MODE_LAUNCH, LivingArt.MODE_CARD, LivingArt.MODE_DAILY, LivingArt.MODE_FIXED};
         String[] labels = {"Смена при запуске", "Смена при открытии карточек", "Смена раз в день",
             "Постоянное изображение"};
         int current = Arrays.asList(modes).indexOf(LivingArt.mode(activity));
-        KitChoicesView when = new KitChoicesView(activity, Arrays.asList(labels), current, 44, kit.ink);
         // Each tap is heard, of the change chosen already too: «Постоянное изображение» asks for the artwork again.
-        when.setOnChoose(index -> {
+        form.add(KitFormControls.choices(new FormChoices(Arrays.asList(labels), current, 44, index -> {
             LivingArt.setMode(activity, modes[index]);
             if (LivingArt.MODE_FIXED.equals(modes[index])) chooseFixedArt();
             else host.render();
-        });
-        box.addView(when);
-        kit.addNote(box, "Категории", 12, kit.muted, true);
+        })));
+        form.add(KitForm.remark("Категории", 12, FormTone.MUTED, true));
         Set<String> chosen = new HashSet<>(LivingArt.categories(activity));
         Set<String> available = new HashSet<>();
         for (LivingArt.Art art : LivingArt.all()) available.add(art.getCategory());
         for (Map.Entry<String, String> category : LivingArt.CATEGORIES.entrySet()) {
             if (!available.contains(category.getKey())) continue;  // only categories with artworks in the app
-            KitCheckView check = new KitCheckView(activity, category.getValue(), kit.ink, 44);
-            check.setChecked(chosen.contains(category.getKey()));
-            check.setOnCheckedChange(on -> {
+            boolean checked = chosen.contains(category.getKey());
+            form.add(KitFormControls.check(new FormCheck(category.getValue(), checked, 44, on -> {
                 if (on) chosen.add(category.getKey());
                 else chosen.remove(category.getKey());
                 LivingArt.setCategories(activity, new HashSet<>(chosen));
                 host.render();
-            });
-            box.addView(check);
+            })));
         }
-        kit.addNote(box, "Интенсивность", 12, kit.muted, true);
+        form.add(KitForm.remark("Интенсивность", 12, FormTone.MUTED, true));
         // 0 to 70 for an intensity of 10 to 80; the page is drawn again once a finger lets go of it.
-        KitSliderView strength = new KitSliderView(activity, "Интенсивность изображений", 70);
-        strength.setValue(LivingArt.intensity(activity) - 10);
-        strength.setOnChange(value -> LivingArt.setIntensity(activity, value + 10));
-        strength.setOnDone(host::render);
-        box.addView(strength, new LinearLayout.LayoutParams(-1, kit.dp(48)));
-    }
-
-    /** A switch of a dialog, drawn by Compose: [label] in the theme's ink, on when [on]. */
-    private KitSwitchView toggle(String label, boolean on) {
-        KitSwitchView toggle = new KitSwitchView(activity, label, kit.ink);
-        toggle.setChecked(on);
-        return toggle;
+        FormSlider strength = new FormSlider("Интенсивность изображений", LivingArt.intensity(activity) - 10, 70,
+                value -> LivingArt.setIntensity(activity, value + 10), host::render);
+        form.add(KitFormControls.slider(strength));
     }
 
     private void chooseFixedArt() {

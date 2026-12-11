@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio
 
 import android.app.Dialog
-import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -74,11 +73,13 @@ class SettingsSliderTest {
     /** The slider as the dialog shows it now. */
     private fun slider(): UiToggles.Slider = UiToggles.sliders(shown().window!!.decorView).single()
 
-    /** «Внешний вид» open, scrolled so that the whole slider is on screen. */
+    /**
+     * «Внешний вид» open, scrolled so that the whole slider is on screen: the form scrolls itself (drawn by Compose),
+     * as its ScrollView scrolled to a child's rectangle.
+     */
     private fun open(): UiToggles.Slider {
         dialogs.showAppearance()
-        val holder = slider().holder
-        holder.requestRectangleOnScreen(Rect(0, 0, holder.width, holder.height), true)
+        UiScroll.bringIntoSight(shown().window!!.decorView, slider().description)
         return slider()
     }
 
