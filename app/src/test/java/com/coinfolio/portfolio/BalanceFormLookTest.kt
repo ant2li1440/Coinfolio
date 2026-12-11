@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -107,22 +106,14 @@ class BalanceFormLookTest {
         return dialog
     }
 
-    /**
-     * The form: the coin's row first, then the fields, the balance and the error. Once a column of Views in a
-     * ScrollView, now one view drawn by Compose.
-     */
-    private fun form(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
-
     /** What the form shows in its scrolling panel (the coin, the fields, the balance, the error), no field focused. */
     private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
         assertEquals("No field has the cursor", listOf(null, null, null), UiFields.all(root).map { it.cursor })
-        val form = form(dialog)
-        val drawn = drawn(root)
-        val at = IntArray(2).also { form.getLocationInWindow(it) }
-        return Bitmap.createBitmap(drawn, at[0], at[1], form.width, form.height)
+        // The form, once a column of Views in a ScrollView, now drawn by Compose.
+        return DialogForms.cut(drawn(root), dialog)
     }
 
     /** The form's window, drawn as it is on screen. */

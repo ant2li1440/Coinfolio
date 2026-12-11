@@ -7,7 +7,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -162,18 +161,11 @@ class ExchangeConnectLookTest {
         root.findFocus()?.clearFocus()
         settle()
         assertTrue("No field has the cursor", UiFields.all(root).all { it.cursor == null })
-        val panel = panel(form)
+        // The form's scrolling panel: once a column of Views in a ScrollView, it is now drawn by Compose.
         val drawn = drawn(root)
-        val at = IntArray(2).also { panel.getLocationInWindow(it) }
         // All of the panel, as the column in its ScrollView was: with larger type the part out of sight below too.
-        return Bitmap.createBitmap(drawn, at[0], at[1], panel.width, panel.height + UiScroll.belowSight(panel))
+        return DialogForms.cut(drawn, form, DialogForms.belowSight(form))
     }
-
-    /**
-     * The form's scrolling panel: the fields and what is around them. Once a column of Views in a ScrollView, it is now
-     * one view drawn by Compose.
-     */
-    private fun panel(form: Dialog): View = form.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
 
     /** The form's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {

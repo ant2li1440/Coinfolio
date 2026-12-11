@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -165,10 +164,7 @@ class DialogButtonsLookTest {
     /** What the dialog shows on its panel: its texts, switch and buttons, between its title and its row of buttons. */
     private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
-        val panel = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
-        val drawn = drawn(root)
-        val at = IntArray(2).also { panel.getLocationInWindow(it) }
-        return Bitmap.createBitmap(drawn, at[0], at[1], panel.width, panel.height)
+        return DialogForms.cut(drawn(root), dialog)
     }
 
     /** The dialog's window, drawn as it is on screen. */

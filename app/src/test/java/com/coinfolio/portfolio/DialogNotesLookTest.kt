@@ -13,7 +13,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.SettingsRepository
-import com.coinfolio.portfolio.ui.kit.FormColumnView
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -108,13 +107,6 @@ class DialogNotesLookTest {
         settle()
     }
 
-    /** The form drawn as one Compose view under [view] that shows [text], or null. */
-    private fun form(view: View, text: String): FormColumnView? = when (view) {
-        is FormColumnView -> view.takeIf { UiNodes.texts(it, whole = true).any { node -> node.value == text } }
-        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { form(view.getChildAt(it), text) }
-        else -> null
-    }
-
     /**
      * The note saying [text] in a form drawn as one Compose view, under [root], brought into sight and drawn: its
      * text's place with 5dp above and below (KitSpaced), where a note of a column of Views was a view of its own.
@@ -140,7 +132,7 @@ class DialogNotesLookTest {
         val dialog: Dialog = ShadowDialog.getLatestDialog()
         val root = dialog.window!!.decorView
         val text = I18n.tr(scene.text).orEmpty()
-        if (form(root, text) != null) return note(root, text)
+        if (text in DialogForms.texts(dialog)) return note(root, text)
         val shown = holding(root, text) ?: error("${scene.name}: «$text» is not in the dialog")
         shown.requestRectangleOnScreen(Rect(0, 0, shown.width, shown.height), true)
         settle()
