@@ -1,18 +1,25 @@
 package com.coinfolio.portfolio;
 
 import android.content.Context;
-import android.widget.LinearLayout;
+import android.view.View;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.FormButton;
+import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormEdges;
+import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormSwitch;
+import com.coinfolio.portfolio.ui.kit.FormTone;
+import com.coinfolio.portfolio.ui.kit.KitForm;
+import com.coinfolio.portfolio.ui.kit.KitFormControls;
+import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.kit.PageAction;
-import com.coinfolio.portfolio.ui.kit.PageButtonView;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
-import com.coinfolio.portfolio.ui.kit.KitSwitchView;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
+import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -65,7 +72,7 @@ final class QuoteControls {
     private final Host host;
     /** The status line and its button at the end of the history panel; null without one on screen. */
     private HistoryStatus priceLines;
-    private KitFormLineView dialogPriceStatus;
+    private KitLineText dialogPriceStatus;
 
     QuoteControls(Context context, ViewKit kit, Host host) {
         this.context = context;
@@ -190,16 +197,9 @@ final class QuoteControls {
     /** «Данные и источники»: automatic refresh, its interval, the status and a manual refresh. */
     void showSettings() {
         QuotesViewModel q = host.model();
-        LinearLayout box = new LinearLayout(context);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(kit.dp(18), 0, kit.dp(18), kit.dp(8));
-        kit.addFormNote(box, "Текущие котировки · CoinGecko", 14, kit.ink);
-        KitSwitchView auto = new KitSwitchView(context, "Автоматическое обновление", kit.ink);
-        auto.setChecked(q.getAuto());
-        box.addView(auto);
         int minutes = q.getMinutes();
         String every = I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min");
-        PageButtonView interval = kit.dialogButton(every, () -> {});
+        FormButton interval = new FormButton(every, false, () -> {});
         interval.setAction(() -> host.question().setTitle("Интервал обновления")
                 .setItems(new String[]{"5 минут", "15 минут", "30 минут", "60 минут"}, (dialog, index) -> {
                     int chosen = new int[]{5, 15, 30, 60}[index];
@@ -208,20 +208,24 @@ final class QuoteControls {
                     interval.setTitle(I18n.t("Каждые " + chosen + " мин", "Every " + chosen + " min"));
                     load();
                 }).show());
-        interval.setEnabled(q.getAuto());
-        box.addView(interval);
-        auto.setOnCheckedChange(enabled -> {
+        interval.setUsable(q.getAuto());
+        FormSwitch auto = new FormSwitch("Автоматическое обновление", q.getAuto(), enabled -> {
             q.setAuto(enabled);
             host.saveAuto(enabled);
-            interval.setEnabled(enabled);
+            interval.setUsable(enabled);
             q.stopTimer();
             if (enabled) load();
         });
-        dialogPriceStatus = kit.formLine(12, kit.muted, false);
-        box.addView(dialogPriceStatus);
+        dialogPriceStatus = new KitLineText();
         updateStatus();
-        box.addView(kit.dialogButton("Обновить котировки", () -> refresh(true)));
-        host.question().setTitle("Данные и источники").setView(box)
+        List<FormPart> form = Arrays.asList(
+                KitForm.note("Текущие котировки · CoinGecko", 14, FormTone.INK),
+                KitFormControls.toggle(auto),
+                KitForm.button(interval),
+                KitForm.line(dialogPriceStatus, 12, FormTone.MUTED, false),
+                KitForm.button(new FormButton("Обновить котировки", false, () -> refresh(true))));
+        View sources = new FormColumnView(context, form, kit.formLook(), kit.motion(), new FormEdges(18, 0, 8));
+        host.question().setTitle("Данные и источники").setView(sources)
                 .setNegativeButton("Закрыть", null)
                 .setPositiveButton("История цен", (d, w) -> host.openHistory())
                 .setOnDismissListener(d -> dialogPriceStatus = null).show();
