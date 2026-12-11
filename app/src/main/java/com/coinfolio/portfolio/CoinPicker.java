@@ -70,21 +70,25 @@ final class CoinPicker {
         this.timers = new MainTimers(activity);
     }
 
+    private String text(int id) {
+        return Texts.get(activity, id);
+    }
+
     /** «Выберите монету»: a list of every known coin, or «Добавить монету». */
     void choose(Consumer<Portfolio.Asset> picked) {
         BooleanSupplier session = host.session();
         List<Portfolio.Asset> available = host.assets();
         CoinChoice choice = new CoinChoice(available, kit.coinSigns(available));
         List<FormPart> form = Collections.singletonList(choice.part());
-        KitDialog dialog = host.question().setTitle("Выберите монету")
+        KitDialog dialog = host.question().setTitle(text(R.string.choose_coin))
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(18, 12)))
-                .setPositiveButton("Продолжить", (d, w) -> {
+                .setPositiveButton(text(R.string.proceed), (d, w) -> {
                     if (session.getAsBoolean()) picked.accept(available.get(choice.getChosen()));
                 })
-                .setNeutralButton("Добавить монету", (d, w) -> {
+                .setNeutralButton(text(R.string.add_coin), (d, w) -> {
                     if (session.getAsBoolean()) search(picked);
                 })
-                .setNegativeButton("Отмена", null).create();
+                .setNegativeButton(text(R.string.cancel), null).create();
         host.show(dialog);
     }
 
@@ -96,28 +100,28 @@ final class CoinPicker {
         CoroutineScope work = host.sessionScope();
         KitFieldState query = new KitFieldState("");
         KitLineText status = new KitLineText();
-        FormButton search = new FormButton("Найти", false, () -> {});
+        FormButton search = new FormButton(text(R.string.find), false, () -> {});
         FormFinds results = new FormFinds();
         List<FormPart> form = Arrays.asList(
-                KitForm.field("Название или тикер монеты", query, FormParts.NO_WORDS, KitKeyboard.TEXT),
+                KitForm.field(text(R.string.coin_name_or_ticker), query, FormParts.NO_WORDS, KitKeyboard.TEXT),
                 KitForm.line(status, 13, new FormTint(FormTone.MUTED), false),
                 KitForm.button(search),
                 KitForm.found(results));
-        KitDialog dialog = host.question().setTitle("Добавить монету")
+        KitDialog dialog = host.question().setTitle(text(R.string.add_coin))
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(18, 10)))
-                .setNegativeButton("Закрыть", null)
-                .setNeutralButton("Ввести вручную", (d, w) -> {
+                .setNegativeButton(text(R.string.close), null)
+                .setNeutralButton(text(R.string.enter_manually), (d, w) -> {
                     if (session.getAsBoolean()) confirm(null, picked);
                 }).create();
         search.setAction(() -> {
             String term = query.getText().trim();
             if (term.isEmpty()) {
-                status.setText("Введите название или тикер.");
+                status.setText(text(R.string.enter_name_or_ticker));
                 return;
             }
             search.setUsable(false);
             results.clear();
-            status.setText("Ищем монеты…");
+            status.setText(text(R.string.searching_coins));
             AppContainer.of(activity).getCoinSearch().searchIn(work, term, (found, problem) -> {
                 if (!dialog.isShowing()) return;
                 search.setUsable(true);
@@ -125,7 +129,7 @@ final class CoinPicker {
                     status.setText(problem);
                     return;
                 }
-                status.setText(found.isEmpty() ? "Монеты не найдены" : "");
+                status.setText(found.isEmpty() ? text(R.string.no_coins_found) : "");
                 List<FormFind> finds = new ArrayList<>();
                 for (Portfolio.Asset a : found) finds.add(result(a, dialog, session, picked));
                 results.list(finds);
@@ -138,7 +142,7 @@ final class CoinPicker {
     private FormFind result(Portfolio.Asset a, Dialog dialog, BooleanSupplier session,
                             Consumer<Portfolio.Asset> picked) {
         return new FormFind(kit.coinSign(a), ViewKit.assetTitle(a, true),
-                "Выбрать " + a.name + ", " + a.symbol + ", ID " + a.id, () -> {
+                Texts.get(activity, R.string.choose_coin_said, a.name, a.symbol, a.id), () -> {
                     if (session.getAsBoolean()) {
                         dialog.dismiss();
                         confirm(a, picked);
@@ -156,16 +160,14 @@ final class CoinPicker {
         KitFieldState name = new KitFieldState(proposed == null ? "" : proposed.name);
         KitFieldState symbol = new KitFieldState(proposed == null ? "" : proposed.symbol);
         KitLineText error = new KitLineText();
-        // In each language's word order: I18n.tr leaves a text without Cyrillic letters as it is.
         List<FormPart> form = Arrays.asList(KitForm.asset(preview, 17),
-                KitForm.field(I18n.t("ID CoinGecko", "CoinGecko ID"), id, FormParts.NO_WORDS,
-                        KitKeyboard.NO_SUGGESTIONS),
-                KitForm.field("Название монеты", name, FormParts.NO_WORDS, KitKeyboard.TEXT),
-                KitForm.field("Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS),
+                KitForm.field(text(R.string.coingecko_id), id, FormParts.NO_WORDS, KitKeyboard.NO_SUGGESTIONS),
+                KitForm.field(text(R.string.coin_name), name, FormParts.NO_WORDS, KitKeyboard.TEXT),
+                KitForm.field(text(R.string.ticker), symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS),
                 KitForm.line(error, 12, new FormTint(FormTone.NEGATIVE), false));
-        KitDialog dialog = host.question().setTitle("Данные монеты")
+        KitDialog dialog = host.question().setTitle(text(R.string.coin_details))
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(18, 10)))
-                .setPositiveButton("Добавить", null).setNegativeButton("Отмена", null).create();
+                .setPositiveButton(text(R.string.add), null).setNegativeButton(text(R.string.cancel), null).create();
         final String[] previewId = {null};
         MainTimer previewUpdate = timers.timer(() -> {
             if (session.getAsBoolean() && dialog.isShowing()) {
@@ -173,7 +175,7 @@ final class CoinPicker {
                 String label = name.getText().trim();
                 String ticker = symbol.getText().trim().toUpperCase(Locale.ROOT);
                 Portfolio.Asset typed = new Portfolio.Asset(exactId, ticker.isEmpty() ? exactId : ticker,
-                        label.isEmpty() ? "Монета" : label, "◈");
+                        label.isEmpty() ? text(R.string.coin) : label, "◈");
                 preview.show(kit.coinSign(typed), ViewKit.assetTitle(typed, false));
             }
         });

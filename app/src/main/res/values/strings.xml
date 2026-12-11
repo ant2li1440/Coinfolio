@@ -424,4 +424,43 @@
     <string name="restart_asset_history_question">Начать историю актива заново?</string>
     <!-- %1$s: the coin's name; %2$s: its ticker. -->
     <string name="restart_asset_history_message">История %1$s (%2$s) будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.</string>
+    <!-- Choosing or adding a coin (CoinPicker). -->
+    <string name="choose_coin">Выберите монету</string>
+    <string name="proceed">Продолжить</string>
+    <string name="add_coin">Добавить монету</string>
+    <string name="find">Найти</string>
+    <string name="coin_name_or_ticker">Название или тикер монеты</string>
+    <string name="enter_manually">Ввести вручную</string>
+    <string name="enter_name_or_ticker">Введите название или тикер.</string>
+    <string name="searching_coins">Ищем монеты…</string>
+    <string name="no_coins_found">Монеты не найдены</string>
+    <!-- What a screen reader hears for a search result. %1$s: the coin's name; %2$s: its ticker; %3$s: its CoinGecko id. -->
+    <string name="choose_coin_said">Выбрать %1$s, %2$s, ID %3$s</string>
+    <string name="coingecko_id">ID CoinGecko</string>
+    <string name="coin_name">Название монеты</string>
+    <string name="ticker">Тикер</string>
+    <string name="coin_details">Данные монеты</string>
+    <!-- The name a coin's preview shows while its name is empty. -->
+    <string name="coin">Монета</string>
+    <!-- The purchase form (PurchaseForm). -->
+    <string name="purchase_date">Дата покупки</string>
+    <!-- How a date is typed. -->
+    <string name="date_hint">ДД-ММ-ГГГГ</string>
+    <string name="choose_date">Выбрать дату</string>
+    <!-- %1$s: the coin's ticker. -->
+    <string name="price_per_one">Цена за 1 %1$s (USD)</string>
+    <!-- %1$s: the coin's ticker. -->
+    <string name="quantity_of">Количество (%1$s)</string>
+    <string name="invested_with_fee">Вложено с комиссией (USD)</string>
+    <!-- %1$s: price × quantity; %2$s: what was invested less that. -->
+    <string name="price_times_quantity">Цена × количество: %1$s\nРазница с вложенной суммой: %2$s</string>
+    <string name="use_price_times_quantity">Подставить цену × количество</string>
+    <string name="add_check">"✓  Добавить"</string>
+    <string name="save_check">"✓  Сохранить"</string>
+    <string name="enter_valid_purchase">Укажите корректную цену, количество и вложенную сумму.</string>
+    <string name="add_purchase">Добавить покупку</string>
+    <string name="edit_purchase">Изменить покупку</string>
+    <string name="close_form">Закрыть форму</string>
+    <string name="delete_purchase_question">Удалить покупку?</string>
+    <string name="delete_purchase_message">Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.</string>
 </resources>

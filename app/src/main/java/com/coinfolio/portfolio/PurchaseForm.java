@@ -38,6 +38,10 @@ final class PurchaseForm {
         this.host = parts.host;
     }
 
+    private String text(int id) {
+        return Texts.get(activity, id);
+    }
+
     /** A new purchase of the coin on screen, or of one chosen first; [existing] opens for editing. */
     void showPurchase(Portfolio.Purchase existing) {
         if (!parts.canEdit()) return;
@@ -69,11 +73,13 @@ final class PurchaseForm {
         KitFieldState qty = new KitFieldState(existing == null ? "" : Double.toString(existing.quantity));
         KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.invested));
         List<PurchaseRow> rows = Arrays.asList(
-                row("calendar", "Дата покупки", "ДД-ММ-ГГГГ", date, KitKeyboard.TEXT,
-                        new PurchaseIcon("calendar", "Выбрать дату", () -> parts.pickDate(date))),
-                row("currency", "Цена за 1 " + definition.symbol + " (USD)", "", price, KitKeyboard.DECIMAL, null),
-                row("coins", "Количество (" + definition.symbol + ")", "", qty, KitKeyboard.DECIMAL, null),
-                row("fee", "Вложено с комиссией (USD)", "", amount, KitKeyboard.DECIMAL, null));
+                row("calendar", text(R.string.purchase_date), text(R.string.date_hint), date, KitKeyboard.TEXT,
+                        new PurchaseIcon("calendar", text(R.string.choose_date), () -> parts.pickDate(date))),
+                row("currency", Texts.get(activity, R.string.price_per_one, definition.symbol), "", price,
+                        KitKeyboard.DECIMAL, null),
+                row("coins", Texts.get(activity, R.string.quantity_of, definition.symbol), "", qty,
+                        KitKeyboard.DECIMAL, null),
+                row("fee", text(R.string.invested_with_fee), "", amount, KitKeyboard.DECIMAL, null));
         KitLineText calculation = new KitLineText();
         final boolean[] manual = {existing != null}, programmatic = {false};
         Runnable recalculate = () -> {
@@ -86,8 +92,8 @@ final class PurchaseForm {
                     programmatic[0] = false;
                 }
                 double actual = FormParts.number(amount);
-                calculation.setText("Цена × количество: " + parts.money(nominal) + "\nРазница с вложенной суммой: "
-                        + parts.money(actual - nominal));
+                calculation.setText(Texts.get(activity, R.string.price_times_quantity, parts.money(nominal),
+                        parts.money(actual - nominal)));
             } catch (IllegalArgumentException ignored) {
                 calculation.setText("");
             }
@@ -100,13 +106,14 @@ final class PurchaseForm {
                 recalculate.run();
             }
         });
-        PurchaseButton follow = new PurchaseButton("Подставить цену × количество", () -> {
+        PurchaseButton follow = new PurchaseButton(text(R.string.use_price_times_quantity), () -> {
             manual[0] = false;
             recalculate.run();
         });
         if (existing != null) recalculate.run();
         KitLineText error = new KitLineText();
-        PurchaseButton save = new PurchaseButton(existing == null ? "✓  Добавить" : "✓  Сохранить", () -> {
+        int saveLabel = existing == null ? R.string.add_check : R.string.save_check;
+        PurchaseButton save = new PurchaseButton(text(saveLabel), () -> {
             if (!dialog.isShowing()) return;
             if (!session.getAsBoolean()) {
                 dialog.dismiss();
@@ -123,14 +130,14 @@ final class PurchaseForm {
                 dialog.dismiss();
             } catch (IllegalArgumentException ex) {
                 error.setText(ex instanceof NumberFormatException
-                        ? "Укажите корректную цену, количество и вложенную сумму." : ex.getMessage());
+                        ? text(R.string.enter_valid_purchase) : ex.getMessage());
             }
         });
-        PurchaseTop top = new PurchaseTop(existing == null ? "Добавить покупку" : "Изменить покупку",
-                new PurchaseIcon("back", "Закрыть форму", dialog::dismiss), kit.coinSign(definition),
+        PurchaseTop top = new PurchaseTop(text(existing == null ? R.string.add_purchase : R.string.edit_purchase),
+                new PurchaseIcon("back", text(R.string.close_form), dialog::dismiss), kit.coinSign(definition),
                 definition.name + " · " + definition.symbol);
         PurchaseEnd end = new PurchaseEnd(calculation, follow, error,
-                new PurchaseButton("Отмена", dialog::dismiss), save);
+                new PurchaseButton(text(R.string.cancel), dialog::dismiss), save);
         dialog.setContentView(new PurchasePageView(activity, new PurchaseParts(top, rows, end),
                 kit.purchasePageLook(), kit.motion()));
         Window window = dialog.getWindow();
@@ -152,9 +159,9 @@ final class PurchaseForm {
     void confirmDelete(Portfolio.Purchase p) {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return;
         BooleanSupplier session = host.session();
-        host.question().setTitle("Удалить покупку?")
-                .setMessage("Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.")
-                .setNegativeButton("Отмена", null).setPositiveButton("Удалить", (d, w) -> {
+        host.question().setTitle(text(R.string.delete_purchase_question))
+                .setMessage(text(R.string.delete_purchase_message))
+                .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.delete), (d, w) -> {
                     if (session.getAsBoolean() && host.requireLedgerReady()) try {
                         host.checkBalances(parts.changedPurchases(null, p.id), host.operations());
                         host.deletePurchase(p.id);
