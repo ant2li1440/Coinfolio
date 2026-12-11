@@ -4,9 +4,6 @@ import android.content.Context
 import android.os.LocaleList
 import android.text.Spanned
 import android.util.LruCache
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import java.util.regex.Matcher
 import java.util.regex.Pattern
 
@@ -106,21 +103,5 @@ object I18n {
         if (!any) return text
         m.appendTail(out)
         return out.toString()
-    }
-
-    /** Translates every label and description in a freshly built screen or dialog. */
-    @JvmStatic fun translateTree(view: View?) {
-        if (!english || view == null) return
-        view.contentDescription?.let { d ->
-            if (d !is Spanned) tr(d.toString())?.let { if (it != d.toString()) view.contentDescription = it }
-        }
-        if (view is TextView) {
-            val text = view.text
-            if (text != null && text !is Spanned) {
-                val done = tr(text.toString())
-                if (done != text.toString()) view.text = done
-            }
-        }
-        if (view is ViewGroup) for (i in 0 until view.childCount) translateTree(view.getChildAt(i))
     }
 }

@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.app.AlertDialog
 import android.content.Context
 import android.content.DialogInterface
-import android.view.View
 
 /**
  * The platform's builder of a dialog (AlertDialog) in [context], as these dialogs gave it before Compose drew the app's
@@ -41,11 +40,6 @@ internal fun AccountDialogs.builder(context: Context): AlertDialog.Builder {
             checked: BooleanArray?,
             listener: DialogInterface.OnMultiChoiceClickListener?,
         ): AlertDialog.Builder = super.setMultiChoiceItems(I18n.tr(items), checked, listener)
-
-        override fun setView(view: View?): AlertDialog.Builder {
-            I18n.translateTree(view)
-            return super.setView(view)
-        }
 
         override fun create(): AlertDialog {
             dialogs.accountDialogs.removeIf { !it.isShowing }

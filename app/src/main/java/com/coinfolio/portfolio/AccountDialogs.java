@@ -26,9 +26,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * The dialogs of the open account: built translated, styled in the current theme, and kept in one
- * list, so they are restyled when the theme changes and closed together when the account changes
- * or the amounts are hidden.
+ * The dialogs of the open account: styled in the current theme, and kept in one list, so they are restyled when the
+ * theme changes and closed together when the account changes or the amounts are hidden.
  */
 final class AccountDialogs {
     private final Context context;
@@ -134,7 +133,6 @@ final class AccountDialogs {
         Window window = dialog.getWindow();
         if (window == null) return;
         AuroraTheme.Palette palette = kit.palette;
-        I18n.translateTree(window.getDecorView());
         window.setBackgroundDrawable(new ColorDrawable(palette.card));
         window.setStatusBarColor(kit.page);
         window.setNavigationBarColor(palette.card);
