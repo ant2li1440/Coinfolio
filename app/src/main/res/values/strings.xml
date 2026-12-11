@@ -370,4 +370,8 @@
     <string name="google_setup_incomplete">Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите google-services.json.</string>
     <!-- %1$d: Google's status code. -->
     <string name="google_sign_in_failed">Не удалось войти через Google (код %1$d).</string>
+    <!-- Home screen widget: the caption over the value, in capitals. -->
+    <string name="portfolio_value_caps">СТОИМОСТЬ ПОРТФЕЛЯ</string>
+    <!-- Shown where there is no amount yet. -->
+    <string name="no_value" translatable="false">—</string>
 </resources>
