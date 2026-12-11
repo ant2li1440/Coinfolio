@@ -463,4 +463,37 @@
     <string name="close_form">Закрыть форму</string>
     <string name="delete_purchase_question">Удалить покупку?</string>
     <string name="delete_purchase_message">Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии.</string>
+    <!-- The operation forms and menus (OperationForms): fee, actual balance, adjustment, swap. -->
+    <string name="delete_purchase">Удалить покупку</string>
+    <string name="edit_operation">Изменить операцию</string>
+    <string name="delete_operation">Удалить операцию</string>
+    <string name="delete_operation_question">Удалить операцию?</string>
+    <!-- %1$s: the change, "+0,5"; %2$s: the coin's ticker. -->
+    <string name="delete_operation_message">Изменение %1$s %2$s будет отменено. История покупок и вложенная сумма сохранятся.</string>
+    <!-- %1$s: the coin's ticker. -->
+    <string name="coins_to_deduct">Списать монет, %1$s</string>
+    <!-- %1$s: the coin's ticker. -->
+    <string name="actual_balance_of">Фактический остаток, %1$s</string>
+    <!-- %1$s: the coin's ticker. -->
+    <string name="signed_change_of">Изменение количества со знаком + или −, %1$s</string>
+    <string name="date_field">Дата, ДД-ММ-ГГГГ</string>
+    <string name="comment">Комментарий</string>
+    <!-- %1$s: the coins now; %2$s: the ticker; %3$s: the change; %4$s: the coins after it. -->
+    <string name="balance_preview">Сейчас: %1$s %2$s\nИзменение: %3$s\nПосле операции: %4$s</string>
+    <string name="enter_coin_count">Укажите количество монет.</string>
+    <string name="edit_fee">Изменить комиссию</string>
+    <string name="edit_adjustment">Изменить корректировку</string>
+    <string name="check_difference">Проверить разницу</string>
+    <string name="enter_finite_coins">Укажите конечное число монет.</string>
+    <string name="fee_above_zero">Комиссия должна быть больше нуля.</string>
+    <string name="actual_balance_range">Фактический остаток должен быть от 0 до 10¹⁵ монет.</string>
+    <string name="balance_already_matches">Остаток уже соответствует указанному. Корректировка не требуется.</string>
+    <string name="enter_valid_coins">Укажите корректное количество монет.</string>
+    <string name="apply_adjustment_question">Применить корректировку?</string>
+    <!-- %1$s: the coins now; %2$s: the ticker; %3$s: the actual coins; %4$s: the change to record. -->
+    <string name="adjustment_message">Текущий остаток: %1$s %2$s\nФактический остаток: %3$s\nЗапишем изменение: %4$s\nВложенная сумма останется прежней.</string>
+    <string name="apply">Применить</string>
+    <string name="balance_changed">Остаток изменился. Проверьте разницу ещё раз.</string>
+    <string name="swap_message">Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. Чтобы изменить его, удалите и запишите заново.</string>
+    <string name="delete_swap">Удалить обмен</string>
 </resources>
