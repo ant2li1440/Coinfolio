@@ -24,7 +24,6 @@ import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
-import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 
 import java.util.ArrayList;
@@ -199,8 +198,7 @@ final class AccountDialogs {
     }
 
     /**
-     * Colours each view by its role tag; a date picker keeps the platform's own, and a button of the dialog drawn by
-     * Compose draws itself in the colours it is given.
+     * Colours each view by its role tag; a date picker keeps the platform's own.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -210,12 +208,6 @@ final class AccountDialogs {
         }
         if (view instanceof FormColumnView) {
             ((FormColumnView) view).restyle(kit.formLook());
-            return;
-        }
-        if (view instanceof PageButtonView) {
-            Object role = view.getTag();
-            boolean primary = "aurora.primary".equals(role);
-            if (primary || "aurora.button".equals(role)) ((PageButtonView) view).restyle(kit.dialogButtonLook(primary));
             return;
         }
         AuroraTheme.Palette palette = kit.palette;

@@ -67,18 +67,6 @@ class ViewKitTest {
     /** The colour [line] says its text in: held as a note's colour is (KitNote.recolor). */
     private fun shown(line: KitFormLineView): Int = (line.getTag(R.id.kit_note_color) as State<*>).value as Int
 
-    @Test fun buttonsKeepTheirRolesAndSizes() {
-        // A dialog's button: its role, so an open dialog gives it the theme's look, and its place in a column.
-        // How it is drawn, said and tapped: DialogButtonsLookTest and the tests of each dialog and form.
-        val primary = kit.dialogButton("Сохранить", {}, true)
-        assertEquals("aurora.primary", primary.tag)
-        assertEquals("aurora.button", kit.dialogButton("Отмена", {}).tag)
-        val spot = primary.layoutParams as LinearLayout.LayoutParams
-        assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, spot.width)
-        assertEquals(kit.dp(4), spot.topMargin)
-        assertEquals(kit.dp(4), spot.bottomMargin)
-    }
-
     /**
      * A note of a dialog or form keeps the role of its colour, so an open dialog gives it the theme's colour, and its
      * place in a column. How it is drawn: the pictures of the forms (BookFormLookTest and the like).

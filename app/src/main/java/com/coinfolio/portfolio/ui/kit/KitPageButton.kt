@@ -3,10 +3,7 @@ package com.coinfolio.portfolio.ui.kit
 import android.R.attr.state_enabled
 import android.R.attr.state_focused
 import android.R.attr.state_pressed
-import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.drawable.Drawable
-import android.widget.LinearLayout
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -15,11 +12,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +29,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,7 +49,6 @@ import kotlin.math.roundToInt
 private const val MIN_HEIGHT_DP = 48
 private const val SIDE_DP = 14
 private const val TOP_DP = 10
-private const val MARGIN_DP = 4
 private const val TITLE_SP = 14
 private const val TITLE_SPACING = .02
 
@@ -159,62 +152,5 @@ class PageAction(val label: ButtonLabel, val look: ButtonLook, val usable: Boole
 fun KitPageAction(action: PageAction, motion: BooleanSupplier, modifier: Modifier = Modifier, cut: Boolean = true) {
     Box(if (cut) modifier.clipToBounds() else modifier) {
         KitPageButton(action.label, action.look, action.usable, motion) { action.tap.run() }
-    }
-}
-
-/**
- * A page button for dialogs and forms built from Views: as wide as its parent, 4dp above and below,
- * like the Button it replaces. As the Button did, without drawing the page again, [setEnabled] makes it
- * usable or not, [setTitle] has it say another title, [setAction] has a tap do something else, and
- * [restyle] draws it with another look (the theme changed under its dialog). Only made from code
- * (ViewKit.dialogButton), never from a layout file, so it needs no layout constructors.
- */
-@SuppressLint("ViewConstructor")
-class PageButtonView(
-    context: Context,
-    label: ButtonLabel,
-    look: ButtonLook,
-    private val motion: BooleanSupplier,
-    action: Runnable,
-) : AbstractComposeView(context) {
-    private val description = label.description
-    private var tap = action
-    private var usable by mutableStateOf(true)
-    private var shownTitle by mutableStateOf(label.title)
-    private var drawn by mutableStateOf(look)
-
-    init {
-        val margin = (MARGIN_DP * resources.displayMetrics.density).roundToInt()
-        layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, margin, 0, margin)
-        }
-    }
-
-    override fun setEnabled(enabled: Boolean) {
-        super.setEnabled(enabled)
-        usable = enabled
-    }
-
-    /** Says [title] from now on, and a screen reader too unless the button has a description of its own. */
-    fun setTitle(title: String) {
-        shownTitle = title
-    }
-
-    /** What a tap does from now on: set once the page can say what that is, as a Button's click listener. */
-    fun setAction(action: Runnable) {
-        tap = action
-    }
-
-    /** Draws the button with [look] from now on, as the dialog it is in took the new theme (AccountDialogs). */
-    fun restyle(look: ButtonLook) {
-        drawn = look
-    }
-
-    @Composable
-    override fun Content() {
-        // A dialog's button, while the dialog finds how wide to be, asks only for what its title needs (ButtonLook).
-        Box(if (drawn.viewSized) Modifier.width(IntrinsicSize.Max) else Modifier) {
-            KitPageButton(ButtonLabel(shownTitle, description), drawn, usable, motion) { tap.run() }
-        }
     }
 }

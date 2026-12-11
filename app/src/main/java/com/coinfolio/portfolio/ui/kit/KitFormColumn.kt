@@ -42,7 +42,7 @@ private const val ENDS_DP = 8
 private const val FIELD_BELOW_DP = 10
 private const val FIELD_ABOVE_DP = 3
 
-/** A button is this far above and below what is round it (PageButtonView's margins). */
+/** A button is this far above and below what is round it, as the Button's margins were. */
 private const val BUTTON_ENDS_DP = 4
 
 /** A row naming a coin has this much above and below it, as the row of Views had. */
@@ -237,7 +237,7 @@ object KitForm {
         }
 
     /**
-     * The [button] (ViewKit.dialogButton) in the look of a dialog's button, 4dp above and below: as wide as the form,
+     * The [button] ([KitPageButton]) in the look of a dialog's button, 4dp above and below: as wide as the form,
      * and, while the dialog finds how wide to be, only as wide as its title needs; muted while it cannot be used.
      */
     @JvmStatic

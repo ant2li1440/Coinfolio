@@ -147,12 +147,12 @@ final class FormParts {
         return KitForm.field(label, state, words, keyboard);
     }
 
-    /** A button of a form saying [title], a tap on it running [action] (ViewKit.dialogButton). */
+    /** A button of a form saying [title], a tap on it running [action] (KitForm.button). */
     FormPart button(String title, Runnable action) {
         return button(new FormButton(title, false, action));
     }
 
-    /** The [button] of a form: what it says and does can change while the form is open (ViewKit.dialogButton). */
+    /** The [button] of a form: what it says and does can change while the form is open (KitForm.button). */
     FormPart button(FormButton button) {
         return KitForm.button(button);
     }
