@@ -711,4 +711,18 @@
     <string name="portfolio_change_hidden">Портфель %1$s за сутки</string>
     <!-- %1$s: the coin that moved most and its move, «BTC +10%». -->
     <string name="moved_most">" · больше всего %1$s"</string>
+    <!-- The daily summary's notification (its channel is daily_summary) and the home screen widget (with updated_at). -->
+    <string name="daily_summary_channel_about">Раз в день: как изменился портфель и какие монеты повлияли сильнее всего</string>
+    <!-- %1$s: the portfolio's value. -->
+    <string name="value_is">Стоимость %1$s</string>
+    <!-- %1$s: the portfolio's result. -->
+    <string name="result_part">" · результат %1$s"</string>
+    <string name="daily_summary_ready">Ежедневная сводка готова</string>
+    <string name="summary_24h">Сводка за сутки</string>
+    <string name="portfolio_caps">ПОРТФЕЛЬ</string>
+    <string name="open_and_sign_in">Откройте Coinfolio и войдите</string>
+    <string name="no_valuation_lower">нет оценки</string>
+    <string name="change_24h_no_data">за 24 ч — нет данных</string>
+    <!-- %1$s: the change in money and percent, «+$50,00  +2,50%». -->
+    <string name="change_24h">"%1$s  за 24 ч"</string>
 </resources>

@@ -1,5 +1,8 @@
 package com.coinfolio.portfolio
 
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -10,8 +13,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * The headline says its texts from the app's resources, so it is read with an application: in Russian, the app's own
- * language, unless a test says otherwise (a test application starts in the language of Robolectric's en-US).
+ * The headline and the widget say their texts from the app's resources, so they are read with an application: in
+ * Russian, the app's own language, unless a test says otherwise (a test application starts in the language of
+ * Robolectric's en-US).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -43,5 +47,26 @@ class DailySummaryTest {
         val t = Insights.today(listOf(Insights.Coin("bitcoin", "BTC", 1100.0, 900.0, 200.0, 100.0, 10.0)))!!
         val app = RuntimeEnvironment.getApplication()
         assertEquals("Портфель +10,00% за сутки · больше всего BTC +10,00%", DailySummary.headline(app, t, true))
+    }
+
+    /** Without a saved summary (no account has opened the app) the widget asks to sign in, in the app's language. */
+    @Test fun theWidgetAsksToSignInInTheAppsLanguage() {
+        val app = RuntimeEnvironment.getApplication()
+        fun said(views: View, id: Int) = views.findViewById<TextView>(id).text.toString()
+        val languages = listOf(
+            Triple(false, "ПОРТФЕЛЬ", "Откройте Coinfolio и войдите"),
+            Triple(true, "PORTFOLIO", "Open Coinfolio and sign in"),
+        )
+        try {
+            for ((english, label, change) in languages) {
+                I18n.use(english)
+                val views = DailySummary.widgetViews(app).apply(app, FrameLayout(app))
+                assertEquals(label, said(views, R.id.widget_label))
+                assertEquals("—", said(views, R.id.widget_value))
+                assertEquals(change, said(views, R.id.widget_change))
+            }
+        } finally {
+            I18n.use(false)
+        }
     }
 }

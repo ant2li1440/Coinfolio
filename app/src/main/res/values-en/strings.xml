@@ -558,4 +558,14 @@
     <string name="portfolio_change">Portfolio %1$s</string>
     <string name="portfolio_change_hidden">Portfolio %1$s in 24 hours</string>
     <string name="moved_most">" · most: %1$s"</string>
+    <string name="daily_summary_channel_about">Once a day: how the portfolio changed and which coins moved it most</string>
+    <string name="value_is">Value %1$s</string>
+    <string name="result_part">" · result %1$s"</string>
+    <string name="daily_summary_ready">Your daily summary is ready</string>
+    <string name="summary_24h">Daily summary</string>
+    <string name="portfolio_caps">PORTFOLIO</string>
+    <string name="open_and_sign_in">Open Coinfolio and sign in</string>
+    <string name="no_valuation_lower">no valuation</string>
+    <string name="change_24h_no_data">24h — no data</string>
+    <string name="change_24h">"%1$s  in 24h"</string>
 </resources>
