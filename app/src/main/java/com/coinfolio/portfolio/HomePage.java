@@ -53,9 +53,6 @@ final class HomePage {
         void render();
     }
 
-    /** The search field's hint and what a screen reader calls it. */
-    private static final KitFieldWords SEARCH_WORDS =
-            new KitFieldWords("Название или тикер", "Поиск по названию или тикеру актива");
     /** «Активы» is 12dp under what is over it; under a long portfolio's list its sections keep 12dp below them. */
     private static final int HEADING_TOP = 12;
     private static final int FOOTER_BOTTOM = 12;
@@ -151,12 +148,13 @@ final class HomePage {
 
     private void showSort() {
         boolean byRank = PortfolioAnalytics.SORT_RANK.equals(host.model().getSort());
-        host.question().setTitle("Сортировка активов")
-                .setSingleChoiceItems(new String[]{"По доле ↓", "По рейтингу ↑"}, byRank ? 1 : 0, (dialog, index) -> {
+        String[] orders = {text(R.string.by_share), text(R.string.by_rank)};
+        host.question().setTitle(text(R.string.sort_assets))
+                .setSingleChoiceItems(orders, byRank ? 1 : 0, (dialog, index) -> {
                     dialog.dismiss();
                     host.rows().selectSort(index == 0 ? PortfolioAnalytics.SORT_SHARE : PortfolioAnalytics.SORT_RANK);
                 })
-                .setNegativeButton("Закрыть", null).show();
+                .setNegativeButton(text(R.string.close), null).show();
     }
 
     /**
@@ -166,7 +164,9 @@ final class HomePage {
     private void addSearch(List<PagePart> parts) {
         String query = host.model().getQuery();
         if (search == null || !search.getText().equals(query)) search = new KitFieldState(query, this::searched);
-        parts.add(kit.fieldPart("Найти в портфеле", search, SEARCH_WORDS, KitKeyboard.TEXT));
+        // The field's hint and what a screen reader calls it.
+        KitFieldWords words = new KitFieldWords(text(R.string.name_or_ticker), text(R.string.search_by_name_or_ticker));
+        parts.add(kit.fieldPart(text(R.string.find_in_portfolio), search, words, KitKeyboard.TEXT));
     }
 
     /** What is typed in the search filters the rows at once. */
@@ -184,12 +184,17 @@ final class HomePage {
         for (String exchange : shown) {
             Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
             String amount = snap == null ? "—" : host.amountsHidden() ? PRIVATE_VALUE : Formats.money(snap.getTotal());
-            String when = snap == null ? I18n.t("ещё не загружено", "not loaded yet")
-                    : I18n.t("обновлено ", "updated ") + ExchangesScreen.clock(snap.getAt());
+            String when = snap == null ? text(R.string.not_loaded_yet)
+                    : Texts.get(activity, R.string.updated_at, ExchangesScreen.clock(snap.getAt()));
             String title = Exchanges.title(exchange);
             LedgerLine line = new LedgerLine(title, when, amount, "", kit.ink, title + ": " + amount + ". " + when);
             rows.add(new SectionRow(line, host::openExchanges));
         }
         return rows;
+    }
+
+    /** The app's text [id] in the language it shows ([Texts]). */
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 }
