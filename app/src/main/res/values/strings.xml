@@ -333,4 +333,30 @@
     <string name="current_quotes_coingecko">Текущие котировки · CoinGecko</string>
     <string name="refresh_quotes">Обновить котировки</string>
     <string name="price_history">История цен</string>
+
+    <!-- «Биржи»: the page, an exchange on it, and its connect and disconnect dialogs. -->
+    <string name="exchanges_intro">Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить средства. Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.</string>
+    <string name="exchanges_footer">Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: купленные там монеты уже учитываются вашими покупками.</string>
+    <string name="connected_read_only">Подключена · только чтение</string>
+    <string name="not_connected">Не подключена</string>
+    <!-- %1$s: the exchange (Binance, OKX). -->
+    <string name="connect_exchange">Подключить %1$s</string>
+    <!-- Before «обновлено …» while the balances are refreshed. -->
+    <string name="refreshing_then">"Обновляем… · "</string>
+    <!-- After «обновлено …»: the exchange's assets without a price (%1$s). -->
+    <string name="then_no_price">" · без цены: %1$s"</string>
+    <string name="loading_balances">Загружаем балансы…</string>
+    <string name="refresh">Обновить</string>
+    <string name="disconnect">Отключить</string>
+    <string name="not_in_portfolio">нет в портфеле</string>
+    <!-- What the portfolio records of a balance's ticker (%1$s: the quantity). -->
+    <string name="in_portfolio">в портфеле %1$s</string>
+    <string name="no_price">нет цены</string>
+    <string name="disconnect_exchange">Отключить %1$s?</string>
+    <string name="disconnect_exchange_message">Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.</string>
+    <string name="okx_key_steps">На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». Задайте фразу-пароль (passphrase) и сохраните ключ.</string>
+    <string name="binance_key_steps">На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).</string>
+    <string name="read_only_key_only">Ключ с правом торговли или вывода Coinfolio не примет.</string>
+    <string name="connect">Подключить</string>
+    <string name="checking_key">Проверяем ключ…</string>
 </resources>
