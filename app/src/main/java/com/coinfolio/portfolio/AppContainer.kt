@@ -5,8 +5,10 @@ import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.CoinSearch
+import com.coinfolio.portfolio.data.CredentialGoogleAccounts
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
+import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
@@ -83,6 +85,17 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach Firebase put a fake here before the screen asks for it. */
     @VisibleForTesting fun replaceAuth(gateway: AuthGateway) { authOverride = gateway }
+
+    private val credentialAccounts: GoogleAccounts by lazy {
+        CredentialGoogleAccounts(app, app.getString(R.string.default_web_client_id))
+    }
+    private var accountsOverride: GoogleAccounts? = null
+
+    /** The phone's Google accounts, asked only when a sign-in starts. */
+    val googleAccounts: GoogleAccounts get() = accountsOverride ?: credentialAccounts
+
+    /** Tests that must not reach Google put a fake here before the screen asks for it. */
+    @VisibleForTesting fun replaceGoogleAccounts(accounts: GoogleAccounts) { accountsOverride = accounts }
 
     companion object {
         /** The container of the running process. */

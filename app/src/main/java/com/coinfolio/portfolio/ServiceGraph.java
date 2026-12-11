@@ -83,7 +83,7 @@ final class ServiceGraph {
     LoginHost loginHost() {
         if (loginHost == null) loginHost = new LoginHost(a.signIn.loginModel(),
                 () -> {
-                    a.results.signIn(a.signIn.googleClient().getSignInIntent());
+                    a.signIn.start();
                     return kotlin.Unit.INSTANCE;
                 },
                 message -> { a.toast(message); return kotlin.Unit.INSTANCE; });

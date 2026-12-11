@@ -12,9 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.RequiresApi;
 
 /**
- * Screens the app starts for an answer — the backup folder picker, Google sign-in, the file pickers for export, import
- * and Excel — and the notification permission, through the Activity Result API. Each has its own launcher, and its
- * answer goes to the part that asked.
+ * Screens the app starts for an answer — the backup folder picker, the file pickers for export, import and Excel — and
+ * the notification permission, through the Activity Result API. Each has its own launcher, and its answer goes to the
+ * part that asked. (Google sign-in asks through Credential Manager: see GoogleAccounts.)
  *
  * The launchers are registered as the activity is made, always in the same order: an answer that comes after the
  * screen was recreated (or after the process was killed while the picker was open) is handed to the launcher
@@ -23,7 +23,6 @@ import androidx.annotation.RequiresApi;
 final class ActivityResults {
     private final MainActivity a;
     private final ActivityResultLauncher<Intent> folder;
-    private final ActivityResultLauncher<Intent> login;
     private final ActivityResultLauncher<Intent> export;
     private final ActivityResultLauncher<Intent> imports;
     private final ActivityResultLauncher<Intent> excel;
@@ -32,7 +31,6 @@ final class ActivityResults {
     ActivityResults(MainActivity a) {
         this.a = a;
         folder = started(answer -> a.folder.answered(answer.getResultCode(), answer.getData()));
-        login = started(answer -> a.signIn.answered(answer.getData()));
         export = file(FileRequests.EXPORT);
         imports = file(FileRequests.IMPORT);
         excel = file(FileRequests.EXCEL);
@@ -43,11 +41,6 @@ final class ActivityResults {
     /** Opens the folder picker [intent]; its answer goes to [BackupFolder]. */
     void pickFolder(Intent intent) {
         folder.launch(intent);
-    }
-
-    /** Opens the Google account picker [intent]; its answer goes to [SignIn]. */
-    void signIn(Intent intent) {
-        login.launch(intent);
     }
 
     /**

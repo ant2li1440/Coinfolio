@@ -9,11 +9,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.data.AuthGateway
+import com.coinfolio.portfolio.data.GoogleAnswer
 import com.coinfolio.portfolio.ui.login.LoginViewModel
 import com.google.firebase.FirebaseApp
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -44,28 +44,16 @@ class LoginScreenTest {
         }
     }
 
-    /**
-     * Play Services reads its version from the manifest once per JVM, through the first app context
-     * it was given. An earlier test's app, already torn down, can leave 0 there, and then
-     * `getSignInIntent` fails with a missing manifest value. Both caches are forgotten, so this
-     * test's app is read. The names are those of play-services-basement 18.x; after an upgrade this
-     * fails loudly rather than silently.
-     */
-    private fun forgetPlayServicesManifestCache() {
-        val reader = Class.forName("com.google.android.gms.common.internal.zzah")
-        reader.getDeclaredField("zzb").apply { isAccessible = true }.setBoolean(null, false)
-        val wrappers = Class.forName("com.google.android.gms.common.wrappers.Wrappers")
-        val shared = wrappers.getDeclaredField("zza").apply { isAccessible = true }.get(null)
-        wrappers.getDeclaredField("zzb").apply { isAccessible = true }.set(shared, null)
-    }
+    /** Google's choice of account, answered by the test: the unit tests never reach Google. */
+    private val accounts = FakeGoogleAccounts()
 
     @Before fun start() {
-        forgetPlayServicesManifestCache()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         AppLanguage.use(false)
         AuroraTheme.setMode(app, "light")
         AppContainer.of(app).replaceAuth(gateway)
+        AppContainer.of(app).replaceGoogleAccounts(accounts)
         OfflineQuotes.install(RuntimeEnvironment.getApplication())
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         idle()
@@ -85,18 +73,32 @@ class LoginScreenTest {
         compose.onNodeWithText("Войти через Google").assertExists()
         compose.onNodeWithTag("login.google").assertIsEnabled().performClick()
         idle()
-        val started = shadowOf(controller.get()).nextStartedActivityForResult
-        assertNotNull("Google sign-in intent", started)
-        // The screen Google's sign-in client gives, started for its answer (the code is Android's to give, not ours).
-        val google = controller.get().signIn.googleClient().signInIntent
-        assertTrue("Google sign-in intent", google.filterEquals(started.intent))
+        assertEquals("Google's choice is shown over the screen", listOf(controller.get()), accounts.shownOver)
+        assertEquals("The account chosen signs in to Firebase", listOf("token"), gateway.tokens)
+        compose.onNodeWithTag("login.google").assertIsNotEnabled()
     }
 
     @Test fun messagesAreToastedOnce() {
-        model().onGoogleFailure(7)
+        accounts.answer = GoogleAnswer.Failed("[28444] Developer console is not set up correctly.")
+        compose.onNodeWithTag("login.google").performClick()
         idle()
-        assertEquals("Не удалось войти через Google (код 7).", ShadowToast.getTextOfLatestToast())
+        assertEquals(
+            "Не удалось войти через Google: [28444] Developer console is not set up correctly.",
+            ShadowToast.getTextOfLatestToast(),
+        )
         assertEquals(null, model().state.value.message)
+        assertTrue(gateway.tokens.isEmpty())
+        compose.onNodeWithTag("login.google").assertIsEnabled()
+    }
+
+    @Test fun aClosedChoiceSaysNothing() {
+        accounts.answer = GoogleAnswer.Closed
+        compose.onNodeWithTag("login.google").performClick()
+        idle()
+        assertEquals(1, accounts.shownOver.size)
+        assertEquals(0, ShadowToast.shownToastCount())
+        assertTrue(gateway.tokens.isEmpty())
+        compose.onNodeWithTag("login.google").assertIsEnabled()
     }
 
     @Test fun buttonIsDisabledWhileSigningIn() {

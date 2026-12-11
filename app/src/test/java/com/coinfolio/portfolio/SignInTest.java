@@ -30,7 +30,10 @@ import org.robolectric.shadows.ShadowDialog;
 
 import java.util.Arrays;
 
-/** Sign-out asks first, refuses while changes are still being sent, and closes both sessions. */
+/**
+ * Sign-out asks first, refuses while changes are still being sent, closes the Firebase session and forgets the Google
+ * account chosen.
+ */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, qualifiers = "w393dp-h852dp-xxhdpi")
 public class SignInTest {
@@ -38,6 +41,7 @@ public class SignInTest {
 
     private ActivityController<MainActivity> controller;
     private final ScreensVisualTest fixture = new ScreensVisualTest();
+    private final FakeGoogleAccounts accounts = new FakeGoogleAccounts();
 
     @Before public void start() throws Exception {
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
@@ -45,6 +49,7 @@ public class SignInTest {
         AppLanguage.use(false);
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
         OfflineQuotes.install(RuntimeEnvironment.getApplication());
+        AppContainer.of(RuntimeEnvironment.getApplication()).replaceGoogleAccounts(accounts);
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         fixture.activity = controller.get();
         fixture.seed();
@@ -97,6 +102,7 @@ public class SignInTest {
         idle();
         assertFalse(dialog.isShowing());
         verify(auth(), never()).signOut();
+        assertEquals(0, accounts.getForgotten());
     }
 
     @Test public void signOutAsksAndThenSignsOut() throws Exception {
@@ -110,6 +116,7 @@ public class SignInTest {
         idle();
 
         verify(auth()).signOut();
+        assertEquals("Android forgets the Google account chosen", 1, accounts.getForgotten());
     }
 
     @Test public void cancellingSignOutKeepsTheAccount() throws Exception {
@@ -156,9 +163,5 @@ public class SignInTest {
         assertEquals(Arrays.asList("There are unsaved changes",
                 "Wait for saving to finish. Signing out now may interrupt sending changes.", null, "OK"),
                 said(latest()));
-    }
-
-    @Test public void aClosedAccountPickerChangesNothing() {
-        fixture.activity.signIn.answered(null);
     }
 }

@@ -1,49 +1,30 @@
 package com.coinfolio.portfolio;
 
-import android.content.Intent;
-
 import androidx.lifecycle.ViewModelProvider;
 
 import com.coinfolio.portfolio.ui.login.LoginViewModel;
-import com.google.android.gms.auth.api.signin.GoogleSignIn;
-import com.google.android.gms.auth.api.signin.GoogleSignInClient;
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
-import com.google.android.gms.common.api.ApiException;
 import com.google.firebase.auth.FirebaseUser;
 
 /**
- * Google sign-in and sign-out: the Google client, the login ViewModel that turns a Google account
- * into a Firebase session, the answer of the Google account picker, and the sign-out question.
+ * Google sign-in and sign-out: the login ViewModel that asks Google for an account (Credential Manager) and turns it
+ * into a Firebase session, and the sign-out question.
  */
 final class SignIn {
     private final MainActivity a;
-    private GoogleSignInClient google;
 
     SignIn(MainActivity a) {
         this.a = a;
     }
 
     LoginViewModel loginModel() {
-        return new ViewModelProvider(a, LoginViewModel.factory(AppContainer.of(a).getAuth()))
+        AppContainer container = AppContainer.of(a);
+        return new ViewModelProvider(a, LoginViewModel.factory(container.getAuth(), container.getGoogleAccounts()))
                 .get(LoginViewModel.class);
     }
 
-    GoogleSignInClient googleClient() {
-        if (google == null) google = GoogleSignIn.getClient(a,
-                new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                        .requestIdToken(a.getString(R.string.default_web_client_id)).requestEmail().build());
-        return google;
-    }
-
-    /** The Google account picker answered; [data] is null when it was closed. */
-    void answered(Intent data) {
-        if (data == null) return;
-        try {
-            String token = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class).getIdToken();
-            loginModel().onGoogleAccount(token);
-        } catch (ApiException e) {
-            loginModel().onGoogleFailure(e.getStatusCode());
-        }
+    /** The Google button was pressed: Google's choice of account opens over the screen. */
+    void start() {
+        loginModel().signIn(a);
     }
 
     /** The signed-in Firebase user, or null before onCreate and when signed out. */
@@ -63,7 +44,7 @@ final class SignIn {
                 .setMessage(text(R.string.sign_out_message))
                 .setNegativeButton(text(R.string.cancel), null)
                 .setPositiveButton(text(R.string.do_sign_out), (d, w) -> {
-                    googleClient().signOut();
+                    loginModel().signedOut();
                     a.auth.signOut();
                 }).show();
     }
