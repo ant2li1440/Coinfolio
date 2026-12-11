@@ -5,14 +5,18 @@ import android.content.DialogInterface;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
@@ -129,21 +133,20 @@ final class TradeForms {
         if (!parts.canEdit()) return;
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
-        LinearLayout box = parts.box();
-        box.addView(kit.assetRow(definition, 17, false));
         Double quote = host.quote(coinId);
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
-        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
         KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.quantity));
-        kit.field(box, "Получено, " + definition.symbol, amount, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
         KitFieldState price = new KitFieldState(FormParts.defaultPrice(existing, quote));
-        kit.field(box, "Цена за 1 " + definition.symbol + " в день начисления, USD", price, FormParts.NO_WORDS,
-                KitKeyboard.DECIMAL);
         KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
-        kit.field(box, "Источник (стейкинг, Earn, аирдроп)", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        KitFormLineView preview = parts.preview(box);
-        KitFormLineView error = parts.error(box);
+        KitLineText preview = new KitLineText();
+        KitLineText error = new KitLineText();
+        List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
+                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
+                parts.field("Получено, " + definition.symbol, amount, KitKeyboard.DECIMAL),
+                parts.field("Цена за 1 " + definition.symbol + " в день начисления, USD", price, KitKeyboard.DECIMAL),
+                parts.field("Источник (стейкинг, Earn, аирдроп)", note, KitKeyboard.TEXT),
+                parts.preview(preview), parts.error(error));
         Runnable update = () -> {
             try {
                 preview.setText("Доход: " + parts.money(FormParts.number(amount) * FormParts.number(price))
@@ -157,7 +160,7 @@ final class TradeForms {
         update.run();
         KitDialog dialog = host.question()
                 .setTitle(existing == null ? "Начисление " + definition.symbol : "Изменить начисление")
-                .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
+                .setView(parts.column(form)).setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
@@ -187,24 +190,22 @@ final class TradeForms {
         if (!parts.canEdit()) return;
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
-        LinearLayout box = parts.box();
-        box.addView(kit.assetRow(definition, 17, false));
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
-        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        box.addView(kit.dialogButton("Выбрать дату", () -> parts.pickDate(date)));
         Double quote = host.quote(coinId);
         KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.soldQuantity()));
-        kit.field(box, "Продано, " + definition.symbol, amount, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
         KitFieldState price = new KitFieldState(FormParts.defaultPrice(existing, quote));
-        kit.field(box, "Цена за 1 " + definition.symbol + ", USD", price, FormParts.NO_WORDS, KitKeyboard.DECIMAL);
         KitFieldState received = new KitFieldState(existing == null ? "" : Double.toString(existing.proceeds));
-        kit.field(box, "Получено на счёт, USD (после комиссии биржи)", received, FormParts.NO_WORDS,
-                KitKeyboard.DECIMAL);
         KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
-        kit.field(box, "Комментарий", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        KitFormLineView preview = parts.preview(box);
-        KitFormLineView error = parts.error(box);
+        KitLineText preview = new KitLineText();
+        KitLineText error = new KitLineText();
+        List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
+                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
+                parts.button("Выбрать дату", () -> parts.pickDate(date)),
+                parts.field("Продано, " + definition.symbol, amount, KitKeyboard.DECIMAL),
+                parts.field("Цена за 1 " + definition.symbol + ", USD", price, KitKeyboard.DECIMAL),
+                parts.field("Получено на счёт, USD (после комиссии биржи)", received, KitKeyboard.DECIMAL),
+                parts.field("Комментарий", note, KitKeyboard.TEXT), parts.preview(preview), parts.error(error));
         boolean[] receivedEdited = {existing != null};
         boolean[] filling = {false};
         Runnable updatePreview = () -> {
@@ -245,7 +246,7 @@ final class TradeForms {
         updatePreview.run();
         KitDialog dialog = host.question()
                 .setTitle(existing == null ? "Продажа " + definition.symbol : "Изменить продажу")
-                .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
+                .setView(parts.column(form)).setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
