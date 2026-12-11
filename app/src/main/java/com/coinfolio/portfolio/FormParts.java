@@ -2,18 +2,16 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.DatePickerDialog;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormWords;
 import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitForm;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitLineText;
 
@@ -26,8 +24,8 @@ import java.util.function.Consumer;
 
 /**
  * What the operation forms share: amounts that follow «hide amounts», number and date fields,
- * the date picker, the form's parts (or its box of Views), preview and error lines, and the
- * candidate ledger a form checks before it saves.
+ * the date picker, the parts of a form drawn as one Compose view (its preview and error lines
+ * among them), and the candidate ledger a form checks before it saves.
  */
 final class FormParts {
     static final String PRIVATE_VALUE = "••••";
@@ -143,9 +141,24 @@ final class FormParts {
         return KitForm.field(label, state, NO_WORDS, keyboard);
     }
 
+    /** A field as [field] makes it, saying what [words] says now: the form can change it while it is open. */
+    FormPart field(String label, KitFieldState state, FormWords words, KitKeyboard keyboard) {
+        return KitForm.field(label, state, words, keyboard);
+    }
+
     /** A button of a form saying [title], a tap on it running [action] (ViewKit.dialogButton). */
     FormPart button(String title, Runnable action) {
-        return KitForm.button(new FormButton(title, false, action));
+        return button(new FormButton(title, false, action));
+    }
+
+    /** The [button] of a form: what it says and does can change while the form is open (ViewKit.dialogButton). */
+    FormPart button(FormButton button) {
+        return KitForm.button(button);
+    }
+
+    /** A note of a form: [text] at [size] sp in ink, only as wide as it needs (ViewKit.addFormNote). */
+    FormPart note(String text, int size) {
+        return KitForm.note(text, size, FormTone.INK);
     }
 
     /** What the form works out from what is typed, saying what [line] says: 13sp, semi-bold, in ink ([preview]). */
@@ -156,30 +169,5 @@ final class FormParts {
     /** What is wrong with what is typed, saying what [line] says: 12sp in the loss colour ([error]). */
     FormPart error(KitLineText line) {
         return KitForm.line(line, 12, FormTone.NEGATIVE, false);
-    }
-
-    LinearLayout box() {
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
-        return box;
-    }
-
-    ScrollView scroll(LinearLayout box) {
-        ScrollView container = new ScrollView(activity);
-        container.addView(box);
-        return container;
-    }
-
-    KitFormLineView preview(LinearLayout box) {
-        KitFormLineView preview = kit.formLine(13, kit.ink, true);
-        box.addView(preview);
-        return preview;
-    }
-
-    KitFormLineView error(LinearLayout box) {
-        KitFormLineView error = kit.formLine(12, kit.negative, false);
-        box.addView(error);
-        return error;
     }
 }
