@@ -33,6 +33,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final ViewModels models = new ViewModels(this);         // created on first use
     final LedgerEvents events = new LedgerEvents(this);     // reactions to ledger and history changes
     final PageActions go = new PageActions(this);           // moves between pages
+    final BackNavigation backs = new BackNavigation(this);  // Back, the app's way
     final ScreenLifecycle life = new ScreenLifecycle(this); // sets up and tears down with the activity
     final ActivityResults results = new ActivityResults(this); // screens started for an answer; registered last
 
@@ -57,11 +58,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
         return renders.around(event, super::dispatchTouchEvent);
-    }
-
-    @Override public void onBackPressed() {
-        if (nav.canGoBack()) go.returnToPreviousScreen();
-        else super.onBackPressed();
     }
 
     // Short names the pages and the tests use.

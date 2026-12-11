@@ -21,7 +21,8 @@ import org.robolectric.annotation.Config
 
 /**
  * In the real MainActivity the navigation graph follows the app: each page drawn puts the graph's back stack where it
- * is, and Back goes the app's way, the graph's stack after it, out of the app from the home page.
+ * is, and Back goes the app's way, the graph's stack after it, out of the app from the home page. Back is pressed as
+ * Android presses it, through the screen's dispatcher, which knows before the gesture whether the app takes it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -50,8 +51,14 @@ class PageNavBackTest {
     /** The routes of the graph's back stack, the page drawn last. */
     private fun graph() = (fixture.get("pageView") as PageView).nav.stack
 
+    private fun back() = fixture.activity.onBackPressedDispatcher.onBackPressed()
+
+    /** Whether the app takes Back: told to Android before the gesture, so the system can show where it leads. */
+    private fun takesBack() = fixture.activity.onBackPressedDispatcher.hasEnabledCallbacks()
+
     @Test fun theSignInPageIsAloneInTheGraph() {
         assertEquals(listOf("signin"), graph())
+        assertFalse("Back from the sign-in page leaves the app", takesBack())
     }
 
     @Test fun backGoesTheAppsWayAndTheGraphFollows() {
@@ -59,15 +66,18 @@ class PageNavBackTest {
         fixture.invoke("render")
         idle()
         assertEquals(listOf("portfolio"), graph())
+        assertFalse("Back from the home page is Android's: the system shows the app leaving", takesBack())
         fixture.invoke("openAsset", arrayOf(String::class.java), "bitcoin")
         idle()
         assertEquals(listOf("portfolio", "coin/bitcoin"), graph())
-        fixture.activity.onBackPressed()
+        assertTrue("Back from a coin's page is the app's", takesBack())
+        back()
         idle()
         assertTrue("Back from a coin's page leads home", fixture.activity.nav.home())
         assertEquals(listOf("portfolio"), graph())
+        assertFalse(takesBack())
         assertFalse(fixture.activity.isFinishing)
-        fixture.activity.onBackPressed()
+        back()
         assertTrue("Back from the home page leaves the app", fixture.activity.isFinishing)
     }
 }

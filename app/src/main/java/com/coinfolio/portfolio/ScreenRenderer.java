@@ -82,6 +82,8 @@ final class ScreenRenderer {
         if (position == null && samePage && frame.rowsList != null) position = a.tabs.current(frame.rowsList);
         if (position == null) position = new int[3];
         nav.rendered();
+        // Android has to know before a back gesture whether the app takes it: it does while it has somewhere to go.
+        a.backs.update();
         FirebaseUser user = a.auth.getCurrentUser();
         boolean keepExistingLayout = user == null || nav.roomy();
         frame.begin(a.look.palette, keepExistingLayout, user != null && a.nav.home(),
