@@ -831,4 +831,41 @@
     <string name="history_invalid_time">Некорректное время наблюдения.</string>
     <!-- %1$s: the coin's id, «bitcoin». -->
     <string name="balance_would_be_negative">Баланс монеты %1$s станет отрицательным. Проверьте покупки, комиссии и корректировки.</string>
+    <!-- The cloud: why a write, a read or an import failed, and the exchanges' keys. -->
+    <string name="invalid_account">Некорректный аккаунт.</string>
+    <string name="invalid_portfolio">Некорректный портфель.</string>
+    <string name="invalid_operation_id">Некорректный идентификатор операции с балансом.</string>
+    <string name="invalid_purchase_id">Некорректный идентификатор покупки.</string>
+    <string name="sign_in_same_google">Войдите в тот же аккаунт Google перед изменением портфеля.</string>
+    <string name="account_changed_check_saved">Аккаунт изменился. Проверьте сохранение после повторного входа.</string>
+    <string name="purchase_not_prepared">Не удалось подготовить покупку. Проверьте введённые данные.</string>
+    <string name="cloud_no_access">Нет доступа к базе. Проверьте правила Firestore и аккаунт Google.</string>
+    <string name="google_session_expired">Сеанс Google истёк. Войдите в аккаунт снова.</string>
+    <string name="cloud_offline">Нет связи с облаком. Изменения на телефоне ожидают синхронизации.</string>
+    <string name="firebase_limit">Достигнут лимит Firebase. Проверьте использование в консоли проекта.</string>
+    <string name="sync_failed">Не удалось синхронизировать портфель. Проверьте подключение и повторите попытку.</string>
+    <string name="sign_in_for_portfolio">Войдите в аккаунт Google для доступа к портфелю.</string>
+    <string name="account_changed_sign_in">Аккаунт изменился. Войдите снова.</string>
+    <string name="invalid_record">Некорректная запись.</string>
+    <string name="invalid_purchase_amount">Некорректная сумма покупки.</string>
+    <string name="invalid_asset_description">Некорректное описание актива.</string>
+    <string name="invalid_other_asset">Некорректный другой актив.</string>
+    <string name="invalid_operation">Некорректная операция с балансом.</string>
+    <string name="invalid_sale">Некорректная продажа.</string>
+    <string name="file_without_lists">В файле отсутствует список покупок, активов или операций с балансом.</string>
+    <string name="file_repeats_purchases">В файле повторяются идентификаторы покупок.</string>
+    <string name="file_repeats_assets">В файле повторяются идентификаторы активов.</string>
+    <string name="file_repeats_operations">В файле повторяются идентификаторы операций с балансом.</string>
+    <string name="portfolio_name_length">Название портфеля: от 1 до 60 символов.</string>
+    <string name="portfolio_not_read">Не удалось прочитать портфель. Проверьте подключение.</string>
+    <!-- %1$d: how many records could not be read. -->
+    <string name="malformed_records">Некорректных записей в базе: %1$d. Они не включены в расчёт; исходные записи не изменены.</string>
+    <!-- %1$d: how many coins added by hand could not be read. -->
+    <string name="malformed_assets">Некорректных дополнительных активов в базе: %1$d. Их описания не загружены; исходные записи не изменены.</string>
+    <!-- %1$d: how many balance operations could not be read. -->
+    <string name="malformed_operations">Некорректных операций с балансом в базе: %1$d. Они не включены в расчёт; исходные записи не изменены.</string>
+    <!-- %1$s: the error of the write that failed. -->
+    <string name="partial_import">Часть записей могла сохраниться. Повторите импорт того же файла: записи с теми же идентификаторами будут обновлены. %1$s</string>
+    <string name="key_not_checked">Не удалось проверить или сохранить ключ.</string>
+    <string name="exchange_answer_unreadable">Не удалось прочитать ответ биржи.</string>
 </resources>

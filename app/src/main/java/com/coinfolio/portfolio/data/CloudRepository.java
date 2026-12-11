@@ -81,12 +81,14 @@ public final class CloudRepository implements LedgerSource {
 
     public CloudRepository(String uid, String book, FirebaseAuth auth, FirebaseFirestore database) {
         if (uid == null || uid.isEmpty() || uid.contains("/")) {
-            throw new IllegalArgumentException("Некорректный аккаунт.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_account));
         }
         this.uid = uid;
         this.auth = auth;
         this.database = database;
-        if (book != null && !validId(book)) throw new IllegalArgumentException("Некорректный портфель.");
+        if (book != null && !validId(book)) {
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_portfolio));
+        }
         com.google.firebase.firestore.DocumentReference user = database.collection("users").document(uid);
         CollectionReference books = user.collection("portfolios");
         com.google.firebase.firestore.DocumentReference base = book == null ? user : books.document(book);
@@ -164,14 +166,14 @@ public final class CloudRepository implements LedgerSource {
 
     public void deleteOtherAsset(String id, Completion completion) {
         if (!authorize(completion)) return;
-        if (!validId(id)) { done(completion, "Некорректный идентификатор актива."); return; }
+        if (!validId(id)) { done(completion, UserTexts.get(R.string.invalid_asset_id)); return; }
         finish(otherAssets.document(id).delete(), completion);
     }
 
     public void deleteBalanceOperation(String id, Completion completion) {
         if (!authorize(completion)) return;
         if (!validId(id)) {
-            done(completion, "Некорректный идентификатор операции с балансом.");
+            done(completion, UserTexts.get(R.string.invalid_operation_id));
             return;
         }
         finish(balanceOperations.document(id).delete(), completion);
@@ -180,7 +182,7 @@ public final class CloudRepository implements LedgerSource {
     public void delete(String id, Completion completion) {
         if (!authorize(completion)) return;
         if (!validId(id)) {
-            done(completion, "Некорректный идентификатор покупки.");
+            done(completion, UserTexts.get(R.string.invalid_purchase_id));
             return;
         }
         finish(purchases.document(id).delete(), completion);
@@ -226,14 +228,14 @@ public final class CloudRepository implements LedgerSource {
 
     private boolean authorize(Completion completion) {
         if (isSignedIn()) return true;
-        done(completion, "Войдите в тот же аккаунт Google перед изменением портфеля.");
+        done(completion, UserTexts.get(R.string.sign_in_same_google));
         return false;
     }
 
     private void finish(Task<Void> task, Completion completion) {
         task.addOnCompleteListener(result -> {
             if (!isSignedIn()) {
-                done(completion, "Аккаунт изменился. Проверьте сохранение после повторного входа.");
+                done(completion, UserTexts.get(R.string.account_changed_check_saved));
             } else if (result.isSuccessful()) {
                 done(completion, null);
             } else {
@@ -248,7 +250,7 @@ public final class CloudRepository implements LedgerSource {
 
     static String validationMessage(RuntimeException error) {
         return error instanceof IllegalArgumentException && error.getMessage() != null
-                ? error.getMessage() : "Не удалось подготовить покупку. Проверьте введённые данные.";
+                ? error.getMessage() : UserTexts.get(R.string.purchase_not_prepared);
     }
 
     static String errorMessage(Exception failure) {
@@ -258,18 +260,18 @@ public final class CloudRepository implements LedgerSource {
         if (error instanceof FirebaseFirestoreException) {
             switch (((FirebaseFirestoreException) error).getCode()) {
                 case PERMISSION_DENIED:
-                    return "Нет доступа к базе. Проверьте правила Firestore и аккаунт Google.";
+                    return UserTexts.get(R.string.cloud_no_access);
                 case UNAUTHENTICATED:
-                    return "Сеанс Google истёк. Войдите в аккаунт снова.";
+                    return UserTexts.get(R.string.google_session_expired);
                 case UNAVAILABLE:
                 case DEADLINE_EXCEEDED:
-                    return "Нет связи с облаком. Изменения на телефоне ожидают синхронизации.";
+                    return UserTexts.get(R.string.cloud_offline);
                 case RESOURCE_EXHAUSTED:
-                    return "Достигнут лимит Firebase. Проверьте использование в консоли проекта.";
+                    return UserTexts.get(R.string.firebase_limit);
                 default:
                     break;
             }
         }
-        return "Не удалось синхронизировать портфель. Проверьте подключение и повторите попытку.";
+        return UserTexts.get(R.string.sync_failed);
     }
 }

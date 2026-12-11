@@ -2,8 +2,10 @@ package com.coinfolio.portfolio.data;
 
 import static com.coinfolio.portfolio.data.CloudRepository.errorMessage;
 
+import com.coinfolio.portfolio.R;
 import com.coinfolio.portfolio.data.CloudRepository.Observer;
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.domain.UserTexts;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.CollectionReference;
@@ -63,7 +65,7 @@ final class CloudListeners {
         if (observer == null) throw new IllegalArgumentException("Observer is required");
         stop();
         if (!signedIn.getAsBoolean()) {
-            observer.onError("Войдите в аккаунт Google для доступа к портфелю.");
+            observer.onError(UserTexts.get(R.string.sign_in_for_portfolio));
             return;
         }
         final int activeGeneration = generation;
@@ -73,7 +75,7 @@ final class CloudListeners {
         auth.addAuthStateListener(authListener);
         registrations.add(followRecords(purchases, activeGeneration, observer, CloudDocuments::parse,
                 PURCHASE_ORDER, observer::onData, observer::onError,
-                "Некорректных записей в базе: ", ". Они не включены в расчёт; исходные записи не изменены."));
+                R.string.malformed_records));
         registrations.add(books.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (!current(activeGeneration, snapshot, error)) return;
             observer.onBooks(CloudBooks.list(snapshot), snapshot.getMetadata().isFromCache());
@@ -85,13 +87,11 @@ final class CloudListeners {
         }));
         registrations.add(followRecords(assets, activeGeneration, observer, CloudDocuments::parseAsset,
                 ASSET_ORDER, observer::onAssets, observer::onAssetsError,
-                "Некорректных дополнительных активов в базе: ",
-                ". Их описания не загружены; исходные записи не изменены."));
+                R.string.malformed_assets));
         registrations.add(followRecords(balanceOperations, activeGeneration, observer,
                 CloudDocuments::parseBalanceOperation, OPERATION_ORDER,
                 observer::onBalanceOperations, observer::onBalanceOperationsError,
-                "Некорректных операций с балансом в базе: ",
-                ". Они не включены в расчёт; исходные записи не изменены."));
+                R.string.malformed_operations));
     }
 
     /**
@@ -134,7 +134,7 @@ final class CloudListeners {
         observer.onData(Collections.emptyList(), true, false);
         observer.onAssets(Collections.emptyList(), true, false);
         observer.onBalanceOperations(Collections.emptyList(), true, false);
-        observer.onError("Аккаунт изменился. Войдите снова.");
+        observer.onError(UserTexts.get(R.string.account_changed_sign_in));
     }
 
     /** Hands one kind of record to the observer. */
@@ -149,7 +149,7 @@ final class CloudListeners {
     private <T> ListenerRegistration followRecords(
             CollectionReference collection, int activeGeneration, Observer observer,
             Function<DocumentSnapshot, T> parser, Comparator<T> order, Delivery<T> delivery,
-            Consumer<String> errors, String malformedLead, String malformedTail) {
+            Consumer<String> errors, int malformedText) {
         ParsedSnapshot<T> parsed = new ParsedSnapshot<>();
         return collection.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (generation != activeGeneration) return;
@@ -180,7 +180,7 @@ final class CloudListeners {
             delivery.deliver(parsed.rows,
                     snapshot.getMetadata().isFromCache(),
                     snapshot.getMetadata().hasPendingWrites());
-            if (malformed > 0) errors.accept(malformedLead + malformed + malformedTail);
+            if (malformed > 0) errors.accept(UserTexts.get(malformedText, malformed));
         });
     }
 

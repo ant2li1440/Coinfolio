@@ -1,7 +1,8 @@
 package com.coinfolio.portfolio.data
 
 import android.content.Context
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import java.util.function.Consumer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,12 +41,12 @@ class ExchangeRepository(
     private val app = context.applicationContext
 
     suspend fun connect(exchange: String, credentials: Exchanges.Credentials): String? =
-        attempt(I18n.t("Не удалось проверить или сохранить ключ.", "Could not check or save the key.")) {
+        attempt(Texts.get(app, R.string.key_not_checked)) {
             gateway.connect(app, exchange, credentials)
         }
 
     suspend fun refresh(exchange: String): String? =
-        attempt(I18n.t("Не удалось прочитать ответ биржи.", "Could not read the exchange response.")) {
+        attempt(Texts.get(app, R.string.exchange_answer_unreadable)) {
             gateway.refresh(app, exchange)
         }
 

@@ -1,21 +1,31 @@
 package com.coinfolio.portfolio.data
 
+import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The Firestore document format of users/{uid}/purchases, assets and balanceOperations, pinned
  * field by field: what a write stores, what a stored document reads back as, and which stored
- * documents are refused. Old documents must keep reading the same way.
+ * documents are refused. Old documents must keep reading the same way. A refusal gives its reason in Russian, the
+ * app's own language, from the app's resources (a test application starts in the language of Robolectric's en-US).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class CloudDocumentsContractTest {
+    @Before fun russian() = I18n.use(false)
+
     private fun call(name: String, vararg args: Any?): Any? {
         val method = Documents.owner.declaredMethods.single { it.name == name }
         method.isAccessible = true

@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data
 
+import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -19,17 +20,22 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * How CloudRepository.start turns Firestore snapshots into lists for the screen: order, broken
  * records, cached parsing, errors per collection, sign-out and stale listeners.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class CloudListenersTest {
     private val auth = mock(FirebaseAuth::class.java)
     private val user = mock(FirebaseUser::class.java)
@@ -73,6 +79,7 @@ class CloudListenersTest {
     }
 
     @Before fun start() {
+        I18n.use(false) // the texts in Russian, the app's own language: a test application starts in en-US
         `when`(user.uid).thenReturn("u1")
         `when`(auth.currentUser).thenReturn(user)
         val database = mock(FirebaseFirestore::class.java)
@@ -130,6 +137,25 @@ class CloudListenersTest {
             purchase("c", "2024-03-01"), document("bad", "coin" to "bitcoin")), cache = true, pending = true))
         assertEquals(listOf("data [c, a, b] true true",
             "error Некорректных записей в базе: 1. Они не включены в расчёт; исходные записи не изменены."), events)
+    }
+
+    @Test fun theErrorsAreInTheAppsLanguage() {
+        I18n.use(true)
+        try {
+            send("purchases", snapshot(listOf(purchase("a", "2024-01-01"), document("bad", "coin" to "bitcoin"))))
+            `when`(auth.currentUser).thenReturn(null)
+            send("balanceOperations", snapshot(emptyList()))
+        } finally {
+            I18n.use(false)
+        }
+        assertEquals(
+            listOf(
+                "Invalid records in the database: 1. They are left out of the calculation; the original records " +
+                    "are unchanged.",
+                "The account changed. Sign in again.",
+            ),
+            events.filter { it.startsWith("error ") }.map { it.removePrefix("error ") },
+        )
     }
 
     @Test fun aSnapshotWithoutDocumentChangesReusesTheParsedList() {

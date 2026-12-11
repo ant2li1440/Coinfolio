@@ -3,8 +3,10 @@ package com.coinfolio.portfolio.data;
 import static com.coinfolio.portfolio.data.CloudDocuments.validId;
 import static com.coinfolio.portfolio.data.CloudRepository.done;
 
+import com.coinfolio.portfolio.R;
 import com.coinfolio.portfolio.data.CloudRepository.Book;
 import com.coinfolio.portfolio.data.CloudRepository.Completion;
+import com.coinfolio.portfolio.domain.UserTexts;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
@@ -53,7 +55,7 @@ final class CloudBooks {
     void upsertBook(String id, String name, Completion completion) {
         String clean = name == null ? "" : name.trim();
         if (!validId(id) || clean.isEmpty() || clean.length() > 60) {
-            done(completion, "Название портфеля: от 1 до 60 символов.");
+            done(completion, UserTexts.get(R.string.portfolio_name_length));
             return;
         }
         Map<String, Object> fields = new HashMap<>();
@@ -64,7 +66,7 @@ final class CloudBooks {
 
     /** Moves a portfolio to the archive or back; nothing inside it is touched. */
     void archiveBook(String id, boolean archived, Completion completion) {
-        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
+        if (!validId(id)) { done(completion, UserTexts.get(R.string.invalid_portfolio)); return; }
         Map<String, Object> fields = new HashMap<>();
         fields.put("archived", archived);
         fields.put("updatedAt", FieldValue.serverTimestamp());
@@ -73,7 +75,7 @@ final class CloudBooks {
 
     /** Deletes an archived portfolio for good: every record in it, then the portfolio itself. */
     void deleteBookForever(String id, Completion completion) {
-        if (!validId(id)) { done(completion, "Некорректный портфель."); return; }
+        if (!validId(id)) { done(completion, UserTexts.get(R.string.invalid_portfolio)); return; }
         com.google.firebase.firestore.DocumentReference base = books.document(id);
         String[] names = {"purchases", "balanceOperations", "assets", "otherAssets"};
         List<Task<com.google.firebase.firestore.QuerySnapshot>> reads = new ArrayList<>();
@@ -82,7 +84,7 @@ final class CloudBooks {
             // Every read is checked before the first delete, so a failed read leaves the portfolio whole.
             for (Task<com.google.firebase.firestore.QuerySnapshot> read : reads) {
                 if (!read.isSuccessful() || read.getResult() == null) {
-                    done(completion, "Не удалось прочитать портфель. Проверьте подключение.");
+                    done(completion, UserTexts.get(R.string.portfolio_not_read));
                     return;
                 }
             }
