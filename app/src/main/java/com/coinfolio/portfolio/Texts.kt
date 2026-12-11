@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import java.lang.ref.WeakReference
 import java.util.Locale
@@ -53,4 +54,11 @@ object Texts {
      */
     @JvmStatic fun get(context: Context, @StringRes id: Int, vararg args: Any): String =
         if (args.isEmpty()) get(context, id) else resources(context).getString(id, *args)
+
+    /**
+     * The text [id] for [count] in the language the app shows, in the form that language gives that count («1 монета»,
+     * «2 монеты», «5 монет»; "1 coin", "2 coins"), with [args] in its places.
+     */
+    @JvmStatic fun plural(context: Context, @PluralsRes id: Int, count: Int, vararg args: Any): String =
+        resources(context).getQuantityString(id, count, *args)
 }

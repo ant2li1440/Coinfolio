@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.ui.insights
 
+import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +33,10 @@ import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.Insights
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
+import com.coinfolio.portfolio.ui.UiText
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitHairline
@@ -101,13 +107,13 @@ class InsightsPages(private val actions: InsightsActions) {
     }
 
     /**
-     * The note either page shows in place of its figures: the portfolio still loading ([LOADING]), the amounts
-     * hidden ([HIDDEN]), or why the portfolio could not be counted ([failed]), in the negative tone unless the
-     * amounts are [hidden] (ViewKit.text muted a signed colour while they were).
+     * The note either page shows in place of its figures: the portfolio still loading, the amounts hidden, or why
+     * the portfolio could not be counted ([failed]), in the negative tone unless the amounts are [hidden] (ViewKit.text
+     * muted a signed colour while they were).
      */
-    fun note(text: String?, failed: Boolean, hidden: Boolean, colors: InsightsColors): PagePart {
+    fun note(text: UiText, failed: Boolean, hidden: Boolean, colors: InsightsColors): PagePart {
         val tone = if (failed && !hidden) colors.negative else colors.muted
-        return part { NotePage(text.orEmpty(), tone) }
+        return part { NotePage(text.said(LocalContext.current), tone) }
     }
 
     private fun part(content: @Composable () -> Unit) = object : PagePart {
@@ -117,12 +123,6 @@ class InsightsPages(private val actions: InsightsActions) {
 
     companion object {
         const val PRIVATE_VALUE = "••••"
-
-        /** The note while the portfolio loads. */
-        const val LOADING = "Загружаем портфель…"
-
-        /** The analysis's note while the amounts are hidden. */
-        const val HIDDEN = "Суммы скрыты. Откройте их, чтобы увидеть анализ."
     }
 }
 
@@ -137,16 +137,16 @@ data class MoverLine(
     val description: String,
 )
 
-/** The rows of the coins that moved the portfolio today, as the View version wrote them. */
-fun moverLines(state: TodayState, c: InsightsColors, names: (String) -> String): List<MoverLine> {
+/** The rows of the coins that moved the portfolio today, as the View version wrote them, in [context]'s language. */
+fun moverLines(context: Context, state: TodayState, c: InsightsColors, names: (String) -> String): List<MoverLine> {
     val today = state.today ?: return emptyList()
     return today.movers.map { coin ->
         val amount = signed(state, coin.changeToday, Formats::signedMoney)
         val price = signed(state, coin.changeTodayPercent ?: 0.0, Formats::signedPercent)
         val name = names(coin.id)
         MoverLine(
-            coin.id, coin.symbol, name, amount, "цена " + price, tone(state, coin.changeToday ?: 0.0, c),
-            name + ": " + amount + ", цена " + price + ". Открыть монету",
+            coin.id, coin.symbol, name, amount, Texts.get(context, R.string.price_change, price),
+            tone(state, coin.changeToday ?: 0.0, c), Texts.get(context, R.string.mover_said, name, amount, price),
         )
     }
 }
@@ -158,15 +158,11 @@ private fun signed(state: TodayState, value: Double?, format: (Double) -> String
 private fun tone(state: TodayState, value: Double, c: InsightsColors) =
     if (state.hidden) c.muted else if (value < 0) c.negative else c.positive
 
-/** The closing note; [missing] coins have no price from yesterday. */
-fun todayNote(missing: Int): String {
-    val gaps = if (missing > 0) {
-        " Без вчерашней цены: " + missing + " " + Formats.plural(missing, "монета", "монеты", "монет") + "."
-    } else {
-        ""
-    }
-    return "Считается движение цены на монеты, которые у вас есть сейчас: " +
-        "покупки и продажи за сутки не выдаются за рост или падение." + gaps
+/** The closing note, in [context]'s language; [missing] coins have no price from yesterday. */
+fun todayNote(context: Context, missing: Int): String {
+    val note = Texts.get(context, R.string.today_note)
+    if (missing <= 0) return note
+    return note + " " + Texts.plural(context, R.plurals.coins_without_yesterday_price, missing, missing)
 }
 
 @Composable
@@ -174,19 +170,23 @@ fun TodayPage(state: TodayState, c: InsightsColors, press: Boolean, actions: Ins
     Column(Modifier.fillMaxWidth()) {
         val today = state.today
         if (today == null) {
-            KitSpaced("Ждём вчерашние котировки. Потяните главный экран вниз, чтобы обновить цены.", 14.sp, c.muted)
+            KitSpaced(appText(R.string.waiting_for_yesterday), 14.sp, c.muted)
             return@Column
         }
-        KitOverline("Изменение за 24 часа", c.muted)
+        KitOverline(appText(R.string.change_in_24_hours), c.muted)
         KitLabel(signed(state, today.change, Formats::signedMoney), kitType(38.sp), tone(state, today.change, c))
         if (today.percent != null) {
-            KitSpaced(signed(state, today.percent, Formats::signedPercent) + " к стоимости сутки назад", 13.sp, c.muted)
+            KitSpaced(appText(R.string.vs_value_day_ago, signed(state, today.percent, Formats::signedPercent)), 13.sp,
+                c.muted)
         }
         KitSpaced(Insights.todayStory(today), 14.sp, c.ink)
         Spacer(Modifier.height(14.dp))
         KitHairline(c.line)
-        for (line in moverLines(state, c, actions::assetName)) MoverRow(line, c, press) { actions.openAsset(line.coin) }
-        KitSpaced(todayNote(state.coinCount - today.movers.size), 12.sp, c.muted)
+        val context = LocalContext.current
+        for (line in moverLines(context, state, c, actions::assetName)) {
+            MoverRow(line, c, press) { actions.openAsset(line.coin) }
+        }
+        KitSpaced(todayNote(context, state.coinCount - today.movers.size), 12.sp, c.muted)
     }
 }
 
@@ -199,14 +199,14 @@ fun NotePage(text: String, tone: Int) {
 @Composable
 fun AnalysisPage(report: Insights.Report, animate: Boolean, c: InsightsColors) {
     Column(Modifier.fillMaxWidth()) {
-        KitOverline("Составлено по вашим данным", c.muted)
+        KitOverline(appText(R.string.built_from_your_data), c.muted)
         Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
             KitLabel(report.score.toString() + " / 100", kitType(34.sp), c.ink)
-            KitSpaced("Профиль риска: " + report.level, 13.sp, c.muted)
+            KitSpaced(appText(R.string.risk_profile, report.level), 13.sp, c.muted)
             RiskScale(report.score, c, Modifier.padding(top = 8.dp).fillMaxWidth().height(18.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
-                KitLabel("консервативный", kitType(11.sp), c.muted, Modifier.weight(1f))
-                KitLabel("агрессивный", kitType(11.sp), c.muted, Modifier.weight(1f), TextAlign.End)
+                KitLabel(appText(R.string.conservative), kitType(11.sp), c.muted, Modifier.weight(1f))
+                KitLabel(appText(R.string.aggressive), kitType(11.sp), c.muted, Modifier.weight(1f), TextAlign.End)
             }
         }
         KitHairline(c.line)
@@ -269,7 +269,7 @@ private const val FULL_SCORE = 100f
 /** A thin three-zone scale with a marker at the risk score. */
 @Composable
 private fun RiskScale(score: Int, c: InsightsColors, modifier: Modifier) {
-    val description = "Риск " + score + " из 100"
+    val description = appText(R.string.risk_score_said, score)
     Canvas(modifier.semantics { contentDescription = kitSpoken(description) }) {
         fun px(dp: Int) = (dp * density).roundToInt().toFloat()
         val w = size.width

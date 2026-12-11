@@ -185,4 +185,22 @@
     <string name="ascending">Ascending</string>
     <string name="descending">Descending</string>
     <string name="name_and_share">%1$s · share %2$s</string>
+
+    <!-- «Что произошло сегодня» and «Анализ портфеля». -->
+    <string name="analysis_amounts_hidden">Amounts are hidden. Show them to see the analysis.</string>
+    <string name="price_change">price %1$s</string>
+    <string name="mover_said">%1$s: %2$s, price %3$s. Open coin</string>
+    <string name="today_note">This counts price moves on the coins you hold now: purchases and sales during the day are never shown as growth or loss.</string>
+    <string name="waiting_for_yesterday">Waiting for yesterday\'s quotes. Pull down on the home screen to refresh prices.</string>
+    <string name="change_in_24_hours">Change in 24 hours</string>
+    <string name="vs_value_day_ago">%1$s vs. value 24 hours ago</string>
+    <string name="built_from_your_data">Built from your data</string>
+    <string name="risk_profile">Risk profile: %1$s</string>
+    <string name="conservative">conservative</string>
+    <string name="aggressive">aggressive</string>
+    <string name="risk_score_said">Risk %1$d of 100</string>
+    <plurals name="coins_without_yesterday_price">
+        <item quantity="one">Without yesterday\'s price: %1$d coin.</item>
+        <item quantity="other">Without yesterday\'s price: %1$d coins.</item>
+    </plurals>
 </resources>
