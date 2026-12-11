@@ -28,6 +28,9 @@ class CoinForms(private val activity: ComponentActivity) {
     /** The purchases the portfolio holds, as the ledger has them: none unless a test puts them here. */
     val ledger = mutableListOf<Portfolio.Purchase>()
 
+    /** The operations the portfolio holds, as the ledger has them: none unless a test puts them here. */
+    val ledgerOperations = mutableListOf<Portfolio.BalanceOperation>()
+
     /** The id of each purchase, operation and swap deleted, in turn: «purchase buy1», «operation fee1», «swap …». */
     val deleted = mutableListOf<String>()
 
@@ -55,7 +58,7 @@ class CoinForms(private val activity: ComponentActivity) {
         override fun quote(coin: String): Double? = if (coin == COIN) QUOTE else null
         override fun selectedCoin() = COIN
         override fun purchases(): List<Portfolio.Purchase> = ledger
-        override fun operations() = emptyList<Portfolio.BalanceOperation>()
+        override fun operations(): List<Portfolio.BalanceOperation> = ledgerOperations
         override fun checkBalances(
             purchases: List<Portfolio.Purchase>,
             operations: List<Portfolio.BalanceOperation>,

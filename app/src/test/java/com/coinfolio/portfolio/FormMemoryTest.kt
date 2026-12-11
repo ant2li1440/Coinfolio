@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.os.Bundle
 import android.os.Looper
-import android.os.Parcel
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -76,18 +75,6 @@ class FormMemoryTest {
     /** What [what] says, as a Bundle of strings. */
     private fun bundle(vararg what: Pair<String, String>) =
         Bundle().apply { what.forEach { putString(it.first, it.second) } }
-
-    /** [state] written out and read back, as the system keeps it while the process is gone. */
-    private fun parcelled(state: Bundle): Bundle {
-        val parcel = Parcel.obtain()
-        try {
-            parcel.writeBundle(state)
-            parcel.setDataPosition(0)
-            return checkNotNull(parcel.readBundle(javaClass.classLoader))
-        } finally {
-            parcel.recycle()
-        }
-    }
 
     /** What [memory] keeps in the activity's saved state. */
     private fun saved(memory: FormMemory): Bundle = Bundle().also { memory.save(it) }

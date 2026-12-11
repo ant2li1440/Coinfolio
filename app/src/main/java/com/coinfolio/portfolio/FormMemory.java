@@ -24,6 +24,7 @@ public final class FormMemory {
     private static final String ARGS = "args";
     private static final String FIELDS = "fields";
     private static final String FLAGS = "flags";
+    private static final String WORDS = "words";
 
     /** The forms opened that may still be on screen, the last opened last. */
     private final List<Form> open = new ArrayList<>();
@@ -40,6 +41,7 @@ public final class FormMemory {
         private final Bundle before;
         private final Map<String, KitFieldState> fields = new LinkedHashMap<>();
         private final Map<String, boolean[]> flags = new LinkedHashMap<>();
+        private final Map<String, String[]> words = new LinkedHashMap<>();
         private Dialog dialog;
 
         private Form(String kind, Bundle args, Bundle before) {
@@ -72,6 +74,18 @@ public final class FormMemory {
             return flag;
         }
 
+        /**
+         * The [size] words [name] of the form (what it chose: a coin's id, ticker, name and sign, say), none or as they
+         * were before the recreation: the form sets them in the array, which is kept as it is when the form is.
+         */
+        String[] words(String name, int size) {
+            Bundle chosen = before == null ? null : before.getBundle(WORDS);
+            String[] was = chosen == null ? null : chosen.getStringArray(name);
+            String[] kept = was != null && was.length == size ? was : new String[size];
+            words.put(name, kept);
+            return kept;
+        }
+
         /** The form is on screen in [dialog]: it is kept while the dialog is. */
         void shown(Dialog dialog) {
             this.dialog = dialog;
@@ -88,11 +102,14 @@ public final class FormMemory {
             }
             Bundle set = new Bundle();
             for (Map.Entry<String, boolean[]> f : flags.entrySet()) set.putBoolean(f.getKey(), f.getValue()[0]);
+            Bundle chosen = new Bundle();
+            for (Map.Entry<String, String[]> w : words.entrySet()) chosen.putStringArray(w.getKey(), w.getValue());
             Bundle form = new Bundle();
             form.putString(KIND, kind);
             form.putBundle(ARGS, args);
             form.putBundle(FIELDS, typed);
             form.putBundle(FLAGS, set);
+            form.putBundle(WORDS, chosen);
             return form;
         }
     }
