@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitLabel
@@ -68,7 +70,7 @@ private const val LINK_EDGE_DP = 10
 private fun Sold(sold: SoldCoins, c: KitColors, press: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(top = HEADING_GAP_DP.dp), verticalAlignment = KitCenterVertically) {
-            KitLabel("Проданные монеты", kitType(19.sp), c.ink, Modifier.weight(1f))
+            KitLabel(appText(R.string.sold_coins), kitType(19.sp), c.ink, Modifier.weight(1f))
             Link(sold.link, c, press) { sold.toggle.run() }
         }
         for (row in sold.rows) KitLedgerRow(row.line, c, press) { row.open.run() }
@@ -98,7 +100,7 @@ private fun Link(text: String, c: KitColors, press: Boolean, tap: () -> Unit) {
 @Composable
 private fun Exchanges(rows: List<SectionRow>, c: KitColors, press: Boolean) {
     Column(Modifier.fillMaxWidth()) {
-        KitLabel("Биржи", kitType(19.sp), c.ink, Modifier.padding(top = HEADING_GAP_DP.dp))
+        KitLabel(appText(R.string.exchanges), kitType(19.sp), c.ink, Modifier.padding(top = HEADING_GAP_DP.dp))
         for (row in rows) KitLedgerRow(row.line, c, press) { row.open.run() }
     }
 }

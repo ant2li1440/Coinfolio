@@ -2,6 +2,8 @@ package com.coinfolio.portfolio.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.Texts
 
@@ -28,3 +30,11 @@ sealed interface UiText {
         override fun said(context: Context): String = I18n.tr(text) ?: text
     }
 }
+
+/** The app's text [id] in the language it shows ([Texts]), said where it is drawn. */
+@Composable
+fun appText(@StringRes id: Int): String = Texts.get(LocalContext.current, id)
+
+/** The app's text [id] in the language it shows, with [args] in its places (%1$s, …), said where it is drawn. */
+@Composable
+fun appText(@StringRes id: Int, vararg args: Any): String = Texts.get(LocalContext.current, id, *args)

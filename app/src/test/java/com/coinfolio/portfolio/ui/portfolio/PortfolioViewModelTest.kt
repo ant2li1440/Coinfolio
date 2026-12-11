@@ -2,12 +2,15 @@ package com.coinfolio.portfolio.ui.portfolio
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,6 +44,8 @@ class PortfolioViewModelTest {
         return PortfolioAnalytics.calculate(Portfolio.holdings(buys, sold), quotes, ranks)
     }
 
+    @Before fun russian() = I18n.use(false)
+
     private fun model(saved: SavedStateHandle = SavedStateHandle()) = PortfolioViewModel(saved, settings)
 
     @Test fun soldCoinsLeaveTheListAndSearchMatchesNameOrTicker() {
@@ -52,8 +57,8 @@ class PortfolioViewModelTest {
         assertEquals(listOf("bitcoin"), m.rows(snapshot(), names).map { it.coin })
         m.query = "sol"
         assertEquals(emptyList<String>(), m.rows(snapshot(), names).map { it.coin })
-        assertEquals("Активы не найдены", PortfolioViewModel.emptyMessage(m.query))
-        assertEquals("Начните с первой покупки", PortfolioViewModel.emptyMessage(" "))
+        assertEquals("Активы не найдены", Texts.get(context, PortfolioViewModel.emptyMessage(m.query)))
+        assertEquals("Начните с первой покупки", Texts.get(context, PortfolioViewModel.emptyMessage(" ")))
     }
 
     @Test fun sortIsSavedInTheDeviceFileUnderItsOldKey() {

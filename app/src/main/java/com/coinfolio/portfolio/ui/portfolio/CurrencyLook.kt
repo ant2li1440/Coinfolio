@@ -14,11 +14,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
 
@@ -37,7 +38,7 @@ private const val CURRENCY_ENDS_DP = 6
 @Composable
 internal fun ValueLabel(look: CurrencyLook, colors: KitColors, motion: BooleanSupplier) {
     Row(verticalAlignment = KitCenterVertically) {
-        KitOverline("Стоимость портфеля", colors.muted, Modifier.weight(1f, fill = false), wrapped = true)
+        KitOverline(appText(R.string.portfolio_value), colors.muted, Modifier.weight(1f, fill = false), wrapped = true)
         Currency(look, colors, motion)
     }
 }
@@ -52,7 +53,7 @@ private fun Currency(look: CurrencyLook, colors: KitColors, motion: BooleanSuppl
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean, pressed)
     val view = LocalView.current
-    val spoken = kitSpoken("Валюта отображения: " + look.code + ". Сменить")
+    val spoken = appText(R.string.display_currency_change, look.code)
     val held = Modifier
         .graphicsLayer {
             scaleX = scale

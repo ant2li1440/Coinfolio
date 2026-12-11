@@ -29,6 +29,24 @@
     <string name="export_json">Экспорт JSON</string>
     <string name="import_json">Импорт JSON</string>
 
+    <!-- The home page. -->
+    <string name="portfolio_value">Стоимость портфеля</string>
+    <!-- What a screen reader hears at the display currency; %1$s: its code, "USD". -->
+    <string name="display_currency_change">Валюта отображения: %1$s. Сменить</string>
+    <string name="to_light_theme">Включить светлую тему</string>
+    <string name="to_dark_theme">Включить тёмную тему</string>
+    <string name="search_assets">Поиск активов</string>
+    <string name="portfolio_actions">Действия портфеля</string>
+    <string name="last_24_hours">За 24 часа</string>
+    <string name="what_happened_today">Что произошло сегодня</string>
+    <string name="today_waiting">Ждём вчерашние котировки — сводка появится, как только загрузится история цен.</string>
+    <string name="assets">Активы</string>
+    <string name="search_portfolio">Поиск в портфеле</string>
+    <string name="sort_assets">Сортировка активов</string>
+    <string name="first_purchase">Начните с первой покупки</string>
+    <string name="no_assets_found">Активы не найдены</string>
+    <string name="sold_coins">Проданные монеты</string>
+
     <!-- The settings list: its rows' titles, also the titles of their dialogs. -->
     <string name="appearance">Внешний вид</string>
     <string name="data_and_sources">Данные и источники</string>

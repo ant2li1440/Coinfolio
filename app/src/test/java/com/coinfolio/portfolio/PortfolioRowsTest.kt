@@ -112,7 +112,7 @@ class PortfolioRowsTest {
         assertEquals(listOf("Загружаем портфель…"), shownTexts(shown()))
         ready = true
         model.query = "zzz"
-        assertEquals(listOf(PortfolioViewModel.emptyMessage("zzz")), shownTexts(shown()))
+        assertEquals(listOf("Активы не найдены"), shownTexts(shown()))
     }
 
     @Test fun anotherSortRedrawsAndTheSameOneDoesNot() {

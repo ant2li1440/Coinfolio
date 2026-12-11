@@ -23,6 +23,22 @@
     <string name="export_json">Export JSON</string>
     <string name="import_json">Import JSON</string>
 
+    <string name="portfolio_value">Portfolio value</string>
+    <string name="display_currency_change">Display currency: %1$s. Change</string>
+    <string name="to_light_theme">Switch to light theme</string>
+    <string name="to_dark_theme">Switch to dark theme</string>
+    <string name="search_assets">Search assets</string>
+    <string name="portfolio_actions">Portfolio actions</string>
+    <string name="last_24_hours">Last 24 hours</string>
+    <string name="what_happened_today">What happened today</string>
+    <string name="today_waiting">Waiting for yesterday\'s quotes — the summary appears once price history loads.</string>
+    <string name="assets">Assets</string>
+    <string name="search_portfolio">Search portfolio</string>
+    <string name="sort_assets">Sort assets</string>
+    <string name="first_purchase">Start with your first purchase</string>
+    <string name="no_assets_found">No assets found</string>
+    <string name="sold_coins">Sold coins</string>
+
     <string name="appearance">Appearance</string>
     <string name="data_and_sources">Data and sources</string>
     <string name="exchanges">Exchanges</string>

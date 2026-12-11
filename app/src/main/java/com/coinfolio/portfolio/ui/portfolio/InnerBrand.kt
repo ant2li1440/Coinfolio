@@ -15,6 +15,8 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.em
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.HeadingColors
 import com.coinfolio.portfolio.ui.kit.HeadingEye
 import com.coinfolio.portfolio.ui.kit.IconLook
@@ -65,14 +67,14 @@ internal fun InnerBrandRow(
     Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
         Text(BRAND, Modifier.weight(1f), Color(colors.ink), style = logoType(kitViewSize(LOGO_SP), 0.em))
         val icon = IconLook(if (brand.dark) "sun" else "moon", colors.accent, colors.raised)
-        val label = if (brand.dark) "Включить светлую тему" else "Включить тёмную тему"
+        val label = appText(if (brand.dark) R.string.to_light_theme else R.string.to_dark_theme)
         val switch = Modifier.onGloballyPositioned { at ->
             val box = at.boundsInRoot()
             placed(Rect(box.left.roundToInt(), box.top.roundToInt(), box.right.roundToInt(), box.bottom.roundToInt()))
         }
         Box(switch) { KitIconButton(icon, label, motion) { brand.theme.run() } }
-        brand.search?.let { search -> BrandButton("search", "Поиск активов", colors, motion, search) }
-        brand.menu?.let { menu -> BrandButton("more", "Действия портфеля", colors, motion, menu) }
+        brand.search?.let { search -> BrandButton("search", appText(R.string.search_assets), colors, motion, search) }
+        brand.menu?.let { menu -> BrandButton("more", appText(R.string.portfolio_actions), colors, motion, menu) }
         brand.eye?.let { eye -> KitEye(eye.look, motion) { eye.toggle.run() } }
     }
 }
