@@ -80,6 +80,19 @@ class TextsTest {
         assertEquals("Currency: ", Texts.get(app, R.string.currency_said))
     }
 
+    /** A count takes the form of its word that each language gives it, as Formats.plural chose it. */
+    @Test fun aCountTakesTheFormOfItsWord() {
+        I18n.use(false)
+        val russian = listOf(1, 2, 5, 11, 21, 22, 25).map { missing(it) }
+        assertEquals(listOf("1 монета.", "2 монеты.", "5 монет.", "11 монет.", "21 монета.", "22 монеты.", "25 монет."),
+            russian.map { it.removePrefix("Без вчерашней цены: ") })
+        I18n.use(true)
+        assertEquals(listOf("Without yesterday's price: 1 coin.", "Without yesterday's price: 2 coins."),
+            listOf(missing(1), missing(2)))
+    }
+
+    private fun missing(count: Int) = Texts.plural(app, R.plurals.coins_without_yesterday_price, count, count)
+
     /**
      * Texts whose English their screen said itself (I18n.t with both languages), not through the dictionary: what it
      * said. The analytics screen said « and N more» after the coins without quotes; the dictionary says « и ещё » as

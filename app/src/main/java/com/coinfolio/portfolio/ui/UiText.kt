@@ -16,7 +16,7 @@ sealed interface UiText {
     fun said(context: Context): String
 
     /** The app's text [id], with [args] in its places (%1$s, …); an argument that is itself a [UiText] is said too. */
-    data class Resource(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiText {
+    data class Resource @JvmOverloads constructor(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiText {
         @Suppress("SpreadOperator") // a text has a few arguments: copying them costs nothing
         override fun said(context: Context): String {
             if (args.isEmpty()) return Texts.get(context, id)

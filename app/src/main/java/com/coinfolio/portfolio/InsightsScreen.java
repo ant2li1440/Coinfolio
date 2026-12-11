@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.UiText;
 import com.coinfolio.portfolio.ui.insights.InsightsActions;
 import com.coinfolio.portfolio.ui.insights.InsightsColors;
 import com.coinfolio.portfolio.ui.insights.InsightsPages;
@@ -42,20 +43,20 @@ final class InsightsScreen {
 
     /** The note in place of the figures while the portfolio loads. */
     PagePart loading() {
-        return note(InsightsPages.LOADING, false);
+        return note(new UiText.Resource(R.string.loading_portfolio), false);
     }
 
     /** The analysis's note while the amounts are hidden. */
     PagePart hidden() {
-        return note(InsightsPages.HIDDEN, false);
+        return note(new UiText.Resource(R.string.analysis_amounts_hidden), false);
     }
 
     /** Why the portfolio could not be counted ([message]), in place of the figures. */
     PagePart failed(String message) {
-        return note(message, true);
+        return note(new UiText.Made(message == null ? "" : message), true);
     }
 
-    private PagePart note(String text, boolean failed) {
+    private PagePart note(UiText text, boolean failed) {
         return pages.note(text, failed, host.amountsHidden(), InsightsColors.from(kit.palette));
     }
 

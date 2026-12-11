@@ -223,4 +223,30 @@
     <string name="descending">По убыванию</string>
     <!-- %1$s: a coin's name; %2$s: its share of the portfolio, "12,5%". -->
     <string name="name_and_share">%1$s · доля %2$s</string>
+
+    <!-- «Что произошло сегодня» and «Анализ портфеля». -->
+    <string name="analysis_amounts_hidden">Суммы скрыты. Откройте их, чтобы увидеть анализ.</string>
+    <!-- Under a coin that moved today. %1$s: its price change, "+2,1%". In mover_said, what a screen reader hears
+         for it: %1$s its name, %2$s its move in money, "+$120,00", %3$s its price change. -->
+    <string name="price_change">цена %1$s</string>
+    <string name="mover_said">%1$s: %2$s, цена %3$s. Открыть монету</string>
+    <string name="today_note">Считается движение цены на монеты, которые у вас есть сейчас: покупки и продажи за сутки не выдаются за рост или падение.</string>
+    <string name="waiting_for_yesterday">Ждём вчерашние котировки. Потяните главный экран вниз, чтобы обновить цены.</string>
+    <string name="change_in_24_hours">Изменение за 24 часа</string>
+    <!-- %1$s: the day's change in percent, "+1,8%". -->
+    <string name="vs_value_day_ago">%1$s к стоимости сутки назад</string>
+    <string name="built_from_your_data">Составлено по вашим данным</string>
+    <!-- %1$s: the risk profile, «умеренный». -->
+    <string name="risk_profile">Профиль риска: %1$s</string>
+    <string name="conservative">консервативный</string>
+    <string name="aggressive">агрессивный</string>
+    <!-- What a screen reader hears for the risk scale. %1$d: the risk score. -->
+    <string name="risk_score_said">Риск %1$d из 100</string>
+    <!-- After the note of «Что произошло сегодня»: how many coins have no price from yesterday. %1$d: how many. -->
+    <plurals name="coins_without_yesterday_price">
+        <item quantity="one">Без вчерашней цены: %1$d монета.</item>
+        <item quantity="few">Без вчерашней цены: %1$d монеты.</item>
+        <item quantity="many">Без вчерашней цены: %1$d монет.</item>
+        <item quantity="other">Без вчерашней цены: %1$d монеты.</item>
+    </plurals>
 </resources>
