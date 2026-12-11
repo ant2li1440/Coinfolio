@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
-import android.view.View;
+import androidx.activity.ComponentActivity;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 
 /** Appearance only. No portfolio, account, price or history storage is accessed here. */
 public final class AuroraTheme {
@@ -74,15 +76,20 @@ public final class AuroraTheme {
         activity.setTheme(isDark(activity) ? R.style.AuroraDark : R.style.AuroraLight);
     }
 
-    /** Call after super.onCreate and on an appearance change. Insets remain activity-owned. */
-    public static void applyWindow(Activity activity) {
+    /**
+     * Call after super.onCreate and on an appearance change. The window is laid out edge to edge, under the system
+     * bars, on every Android as Android 15 lays it out: the page keeps clear of the bars itself (ScreenFrame). Until
+     * Android 15 the bars are painted in the page's colours, the status bar as the page, the navigation bar as the
+     * tabs, with icons dark on light and light on dark; from 15 on Android paints them no more.
+     */
+    public static void applyWindow(ComponentActivity activity) {
         Palette palette = palette(activity);
         activity.getWindow().setBackgroundDrawable(new ColorDrawable(palette.background));
-        activity.getWindow().setStatusBarColor(palette.background);
-        activity.getWindow().setNavigationBarColor(palette.card);
-        View decor = activity.getWindow().getDecorView();
-        int flags = decor.getSystemUiVisibility();
-        int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        decor.setSystemUiVisibility(palette.dark ? flags & ~lightFlags : flags | lightFlags);
+        EdgeToEdge.enable(activity, bar(palette, palette.background), bar(palette, palette.card));
+    }
+
+    /** A system bar painted [color], its icons as the [palette] is: dark icons on light, light on dark. */
+    private static SystemBarStyle bar(Palette palette, int color) {
+        return palette.dark ? SystemBarStyle.dark(color) : SystemBarStyle.light(color, color);
     }
 }
