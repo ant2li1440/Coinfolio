@@ -165,12 +165,18 @@ class CoinPickerLookTest {
         val panel = panel(dialog)
         val drawn = drawn(root)
         val at = IntArray(2).also { panel.getLocationInWindow(it) }
-        return Bitmap.createBitmap(drawn, at[0], at[1], panel.width, panel.height)
+        // All of the panel, as a column in its ScrollView is: with larger type the part out of sight below too.
+        return Bitmap.createBitmap(drawn, at[0], at[1], panel.width, panel.height + UiScroll.belowSight(panel))
     }
 
-    /** The dialog's scrolling panel: the fields and what is under them. */
-    private fun panel(dialog: Dialog): View =
-        (dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0)
+    /**
+     * The dialog's scrolling panel: the fields and what is under them. «Добавить монету» is a column of Views in a
+     * ScrollView; «Данные монеты», once one too, is now one view drawn by Compose.
+     */
+    private fun panel(dialog: Dialog): View {
+        val form = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
+        return if (form is ScrollView) form.getChildAt(0) else form
+    }
 
     /** The dialog's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
