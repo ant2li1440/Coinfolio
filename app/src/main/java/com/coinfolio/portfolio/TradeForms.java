@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.content.DialogInterface;
+import android.os.Bundle;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.FormButton;
@@ -16,6 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * The forms for coins leaving or arriving without a purchase: sale (with the average-cost
@@ -27,6 +29,13 @@ final class TradeForms {
      * the same in every language.
      */
     private static final String SWAP_NOTE = "на ";
+
+    /** The sale form in FormMemory. */
+    static final String SALE = "sale";
+    /** The income form in FormMemory. */
+    static final String INCOME = "income";
+    /** The swap form in FormMemory. */
+    static final String SWAP = "swap";
 
     private final OperationForms.Host host;
     private final FormParts parts;
@@ -50,12 +59,13 @@ final class TradeForms {
         BooleanSupplier session = host.session();
         Portfolio.Asset from = host.asset(coinId);
         Portfolio.Asset[] to = {null};
-        KitFieldState date = new KitFieldState(Portfolio.displayDate(LocalDate.now().toString()));
-        KitFieldState given = new KitFieldState("");
+        FormMemory.Form kept = host.forms().open(SWAP, args(coinId, null));
+        KitFieldState date = kept.field("date", Portfolio.displayDate(LocalDate.now().toString()));
+        KitFieldState given = kept.field("given", "");
         FormButton target = new FormButton(text(R.string.choose_received_coin), false, () -> {});
-        KitFieldState received = new KitFieldState("");
+        KitFieldState received = kept.field("received", "");
         FormWords receivedWords = new FormWords(FormParts.NO_WORDS);
-        KitFieldState value = new KitFieldState("");
+        KitFieldState value = kept.field("value", "");
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.note(text(R.string.you_give, from.symbol), 19),
@@ -64,7 +74,10 @@ final class TradeForms {
                 parts.field(text(R.string.coins_received), received, receivedWords, KitKeyboard.DECIMAL),
                 parts.field(text(R.string.trade_value), value, KitKeyboard.DECIMAL), parts.preview(preview),
                 parts.error(error));
-        boolean[] valueEdited = {false}, filling = {false};
+        // Whether the deal's value is typed over, and no longer follows the coins given at today's price.
+        boolean[] valueEdited = kept.flag("valueTypedOver", false), filling = {false};
+        // The coin received: its id, ticker, name and sign, kept with the form.
+        String[] chosen = kept.words("receivedCoin", 4);
         Runnable update = () -> {
             try {
                 double give = FormParts.number(given);
@@ -85,12 +98,21 @@ final class TradeForms {
                 preview.setText(text(R.string.enter_quantities_and_value));
             }
         };
-        target.setAction(() -> host.chooseAsset(picked -> {
+        Consumer<Portfolio.Asset> receive = picked -> {
             to[0] = picked;
+            chosen[0] = picked.id;
+            chosen[1] = picked.symbol;
+            chosen[2] = picked.name;
+            chosen[3] = picked.glyph;
             target.setTitle(text(R.string.you_receive, picked.symbol));
             receivedWords.reword(new KitFieldWords(text(R.string.received_of, picked.symbol), ""));
             update.run();
-        }));
+        };
+        target.setAction(() -> host.chooseAsset(receive));
+        // Chosen before a recreation: the form opens again with it.
+        if (Portfolio.validCoinId(chosen[0])) {
+            receive.accept(new Portfolio.Asset(chosen[0], chosen[1], chosen[2], chosen[3]));
+        }
         given.hear(typed -> update.run());
         received.hear(typed -> update.run());
         // A value the form fills itself is not an edit, and re-running the preview from it would loop.
@@ -131,6 +153,7 @@ final class TradeForms {
             }
         });
         host.showForm(dialog);
+        kept.shown(dialog);
     }
 
     /** Income: staking, earn, airdrop. The coins' value at receipt is their cost basis and is income. */
@@ -139,11 +162,12 @@ final class TradeForms {
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
         Double quote = host.quote(coinId);
-        KitFieldState date = new KitFieldState(
+        FormMemory.Form kept = host.forms().open(INCOME, args(coinId, existing));
+        KitFieldState date = kept.field("date",
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
-        KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.quantity));
-        KitFieldState price = new KitFieldState(FormParts.defaultPrice(existing, quote));
-        KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
+        KitFieldState amount = kept.field("quantity", existing == null ? "" : Double.toString(existing.quantity));
+        KitFieldState price = kept.field("price", FormParts.defaultPrice(existing, quote));
+        KitFieldState note = kept.field("note", existing == null ? "" : existing.note);
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
@@ -189,6 +213,7 @@ final class TradeForms {
             }
         });
         host.showForm(dialog);
+        kept.shown(dialog);
     }
 
     /** Sale form: quantity, price, USD actually received (after the exchange fee), date and note. */
@@ -196,13 +221,14 @@ final class TradeForms {
         if (!parts.canEdit()) return;
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
-        KitFieldState date = new KitFieldState(
+        FormMemory.Form kept = host.forms().open(SALE, args(coinId, existing));
+        KitFieldState date = kept.field("date",
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
         Double quote = host.quote(coinId);
-        KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.soldQuantity()));
-        KitFieldState price = new KitFieldState(FormParts.defaultPrice(existing, quote));
-        KitFieldState received = new KitFieldState(existing == null ? "" : Double.toString(existing.proceeds));
-        KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
+        KitFieldState amount = kept.field("quantity", existing == null ? "" : Double.toString(existing.soldQuantity()));
+        KitFieldState price = kept.field("price", FormParts.defaultPrice(existing, quote));
+        KitFieldState received = kept.field("received", existing == null ? "" : Double.toString(existing.proceeds));
+        KitFieldState note = kept.field("note", existing == null ? "" : existing.note);
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
@@ -213,7 +239,8 @@ final class TradeForms {
                 parts.field(text(R.string.received_to_account), received, KitKeyboard.DECIMAL),
                 parts.field(text(R.string.comment), note, KitKeyboard.TEXT), parts.preview(preview),
                 parts.error(error));
-        boolean[] receivedEdited = {existing != null};
+        // Whether what was received is typed over, and no longer follows the coins sold times the price.
+        boolean[] receivedEdited = kept.flag("receivedTypedOver", existing != null);
         boolean[] filling = {false};
         Runnable updatePreview = () -> {
             try {
@@ -278,5 +305,29 @@ final class TradeForms {
             }
         });
         host.showForm(dialog);
+        kept.shown(dialog);
+    }
+
+    /** What opens a form of [coinId] again (FormMemory): the coin, and the operation it edits if any. */
+    private static Bundle args(String coinId, Portfolio.BalanceOperation existing) {
+        Bundle args = new Bundle();
+        args.putString("coin", coinId);
+        if (existing != null) args.putString("operation", existing.id);
+        return args;
+    }
+
+    /**
+     * Opens the form [kind] kept before a recreation (FormMemory) again, for what [args] says: the sale or income it
+     * edited (none if it was deleted since, on another device), or a new one, or a swap, of the coin.
+     */
+    void reopen(String kind, Bundle args) {
+        String coinId = args.getString("coin"), id = args.getString("operation");
+        if (coinId == null) return;
+        Portfolio.BalanceOperation existing = null;
+        for (Portfolio.BalanceOperation o : host.operations()) if (o.id.equals(id)) existing = o;
+        if (id != null && existing == null) return;
+        if (SALE.equals(kind)) showSale(existing, coinId);
+        else if (INCOME.equals(kind)) showIncome(existing, coinId);
+        else if (SWAP.equals(kind)) showSwap(coinId);
     }
 }

@@ -105,6 +105,7 @@ final class OperationForms {
     /** Opens the form [kind] kept before a recreation (FormMemory) again, for what [args] says. */
     void reopen(String kind, Bundle args) {
         if (PurchaseForm.KIND.equals(kind)) purchaseForm.reopen(args);
+        else trade.reopen(kind, args);
     }
 
     /** «Изменить покупку» / «Удалить покупку»; a swap's purchase opens the swap. */
