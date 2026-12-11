@@ -46,6 +46,14 @@
     <string name="notifications_off">Выключены</string>
     <string name="settings_backup_summary">Автокопии и JSON</string>
 
+    <!-- The «Настройки» page: its back button, a refusal of notifications, the account. -->
+    <string name="to_portfolio">К портфелю</string>
+    <string name="notifications_refused">Уведомления выключены</string>
+    <string name="notifications_refused_note">Android не разрешил приложению показывать уведомления. Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.</string>
+    <string name="understood">Понятно</string>
+    <string name="personal_account">Личный аккаунт</string>
+    <string name="sign_out">Выйти из аккаунта</string>
+
     <!-- «О приложении». %1$s: the app's version, "3.2.2". -->
     <string name="about_version">Версия %1$s</string>
     <string name="about_text">Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.</string>

@@ -89,8 +89,9 @@ final class SettingsPage {
 
     /** The page as [parts] of a page drawn as one Compose view: its heading and the list of sections. */
     void addTo(List<PagePart> parts) {
-        HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
-        Heading heading = new Heading("Настройки", 22, back, "settings", host.eye(), Collections.emptyList());
+        HeadingButton back = new HeadingButton("back", text(R.string.to_portfolio), host::back);
+        Heading heading = new Heading(text(R.string.settings), 22, back, "settings", host.eye(),
+                Collections.emptyList());
         parts.add(kit.headingPart(heading));
         parts.add(settingsHost().part(kit.palette));
         shown = true;
@@ -143,10 +144,9 @@ final class SettingsPage {
         if (request != NOTIFICATIONS) return false;
         if (!DailySummary.permitted(activity)) {
             DailySummary.setEnabled(activity, false);
-            host.question().setTitle("Уведомления выключены")
-                    .setMessage("Android не разрешил приложению показывать уведомления. "
-                            + "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.")
-                    .setPositiveButton("Понятно", null).show();
+            host.question().setTitle(text(R.string.notifications_refused))
+                    .setMessage(text(R.string.notifications_refused_note))
+                    .setPositiveButton(text(R.string.understood), null).show();
         }
         host.render();
         return true;
@@ -155,8 +155,8 @@ final class SettingsPage {
     /** «Аккаунт и синхронизация»: the e-mail and «Выйти из аккаунта». */
     private void showAccount() {
         String email = host.email();
-        showActions("Аккаунт и синхронизация", email == null ? "Личный аккаунт" : email,
-                new String[]{"Выйти из аккаунта"}, new Runnable[]{host::signOut});
+        showActions(text(R.string.account_and_sync), email == null ? text(R.string.personal_account) : email,
+                new String[]{text(R.string.sign_out)}, new Runnable[]{host::signOut});
     }
 
     /**
@@ -168,9 +168,14 @@ final class SettingsPage {
         KitDialog.Builder builder = host.question().setTitle(title)
                 .setItems(labels, (dialog, index) -> {
                     if (session.getAsBoolean()) actions[index].run();
-                }).setNegativeButton("Закрыть", null);
+                }).setNegativeButton(text(R.string.close), null);
         if (message != null) builder.setTitle(title + "\n" + message);
         builder.show();
+    }
+
+    /** The app's text [id] in the language it shows ([Texts]). */
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 
     private String versionName() {
