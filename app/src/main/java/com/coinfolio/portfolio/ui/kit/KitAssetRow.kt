@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** From this size of its text a row's sign is larger (ViewKit.assetRow). */
+/** From this size of its text a row's sign is larger, as in the row of Views. */
 private const val LARGE_TEXT_SP = 22
 private const val SIGN_DP = 36
 private const val LARGE_SIGN_DP = 44
@@ -17,7 +17,7 @@ private const val LARGE_SIGN_DP = 44
 private const val GAP_DP = 12
 
 /**
- * A row that names a coin, as ViewKit.assetRow lays it out in Views: the coin's [sign] (KitCoinSign, 36dp across, or
+ * A row that names a coin, as the row of Views laid it out: the coin's [sign] (KitCoinSign, 36dp across, or
  * 44dp for a text from 22sp), and [title] at [size] sp, semi-bold, in [ink] (as KitFormText), 12dp after the sign,
  * each centred in the row's height. The title has all the room left, as the TextView had: the overhang of its last
  * letter is drawn, not cut at the end of the text. [padding] goes round it: 6dp above and below in a form; 12dp at the

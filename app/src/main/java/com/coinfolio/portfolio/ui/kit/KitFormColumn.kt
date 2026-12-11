@@ -45,7 +45,7 @@ private const val FIELD_ABOVE_DP = 3
 /** A button is this far above and below what is round it (PageButtonView's margins). */
 private const val BUTTON_ENDS_DP = 4
 
-/** A row naming a coin has this much above and below it (ViewKit.assetRow). */
+/** A row naming a coin has this much above and below it, as the row of Views had. */
 private const val ASSET_ENDS_DP = 6
 
 /**
@@ -270,7 +270,7 @@ object KitForm {
     }
 
     /**
-     * A row naming a coin (ViewKit.assetRow): its [sign] in the form's colours and [title] at [size] sp beside it, 6dp
+     * A row naming a coin ([KitAssetRow]): its [sign] in the form's colours and [title] at [size] sp beside it, 6dp
      * above and below.
      */
     @JvmStatic
@@ -291,7 +291,7 @@ object KitForm {
     /**
      * The coins [finds] lists now, one under another, no margins: each a coin's row (as [asset] draws it, at 14sp) on
      * the raised colour with 14dp corners, 8dp in from its sides and 10dp from its top and bottom, a tap on it running
-     * its [FormFind.choose] (a row ViewKit.assetRow made, padded, on ViewKit.background); nothing while none is listed.
+     * its [FormFind.choose] (as the row of Views was padded, on its background); nothing while none is listed.
      */
     @JvmStatic
     fun found(finds: FormFinds): FormPart = object : FormPart(0, 0) {

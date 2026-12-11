@@ -20,7 +20,6 @@ import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
-import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
@@ -200,8 +199,8 @@ final class AccountDialogs {
     }
 
     /**
-     * Colours each view by its role tag; a date picker keeps the platform's own, and a coin's sign and a button of the
-     * dialog drawn by Compose draw themselves in the colours they are given.
+     * Colours each view by its role tag; a date picker keeps the platform's own, and a button of the dialog drawn by
+     * Compose draws itself in the colours it is given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -211,10 +210,6 @@ final class AccountDialogs {
         }
         if (view instanceof FormColumnView) {
             ((FormColumnView) view).restyle(kit.formLook());
-            return;
-        }
-        if (view instanceof KitCoinSignView) {
-            kit.recolor((KitCoinSignView) view);
             return;
         }
         if (view instanceof PageButtonView) {

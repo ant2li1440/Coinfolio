@@ -18,8 +18,6 @@ import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingColors;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
-import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
-import com.coinfolio.portfolio.ui.kit.KitCoinSigns;
 import com.coinfolio.portfolio.ui.kit.KitFieldFit;
 import com.coinfolio.portfolio.ui.kit.KitFieldLook;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
@@ -194,44 +192,11 @@ final class ViewKit {
         return new KitCoinSignLook(asset.id, asset.name, asset.glyph, palette.raised, accent, logos);
     }
 
-    /** Gives [sign] the colours [coinSign] gives a sign now: after the theme changed under it. */
-    void recolor(KitCoinSignView sign) {
-        sign.recolor(palette.raised, accent);
-    }
-
-    /** The sign of [asset], [size] dp across: its logo, or its letter until the logo comes (KitCoinSign). */
-    View coinIcon(Portfolio.Asset asset, int size) {
-        View sign = KitCoinSigns.view(context, coinSign(asset), size);
-        sign.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
-        return sign;
-    }
-
-    /**
-     * A row that names [asset] in a dialog or a form (a coin search result, the coin's preview, the coin of a trade
-     * form): its sign, and «name · symbol» in [size] sp beside it, with «ID: …» under them when [showId]. The name is
-     * drawn by Compose ([formText]).
-     */
-    LinearLayout assetRow(Portfolio.Asset asset, int size, boolean showId) {
-        return assetRow(asset, size, formText(assetTitle(asset, showId), size, ink, true));
-    }
-
     /** The sign of each of [coins] as [coinSign] gives it now, in their order: for the list of «Выберите монету». */
     List<KitCoinSignLook> coinSigns(List<Portfolio.Asset> coins) {
         List<KitCoinSignLook> signs = new ArrayList<>();
         for (Portfolio.Asset coin : coins) signs.add(coinSign(coin));
         return signs;
-    }
-
-    private LinearLayout assetRow(Portfolio.Asset asset, int size, View title) {
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(6), 0, dp(6));
-        row.addView(coinIcon(asset, size >= 22 ? 44 : 36));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.setMargins(dp(12), 0, 0, 0);
-        row.addView(title, lp);
-        return row;
     }
 
     /** What a row naming [asset] says: «name · symbol», and «ID: …» under them when [showId]. */

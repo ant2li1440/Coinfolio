@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitAssetRow
+import com.coinfolio.portfolio.ui.kit.KitCoinSign
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -37,7 +38,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * A coin's sign outside the home rows, pixel for pixel as the screen shows it: on the coin page (64dp), in the
  * purchase form (38dp), and in the rows that name a coin, 36dp with the coin's name beside it: in the list of coins of
- * «Выберите монету» (KitAssetRow; recorded from the Spinner's rows of Views) and in the trade forms (ViewKit.assetRow).
+ * «Выберите монету» and in the trade forms (KitAssetRow; recorded from the Spinner's rows of Views and from the forms'
+ * rows of Views). Each drawn by Compose (KitCoinSign) in a view of its own, as the screens draw it.
  * The coin's letter on its disc while there is no logo, «◈» for a coin with none; once the logo is loaded, the logo
  * alone over the whole disc, said as «Логотип …». Recorded in coin-signs/, so the sign can be drawn another way (by
  * Compose) and shown to look the same.
@@ -203,6 +205,7 @@ class CoinSignLookTest {
         const val LOGO_PIXELS = 64
         const val EDGE = 3
         const val HERO_DP = 64
+        const val FORM_DP = 38
         const val ROW_DP = 36
 
         val THEMES = listOf("light", "dark")
@@ -217,26 +220,36 @@ class CoinSignLookTest {
         const val PICKER = 3
 
         val SCENES = listOf(
-            Scene("hero bitcoin") { kit, _ -> kit.coinIcon(BITCOIN, HERO_DP) },
-            Scene("form ethereum") { kit, _ -> kit.coinIcon(ETHEREUM, 38) },
-            Scene("form unmarked") { kit, _ -> kit.coinIcon(UNMARKED, 38) },
-            Scene("picker bitcoin") { kit, context -> pickerRow(kit, context, BITCOIN, 15, false) },
-            Scene("picker ethereum id") { kit, context -> pickerRow(kit, context, ETHEREUM, 14, true) },
-            Scene("trade unmarked") { kit, _ -> kit.assetRow(UNMARKED, 17, false) },
+            Scene("hero bitcoin") { kit, context -> sign(kit, context, BITCOIN, HERO_DP) },
+            Scene("form ethereum") { kit, context -> sign(kit, context, ETHEREUM, FORM_DP) },
+            Scene("form unmarked") { kit, context -> sign(kit, context, UNMARKED, FORM_DP) },
+            Scene("picker bitcoin") { kit, context -> assetRow(kit, context, BITCOIN, 15, false) },
+            Scene("picker ethereum id") { kit, context -> assetRow(kit, context, ETHEREUM, 14, true) },
+            Scene("trade unmarked") { kit, context -> assetRow(kit, context, UNMARKED, 17, false) },
         )
 
         /**
-         * A row of the list of coins in «Выберите монету», as CoinChoice draws it (KitAssetRow), in a view of its
-         * own: [coin]'s sign and its name at [size] sp, with its ID under it when [showId].
+         * [coin]'s sign [size] dp across, as the coin page and the purchase form draw it (KitCoinSign), in a view of
+         * its own as large as the sign.
          */
-        fun pickerRow(kit: ViewKit, context: Context, coin: Portfolio.Asset, size: Int, showId: Boolean): View =
+        fun sign(kit: ViewKit, context: Context, coin: Portfolio.Asset, size: Int): View = ComposeView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(kit.dp(size), kit.dp(size))
+            setContent { KitCoinSign(kit.coinSign(coin), size) }
+        }
+
+        /**
+         * A row naming a coin, as the list of coins of «Выберите монету» (CoinChoice) and the trade forms draw it
+         * (KitAssetRow), in a view of its own: [coin]'s sign and its name at [size] sp, with its ID under it when
+         * [showId].
+         */
+        fun assetRow(kit: ViewKit, context: Context, coin: Portfolio.Asset, size: Int, showId: Boolean): View =
             ComposeView(context).apply {
                 setContent {
                     KitAssetRow(kit.coinSign(coin), ViewKit.assetTitle(coin, showId), size, kit.ink, ROW_PADDING)
                 }
             }
 
-        /** Above and below a row, as round the row the list of coins shows chosen. */
+        /** Above and below a row, as in a form and round the row the list of coins shows chosen. */
         val ROW_PADDING = PaddingValues(vertical = 6.dp)
     }
 }

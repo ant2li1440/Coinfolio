@@ -1,12 +1,7 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
-import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.widget.FrameLayout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -93,42 +87,5 @@ fun KitCoinSign(look: KitCoinSignLook, size: Int) {
                 style = kitType(kitViewSize(max(GLYPH_SMALLEST_SP, size / 2)), bold = true),
             )
         }
-    }
-}
-
-/** The coin's sign as a View, for pages and dialogs still made of Views. */
-object KitCoinSigns {
-    /** The sign [size] dp across ([KitCoinSign]) as a View: see [KitCoinSignView]. */
-    @JvmStatic
-    fun view(context: Context, look: KitCoinSignLook, size: Int): KitCoinSignView = KitCoinSignView(context, look, size)
-}
-
-/**
- * The sign [size] dp across ([KitCoinSign]) as a View, which composes once it is on a window: a row of Views can be
- * measured before it is on any window, and Compose cannot compose there. A dialog's window is given the activity's
- * lifecycle and saved state first ([ownWindowByActivity]), as a page's window has them. [recolor] gives it the colours
- * of a theme that changed while it is shown (a dialog restyled). Only made from code (ViewKit.coinIcon), never from a
- * layout file, so it needs no layout constructors.
- */
-@SuppressLint("ViewConstructor")
-class KitCoinSignView(context: Context, look: KitCoinSignLook, size: Int) : FrameLayout(context) {
-    private var look by mutableStateOf(look)
-
-    init {
-        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) {
-                ownWindowByActivity(view)
-                if (childCount > 0) return
-                val sign = ComposeView(context).apply { setContent { KitCoinSign(this@KitCoinSignView.look, size) } }
-                addView(sign, LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            }
-
-            override fun onViewDetachedFromWindow(view: View) = Unit
-        })
-    }
-
-    /** Draws the sign's disc in [disc] and its glyph in [ink] from now on; its logo stays. */
-    fun recolor(disc: Int, ink: Int) {
-        look = look.let { KitCoinSignLook(it.id, it.name, it.glyph, disc, ink, it.logos) }
     }
 }

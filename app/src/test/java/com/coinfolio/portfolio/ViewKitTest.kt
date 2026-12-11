@@ -114,15 +114,11 @@ class ViewKitTest {
     }
 
     /**
-     * A row naming a coin in a dialog or form says its name, and its ID when asked, in a text drawn by Compose; the
-     * list of coins in «Выберите монету» says the same of each coin, in the theme's ink, beside the coin's sign.
+     * A row naming a coin in a form says its name, and its ID when asked; the list of coins in «Выберите монету» says
+     * the same of each coin, in the theme's ink, beside the coin's sign.
      */
     @Test fun aCoinRowSaysItsCoinInComposeAsTheListOfCoinsDoes() {
         val ethereum = Portfolio.asset("ethereum")
-        val named = kit.assetRow(ethereum, 14, true).getChildAt(1) as KitFormLineView
-        assertEquals("Ethereum · ETH\nID: ethereum", named.getText())
-        assertEquals("aurora.text", named.tag)
-        assertEquals("Ethereum · ETH", (kit.assetRow(ethereum, 17, false).getChildAt(1) as KitFormLineView).getText())
         assertEquals("Ethereum · ETH\nID: ethereum", ViewKit.assetTitle(ethereum, true))
         assertEquals("Ethereum · ETH", ViewKit.assetTitle(ethereum, false))
         // The list of coins draws each name in the ink of the form it is in, beside its sign.
