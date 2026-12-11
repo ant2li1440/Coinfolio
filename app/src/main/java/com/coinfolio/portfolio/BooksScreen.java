@@ -1,11 +1,14 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.data.CloudRepository;
+import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 
 import java.util.ArrayList;
@@ -103,17 +106,16 @@ final class BooksScreen {
     /** A new portfolio when [id] is null, otherwise the name of an existing one and «В архив». */
     void edit(String id) {
         if (!host.requireRevealed() || host.repository() == null) return;
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
         KitFieldState name = new KitFieldState(id == null ? "" : name(id));
-        kit.field(box, "Название портфеля", name, NAME_WORDS, KitKeyboard.SENTENCES);
-        if (id == null) kit.addFormNote(box,
+        List<FormPart> form = new ArrayList<>();
+        form.add(KitForm.field("Название портфеля", name, NAME_WORDS, KitKeyboard.SENTENCES));
+        if (id == null) form.add(KitForm.note(
                 "Отдельный портфель со своими покупками, операциями и другими активами. "
                         + "Переключаться можно в шапке главного экрана.",
-                12, kit.muted);
+                12, FormTone.MUTED));
         BooleanSupplier session = host.session();
-        KitDialog.Builder builder = host.question().setTitle(id == null ? "Новый портфель" : "Портфель").setView(box)
+        KitDialog.Builder builder = host.question().setTitle(id == null ? "Новый портфель" : "Портфель")
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion()))
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", (d, w) -> {
                     if (!session.getAsBoolean()) return;
