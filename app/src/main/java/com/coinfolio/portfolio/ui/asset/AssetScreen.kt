@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,9 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.PagePart
 import java.util.Locale
 
@@ -92,15 +93,15 @@ fun Statement(state: AssetUiState, c: AssetColors) {
             }
             Rule(c)
         }
-        state.warning?.let { Note(it, 12, c.negative) }
-        if (state.tab == AssetTab.OVERVIEW) state.note?.let { Note(it, 14, c.muted) }
+        state.warning?.let { Note(appText(it), 12, c.negative) }
+        if (state.tab == AssetTab.OVERVIEW) state.note?.let { Note(appText(it), 14, c.muted) }
     }
 }
 
 @Composable
 private fun FigureCell(figure: Figure, c: AssetColors, modifier: Modifier) {
     Column(modifier.padding(top = 10.dp, bottom = 10.dp, end = 8.dp)) {
-        Text(I18n.tr(figure.label)!!.uppercase(Locale("ru")), style = VogueType.overline(), color = Color(c.muted))
+        Text(appText(figure.label).uppercase(Locale("ru")), style = VogueType.overline(), color = Color(c.muted))
         Text(figure.value, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(c.of(figure.tone)),
             modifier = Modifier.padding(top = 4.dp))
     }
@@ -111,7 +112,7 @@ fun Ledger(state: AssetUiState, c: AssetColors, openPurchase: (Portfolio.Purchas
            openOperation: (Portfolio.BalanceOperation) -> Unit) {
     if (state.tab != AssetTab.OPERATIONS) return
     Column(Modifier.fillMaxWidth()) {
-        state.note?.let { Note(it, 14, c.muted) }
+        state.note?.let { Note(appText(it), 14, c.muted) }
         for (line in state.ledger) {
             LedgerRow(line, c) {
                 line.purchase?.let(openPurchase)
@@ -127,8 +128,10 @@ fun Ledger(state: AssetUiState, c: AssetColors, openPurchase: (Portfolio.Purchas
 private fun LedgerRow(line: LedgerLine, c: AssetColors, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val title = I18n.tr(line.title)!!
-    val description = I18n.tr(line.description)!!
+    val context = LocalContext.current
+    val title = appText(line.title)
+    val description = line.description(context)
+    val detail = line.detail.said(context)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .background(if (pressed) Color(c.pressed) else Color.Transparent, RoundedCornerShape(16.dp))
@@ -149,8 +152,8 @@ private fun LedgerRow(line: LedgerLine, c: AssetColors, onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.End) {
             Text(line.amount, style = VogueType.text(14.sp, FontWeight.SemiBold), color = Color(c.of(line.tone)),
                 textAlign = TextAlign.End)
-            if (line.detail.isNotEmpty()) {
-                Text(I18n.tr(line.detail)!!, style = VogueType.text(12.sp), color = Color(c.muted),
+            if (detail.isNotEmpty()) {
+                Text(detail, style = VogueType.text(12.sp), color = Color(c.muted),
                     textAlign = TextAlign.End)
             }
         }
@@ -159,7 +162,7 @@ private fun LedgerRow(line: LedgerLine, c: AssetColors, onClick: () -> Unit) {
 
 @Composable
 private fun Note(text: String, size: Int, color: Int) {
-    Text(I18n.tr(text)!!, style = VogueType.text(size.sp), color = Color(color),
+    Text(text, style = VogueType.text(size.sp), color = Color(color),
         modifier = Modifier.padding(vertical = 5.dp))
 }
 

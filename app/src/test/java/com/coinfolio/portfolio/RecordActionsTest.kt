@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.domain.Portfolio
-import com.coinfolio.portfolio.ui.asset.AssetViewModel
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -110,7 +109,7 @@ class RecordActionsTest {
         val actions = latest()
 
         assertEquals(
-            listOf("${AssetViewModel.title(CoinForms.FEE)} · ${Portfolio.displayDate(CoinForms.FEE.date)}",
+            listOf("Комиссия · ${Portfolio.displayDate(CoinForms.FEE.date)}",
                 listOf("Изменить операцию", "Удалить операцию"), "Закрыть", false),
             offered(actions),
         )

@@ -3,13 +3,25 @@ package com.coinfolio.portfolio.ui.asset
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.domain.Portfolio
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
-/** The coin page's figures and ledger, computed without the activity. */
+/**
+ * The coin page's figures and ledger, computed without the activity; their texts said as the screen says them (in the
+ * app's language).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class AssetViewModelTest {
     private val nb = " "
     private val symbols = Symbols { coin -> mapOf("bitcoin" to "BTC", "ethereum" to "ETH")[coin] ?: coin }
@@ -19,6 +31,13 @@ class AssetViewModelTest {
         Formats.currency = "USD"
         Formats.rounded = false
     }
+
+    @After fun backInRussian() = I18n.use(false)
+
+    private val app get() = RuntimeEnvironment.getApplication()
+
+    /** The app's text [id] as the screen says it; null for none. */
+    private fun said(id: Int?): String? = id?.let { Texts.get(app, it) }
 
     private fun buy(id: String, coin: String, quantity: Double, price: Double, date: String, invested: Double) =
         Portfolio.Purchase(id, coin, quantity, price, date, invested)
@@ -37,7 +56,7 @@ class AssetViewModelTest {
     }
 
     private fun AssetUiState.figure(label: String): Figure? =
-        statement.flatMap { listOf(it.first, it.second) }.firstOrNull { it.label == label }
+        statement.flatMap { listOf(it.first, it.second) }.firstOrNull { said(it.label) == label }
 
     @Test fun equalBreakEvenIsNotRepeated() {
         val s = ethereum()
@@ -60,7 +79,7 @@ class AssetViewModelTest {
         val s = ethereum(Portfolio.BalanceOperation("adjust", "ethereum", "adjustment", -.025, "2026-11-01", ""))
         assertEquals("$2${nb}800,00", s.figure("Средняя цена покупки")!!.value)
         assertEquals("$3${nb}111,11", s.figure("Безубыточность")!!.value)
-        assertEquals("Прибыль / убыток", s.statement[2].second.label)
+        assertEquals("Прибыль / убыток", said(s.statement[2].second.label))
     }
 
     @Test fun nothingLeftHasNoBreakEven() {
@@ -75,34 +94,35 @@ class AssetViewModelTest {
         // Sold 0.05 bought at 2 800.0032 for 170: realized ≈ +30.
         val realized = s.figure("Реализовано продажами")!!
         assertEquals(Tone.POSITIVE, realized.tone)
-        assertEquals("Прибыль / убыток", s.statement[2].second.label)
+        assertEquals("Прибыль / убыток", said(s.statement[2].second.label))
     }
 
     @Test fun negativeBalanceWarns() {
         val s = ethereum(Portfolio.BalanceOperation("fee", "ethereum", "fee", -.5, "2026-11-02", ""))
-        assertEquals("Отрицательный остаток. Проверьте операции.", s.warning)
+        assertEquals("Отрицательный остаток. Проверьте операции.", said(s.warning))
     }
 
     @Test fun hiddenBalancesHideEveryFigureAndItsColour() {
         val s = ethereum(hidden = true)
         for ((a, b) in s.statement) for (f in listOf(a, b)) {
-            assertEquals(f.label, "••••", f.value)
-            assertEquals(f.label, true, f.tone == Tone.TEXT || f.tone == Tone.MUTED)
+            assertEquals(said(f.label), "••••", f.value)
+            assertEquals(said(f.label), true, f.tone == Tone.TEXT || f.tone == Tone.MUTED)
         }
     }
 
     @Test fun coinWithoutPurchasesExplainsItself() {
         val m = model()
         m.show("solana", null, 152.0, null, emptyList(), emptyList(), symbols, false, false)
-        assertEquals("Загружаем портфель…", m.state.value.note)
+        assertEquals("Загружаем портфель…", said(m.state.value.note))
         m.show("solana", null, 152.0, null, emptyList(), emptyList(), symbols, false, true)
-        assertEquals("Актив без покупок", m.state.value.note)
+        assertEquals("Актив без покупок", said(m.state.value.note))
         assertEquals(emptyList<Pair<Figure, Figure>>(), m.state.value.statement)
         m.tab = AssetTab.OPERATIONS
-        assertEquals("Операций по этой монете пока нет.", m.state.value.note)
+        assertEquals("Операций по этой монете пока нет.", said(m.state.value.note))
     }
 
-    @Test fun operationsTabListsTheLedgerNewestFirst() {
+    /** A ledger of Ethereum: a purchase, a swap from Bitcoin and a fee, shown on the operations tab. */
+    private fun ledger(): AssetUiState {
         val buys = listOf(
             buy("b1", "ethereum", 1.0, 2000.0, "2026-01-10", 2010.0),
             buy("swap_7", "ethereum", .5, 3000.0, "2026-03-01", 1500.0),
@@ -116,22 +136,46 @@ class AssetViewModelTest {
         m.tab = AssetTab.OPERATIONS
         val h = Portfolio.holdings(buys, ops).first { it.coin == "ethereum" }
         m.show("ethereum", h, 3140.0, h.quantity * 3140, buys, ops, symbols, false, true)
-        val s = m.state.value
+        return m.state.value
+    }
+
+    @Test fun operationsTabListsTheLedgerNewestFirst() {
+        val s = ledger()
         assertEquals(listOf("p:swap_7", "o:f1", "p:b1"), s.ledger.map { it.key })
-        assertEquals("Обмен", s.ledger[0].title)
+        assertEquals("Обмен", said(s.ledger[0].title))
         assertEquals("01-03-2026", s.ledger[0].date)
         assertEquals("+0,5", s.ledger[0].amount)
-        assertEquals("из BTC · сделка $1${nb}500,00", s.ledger[0].detail)
-        assertEquals("Комиссия", s.ledger[1].title)
+        assertEquals("из BTC · сделка $1${nb}500,00", s.ledger[0].detail.said(app))
+        assertEquals("Комиссия", said(s.ledger[1].title))
         assertEquals("−0,01", s.ledger[1].amount)
         assertEquals(Tone.MUTED, s.ledger[1].tone)
-        assertEquals("по $2${nb}000,00 · вложено $2${nb}010,00", s.ledger[2].detail)
-        assertEquals("Покупка 10-01-2026. +1. Изменить или удалить", s.ledger[2].description)
+        assertEquals("по $2${nb}000,00 · вложено $2${nb}010,00", s.ledger[2].detail.said(app))
+        assertEquals("Покупка 10-01-2026. +1. Изменить или удалить", s.ledger[2].description(app))
         assertEquals(listOf("Куплено", "Продано", "Комиссии", "Корректировки"),
-            s.statement.flatMap { listOf(it.first.label, it.second.label) })
+            s.statement.flatMap { listOf(said(it.first.label), said(it.second.label)) })
         assertEquals("1,5", s.figure("Куплено")!!.value)
         assertEquals("0,01", s.figure("Комиссии")!!.value)
         assertNull(s.note)
+    }
+
+    /** In English the page says what the dictionary said of its Russian. */
+    @Test fun inEnglishThePageSaysWhatTheDictionarySaid() {
+        I18n.use(true)
+        val overview = ethereum()
+        assertEquals(listOf("Quantity", "Current price", "Invested", "Average buy price", "Profit / loss", "Return"),
+            overview.statement.flatMap { listOf(said(it.first.label), said(it.second.label)) })
+        val s = ledger()
+        assertEquals(listOf("Swap", "Fee", "Purchase"), s.ledger.map { said(it.title) })
+        val swap = s.ledger[0].detail.said(app)
+        assertTrue(swap, swap.startsWith("from BTC · trade "))
+        val purchase = s.ledger[2].detail.said(app)
+        assertTrue(purchase, purchase.startsWith("at ") && purchase.contains(" · invested "))
+        assertEquals("Purchase 10-01-2026. +1. Edit or delete", s.ledger[2].description(app))
+        assertEquals(listOf("Bought", "Sold", "Fees", "Adjustments"),
+            s.statement.flatMap { listOf(said(it.first.label), said(it.second.label)) })
+        val m = model()
+        m.show("solana", null, 152.0, null, emptyList(), emptyList(), symbols, false, true)
+        assertEquals("Asset without purchases", said(m.state.value.note))
     }
 
     @Test fun tabSurvivesProcessDeath() {
