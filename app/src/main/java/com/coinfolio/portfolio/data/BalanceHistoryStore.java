@@ -20,11 +20,9 @@ public final class BalanceHistoryStore {
     private static final String KEY = "history";
     private static final int VERSION = 1;
     private static final int MAX_JSON_CHARS = 128_000;
-    private static final String READ_WARNING = "Локальная история недоступна или повреждена. "
-        + "Новые наблюдения не сохраняются; её можно очистить после подтверждения.";
-    private static final String WRITE_ERROR = "Не удалось подтвердить сохранение локальной истории. "
-        + "Новые наблюдения не сохранены; для восстановления можно подтвердить очистку истории.";
-    private static final String INVALID_RECORD = "Не удалось сохранить некорректное наблюдение истории.";
+    private static final int READ_WARNING = R.string.local_history_unreadable;
+    private static final int WRITE_ERROR = R.string.local_history_write_unconfirmed;
+    private static final int INVALID_RECORD = R.string.local_history_invalid_record;
     private static final Map<String, AccountState> ACCOUNT_STATES = new HashMap<>();
 
     private final SharedPreferences preferences;
@@ -68,14 +66,14 @@ public final class BalanceHistoryStore {
     /** Independent local observations for one coin; total-portfolio history is unchanged. */
     public static BalanceHistoryStore forAsset(Context context, String uid, String coinId) {
         if (!Portfolio.validCoinId(coinId))
-            throw new IllegalArgumentException("Для локальной истории требуется корректный актив.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.local_history_needs_asset));
         String name = "coinfolio_asset_history_v1_" + accountDigest(uid) + "_" + digest(coinId);
         return new BalanceHistoryStore(name, context);
     }
 
     private BalanceHistoryStore(String namespace, Context context) {
         if (context == null)
-            throw new IllegalArgumentException("Для локальной истории требуется активный аккаунт.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.local_history_needs_account));
         synchronized (ACCOUNT_STATES) {
             AccountState existing = ACCOUNT_STATES.get(namespace);
             if (existing == null) {
@@ -97,7 +95,7 @@ public final class BalanceHistoryStore {
 
     private static String accountDigest(String uid) {
         if (uid == null || uid.trim().isEmpty())
-            throw new IllegalArgumentException("Для локальной истории требуется активный аккаунт.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.local_history_needs_account));
         return digest(uid);
     }
 
@@ -111,7 +109,7 @@ public final class BalanceHistoryStore {
         synchronized (account) {
             LoadResult before = read();
             if (before.warning != null) return new SaveResult(before.records, before.warning);
-            if (record == null) return new SaveResult(before.records, INVALID_RECORD);
+            if (record == null) return new SaveResult(before.records, UserTexts.get(INVALID_RECORD));
             List<BalanceHistory.Record> next = new ArrayList<>(before.records);
             next.add(record);
             return write(BalanceHistory.normalize(next), before.records);
@@ -127,9 +125,9 @@ public final class BalanceHistoryStore {
     }
 
     private LoadResult read() {
-        if (account.writeUncertain) return new LoadResult(account.verified, WRITE_ERROR);
+        if (account.writeUncertain) return new LoadResult(account.verified, UserTexts.get(WRITE_ERROR));
         try {
-            if (preferences == null) return new LoadResult(Collections.emptyList(), READ_WARNING);
+            if (preferences == null) return new LoadResult(Collections.emptyList(), UserTexts.get(READ_WARNING));
             String raw = preferences.getString(KEY, null);
             List<BalanceHistory.Record> records = raw == null
                 ? Collections.emptyList() : new StrictReader(raw).read();
@@ -137,7 +135,7 @@ public final class BalanceHistoryStore {
             return new LoadResult(records, null);
         } catch (RuntimeException unreadable) {
             // Do not normalize/rewrite corrupt data, or disclose its contents through an error.
-            return new LoadResult(Collections.emptyList(), READ_WARNING);
+            return new LoadResult(Collections.emptyList(), UserTexts.get(READ_WARNING));
         }
     }
 
@@ -159,7 +157,7 @@ public final class BalanceHistoryStore {
         }
         account.verified = immutable(before);
         account.writeUncertain = true;
-        return new SaveResult(account.verified, WRITE_ERROR);
+        return new SaveResult(account.verified, UserTexts.get(WRITE_ERROR));
     }
 
     private static List<BalanceHistory.Record> immutable(List<BalanceHistory.Record> records) {
@@ -177,7 +175,7 @@ public final class BalanceHistoryStore {
             }
             return result.toString();
         } catch (NoSuchAlgorithmException unavailable) {
-            throw new IllegalStateException("Локальная история временно недоступна.");
+            throw new IllegalStateException(UserTexts.get(R.string.local_history_unavailable));
         }
     }
 
@@ -359,7 +357,7 @@ public final class BalanceHistoryStore {
             }
         }
         private static IllegalArgumentException invalid() {
-            return new IllegalArgumentException("Некорректный формат локальной истории.");
+            return new IllegalArgumentException(UserTexts.get(R.string.local_history_bad_format));
         }
     }
 }

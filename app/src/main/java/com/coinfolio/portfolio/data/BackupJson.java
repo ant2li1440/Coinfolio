@@ -69,11 +69,11 @@ public final class BackupJson {
         JSONObject root = new JSONObject(raw);
         double versionNumber = jsonNumber(root, "version");
         if (versionNumber != 1 && versionNumber != 2 && versionNumber != 3 && versionNumber != 4) {
-            throw new IOException("Неподдерживаемая версия копии");
+            throw new IOException(UserTexts.get(R.string.backup_version_unsupported));
         }
         int version = (int) versionNumber;
         if (version < 3 && root.has("balanceOperations") && root.getJSONArray("balanceOperations").length() > 0) {
-            throw new IOException("Копия с комиссиями должна иметь версию 3");
+            throw new IOException(UserTexts.get(R.string.backup_fees_need_v3));
         }
         String fileIdentity = UUID.nameUUIDFromBytes(raw.getBytes(StandardCharsets.UTF_8)).toString();
 
@@ -83,9 +83,9 @@ public final class BackupJson {
         for (int i = 0; i < records.length(); i++) {
             JSONObject r = records.getJSONObject(i);
             String id = importId(r, fileIdentity, "purchase", i);
-            if (!ids.add(id)) throw new IOException("В файле повторяются идентификаторы покупок");
+            if (!ids.add(id)) throw new IOException(UserTexts.get(R.string.backup_repeats_purchase_ids));
             double q = jsonNumber(r, "quantity"), price = jsonNumber(r, "price");
-            if (version >= 2 && !r.has("invested")) throw new IOException("В новой копии отсутствует вложенная сумма");
+            if (version >= 2 && !r.has("invested")) throw new IOException(UserTexts.get(R.string.backup_no_invested));
             // Arguments are read left to right: coin, date, then invested, as before.
             Portfolio.Purchase purchase = new Portfolio.Purchase(id, jsonString(r, "coin"), q, price, jsonDate(r),
                 r.has("invested") ? jsonNumber(r, "invested") : q * price);
@@ -101,7 +101,7 @@ public final class BackupJson {
                 Portfolio.Asset a =
                     new Portfolio.Asset(jsonString(r, "id"), jsonString(r, "symbol"), jsonString(r, "name"), "◈");
                 Portfolio.validateAsset(a);
-                if (defs.put(a.id, a) != null) throw new IOException("В файле повторяются монеты");
+                if (defs.put(a.id, a) != null) throw new IOException(UserTexts.get(R.string.backup_repeats_coins));
             }
         }
         List<Portfolio.Asset> importedAssets = new ArrayList<>(defs.values());
@@ -114,11 +114,11 @@ public final class BackupJson {
                 JSONObject r = operations.getJSONObject(i);
                 String id = importId(r, fileIdentity, "balance", i);
                 if (!operationIds.add(id)) {
-                    throw new IOException("В файле повторяются идентификаторы комиссий и корректировок");
+                    throw new IOException(UserTexts.get(R.string.backup_repeats_operation_ids));
                 }
                 String type = jsonString(r, "type");
                 boolean sale = Portfolio.SALE.equals(type) || Portfolio.INCOME.equals(type);
-                if (sale && version < 4) throw new IOException("Копия с продажами должна иметь версию 4");
+                if (sale && version < 4) throw new IOException(UserTexts.get(R.string.backup_sales_need_v4));
                 Portfolio.BalanceOperation o = new Portfolio.BalanceOperation(id, jsonString(r, "coin"), type,
                     jsonNumber(r, "quantity"), jsonDate(r), jsonString(r, "note"),
                     sale ? jsonNumber(r, "price") : Double.NaN, sale ? jsonNumber(r, "proceeds") : Double.NaN);
@@ -131,13 +131,13 @@ public final class BackupJson {
 
     private static String jsonString(JSONObject row, String key) throws JSONException {
         Object value = row.get(key);
-        if (!(value instanceof String)) throw new JSONException("Поле " + key + " должно быть строкой");
+        if (!(value instanceof String)) throw new JSONException(UserTexts.get(R.string.backup_field_not_string, key));
         return (String) value;
     }
 
     private static double jsonNumber(JSONObject row, String key) throws JSONException {
         Object value = row.get(key);
-        if (!(value instanceof Number)) throw new JSONException("Поле " + key + " должно быть числом");
+        if (!(value instanceof Number)) throw new JSONException(UserTexts.get(R.string.backup_field_not_number, key));
         return ((Number) value).doubleValue();
     }
 
@@ -145,7 +145,7 @@ public final class BackupJson {
     private static String jsonDate(JSONObject row) throws JSONException {
         String date = row.has("date") ? jsonString(row, "date") : jsonString(row, "dateISO");
         if (row.has("dateISO") && !date.equals(jsonString(row, "dateISO"))) {
-            throw new JSONException("Дата операции указана неоднозначно");
+            throw new JSONException(UserTexts.get(R.string.backup_date_ambiguous));
         }
         return date;
     }

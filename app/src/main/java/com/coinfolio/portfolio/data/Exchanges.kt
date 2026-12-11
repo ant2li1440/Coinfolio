@@ -1,7 +1,8 @@
 package com.coinfolio.portfolio.data
 
 import android.content.Context
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.domain.UserTexts
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -104,7 +105,7 @@ object Exchanges {
                     if (n < 0) break
                     total += n
                     if (total > MAX_BYTES) {
-                        val tooLarge = I18n.t("Ответ биржи слишком велик.", "The exchange response is too large.")
+                        val tooLarge = UserTexts.get(R.string.exchange_response_too_large)
                         throw ExchangeException(tooLarge)
                     }
                     out.write(buffer, 0, n)
@@ -114,17 +115,11 @@ object Exchanges {
             if (status in 200..299) return body
             throw explain(exchange, status, body)
         } catch (e: SocketTimeoutException) {
-            throw ExchangeException(I18n.t(
-                "${title(exchange)} не ответила вовремя. Проверьте интернет и повторите.",
-                "${title(exchange)} did not respond in time. Check the internet connection and try again.",
-            ))
+            throw ExchangeException(UserTexts.get(R.string.exchange_timeout, title(exchange)))
         } catch (e: ExchangeException) {
             throw e
         } catch (e: IOException) {
-            throw ExchangeException(I18n.t(
-                "Не удалось соединиться с ${title(exchange)}. Проверьте интернет и повторите.",
-                "Could not connect to ${title(exchange)}. Check the internet connection and try again.",
-            ))
+            throw ExchangeException(UserTexts.get(R.string.exchange_no_connection, title(exchange)))
         } finally {
             connection?.disconnect()
         }
@@ -136,35 +131,23 @@ object Exchanges {
         val text = json?.optString("msg")?.ifEmpty { null }
         return when {
             status == 451 || status == 403 && exchange == BINANCE && code.isEmpty() ->
-                ExchangeException(I18n.t(
-                    "${title(exchange)} недоступна из вашего региона или сети.",
-                    "${title(exchange)} is not available from your region or network.",
-                ))
+                ExchangeException(UserTexts.get(R.string.exchange_region, title(exchange)))
             status == 429 || status == 418 || code == "50011" ->
-                ExchangeException(I18n.t(
-                    "${title(exchange)} ограничила частоту запросов. Повторите через минуту.",
-                    "${title(exchange)} rate-limited the requests. Try again in a minute.",
-                ))
+                ExchangeException(UserTexts.get(R.string.exchange_rate_limited, title(exchange)))
             exchange == BINANCE && code == "-2015" || exchange == BINANCE && code == "-2014" ||
                 exchange == OKX && code in setOf("50111", "50113", "50119") ->
-                ExchangeException(I18n.t(
-                    "Ключ не принят. Проверьте API Key и Secret Key.",
-                    "The key was not accepted. Check the API Key and Secret Key.",
-                ))
+                ExchangeException(UserTexts.get(R.string.exchange_key_refused))
             exchange == OKX && code == "50105" ->
-                ExchangeException(I18n.t(
-                    "Неверная фраза-пароль (passphrase) ключа OKX.",
-                    "Wrong passphrase for the OKX key.",
-                ))
+                ExchangeException(UserTexts.get(R.string.exchange_okx_passphrase))
             exchange == BINANCE && code == "-1021" || exchange == OKX && code == "50102" ->
-                ExchangeException(I18n.t(
-                    "Время на телефоне расходится с биржей. Включите автоматическое время и повторите.",
-                    "The phone clock differs from the exchange. Turn on automatic time and try again.",
-                ))
+                ExchangeException(UserTexts.get(R.string.exchange_clock))
             else -> ExchangeException(
-                I18n.t("${title(exchange)} вернула ошибку", "${title(exchange)} returned an error") +
-                " (HTTP $status${if (code.isNotEmpty()) ", " + I18n.t("код", "code") + " $code" else ""})" +
-                (text?.let { ": $it" } ?: "") + ".")
+                (if (code.isEmpty()) {
+                    UserTexts.get(R.string.exchange_http_error, title(exchange), status)
+                } else {
+                    UserTexts.get(R.string.exchange_http_error_code, title(exchange), status, code)
+                }) + (text?.let { ": $it" } ?: "") + ".",
+            )
         }
     }
 
@@ -194,11 +177,7 @@ object Exchanges {
             syncClock()
             val restrictions = JSONObject(signed("GET", "/sapi/v1/account/apiRestrictions"))
             if (!binanceReadOnly(restrictions)) {
-                throw ExchangeException(I18n.t(
-                    "Ключ Binance разрешает не только чтение. " +
-                        "Создайте ключ, где включено только «Включить чтение» (Enable Reading).",
-                    "This Binance key allows more than reading. Create a key with only “Enable Reading” turned on.",
-                ))
+                throw ExchangeException(UserTexts.get(R.string.exchange_binance_not_read_only))
             }
         }
 
@@ -272,10 +251,7 @@ object Exchanges {
         fun verify() {
             val perm = signed("/api/v5/account/config").optJSONObject(0)?.optString("perm") ?: ""
             if (!okxReadOnly(perm)) {
-                throw ExchangeException(I18n.t(
-                    "Ключ OKX разрешает не только чтение. Создайте ключ только с разрешением «Чтение» (Read).",
-                    "This OKX key allows more than reading. Create a key with only the “Read” permission.",
-                ))
+                throw ExchangeException(UserTexts.get(R.string.exchange_okx_not_read_only))
             }
         }
 
@@ -327,7 +303,7 @@ object Exchanges {
         val incomplete = credentials.key.isBlank() || credentials.secret.isBlank() ||
             exchange == OKX && credentials.passphrase.isBlank()
         if (incomplete)
-            throw ExchangeException(I18n.t("Заполните все поля ключа.", "Fill in every key field."))
+            throw ExchangeException(UserTexts.get(R.string.exchange_fill_key))
         if (exchange == OKX) Okx(credentials).verify() else Binance(credentials).verify()
         ExchangeKeys.save(c, exchange, credentials)
         return refresh(c, exchange)
@@ -335,9 +311,7 @@ object Exchanges {
 
     @JvmStatic fun refresh(c: Context, exchange: String): Snapshot {
         val credentials = ExchangeKeys.load(c, exchange)
-            ?: throw ExchangeException(
-                I18n.t("${title(exchange)} не подключена.", "${title(exchange)} is not connected."),
-            )
+            ?: throw ExchangeException(UserTexts.get(R.string.exchange_not_connected, title(exchange)))
         val balances: Map<String, Double>
         val prices: Map<String, Double>
         if (exchange == OKX) {

@@ -7,13 +7,25 @@ import static org.junit.Assert.fail;
 
 import com.coinfolio.portfolio.data.BackupJson;
 
+import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /**
  * Every rule of the backup import contract, pinned before the decoder is reformatted: which
- * files are refused and with which message, and how record ids are kept or derived.
+ * files are refused and with which message, and how record ids are kept or derived. The messages
+ * are the app's texts (UserTexts), so the tests run with its resources, in Russian, the app's own
+ * language, unless a test says otherwise (a test application starts in Robolectric's en-US).
  */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33)
 public class BackupJsonContractTest {
+    @Before public void russian() {
+        I18n.use(false);
+    }
+
     private static String purchase(String id, String extra) {
         return "{" + (id == null ? "" : "\"id\":\"" + id + "\",")
             + "\"coin\":\"bitcoin\",\"quantity\":0.5,\"price\":40000,\"date\":\"2024-01-10\"" + extra + "}";
@@ -62,6 +74,13 @@ public class BackupJsonContractTest {
             "{\"id\":\"t\",\"symbol\":\"T\",\"name\":\"T\"},{\"id\":\"t\",\"symbol\":\"T\",\"name\":\"T\"}", null)));
         assertEquals("IOException: В файле повторяются идентификаторы комиссий и корректировок",
             refusal(file(3, purchase("a", ",\"invested\":1"), "", FEE + "," + FEE)));
+    }
+
+    @Test public void aRefusalIsGivenInTheAppsLanguage() {
+        I18n.use(true);
+        assertEquals("IOException: Unsupported backup version", refusal(file(5, purchase("a", ""), null, null)));
+        assertEquals("JSONException: Field quantity must be a number",
+            refusal(file(1, purchase("a", "").replace("0.5", "\"0.5\""), null, null)));
     }
 
     @Test public void versionTwoNeedsTheInvestedSum() {

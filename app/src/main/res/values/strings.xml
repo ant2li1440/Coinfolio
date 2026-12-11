@@ -932,4 +932,49 @@
     <string name="coinbase_unavailable">Coinbase Exchange временно недоступен (HTTP %1$d).</string>
     <string name="coinbase_timeout">Coinbase Exchange не ответил вовремя. Повторите загрузку позже.</string>
     <string name="coinbase_no_connection">Не удалось соединиться с Coinbase Exchange. Проверьте интернет и повторите.</string>
+    <string name="backup_version_unsupported">Неподдерживаемая версия копии</string>
+    <string name="backup_fees_need_v3">Копия с комиссиями должна иметь версию 3</string>
+    <string name="backup_repeats_purchase_ids">В файле повторяются идентификаторы покупок</string>
+    <string name="backup_no_invested">В новой копии отсутствует вложенная сумма</string>
+    <string name="backup_repeats_coins">В файле повторяются монеты</string>
+    <string name="backup_repeats_operation_ids">В файле повторяются идентификаторы комиссий и корректировок</string>
+    <string name="backup_sales_need_v4">Копия с продажами должна иметь версию 4</string>
+    <!-- %1$s — the name of a field in the backup file (quantity, coin, …). -->
+    <string name="backup_field_not_string">Поле %1$s должно быть строкой</string>
+    <!-- %1$s — the name of a field in the backup file (quantity, coin, …). -->
+    <string name="backup_field_not_number">Поле %1$s должно быть числом</string>
+    <string name="backup_date_ambiguous">Дата операции указана неоднозначно</string>
+    <string name="local_history_unreadable">Локальная история недоступна или повреждена. Новые наблюдения не сохраняются; её можно очистить после подтверждения.</string>
+    <string name="local_history_write_unconfirmed">Не удалось подтвердить сохранение локальной истории. Новые наблюдения не сохранены; для восстановления можно подтвердить очистку истории.</string>
+    <string name="local_history_invalid_record">Не удалось сохранить некорректное наблюдение истории.</string>
+    <string name="local_history_needs_asset">Для локальной истории требуется корректный актив.</string>
+    <string name="local_history_needs_account">Для локальной истории требуется активный аккаунт.</string>
+    <string name="local_history_unavailable">Локальная история временно недоступна.</string>
+    <string name="local_history_bad_format">Некорректный формат локальной истории.</string>
+    <string name="quote_cache_invalid">Некорректный кэш котировок</string>
+    <string name="quote_cache_version">Версия кэша</string>
+    <string name="quote_cache_format">Формат кэша</string>
+    <string name="quote_cache_damaged">Повреждение кэша</string>
+    <string name="backup_file_over_5mb">Файл больше 5 МБ</string>
+    <string name="exchange_response_too_large">Ответ биржи слишком велик.</string>
+    <!-- %1$s — the exchange: Binance or OKX. -->
+    <string name="exchange_timeout">%1$s не ответила вовремя. Проверьте интернет и повторите.</string>
+    <!-- %1$s — the exchange: Binance or OKX. -->
+    <string name="exchange_no_connection">Не удалось соединиться с %1$s. Проверьте интернет и повторите.</string>
+    <!-- %1$s — the exchange: Binance or OKX. -->
+    <string name="exchange_region">%1$s недоступна из вашего региона или сети.</string>
+    <!-- %1$s — the exchange: Binance or OKX. -->
+    <string name="exchange_rate_limited">%1$s ограничила частоту запросов. Повторите через минуту.</string>
+    <string name="exchange_key_refused">Ключ не принят. Проверьте API Key и Secret Key.</string>
+    <string name="exchange_okx_passphrase">Неверная фраза-пароль (passphrase) ключа OKX.</string>
+    <string name="exchange_clock">Время на телефоне расходится с биржей. Включите автоматическое время и повторите.</string>
+    <!-- %1$s — the exchange (Binance, OKX), %2$d — the HTTP status code. -->
+    <string name="exchange_http_error">%1$s вернула ошибку (HTTP %2$d)</string>
+    <!-- %1$s — the exchange (Binance, OKX), %2$d — the HTTP status code, %3$s — the exchange's error code. -->
+    <string name="exchange_http_error_code">%1$s вернула ошибку (HTTP %2$d, код %3$s)</string>
+    <string name="exchange_binance_not_read_only">Ключ Binance разрешает не только чтение. Создайте ключ, где включено только «Включить чтение» (Enable Reading).</string>
+    <string name="exchange_okx_not_read_only">Ключ OKX разрешает не только чтение. Создайте ключ только с разрешением «Чтение» (Read).</string>
+    <string name="exchange_fill_key">Заполните все поля ключа.</string>
+    <!-- %1$s — the exchange: Binance or OKX. -->
+    <string name="exchange_not_connected">%1$s не подключена.</string>
 </resources>

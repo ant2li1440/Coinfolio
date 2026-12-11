@@ -19,6 +19,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,10 +30,15 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** JSON and Excel copies read and written through [BackupFiles], off the main thread. */
+/**
+ * JSON and Excel copies read and written through [BackupFiles], off the main thread. What a refusal says is said in
+ * Russian, the app's own language (a test application starts in the language of Robolectric's en-US).
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class BackupFilesTest {
+    @Before fun russian() = I18n.use(false)
+
     @get:Rule val folder = TemporaryFolder()
 
     private val files = BackupFiles(RuntimeEnvironment.getApplication().contentResolver, Dispatchers.Unconfined)
