@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio
 
 import androidx.activity.ComponentActivity
-import com.coinfolio.portfolio.data.CloudRepository
-import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -21,7 +19,6 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** Callbacks of an earlier account, an earlier session of the same account or a closed screen are told apart. */
@@ -35,10 +32,8 @@ class AccountSessionTest {
     private fun user(uid: String): FirebaseUser = mock(FirebaseUser::class.java).also { `when`(it.uid).thenReturn(uid) }
 
     @Before fun open() {
-        val app = RuntimeEnvironment.getApplication()
-        if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
         account.activeUid = "a"
-        account.repository = CloudRepository("a") // constructor only: no listeners, no writes
+        account.repository = offlineCloud("a")
     }
 
     @Test fun theOpenSignedInAccountIsTheSameAccount() {
@@ -66,7 +61,7 @@ class AccountSessionTest {
         assertNull(account.repository)
         assertNull(account.ledger)
         assertFalse("Without an open ledger", account.sameAccount("a"))
-        account.repository = CloudRepository("a")
+        account.repository = offlineCloud("a")
         controller.pause().stop().destroy()
         assertFalse("The screen is gone", account.sameAccount("a"))
     }

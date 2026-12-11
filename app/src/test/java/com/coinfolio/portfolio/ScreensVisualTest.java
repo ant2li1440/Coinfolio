@@ -127,7 +127,7 @@ public class ScreensVisualTest {
         when(auth.getCurrentUser()).thenReturn(user);
         set("auth", auth);
         set("activeUid", "visual-fixture");
-        set("repository", new CloudRepository("visual-fixture"));   // constructor only: no listeners, no writes
+        set("repository", OfflineCloud.offlineCloud("visual-fixture"));
         set("accountGeneration", 100L);
         for (String f : new String[]{"purchasesLoaded", "assetsLoaded", "operationsLoaded"}) set(f, true);
         for (String f : new String[]{"fromCache", "assetsFromCache", "operationsFromCache", "pendingWrites",
