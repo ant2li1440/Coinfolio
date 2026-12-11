@@ -58,7 +58,6 @@ public class BackupFolderTest {
 
         assertEquals("visual-fixture", fixture.activity.folder.requestUid);
         ShadowActivity.IntentForResult started = shadowOf(fixture.activity).getNextStartedActivityForResult();
-        assertEquals(BackupFolder.REQUEST, started.requestCode);
         assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, started.intent.getAction());
     }
 

@@ -187,6 +187,8 @@ final class PageGraph {
                 a.records.forgetAnalytics();
                 a.render();
             }
+            @androidx.annotation.RequiresApi(33)
+            @Override public void askNotifications() { a.results.askNotifications(); }
         });
         return settingsPage;
     }

@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.widget.Toast;
@@ -35,7 +34,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final LedgerEvents events = new LedgerEvents(this);     // reactions to ledger and history changes
     final PageActions go = new PageActions(this);           // moves between pages
     final ScreenLifecycle life = new ScreenLifecycle(this); // sets up and tears down with the activity
-    final ActivityResults results = new ActivityResults(this); // answers from started screens
+    final ActivityResults results = new ActivityResults(this); // screens started for an answer; registered last
 
     FirebaseAuth auth;
     FirebaseAuth.AuthStateListener authListener;
@@ -58,16 +57,6 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
         return renders.around(event, super::dispatchTouchEvent);
-    }
-
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(request, permissions, results);
-        pages.settingsPage().onPermissionResult(request);
-    }
-
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        results.answered(request, result, data);
     }
 
     @Override public void onBackPressed() {

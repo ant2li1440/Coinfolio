@@ -1,6 +1,8 @@
 package com.coinfolio.portfolio
 
+import android.Manifest
 import android.app.Dialog
+import android.content.pm.PackageManager
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -179,9 +181,7 @@ class SettingsScreenTest {
     @Test fun refusedNotificationsTurnTheSummaryOffAndSayWhere() {
         val activity = fixture.activity
         DailySummary.setEnabled(activity, true)
-        activity.onRequestPermissionsResult(SettingsPage.NOTIFICATIONS,
-            arrayOf("android.permission.POST_NOTIFICATIONS"),
-            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        refuseNotifications(activity)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(false, DailySummary.enabled(activity))
         val refused = shown()
@@ -195,22 +195,28 @@ class SettingsScreenTest {
     }
 
     @Test fun refusedNotificationsAreExplainedByCompose() {
-        fixture.activity.onRequestPermissionsResult(SettingsPage.NOTIFICATIONS,
-            arrayOf("android.permission.POST_NOTIFICATIONS"),
-            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        refuseNotifications(fixture.activity)
 
         assertEquals("KitDialog", shown().javaClass.simpleName)
     }
 
     @Test fun refusedNotificationsAreExplainedInEnglish() {
         AppLanguage.use(true)
-        fixture.activity.onRequestPermissionsResult(SettingsPage.NOTIFICATIONS,
-            arrayOf("android.permission.POST_NOTIFICATIONS"),
-            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        refuseNotifications(fixture.activity)
         val refused = shown()
         assertEquals(shownText("Уведомления выключены"), UiDialogs.title(refused))
         assertEquals(shownText(NOTIFICATIONS_OFF), UiDialogs.message(refused))
         assertEquals("OK", UiDialogs.positive(refused).text)
+    }
+
+    /** The app asks for the notification permission and Android's permission screen answers no. */
+    private fun refuseNotifications(activity: MainActivity) {
+        activity.results.askNotifications()
+        val asked = shadowOf(activity).lastRequestedPermission
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked.requestedPermissions.toList())
+        activity.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions,
+            intArrayOf(PackageManager.PERMISSION_DENIED))
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     /** The dialog shown last (drawn by Compose or not), once Compose has drawn it. */
