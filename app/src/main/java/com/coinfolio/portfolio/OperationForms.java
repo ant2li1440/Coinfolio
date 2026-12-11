@@ -75,6 +75,10 @@ final class OperationForms {
         trade = new TradeForms(parts);
     }
 
+    private String text(int id) {
+        return Texts.get(activity, id);
+    }
+
     void showPurchase(Portfolio.Purchase existing) {
         purchaseForm.showPurchase(existing);
     }
@@ -104,11 +108,11 @@ final class OperationForms {
         }
         BooleanSupplier session = host.session();
         host.question().setTitle(host.asset(purchase.coin).symbol + " · " + Portfolio.displayDate(purchase.date))
-                .setItems(new String[]{"Изменить покупку", "Удалить покупку"}, (d, index) -> {
+                .setItems(new String[]{text(R.string.edit_purchase), text(R.string.delete_purchase)}, (d, index) -> {
                     if (!session.getAsBoolean()) return;
                     if (index == 0) purchaseForm.showPurchase(purchase);
                     else purchaseForm.confirmDelete(purchase);
-                }).setNegativeButton("Закрыть", null).show();
+                }).setNegativeButton(text(R.string.close), null).show();
     }
 
     /** «Изменить операцию» / «Удалить операцию»; a swap's sale opens the swap. */
@@ -120,23 +124,23 @@ final class OperationForms {
         if (!host.requireRevealed()) return;
         BooleanSupplier session = host.session();
         host.question().setTitle(Texts.get(activity, AssetViewModel.title(o)) + " · " + Portfolio.displayDate(o.date))
-                .setItems(new String[]{"Изменить операцию", "Удалить операцию"}, (d, index) -> {
+                .setItems(new String[]{text(R.string.edit_operation), text(R.string.delete_operation)}, (d, index) -> {
                     if (!session.getAsBoolean()) return;
                     if (index == 0) {
                         if (o.isSale()) trade.showSale(o, o.coin);
                         else if (o.isIncome()) trade.showIncome(o, o.coin);
                         else showBalanceOperation(o, o.coin, "fee".equals(o.type));
                     } else confirmDeleteOperation(o);
-                }).setNegativeButton("Закрыть", null).show();
+                }).setNegativeButton(text(R.string.close), null).show();
     }
 
     private void confirmDeleteOperation(Portfolio.BalanceOperation o) {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return;
         BooleanSupplier session = host.session();
-        host.question().setTitle("Удалить операцию?")
-                .setMessage("Изменение " + parts.signedQuantity(o.quantity) + " " + host.asset(o.coin).symbol
-                        + " будет отменено. История покупок и вложенная сумма сохранятся.")
-                .setNegativeButton("Отмена", null).setPositiveButton("Удалить", (d, w) -> {
+        host.question().setTitle(text(R.string.delete_operation_question))
+                .setMessage(Texts.get(activity, R.string.delete_operation_message, parts.signedQuantity(o.quantity),
+                        host.asset(o.coin).symbol))
+                .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.delete), (d, w) -> {
                     if (session.getAsBoolean() && host.requireLedgerReady()) try {
                         host.checkBalances(host.purchases(), parts.changedOperations(null, o.id));
                         host.deleteOperation(o.id);
@@ -157,9 +161,9 @@ final class OperationForms {
         boolean actualBalance = existing == null && !fee;
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
-        String label = fee ? "Списать монет, " + definition.symbol : actualBalance
-                ? "Фактический остаток, " + definition.symbol
-                : "Изменение количества со знаком + или −, " + definition.symbol;
+        int labelText = fee ? R.string.coins_to_deduct : actualBalance ? R.string.actual_balance_of
+                : R.string.signed_change_of;
+        String label = Texts.get(activity, labelText, definition.symbol);
         String value = existing != null ? Double.toString(fee ? -existing.quantity : existing.quantity)
                 : actualBalance ? Double.toString(parts.currentQuantity(coinId)) : "";
         KitFieldState amount = new KitFieldState(value);
@@ -168,9 +172,11 @@ final class OperationForms {
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
-                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
-                parts.button("Выбрать дату", () -> parts.pickDate(date)), parts.field(label, amount, keyboard),
-                parts.field("Комментарий", note, KitKeyboard.TEXT), parts.preview(preview), parts.error(error));
+                parts.field(text(R.string.date_field), date, KitKeyboard.TEXT),
+                parts.button(text(R.string.choose_date), () -> parts.pickDate(date)),
+                parts.field(label, amount, keyboard),
+                parts.field(text(R.string.comment), note, KitKeyboard.TEXT), parts.preview(preview),
+                parts.error(error));
         Runnable updatePreview = () -> {
             try {
                 double entered = FormParts.number(amount);
@@ -179,19 +185,19 @@ final class OperationForms {
                 double delta = actualBalance ? Portfolio.quantityDifference(entered, current)
                         : fee ? -entered : entered;
                 double after = existing == null ? current + delta : current - existing.quantity + delta;
-                preview.setText("Сейчас: " + parts.quantity(current) + " " + definition.symbol + "\nИзменение: "
-                        + parts.signedQuantity(delta) + "\nПосле операции: " + parts.quantity(after));
+                preview.setText(Texts.get(activity, R.string.balance_preview, parts.quantity(current),
+                        definition.symbol, parts.signedQuantity(delta), parts.quantity(after)));
             } catch (IllegalArgumentException ex) {
-                preview.setText("Укажите количество монет.");
+                preview.setText(text(R.string.enter_coin_count));
             }
         };
         amount.hear(typed -> updatePreview.run());
         updatePreview.run();
         KitDialog dialog = host.question()
-                .setTitle(fee ? (existing == null ? "Списать комиссию" : "Изменить комиссию")
-                        : actualBalance ? "Указать фактический остаток" : "Изменить корректировку")
-                .setForm(parts.column(form)).setNegativeButton("Отмена", null)
-                .setPositiveButton(actualBalance ? "Проверить разницу" : "Сохранить", null).create();
+                .setTitle(text(fee ? (existing == null ? R.string.deduct_fee : R.string.edit_fee)
+                        : actualBalance ? R.string.set_actual_balance : R.string.edit_adjustment))
+                .setForm(parts.column(form)).setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(actualBalance ? R.string.check_difference : R.string.save), null).create();
         // The button checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
@@ -201,15 +207,15 @@ final class OperationForms {
             if (!host.requireLedgerReady()) return;
             try {
                 double entered = FormParts.number(amount);
-                if (!Double.isFinite(entered)) throw new IllegalArgumentException("Укажите конечное число монет.");
-                if (fee && entered <= 0) throw new IllegalArgumentException("Комиссия должна быть больше нуля.");
+                if (!Double.isFinite(entered)) throw new IllegalArgumentException(text(R.string.enter_finite_coins));
+                if (fee && entered <= 0) throw new IllegalArgumentException(text(R.string.fee_above_zero));
                 if (actualBalance && (entered < 0 || entered > Portfolio.MAX_INPUT))
-                    throw new IllegalArgumentException("Фактический остаток должен быть от 0 до 10¹⁵ монет.");
+                    throw new IllegalArgumentException(text(R.string.actual_balance_range));
                 double before = parts.currentQuantity(coinId);
                 double delta = actualBalance ? Portfolio.quantityDifference(entered, before)
                         : fee ? -entered : entered;
                 if (actualBalance && delta == 0) throw new IllegalArgumentException(
-                        "Остаток уже соответствует указанному. Корректировка не требуется.");
+                        text(R.string.balance_already_matches));
                 String id = existing == null ? FormParts.newId() : existing.id;
                 Portfolio.BalanceOperation o = new Portfolio.BalanceOperation(id, coinId, fee ? "fee" : "adjustment",
                         delta, FormParts.date(date), note.getText().trim());
@@ -223,7 +229,7 @@ final class OperationForms {
                 }
             } catch (IllegalArgumentException ex) {
                 error.setText(ex instanceof NumberFormatException
-                        ? "Укажите корректное количество монет." : ex.getMessage());
+                        ? text(R.string.enter_valid_coins) : ex.getMessage());
             }
         });
         host.showForm(dialog);
@@ -233,15 +239,15 @@ final class OperationForms {
     private void confirmAdjustment(Portfolio.BalanceOperation o, double before, double entered, double delta,
                                    Dialog form, KitLineText error, BooleanSupplier session) {
         String symbol = host.asset(o.coin).symbol;
-        host.question().setTitle("Применить корректировку?")
-                .setMessage("Текущий остаток: " + parts.quantity(before) + " " + symbol + "\nФактический остаток: "
-                        + parts.quantity(entered) + "\nЗапишем изменение: " + parts.signedQuantity(delta)
-                        + "\nВложенная сумма останется прежней.")
-                .setNegativeButton("Назад", null).setPositiveButton("Применить", (confirmation, which) -> {
+        host.question().setTitle(text(R.string.apply_adjustment_question))
+                .setMessage(Texts.get(activity, R.string.adjustment_message, parts.quantity(before), symbol,
+                        parts.quantity(entered), parts.signedQuantity(delta)))
+                .setNegativeButton(text(R.string.back), null)
+                .setPositiveButton(text(R.string.apply), (confirmation, which) -> {
                     if (!session.getAsBoolean() || !host.requireLedgerReady()) return;
                     try {
                         if (Double.compare(parts.currentQuantity(o.coin), before) != 0)
-                            throw new IllegalArgumentException("Остаток изменился. Проверьте разницу ещё раз.");
+                            throw new IllegalArgumentException(text(R.string.balance_changed));
                         host.checkBalances(host.purchases(), parts.changedOperations(o, null));
                         host.saveOperation(o);
                         form.dismiss();
@@ -254,10 +260,9 @@ final class OperationForms {
     /** A swap is one sale and one purchase sharing an id: it is shown and deleted as one. */
     void swapActions(String id) {
         BooleanSupplier session = host.session();
-        host.question().setTitle("Обмен")
-                .setMessage("Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. "
-                        + "Чтобы изменить его, удалите и запишите заново.")
-                .setNegativeButton("Закрыть", null).setPositiveButton("Удалить обмен", (d, w) -> {
+        host.question().setTitle(text(R.string.swap))
+                .setMessage(text(R.string.swap_message))
+                .setNegativeButton(text(R.string.close), null).setPositiveButton(text(R.string.delete_swap), (d, w) -> {
                     if (!session.getAsBoolean() || !host.requireLedgerReady()) return;
                     try {
                         List<Portfolio.Purchase> buys = parts.changedPurchases(null, id);
