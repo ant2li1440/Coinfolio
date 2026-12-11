@@ -1,6 +1,8 @@
 package com.coinfolio.portfolio.data;
 
+import com.coinfolio.portfolio.R;
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.domain.UserTexts;
 
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
@@ -23,14 +25,14 @@ final class CloudDocuments {
 
     static void validate(Portfolio.Purchase purchase) {
         if (purchase == null || !validId(purchase.id)) {
-            throw new IllegalArgumentException("Некорректный идентификатор покупки.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_purchase_id));
         }
         Portfolio.validate(purchase);
     }
 
     static void validate(Portfolio.BalanceOperation operation) {
         if (operation == null || !validId(operation.id)) {
-            throw new IllegalArgumentException("Некорректный идентификатор операции с балансом.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_operation_id));
         }
         Portfolio.validate(operation);
     }
@@ -53,7 +55,7 @@ final class CloudDocuments {
         Object date = document.get("date");
         if (!(coin instanceof String) || !(quantity instanceof Number)
                 || !(price instanceof Number) || !(date instanceof String)) {
-            throw new IllegalArgumentException("Некорректная запись.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_record));
         }
         // An absent amount is a v1.0 record. A present null/string/invalid
         // number is corrupt data and must not silently become a derived amount.
@@ -61,7 +63,7 @@ final class CloudDocuments {
         if (document.contains("invested")) {
             Object invested = document.get("invested");
             if (!(invested instanceof Number)) {
-                throw new IllegalArgumentException("Некорректная сумма покупки.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.invalid_purchase_amount));
             }
             amount = ((Number) invested).doubleValue();
         }
@@ -84,7 +86,7 @@ final class CloudDocuments {
         Object name = document.get("name");
         Object symbol = document.get("symbol");
         if (!(name instanceof String) || !(symbol instanceof String)) {
-            throw new IllegalArgumentException("Некорректное описание актива.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_asset_description));
         }
         Portfolio.Asset asset = new Portfolio.Asset(document.getId(), (String) symbol,
                 (String) name, "◈");
@@ -107,7 +109,7 @@ final class CloudDocuments {
         Object value = document.get("value");
         Object currency = document.get("currency");
         if (!(name instanceof String) || !(value instanceof Number) || !(currency instanceof String)) {
-            throw new IllegalArgumentException("Некорректный другой актив.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_other_asset));
         }
         Portfolio.OtherAsset asset = new Portfolio.OtherAsset(document.getId(), (String) name,
                 ((Number) value).doubleValue(), (String) currency);
@@ -139,13 +141,13 @@ final class CloudDocuments {
         if (!(coin instanceof String) || !(type instanceof String)
                 || !(quantity instanceof Number) || !(date instanceof String)
                 || !(note instanceof String)) {
-            throw new IllegalArgumentException("Некорректная операция с балансом.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_operation));
         }
         double price = Double.NaN, proceeds = Double.NaN;
         if (Portfolio.SALE.equals(type) || Portfolio.INCOME.equals(type)) {
             Object rawPrice = document.get("price"), rawProceeds = document.get("proceeds");
             if (!(rawPrice instanceof Number) || !(rawProceeds instanceof Number))
-                throw new IllegalArgumentException("Некорректная продажа.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.invalid_sale));
             price = ((Number) rawPrice).doubleValue();
             proceeds = ((Number) rawProceeds).doubleValue();
         }

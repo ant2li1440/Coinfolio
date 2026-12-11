@@ -4,7 +4,9 @@ import static com.coinfolio.portfolio.data.CloudDocuments.*;
 import static com.coinfolio.portfolio.data.CloudRepository.done;
 import static com.coinfolio.portfolio.data.CloudRepository.validationMessage;
 
+import com.coinfolio.portfolio.R;
 import com.coinfolio.portfolio.domain.Portfolio;
+import com.coinfolio.portfolio.domain.UserTexts;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
@@ -46,7 +48,7 @@ final class CloudImport {
                List<Portfolio.BalanceOperation> importedOperations,
                CloudRepository.Completion completion) {
         if (imported == null || importedAssets == null || importedOperations == null) {
-            done(completion, "В файле отсутствует список покупок, активов или операций с балансом.");
+            done(completion, UserTexts.get(R.string.file_without_lists));
             return;
         }
         final List<Portfolio.Purchase> checkedPurchases;
@@ -62,21 +64,21 @@ final class CloudImport {
             for (Portfolio.Purchase purchase : checkedPurchases) {
                 validate(purchase);
                 if (!ids.add(purchase.id)) {
-                    throw new IllegalArgumentException("В файле повторяются идентификаторы покупок.");
+                    throw new IllegalArgumentException(UserTexts.get(R.string.file_repeats_purchases));
                 }
             }
             Set<String> assetIds = new HashSet<>();
             for (Portfolio.Asset asset : checkedAssets) {
                 Portfolio.validateAsset(asset);
                 if (!assetIds.add(asset.id)) {
-                    throw new IllegalArgumentException("В файле повторяются идентификаторы активов.");
+                    throw new IllegalArgumentException(UserTexts.get(R.string.file_repeats_assets));
                 }
             }
             Set<String> operationIds = new HashSet<>();
             for (Portfolio.BalanceOperation operation : checkedOperations) {
                 validate(operation);
                 if (!operationIds.add(operation.id)) {
-                    throw new IllegalArgumentException("В файле повторяются идентификаторы операций с балансом.");
+                    throw new IllegalArgumentException(UserTexts.get(R.string.file_repeats_operations));
                 }
             }
         } catch (RuntimeException invalid) {
@@ -139,7 +141,6 @@ final class CloudImport {
     }
 
     private static String partialImportMessage(String error) {
-        return "Часть записей могла сохраниться. Повторите импорт того же файла: "
-                + "записи с теми же идентификаторами будут обновлены. " + error;
+        return UserTexts.get(R.string.partial_import, error);
     }
 }

@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.data
 
 import android.os.Looper
+import com.coinfolio.portfolio.I18n
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
@@ -73,6 +74,7 @@ class CloudBooksTest {
     }
 
     @Before fun start() {
+        I18n.use(false) // the texts in Russian, the app's own language: a test application starts in en-US
         `when`(user.uid).thenReturn("u1")
         `when`(auth.currentUser).thenReturn(user)
         val users = mock(CollectionReference::class.java)
