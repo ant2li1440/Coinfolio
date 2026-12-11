@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.AutomaticHistory
+import com.coinfolio.portfolio.ui.UiText
 import com.coinfolio.portfolio.ui.quotes.QuoteState
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel
 import com.google.firebase.FirebaseApp
@@ -53,16 +54,15 @@ class PriceStatusLookTest {
     private val zone: TimeZone = TimeZone.getDefault()
 
     /**
-     * The quotes in a state: the time of the prices ([time], 0 for none), a refresh [busy], its [error] (the line
-     * in Russian for [english] false, in English for true) and the amounts [hidden]. [line] is what the status
-     * line says in Russian.
+     * The quotes in a state: the time of the prices ([time], 0 for none), a refresh [busy], its [error] (as the quotes
+     * keep it, said in the app's language) and the amounts [hidden]. [line] is what the status line says in Russian.
      */
     private class Scene(
         val name: String,
         val line: String,
         val time: Long = 0,
         val busy: Boolean = false,
-        val error: (Boolean) -> String? = { null },
+        val error: UiText? = null,
         val hidden: Boolean = false,
     )
 
@@ -99,11 +99,11 @@ class PriceStatusLookTest {
 
     /** Puts the quotes in [scene]'s state, as a refresh leaves them. */
     @Suppress("UNCHECKED_CAST")
-    private fun hold(scene: Scene, english: Boolean) {
+    private fun hold(scene: Scene) {
         val model = quotes()
         val field = QuotesViewModel::class.java.getDeclaredField("mutable").apply { isAccessible = true }
         val state = field.get(model) as MutableStateFlow<QuoteState>
-        state.value = state.value.copy(time = scene.time, busy = scene.busy, error = scene.error(english))
+        state.value = state.value.copy(time = scene.time, busy = scene.busy, error = scene.error)
     }
 
     /**
@@ -132,10 +132,10 @@ class PriceStatusLookTest {
     }
 
     /** The history page with the quotes of [scene], drawn once its chart is calculated. */
-    private fun draw(scene: Scene, english: Boolean) {
+    private fun draw(scene: Scene) {
         for ((name, value) in CLEAR) fixture.set(name, value)
         fixture.set("balancesHidden", scene.hidden)
-        hold(scene, english)
+        hold(scene)
         fixture.set("selectedCoinId", null)
         fixture.set("assetHistoryCoin", null)
         fixture.set("selectedSection", "history")
@@ -151,7 +151,7 @@ class PriceStatusLookTest {
 
     /** Draws [scene] and returns its status line with the button under it, as the screen shows them. */
     private fun show(scene: Scene, english: Boolean): Bitmap {
-        draw(scene, english)
+        draw(scene)
         val status = (fixture.invoke("quoteControls") as QuoteControls).status()
         if (!english) assertEquals("${scene.name}: the status line", scene.line, status)
         val line = I18n.tr(status)
@@ -249,15 +249,13 @@ class PriceStatusLookTest {
 
         const val NO_FRESH = "Нет свежих котировок"
 
-        /** The message of a refresh that priced some coins but not DOGE, as QuoteControls words it. */
-        fun missing(english: Boolean): String = if (english) {
-            "No quotes: DOGE. Neither CoinGecko nor Binance nor OKX gives a price for this coin right now " +
-                "(delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left " +
-                "out of the portfolio value."
-        } else {
-            MISSING
-        }
+        /** The quotes' error after a refresh that priced nothing. */
+        val NO_FRESH_ERROR = UiText.Resource(R.string.no_fresh_quotes)
 
+        /** The quotes' error after a refresh that priced some coins but not DOGE, as QuoteControls keeps it. */
+        val MISSING_ERROR = UiText.Resource(R.string.no_quotes_for_coin, listOf("DOGE"))
+
+        /** What the status line says of [MISSING_ERROR] in Russian. */
         const val MISSING = "Нет котировок: DOGE. Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену этой " +
             "монеты (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в " +
             "стоимость портфеля."
@@ -266,14 +264,14 @@ class PriceStatusLookTest {
             Scene("none", "Цены не загружены"),
             Scene("busy", "Обновляем цены…", time = TIME, busy = true),
             Scene("stale", "Цены устарели · 01.01 12:00", time = TIME),
-            Scene("failed", NO_FRESH, error = { NO_FRESH }),
-            Scene("failed priced", "$NO_FRESH · Цены: 01.01 12:00", time = TIME, error = { NO_FRESH }),
-            Scene("missing", "$MISSING · Цены: 01.01 12:00", time = TIME, error = ::missing),
+            Scene("failed", NO_FRESH, error = NO_FRESH_ERROR),
+            Scene("failed priced", "$NO_FRESH · Цены: 01.01 12:00", time = TIME, error = NO_FRESH_ERROR),
+            Scene("missing", "$MISSING · Цены: 01.01 12:00", time = TIME, error = MISSING_ERROR),
             Scene(
                 "hidden",
                 "Не удалось обновить цены. · Цены: 01.01 12:00",
                 time = TIME,
-                error = ::missing,
+                error = MISSING_ERROR,
                 hidden = true,
             ),
         )

@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitAmount
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitOverline
@@ -33,7 +35,7 @@ private const val AMOUNT_DP = 60
 @Composable
 internal fun Value(look: CoinValueLook, colors: KitColors) {
     Column(Modifier.fillMaxWidth().testTag(COIN_VALUE_TAG)) {
-        KitOverline("Стоимость позиции", colors.muted)
+        KitOverline(appText(R.string.position_value), colors.muted)
         val room = Modifier.fillMaxWidth().height(kitPixels(AMOUNT_DP))
         KitAmount(look.amount, AMOUNT_SP, look.ink, room, Alignment.TopStart)
         KitResult(look.result)

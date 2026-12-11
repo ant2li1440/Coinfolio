@@ -218,7 +218,8 @@ class QuoteControlsTest {
         val panel = panel()
         controls.refresh(true)
         runCurrent()
-        assertTrue(model.error!!, model.error!!.startsWith("Нет котировок: ETH. "))
+        val error = model.error!!.said(activity)
+        assertTrue(error, error.startsWith("Нет котировок: ETH. "))
         assertTrue("The bitcoin price is still recorded", fresh.single().first.containsKey("bitcoin"))
         assertTrue(status(panel).startsWith("Нет котировок: ETH. "))
         hidden = true
