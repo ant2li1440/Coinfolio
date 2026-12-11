@@ -35,7 +35,7 @@ import org.robolectric.shadows.ShadowToast
 /**
  * Golden tests of the copies made from inside the app: the JSON export holds the ledger on screen,
  * importing it brings back the same records, an import that would oversell a coin is refused, and
- * the Excel workbook has its four sheets. They pin the flow before it leaves MainActivity.
+ * the Excel workbook has its four sheets, in the app's language. They pin the flow before it leaves MainActivity.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -138,6 +138,31 @@ class BackupFlowTest {
                 assertTrue(sheet, workbook.contains("name=\"$sheet\""))
             val purchases = zip.getInputStream(zip.getEntry("xl/worksheets/sheet2.xml")).bufferedReader().readText()
             assertEquals(1 + 7, Regex("<row ").findAll(purchases).count()) // the header and seven purchases
+        }
+    }
+
+    /** In an app in English the workbook's sheets, its columns and the words in its cells are in English. */
+    @Test fun theExcelWorkbookIsWrittenInTheAppsLanguage() {
+        I18n.use(true)
+        try {
+            val file = File(folder.root, "book-en.xlsx")
+            fixture.activity.services.backupActions().writeExcel(Uri.fromFile(file))
+            await("the workbook") { ShadowToast.getTextOfLatestToast() != null }
+            assertEquals("Excel workbook saved", ShadowToast.getTextOfLatestToast())
+            ZipFile(file).use { zip ->
+                fun read(entry: String) = zip.getInputStream(zip.getEntry(entry)).bufferedReader().readText()
+                val workbook = read("xl/workbook.xml")
+                for (sheet in listOf("Positions", "Purchases", "Operations", "Other assets"))
+                    assertTrue(sheet, workbook.contains("name=\"$sheet\""))
+                val positions = read("xl/worksheets/sheet1.xml")
+                for (column in listOf("Coin", "Ticker", "Invested, USD", "Return, %", "Realised, USD", "Status"))
+                    assertTrue(column, positions.contains(">$column</t>"))
+                val purchases = read("xl/worksheets/sheet2.xml")
+                for (said in listOf("Date", "Price, USD", "Kind", "purchase"))
+                    assertTrue(said, purchases.contains(">$said</t>"))
+            }
+        } finally {
+            I18n.use(false)
         }
     }
 }

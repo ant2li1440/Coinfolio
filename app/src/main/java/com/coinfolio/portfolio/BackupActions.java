@@ -101,24 +101,37 @@ final class BackupActions {
         return AppContainer.of(activity);
     }
 
+    private String text(int id, Object... args) {
+        return Texts.get(activity, id, args);
+    }
+
+    /** The texts [ids], in order: a sheet's column names. */
+    private List<String> texts(int... ids) {
+        List<String> said = new ArrayList<>();
+        for (int id : ids) said.add(text(id));
+        return said;
+    }
+
     /** «Резервная копия» in the settings. */
     void showSettings() {
         LocalBackups backups = host.backups();
-        String folderAction = backups != null && backups.hasFolder() ? "Отключить папку" : "Выбрать папку для копий";
-        host.showActions("Резервная копия", backups == null ? null : backups.error(),
-                new String[]{"Локальные версии", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON", folderAction},
+        String folderAction = text(backups != null && backups.hasFolder() ? R.string.disconnect_folder
+                : R.string.choose_backup_folder);
+        host.showActions(text(R.string.backup), backups == null ? null : backups.error(),
+                new String[]{text(R.string.local_versions), text(R.string.export_excel), text(R.string.export_json),
+                        text(R.string.import_json), folderAction},
                 new Runnable[]{this::showLocalVersions, this::exportExcel, this::exportJson, this::importJson,
                         this::chooseFolder});
     }
 
     /** «Экспорт» on the purchases page: Excel to look at, JSON to import later. */
     void chooseExport() {
-        host.question().setTitle("Экспорт").setItems(new String[]{"Excel (.xlsx) — таблицы для просмотра",
-                        "JSON — резервная копия для импорта"},
+        host.question().setTitle(text(R.string.export)).setItems(new String[]{text(R.string.export_excel_about),
+                        text(R.string.export_json_about)},
                 (d, index) -> {
                     if (index == 0) exportExcel();
                     else exportJson();
-                }).setNegativeButton("Отмена", null).show();
+                }).setNegativeButton(text(R.string.cancel), null).show();
     }
 
     private void showLocalVersions() {
@@ -129,17 +142,17 @@ final class BackupActions {
         Background.load(host.sessionScope(), disk, store::versions, versions -> {
             if (host.amountsHidden()) return;
             if (versions.length == 0) {
-                host.toast("Локальных копий пока нет.");
+                host.toast(text(R.string.no_local_backups));
                 return;
             }
             String[] dates = new String[versions.length];
             DateFormat format = DateFormat.getDateTimeInstance();
             for (int i = 0; i < versions.length; i++) dates[i] = format.format(new Date(versions[i].lastModified()));
-            host.question().setTitle("Восстановить локальную копию")
+            host.question().setTitle(text(R.string.restore_local_backup))
                     .setItems(dates, (dialog, index) -> {
                         if (!session.getAsBoolean() || !host.requireRevealed()) return;
                         readImport(Uri.fromFile(versions[index]), store);
-                    }).setNegativeButton("Отмена", null).show();
+                    }).setNegativeButton(text(R.string.cancel), null).show();
         });
     }
 
@@ -148,14 +161,14 @@ final class BackupActions {
         if (backups == null) return;
         if (backups.hasFolder()) {
             backups.setFolder(null);
-            host.toast("Копирование в выбранную папку отключено.");
+            host.toast(text(R.string.folder_copying_off));
             return;
         }
         BooleanSupplier session = host.session();
-        host.question().setTitle("Копировать JSON в выбранную папку?")
-                .setMessage("Файлы содержат суммы и покупки. Разрешите запись в отдельную папку. "
-                        + "Если Google Drive не предлагает папку, его можно выбрать через «Экспорт JSON».")
-                .setNegativeButton("Отмена", null).setPositiveButton("Выбрать папку", (d, w) -> {
+        host.question().setTitle(text(R.string.copy_json_to_folder_question))
+                .setMessage(text(R.string.copy_json_to_folder_message))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.choose_folder), (d, w) -> {
                     if (!session.getAsBoolean()) return;
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -167,14 +180,14 @@ final class BackupActions {
     /** «Экспорт JSON»: warns that the file holds real amounts, then asks where to save it. */
     void exportJson() {
         if (!host.exportReady()) {
-            host.toast("Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.");
+            host.toast(text(R.string.wait_before_export));
             return;
         }
         BooleanSupplier session = host.session();
-        host.question().setTitle("Экспортировать реальные данные?")
-                .setMessage("JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. "
-                        + "Локальная история в копию не входит.")
-                .setNegativeButton("Отмена", null).setPositiveButton("Экспортировать", (d, w) -> {
+        host.question().setTitle(text(R.string.export_real_data_question))
+                .setMessage(text(R.string.export_real_data_message))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.do_export), (d, w) -> {
                     if (!session.getAsBoolean() || !host.exportReady()) return;
                     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -197,7 +210,7 @@ final class BackupActions {
     /** «Экспорт в Excel»: asks where to save the workbook; [writeExcel] writes it. */
     void exportExcel() {
         if (!host.exportReady()) {
-            host.toast("Дождитесь загрузки покупок, монет и комиссий без ошибок перед экспортом.");
+            host.toast(text(R.string.wait_before_export));
             return;
         }
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -227,7 +240,6 @@ final class BackupActions {
             host.toast(ex.getMessage());
             return;
         }
-        boolean en = I18n.getEnglish();
         List<XlsxExport.Sheet> sheets = new ArrayList<>();
         List<List<Object>> rows = new ArrayList<>();
         for (PortfolioAnalytics.Row r : PortfolioAnalytics.sorted(data, PortfolioAnalytics.SORT_SHARE)) {
@@ -236,13 +248,12 @@ final class BackupActions {
             rows.add(row(a.name, a.symbol, h == null ? null : h.quantity, usd(host.quote(r.coin)),
                     h == null ? null : usd(h.cost), usd(r.value), usd(r.profit),
                     r.profitPercent == null ? null : Math.round(r.profitPercent * 100) / 100.0,
-                    h == null ? null : usd(h.realized), h != null && h.quantity == 0 ? (en ? "sold" : "продана") : ""));
+                    h == null ? null : usd(h.realized), h != null && h.quantity == 0 ? text(R.string.sheet_sold) : ""));
         }
-        sheets.add(new XlsxExport.Sheet(en ? "Positions" : "Позиции",
-                en ? Arrays.asList("Coin", "Ticker", "Quantity", "Price, USD", "Invested, USD", "Value, USD",
-                        "Profit, USD", "Return, %", "Realised, USD", "Status")
-                        : Arrays.asList("Монета", "Тикер", "Количество", "Цена, USD", "Вложено, USD", "Стоимость, USD",
-                        "Прибыль, USD", "Доходность, %", "Реализовано, USD", "Статус"),
+        sheets.add(new XlsxExport.Sheet(text(R.string.sheet_positions),
+                texts(R.string.coin, R.string.ticker, R.string.quantity, R.string.price_usd,
+                        R.string.sheet_invested_usd, R.string.sheet_value_usd, R.string.sheet_profit_usd,
+                        R.string.sheet_return_percent, R.string.sheet_realised_usd, R.string.sheet_status),
                 new ArrayList<>(rows), Arrays.asList(22, 10, 16, 14, 16, 16, 16, 14, 16, 10)));
         rows.clear();
         List<Portfolio.Purchase> buys = new ArrayList<>(host.purchases());
@@ -250,11 +261,11 @@ final class BackupActions {
         for (Portfolio.Purchase p : buys) {
             Portfolio.Asset a = host.asset(p.coin);
             rows.add(row(LocalDate.parse(p.date), a.name, a.symbol, p.quantity, usd(p.price), usd(p.invested),
-                    p.id.startsWith("swap_") ? (en ? "swap" : "обмен") : (en ? "purchase" : "покупка")));
+                    text(p.id.startsWith("swap_") ? R.string.sheet_swap : R.string.sheet_purchase)));
         }
-        sheets.add(new XlsxExport.Sheet(en ? "Purchases" : "Покупки",
-                en ? Arrays.asList("Date", "Coin", "Ticker", "Quantity", "Price, USD", "Invested, USD", "Kind")
-                        : Arrays.asList("Дата", "Монета", "Тикер", "Количество", "Цена, USD", "Вложено, USD", "Вид"),
+        sheets.add(new XlsxExport.Sheet(text(R.string.purchases),
+                texts(R.string.date, R.string.coin, R.string.ticker, R.string.quantity, R.string.price_usd,
+                        R.string.sheet_invested_usd, R.string.sheet_kind),
                 new ArrayList<>(rows), Arrays.asList(12, 22, 10, 16, 14, 16, 10)));
         rows.clear();
         List<Portfolio.BalanceOperation> ops = new ArrayList<>(host.operations());
@@ -265,22 +276,19 @@ final class BackupActions {
             rows.add(row(LocalDate.parse(o.date), type, a.name, a.symbol, o.quantity,
                     o.isPriced() ? usd(o.price) : null, o.isPriced() ? usd(o.proceeds) : null, o.note));
         }
-        sheets.add(new XlsxExport.Sheet(en ? "Operations" : "Операции",
-                en ? Arrays.asList("Date", "Type", "Coin", "Ticker", "Quantity", "Price, USD", "Amount, USD", "Note")
-                        : Arrays.asList("Дата", "Тип", "Монета", "Тикер", "Количество", "Цена, USD", "Сумма, USD",
-                        "Комментарий"),
+        sheets.add(new XlsxExport.Sheet(text(R.string.operations),
+                texts(R.string.date, R.string.sheet_type, R.string.coin, R.string.ticker, R.string.quantity,
+                        R.string.price_usd, R.string.sheet_amount_usd, R.string.sheet_note),
                 new ArrayList<>(rows), Arrays.asList(12, 14, 22, 10, 16, 14, 16, 30)));
         rows.clear();
         for (Portfolio.OtherAsset o : host.otherAssets())
             rows.add(row(o.name, usd(o.value), o.currency, usd(Formats.toUsd(o.value, o.currency))));
-        if (!rows.isEmpty()) sheets.add(new XlsxExport.Sheet(en ? "Other assets" : "Другие активы",
-                en ? Arrays.asList("Name", "Value", "Currency", "Value, USD")
-                        : Arrays.asList("Название", "Стоимость", "Валюта", "Стоимость, USD"),  // ru-only
+        if (!rows.isEmpty()) sheets.add(new XlsxExport.Sheet(text(R.string.other_assets),
+                texts(R.string.sheet_name, R.string.value, R.string.sheet_currency, R.string.sheet_value_usd),
                 new ArrayList<>(rows), Arrays.asList(26, 16, 10, 16)));
         app().getFiles().writeXlsxIn((LifecycleOwner) activity, uri, new ArrayList<>(sheets), error -> {
             if (!session.getAsBoolean()) return;
-            host.toast(error == null ? I18n.t("Таблица Excel сохранена", "Excel workbook saved")
-                    : "Не удалось записать копию. Выберите другой файл.");
+            host.toast(text(error == null ? R.string.excel_saved : R.string.backup_write_failed));
         });
     }
 
@@ -292,8 +300,7 @@ final class BackupActions {
         String savedAt = Instant.now().toString();
         app().getFiles().writeJsonIn((LifecycleOwner) activity, uri, backup, savedAt, session, error -> {
             if (!session.getAsBoolean()) return;
-            host.toast(error == null ? "JSON-копия с покупками и комиссиями сохранена"
-                    : "Не удалось записать копию. Выберите другой файл.");
+            host.toast(text(error == null ? R.string.json_backup_saved : R.string.backup_write_failed));
         });
     }
 
@@ -320,8 +327,8 @@ final class BackupActions {
         // Read in the account's own work: a copy read for an account no longer open is neither offered nor reported.
         app().getFiles().readJsonIn(host.sessionScope(), uri, check, (decoded, e) -> {
             if (e != null) {
-                host.toast(host.privateMessage("Импорт не выполнен: "
-                        + (e.getMessage() == null ? "проверьте JSON-файл" : e.getMessage())));
+                host.toast(host.privateMessage(text(R.string.import_failed,
+                        e.getMessage() == null ? text(R.string.check_json_file) : e.getMessage())));
                 return;
             }
             List<Portfolio.Purchase> imported = decoded.purchases;
@@ -331,21 +338,19 @@ final class BackupActions {
             try {
                 checkMerged(imported, importedOperations);
             } catch (IllegalArgumentException ex) {
-                host.toast(host.privateMessage("Импорт не выполнен: " + ex.getMessage()));
+                host.toast(host.privateMessage(text(R.string.import_failed, ex.getMessage())));
                 return;
             }
-            host.question().setTitle("Импортировать портфель?")
-                    .setMessage("Покупок: " + imported.size() + ". Комиссий и корректировок: "
-                            + importedOperations.size()
-                            + ".\nСовпадающие записи обновятся, остальные добавятся. "
-                            + "Текущие операции и локальная история не удаляются.")
-                    .setNegativeButton("Отмена", null).setPositiveButton("Импортировать", (d, w) -> {
+            host.question().setTitle(text(R.string.import_portfolio_question))
+                    .setMessage(text(R.string.import_portfolio_message, imported.size(), importedOperations.size()))
+                    .setNegativeButton(text(R.string.cancel), null)
+                    .setPositiveButton(text(R.string.do_import), (d, w) -> {
                         if (!session.getAsBoolean() || !host.requireRevealed() || !host.requireLedgerReady()) return;
                         try {
                             checkMerged(imported, importedOperations);
                             host.importPortfolio(imported, importedAssets, importedOperations);
                         } catch (IllegalArgumentException ex) {
-                            host.toast(host.privateMessage("Импорт не выполнен: " + ex.getMessage()));
+                            host.toast(host.privateMessage(text(R.string.import_failed, ex.getMessage())));
                         }
                     }).show();
         });
