@@ -25,6 +25,7 @@ import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -153,16 +154,16 @@ class AnalyticsPageTest {
         touching = false
         idleFor(AnalyticsPage.WARM_RETRY)
         assertTrue(page.warmed())
-        assertEquals("An invisible holder", before + 1, decor().childCount)
-        val holder = decor().getChildAt(before) as ViewGroup
-        assertEquals(View.INVISIBLE, holder.visibility)
-        assertEquals("The summary and details composed in it", 1, holder.childCount)
-        assertTrue(holder.getChildAt(0) is ComposeView)
+        assertEquals("The summary and details composed in one view in the window", before + 1, decor().childCount)
+        val ahead = decor().getChildAt(before)
+        assertTrue(ahead is ComposeView)
+        assertEquals("Unseen", View.INVISIBLE, ahead.visibility)
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, ahead.importantForAccessibility)
         assertFalse("Composed ahead is not the page shown", page.analyticsHost().isShowing)
         page.reset()
         assertFalse(page.warmed())
         assertEquals("Another account drops the prepared screen", before, decor().childCount)
-        assertEquals(0, holder.childCount)
+        assertNull(ahead.parent)
     }
 
     @Test fun thePageShownTakesOverFromWhatWasComposedAhead() {
@@ -171,14 +172,15 @@ class AnalyticsPageTest {
         page.scheduleWarm()
         idleFor(AnalyticsPage.WARM_DELAY)
         assertTrue(page.warmed())
-        val holder = decor().getChildAt(before) as ViewGroup
-        assertEquals(1, holder.childCount)
+        val ahead = decor().getChildAt(before)
+        assertTrue(ahead is ComposeView)
         shown()
-        assertEquals("What was composed ahead leaves the window", 0, holder.childCount)
+        assertNull("What was composed ahead leaves the window", ahead.parent)
+        assertEquals(before, decor().childCount)
         assertTrue(page.analyticsHost().isShowing)
         page.scheduleWarm()
         idleFor(AnalyticsPage.WARM_DELAY)
-        assertEquals("Prepared once", 0, holder.childCount)
+        assertEquals("Prepared once", before, decor().childCount)
     }
 
     @Test fun theBarsGrowOnceAndNotAgainWhenThePageIsDrawnAgain() {
