@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -38,6 +39,7 @@ final class FileRequests {
         void toast(String message);
     }
 
+    private final Context context;
     private final Host host;
     /** The picker is open for this account and kind. */
     String fileRequestUid;
@@ -47,7 +49,8 @@ final class FileRequests {
     int deferredFileKind;
     Uri deferredFileUri;
 
-    FileRequests(Host host) {
+    FileRequests(Context context, Host host) {
+        this.context = context;
         this.host = host;
     }
 
@@ -73,7 +76,7 @@ final class FileRequests {
         fileRequestKind = 0;
         if (result != Activity.RESULT_OK || data == null || data.getData() == null) return true;
         if (uid == null || kind != request) {
-            host.toast("Запрос файла не восстановлен. Повторите импорт или экспорт.");
+            host.toast(text(R.string.file_request_lost));
             return true;
         }
         Uri uri = data.getData();
@@ -96,18 +99,18 @@ final class FileRequests {
         String signed = host.signedInUid();
         if (signed == null || !signed.equals(deferredFileUid)) {
             forgetChosen();
-            host.toast("Аккаунт изменился. Войдите в тот же аккаунт и повторите импорт или экспорт.");
+            host.toast(text(R.string.file_request_account_changed));
             return;
         }
         if (!deferredFileUid.equals(host.openUid()) || !host.ledgerOpen()) return;
         if (host.readFailed()) {
             forgetChosen();
-            host.toast("Данные загружены с ошибкой. После исправления повторите импорт или экспорт.");
+            host.toast(text(R.string.file_request_read_failed));
             return;
         }
         if (deferredFileKind == IMPORT && host.amountsHidden()) {
             forgetChosen();
-            host.toast("Сначала покажите суммы кнопкой с глазом, затем повторите импорт.");
+            host.toast(text(R.string.file_request_amounts_hidden));
             return;
         }
         if (!host.ledgerReady()) return;
@@ -116,7 +119,7 @@ final class FileRequests {
         forgetChosen();
         if (kind == EXPORT) {
             if (!host.exportReady()) {
-                host.toast("Проверьте ошибку сохранения и повторите экспорт.");
+                host.toast(text(R.string.file_request_save_failed));
                 return;
             }
             host.writeExport(uri);
@@ -142,6 +145,10 @@ final class FileRequests {
         deferredFileKind = state.getInt("deferredFileKind", 0);
         String uri = state.getString("deferredFileUri");
         if (uri != null) deferredFileUri = Uri.parse(uri);
+    }
+
+    private String text(int id) {
+        return Texts.get(context, id);
     }
 
     private void forgetChosen() {

@@ -38,6 +38,8 @@ public final class LocalBackups implements BackupStager.Archive {
         directory = new File(new File(app.getNoBackupFilesDir(), "portfolio-archives"), account);
     }
 
+    private String text(int id) { return Texts.get(app, id); }
+
     private static String hash(byte[] bytes) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
@@ -75,7 +77,7 @@ public final class LocalBackups implements BackupStager.Archive {
         writer.execute(() -> {
             try {
                 if (stageIfChanged(snapshot)) schedule();
-            } catch (Exception error) { setError("Не удалось записать локальную копию."); onFailure.run(); }
+            } catch (Exception error) { setError(text(R.string.local_backup_write_failed)); onFailure.run(); }
         });
     }
 
@@ -91,7 +93,7 @@ public final class LocalBackups implements BackupStager.Archive {
                     if (purchase != null) snapshot.purchases.add(purchase);
                     if (stageIfChanged(snapshot)) schedule();
                 }
-            } catch (Exception error) { setError("Не удалось сохранить изменение в локальной копии."); }
+            } catch (Exception error) { setError(text(R.string.local_backup_change_failed)); }
         });
     }
 
@@ -110,7 +112,7 @@ public final class LocalBackups implements BackupStager.Archive {
             }
             String raw = snapshot.encode(Instant.now().toString()).toString();
             byte[] bytes = raw.getBytes(StandardCharsets.UTF_8);
-            if (bytes.length > LIMIT) throw new IOException("Копия превышает лимит импорта 5 МБ.");
+            if (bytes.length > LIMIT) throw new IOException(text(R.string.backup_over_limit));
             BackupJson.decode(raw);
             writeVerified(pending, (hash(bytes) + "\n" + raw).getBytes(StandardCharsets.UTF_8));
             setError(null);
@@ -120,17 +122,17 @@ public final class LocalBackups implements BackupStager.Archive {
 
     private String readPending() throws IOException {
         File pending = new File(directory, "pending");
-        if (pending.length() > LIMIT + 65) throw new IOException("Повреждён размер копии.");
+        if (pending.length() > LIMIT + 65) throw new IOException(text(R.string.backup_size_damaged));
         String value = new String(Files.readAllBytes(pending.toPath()), StandardCharsets.UTF_8);
         int offset = value.indexOf('\n');
         if (offset != 64 || !hash(value.substring(offset + 1).getBytes(StandardCharsets.UTF_8))
                 .equals(value.substring(0, offset))) {
-            throw new IOException("Нарушена целостность копии.");
+            throw new IOException(text(R.string.backup_integrity_failed));
         }
         return value.substring(offset+1);
     }
 
-    private static void writeVerified(File target, byte[] bytes) throws IOException {
+    private void writeVerified(File target, byte[] bytes) throws IOException {
         File temp = File.createTempFile("writing-", ".tmp", target.getParentFile());
         try {
             try (FileOutputStream stream = new FileOutputStream(temp)) {
@@ -138,7 +140,7 @@ public final class LocalBackups implements BackupStager.Archive {
                 stream.getFD().sync();
             }
             if (!Arrays.equals(bytes, Files.readAllBytes(temp.toPath()))) {
-                throw new IOException("Ошибка проверки записи.");
+                throw new IOException(text(R.string.write_check_failed));
             }
             Files.move(temp.toPath(), target.toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -163,7 +165,7 @@ public final class LocalBackups implements BackupStager.Archive {
         if (!directory.equals(file.getParentFile()) || !file.getName().matches("[0-9]+-[0-9a-f]{64}\\.json")
                 || file.length() > LIMIT
                 || !file.getName().endsWith("-" + hash(Files.readAllBytes(file.toPath())) + ".json")) {
-            throw new IOException("Файл повреждён.");
+            throw new IOException(text(R.string.file_damaged));
         }
     }
 
@@ -200,30 +202,30 @@ public final class LocalBackups implements BackupStager.Archive {
         if (folder == null || !mirrorAllowed(folder)) return;
         String name = "Coinfolio-" + file.getName();
         DocumentFile tree = DocumentFile.fromTreeUri(app, Uri.parse(folder));
-        if (tree == null || !tree.canWrite()) throw new IOException("Проверьте доступ к папке.");
+        if (tree == null || !tree.canWrite()) throw new IOException(text(R.string.check_folder_access));
         DocumentFile target = tree.findFile(name);
         if (target == null) {
             if (!mirrorAllowed(folder)) return;
             target = tree.createFile("application/json", name);
-            if (target == null) throw new IOException("Не удалось создать копию.");
+            if (target == null) throw new IOException(text(R.string.backup_not_created));
             try (OutputStream out = app.getContentResolver().openOutputStream(target.getUri(), "w")) {
-                if (out == null) throw new IOException("Папка недоступна.");
+                if (out == null) throw new IOException(text(R.string.folder_unavailable));
                 Files.copy(file.toPath(), out);
             } catch (IOException e) { target.delete(); throw e; }
         }
         try (InputStream in = app.getContentResolver().openInputStream(target.getUri())) {
-            if (in == null) throw new IOException("Проверка копии недоступна.");
+            if (in == null) throw new IOException(text(R.string.backup_check_unavailable));
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[8192];
             int n, size = 0;
             while ((n = in.read(buffer)) != -1) {
                 size += n;
-                if (size > LIMIT) throw new IOException("Файл в папке изменён.");
+                if (size > LIMIT) throw new IOException(text(R.string.folder_file_changed));
                 digest.update(buffer, 0, n);
             }
             byte[] copied = Files.readAllBytes(file.toPath());
             if (!Arrays.equals(digest.digest(), MessageDigest.getInstance("SHA-256").digest(copied))) {
-                throw new IOException("Копия в папке не прошла проверку.");
+                throw new IOException(text(R.string.folder_backup_check_failed));
             }
         }
     }
@@ -240,7 +242,7 @@ public final class LocalBackups implements BackupStager.Archive {
                 backups.setError(null);
                 return Result.success();
             } catch (Exception e) {
-                backups.setError("Проверьте свободное место и доступ к папке копий.");
+                backups.setError(backups.text(R.string.check_space_and_folder));
                 return getRunAttemptCount() < 3 ? Result.retry() : Result.failure();
             }
         }

@@ -568,4 +568,25 @@
     <string name="no_valuation_lower">no valuation</string>
     <string name="change_24h_no_data">24h — no data</string>
     <string name="change_24h">"%1$s  in 24h"</string>
+    <string name="local_backup_write_failed">Could not write the local backup.</string>
+    <string name="local_backup_change_failed">Could not save the change to the local backup.</string>
+    <string name="backup_over_limit">The backup exceeds the 5 MB import limit.</string>
+    <string name="backup_size_damaged">Backup size is damaged.</string>
+    <string name="backup_integrity_failed">Backup integrity check failed.</string>
+    <string name="write_check_failed">Write verification error.</string>
+    <string name="file_damaged">The file is damaged.</string>
+    <string name="check_folder_access">Check access to the folder.</string>
+    <string name="backup_not_created">Could not create a backup.</string>
+    <string name="folder_unavailable">The folder is unavailable.</string>
+    <string name="backup_check_unavailable">Backup verification unavailable.</string>
+    <string name="folder_file_changed">The file in the folder was changed.</string>
+    <string name="folder_backup_check_failed">The backup in the folder failed verification.</string>
+    <string name="check_space_and_folder">Check free space and access to the backup folder.</string>
+    <string name="folder_connected">Folder connected.</string>
+    <string name="auto_backups_need_folder_access">Auto backups need permanent access to the folder.</string>
+    <string name="file_request_lost">The file request was not restored. Repeat the import or export.</string>
+    <string name="file_request_account_changed">The account changed. Sign in to the same account and repeat the import or export.</string>
+    <string name="file_request_read_failed">Data loaded with an error. After fixing it, repeat the import or export.</string>
+    <string name="file_request_amounts_hidden">Show amounts with the eye button first, then repeat the import.</string>
+    <string name="file_request_save_failed">Check the save error and repeat the export.</string>
 </resources>
