@@ -8,10 +8,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AbsSpinner
 import android.widget.ListView
+import androidx.compose.ui.geometry.Rect as ComposeRect
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.toSize
 
 /**
  * The drop-down lists of a window as a screen reader finds them, whether a list is a View (a Spinner) or drawn by
@@ -81,14 +84,15 @@ object UiDropDowns {
 
     /**
      * The list open over the others: of the top views of the windows on screen ([windows], bottom to top), the top
-     * one that holds a list of rows (a View list) or is a pop-up drawn by Compose. Null when no list is open.
+     * one that holds a list of rows (a View list), or is a pop-up (Compose's own, or the platform's) whose rows Compose
+     * draws. Null when no list is open.
      */
     @JvmStatic fun open(windows: List<View>): OpenList? = windows.asReversed().firstNotNullOfOrNull { window ->
         if (!window.isAttachedToWindow) return@firstNotNullOfOrNull null
         val list = views(window).filterIsInstance<ListView>().firstOrNull()
         val rows = when {
             list != null -> rows(list)
-            window.javaClass.name == COMPOSE_POPUP -> composeRows(window)
+            window.javaClass.name in POP_UPS && views(window).any { it is ViewRootForTest } -> composeRows(window)
             else -> null
         }
         rows?.let { OpenList(it, window, UiNodes.screenBounds(window)) }
@@ -103,18 +107,22 @@ object UiDropDowns {
         }
     }
 
-    /** The rows of a list drawn by Compose in the pop-up [window]: each node in it that can be chosen. */
+    /**
+     * The rows of a list drawn by Compose in the pop-up [window]: each node in it that can be chosen, where all of it
+     * is (a row partly scrolled out of the list too), as a View row's bounds are.
+     */
     private fun composeRows(window: View): List<Row> = mutableListOf<Row>().also { rows ->
         UiNodes.walk(window, { owner, node ->
             val choose = node.config.getOrNull(SemanticsActions.OnClick)?.action ?: return@walk
             val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty()
-            rows += Row(texts, UiNodes.onScreen(owner, node.boundsInRoot), choose)
+            val whole = ComposeRect(node.positionInRoot, node.size.toSize())
+            rows += Row(texts, UiNodes.onScreen(owner, whole), choose)
         }, merging = true) { }
     }
 
     private fun views(view: View): List<View> = listOf(view) +
         if (view is ViewGroup) (0 until view.childCount).flatMap { views(view.getChildAt(it)) } else emptyList()
 
-    /** The top view of a window Compose opens for a pop-up (Popup, DropdownMenu). */
-    private const val COMPOSE_POPUP = "androidx.compose.ui.window.PopupLayout"
+    /** The top views of pop-up windows: Compose's own (Popup, DropdownMenu), and the platform's (PopupWindow). */
+    private val POP_UPS = setOf("androidx.compose.ui.window.PopupLayout", "android.widget.PopupWindow\$PopupDecorView")
 }

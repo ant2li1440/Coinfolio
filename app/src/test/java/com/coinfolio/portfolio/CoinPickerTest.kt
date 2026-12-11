@@ -139,6 +139,9 @@ class CoinPickerTest {
         assertTrue(list.rows[1].click())
         pass(FRAME_MS)
         assertNull("The list closed", openList())
+        // The closed list shows the coin on its next frame, which the test's own clock gives when Compose draws it.
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
         assertEquals(listOf("Ethereum · ETH"), UiDropDowns.find(dialog.window!!.decorView).shown)
         UiDialogs.positive(dialog).press()
         idle()
