@@ -70,13 +70,13 @@ public final class CoinGeckoClient {
 
     /** Exact CoinGecko ID lookup; never searches or guesses by a shared ticker. */
     public static String logoUrl(String id) throws IOException {
-        if (!Portfolio.validCoinId(id)) throw new IOException("Некорректный ID CoinGecko.");
+        if (!Portfolio.validCoinId(id)) throw new IOException(UserTexts.get(R.string.coingecko_id_invalid));
         String cached = LOGOS.get(id);
         return cached != null ? cached : refreshLogoUrl(id);
     }
 
     public static String refreshLogoUrl(String id) throws IOException {
-        if (!Portfolio.validCoinId(id)) throw new IOException("Некорректный ID CoinGecko.");
+        if (!Portfolio.validCoinId(id)) throw new IOException(UserTexts.get(R.string.coingecko_id_invalid));
         JSONObject coin = json(get("/coins/" + encode(id)
             + "?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false"));
         Object returnedId = coin.opt("id");
@@ -100,7 +100,7 @@ public final class CoinGeckoClient {
         if (query == null || query.trim().isEmpty()) return new ArrayList<>();
         String term = query.trim();
         if (term.length() > 100)
-            throw new IOException("Для поиска CoinGecko укажите не более 100 символов.");
+            throw new IOException(UserTexts.get(R.string.coingecko_search_too_long));
         JSONObject root = json(get("/search?query=" + encode(term)));
         JSONArray coins = root.optJSONArray("coins");
         if (coins == null) throw invalidResponse(null);
@@ -231,7 +231,7 @@ public final class CoinGeckoClient {
         Set<String> unique = new LinkedHashSet<>();
         if (ids != null) for (String id : ids) {
             if (!Portfolio.validCoinId(id))
-                throw new IOException("Некорректный идентификатор актива для CoinGecko.");
+                throw new IOException(UserTexts.get(R.string.coingecko_invalid_asset_id));
             unique.add(id);
         }
         return unique;
@@ -247,7 +247,7 @@ public final class CoinGeckoClient {
         Set<String> unique = new LinkedHashSet<>();
         for (String id : ids) {
             if (!Portfolio.validCoinId(id))
-                throw new IOException("Некорректный идентификатор актива для CoinGecko.");
+                throw new IOException(UserTexts.get(R.string.coingecko_invalid_asset_id));
             unique.add(id);
         }
         List<String> ordered = new ArrayList<>(unique);
@@ -310,7 +310,7 @@ public final class CoinGeckoClient {
 
     private static String get(String path) throws IOException {
         if (System.currentTimeMillis() < retryAfter)
-            throw new ApiException("CoinGecko ограничил частоту запросов. Повторите позже.");
+            throw new ApiException(UserTexts.get(R.string.coingecko_rate_limited));
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(API + path).openConnection();
@@ -336,23 +336,23 @@ public final class CoinGeckoClient {
                         delay = Math.max(delay, connection.getHeaderFieldDate("Retry-After", now) - now);
                     }
                     retryAfter = now + Math.min(delay, Long.MAX_VALUE - now);
-                    throw new ApiException("CoinGecko ограничил частоту запросов. Повторите позже.");
+                    throw new ApiException(UserTexts.get(R.string.coingecko_rate_limited));
                 }
                 if (status == 401 || status == 403)
-                    throw new ApiException("CoinGecko отказал в доступе (HTTP " + status + "). Повторите позже.");
+                    throw new ApiException(UserTexts.get(R.string.coingecko_access_denied, status));
                 if (status >= 500)
-                    throw new ApiException("CoinGecko временно недоступен (HTTP " + status + "). Повторите позже.");
-                throw new ApiException("CoinGecko вернул HTTP " + status + ". Не удалось загрузить данные.");
+                    throw new ApiException(UserTexts.get(R.string.coingecko_unavailable_retry, status));
+                throw new ApiException(UserTexts.get(R.string.coingecko_http_error, status));
             }
             if (connection.getContentLengthLong() > MAX_BODY_BYTES)
-                throw new ApiException("Ответ CoinGecko слишком большой. Уточните запрос.");
+                throw new ApiException(UserTexts.get(R.string.coingecko_response_too_big));
             try (InputStream input = connection.getInputStream();
                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
                 int count;
                 while ((count = input.read(buffer)) != -1) {
                     if (count > MAX_BODY_BYTES - output.size())
-                        throw new ApiException("Ответ CoinGecko слишком большой. Уточните запрос.");
+                        throw new ApiException(UserTexts.get(R.string.coingecko_response_too_big));
                     output.write(buffer, 0, count);
                 }
                 return new String(output.toByteArray(), StandardCharsets.UTF_8);
@@ -360,9 +360,9 @@ public final class CoinGeckoClient {
         } catch (ApiException error) {
             throw error;
         } catch (SocketTimeoutException timeout) {
-            throw new IOException("CoinGecko не ответил вовремя. Проверьте интернет и повторите.", timeout);
+            throw new IOException(UserTexts.get(R.string.coingecko_timeout), timeout);
         } catch (IOException networkError) {
-            throw new IOException("Не удалось соединиться с CoinGecko. Проверьте интернет и повторите.", networkError);
+            throw new IOException(UserTexts.get(R.string.coingecko_no_connection), networkError);
         } finally {
             if (connection != null) connection.disconnect();
         }
@@ -374,7 +374,7 @@ public final class CoinGeckoClient {
     }
 
     private static IOException invalidResponse(Exception cause) {
-        return new IOException("CoinGecko вернул некорректные данные. Повторите запрос позже.", cause);
+        return new IOException(UserTexts.get(R.string.coingecko_invalid_data), cause);
     }
 
     private static final class ApiException extends IOException {

@@ -95,7 +95,8 @@ public final class BinanceHistoryClient {
     private static Map<Long, Double> closes(String coinId, String interval, long firstOpen, long lastOpen,
                                             long step, HistoricalPriceClient.Cancellation cancel) throws IOException {
         String symbol = symbol(coinId);
-        if (symbol == null) throw new AutomaticHistory.ProviderFailure("Binance: монета не сопоставлена.", 404);
+        if (symbol == null)
+            throw new AutomaticHistory.ProviderFailure(UserTexts.get(R.string.binance_coin_not_mapped), 404);
         Map<Long, Double> out = new LinkedHashMap<>();
         long cursor = firstOpen;
         while (cursor <= lastOpen) {
@@ -124,12 +125,12 @@ public final class BinanceHistoryClient {
                 if (open % step != 0 || open < firstOpen || open > lastOpen || closeTime <= open
                         || closeTime > open + step - 1
                         || !(close > 0) || !Double.isFinite(close) || close < low || close > high)
-                    throw new IOException("Binance вернул некорректные исторические котировки.");
+                    throw new IOException(UserTexts.get(R.string.binance_invalid_quotes));
                 if (out.put(open, close) != null)
-                    throw new IOException("Binance вернул повторяющиеся котировки.");
+                    throw new IOException(UserTexts.get(R.string.binance_duplicate_quotes));
             }
         } catch (JSONException | NumberFormatException invalid) {
-            throw new IOException("Binance вернул некорректные исторические котировки.");
+            throw new IOException(UserTexts.get(R.string.binance_invalid_quotes));
         }
         return out;
     }
@@ -152,16 +153,17 @@ public final class BinanceHistoryClient {
             token.check();
             if (status == 429 || status == 418) throw HistoryRateLimit.from(connection);
             if (status == 400)  // unknown or retired symbol
-                throw new AutomaticHistory.ProviderFailure("Binance: пара недоступна.", 404);
+                throw new AutomaticHistory.ProviderFailure(UserTexts.get(R.string.binance_pair_unavailable), 404);
             if (status != HttpURLConnection.HTTP_OK)
                 throw new AutomaticHistory.ProviderFailure(
-                    "Binance временно недоступен (HTTP " + status + ").", status);
+                    UserTexts.get(R.string.binance_unavailable, status), status);
             try (InputStream input = connection.getInputStream();
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
                 for (int count; (count = input.read(buffer)) != -1; ) {
                     token.check();
-                    if (count > MAX_BYTES - output.size()) throw new IOException("Ответ Binance слишком велик.");
+                    if (count > MAX_BYTES - output.size())
+                        throw new IOException(UserTexts.get(R.string.binance_response_too_large));
                     output.write(buffer, 0, count);
                 }
                 return new String(output.toByteArray(), StandardCharsets.UTF_8);
@@ -169,13 +171,13 @@ public final class BinanceHistoryClient {
         } catch (InterruptedIOException interrupted) {
             token.check();
             if (interrupted instanceof SocketTimeoutException)
-                throw new AutomaticHistory.ProviderFailure("Binance не ответил вовремя.", 0);
-            throw new InterruptedIOException("Загрузка истории отменена.");
+                throw new AutomaticHistory.ProviderFailure(UserTexts.get(R.string.binance_timeout), 0);
+            throw new InterruptedIOException(UserTexts.get(R.string.history_download_cancelled));
         } catch (HistoryRateLimit | AutomaticHistory.ProviderFailure safe) {
             throw safe;
         } catch (IOException network) {
             token.check();
-            throw new AutomaticHistory.ProviderFailure("Не удалось соединиться с Binance.", 0);
+            throw new AutomaticHistory.ProviderFailure(UserTexts.get(R.string.binance_no_connection), 0);
         } finally {
             if (connection != null) {
                 token.detach(connection);

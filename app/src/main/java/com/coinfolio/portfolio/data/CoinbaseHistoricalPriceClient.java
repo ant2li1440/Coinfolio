@@ -36,9 +36,8 @@ public final class CoinbaseHistoricalPriceClient {
     private static final long DAY = HistoricalPriceClient.DAY;
     private static final long DAY_SECONDS = DAY / 1000L;
     private static final int PAGE_DAYS = 299;
-    private static final String INVALID_RESPONSE = "Coinbase Exchange вернул некорректные исторические котировки.";
-    private static final String INVALID_IDENTITY =
-        "Coinbase Exchange: идентичность монеты или пары USD не подтверждена; котировки не загружены.";
+    private static final int INVALID_RESPONSE = R.string.coinbase_invalid_quotes;
+    private static final int INVALID_IDENTITY = R.string.coinbase_identity_unconfirmed;
     private static final Map<String, Asset> ASSETS = assets();
 
     private CoinbaseHistoricalPriceClient() {}
@@ -102,7 +101,7 @@ public final class CoinbaseHistoricalPriceClient {
         public HistorySession(HistoricalPriceClient.Cancellation cancel) { requests = new CoinbaseRequests(cancel); }
         private Asset verify(String id) throws IOException {
             Asset asset = ASSETS.get(id);
-            if (asset == null) throw new IOException(INVALID_IDENTITY);
+            if (asset == null) throw new IOException(UserTexts.get(INVALID_IDENTITY));
             if (!verified.contains(id)) {
                 validateProduct(requests.get("/products/" + asset.pair()), asset);
                 validateCurrency(requests.get("/currencies/" + asset.base), asset);
@@ -139,12 +138,12 @@ public final class CoinbaseHistoricalPriceClient {
         if (endDate == null) endDate = iso(today - DAY);
         long start = date(startDate), end = date(endDate);
         if (end < start || end >= today || (end - start) / DAY >= HistoricalPriceClient.MAX_DAYS)
-            throw new IOException("Выберите завершённые дни в пределах 10 лет.");
+            throw new IOException(UserTexts.get(R.string.quotes_choose_completed_days));
         if (coinIds == null || coinIds.size() > HistoricalPriceClient.MAX_COINS)
-            throw new IOException("Некорректный список монет.");
+            throw new IOException(UserTexts.get(R.string.invalid_coin_list));
         Set<String> unique = new LinkedHashSet<>();
         for (String id : coinIds) {
-            if (!Portfolio.validCoinId(id)) throw new IOException("Некорректный список монет.");
+            if (!Portfolio.validCoinId(id)) throw new IOException(UserTexts.get(R.string.invalid_coin_list));
             unique.add(id);
         }
         List<String> ids = new ArrayList<>(unique);
@@ -159,8 +158,7 @@ public final class CoinbaseHistoricalPriceClient {
             boolean stop = false;
             Asset asset = ASSETS.get(id);
             if (asset == null) {
-                message = "Coinbase Exchange: для этой монеты нет проверенного соответствия паре USD; "
-                    + "выберите другой источник.";
+                message = UserTexts.get(R.string.coinbase_no_usd_pair);
             } else {
                 try {
                     validateProduct(requests.get("/products/" + asset.pair()), asset);
@@ -176,15 +174,14 @@ public final class CoinbaseHistoricalPriceClient {
                         Map<String, Double> page = parseCandles(raw, iso(from), iso(through));
                         token.check();
                         if (points + series.size() + page.size() > HistoricalPriceClient.MAX_POINTS)
-                            throw new ServiceException(
-                                "Достигнут предел 200 000 точек котировок. Сократите период или список монет.", true);
+                            throw new ServiceException(UserTexts.get(R.string.quotes_point_limit_reached), true);
                         series.putAll(page);
                         from = through + DAY;
                     }
                 } catch (InterruptedIOException interrupted) {
                     throw interrupted;
                 } catch (HistoryRateLimit limited) {
-                    message = "Лимит запросов Coinbase Exchange исчерпан. Повторите загрузку позже.";
+                    message = UserTexts.get(R.string.coinbase_limit_reached);
                     stop = true;
                 } catch (ServiceException failure) {
                     message = failure.getMessage();
@@ -204,8 +201,7 @@ public final class CoinbaseHistoricalPriceClient {
             token.check();
             if (stop) {
                 for (int index = completed; index < ids.size(); index++)
-                    failures.put(ids.get(index),
-                        "Не запрошено после ограничения запросов Coinbase Exchange или предела числа точек.");
+                    failures.put(ids.get(index), UserTexts.get(R.string.coinbase_not_requested_after_limit));
                 break;
             }
         }
@@ -227,30 +223,31 @@ public final class CoinbaseHistoricalPriceClient {
         try {
             new JsonSyntax(raw).validate();
             JSONArray rows = new JSONArray(raw);
-            if (rows.length() > 300) throw new IOException(INVALID_RESPONSE);
+            if (rows.length() > 300) throw new IOException(UserTexts.get(INVALID_RESPONSE));
             Map<Long, Double> out = new TreeMap<>();
             for (int index = 0; index < rows.length(); index++) {
                 Object supplied = rows.opt(index);
-                if (!(supplied instanceof JSONArray)) throw new IOException(INVALID_RESPONSE);
+                if (!(supplied instanceof JSONArray)) throw new IOException(UserTexts.get(INVALID_RESPONSE));
                 JSONArray row = (JSONArray) supplied;
                 if (row.length() != 6 || !integerTime(row.opt(0))
                         || !positive(row.opt(1)) || !positive(row.opt(2))
                         || !positive(row.opt(3)) || !positive(row.opt(4))
-                        || !nonnegative(row.opt(5))) throw new IOException(INVALID_RESPONSE);
+                        || !nonnegative(row.opt(5))) throw new IOException(UserTexts.get(INVALID_RESPONSE));
                 long seconds = ((Number) row.opt(0)).longValue();
                 double low = ((Number) row.opt(1)).doubleValue();
                 double high = ((Number) row.opt(2)).doubleValue();
                 double open = ((Number) row.opt(3)).doubleValue();
                 double close = ((Number) row.opt(4)).doubleValue();
                 if (low > high || open < low || open > high || close < low || close > high)
-                    throw new IOException(INVALID_RESPONSE);
+                    throw new IOException(UserTexts.get(INVALID_RESPONSE));
                 if (seconds % step != 0 || seconds < start || seconds > end) continue;
                 Double previous = out.put(seconds, close);
-                if (previous != null && previous.doubleValue() != close) throw new IOException(INVALID_RESPONSE);
+                if (previous != null && previous.doubleValue() != close)
+                    throw new IOException(UserTexts.get(INVALID_RESPONSE));
             }
             return Collections.unmodifiableMap(new LinkedHashMap<>(out));
         } catch (JSONException | IllegalArgumentException invalid) {
-            throw new IOException(INVALID_RESPONSE);
+            throw new IOException(UserTexts.get(INVALID_RESPONSE));
         }
     }
 
@@ -258,14 +255,15 @@ public final class CoinbaseHistoricalPriceClient {
         JSONObject product = object(raw);
         if (!asset.pair().equals(product.opt("id"))
                 || !asset.base.equals(product.opt("base_currency"))
-                || !"USD".equals(product.opt("quote_currency"))) throw new IOException(INVALID_IDENTITY);
+                || !"USD".equals(product.opt("quote_currency"))) throw new IOException(UserTexts.get(INVALID_IDENTITY));
     }
 
     private static void validateCurrency(String raw, Asset asset) throws IOException {
         JSONObject currency = object(raw);
         Object name = currency.opt("name");
         if (!asset.base.equals(currency.opt("id")) || !(name instanceof String)
-                || !asset.names.contains(normalizeName((String) name))) throw new IOException(INVALID_IDENTITY);
+                || !asset.names.contains(normalizeName((String) name)))
+            throw new IOException(UserTexts.get(INVALID_IDENTITY));
     }
 
     private static String normalizeName(String name) {
@@ -278,7 +276,7 @@ public final class CoinbaseHistoricalPriceClient {
             new JsonSyntax(raw).validate();
             return new JSONObject(raw);
         } catch (JSONException | IllegalArgumentException invalid) {
-            throw new IOException(INVALID_RESPONSE);
+            throw new IOException(UserTexts.get(INVALID_RESPONSE));
         }
     }
 
@@ -293,10 +291,8 @@ public final class CoinbaseHistoricalPriceClient {
                 lastMissing = day;
             }
         }
-        return "Охват Coinbase Exchange: " + series.size() + "/" + expected + " дней за "
-            + iso(start) + "—" + iso(end) + "; нет свечей за " + (expected - series.size())
-            + " дн. (первая пропущенная дата: " + firstMissing + "; последняя: " + lastMissing
-            + "). Возможны поздний листинг, дни без сделок или пробелы источника; пропуски не заполняются.";
+        return UserTexts.get(R.string.coinbase_coverage, series.size(), expected, iso(start), iso(end),
+            expected - series.size(), firstMissing, lastMissing);
     }
 
     private static boolean positive(Object raw) {
@@ -319,11 +315,11 @@ public final class CoinbaseHistoricalPriceClient {
     private static long date(String value) throws IOException {
         if (value == null || !value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
                 || value.compareTo("1970-01-01") < 0)
-            throw new IOException("Котировки требуют корректную дату ГГГГ-ММ-ДД не раньше 1970 года.");
+            throw new IOException(UserTexts.get(R.string.quotes_need_valid_date));
         try {
             return LocalDate.parse(value).toEpochDay() * DAY;
         } catch (DateTimeException invalid) {
-            throw new IOException("Некорректная дата котировки.");
+            throw new IOException(UserTexts.get(R.string.quotes_invalid_date));
         }
     }
 
@@ -337,6 +333,6 @@ public final class CoinbaseHistoricalPriceClient {
     private static void checkBodySize(String raw) throws IOException {
         if (raw == null || raw.length() > HistoricalPriceClient.MAX_BYTES
                 || raw.getBytes(StandardCharsets.UTF_8).length > HistoricalPriceClient.MAX_BYTES)
-            throw new IOException("Ответ Coinbase Exchange слишком велик.");
+            throw new IOException(UserTexts.get(R.string.coinbase_response_too_large));
     }
 }

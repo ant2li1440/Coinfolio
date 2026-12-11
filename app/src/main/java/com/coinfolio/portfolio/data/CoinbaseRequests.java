@@ -1,5 +1,8 @@
 package com.coinfolio.portfolio.data;
 
+import com.coinfolio.portfolio.R;
+import com.coinfolio.portfolio.domain.UserTexts;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,12 +48,12 @@ final class CoinbaseRequests {
                 throw HistoryRateLimit.from(connection);
             if (status == 404)
                 throw new ServiceException(
-                    "Coinbase Exchange: торговая пара или валюта недоступна (HTTP 404).", false, status);
+                    UserTexts.get(R.string.coinbase_pair_unavailable), false, status);
             if (status != HttpURLConnection.HTTP_OK)
                 throw new ServiceException(
-                    "Coinbase Exchange временно недоступен (HTTP " + status + ").", false, status);
+                    UserTexts.get(R.string.coinbase_unavailable, status), false, status);
             if (connection.getContentLengthLong() > HistoricalPriceClient.MAX_BYTES)
-                throw new ServiceException("Ответ Coinbase Exchange слишком велик.", false);
+                throw new ServiceException(UserTexts.get(R.string.coinbase_response_too_large), false);
             try (InputStream input = connection.getInputStream();
                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
@@ -60,7 +63,7 @@ final class CoinbaseRequests {
                     token.check();
                     if (count == -1) break;
                     if (count > HistoricalPriceClient.MAX_BYTES - output.size())
-                        throw new ServiceException("Ответ Coinbase Exchange слишком велик.", false);
+                        throw new ServiceException(UserTexts.get(R.string.coinbase_response_too_large), false);
                     output.write(buffer, 0, count);
                 }
                 return new String(output.toByteArray(), StandardCharsets.UTF_8);
@@ -69,14 +72,14 @@ final class CoinbaseRequests {
             token.check();
             if (interrupted instanceof SocketTimeoutException)
                 throw new ServiceException(
-                    "Coinbase Exchange не ответил вовремя. Повторите загрузку позже.", false);
-            throw new InterruptedIOException("Загрузка истории отменена.");
+                    UserTexts.get(R.string.coinbase_timeout), false);
+            throw new InterruptedIOException(UserTexts.get(R.string.history_download_cancelled));
         } catch (HistoryRateLimit | ServiceException safe) {
             throw safe;
         } catch (IOException untrusted) {
             token.check();
             throw new ServiceException(
-                "Не удалось соединиться с Coinbase Exchange. Проверьте интернет и повторите.", false);
+                UserTexts.get(R.string.coinbase_no_connection), false);
         } finally {
             if (connection != null) {
                 token.detach(connection);

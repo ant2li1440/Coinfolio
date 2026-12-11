@@ -3,6 +3,9 @@ package com.coinfolio.portfolio.data;
 import static com.coinfolio.portfolio.data.HistoricalPriceClient.MAX_BYTES;
 import static com.coinfolio.portfolio.data.HistoricalPriceClient.cancelled;
 
+import com.coinfolio.portfolio.R;
+import com.coinfolio.portfolio.domain.UserTexts;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,15 +51,14 @@ final class CoinGeckoHistoryRequest {
             int status = connection.getResponseCode();
             token.check();
             if (status == 401 || status == 403)
-                throw new ServiceException("CoinGecko отказал в доступе (HTTP " + status
-                    + "). Введите действующий ключ Demo API; "
-                    + "история старше лимита тарифа также может быть недоступна.", true, status);
+                throw new ServiceException(
+                    UserTexts.get(R.string.coingecko_demo_key_denied, status), true, status);
             if (status == 429)
                 throw HistoryRateLimit.from(connection);
             if (status != HttpURLConnection.HTTP_OK)
-                throw new ServiceException("CoinGecko временно недоступен (HTTP " + status + ").", false, status);
+                throw new ServiceException(UserTexts.get(R.string.coingecko_unavailable, status), false, status);
             if (connection.getContentLengthLong() > MAX_BYTES)
-                throw new ServiceException("Ответ CoinGecko слишком велик.", false);
+                throw new ServiceException(UserTexts.get(R.string.coingecko_response_too_large), false);
             try (InputStream input = connection.getInputStream();
                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
@@ -67,7 +69,7 @@ final class CoinGeckoHistoryRequest {
                     token.check();
                     if (count == -1) break;
                     if (count > MAX_BYTES - output.size())
-                        throw new ServiceException("Ответ CoinGecko слишком велик.", false);
+                        throw new ServiceException(UserTexts.get(R.string.coingecko_response_too_large), false);
                     output.write(buffer, 0, count);
                 }
                 return new String(output.toByteArray(), StandardCharsets.UTF_8);
@@ -77,14 +79,14 @@ final class CoinGeckoHistoryRequest {
             // real token/thread cancellation aborts the whole operation.
             token.check();
             if (interrupted instanceof SocketTimeoutException)
-                throw new ServiceException("CoinGecko не ответил вовремя. Повторите загрузку позже.", false);
+                throw new ServiceException(UserTexts.get(R.string.coingecko_history_timeout), false);
             throw cancelled();
         } catch (HistoryRateLimit | ServiceException safe) {
             throw safe;
         } catch (IOException untrusted) {
             token.check();
             // Never expose a provider body, JSON excerpt, URL or echoed API key.
-            throw new ServiceException("Не удалось соединиться с CoinGecko. Проверьте интернет и повторите.", false);
+            throw new ServiceException(UserTexts.get(R.string.coingecko_no_connection), false);
         } finally {
             if (connection != null) {
                 token.detach(connection);
