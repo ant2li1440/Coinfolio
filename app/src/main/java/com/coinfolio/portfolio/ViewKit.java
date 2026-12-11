@@ -220,14 +220,11 @@ final class ViewKit {
         return assetRow(asset, size, formText(assetTitle(asset, showId), size, ink, true));
     }
 
-    /**
-     * The look of the list of [coins] in «Выберите монету» (CoinChoiceView): the names in ink, and the sign of each
-     * coin as [coinSign] gives it now.
-     */
-    CoinChoiceLook coinChoiceLook(List<Portfolio.Asset> coins) {
+    /** The sign of each of [coins] as [coinSign] gives it now, in their order: for the list of «Выберите монету». */
+    List<KitCoinSignLook> coinSigns(List<Portfolio.Asset> coins) {
         List<KitCoinSignLook> signs = new ArrayList<>();
         for (Portfolio.Asset coin : coins) signs.add(coinSign(coin));
-        return new CoinChoiceLook(ink, signs);
+        return signs;
     }
 
     private LinearLayout assetRow(Portfolio.Asset asset, int size, View title) {

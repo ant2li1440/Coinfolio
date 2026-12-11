@@ -208,7 +208,7 @@ final class AccountDialogs {
     /**
      * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
      * a switch, choices or a check box drawn by Compose, a coin's sign, an icon button and a button of the dialog
-     * draw themselves in the colours they are given. The list of coins takes the theme's arrow and open window anew.
+     * draw themselves in the colours they are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -218,11 +218,6 @@ final class AccountDialogs {
         }
         if (view instanceof FormColumnView) {
             ((FormColumnView) view).restyle(kit.formLook());
-            return;
-        }
-        if (view instanceof CoinChoiceView) {
-            CoinChoiceView choice = (CoinChoiceView) view;
-            choice.restyle(kit.coinChoiceLook(choice.getCoins()));
             return;
         }
         if (view instanceof OptionsView) {

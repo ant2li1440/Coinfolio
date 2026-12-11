@@ -226,7 +226,7 @@ class CoinSignLookTest {
         )
 
         /**
-         * A row of the list of coins in «Выберите монету», as CoinChoiceView draws it (KitAssetRow), in a view of its
+         * A row of the list of coins in «Выберите монету», as CoinChoice draws it (KitAssetRow), in a view of its
          * own: [coin]'s sign and its name at [size] sp, with its ID under it when [showId].
          */
         fun pickerRow(kit: ViewKit, context: Context, coin: Portfolio.Asset, size: Int, showId: Boolean): View =

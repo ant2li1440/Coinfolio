@@ -130,8 +130,8 @@ class ViewKitTest {
         assertEquals("Ethereum · ETH", (kit.assetRow(ethereum, 17, false).getChildAt(1) as KitFormLineView).getText())
         assertEquals("Ethereum · ETH\nID: ethereum", ViewKit.assetTitle(ethereum, true))
         assertEquals("Ethereum · ETH", ViewKit.assetTitle(ethereum, false))
-        val look = kit.coinChoiceLook(listOf(ethereum))
-        assertEquals(kit.ink, look.ink)
-        assertEquals(listOf("ethereum"), look.signs.map { it.id })
+        // The list of coins draws each name in the ink of the form it is in, beside its sign.
+        assertEquals(kit.ink, kit.formLook().ink)
+        assertEquals(listOf("ethereum"), kit.coinSigns(listOf(ethereum)).map { it.id })
     }
 }
