@@ -38,7 +38,7 @@ object KitNote {
      */
     @JvmStatic
     fun formView(context: Context, value: String?, size: Int, color: Int): View =
-        note(context, color) { shown -> FormNote(value.orEmpty(), size, shown) }
+        note(context, color) { shown -> KitFormNote(value.orEmpty(), size, shown) }
 
     /** A note drawn by [content] in the colour it is given, which [recolor] changes. */
     private fun note(context: Context, color: Int, content: @Composable (Int) -> Unit): View {
@@ -64,6 +64,7 @@ object KitNote {
 
 private const val ENDS_DP = 5
 
+/** A note of a dialog or form: [value] at [size] in [color] (KitFormText), 5dp above and below. */
 @Composable
-private fun FormNote(value: String, size: Int, color: Int) =
+internal fun KitFormNote(value: String, size: Int, color: Int) =
     KitFormText(value, size, color, bold = false, Modifier.padding(vertical = ENDS_DP.dp))

@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -108,9 +107,11 @@ class BalanceFormLookTest {
         return dialog
     }
 
-    /** The form's panel in its scrolling view: the coin's row first, then the fields, the balance and the error. */
-    private fun form(dialog: Dialog): ViewGroup =
-        (dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0) as ViewGroup
+    /**
+     * The form: the coin's row first, then the fields, the balance and the error. Once a column of Views in a
+     * ScrollView, now one view drawn by Compose.
+     */
+    private fun form(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
 
     /** What the form shows in its scrolling panel (the coin, the fields, the balance, the error), no field focused. */
     private fun capture(dialog: Dialog): Bitmap {

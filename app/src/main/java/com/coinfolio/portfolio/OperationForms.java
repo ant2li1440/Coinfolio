@@ -3,15 +3,16 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
+import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
+import com.coinfolio.portfolio.ui.kit.KitLineText;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -60,14 +61,12 @@ final class OperationForms {
         void toast(String message);
     }
 
-    private final ViewKit kit;
     private final Host host;
     private final FormParts parts;
     private final PurchaseForm purchaseForm;
     private final TradeForms trade;
 
     OperationForms(Activity activity, ViewKit kit, Host host) {
-        this.kit = kit;
         this.host = host;
         parts = new FormParts(activity, kit, host);
         purchaseForm = new PurchaseForm(parts);
@@ -154,12 +153,8 @@ final class OperationForms {
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
         boolean actualBalance = existing == null && !fee;
-        LinearLayout box = parts.box();
-        box.addView(kit.assetRow(definition, 17, false));
         KitFieldState date = new KitFieldState(
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
-        kit.field(box, "Дата, ДД-ММ-ГГГГ", date, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        box.addView(kit.dialogButton("Выбрать дату", () -> parts.pickDate(date)));
         String label = fee ? "Списать монет, " + definition.symbol : actualBalance
                 ? "Фактический остаток, " + definition.symbol
                 : "Изменение количества со знаком + или −, " + definition.symbol;
@@ -167,11 +162,13 @@ final class OperationForms {
                 : actualBalance ? Double.toString(parts.currentQuantity(coinId)) : "";
         KitFieldState amount = new KitFieldState(value);
         KitKeyboard keyboard = fee || actualBalance ? KitKeyboard.DECIMAL : KitKeyboard.SIGNED;
-        kit.field(box, label, amount, FormParts.NO_WORDS, keyboard);
         KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
-        kit.field(box, "Комментарий", note, FormParts.NO_WORDS, KitKeyboard.TEXT);
-        KitFormLineView preview = parts.preview(box);
-        KitFormLineView error = parts.error(box);
+        KitLineText preview = new KitLineText();
+        KitLineText error = new KitLineText();
+        List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
+                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
+                parts.button("Выбрать дату", () -> parts.pickDate(date)), parts.field(label, amount, keyboard),
+                parts.field("Комментарий", note, KitKeyboard.TEXT), parts.preview(preview), parts.error(error));
         Runnable updatePreview = () -> {
             try {
                 double entered = FormParts.number(amount);
@@ -191,7 +188,7 @@ final class OperationForms {
         KitDialog dialog = host.question()
                 .setTitle(fee ? (existing == null ? "Списать комиссию" : "Изменить комиссию")
                         : actualBalance ? "Указать фактический остаток" : "Изменить корректировку")
-                .setView(parts.scroll(box)).setNegativeButton("Отмена", null)
+                .setView(parts.column(form)).setNegativeButton("Отмена", null)
                 .setPositiveButton(actualBalance ? "Проверить разницу" : "Сохранить", null).create();
         // The button checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
@@ -232,7 +229,7 @@ final class OperationForms {
 
     /** The actual balance is written only after its difference is confirmed, and only if the balance is unchanged. */
     private void confirmAdjustment(Portfolio.BalanceOperation o, double before, double entered, double delta,
-                                   Dialog form, KitFormLineView error, BooleanSupplier session) {
+                                   Dialog form, KitLineText error, BooleanSupplier session) {
         String symbol = host.asset(o.coin).symbol;
         host.question().setTitle("Применить корректировку?")
                 .setMessage("Текущий остаток: " + parts.quantity(before) + " " + symbol + "\nФактический остаток: "

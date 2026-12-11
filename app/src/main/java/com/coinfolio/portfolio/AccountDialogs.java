@@ -22,6 +22,7 @@ import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
 import com.coinfolio.portfolio.ui.kit.KitChoicesView;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
+import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitGlyphView;
@@ -213,6 +214,10 @@ final class AccountDialogs {
         if (view instanceof DatePicker) return;
         if (view instanceof PurchasePageView) {
             ((PurchasePageView) view).restyle(kit.purchasePageLook());
+            return;
+        }
+        if (view instanceof FormColumnView) {
+            ((FormColumnView) view).restyle(kit.formLook());
             return;
         }
         if (view instanceof CoinChoiceView) {

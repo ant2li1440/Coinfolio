@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
+import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingColors;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook;
@@ -432,6 +433,16 @@ final class ViewKit {
      */
     KitFormFieldView rowField(KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
         return new KitFormFieldView(context, null, state, words, formFieldLook(KitFieldFit.ROW), keyboard);
+    }
+
+    /**
+     * The look of a form drawn as one Compose view ([FormLook]) in the current palette, as a dialog of the app drew
+     * its Views: texts in ink, muted, accent, gain and loss (both muted while the amounts are hidden), a coin's sign on
+     * the raised colour, fields as [formFieldLook] and buttons as a dialog's.
+     */
+    FormLook formLook() {
+        return new FormLook(ink, muted, accent, shown(positive), shown(negative), palette.raised, formFieldLook(),
+                dialogButtonLook(false), dialogButtonLook(true));
     }
 
     /**
