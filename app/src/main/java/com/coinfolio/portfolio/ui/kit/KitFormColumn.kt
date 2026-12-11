@@ -220,7 +220,7 @@ object KitForm {
     }
 
     /**
-     * A field with [label] above it (ViewKit.field): what [state] holds, asking for [keyboard], said by [words], 10dp
+     * A field with [label] above it ([KitFormField]): what [state] holds, asking for [keyboard], said by [words], 10dp
      * above what follows. Without a label (null: the form puts one above it apart) it is 3dp under what is above it.
      */
     @JvmStatic
