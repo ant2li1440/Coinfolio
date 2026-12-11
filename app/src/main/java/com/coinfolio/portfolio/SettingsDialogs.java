@@ -64,55 +64,49 @@ final class SettingsDialogs {
 
     void showAbout() {
         host.question().setTitle("Coinfolio")
-                .setMessage("Coinfolio 3.2 — Vogue Edition\n" + I18n.t("Версия ", "Version ") + host.versionName()
-                        + "\n\n"
-                        + I18n.t("Личный портфель: криптовалюта и другие активы. "
-                                        + "Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.",
-                                "A personal portfolio of crypto and other assets. "
-                                        + "Data stays in your account; exchange keys stay on this phone.")
-                        + "\n\nFinance meets Art.")
-                .setPositiveButton("Закрыть", null).show();
+                .setMessage("Coinfolio 3.2 — Vogue Edition\n" + text(R.string.about_version, host.versionName())
+                        + "\n\n" + text(R.string.about_text) + "\n\nFinance meets Art.")
+                .setPositiveButton(text(R.string.close), null).show();
     }
 
     /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
     void showLanguage() {
         String[] modes = {I18n.RU, I18n.EN, I18n.SYSTEM};
         // Language names stay in their own language, so they can be found in either: «Русский» is not translated.
-        CharSequence[] labels = {"Русский", "English", "Как в системе"};
+        CharSequence[] labels = {text(R.string.language_russian), text(R.string.language_english),
+            text(R.string.language_system)};
         int selected = Arrays.asList(modes).indexOf(I18n.mode(activity));
-        host.question().setTitle("Язык интерфейса")
+        host.question().setTitle(text(R.string.interface_language))
                 .setSingleChoiceItems(labels, selected, (d, index) -> {
                     d.dismiss();
                     if (index == selected) return;
                     host.settings().setLanguage(modes[index]);
                     PortfolioWidget.updateAll(activity);
                     host.recreate();
-                }).setNegativeButton("Отмена", null).show();
+                }).setNegativeButton(text(R.string.cancel), null).show();
     }
 
     /** «Уведомления»: only the daily summary, at a time the user chooses. */
     void showNotifications() {
-        FormSwitch daily = new FormSwitch("Ежедневная сводка",
+        FormSwitch daily = new FormSwitch(text(R.string.daily_summary),
                 DailySummary.enabled(activity) && DailySummary.permitted(activity), on -> {
                     if (on) host.requestNotifications();
                     host.settings().setDailySummary(on);
                     host.render();
                 });
-        FormButton time = new FormButton("Время: " + DailySummary.time(activity), false, () -> {});
+        FormButton time = new FormButton(summaryTime(), false, () -> {});
         time.setAction(() -> new TimePickerDialog(activity, (picker, h, m) -> {
             host.settings().setDailySummaryTime(h, m);
-            // Said in the interface's language: the button translates what it is given, as it draws it.
-            time.setTitle("Время: " + DailySummary.time(activity));
+            time.setTitle(summaryTime());
             host.render();
         }, DailySummary.time(activity).getHour(), DailySummary.time(activity).getMinute(), true).show());
         List<FormPart> form = Arrays.asList(
                 KitFormControls.toggle(daily),
-                KitForm.remark("Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. "
-                        + "Если суммы скрыты, в уведомлении будут только проценты.", 12, FormTone.MUTED, false),
+                KitForm.remark(text(R.string.daily_summary_note), 12, FormTone.MUTED, false),
                 KitForm.button(time));
-        host.question().setTitle("Уведомления")
+        host.question().setTitle(text(R.string.notifications))
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
-                .setPositiveButton("Готово", null).show();
+                .setPositiveButton(text(R.string.done), null).show();
     }
 
     /** «Внешний вид»: theme, motion, rounding, display currency and the artworks. */
@@ -120,7 +114,9 @@ final class SettingsDialogs {
         String[] modes = {"light", "dark", "system"};
         int theme = Arrays.asList(modes).indexOf(AuroraTheme.getMode(activity));
         KitDialog[] dialog = new KitDialog[1];
-        FormChoices themes = new FormChoices(Arrays.asList("Светлая", "Тёмная", "Авто"), theme, 48, index -> {
+        List<String> labels = Arrays.asList(text(R.string.theme_light), text(R.string.theme_dark),
+                text(R.string.theme_auto));
+        FormChoices themes = new FormChoices(labels, theme, 48, index -> {
             // As a RadioGroup heard it: the theme chosen already, chosen again, changes nothing.
             if (index == theme) return;
             dialog[0].dismiss();
@@ -129,42 +125,43 @@ final class SettingsDialogs {
         List<FormPart> form = new ArrayList<>();
         form.add(KitFormControls.choices(themes));
         form.add(KitFormControls.toggle(
-                new FormSwitch("Анимация интерфейса", motion.preferenceEnabled(), motion::setEnabled)));
-        form.add(KitForm.remark("Плавные переходы и эффекты", 12, FormTone.MUTED, false));
-        form.add(KitFormControls.toggle(new FormSwitch("Округлять суммы", Formats.getRounded(), checked -> {
+                new FormSwitch(text(R.string.interface_animation), motion.preferenceEnabled(), motion::setEnabled)));
+        form.add(KitForm.remark(text(R.string.interface_animation_note), 12, FormTone.MUTED, false));
+        form.add(KitFormControls.toggle(new FormSwitch(text(R.string.round_amounts), Formats.getRounded(), checked -> {
             host.settings().setRounded(checked);
             host.formatChanged();
         })));
-        form.add(KitForm.remark("$12 836 вместо $12 835,50 и −60% вместо −59,98%", 12, FormTone.MUTED, false));
-        form.add(KitForm.remark("Валюта отображения", 12, FormTone.MUTED, true));
+        form.add(KitForm.remark(text(R.string.round_amounts_note), 12, FormTone.MUTED, false));
+        form.add(KitForm.remark(text(R.string.display_currency), 12, FormTone.MUTED, true));
         List<String> codes = Arrays.asList(Formats.CURRENCIES);
         FormChoice[] currencies = new FormChoice[1];
-        currencies[0] = new FormChoice(codes, codes.indexOf(Formats.getCurrency()), "Валюта: ", index -> {
+        String said = text(R.string.currency_said);
+        currencies[0] = new FormChoice(codes, codes.indexOf(Formats.getCurrency()), said, index -> {
             host.setDisplayCurrency(Formats.CURRENCIES[index]);
             // The dialog stays open: its row shows the currency now chosen, even before its rate comes.
             currencies[0].show(codes.indexOf(Formats.getCurrency()));
         });
         form.add(KitForm.options(currencies[0]));
-        form.add(KitForm.remark("Суммы вводятся в USD и пересчитываются по текущему курсу.", 12, FormTone.MUTED,
-                false));
+        form.add(KitForm.remark(text(R.string.display_currency_note), 12, FormTone.MUTED, false));
         addLivingArt(form);
         // Taller than a phone's screen: it scrolls between the title and «Закрыть».
-        dialog[0] = host.question().setTitle("Внешний вид")
+        dialog[0] = host.question().setTitle(text(R.string.appearance))
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
-                .setNegativeButton("Закрыть", null).create();
+                .setNegativeButton(text(R.string.close), null).create();
         host.show(dialog[0]);
     }
 
     /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
     private void addLivingArt(List<FormPart> form) {
-        form.add(KitForm.remark("Художественные изображения", 19, FormTone.INK, false));
-        form.add(KitFormControls.toggle(new FormSwitch("Показывать изображения", LivingArt.enabled(activity), on -> {
+        form.add(KitForm.remark(text(R.string.artworks), 19, FormTone.INK, false));
+        FormSwitch show = new FormSwitch(text(R.string.show_artworks), LivingArt.enabled(activity), on -> {
             LivingArt.setEnabled(activity, on);
             host.render();
-        })));
+        });
+        form.add(KitFormControls.toggle(show));
         String[] modes = {LivingArt.MODE_LAUNCH, LivingArt.MODE_CARD, LivingArt.MODE_DAILY, LivingArt.MODE_FIXED};
-        String[] labels = {"Смена при запуске", "Смена при открытии карточек", "Смена раз в день",
-            "Постоянное изображение"};
+        String[] labels = {text(R.string.art_change_at_launch), text(R.string.art_change_on_cards),
+            text(R.string.art_change_daily), text(R.string.art_fixed)};
         int current = Arrays.asList(modes).indexOf(LivingArt.mode(activity));
         // Each tap is heard, of the change chosen already too: «Постоянное изображение» asks for the artwork again.
         form.add(KitFormControls.choices(new FormChoices(Arrays.asList(labels), current, 44, index -> {
@@ -172,7 +169,7 @@ final class SettingsDialogs {
             if (LivingArt.MODE_FIXED.equals(modes[index])) chooseFixedArt();
             else host.render();
         })));
-        form.add(KitForm.remark("Категории", 12, FormTone.MUTED, true));
+        form.add(KitForm.remark(text(R.string.categories), 12, FormTone.MUTED, true));
         Set<String> chosen = new HashSet<>(LivingArt.categories(activity));
         Set<String> available = new HashSet<>();
         for (LivingArt.Art art : LivingArt.all()) available.add(art.getCategory());
@@ -186,9 +183,9 @@ final class SettingsDialogs {
                 host.render();
             })));
         }
-        form.add(KitForm.remark("Интенсивность", 12, FormTone.MUTED, true));
+        form.add(KitForm.remark(text(R.string.intensity), 12, FormTone.MUTED, true));
         // 0 to 70 for an intensity of 10 to 80; the page is drawn again once a finger lets go of it.
-        FormSlider strength = new FormSlider("Интенсивность изображений", LivingArt.intensity(activity) - 10, 70,
+        FormSlider strength = new FormSlider(text(R.string.artwork_intensity), LivingArt.intensity(activity) - 10, 70,
                 value -> LivingArt.setIntensity(activity, value + 10), host::render);
         form.add(KitFormControls.slider(strength));
     }
@@ -198,9 +195,24 @@ final class SettingsDialogs {
         String[] names = new String[arts.size()];
         for (int i = 0; i < arts.size(); i++)
             names[i] = LivingArt.CATEGORIES.get(arts.get(i).getCategory()) + " · " + (i + 1);
-        host.question().setTitle("Постоянное изображение").setItems(names, (d, index) -> {
+        host.question().setTitle(text(R.string.art_fixed)).setItems(names, (d, index) -> {
             LivingArt.setFixed(activity, arts.get(index).getName());
             host.render();
-        }).setNegativeButton("Закрыть", null).show();
+        }).setNegativeButton(text(R.string.close), null).show();
+    }
+
+    /** The «Время» button: the summary's time, in the app's language. */
+    private String summaryTime() {
+        return text(R.string.summary_time, DailySummary.time(activity).toString());
+    }
+
+    /** The app's text [id] in the language it shows ([Texts]). */
+    private String text(int id) {
+        return Texts.get(activity, id);
+    }
+
+    /** The app's text [id] in the language it shows, with [args] in its places. */
+    private String text(int id, Object... args) {
+        return Texts.get(activity, id, args);
     }
 }

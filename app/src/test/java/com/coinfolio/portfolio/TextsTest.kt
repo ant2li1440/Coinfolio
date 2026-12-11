@@ -54,28 +54,51 @@ class TextsTest {
     }
 
     /**
-     * Until the dictionary is gone, a text it knows says in English what it says (as I18n.tr said it before); a text
-     * said alike in both languages (not translatable, as a language's name in itself) is said as it is written.
+     * Until the dictionary is gone, a text says in English what I18n.tr made of its Russian before it moved here: what
+     * the dictionary says of it whole, or of its fragments ("Время: " of "Время: %1$s") where they made English of all
+     * of it. A text said alike in both languages (not translatable, as a language's name in itself) is said as written.
      */
     @Test fun aTextSaysInEnglishWhatTheDictionarySays() {
+        I18n.use(true)
         val english = texts("values-en")
         val differ = texts("values").mapNotNull { (name, russian) ->
-            val known = I18nDictionary.EN[russian.text] ?: return@mapNotNull null
+            val known = I18nDictionary.EN[russian.text]
+                ?: I18n.tr(russian.text)?.takeUnless { it == russian.text || cyrillic.containsMatchIn(it) }
+                ?: return@mapNotNull null
             val said = if (russian.translatable) english[name]?.text else russian.text
             "$name: $said ≠ $known".takeIf { said != known }
         }
         assertTrue(differ.joinToString("\n"), differ.isEmpty())
     }
 
+    /** A text written in quotes keeps the space it ends with, in both languages. */
+    @Test fun aTextInQuotesKeepsItsSpaces() {
+        I18n.use(false)
+        assertEquals("Валюта: ", Texts.get(app, R.string.currency_said))
+        I18n.use(true)
+        assertEquals("Currency: ", Texts.get(app, R.string.currency_said))
+    }
+
     private class Text(val text: String, val translatable: Boolean)
 
-    /** The texts of res/[folder]/strings.xml by name, as written there (apostrophes and quotes unescaped). */
+    private val cyrillic = Regex("[А-Яа-яЁё]")
+
+    /**
+     * The texts of res/[folder]/strings.xml by name, as the app says them: apostrophes and quotes unescaped, a text in
+     * quotes (kept whole with its spaces, "Валюта: ") without them.
+     */
     private fun texts(folder: String): Map<String, Text> {
         val file = File("src/main/res/$folder/strings.xml")
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val strings = document.getElementsByTagName("string")
         return (0 until strings.length).map { strings.item(it) as Element }.associate {
-            val text = it.textContent.replace("\\'", "'").replace("\\\"", "\"")
+            val written = it.textContent
+            val whole = if (written.length > 1 && written.startsWith('"') && written.endsWith('"')) {
+                written.substring(1, written.length - 1)
+            } else {
+                written
+            }
+            val text = whole.replace("\\'", "'").replace("\\\"", "\"")
             it.getAttribute("name") to Text(text, it.getAttribute("translatable") != "false")
         }
     }

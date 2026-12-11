@@ -6,6 +6,8 @@
 
     <!-- Said in many places. -->
     <string name="close">Закрыть</string>
+    <string name="cancel">Отмена</string>
+    <string name="done">Готово</string>
     <string name="back">Назад</string>
     <string name="portfolio">Портфель</string>
     <string name="settings">Настройки</string>
@@ -43,4 +45,36 @@
     <string name="daily_summary_at">Ежедневная сводка в %1$s</string>
     <string name="notifications_off">Выключены</string>
     <string name="settings_backup_summary">Автокопии и JSON</string>
+
+    <!-- «О приложении». %1$s: the app's version, "3.2.2". -->
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_text">Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.</string>
+
+    <!-- «Язык». -->
+    <string name="interface_language">Язык интерфейса</string>
+
+    <!-- «Уведомления». %1$s: the time of the daily summary, "21:30". -->
+    <string name="daily_summary">Ежедневная сводка</string>
+    <string name="summary_time">Время: %1$s</string>
+    <string name="daily_summary_note">Раз в день: как изменился портфель за сутки и какие монеты повлияли сильнее всего. Если суммы скрыты, в уведомлении будут только проценты.</string>
+
+    <!-- «Внешний вид». -->
+    <string name="theme_auto">Авто</string>
+    <string name="interface_animation">Анимация интерфейса</string>
+    <string name="interface_animation_note">Плавные переходы и эффекты</string>
+    <string name="round_amounts">Округлять суммы</string>
+    <string name="round_amounts_note" formatted="false">$12 836 вместо $12 835,50 и −60% вместо −59,98%</string>
+    <string name="display_currency">Валюта отображения</string>
+    <!-- What a screen reader hears before each currency of the row: "Валюта: USD". -->
+    <string name="currency_said">"Валюта: "</string>
+    <string name="display_currency_note">Суммы вводятся в USD и пересчитываются по текущему курсу.</string>
+    <string name="artworks">Художественные изображения</string>
+    <string name="show_artworks">Показывать изображения</string>
+    <string name="art_change_at_launch">Смена при запуске</string>
+    <string name="art_change_on_cards">Смена при открытии карточек</string>
+    <string name="art_change_daily">Смена раз в день</string>
+    <string name="art_fixed">Постоянное изображение</string>
+    <string name="categories">Категории</string>
+    <string name="intensity">Интенсивность</string>
+    <string name="artwork_intensity">Интенсивность изображений</string>
 </resources>
