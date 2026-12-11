@@ -113,4 +113,22 @@
     <string name="categories">Категории</string>
     <string name="intensity">Интенсивность</string>
     <string name="artwork_intensity">Интенсивность изображений</string>
+
+    <!-- The home page's list: its search, its order, a connected exchange's row, a coin's row. -->
+    <string name="find_in_portfolio">Найти в портфеле</string>
+    <string name="name_or_ticker">Название или тикер</string>
+    <string name="search_by_name_or_ticker">Поиск по названию или тикеру актива</string>
+    <string name="by_share">По доле ↓</string>
+    <string name="by_rank">По рейтингу ↑</string>
+    <string name="not_loaded_yet">ещё не загружено</string>
+    <!-- %1$s: when the exchange's total was last loaded, "14:05". -->
+    <string name="updated_at">обновлено %1$s</string>
+    <string name="loading_portfolio">Загружаем портфель…</string>
+    <!-- What a screen reader hears for a coin's price. %1$s: the coin's ticker, "BTC"; %2$s: its price, "$64 000". -->
+    <string name="unit_price_said">Цена одной %1$s: %2$s</string>
+    <string name="check_balance">Проверьте остаток</string>
+    <string name="value_unavailable">недоступна</string>
+    <!-- What a screen reader hears for a coin's row. %1$d: its place in the list; %2$s: the coin's name, "Bitcoin";
+         %3$s: its ticker, "BTC"; %4$s: its value, "$1 200" or «недоступна»; %5$s: its result, "+$200". -->
+    <string name="coin_row_said">Позиция %1$d. %2$s, %3$s. Стоимость %4$s. Результат %5$s. Открыть актив</string>
 </resources>

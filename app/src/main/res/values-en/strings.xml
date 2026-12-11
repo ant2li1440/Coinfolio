@@ -92,4 +92,18 @@
     <string name="categories">Categories</string>
     <string name="intensity">Intensity</string>
     <string name="artwork_intensity">Artwork intensity</string>
+
+    <!-- The home page's list: its search, its order, a connected exchange's row, a coin's row. -->
+    <string name="find_in_portfolio">Find in portfolio</string>
+    <string name="name_or_ticker">Name or ticker</string>
+    <string name="search_by_name_or_ticker">Search by asset name or ticker</string>
+    <string name="by_share">By share ↓</string>
+    <string name="by_rank">By rank ↑</string>
+    <string name="not_loaded_yet">not loaded yet</string>
+    <string name="updated_at">updated %1$s</string>
+    <string name="loading_portfolio">Loading portfolio…</string>
+    <string name="unit_price_said">Price of one %1$s: %2$s</string>
+    <string name="check_balance">Check the balance</string>
+    <string name="value_unavailable">unavailable</string>
+    <string name="coin_row_said">Position %1$d. %2$s, %3$s. Value %4$s. Result %5$s. Open asset</string>
 </resources>

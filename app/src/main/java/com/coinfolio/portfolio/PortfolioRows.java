@@ -151,7 +151,7 @@ final class PortfolioRows {
     /** Puts in [shown] what the page shows where the rows go; the rows of a long portfolio go into the list. */
     private void fill(List<PagePart> shown) {
         if (!host.ledgerReady()) {
-            shown.add(kit.notePart("Загружаем портфель…", 14, kit.muted));
+            shown.add(kit.notePart(Texts.get(activity, R.string.loading_portfolio), 14, kit.muted));
             return;
         }
         PortfolioAnalytics.Snapshot snapshot;
@@ -255,7 +255,7 @@ final class PortfolioRows {
         String formattedQuote = unitPrice(host.quotes().get(row.coin));
         int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
         CoinNames names = new CoinNames(definition.symbol, definition.name, formattedQuote,
-                "Цена одной " + definition.symbol + ": " + formattedQuote);
+                Texts.get(activity, R.string.unit_price_said, definition.symbol, formattedQuote));
         CoinAmounts amounts = new CoinAmounts(row.value == null ? "—" : money(row.value),
                 signedMoney(row.profit) + " · " + signedPercent(row.profitPercent),
                 kit.ink, kit.muted, hidden() ? kit.muted : gain);
@@ -264,17 +264,17 @@ final class PortfolioRows {
         CoinLineLook line = new CoinLineLook(sign, names, amounts, sparkline, largeType,
                 screen.screenWidthDp < 360 ? 99 : 113);
         Integer divider = drawDivider ? (kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000) : null;
-        CoinFooter footer = new CoinFooter(row.holding.balanceValid ? null : "Проверьте остаток",
-                kit.tone(kit.negative), divider);
+        String note = row.holding.balanceValid ? null : Texts.get(activity, R.string.check_balance);
+        CoinFooter footer = new CoinFooter(note, kit.tone(kit.negative), divider);
         return new CoinRowLook(line, footer);
     }
 
     /** What the row does: a tap opens its coin; a screen reader hears it as the [count]th asset. */
     private CoinRowTouch touch(PortfolioAnalytics.Row row, int count) {
         Portfolio.Asset definition = host.asset(row.coin);
-        String spoken = "Позиция " + count + ". " + definition.name + ", " + definition.symbol
-                + ". Стоимость " + (row.value == null ? "недоступна" : money(row.value))
-                + ". Результат " + signedMoney(row.profit) + ". Открыть актив";
+        String value = row.value == null ? Texts.get(activity, R.string.value_unavailable) : money(row.value);
+        String spoken = Texts.get(activity, R.string.coin_row_said, count, definition.name, definition.symbol, value,
+                signedMoney(row.profit));
         return new CoinRowTouch(spoken, kit.accent | 0xff000000, motion::enabled, () -> host.openAsset(row.coin));
     }
 }
