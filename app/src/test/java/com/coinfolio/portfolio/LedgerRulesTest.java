@@ -5,14 +5,22 @@ import com.coinfolio.portfolio.domain.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /**
  * The rules a record must meet, with the reason the user is shown: dates are refused for their form before
  * their day, other assets need a proper id, name, value and currency, and a sale or income needs a finite,
- * non-negative amount. PortfolioTest covers the rest of the rules; this pins the parts it left open.
+ * non-negative amount. PortfolioTest covers the rest of the rules; this pins the parts it left open. The reasons are
+ * the app's texts (UserTexts), so the tests run with its resources, in Russian, the app's own language, unless a test
+ * says otherwise (a test application starts in the language of Robolectric's en-US).
  */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33)
 public class LedgerRulesTest {
     private static final String DISPLAY_FORM = "Укажите дату в формате ДД-ММ-ГГГГ.";
     private static final String ISO_FORM = "Укажите дату в формате ГГГГ-ММ-ДД.";
@@ -26,6 +34,21 @@ public class LedgerRulesTest {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < count; i++) text.append(c);
         return text.toString();
+    }
+
+    @Before public void russian() {
+        I18n.use(false);
+    }
+
+    @Test public void theReasonIsGivenInTheAppsLanguage() {
+        I18n.use(true);
+        refused("Enter the date as DD-MM-YYYY.", () -> Portfolio.parseDisplayDate("2025-02-01"));
+        refused("Enter an existing calendar date.", () -> Portfolio.parseDisplayDate("31-04-2025"));
+        refused("The balance of bitcoin would become negative. Check purchases, fees and adjustments.",
+                () -> Portfolio.requireNonNegativeBalances(java.util.Collections.singletonList(
+                        new Portfolio.Purchase("p1", "bitcoin", 1, 100, "2025-02-01")),
+                        java.util.Collections.singletonList(new Portfolio.BalanceOperation(
+                                "f1", "bitcoin", Portfolio.FEE, -2, "2025-02-02", ""))));
     }
 
     @Test public void aDayFirstDateIsRefusedForItsFormBeforeItsDay() {

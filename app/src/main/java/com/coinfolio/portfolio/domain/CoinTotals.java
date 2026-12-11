@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.domain;
 
 import static com.coinfolio.portfolio.domain.Portfolio.FEE;
 
+import com.coinfolio.portfolio.R;
 import com.coinfolio.portfolio.domain.Portfolio.BalanceOperation;
 import com.coinfolio.portfolio.domain.Portfolio.Holding;
 import com.coinfolio.portfolio.domain.Portfolio.Purchase;
@@ -18,19 +19,19 @@ public final class CoinTotals {
         public void add(double value) {
             final double next = sum + value;
             if (!Double.isFinite(next))
-                throw new IllegalArgumentException("Суммарный размер портфеля слишком велик.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.portfolio_size_too_large));
             final double delta = Math.abs(sum) >= Math.abs(value)
                 ? (sum - next) + value : (value - next) + sum;
             correction += delta;
             if (!Double.isFinite(correction))
-                throw new IllegalArgumentException("Суммарный размер портфеля слишком велик.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.portfolio_size_too_large));
             sum = next;
         }
 
         public double value() {
             final double result = sum + correction;
             if (!Double.isFinite(result))
-                throw new IllegalArgumentException("Суммарный размер портфеля слишком велик.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.portfolio_size_too_large));
             return result;
         }
     }

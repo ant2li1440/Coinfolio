@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio.domain;
 
+import com.coinfolio.portfolio.R;
+
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -50,9 +52,9 @@ public final class BalanceHistory {
             validateTime(at);
             if (!money(totalValue) || !money(invested))
                 throw new IllegalArgumentException(
-                        "История требует полной неотрицательной стоимости и суммы инвестиций.");
+                        UserTexts.get(R.string.history_needs_full_value));
             if(composition!=null && !composition.matches("[0-9a-f]{64}"))
-                throw new IllegalArgumentException("Некорректный состав портфеля в наблюдении.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.history_invalid_composition));
             this.at = at;
             this.totalValue = totalValue;
             this.invested = invested;
@@ -103,7 +105,7 @@ public final class BalanceHistory {
     public static long timestamp(String iso) {
         Matcher match = iso == null ? null : ISO_TIME.matcher(iso);
         if (match == null || !match.matches())
-            throw new IllegalArgumentException("Укажите полное время ISO с часовым поясом.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.history_iso_time));
         try {
             int year = Integer.parseInt(match.group(1));
             if (year < 1) throw new DateTimeException("Year is outside supported range");
@@ -122,16 +124,16 @@ public final class BalanceHistory {
             validateTime(at);
             return at;
         } catch (DateTimeException | NumberFormatException ex) {
-            throw new IllegalArgumentException("Некорректная календарная дата наблюдения.", ex);
+            throw new IllegalArgumentException(UserTexts.get(R.string.history_invalid_date), ex);
         }
     }
 
     /** Immutable, sorted UTC daily-last records. Equal timestamps use the last input entry. */
     public static List<Record> normalize(List<Record> records) {
-        if (records == null) throw new IllegalArgumentException("История должна быть списком наблюдений.");
+        if (records == null) throw new IllegalArgumentException(UserTexts.get(R.string.history_not_list));
         TreeMap<Long, Record> latestPerDay = new TreeMap<>();
         for (Record record : records) {
-            if (record == null) throw new IllegalArgumentException("Некорректная запись истории.");
+            if (record == null) throw new IllegalArgumentException(UserTexts.get(R.string.history_invalid_record));
             long day = Math.floorDiv(record.at, DAY_MILLIS);
             Record previous = latestPerDay.get(day);
             if (previous == null || record.at >= previous.at) latestPerDay.put(day, record);
@@ -146,7 +148,7 @@ public final class BalanceHistory {
     public static List<Record> observe(List<Record> records, PortfolioAnalytics.Snapshot snapshot, long at) {
         if (snapshot == null || !snapshot.complete || snapshot.totalValue == null
                 || !money(snapshot.totalValue) || !money(snapshot.invested))
-            throw new IllegalArgumentException("Неполную оценку портфеля нельзя записать в историю.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.history_incomplete_valuation));
         List<Record> result = new ArrayList<>(normalize(records));
         result.add(new Record(at, snapshot.totalValue, snapshot.invested));
         return normalize(result);
@@ -178,12 +180,13 @@ public final class BalanceHistory {
 
     public static void validatePeriod(String period) {
         if (!PERIOD_DAY.equals(period) && !PERIOD_WEEK.equals(period) && !PERIOD_MONTH.equals(period))
-            throw new IllegalArgumentException("Период истории должен быть day, week или month.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.history_period_choice));
     }
 
     private static boolean money(double value) { return Double.isFinite(value) && value >= 0; }
     private static void validateTime(long at) {
-        if (at < MIN_TIME || at > MAX_TIME) throw new IllegalArgumentException("Некорректное время наблюдения.");
+        if (at < MIN_TIME || at > MAX_TIME)
+            throw new IllegalArgumentException(UserTexts.get(R.string.history_invalid_time));
     }
     private static LocalDate bucketStart(long at, String period) {
         LocalDate date = Instant.ofEpochMilli(at).atOffset(ZoneOffset.UTC).toLocalDate();

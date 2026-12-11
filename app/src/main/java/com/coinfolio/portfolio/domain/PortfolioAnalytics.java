@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio.domain;
 
+import com.coinfolio.portfolio.R;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -76,7 +78,7 @@ public final class PortfolioAnalytics {
     public static Snapshot calculate(List<Portfolio.Holding> holdings,
                                      Map<String, Double> quotes,
                                      Map<String, Integer> ranks) {
-        if (holdings == null) throw new IllegalArgumentException("Список активов не указан.");
+        if (holdings == null) throw new IllegalArgumentException(UserTexts.get(R.string.no_asset_list));
         final Map<String, Double> prices = quotes == null ? Collections.emptyMap() : quotes;
         final Map<String, Integer> positions = ranks == null ? Collections.emptyMap() : ranks;
         final List<Row> knownRows = new ArrayList<>();
@@ -88,7 +90,7 @@ public final class PortfolioAnalytics {
 
         for (Portfolio.Holding holding : holdings) {
             if (holding == null || !Portfolio.validCoinId(holding.coin))
-                throw new IllegalArgumentException("Некорректный актив в портфеле.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.invalid_portfolio_asset));
             final boolean validCost = Double.isFinite(holding.cost) && holding.cost >= 0;
             investedSum.add(validCost ? holding.cost : Double.NaN);
             final boolean validBalance = holding.balanceValid && validCost
@@ -150,7 +152,7 @@ public final class PortfolioAnalytics {
 
     /** Returns a sorted copy. Provider market rank and portfolio weight are independent. */
     public static List<Row> sorted(Snapshot snapshot, String mode) {
-        if (snapshot == null) throw new IllegalArgumentException("Расчёт портфеля не указан.");
+        if (snapshot == null) throw new IllegalArgumentException(UserTexts.get(R.string.no_portfolio_calculation));
         final List<Row> result = new ArrayList<>(snapshot.rows);
         final Comparator<Row> comparator;
         if (SORT_RANK.equals(mode)) {
@@ -177,7 +179,7 @@ public final class PortfolioAnalytics {
      * Known results descend from gains through zero to losses; unavailable rows go last.
      */
     public static List<Row> sortPerformance(Snapshot snapshot, String metric) {
-        if (snapshot == null) throw new IllegalArgumentException("Расчёт портфеля не указан.");
+        if (snapshot == null) throw new IllegalArgumentException(UserTexts.get(R.string.no_portfolio_calculation));
         final boolean byPercent = METRIC_PERCENT.equals(metric);
         final List<Row> result = new ArrayList<>(snapshot.rows);
         result.sort((a, b) -> {

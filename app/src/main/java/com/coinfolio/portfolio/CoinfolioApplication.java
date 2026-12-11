@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Application;
 import androidx.work.Configuration;
+import com.coinfolio.portfolio.domain.UserTexts;
 
 /**
  * Start the scheduler on first use by a signed-in portfolio or a scheduled worker. Open only for the unit tests' own
@@ -19,6 +20,7 @@ public class CoinfolioApplication extends Application implements Configuration.P
     @Override public void onCreate() {
         super.onCreate();
         I18n.init(this);  // before any screen, widget or worker builds text
+        UserTexts.use((id, args) -> args.length == 0 ? Texts.get(this, id) : Texts.get(this, id, args));
     }
 
     @Override public Configuration getWorkManagerConfiguration() {

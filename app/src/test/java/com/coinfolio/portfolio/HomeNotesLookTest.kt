@@ -12,6 +12,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.domain.UserTexts
 import com.coinfolio.portfolio.ui.kit.DrawnRow
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
@@ -75,7 +76,8 @@ class HomeNotesLookTest {
     }
 
     private fun snapshot(): PortfolioAnalytics.Snapshot {
-        if (failing) throw IllegalArgumentException(BROKEN)
+        // As Portfolio refuses a ledger too large to sum: the reason in the language the app shows.
+        if (failing) throw IllegalArgumentException(UserTexts.get(R.string.portfolio_size_invalid))
         return PortfolioAnalytics.calculate(Portfolio.holdings(buys, operations), QUOTES, emptyMap())
     }
 
