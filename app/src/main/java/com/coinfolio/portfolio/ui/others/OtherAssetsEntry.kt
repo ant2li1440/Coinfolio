@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
@@ -33,7 +32,6 @@ import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.breaksBetweenWords
 import com.coinfolio.portfolio.ui.kit.kitBackground
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
@@ -72,7 +70,6 @@ private fun Entry(look: OtherEntryLook, frame: OtherEntryFrame, motion: BooleanS
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean, pressed)
-    val spoken = kitSpoken(frame.spoken)
     val row = Modifier
         .fillMaxWidth()
         .graphicsLayer {
@@ -81,7 +78,7 @@ private fun Entry(look: OtherEntryLook, frame: OtherEntryFrame, motion: BooleanS
         }
         .kitBackground(frame.frame)
         .clickable(interaction, indication = null) { frame.opens.run() }
-        .semantics { contentDescription = spoken }
+        .semantics { contentDescription = frame.spoken }
         .padding(horizontal = kitPixels(SIDE_DP), vertical = kitPixels(ENDS_DP))
     EntryText(look, row)
 }
@@ -106,11 +103,11 @@ private fun EntryText(look: OtherEntryLook, modifier: Modifier) {
     BoxWithConstraints(modifier) {
         // What the Row leaves the title and the detail beside the amount and the arrow, in pixels. With no bound to
         // the width (measured for how wide it would be) they always have room beside it.
-        val amount = remember(look.amount, measurer) { measurer.measure(shown(look.amount), title).size.width }
+        val amount = remember(look.amount, measurer) { measurer.measure(look.amount, title).size.width }
         val beside = constraints.maxWidth - amount - arrow
         val wordsFit = !constraints.hasBoundedWidth || remember(name, look.detail, beside, measurer) {
             measurer.breaksBetweenWords(name, title, beside) &&
-                measurer.breaksBetweenWords(shown(look.detail), detail, beside)
+                measurer.breaksBetweenWords(look.detail, detail, beside)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -123,6 +120,3 @@ private fun EntryText(look: OtherEntryLook, modifier: Modifier) {
         }
     }
 }
-
-/** [text] as KitLabel shows it: translated. */
-private fun shown(text: String) = I18n.tr(text) ?: text

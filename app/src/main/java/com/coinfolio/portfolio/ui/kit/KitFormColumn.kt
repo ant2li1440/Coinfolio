@@ -111,7 +111,7 @@ abstract class FormPart internal constructor(
 }
 
 /**
- * A button of a form: what it says ([title], translated as it is drawn), whether it is the filled [primary] one, and
+ * A button of a form: what it says ([title]), whether it is the filled [primary] one, and
  * what a tap does ([action]). The form can change what it says and does while it is open, as a Button's text and
  * click listener were set, and whether it can be used ([usable], muted while it cannot), as it was enabled.
  */

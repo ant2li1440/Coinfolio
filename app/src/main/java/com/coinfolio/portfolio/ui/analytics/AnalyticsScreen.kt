@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
@@ -206,8 +205,7 @@ internal fun Segmented(options: List<String>, current: Int, p: AuroraTheme.Palet
         Box(Modifier.offset(x = x).width(cell).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(10.dp))
             .background(Color(p.accent)))
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
-            options.forEachIndexed { i, source ->
-                val label = I18n.tr(source)!!
+            options.forEachIndexed { i, label ->
                 Box(
                     Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) }
                         .semantics { selected = i == current; contentDescription = label },
@@ -224,13 +222,13 @@ internal fun Segmented(options: List<String>, current: Int, p: AuroraTheme.Palet
 
 @Composable
 internal fun Section(title: String, p: AuroraTheme.Palette) {
-    Text(I18n.tr(title)!!, style = VogueType.figure(26.sp, FontWeight.SemiBold), color = Color(p.text),
+    Text(title, style = VogueType.figure(26.sp, FontWeight.SemiBold), color = Color(p.text),
         modifier = Modifier.padding(top = 28.dp, bottom = 8.dp))
 }
 
 @Composable
 internal fun Overline(text: String, p: AuroraTheme.Palette) =
-    Text(I18n.tr(text)!!.uppercase(), style = VogueType.overline(), color = Color(p.muted))
+    Text(text.uppercase(), style = VogueType.overline(), color = Color(p.muted))
 
 @Composable
 internal fun Rule(p: AuroraTheme.Palette) = Box(Modifier.fillMaxWidth().height(0.75.dp).background(Color(p.border)))
@@ -246,7 +244,7 @@ internal fun Figure(label: String, value: String, p: AuroraTheme.Palette, modifi
         Overline(label, p)
         Text(value, style = VogueType.text(17.sp, FontWeight.SemiBold), color = valueColor, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-        if (hint != null) Text(I18n.tr(hint)!!, style = VogueType.text(11.sp), color = Color(p.muted))
+        if (hint != null) Text(hint, style = VogueType.text(11.sp), color = Color(p.muted))
     }
 }
 

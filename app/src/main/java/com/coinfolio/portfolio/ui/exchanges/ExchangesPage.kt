@@ -26,7 +26,6 @@ import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PageAction
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.kitType
 import java.util.function.BooleanSupplier
 
@@ -133,7 +132,7 @@ private fun HoldingsPart(holdings: Holdings, c: ExchangesColors, motion: Boolean
 private fun Balance(line: BalanceLine, c: ExchangesColors) {
     Row(
         Modifier.fillMaxWidth()
-            .semantics(mergeDescendants = true) { contentDescription = kitSpoken(line.spoken) }
+            .semantics(mergeDescendants = true) { contentDescription = line.spoken }
             .focusable()
             .padding(vertical = kitPixels(BALANCE_DP)),
     ) {

@@ -20,7 +20,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import com.coinfolio.portfolio.I18n
 import kotlin.math.ceil
 
 /**
@@ -61,7 +60,6 @@ fun KitResult(look: KitResultLook) {
         .padding(horizontal = kitPixels(PILL_SIDES_DP), vertical = kitPixels(PILL_ENDS_DP))
         .widthIn(max = changeWidth)
     val measurer = rememberTextMeasurer()
-    val shown = I18n.tr(look.absolute) ?: look.absolute
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
         // What the Row leaves the amount: the width less the pill and the amount's own 10dp, in whole pixels. With
@@ -70,8 +68,9 @@ fun KitResult(look: KitResultLook) {
             constraints.maxWidth - changeWidth.roundToPx() - 2 * kitPixels(PILL_SIDES_DP).roundToPx() -
                 kitPixels(AMOUNT_START_DP).roundToPx()
         }
-        val wordsFit = !constraints.hasBoundedWidth ||
-            remember(shown, plain, beside, measurer) { measurer.breaksBetweenWords(shown, plain, beside) }
+        val wordsFit = !constraints.hasBoundedWidth || remember(look.absolute, plain, beside, measurer) {
+            measurer.breaksBetweenWords(look.absolute, plain, beside)
+        }
         if (wordsFit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
                 KitLabel(look.change, bold, look.tone, change)
@@ -84,8 +83,10 @@ fun KitResult(look: KitResultLook) {
         } else {
             Column(Modifier.fillMaxWidth()) {
                 KitLabel(look.change, bold, look.tone, change)
-                val whole = remember(shown, plain, width, measurer) { measurer.breaksBetweenWords(shown, plain, width) }
-                val sized = if (whole) plain else plain.copy(fontSize = underPillSize(shown, plain, width))
+                val whole = remember(look.absolute, plain, width, measurer) {
+                    measurer.breaksBetweenWords(look.absolute, plain, width)
+                }
+                val sized = if (whole) plain else plain.copy(fontSize = underPillSize(look.absolute, plain, width))
                 val amount = Modifier
                     .padding(top = kitPixels(UNDER_PILL_DP))
                     .widthIn(max = textWidth(look.absolute, sized))
@@ -118,12 +119,11 @@ private fun Modifier.surface(color: Int, corner: Float) = drawBehind {
 
 /**
  * The width a wrap_content TextView gave [text] in [style] on one line: its line's width rounded up to a whole
- * pixel, after the translation KitLabel makes.
+ * pixel.
  */
 @Composable
 private fun textWidth(text: String, style: TextStyle): Dp {
     val measurer = rememberTextMeasurer()
-    val shown = I18n.tr(text) ?: text
-    val pixels = remember(shown, style, measurer) { ceil(measurer.measure(shown, style).getLineRight(0)).toInt() }
+    val pixels = remember(text, style, measurer) { ceil(measurer.measure(text, style).getLineRight(0)).toInt() }
     return with(LocalDensity.current) { pixels.toDp() }
 }

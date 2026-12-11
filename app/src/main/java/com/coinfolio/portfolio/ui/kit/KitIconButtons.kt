@@ -44,7 +44,6 @@ fun KitIconButton(look: IconLook, label: String, motion: BooleanSupplier, action
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean, pressed)
-    val spoken = kitSpoken(label)
     val held = if (pressed) Color(look.raised) else Color.Transparent
     Box(
         Modifier
@@ -55,7 +54,7 @@ fun KitIconButton(look: IconLook, label: String, motion: BooleanSupplier, action
             }
             .background(held, RoundedCornerShape(kitPixels(HELD_CORNER_DP)))
             .clickable(interaction, indication = null, role = Role.Button, onClick = action)
-            .semantics { contentDescription = spoken },
+            .semantics { contentDescription = label },
     ) {
         Canvas(Modifier.matchParentSize()) { drawKitIcon(look.name, look.color) }
     }

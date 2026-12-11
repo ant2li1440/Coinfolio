@@ -29,15 +29,14 @@ class ViewKitTest {
     @After fun russian() = I18n.use(false)
 
     /**
-     * Each part of an option's description is translated by itself: «Всё» is too short to be translated
-     * inside a longer text, so «Период: Всё, выбрано» translated whole kept «Всё».
+     * An option's description is its row's prefix and its label, as the page gives them (in the app's language), and
+     * after the chosen one what the app's resources say of it in that language.
      */
     @Test fun inEnglishAnOptionOfAPageIsSaidWhollyInEnglish() {
         I18n.use(true)
-        val period = OptionRow(listOf("24ч", "Всё"), 1, "Период: ")
+        val period = OptionRow(listOf("24h", "All"), 1, "Period: ")
         val row = ComposeView(context).apply { setContent { KitOptions(period, kit.optionColors(), kit.motion()) {} } }
         (context as Activity).setContentView(row)
-        I18n.translateTree(row) // as ScreenRenderer translates a page
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf("Period: 24h", "Period: All, selected"), UiNodes.all(row).map { it.description })
     }

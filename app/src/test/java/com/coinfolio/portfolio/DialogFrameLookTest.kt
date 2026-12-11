@@ -75,42 +75,52 @@ class DialogFrameLookTest {
     /** A form of nothing but room as high as a field, for a dialog drawn by Compose. */
     private fun room() = DialogForms.room(activity, kit.formLook(), kit.dp(FIELD_DP))
 
+    /**
+     * [text] in the language the app shows: the app gives a dialog its texts so (from its resources), and the dialog
+     * says them as given. Each scene gives its texts so as it opens, in the language of the run.
+     */
+    private fun said(text: String): String = I18n.tr(text) ?: text
+
     private val scenes = listOf(
         platform("question") {
-            it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
-                .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> }
+            it.setTitle(said(QUESTION)).setMessage(said(QUESTION_TEXT))
+                .setNegativeButton(said("Отмена"), null).setPositiveButton(said("Удалить")) { _, _ -> }
         },
-        platform("message") { it.setTitle(MESSAGE).setMessage(MESSAGE_TEXT).setPositiveButton("Понятно", null) },
+        platform("message") {
+            it.setTitle(said(MESSAGE)).setMessage(said(MESSAGE_TEXT)).setPositiveButton(said("Понятно"), null)
+        },
         platform("choices") {
-            it.setTitle("Экспорт").setItems(EXPORTS) { _, _ -> }.setNegativeButton("Отмена", null)
+            it.setTitle(said("Экспорт")).setItems(EXPORTS.map { said(it) }.toTypedArray()) { _, _ -> }
+                .setNegativeButton(said("Отмена"), null)
         },
         platform("checked") {
-            it.setTitle("Порядок покупок")
-                .setSingleChoiceItems(arrayOf("Сначала новые", "Сначала старые"), 0) { _, _ -> }
-                .setNegativeButton("Закрыть", null)
+            it.setTitle(said("Порядок покупок"))
+                .setSingleChoiceItems(arrayOf(said("Сначала новые"), said("Сначала старые")), 0) { _, _ -> }
+                .setNegativeButton(said("Закрыть"), null)
         },
         platform("titled-list") {
             // A list whose title says more on a second line, as «Аккаунт и синхронизация» (SettingsPage.showActions).
-            it.setTitle(TITLED_LIST).setItems(arrayOf("Выйти из аккаунта")) { _, _ -> }
-                .setNegativeButton("Закрыть", null)
+            it.setTitle(said(TITLED_LIST)).setItems(arrayOf(said("Выйти из аккаунта"))) { _, _ -> }
+                .setNegativeButton(said("Закрыть"), null)
         },
         platform("form") {
             // In place of the form's fields, room as high as a field: only the frame round it is drawn here.
             val place = FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) }
-            it.setTitle("Выберите монету").setView(place)
-                .setPositiveButton("Продолжить") { _, _ -> }
-                .setNeutralButton("Добавить монету") { _, _ -> }
-                .setNegativeButton("Отмена", null)
+            it.setTitle(said("Выберите монету")).setView(place)
+                .setPositiveButton(said("Продолжить")) { _, _ -> }
+                .setNeutralButton(said("Добавить монету")) { _, _ -> }
+                .setNegativeButton(said("Отмена"), null)
         },
         wholeForm("whole-form") {
-            it.setTitle("Изменить актив").setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
-                .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null)
-                .setNeutralButton("Удалить") { _, _ -> }
+            it.setTitle(said("Изменить актив"))
+                .setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
+                .setNegativeButton(said("Отмена"), null).setPositiveButton(said("Сохранить"), null)
+                .setNeutralButton(said("Удалить")) { _, _ -> }
         },
         wholeForm("whole-form-long-title") {
             // On the whole screen the title has all of it: one line, in full size, as the platform drew it.
-            it.setTitle(LONG_FORM_TITLE).setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
-                .setNegativeButton("Отмена", null).setPositiveButton("Проверить разницу", null)
+            it.setTitle(said(LONG_FORM_TITLE)).setView(FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) })
+                .setNegativeButton(said("Отмена"), null).setPositiveButton(said("Проверить разницу"), null)
         },
     )
 
@@ -120,37 +130,40 @@ class DialogFrameLookTest {
      */
     private val drawnScenes = listOf(
         drawn("question") {
-            it.setTitle(QUESTION).setMessage(QUESTION_TEXT)
-                .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> }
+            it.setTitle(said(QUESTION)).setMessage(said(QUESTION_TEXT))
+                .setNegativeButton(said("Отмена"), null).setPositiveButton(said("Удалить")) { _, _ -> }
         },
-        drawn("message") { it.setTitle(MESSAGE).setMessage(MESSAGE_TEXT).setPositiveButton("Понятно", null) },
+        drawn("message") {
+            it.setTitle(said(MESSAGE)).setMessage(said(MESSAGE_TEXT)).setPositiveButton(said("Понятно"), null)
+        },
         drawn("choices") {
-            it.setTitle("Экспорт").setItems(EXPORTS) { _, _ -> }.setNegativeButton("Отмена", null)
+            it.setTitle(said("Экспорт")).setItems(EXPORTS.map { said(it) }.toTypedArray()) { _, _ -> }
+                .setNegativeButton(said("Отмена"), null)
         },
         drawn("checked") {
-            it.setTitle("Порядок покупок")
-                .setSingleChoiceItems(arrayOf("Сначала новые", "Сначала старые"), 0) { _, _ -> }
-                .setNegativeButton("Закрыть", null)
+            it.setTitle(said("Порядок покупок"))
+                .setSingleChoiceItems(arrayOf(said("Сначала новые"), said("Сначала старые")), 0) { _, _ -> }
+                .setNegativeButton(said("Закрыть"), null)
         },
         drawn("titled-list") {
-            it.setTitle(TITLED_LIST).setItems(arrayOf("Выйти из аккаунта")) { _, _ -> }
-                .setNegativeButton("Закрыть", null)
+            it.setTitle(said(TITLED_LIST)).setItems(arrayOf(said("Выйти из аккаунта"))) { _, _ -> }
+                .setNegativeButton(said("Закрыть"), null)
         },
         drawn("form") {
             // In place of the form's fields, room as high as a field, as the platform's dialog has.
-            it.setTitle("Выберите монету").setForm(room())
-                .setPositiveButton("Продолжить") { _, _ -> }
-                .setNeutralButton("Добавить монету") { _, _ -> }
-                .setNegativeButton("Отмена", null)
+            it.setTitle(said("Выберите монету")).setForm(room())
+                .setPositiveButton(said("Продолжить")) { _, _ -> }
+                .setNeutralButton(said("Добавить монету")) { _, _ -> }
+                .setNegativeButton(said("Отмена"), null)
         },
         drawnWholeForm("whole-form") {
-            it.setTitle("Изменить актив").setForm(room())
-                .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null)
-                .setNeutralButton("Удалить") { _, _ -> }
+            it.setTitle(said("Изменить актив")).setForm(room())
+                .setNegativeButton(said("Отмена"), null).setPositiveButton(said("Сохранить"), null)
+                .setNeutralButton(said("Удалить")) { _, _ -> }
         },
         drawnWholeForm("whole-form-long-title") {
-            it.setTitle(LONG_FORM_TITLE).setForm(room())
-                .setNegativeButton("Отмена", null).setPositiveButton("Проверить разницу", null)
+            it.setTitle(said(LONG_FORM_TITLE)).setForm(room())
+                .setNegativeButton(said("Отмена"), null).setPositiveButton(said("Проверить разницу"), null)
         },
     )
 

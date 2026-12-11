@@ -29,7 +29,6 @@ import com.coinfolio.portfolio.ui.kit.KitResult
 import com.coinfolio.portfolio.ui.kit.KitResultLook
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
 
@@ -112,7 +111,6 @@ private fun Amount(look: BalanceLook, actions: BalanceActions, motion: BooleanSu
     }
     val shown = remember { Animatable(if (reveal == null) 1f else 0f) }
     LaunchedEffect(reveal) { reveal?.let { shown.animateTo(1f, tween(it.millis, easing = Ease)) } }
-    val spoken = kitSpoken(look.spoken)
     val moved = modifier
         .graphicsLayer {
             val left = 1f - shown.value
@@ -124,6 +122,6 @@ private fun Amount(look: BalanceLook, actions: BalanceActions, motion: BooleanSu
             scaleY = scale
         }
         .clickable(interaction, indication = null) { actions.opens.run() }
-        .semantics { contentDescription = spoken }
+        .semantics { contentDescription = look.spoken }
     Box(moved) { AmountText(look.amount) }
 }

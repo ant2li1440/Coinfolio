@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.Texts
 
 /**
@@ -25,12 +24,9 @@ sealed interface UiText {
         }
     }
 
-    /**
-     * A text made in the code: a name or a number, said as it is, or a Russian text not yet in the resources, which
-     * [I18n.tr] says in English.
-     */
+    /** A text made in the code or written by the user (a name, a number, a note): said as it is. */
     data class Made(val text: String) : UiText {
-        override fun said(context: Context): String = I18n.tr(text) ?: text
+        override fun said(context: Context): String = text
     }
 }
 

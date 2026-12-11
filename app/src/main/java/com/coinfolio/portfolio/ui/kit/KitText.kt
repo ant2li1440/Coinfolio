@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueType
 import java.util.Locale
 import kotlin.math.ceil
@@ -36,7 +35,7 @@ import kotlin.math.roundToInt
 
 /*
  * ViewKit's text and rules for pages moved from Views to Compose, so they keep their look: the same
- * type, translation, spacing and hairline as the View version.
+ * type, spacing and hairline as the View version.
  */
 
 /** Sizes from here up are figures and headings in Cormorant, drawn a quarter larger, as the View version drew them. */
@@ -80,21 +79,13 @@ internal val KitTextViewBreaks = LineBreak(
 val KitCenterVertically = Alignment.Vertical { size, space -> (space - size) / 2 }
 
 /**
- * A text as the View version's TextView showed it: translated on the way to the screen, as wide as its column
- * (a TextView in a vertical LinearLayout) and cut at its edges like a TextView, so a letter's
- * overhang does not spill a pixel past them.
+ * A text as the View version's TextView showed it: as wide as its column (a TextView in a vertical LinearLayout)
+ * and cut at its edges like a TextView, so a letter's overhang does not spill a pixel past them.
  */
 @Composable
 fun KitLabel(value: String, style: TextStyle, color: Int, modifier: Modifier = Modifier, align: TextAlign? = null) {
-    val text = I18n.tr(value) ?: value
-    Text(text, Modifier.clipToBounds().then(modifier).fillMaxWidth(), Color(color), textAlign = align, style = style)
+    Text(value, Modifier.clipToBounds().then(modifier).fillMaxWidth(), Color(color), textAlign = align, style = style)
 }
-
-/**
- * What a screen reader says for [value] (a content description): translated, as I18n.translateTree
- * translated a View's description when the screen was drawn. Compose descriptions do not pass through it.
- */
-fun kitSpoken(value: String): String = I18n.tr(value) ?: value
 
 /** A text with 5dp above and below, as a note in a column of Views had, semi-bold when [bold]. */
 @Composable
@@ -122,12 +113,10 @@ fun KitOverline(
     wrapped: Boolean = false,
     align: TextAlign? = null,
 ) {
-    // Translated first, as ViewKit.overline did; KitLabel's own translation then leaves the capitals.
-    val text = (I18n.tr(value) ?: value).uppercase(Locale("ru"))
+    val text = value.uppercase(Locale("ru"))
     if (wrapped) {
         val measurer = rememberTextMeasurer()
-        val shown = I18n.tr(text) ?: text
-        val pixels = remember(shown, measurer) { ceil(measurer.measure(shown, OVERLINE).getLineRight(0)).toInt() }
+        val pixels = remember(text, measurer) { ceil(measurer.measure(text, OVERLINE).getLineRight(0)).toInt() }
         KitLabel(text, OVERLINE, color, modifier.width(with(LocalDensity.current) { pixels.toDp() }), align)
     } else {
         KitLabel(text, OVERLINE, color, modifier, align)
@@ -141,21 +130,20 @@ fun KitOverline(
  */
 @Composable
 fun KitFittedOverline(value: String, color: Int, smallest: Int, align: TextAlign? = null) {
-    val text = (I18n.tr(value) ?: value).uppercase(Locale("ru"))
-    val shown = I18n.tr(text) ?: text
+    val text = value.uppercase(Locale("ru"))
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
-        val size = kitFittedSize(shown, OVERLINE, smallest, OVERLINE_SP, Constraints(maxWidth = width))
-        val full = remember(shown, width, measurer) {
-            measurer.measure(shown, OVERLINE, maxLines = 1, constraints = Constraints(maxWidth = width)).size.height
+        val size = kitFittedSize(text, OVERLINE, smallest, OVERLINE_SP, Constraints(maxWidth = width))
+        val full = remember(text, width, measurer) {
+            measurer.measure(text, OVERLINE, maxLines = 1, constraints = Constraints(maxWidth = width)).size.height
         }
         val height = with(LocalDensity.current) { full.toDp() }
         Row(Modifier.fillMaxWidth().height(height), verticalAlignment = KitCenterVertically) {
             // KitLabel's text, cut after its first line as the TextView's single line was.
             val style = OVERLINE.copy(fontSize = size)
             val cut = Modifier.clipToBounds().fillMaxWidth()
-            Text(shown, cut, Color(color), textAlign = align, maxLines = 1, style = style)
+            Text(text, cut, Color(color), textAlign = align, maxLines = 1, style = style)
         }
     }
 }

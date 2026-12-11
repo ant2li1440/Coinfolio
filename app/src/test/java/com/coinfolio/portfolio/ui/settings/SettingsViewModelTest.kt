@@ -85,6 +85,12 @@ class SettingsViewModelTest {
     private fun saidBefore(russian: String): String =
         if (russian.startsWith(CONNECTED)) "Connected: " + russian.removePrefix(CONNECTED) else I18n.tr(russian)!!
 
+    /**
+     * The subtitles the list says from the app's texts: not the account's, the cloud's status, a text said when it
+     * changes, in the language the app shows then, and shown as given.
+     */
+    private fun fromTheAppsTexts(s: SettingsUiState) = subtitles(s).filterKeys { it != SettingsItem.ACCOUNT }.values
+
     /** In English the list says what it said before its texts moved to the resources. */
     @Test fun inEnglishTheRowsSayWhatTheDictionarySaid() {
         val sync = CloudStatus("✓ Синхронизировано", Tone.POSITIVE)
@@ -94,12 +100,13 @@ class SettingsViewModelTest {
         for (snapshot in snapshots) {
             I18n.use(false)
             val state = SettingsViewModel.rows(snapshot, sync)
-            val russian = titles(state) + subtitles(state).values
+            val russian = titles(state) + fromTheAppsTexts(state)
             I18n.use(true)
-            assertEquals(russian.map(::saidBefore), titles(state) + subtitles(state).values)
+            assertEquals(russian.map(::saidBefore), titles(state) + fromTheAppsTexts(state))
         }
         I18n.use(true)
-        val state = SettingsViewModel.rows(snapshots[1], sync)
+        // The cloud's status is a text said when it changes, in the language the app shows then.
+        val state = SettingsViewModel.rows(snapshots[1], CloudStatus("✓ Synced", Tone.POSITIVE))
         assertEquals(listOf("Appearance", "Data and sources", "Exchanges", "Language", "Notifications", "Backup",
             "Account and sync", "About"), titles(state))
         assertEquals(listOf("Dark", "Current quotes, history", "Connected: Binance, OKX", "English",

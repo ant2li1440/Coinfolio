@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 /**
  * A text of a dialog or form as the TextView it replaces drew it (ViewKit.text): [value] at [size] (from 20 up, a
  * heading in Cormorant a quarter larger) sized as a TextView sizes its text, in [color], semi-bold when [bold],
- * translated; and, where it is only given room (a dialog finding how wide to be), only as wide as its text needs, as
+ * and, where it is only given room (a dialog finding how wide to be), only as wide as its text needs, as
  * the TextView was, not all the room. [modifier] goes round the text.
  */
 @Composable
@@ -35,7 +35,7 @@ fun kitFormType(size: Int, bold: Boolean): TextStyle =
 class KitLineText {
     private var said by mutableStateOf("")
 
-    /** What the line says, as it was given (before it is translated). */
+    /** What the line says, as it was given. */
     val text: String get() = said
 
     /** Says [text] from now on; nothing, for null. */

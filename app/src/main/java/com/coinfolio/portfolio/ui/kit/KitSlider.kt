@@ -52,7 +52,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import com.coinfolio.portfolio.I18n
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -78,7 +77,7 @@ private val Decelerate = Easing { fraction -> 1 - (1 - fraction) * (1 - fraction
 private val HELD = KitThemeDrawables.UNCHECKED + android.R.attr.state_pressed
 
 /**
- * A slider from 0 to [most] at [value], said as [description] (translated) to a screen reader. A finger, a screen
+ * A slider from 0 to [most] at [value], said as [description] to a screen reader. A finger, a screen
  * reader or a key moving it tells [change] each new value; a finger lifted from it tells [done]. It takes the focus
  * only out of touch mode (keys), as a SeekBar is focusable but not in touch mode.
  */
@@ -97,7 +96,6 @@ fun KitSlider(description: String, value: Int, most: Int, change: (Int) -> Unit,
         slider.parts.drawn.show(state)
     }
     LaunchedEffect(value) { slider.follow(value) }
-    val said = I18n.tr(description) ?: description
     val radius = slider.parts.radius.let { if (it < 0) Dp.Unspecified else with(LocalDensity.current) { it.toDp() } }
     Layout(
         // Where the thumb is: a finger dragging it spreads the theme's ripple round it, as the seek bar's background.
@@ -105,7 +103,7 @@ fun KitSlider(description: String, value: Int, most: Int, change: (Int) -> Unit,
         Modifier
             .fillMaxSize()
             .semantics {
-                contentDescription = said
+                contentDescription = description
                 progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..most.toFloat())
                 setProgress(action = slider::setBy)
             }

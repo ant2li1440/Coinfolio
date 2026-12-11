@@ -16,7 +16,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.ui.kit.KitCoinSign
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook
@@ -54,9 +53,8 @@ internal fun Hero(look: CoinHeroLook, colors: KitColors, modifier: Modifier = Mo
     Row(modifier.fillMaxWidth().testTag(COIN_HERO_TAG), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             KitOverline(look.name, colors.muted)
-            val ticker = I18n.tr(look.ticker) ?: look.ticker
             Text(
-                ticker,
+                look.ticker,
                 Modifier.clipToBounds().fillMaxWidth(),
                 Color(colors.ink),
                 maxLines = 1,

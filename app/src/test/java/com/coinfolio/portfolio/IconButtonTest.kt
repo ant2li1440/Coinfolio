@@ -113,9 +113,11 @@ class IconButtonTest {
         assertEquals(kit.dp(BUTTON_DP), node.bounds.height())
     }
 
-    @Test fun inEnglishTheLabelIsEnglish() {
+    /** The button says the label it is given, as it is: the app gives it in its language, from its resources. */
+    @Test fun inEnglishTheLabelIsSaidAsItIsGiven() {
         I18n.use(true)
-        assertEquals(listOf("Back"), UiNodes.all(shown(iconButton("back", "Назад"))).map { it.description })
+        assertEquals(listOf("Back"), UiNodes.all(shown(iconButton("back", "Back"))).map { it.description })
+        assertEquals(listOf("Назад"), UiNodes.all(shown(iconButton("back", "Назад"))).map { it.description })
     }
 
     @Test fun leftToItsOwnSizeAnIconButtonIs48dp() {

@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.ui.appText
@@ -40,7 +39,6 @@ import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitIconButton
 import com.coinfolio.portfolio.ui.kit.KitOverlineType
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.Locale
 import java.util.function.BooleanSupplier
@@ -48,7 +46,7 @@ import kotlin.math.ceil
 
 /**
  * What the row at the top of the home page shows, worked out by HomeSummary: the open portfolio's [name] as shown
- * (translated, in capitals, without its arrow) and the [spoken] description of the switch, which opens [books];
+ * (in capitals, without its arrow) and the [spoken] description of the switch, which opens [books];
  * the theme switch for a [dark] page, which runs [theme].
  */
 class BrandLook(
@@ -121,14 +119,13 @@ private fun Book(look: BrandLook, colors: KitColors, motion: BooleanSupplier) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean, pressed)
-    val spoken = kitSpoken(look.spoken)
     val held = Modifier
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
         }
         .clickable(interaction, indication = null) { look.books.run() }
-        .semantics { contentDescription = spoken }
+        .semantics { contentDescription = look.spoken }
         .padding(
             start = kitPixels(NAME_START_DP),
             top = kitPixels(NAME_ENDS_DP),
@@ -157,8 +154,5 @@ private fun textWidth(text: String, style: TextStyle): Dp {
     return with(LocalDensity.current) { pixels.toDp() }
 }
 
-/** [value] as ViewKit.overline showed it: translated and in capitals, then translated again by its TextView. */
-private fun capitals(value: String): String {
-    val text = (I18n.tr(value) ?: value).uppercase(Locale("ru"))
-    return I18n.tr(text) ?: text
-}
+/** [value] as ViewKit.overline showed it: in capitals. */
+private fun capitals(value: String): String = value.uppercase(Locale("ru"))

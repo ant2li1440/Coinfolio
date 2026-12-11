@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
  * amounts hidden, for a coin with a long name and ticker and for one with no letter of its own. In the light and dark
  * themes and in English, and with the system's type made larger. Without the artwork behind the row (switched off):
  * it is drawn apart from the row. Each is recorded in coin-hero/, so the row can be drawn another way (by Compose)
- * and shown to look the same.
+ * and shown to look the same. The long name is one a user gave their coin: in English it is shown as written.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
