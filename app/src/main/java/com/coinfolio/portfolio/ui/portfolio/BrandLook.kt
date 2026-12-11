@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.IconLook
@@ -40,7 +41,6 @@ import com.coinfolio.portfolio.ui.kit.KitIconButton
 import com.coinfolio.portfolio.ui.kit.KitOverlineType
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.pressScale
-import java.util.Locale
 import java.util.function.BooleanSupplier
 import kotlin.math.ceil
 
@@ -155,4 +155,4 @@ private fun textWidth(text: String, style: TextStyle): Dp {
 }
 
 /** [value] as ViewKit.overline showed it: in capitals. */
-private fun capitals(value: String): String = value.uppercase(Locale("ru"))
+private fun capitals(value: String): String = value.uppercase(Texts.locale())

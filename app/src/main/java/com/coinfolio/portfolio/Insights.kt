@@ -106,7 +106,7 @@ object Insights {
         }
         out += Paragraph(c.text(R.string.what_drives_risk),
             if (reasons.isEmpty()) c.text(R.string.no_imbalances)
-            else reasons.joinToString(", ").replaceFirstChar { it.uppercase() } + ".",
+            else reasons.joinToString(", ").replaceFirstChar { it.uppercase(Texts.locale()) } + ".",
             if (s >= 60) -1 else if (s < 30) 1 else 0)
         out += Paragraph(c.text(R.string.structure),
             c.text(R.string.structure_text, pct(major), pct(alt), pct(stable), pct(meme), meaningful))

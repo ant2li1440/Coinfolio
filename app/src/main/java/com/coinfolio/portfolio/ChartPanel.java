@@ -7,17 +7,13 @@ import android.content.Context;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 
-import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.TimeZone;
 
 /**
  * One frame of the value history on screen: the touched point's date, figure and facts above the
@@ -90,19 +86,13 @@ final class ChartPanel {
     }
 
     /** A moment in UTC with minutes: «Сейчас · …» and the history retry time. */
-    static String historyTime(long at) {
-        SimpleDateFormat format = I18n.getEnglish() ? new SimpleDateFormat("d MMM yyyy HH:mm 'UTC'", Locale.ENGLISH)
-                : new SimpleDateFormat("dd.MM.yyyy HH:mm 'UTC'", Locale.ROOT);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format.format(new Date(at));
+    static String historyTime(Context context, long at) {
+        return Texts.date(context, R.string.date_utc_time, at, ZoneOffset.UTC);
     }
 
-    static String axisTime(long at, boolean hourly) {
-        SimpleDateFormat format = I18n.getEnglish()
-                ? new SimpleDateFormat(hourly ? "d MMM HH:mm" : "d MMM yyyy", Locale.ENGLISH)
-                : new SimpleDateFormat(hourly ? "dd.MM HH:mm" : "dd.MM.yyyy", Locale.ROOT);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format.format(new Date(at));
+    /** The day (or, on an hourly chart, the hour) in UTC that a point of the chart stands for. */
+    static String axisTime(Context context, long at, boolean hourly) {
+        return Texts.date(context, hourly ? R.string.date_day_time : R.string.date_day, at, ZoneOffset.UTC);
     }
 
     /** The UTC day of [at] as local midnight, for the date picker's bounds. */
@@ -141,8 +131,8 @@ final class ChartPanel {
         String symbol = coin == null ? "" : " " + host.symbol(coin);
         ChartState chart = new ChartState(activity, frame, type, kit.palette, selected, point -> {
             readout.setAt(point.at);
-            String stamp = point.live ? Texts.get(activity, R.string.now_at, historyTime(point.at))
-                    : axisTime(point.at, frame.hourly);
+            String stamp = point.live ? Texts.get(activity, R.string.now_at, historyTime(activity, point.at))
+                    : axisTime(activity, point.at, frame.hourly);
             Double profit = point.profit();
             String value;
             int color;

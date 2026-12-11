@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.PagePart
@@ -228,7 +229,7 @@ internal fun Section(title: String, p: AuroraTheme.Palette) {
 
 @Composable
 internal fun Overline(text: String, p: AuroraTheme.Palette) =
-    Text(text.uppercase(), style = VogueType.overline(), color = Color(p.muted))
+    Text(text.uppercase(Texts.locale()), style = VogueType.overline(), color = Color(p.muted))
 
 @Composable
 internal fun Rule(p: AuroraTheme.Palette) = Box(Modifier.fillMaxWidth().height(0.75.dp).background(Color(p.border)))

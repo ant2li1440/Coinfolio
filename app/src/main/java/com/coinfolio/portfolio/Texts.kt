@@ -7,6 +7,9 @@ import android.content.res.Resources
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import java.lang.ref.WeakReference
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -39,7 +42,7 @@ object Texts {
         val english = I18n.english
         held?.let { if (it.app.get() === app && it.english == english) return it.resources }
         val config = Configuration(app.resources.configuration)
-        config.setLocale(if (english) Locale.ENGLISH else russian)
+        config.setLocale(locale())
         val resources = app.createConfigurationContext(config).resources
         held = Held(app, english, resources)
         return resources
@@ -61,4 +64,15 @@ object Texts {
      */
     @JvmStatic fun plural(context: Context, @PluralsRes id: Int, count: Int, vararg args: Any): String =
         resources(context).getQuantityString(id, count, *args)
+
+    /** The language the app shows, as a Locale: the one its dates and capitals are written in. */
+    @JvmStatic fun locale(): Locale = if (I18n.english) Locale.ENGLISH else russian
+
+    /** Dates written by the pattern [pattern] (a text of the resources) in the language the app shows. */
+    @JvmStatic fun dates(context: Context, @StringRes pattern: Int): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(get(context, pattern), locale())
+
+    /** The moment [at] as a clock in [zone] tells it, written by [pattern] in the language the app shows. */
+    @JvmStatic fun date(context: Context, @StringRes pattern: Int, at: Long, zone: ZoneId): String =
+        dates(context, pattern).withZone(zone).format(Instant.ofEpochMilli(at))
 }

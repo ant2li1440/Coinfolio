@@ -20,12 +20,11 @@ import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -159,9 +158,8 @@ final class QuoteControls {
         long quoteTime = q.getTime();
         String priceError = q.getError() == null ? null : q.getError().said(context);
         boolean priceBusy = q.getBusy();
-        boolean english = I18n.getEnglish();
-        String when = quoteTime > 0 ? new java.text.SimpleDateFormat(english ? "d MMM HH:mm" : "dd.MM HH:mm",
-                english ? Locale.ENGLISH : Locale.getDefault()).format(new Date(quoteTime)) : "";
+        String when = quoteTime > 0
+                ? Texts.date(context, R.string.date_day_time, quoteTime, ZoneId.systemDefault()) : "";
         String message = priceBusy ? text(R.string.updating_prices)
                 : priceError != null ? (host.amountsHidden() ? text(R.string.prices_not_updated) : priceError)
                 : quoteTime > 0 ? Texts.get(context,

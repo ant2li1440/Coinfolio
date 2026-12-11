@@ -262,7 +262,9 @@ final class HistoryDownloads {
         String status;
         if (historyOffline) status = text(R.string.history_offline);
         else switch (historyStatus) {
-            case LIMIT: status = text(R.string.api_limit_next_try, ChartPanel.historyTime(historyRetryAt)); break;
+            case LIMIT:
+                status = text(R.string.api_limit_next_try, ChartPanel.historyTime(activity, historyRetryAt));
+                break;
             case RETRY: status = text(R.string.source_unavailable_kept); break;
             case CONTINUE: status = text(R.string.ranges_unchecked_kept); break;
             default:
@@ -274,7 +276,7 @@ final class HistoryDownloads {
         ButtonLabel retry = new ButtonLabel(text(R.string.retry_download), null);
         lines.button(new PageAction(retry, kit.pageButtonLook(0), true, () -> {
             if (historyStatus == AutomaticHistory.Status.LIMIT && System.currentTimeMillis() < historyRetryAt) {
-                host.toast(text(R.string.next_try_after, ChartPanel.historyTime(historyRetryAt)));
+                host.toast(text(R.string.next_try_after, ChartPanel.historyTime(activity, historyRetryAt)));
                 return;
             }
             downloadedHistoryKey = null;

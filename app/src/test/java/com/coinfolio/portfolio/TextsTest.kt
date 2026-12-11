@@ -81,7 +81,7 @@ class TextsTest {
         assertEquals("Currency: ", Texts.get(app, R.string.currency_said))
     }
 
-    /** A count takes the form of its word that each language gives it, as Formats.plural chose it. */
+    /** A count takes the form of its word that each language gives it. */
     @Test fun aCountTakesTheFormOfItsWord() {
         I18n.use(false)
         val russian = listOf(1, 2, 5, 11, 21, 22, 25).map { missing(it) }

@@ -123,7 +123,7 @@ final class HomeSummary {
     private BrandLook brand() {
         String name = host.bookName();
         // In capitals, as ViewKit.overline showed it.
-        String shown = name.toUpperCase(new java.util.Locale("ru"));
+        String shown = name.toUpperCase(Texts.locale());
         String spoken = Texts.get(activity, R.string.portfolio_change_said, name);
         return new BrandLook(shown, spoken, kit.palette.dark, host::showBooks, host::toggleTheme);
     }

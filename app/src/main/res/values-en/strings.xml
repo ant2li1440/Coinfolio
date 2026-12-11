@@ -787,4 +787,8 @@
     <string name="exchange_okx_not_read_only">This OKX key allows more than reading. Create a key with only the “Read” permission.</string>
     <string name="exchange_fill_key">Fill in every key field.</string>
     <string name="exchange_not_connected">%1$s is not connected.</string>
+    <string name="date_chart_day">d MMM yy</string>
+    <string name="date_utc_time">d MMM yyyy HH:mm \'UTC\'</string>
+    <string name="date_day">d MMM yyyy</string>
+    <string name="date_day_time">d MMM HH:mm</string>
 </resources>

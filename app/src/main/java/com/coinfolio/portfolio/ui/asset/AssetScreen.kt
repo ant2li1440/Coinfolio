@@ -33,11 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.PagePart
-import java.util.Locale
 
 /** Colours of the coin page; the activity passes its current palette. */
 data class AssetColors(val text: Int, val muted: Int, val line: Int, val pressed: Int, val positive: Int,
@@ -101,7 +101,7 @@ fun Statement(state: AssetUiState, c: AssetColors) {
 @Composable
 private fun FigureCell(figure: Figure, c: AssetColors, modifier: Modifier) {
     Column(modifier.padding(top = 10.dp, bottom = 10.dp, end = 8.dp)) {
-        Text(appText(figure.label).uppercase(Locale("ru")), style = VogueType.overline(), color = Color(c.muted))
+        Text(appText(figure.label).uppercase(Texts.locale()), style = VogueType.overline(), color = Color(c.muted))
         Text(figure.value, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(c.of(figure.tone)),
             modifier = Modifier.padding(top = 4.dp))
     }
