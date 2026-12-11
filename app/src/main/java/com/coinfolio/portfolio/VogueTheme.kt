@@ -54,9 +54,6 @@ object VogueTheme {
 
     private var cache: Array<Typeface?> = arrayOfNulls(4)
 
-    /** Manrope: interface text. */
-    @JvmStatic fun body(context: Context): Typeface = font(context, 0, R.font.manrope)
-
     /** Cormorant Garamond: headings and large financial figures. */
     @JvmStatic fun display(context: Context): Typeface = font(context, 1, R.font.cormorant)
 
@@ -73,12 +70,4 @@ object VogueTheme {
         cache[slot] = loaded
         return loaded
     }
-
-    /** Weighted variant (API 28+ honours the weight; older devices fall back to bold/regular). */
-    @JvmStatic fun weighted(base: Typeface, weight: Int): Typeface =
-        if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(base, weight, false)
-        else Typeface.create(base, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
-
-    /** Tabular figures keep numbers aligned in columns. */
-    const val TABULAR = "tnum"
 }

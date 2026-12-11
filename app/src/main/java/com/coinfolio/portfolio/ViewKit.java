@@ -10,7 +10,6 @@ import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
@@ -100,18 +99,6 @@ final class ViewKit {
         return d;
     }
 
-    TextView text(String value, int size, int color, boolean bold) {
-        TextView v = new LocalizedTextView(context);
-        v.setText(value);
-        v.setTextSize(size);
-        v.setIncludeFontPadding(false);
-        int resolved = resolved(color);
-        v.setTextColor(shown(resolved));
-        v.setTag(role(resolved));
-        applyType(v, size, bold);
-        return v;
-    }
-
     /**
      * A line of a dialog or form that changes as it is used ([KitFormLineView]), saying nothing yet: [size] sp in
      * [color], semi-bold when [bold], drawn by Compose as a TextView of the dialog was. Its role, as a
@@ -141,19 +128,6 @@ final class ViewKit {
     void recolorLine(KitFormLineView line, int color) {
         KitNote.recolor(line, color);
         line.setTag(role(resolved(color)));
-    }
-
-    /** Vogue typography: Cormorant Garamond for headings and large figures, Manrope for the interface. */
-    void applyType(TextView v, float size, boolean bold) {
-        if (size >= 20) {
-            v.setFontFeatureSettings("lnum");
-            v.setTypeface(VogueTheme.weighted(VogueTheme.display(context), bold ? 600 : 500));
-            v.setTextSize(Math.round(size * 1.25f));
-            v.setLetterSpacing(-0.01f);
-        } else {
-            v.setFontFeatureSettings(VogueTheme.TABULAR);
-            v.setTypeface(VogueTheme.weighted(VogueTheme.body(context), bold ? 600 : 400));
-        }
     }
 
     /** A note (not bold) with 5dp above and below, drawn by Compose ([KitNote]). */

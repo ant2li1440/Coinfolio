@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Looper
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.State
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitFieldState
 import com.coinfolio.portfolio.ui.kit.KitFormLineView
@@ -42,18 +43,27 @@ class ViewKitTest {
         assertEquals(listOf("Period: 24h", "Period: All, selected"), UiNodes.all(row).map { it.description })
     }
 
+    /**
+     * The gain and loss colours of the first version become the palette's own, with their roles (a dialog restyled for
+     * a new theme colours a text by its role), and are muted while the amounts are hidden; another colour stays. Read
+     * from a form's line, the text of a form that still takes a colour.
+     */
     @Test fun oldGreenAndRedFollowThePaletteAndHideWithTheAmounts() {
         val p = AuroraTheme.palette(context)
-        val loss = kit.text("-5 %", 14, ViewKit.LEGACY_NEGATIVE, false)
-        assertEquals(p.negativeText, loss.currentTextColor)
+        val loss = kit.formLine(14, ViewKit.LEGACY_NEGATIVE, false)
+        assertEquals(p.negativeText, shown(loss))
         assertEquals("aurora.negative", loss.tag)
-        val gain = kit.text("+5 %", 14, ViewKit.LEGACY_POSITIVE, false)
-        assertEquals(p.positiveText, gain.currentTextColor)
+        val gain = kit.formLine(14, ViewKit.LEGACY_POSITIVE, false)
+        assertEquals(p.positiveText, shown(gain))
+        assertEquals("aurora.positive", gain.tag)
         hidden = true
-        assertEquals(kit.muted, kit.text("-5 %", 14, ViewKit.LEGACY_NEGATIVE, false).currentTextColor)
+        assertEquals(kit.muted, shown(kit.formLine(14, ViewKit.LEGACY_NEGATIVE, false)))
         // Plain text keeps its colour either way.
-        assertEquals(kit.ink, kit.text("BTC", 14, kit.ink, false).currentTextColor)
+        assertEquals(kit.ink, shown(kit.formLine(14, kit.ink, false)))
     }
+
+    /** The colour [line] says its text in: held as a note's colour is (KitNote.recolor). */
+    private fun shown(line: KitFormLineView): Int = (line.getTag(R.id.kit_note_color) as State<*>).value as Int
 
     @Test fun buttonsAndFieldsKeepTheirRolesAndSizes() {
         val box = LinearLayout(context)

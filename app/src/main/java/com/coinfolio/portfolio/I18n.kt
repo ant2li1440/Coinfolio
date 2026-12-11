@@ -124,10 +124,3 @@ object I18n {
         if (view is ViewGroup) for (i in 0 until view.childCount) translateTree(view.getChildAt(i))
     }
 }
-
-/** A TextView whose texts follow the interface language, including ones set later. */
-class LocalizedTextView(context: Context) : TextView(context) {
-    override fun setText(text: CharSequence?, type: BufferType?) {
-        super.setText(I18n.tr(text), type)
-    }
-}

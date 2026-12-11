@@ -95,7 +95,7 @@ internal fun HomeBrandRow(look: BrandLook, colors: KitColors, motion: BooleanSup
 
 /**
  * The Bodoni logotype as ViewKit gave it: 28sp with lining figures and letters a hundredth of an em closer
- * (ViewKit.applyType for its first size of 27), or at [size] with its letters [spacing] apart.
+ * (the View version's type for its first size of 27), or at [size] with its letters [spacing] apart.
  */
 @Composable
 internal fun logoType(size: TextUnit = LOGO_SP.sp, spacing: TextUnit = LOGO_SPACING_EM.em): TextStyle {
