@@ -20,7 +20,6 @@ import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
-import com.coinfolio.portfolio.ui.kit.KitChoicesView;
 import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
@@ -29,7 +28,6 @@ import com.coinfolio.portfolio.ui.kit.KitGlyphView;
 import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
-import com.coinfolio.portfolio.ui.kit.KitToggleView;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
@@ -207,8 +205,8 @@ final class AccountDialogs {
 
     /**
      * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
-     * a switch, choices or a check box drawn by Compose, a coin's sign, an icon button and a button of the dialog
-     * draw themselves in the colours they are given.
+     * a coin's sign, an icon button and a button of the dialog drawn by Compose draw themselves in the colours they
+     * are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -227,14 +225,6 @@ final class AccountDialogs {
         if (view instanceof KitFormFieldView) {
             KitFormFieldView field = (KitFormFieldView) view;
             field.restyle(kit.formFieldLook(field.getFit()));
-            return;
-        }
-        if (view instanceof KitToggleView) {
-            ((KitToggleView) view).recolor(kit.ink);
-            return;
-        }
-        if (view instanceof KitChoicesView) {
-            ((KitChoicesView) view).recolor(kit.ink);
             return;
         }
         if (view instanceof KitCoinSignView) {

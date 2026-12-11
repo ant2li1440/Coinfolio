@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.graphics.Color
 import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
@@ -12,9 +11,20 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import com.coinfolio.portfolio.ui.kit.KitSwitchView
+import androidx.compose.ui.unit.dp
+import com.coinfolio.portfolio.ui.kit.FormColumnView
+import com.coinfolio.portfolio.ui.kit.FormEdges
+import com.coinfolio.portfolio.ui.kit.FormLook
+import com.coinfolio.portfolio.ui.kit.FormPart
+import com.coinfolio.portfolio.ui.kit.FormSwitch
+import com.coinfolio.portfolio.ui.kit.KitFormControls
 import java.time.Duration
+import java.util.function.BooleanSupplier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,8 +46,9 @@ import org.robolectric.annotation.Config
  * - a swipe up that starts on the thumb scrolls the form and leaves the switch alone.
  *
  * The switch is on at first, so its thumb is at its end. Each test runs on the platform's Switch made as the app made
- * it (its words, at least 48dp high), and on the app's switch drawn by Compose (KitSwitchView), which is to take a
- * finger as that one did.
+ * it (its words, at least 48dp high) in a ScrollView, and on the app's switch drawn by Compose in a form drawn as one
+ * Compose view that scrolls itself ([FormColumnView], as «Уведомления» holds it), which is to take a finger as that one
+ * did.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -56,17 +67,18 @@ class SwitchTouchTest(private val kind: Kind) {
 
     @Before fun setUp() {
         I18n.use(false)
-        val switch = when (kind) {
-            Kind.PLATFORM -> Switch(activity).apply {
-                text = LABEL
-                minHeight = dp(LEAST_HEIGHT).toInt()
-                isChecked = true
-                setOnCheckedChangeListener { _, on -> changes += on }
-            }
-            Kind.COMPOSE -> KitSwitchView(activity, LABEL, Color.BLACK).apply {
-                isChecked = true
-                setOnCheckedChange { changes += it }
-            }
+        if (kind == Kind.COMPOSE) {
+            val switch = KitFormControls.toggle(FormSwitch(LABEL, true) { changes += it })
+            val parts = listOf(switch, room())
+            val edges = FormEdges(SIDE.toInt(), 0)
+            activity.setContentView(FormColumnView(activity, parts, kit().formLook(), { false }, edges))
+            return
+        }
+        val switch = Switch(activity).apply {
+            text = LABEL
+            minHeight = dp(LEAST_HEIGHT).toInt()
+            isChecked = true
+            setOnCheckedChangeListener { _, on -> changes += on }
         }
         val form = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -85,6 +97,16 @@ class SwitchTouchTest(private val kind: Kind) {
     }
 
     private fun dp(value: Float) = value * activity.resources.displayMetrics.density
+
+    /** The app's look, for the form drawn by Compose. */
+    private fun kit() = ViewKit(activity, AuroraMotion(activity, activity.getSharedPreferences("m", 0)),
+        CoinLogoLoader(activity)) { false }.apply { setPalette(AuroraTheme.palette(activity)) }
+
+    /** Room under the switch in the form drawn by Compose, so that the form scrolls. */
+    private fun room(): FormPart = object : FormPart(0, 0) {
+        @Composable
+        override fun Content(look: FormLook, motion: BooleanSupplier) = Spacer(Modifier.height(BELOW.dp))
+    }
 
     /** The switch as the window shows it now. */
     private fun switch(): UiToggles.Toggle {

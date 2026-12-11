@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,18 +12,13 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
@@ -33,7 +26,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import com.coinfolio.portfolio.I18n
-import java.util.function.IntConsumer
 import kotlin.math.max
 
 /*
@@ -127,40 +119,4 @@ private fun markBounds(mark: Drawable, width: Int, height: Int, direction: Layou
     val top = (height - tall) / 2
     val left = if (direction == LayoutDirection.Rtl) width - side else 0
     return android.graphics.Rect(left, top, left + side, top + tall)
-}
-
-/**
- * Choices for a dialog's form ([KitChoices]): [labels] in [ink], the one [checked] chosen, each in a row at least
- * [least] dp high. A tap chooses its row and tells [setOnChoose] which, chosen before or not; [recolor] gives the text
- * the colour of a new theme. Only made from code, so it needs no layout constructors.
- */
-@SuppressLint("ViewConstructor")
-class KitChoicesView(
-    context: Context,
-    private val labels: List<String>,
-    checked: Int,
-    private val least: Int,
-    ink: Int,
-) : AbstractComposeView(context) {
-    private var chosen by mutableIntStateOf(checked)
-    private var tone by mutableIntStateOf(ink)
-    private var listener: IntConsumer? = null
-
-    /** The row chosen now (-1 when none is). */
-    val checked: Int get() = chosen
-
-    fun setOnChoose(choose: IntConsumer) {
-        listener = choose
-    }
-
-    /** The dialog was restyled for a new theme: the text takes its [ink]. */
-    fun recolor(ink: Int) {
-        Snapshot.withMutableSnapshot { tone = ink }
-    }
-
-    @Composable
-    override fun Content() = KitChoices(labels, chosen, tone, least, { row ->
-        chosen = row
-        listener?.accept(row)
-    })
 }
