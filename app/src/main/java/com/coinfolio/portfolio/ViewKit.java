@@ -44,6 +44,7 @@ import com.coinfolio.portfolio.ui.kit.Surfaces;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrands;
 import com.coinfolio.portfolio.ui.portfolio.SwitchPlaced;
+import com.coinfolio.portfolio.ui.purchases.PurchasePageLook;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -431,6 +432,18 @@ final class ViewKit {
      */
     KitFormFieldView rowField(KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
         return new KitFormFieldView(context, null, state, words, formFieldLook(KitFieldFit.ROW), keyboard);
+    }
+
+    /**
+     * The purchase form's look ([PurchasePageLook]) in the current palette, as its Views were drawn in a dialog of the
+     * app: on the page colour, each row on the card colour edged in the line colour with corners 12dp round, its
+     * texts in ink, the price times the coins muted, what is wrong in the loss colour (muted while the amounts are
+     * hidden), its icons in the accent, its fields without a surface of their own, its buttons as a dialog's.
+     */
+    PurchasePageLook purchasePageLook() {
+        return new PurchasePageLook(page, lightSurface(palette.card, palette.card, line, 12), ink, muted,
+                tone(negative), accent, palette.raised, formFieldLook(KitFieldFit.ROW), dialogButtonLook(false),
+                dialogButtonLook(true));
     }
 
     /** The colours of a row of options ([OptionColors]) in the current palette. */
