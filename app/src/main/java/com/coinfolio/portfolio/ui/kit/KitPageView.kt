@@ -13,6 +13,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
@@ -23,12 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.offset
 import com.coinfolio.portfolio.ui.nav.BottomBar
 import com.coinfolio.portfolio.ui.nav.PageNav
 import com.coinfolio.portfolio.ui.nav.PageRoute
@@ -49,7 +53,8 @@ interface PageContent {
  * spinner goes back at once. A pull on a page scrolled down scrolls the page back first.
  *
  * It is composed when first measured, not when put on screen: by then the page has been given what it shows, and its
- * first frame has it. As a page comes on screen it slides into its place as [slide] moves it.
+ * first frame has it. As a page comes on screen it slides into its place as [slide] moves it. The page and the tabs
+ * keep clear of the system bars ([keepClear]); what Compose draws is all of the view all the same.
  */
 @SuppressLint("ViewConstructor")
 class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(context) {
@@ -88,6 +93,19 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
             Snapshot.withMutableSnapshot { under.value = value }
         }
 
+    private val bars = mutableStateOf(IntRect.Zero)
+
+    /**
+     * The system bars over the view's edges, in pixels from each edge, as the window's insets tell them: the page and
+     * the tabs keep clear of them, as the view's padding kept its content clear of them. Told from outside Compose.
+     */
+    fun keepClear(left: Int, top: Int, right: Int, bottom: Int) {
+        Snapshot.withMutableSnapshot { bars.value = IntRect(left, top, right, bottom) }
+    }
+
+    /** The system bars the page and the tabs keep clear of ([keepClear]). */
+    val clearOf: IntRect get() = bars.value
+
     /** The page can be pulled to refresh prices. */
     val pulls: Boolean get() = pull != null
 
@@ -105,6 +123,7 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
                 Box(Modifier.clipToBounds().testTag(PAGE_TAG), propagateMinConstraints = true) { Page() }
                 under.value?.Content()
             },
+            modifier = Modifier.keptClearOf(bars),
             measurePolicy = PageOverTabs,
         )
     }
@@ -120,6 +139,20 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
         // The graph draws the page shown: its destination at the page's route.
         val drawn: @Composable () -> Unit = { nav.Host() }
         if (pull == null) Whole(slid, drawn) else Pulled(pull, slid, drawn)
+    }
+}
+
+/**
+ * What is laid out clear of the [bars] over its edges (in pixels from each edge), as a View's padding lays its content
+ * out. They are read as it is laid out, so bars that change lay it out again, not compose it.
+ */
+private fun Modifier.keptClearOf(bars: State<IntRect>) = layout { measurable, constraints ->
+    val room = bars.value
+    val across = room.left + room.right
+    val down = room.top + room.bottom
+    val placeable = measurable.measure(constraints.offset(-across, -down))
+    layout(constraints.constrainWidth(placeable.width + across), constraints.constrainHeight(placeable.height + down)) {
+        placeable.place(room.left, room.top)
     }
 }
 
