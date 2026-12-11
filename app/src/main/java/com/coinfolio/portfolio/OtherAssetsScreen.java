@@ -110,9 +110,9 @@ final class OtherAssetsScreen {
         for (Portfolio.OtherAsset a : host.otherAssets()) {
             Double usd = Formats.toUsd(a.value, a.currency);
             String converted = "USD".equals(a.currency) && "USD".equals(Formats.getCurrency()) ? ""
-                    : usd == null ? "курс не загружен" : money(usd);
+                    : usd == null ? text(R.string.rate_not_loaded) : money(usd);
             String value = host.amountsHidden() ? PRIVATE_VALUE : Formats.moneyIn(a.value, a.currency);
-            String spoken = a.name + " " + a.currency + ". " + value + ". Изменить или удалить";
+            String spoken = Texts.get(activity, R.string.other_asset_said, a.name, a.currency, value);
             rows.add(new AssetRow(new LedgerLine(a.name, a.currency, value, converted, kit.ink, spoken),
                     () -> showEditor(a)));
         }
@@ -131,13 +131,13 @@ final class OtherAssetsScreen {
         if (!host.ledgerReady()) return null;
         List<Portfolio.OtherAsset> assets = host.otherAssets();
         Double total = totalUsd();
-        String amount = assets.isEmpty() ? I18n.t("Добавить", "Add") : host.amountsHidden() ? PRIVATE_VALUE
-                : total == null ? I18n.t("курс не загружен", "rate not loaded") : money(total);
-        String detail = assets.isEmpty() ? I18n.t("наличные, вклады, золото", "cash, deposits, gold")
-                : assets.size() + " " + Formats.plural(assets.size(), "актив", "актива", "активов");
+        String amount = assets.isEmpty() ? text(R.string.add) : host.amountsHidden() ? PRIVATE_VALUE
+                : total == null ? text(R.string.rate_not_loaded) : money(total);
+        String detail = assets.isEmpty() ? text(R.string.cash_deposits_gold)
+                : Texts.plural(activity, R.plurals.assets_count, assets.size(), assets.size());
         OtherEntryLook look = new OtherEntryLook(detail, amount, assets.isEmpty() ? kit.accent : kit.ink, kit.ink,
                 kit.muted);
-        String spoken = I18n.t("Другие активы: ", "Other assets: ") + amount + ". " + I18n.t("Открыть", "Open");
+        String spoken = Texts.get(activity, R.string.other_assets_said, amount);
         OtherEntryFrame frame = new OtherEntryFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), spoken,
                 host::openOtherAssets);
         return KitPages.spaced(OtherAssetsEntry.part(look, frame, motion::enabled), ENTRY_TOP, 0);
@@ -161,8 +161,8 @@ final class OtherAssetsScreen {
             if (row.holding != null && row.holding.balanceValid && row.holding.quantity == 0
                     && row.holding.purchasedQuantity > 0) closed.add(row);
         if (closed.isEmpty()) return null;
-        String link = closedExpanded ? I18n.t("Свернуть", "Collapse")
-                : I18n.t("Показать · ", "Show · ") + closed.size();
+        String link = closedExpanded ? text(R.string.collapse)
+                : Texts.get(activity, R.string.show_count, closed.size());
         List<SectionRow> rows = new ArrayList<>();
         if (closedExpanded) {
             for (PortfolioAnalytics.Row row : closed) rows.add(soldRow(row));
@@ -179,10 +179,9 @@ final class OtherAssetsScreen {
         String coin = row.coin;
         double r = row.holding.realized;
         String result = host.amountsHidden() ? PRIVATE_VALUE : Formats.signedMoney(r);
-        String sold = I18n.t("продано ", "sold ")
-                + (host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(row.holding.soldQuantity));
-        String spoken = a.name + ": " + I18n.t("продана, результат ", "sold, result ") + result + ". "
-                + I18n.t("Открыть операции", "Open operations");
+        String sold = Texts.get(activity, R.string.sold_quantity,
+                host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(row.holding.soldQuantity));
+        String spoken = Texts.get(activity, R.string.sold_coin_said, a.name, result);
         LedgerLine line = new LedgerLine(a.symbol, a.name, result, sold, kit.tone(r < 0 ? kit.negative : kit.positive),
                 spoken);
         return new SectionRow(line, () -> host.openOperations(coin));
@@ -198,19 +197,20 @@ final class OtherAssetsScreen {
         String shown = Formats.getCurrency();
         String[] currency = {existing != null ? existing.currency
                 : "RUB".equals(shown) || "EUR".equals(shown) ? shown : "USD"};
-        FormChoice currencies = new FormChoice(codes, codes.indexOf(currency[0]), "Валюта: ",
+        FormChoice currencies = new FormChoice(codes, codes.indexOf(currency[0]), text(R.string.currency_said),
                 i -> currency[0] = codes.get(i));
         KitLineText error = new KitLineText();
         // «Стоимость» apart from its field: the currencies go between them.
         List<FormPart> form = Arrays.asList(
-                KitForm.field("Название (например, «Вклад в банке»)", name, NO_WORDS, KitKeyboard.TEXT),
-                KitForm.note("Стоимость", 13, FormTone.MUTED), KitForm.options(currencies),
+                KitForm.field(text(R.string.other_asset_name_hint), name, NO_WORDS, KitKeyboard.TEXT),
+                KitForm.note(text(R.string.value), 13, FormTone.MUTED), KitForm.options(currencies),
                 KitForm.field(null, value, NO_WORDS, KitKeyboard.DECIMAL),
                 KitForm.line(error, 12, new FormTint(FormTone.NEGATIVE), false));
-        KitDialog.Builder builder = host.question().setTitle(existing == null ? "Другой актив" : "Изменить актив")
+        KitDialog.Builder builder = host.question()
+                .setTitle(text(existing == null ? R.string.other_asset : R.string.edit_asset))
                 .setForm(new DialogForm(activity, form, kit.formLook()))
-                .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null);
-        if (existing != null) builder.setNeutralButton("Удалить", (d, w) -> {
+                .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.save), null);
+        if (existing != null) builder.setNeutralButton(text(R.string.delete), (d, w) -> {
             if (session.getAsBoolean()) host.delete(existing.id);
         });
         KitDialog dialog = builder.create();
@@ -228,9 +228,14 @@ final class OtherAssetsScreen {
                 host.save(asset);
                 dialog.dismiss();
             } catch (IllegalArgumentException ex) {
-                error.setText(ex instanceof NumberFormatException ? "Укажите стоимость числом." : ex.getMessage());
+                error.setText(ex instanceof NumberFormatException ? text(R.string.enter_value_as_number)
+                        : ex.getMessage());
             }
         });
         host.showForm(dialog);
+    }
+
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 }

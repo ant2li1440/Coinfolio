@@ -218,4 +218,26 @@
     <string name="price_usd">Price, USD</string>
     <string name="qty">Qty</string>
     <string name="purchase_line_said">%1$s, %2$s. Price %3$s. Quantity %4$s. Actually invested %5$s. Purchase actions</string>
+
+    <string name="other_assets">Other assets</string>
+    <string name="other_assets_about">Cash, deposits, gold, property. Part of total capital, but not of crypto analytics.</string>
+    <string name="add_asset_button">"+  Add asset"</string>
+    <string name="total_capital">Total capital</string>
+    <string name="rate_not_loaded">rate not loaded</string>
+    <string name="other_asset_said">%1$s %2$s. %3$s. Edit or delete</string>
+    <string name="cash_deposits_gold">cash, deposits, gold</string>
+    <plurals name="assets_count">
+        <item quantity="one">%1$d asset</item>
+        <item quantity="other">%1$d assets</item>
+    </plurals>
+    <string name="other_assets_said">Other assets: %1$s. Open</string>
+    <string name="other_asset_name_hint">Name (for example, “Bank deposit”)</string>
+    <string name="other_asset">Other asset</string>
+    <string name="edit_asset">Edit asset</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="enter_value_as_number">Enter the value as a number.</string>
+    <string name="show_count">Show · %1$d</string>
+    <string name="sold_quantity">sold %1$s</string>
+    <string name="sold_coin_said">%1$s: sold, result %2$s. Open operations</string>
 </resources>

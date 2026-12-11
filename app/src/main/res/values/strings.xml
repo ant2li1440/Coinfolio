@@ -271,4 +271,36 @@
     <!-- What a screen reader hears for a purchase. %1$s: ticker, %2$s: date, %3$s: price, %4$s: quantity,
          %5$s: invested. -->
     <string name="purchase_line_said">%1$s, %2$s. Цена %3$s. Количество %4$s. Фактически инвестировано %5$s. Действия с покупкой</string>
+
+    <!-- «Другие активы»: their page, their row on the home page and their form. -->
+    <string name="other_assets">Другие активы</string>
+    <string name="other_assets_about">Наличные, вклады, золото, недвижимость. Входят в общий капитал, но не в криптоаналитику.</string>
+    <string name="add_asset_button">"+  Добавить актив"</string>
+    <string name="total_capital">Общий капитал</string>
+    <!-- In place of an amount in another currency when its rate to the dollar is not known yet. -->
+    <string name="rate_not_loaded">курс не загружен</string>
+    <!-- What a screen reader hears for an asset. %1$s: its name, %2$s: its currency, %3$s: its value. -->
+    <string name="other_asset_said">%1$s %2$s. %3$s. Изменить или удалить</string>
+    <string name="cash_deposits_gold">наличные, вклады, золото</string>
+    <!-- Under «Другие активы» on the home page: how many there are. %1$d: how many. -->
+    <plurals name="assets_count">
+        <item quantity="one">%1$d актив</item>
+        <item quantity="few">%1$d актива</item>
+        <item quantity="many">%1$d активов</item>
+        <item quantity="other">%1$d актива</item>
+    </plurals>
+    <!-- What a screen reader hears for the row «Другие активы». %1$s: their total, or what is shown in its place. -->
+    <string name="other_assets_said">Другие активы: %1$s. Открыть</string>
+    <string name="other_asset_name_hint">Название (например, «Вклад в банке»)</string>
+    <string name="other_asset">Другой актив</string>
+    <string name="edit_asset">Изменить актив</string>
+    <string name="save">Сохранить</string>
+    <string name="delete">Удалить</string>
+    <string name="enter_value_as_number">Укажите стоимость числом.</string>
+    <!-- «Проданные монеты»: the link that opens them, with how many there are (%1$d). -->
+    <string name="show_count">Показать · %1$d</string>
+    <!-- Under a coin sold out: how much was sold (%1$s). -->
+    <string name="sold_quantity">продано %1$s</string>
+    <!-- What a screen reader hears for a coin sold out. %1$s: the coin, %2$s: the realised result. -->
+    <string name="sold_coin_said">%1$s: продана, результат %2$s. Открыть операции</string>
 </resources>
