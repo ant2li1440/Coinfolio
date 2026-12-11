@@ -5,6 +5,7 @@ import android.content.Context;
 import com.coinfolio.portfolio.data.CoinGeckoClient;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
+import com.coinfolio.portfolio.ui.UiText;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormButton;
@@ -20,6 +21,7 @@ import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -129,17 +131,9 @@ final class QuoteControls {
             CoinGeckoClient.MarketSnapshot loaded = result.getSnapshot();
             if (loaded != null && !loaded.prices.isEmpty()) {
                 List<String> missing = host.missingQuotes();
-                if (!missing.isEmpty()) q.setError(I18n.t(
-                        "Нет котировок: " + host.symbols(missing)  // ru-only: the English half follows
-                                + ". Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену "  // ru-only
-                                + (missing.size() == 1 ? "этой монеты" : "этих монет")  // ru-only
-                                + " (делистинг, неверный ID CoinGecko или сбой источника)."  // ru-only
-                                + " Пока цены нет, монета не входит в стоимость портфеля.",  // ru-only
-                        "No quotes: " + host.symbols(missing)
-                                + ". Neither CoinGecko nor Binance nor OKX gives a price for "
-                                + (missing.size() == 1 ? "this coin" : "these coins")
-                                + " right now (delisting, a wrong CoinGecko ID or a source outage)."
-                                + " Until a price appears, the coin is left out of the portfolio value."));
+                if (!missing.isEmpty()) q.setError(new UiText.Resource(
+                        missing.size() == 1 ? R.string.no_quotes_for_coin : R.string.no_quotes_for_coins,
+                        Collections.<Object>singletonList(host.symbols(missing))));
                 if (result.getFailure() == null) host.saveFresh(loaded.prices, ids, q.getTime());
             }
             updateStatus();
@@ -163,16 +157,19 @@ final class QuoteControls {
     String status() {
         QuotesViewModel q = host.model();
         long quoteTime = q.getTime();
-        String priceError = q.getError();
+        String priceError = q.getError() == null ? null : q.getError().said(context);
         boolean priceBusy = q.getBusy();
         boolean english = I18n.getEnglish();
         String when = quoteTime > 0 ? new java.text.SimpleDateFormat(english ? "d MMM HH:mm" : "dd.MM HH:mm",
                 english ? Locale.ENGLISH : Locale.getDefault()).format(new Date(quoteTime)) : "";
-        String message = priceBusy ? "Обновляем цены…"
-                : priceError != null ? (host.amountsHidden() ? "Не удалось обновить цены." : priceError)
-                : quoteTime > 0 ? (stale(quoteTime, q.getMinutes()) ? "Цены устарели · " : "Цены: ") + when
-                : "Цены не загружены";
-        if (!priceBusy && priceError != null && quoteTime > 0) message += " · Цены: " + when;
+        String message = priceBusy ? text(R.string.updating_prices)
+                : priceError != null ? (host.amountsHidden() ? text(R.string.prices_not_updated) : priceError)
+                : quoteTime > 0 ? Texts.get(context,
+                        stale(quoteTime, q.getMinutes()) ? R.string.prices_stale_at : R.string.prices_at, when)
+                : text(R.string.prices_not_loaded);
+        if (!priceBusy && priceError != null && quoteTime > 0) {
+            message = Texts.get(context, R.string.then_prices_at, message, when);
+        }
         return message;
     }
 
@@ -185,11 +182,11 @@ final class QuoteControls {
         priceLines = new HistoryStatus(kit.motion());
         // Told before it is on the page: Compose would show it only from the next frame, a line shorter until then.
         priceLines.progress(status(), 12, kit.tone(kit.muted));
-        priceLines.button(new PageAction(new ButtonLabel("↻ Обновить цены и историю", null), kit.pageButtonLook(2),
-                true, () -> {
-                    refresh(true);
-                    host.retryHistory();
-                }));
+        ButtonLabel label = new ButtonLabel(text(R.string.refresh_prices_and_history_button), null);
+        priceLines.button(new PageAction(label, kit.pageButtonLook(2), true, () -> {
+            refresh(true);
+            host.retryHistory();
+        }));
         priceLines.usable(!host.model().getBusy());
         return priceLines;
     }
@@ -198,18 +195,23 @@ final class QuoteControls {
     void showSettings() {
         QuotesViewModel q = host.model();
         int minutes = q.getMinutes();
-        String every = I18n.t("Каждые " + minutes + " мин", "Every " + minutes + " min");
+        String every = Texts.get(context, R.string.every_minutes, minutes);
         FormButton interval = new FormButton(every, false, () -> {});
-        interval.setAction(() -> host.question().setTitle("Интервал обновления")
-                .setItems(new String[]{"5 минут", "15 минут", "30 минут", "60 минут"}, (dialog, index) -> {
-                    int chosen = new int[]{5, 15, 30, 60}[index];
+        int[] choices = {5, 15, 30, 60};
+        String[] said = new String[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            said[i] = Texts.plural(context, R.plurals.minutes_count, choices[i], choices[i]);
+        }
+        interval.setAction(() -> host.question().setTitle(text(R.string.refresh_interval))
+                .setItems(said, (dialog, index) -> {
+                    int chosen = choices[index];
                     q.setMinutes(chosen);
                     host.saveMinutes(chosen);
-                    interval.setTitle(I18n.t("Каждые " + chosen + " мин", "Every " + chosen + " min"));
+                    interval.setTitle(Texts.get(context, R.string.every_minutes, chosen));
                     load();
                 }).show());
         interval.setUsable(q.getAuto());
-        FormSwitch auto = new FormSwitch("Автоматическое обновление", q.getAuto(), enabled -> {
+        FormSwitch auto = new FormSwitch(text(R.string.auto_refresh), q.getAuto(), enabled -> {
             q.setAuto(enabled);
             host.saveAuto(enabled);
             interval.setUsable(enabled);
@@ -219,15 +221,19 @@ final class QuoteControls {
         dialogPriceStatus = new KitLineText();
         updateStatus();
         List<FormPart> form = Arrays.asList(
-                KitForm.note("Текущие котировки · CoinGecko", 14, FormTone.INK),
+                KitForm.note(text(R.string.current_quotes_coingecko), 14, FormTone.INK),
                 KitFormControls.toggle(auto),
                 KitForm.button(interval),
                 KitForm.line(dialogPriceStatus, 12, new FormTint(FormTone.MUTED), false),
-                KitForm.button(new FormButton("Обновить котировки", false, () -> refresh(true))));
+                KitForm.button(new FormButton(text(R.string.refresh_quotes), false, () -> refresh(true))));
         DialogForm sources = new DialogForm(context, form, kit.formLook(), new FormEdges(18, 0, 8));
-        host.question().setTitle("Данные и источники").setForm(sources)
-                .setNegativeButton("Закрыть", null)
-                .setPositiveButton("История цен", (d, w) -> host.openHistory())
+        host.question().setTitle(text(R.string.data_and_sources)).setForm(sources)
+                .setNegativeButton(text(R.string.close), null)
+                .setPositiveButton(text(R.string.price_history), (d, w) -> host.openHistory())
                 .setOnDismissListener(d -> dialogPriceStatus = null).show();
+    }
+
+    private String text(int id) {
+        return Texts.get(context, id);
     }
 }

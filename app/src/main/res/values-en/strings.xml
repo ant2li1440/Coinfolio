@@ -240,4 +240,26 @@
     <string name="show_count">Show · %1$d</string>
     <string name="sold_quantity">sold %1$s</string>
     <string name="sold_coin_said">%1$s: sold, result %2$s. Open operations</string>
+
+    <string name="position_value">Position value</string>
+    <string name="no_fresh_quotes">No fresh quotes</string>
+    <string name="no_quotes_for_coin">No quotes: %1$s. Neither CoinGecko nor Binance nor OKX gives a price for this coin right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
+    <string name="no_quotes_for_coins">No quotes: %1$s. Neither CoinGecko nor Binance nor OKX gives a price for these coins right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
+    <string name="updating_prices">Refreshing prices…</string>
+    <string name="prices_not_updated">Could not refresh prices.</string>
+    <string name="prices_stale_at">Prices are stale · %1$s</string>
+    <string name="prices_at">Prices: %1$s</string>
+    <string name="then_prices_at">%1$s · Prices: %2$s</string>
+    <string name="prices_not_loaded">Prices not loaded</string>
+    <string name="refresh_prices_and_history_button">↻ Refresh prices and history</string>
+    <string name="every_minutes">Every %1$d min</string>
+    <string name="refresh_interval">Refresh interval</string>
+    <plurals name="minutes_count">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="auto_refresh">Automatic refresh</string>
+    <string name="current_quotes_coingecko">Current quotes · CoinGecko</string>
+    <string name="refresh_quotes">Refresh quotes</string>
+    <string name="price_history">Price history</string>
 </resources>

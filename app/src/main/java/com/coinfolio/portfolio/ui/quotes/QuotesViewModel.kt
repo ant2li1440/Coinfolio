@@ -4,9 +4,11 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
+import com.coinfolio.portfolio.ui.UiText
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import java.util.function.LongSupplier
@@ -21,14 +23,14 @@ import kotlinx.coroutines.launch
 
 /**
  * The quotes on screen: coin prices and market ranks with the time of the last successful
- * refresh ([time], epoch ms; 0 before any), whether a refresh is running and its error.
+ * refresh ([time], epoch ms; 0 before any), whether a refresh is running and its error, said by the screen.
  */
 data class QuoteState(
     val prices: Map<String, Double> = emptyMap(),
     val ranks: Map<String, Int> = emptyMap(),
     val time: Long = 0,
     val busy: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 /**
@@ -52,7 +54,7 @@ class QuotesViewModel(
     val ranks: Map<String, Int> get() = mutable.value.ranks
     val time: Long get() = mutable.value.time
     val busy: Boolean get() = mutable.value.busy
-    val error: String? get() = mutable.value.error
+    val error: UiText? get() = mutable.value.error
 
     /** The cache is being read: a refresh waits for it, so a fresh answer is not overwritten. */
     var cachePending = false
@@ -79,7 +81,7 @@ class QuotesViewModel(
         mutable.update { it.copy(busy = false) }
     }
 
-    fun setError(message: String?) {
+    fun setError(message: UiText?) {
         mutable.update { it.copy(error = message) }
     }
 
@@ -151,8 +153,8 @@ class QuotesViewModel(
      */
     fun apply(result: QuoteFetch): Boolean {
         val loaded = result.snapshot
-        var problem = result.failure
-        if (loaded != null && loaded.prices.isEmpty()) problem = "Нет свежих котировок"
+        var problem: UiText? = result.failure?.let { UiText.Made(it) }
+        if (loaded != null && loaded.prices.isEmpty()) problem = UiText.Resource(R.string.no_fresh_quotes)
         setError(problem)
         if (loaded == null || loaded.prices.isEmpty()) return false
         val changed = prices != loaded.prices || ranks != loaded.ranks

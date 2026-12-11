@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.ui.quotes
 
 import android.content.Context
+import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuoteSources
@@ -52,6 +53,7 @@ class QuotesViewModelTest {
     private lateinit var model: QuotesViewModel
 
     @Before fun setUp() {
+        I18n.use(false) // the texts in Russian, the app's own language: a test application starts in en-US
         Dispatchers.setMain(dispatcher)
         context.getSharedPreferences("MainActivity", Context.MODE_PRIVATE).edit().clear().commit()
         repository = QuotesRepository(context, sources, dispatcher)
@@ -94,7 +96,7 @@ class QuotesViewModelTest {
         model.refresh(false, ids, {}) { model.markIdle(); changed = model.apply(it) }
         runCurrent()
         assertFalse(changed)
-        assertEquals("Нет свежих котировок", model.error)
+        assertEquals("Нет свежих котировок", model.error?.said(context))
         assertEquals(mapOf("bitcoin" to 60000.0), model.prices)
         assertEquals(now - 60 * 60_000L, model.time)
     }
