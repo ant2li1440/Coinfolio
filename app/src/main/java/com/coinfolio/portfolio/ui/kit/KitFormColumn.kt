@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import java.util.function.BooleanSupplier
+import java.util.function.IntConsumer
 import kotlin.math.roundToInt
 
 /*
@@ -45,7 +46,8 @@ enum class FormTone { INK, MUTED, ACCENT, POSITIVE, NEGATIVE }
 /**
  * The colours of a form drawn as one Compose view (ViewKit.formLook), as a dialog of the app gave its Views: its texts
  * by their [FormTone] (a gain and a loss muted while the amounts are hidden), the disc of a coin's sign [raised] and
- * its letter in the [accent], its fields' look ([field]) and its buttons', outlined ([button]) and filled ([primary]).
+ * its letter in the [accent], its fields' look ([field]), its buttons', outlined ([button]) and filled ([primary]),
+ * and its rows of options' colours ([options]).
  */
 data class FormLook(
     val ink: Int,
@@ -57,6 +59,7 @@ data class FormLook(
     val field: KitFormFieldLook,
     val button: ButtonLook,
     val primary: ButtonLook,
+    val options: OptionColors,
 ) {
     /** The colour of a text in [tone]. */
     fun color(tone: FormTone): Int = when (tone) {
@@ -90,6 +93,21 @@ abstract class FormPart internal constructor(
 class FormButton(title: String, val primary: Boolean, action: Runnable) {
     var title by mutableStateOf(title)
     var action: Runnable = action
+}
+
+/**
+ * A row of options of a form: their [labels], what a screen reader hears before each ([prefix]) and the [chosen] one,
+ * which a tap on another changes, telling [choose] its index (as ViewKit.options, drawn anew with the new choice).
+ */
+class FormChoice(val labels: List<String>, chosen: Int, val prefix: String, private val choose: IntConsumer) {
+    var chosen by mutableStateOf(chosen)
+        private set
+
+    /** Chooses option [index]: the row shows it, and [choose] hears of it. */
+    internal fun pick(index: Int) {
+        chosen = index
+        choose.accept(index)
+    }
 }
 
 /**
@@ -154,6 +172,14 @@ object KitForm {
         @Composable
         override fun Content(look: FormLook, motion: BooleanSupplier) =
             KitFormText(line.text, size, look.color(tone), bold)
+    }
+
+    /** A row of options, the [choice]'s chosen one filled ([KitOptions], as ViewKit.options drew it), no margins. */
+    @JvmStatic
+    fun options(choice: FormChoice): FormPart = object : FormPart(0, 0) {
+        @Composable
+        override fun Content(look: FormLook, motion: BooleanSupplier) =
+            KitOptions(OptionRow(choice.labels, choice.chosen, choice.prefix), look.options, motion) { choice.pick(it) }
     }
 
     /**

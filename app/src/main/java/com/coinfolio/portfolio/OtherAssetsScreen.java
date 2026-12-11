@@ -3,20 +3,22 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
-import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.FormChoice;
+import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
+import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.kit.PagePart;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.others.AssetRow;
 import com.coinfolio.portfolio.ui.others.OtherAssetsEntry;
 import com.coinfolio.portfolio.ui.others.OtherEntryFrame;
@@ -189,36 +191,24 @@ final class OtherAssetsScreen {
     void showEditor(Portfolio.OtherAsset existing) {
         if (!host.canEdit()) return;
         BooleanSupplier session = host.session();
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
         KitFieldState name = new KitFieldState(existing == null ? "" : existing.name);
-        kit.field(box, "Название (например, «Вклад в банке»)", name, NO_WORDS, KitKeyboard.TEXT);
-        // «Стоимость» apart from its field: the currencies go between them.
-        kit.addFormNote(box, "Стоимость", 13, kit.muted);
         KitFieldState value = new KitFieldState(existing == null ? "" : Double.toString(existing.value));
-        kit.field(box, value, NO_WORDS, KitKeyboard.DECIMAL);
-        String[] codes = {"USD", "RUB", "EUR"};
+        List<String> codes = Arrays.asList("USD", "RUB", "EUR");
         String shown = Formats.getCurrency();
         String[] currency = {existing != null ? existing.currency
                 : "RUB".equals(shown) || "EUR".equals(shown) ? shown : "USD"};
-        View[] holder = new View[1];
-        Runnable[] draw = new Runnable[1];
-        draw[0] = () -> {
-            if (holder[0] != null) box.removeView(holder[0]);
-            holder[0] = kit.options(codes, Arrays.asList(codes).indexOf(currency[0]), "Валюта: ", i -> {
-                currency[0] = codes[i];
-                draw[0].run();
-            });
-            box.addView(holder[0], 2);
-        };
-        draw[0].run();
-        KitFormLineView error = kit.formLine(12, kit.negative, false);
-        box.addView(error);
-        ScrollView container = new ScrollView(activity);
-        container.addView(box);
+        FormChoice currencies = new FormChoice(codes, codes.indexOf(currency[0]), "Валюта: ",
+                i -> currency[0] = codes.get(i));
+        KitLineText error = new KitLineText();
+        // «Стоимость» apart from its field: the currencies go between them.
+        List<FormPart> form = Arrays.asList(
+                KitForm.field("Название (например, «Вклад в банке»)", name, NO_WORDS, KitKeyboard.TEXT),
+                KitForm.note("Стоимость", 13, FormTone.MUTED), KitForm.options(currencies),
+                KitForm.field(null, value, NO_WORDS, KitKeyboard.DECIMAL),
+                KitForm.line(error, 12, FormTone.NEGATIVE, false));
         KitDialog.Builder builder = host.question().setTitle(existing == null ? "Другой актив" : "Изменить актив")
-                .setView(container).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null);
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion()))
+                .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null);
         if (existing != null) builder.setNeutralButton("Удалить", (d, w) -> {
             if (session.getAsBoolean()) host.delete(existing.id);
         });
