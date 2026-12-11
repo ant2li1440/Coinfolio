@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -30,8 +31,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueType
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.PagePart
 
 /**
@@ -48,9 +50,10 @@ class LoginHost(private val model: LoginViewModel, private val signIn: () -> Uni
         @Composable
         override fun Content() {
             val state by model.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current
             LaunchedEffect(state.message) {
                 state.message?.let {
-                    showMessage(it)
+                    showMessage(it.said(context))
                     model.messageShown()
                 }
             }
@@ -76,9 +79,9 @@ fun LoginCard(state: LoginUiState, p: AuroraTheme.Palette, signIn: () -> Unit) {
             .border(0.75.dp, Color(p.border), RoundedCornerShape(12.dp))
             .padding(16.dp),
     ) {
-        Text(I18n.tr("Все ваши активы в одном месте")!!, style = VogueType.figure(29.sp, FontWeight.SemiBold)
+        Text(appText(R.string.all_assets_in_one_place), style = VogueType.figure(29.sp, FontWeight.SemiBold)
             .copy(letterSpacing = (-0.01).em), color = Color(p.text), modifier = Modifier.padding(vertical = 5.dp))
-        Text(I18n.tr("Войдите, чтобы открыть личный портфель, покупки и историю стоимости.")!!,
+        Text(appText(R.string.sign_in_to_open_portfolio),
             style = VogueType.text(14.sp), color = Color(muted), modifier = Modifier.padding(vertical = 5.dp))
         GoogleButton(!state.busy, p, muted, signIn)
     }
@@ -102,7 +105,7 @@ private fun GoogleButton(enabled: Boolean, p: AuroraTheme.Palette, muted: Int, o
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(I18n.tr("Войти через Google")!!, style = VogueType.text(14.sp, FontWeight.SemiBold)
+        Text(appText(R.string.sign_in_with_google), style = VogueType.text(14.sp, FontWeight.SemiBold)
             .copy(letterSpacing = 0.02.em), color = Color(if (enabled) p.primaryText else muted))
     }
 }

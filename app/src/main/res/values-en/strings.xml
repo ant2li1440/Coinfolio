@@ -283,4 +283,12 @@
     <string name="read_only_key_only">Coinfolio will not accept a key that can trade or withdraw.</string>
     <string name="connect">Connect</string>
     <string name="checking_key">Checking the key…</string>
+
+    <string name="all_assets_in_one_place">All your assets in one place</string>
+    <string name="sign_in_to_open_portfolio">Sign in to open your portfolio, purchases and value history.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="google_returned_no_token">Google returned no sign-in token.</string>
+    <string name="sign_in_error">Sign-in error: %1$s</string>
+    <string name="google_setup_incomplete">Google sign-in setup is incomplete: check the SHA-1 in Firebase and update google-services.json.</string>
+    <string name="google_sign_in_failed">Could not sign in with Google (code %1$d).</string>
 </resources>
