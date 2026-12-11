@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitButton
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
@@ -37,19 +39,13 @@ class OtherAssetsPage(private val add: Runnable) {
         @Composable
         override fun Content() = Page(state, colors, press, add)
     }
-
-    companion object {
-        const val DESCRIPTION =
-            "Наличные, вклады, золото, недвижимость. Входят в общий капитал, но не в криптоаналитику."
-        const val ADD = "+  Добавить актив"
-    }
 }
 
 @Composable
 private fun Page(state: OtherAssetsState, c: KitColors, press: Boolean, add: Runnable) {
     Column(Modifier.fillMaxWidth()) {
-        KitSpaced(OtherAssetsPage.DESCRIPTION, 13.sp, c.muted)
-        KitButton(OtherAssetsPage.ADD, c, press) { add.run() }
+        KitSpaced(appText(R.string.other_assets_about), 13.sp, c.muted)
+        KitButton(appText(R.string.add_asset_button), c, press) { add.run() }
         for (row in state.rows) KitLedgerRow(row.line, c, press) { row.open.run() }
         state.total?.let { Total(it, c) }
     }
@@ -59,7 +55,7 @@ private fun Page(state: OtherAssetsState, c: KitColors, press: Boolean, add: Run
 @Composable
 private fun Total(total: String, c: KitColors) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = KitCenterVertically) {
-        Column(Modifier.weight(1f)) { KitOverline("Общий капитал", c.muted) }
+        Column(Modifier.weight(1f)) { KitOverline(appText(R.string.total_capital), c.muted) }
         // As wide as the sum (a wrap_content TextView).
         Column(Modifier.width(IntrinsicSize.Max)) { KitLabel(total, kitType(17.sp, bold = true), c.ink) }
     }

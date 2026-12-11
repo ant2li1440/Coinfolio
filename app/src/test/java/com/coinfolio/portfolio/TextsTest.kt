@@ -103,6 +103,16 @@ class TextsTest {
 
     private fun purchases(count: Int) = Texts.plural(app, R.plurals.purchases_count, count, count)
 
+    /** Other assets counted as their row on the home page counts them. */
+    @Test fun otherAssetsAreCountedInEachLanguage() {
+        I18n.use(false)
+        assertEquals(listOf("1 актив", "2 актива", "5 активов", "21 актив"), listOf(1, 2, 5, 21).map { assets(it) })
+        I18n.use(true)
+        assertEquals(listOf("1 asset", "2 assets"), listOf(1, 2).map { assets(it) })
+    }
+
+    private fun assets(count: Int) = Texts.plural(app, R.plurals.assets_count, count, count)
+
     private fun missing(count: Int) = Texts.plural(app, R.plurals.coins_without_yesterday_price, count, count)
 
     /**
