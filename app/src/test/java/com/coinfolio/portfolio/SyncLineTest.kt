@@ -4,6 +4,7 @@ import android.os.Looper
 import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.sync.SyncLine
 import com.google.firebase.FirebaseApp
@@ -77,20 +78,21 @@ class SyncLineTest {
         assertFalse("A change of the global snapshot is left pending", Snapshot.current.hasPendingChanges())
     }
 
-    /** The line's View (for a page built from Views), in a column of its own. */
+    /** The line's part, drawn in a Compose view of its own in a column of its own. */
     @Test fun aLinePutBackOnScreenShowsWhatItWasToldWhileOff() {
-        val line = SyncLine(fixture.activity, null, { false }, true)
+        val line = SyncLine(null, { false }, true)
         line.show("◷ Сохраняем…", 0)
+        val view = ComposeView(fixture.activity).apply { setContent { line.part.Content() } }
         val column = LinearLayout(fixture.activity)
         fixture.activity.setContentView(column)
-        column.addView(line.view)
+        column.addView(view)
         settle()
-        column.removeView(line.view)
+        column.removeView(view)
         settle()
         line.show("✓ Синхронизировано", 0)
-        column.addView(line.view)
+        column.addView(view)
         settle()
-        assertEquals(listOf("✓ Синхронизировано"), UiNodes.texts(line.view).map { it.value })
+        assertEquals(listOf("✓ Синхронизировано"), UiNodes.texts(view).map { it.value })
     }
 
     /**
