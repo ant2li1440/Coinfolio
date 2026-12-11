@@ -64,6 +64,9 @@ final class OperationForms {
         FormMemory forms();
     }
 
+    /** The form of a coin's balance in FormMemory: a fee, the actual balance or an adjustment. */
+    static final String BALANCE = "balance";
+
     private final Activity activity;
     private final Host host;
     private final FormParts parts;
@@ -105,7 +108,16 @@ final class OperationForms {
     /** Opens the form [kind] kept before a recreation (FormMemory) again, for what [args] says. */
     void reopen(String kind, Bundle args) {
         if (PurchaseForm.KIND.equals(kind)) purchaseForm.reopen(args);
+        else if (BALANCE.equals(kind)) reopenBalance(args);
         else trade.reopen(kind, args);
+    }
+
+    /** Opens the balance form kept before a recreation again: of the operation it edited (still held) or a new one. */
+    private void reopenBalance(Bundle args) {
+        String coinId = args.getString("coin"), id = args.getString("operation");
+        Portfolio.BalanceOperation existing = parts.operation(id);
+        if (coinId != null && (id == null || existing != null))
+            showBalanceOperation(existing, coinId, args.getBoolean("fee"));
     }
 
     /** «Изменить покупку» / «Удалить покупку»; a swap's purchase opens the swap. */
@@ -168,16 +180,21 @@ final class OperationForms {
         BooleanSupplier session = host.session();
         Portfolio.Asset definition = host.asset(coinId);
         boolean actualBalance = existing == null && !fee;
-        KitFieldState date = new KitFieldState(
+        Bundle args = new Bundle();
+        args.putString("coin", coinId);
+        args.putBoolean("fee", fee);
+        if (existing != null) args.putString("operation", existing.id);
+        FormMemory.Form kept = host.forms().open(BALANCE, args);
+        KitFieldState date = kept.field("date",
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
         int labelText = fee ? R.string.coins_to_deduct : actualBalance ? R.string.actual_balance_of
                 : R.string.signed_change_of;
         String label = Texts.get(activity, labelText, definition.symbol);
         String value = existing != null ? Double.toString(fee ? -existing.quantity : existing.quantity)
                 : actualBalance ? Double.toString(parts.currentQuantity(coinId)) : "";
-        KitFieldState amount = new KitFieldState(value);
+        KitFieldState amount = kept.field("quantity", value);
         KitKeyboard keyboard = fee || actualBalance ? KitKeyboard.DECIMAL : KitKeyboard.SIGNED;
-        KitFieldState note = new KitFieldState(existing == null ? "" : existing.note);
+        KitFieldState note = kept.field("note", existing == null ? "" : existing.note);
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
@@ -242,6 +259,7 @@ final class OperationForms {
             }
         });
         host.showForm(dialog);
+        kept.shown(dialog);
     }
 
     /** The actual balance is written only after its difference is confirmed, and only if the balance is unchanged. */

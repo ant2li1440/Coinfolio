@@ -93,7 +93,14 @@ final class AccountSwitch {
     void applyLedger(LedgerState was, LedgerState now) {
         a.services.sync().apply(was, now);
         // The form kept before a recreation opens again once the portfolio it writes to has loaded.
-        if (a.formMemory.waiting() && a.services.sync().ready()) a.formMemory.reopen(a.services.forms()::reopen);
+        if (a.formMemory.waiting() && a.services.sync().ready()) a.formMemory.reopen(this::reopenForm);
+    }
+
+    /** Opens the form [kind] kept before the recreation (FormMemory) again, for what [args] says. */
+    private void reopenForm(String kind, android.os.Bundle args) {
+        if (OtherAssetsScreen.KIND.equals(kind)) a.pages.others().reopen(args);
+        else if (BooksScreen.KIND.equals(kind)) a.pages.booksScreen().reopen(args);
+        else a.services.forms().reopen(kind, args);
     }
 
     /** Opens another portfolio: the whole app switches to its records, like a separate account. */

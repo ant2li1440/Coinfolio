@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
 
 import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.ui.kit.DialogForm;
@@ -43,9 +44,15 @@ final class BooksScreen {
         KitDialog.Builder question();
         void toast(String message);
         void post(Runnable action);
+        /** Where the form is kept across a recreation (FormMemory); by default nowhere: a memory no one saves. */
+        default FormMemory forms() {
+            return new FormMemory();
+        }
     }
 
     static final String ARCHIVE = "~archive";
+    /** The form of a portfolio's name in FormMemory. */
+    static final String KIND = "portfolio";
 
     /** The name field has no hint and no name of its own for a screen reader, as its EditText had none. */
     private static final KitFieldWords NAME_WORDS = new KitFieldWords("", "");
@@ -111,7 +118,10 @@ final class BooksScreen {
     /** A new portfolio when [id] is null, otherwise the name of an existing one and «В архив». */
     void edit(String id) {
         if (!host.requireRevealed() || host.repository() == null) return;
-        KitFieldState name = new KitFieldState(id == null ? "" : name(id));
+        Bundle args = new Bundle();
+        if (id != null) args.putString("book", id);
+        FormMemory.Form kept = host.forms().open(KIND, args);
+        KitFieldState name = kept.field("name", id == null ? "" : name(id));
         List<FormPart> form = new ArrayList<>();
         form.add(KitForm.field(text(R.string.portfolio_name), name, NAME_WORDS, KitKeyboard.SENTENCES));
         if (id == null) form.add(KitForm.note(text(R.string.new_portfolio_about), 12, FormTone.MUTED));
@@ -131,7 +141,16 @@ final class BooksScreen {
                     }));
                 });
         if (id != null) builder.setNeutralButton(text(R.string.to_archive), (d, w) -> confirmArchive(id));
-        builder.show();
+        kept.shown(builder.show());
+    }
+
+    /**
+     * Opens the form kept before a recreation (FormMemory) again: a new portfolio's, or the open one's name (a
+     * portfolio deleted since, on another device, is no longer open).
+     */
+    void reopen(Bundle args) {
+        String id = args.getString("book");
+        if (id == null || id.equals(host.activeBook())) edit(id);
     }
 
     /** «Удалить» moves a portfolio to the archive: an accidental tap loses nothing. */

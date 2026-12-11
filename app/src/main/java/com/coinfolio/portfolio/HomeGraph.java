@@ -147,6 +147,7 @@ final class HomeGraph {
             @Override public void delete(String id){a.operation(done->a.account.repository.deleteOtherAsset(id,done));}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
+            @Override public FormMemory forms(){return a.formMemory;}
         });
         return otherAssetsScreen;
     }

@@ -323,8 +323,7 @@ final class TradeForms {
     void reopen(String kind, Bundle args) {
         String coinId = args.getString("coin"), id = args.getString("operation");
         if (coinId == null) return;
-        Portfolio.BalanceOperation existing = null;
-        for (Portfolio.BalanceOperation o : host.operations()) if (o.id.equals(id)) existing = o;
+        Portfolio.BalanceOperation existing = parts.operation(id);
         if (id != null && existing == null) return;
         if (SALE.equals(kind)) showSale(existing, coinId);
         else if (INCOME.equals(kind)) showIncome(existing, coinId);
