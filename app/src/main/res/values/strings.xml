@@ -868,4 +868,68 @@
     <string name="partial_import">Часть записей могла сохраниться. Повторите импорт того же файла: записи с теми же идентификаторами будут обновлены. %1$s</string>
     <string name="key_not_checked">Не удалось проверить или сохранить ключ.</string>
     <string name="exchange_answer_unreadable">Не удалось прочитать ответ биржи.</string>
+    <string name="coingecko_invalid_quotes">CoinGecko вернул некорректные исторические котировки.</string>
+    <string name="quotes_file_expected">Ожидается отдельный JSON-файл котировок версии 1 в USD с convention utc-next-midnight.</string>
+    <string name="quotes_file_too_large">Файл котировок должен быть не больше 8 МБ.</string>
+    <string name="quotes_file_too_many_coins">В файле слишком много монет.</string>
+    <string name="quotes_file_invalid_series">Некорректный идентификатор или список котировок.</string>
+    <string name="quotes_file_too_many_dates">В файле слишком много дат одной монеты.</string>
+    <string name="quotes_file_too_many_points">В файле слишком много точек котировок.</string>
+    <string name="quotes_price_not_positive">Цена в USD должна быть положительным конечным числом.</string>
+    <string name="quotes_file_empty">Файл не содержит котировок.</string>
+    <string name="quotes_choose_completed_days">Выберите завершённые дни в пределах 10 лет.</string>
+    <string name="invalid_coin_list">Некорректный список монет.</string>
+    <string name="quotes_outside_demo_days">Все даты находятся за пределами последних 365 дней Demo API.</string>
+    <string name="quotes_no_midnight_points">Нет точек на 00:00 UTC для выбранного периода.</string>
+    <!-- %1$s — the earliest date the Demo API gives, YYYY-MM-DD. -->
+    <string name="quotes_dates_before_not_loaded">Даты до %1$s не загружены: ограничение Demo API.</string>
+    <string name="coingecko_limit_reached">Лимит запросов CoinGecko исчерпан. Повторите загрузку позже.</string>
+    <string name="quotes_not_requested_after_limit">Не запрошено после ограничения доступа или лимита сервиса.</string>
+    <string name="coingecko_response_too_large">Ответ CoinGecko слишком велик.</string>
+    <string name="coingecko_invalid_demo_key">Некорректный ключ CoinGecko Demo.</string>
+    <string name="quotes_need_valid_date">Котировки требуют корректную дату ГГГГ-ММ-ДД не раньше 1970 года.</string>
+    <string name="quotes_invalid_date">Некорректная дата котировки.</string>
+    <string name="history_download_cancelled">Загрузка истории отменена.</string>
+    <string name="coinbase_invalid_quotes">Coinbase Exchange вернул некорректные исторические котировки.</string>
+    <string name="coinbase_identity_unconfirmed">Coinbase Exchange: идентичность монеты или пары USD не подтверждена; котировки не загружены.</string>
+    <string name="coinbase_no_usd_pair">Coinbase Exchange: для этой монеты нет проверенного соответствия паре USD; выберите другой источник.</string>
+    <string name="quotes_point_limit_reached">Достигнут предел 200 000 точек котировок. Сократите период или список монет.</string>
+    <string name="coinbase_limit_reached">Лимит запросов Coinbase Exchange исчерпан. Повторите загрузку позже.</string>
+    <string name="coinbase_not_requested_after_limit">Не запрошено после ограничения запросов Coinbase Exchange или предела числа точек.</string>
+    <!-- %1$d days with candles, %2$d days asked for, %3$s and %4$s the first and last day (YYYY-MM-DD), %5$d days without candles, %6$s and %7$s the first and last of them. -->
+    <string name="coinbase_coverage">Охват Coinbase Exchange: %1$d/%2$d дней за %3$s—%4$s; нет свечей за %5$d дн. (первая пропущенная дата: %6$s; последняя: %7$s). Возможны поздний листинг, дни без сделок или пробелы источника; пропуски не заполняются.</string>
+    <string name="coinbase_response_too_large">Ответ Coinbase Exchange слишком велик.</string>
+    <string name="coingecko_id_invalid">Некорректный ID CoinGecko.</string>
+    <string name="coingecko_search_too_long">Для поиска CoinGecko укажите не более 100 символов.</string>
+    <string name="coingecko_invalid_asset_id">Некорректный идентификатор актива для CoinGecko.</string>
+    <string name="coingecko_rate_limited">CoinGecko ограничил частоту запросов. Повторите позже.</string>
+    <!-- %1$d — the HTTP status code. -->
+    <string name="coingecko_access_denied">CoinGecko отказал в доступе (HTTP %1$d). Повторите позже.</string>
+    <!-- %1$d — the HTTP status code. -->
+    <string name="coingecko_unavailable_retry">CoinGecko временно недоступен (HTTP %1$d). Повторите позже.</string>
+    <!-- %1$d — the HTTP status code. -->
+    <string name="coingecko_http_error">CoinGecko вернул HTTP %1$d. Не удалось загрузить данные.</string>
+    <string name="coingecko_response_too_big">Ответ CoinGecko слишком большой. Уточните запрос.</string>
+    <string name="coingecko_timeout">CoinGecko не ответил вовремя. Проверьте интернет и повторите.</string>
+    <string name="coingecko_no_connection">Не удалось соединиться с CoinGecko. Проверьте интернет и повторите.</string>
+    <string name="coingecko_invalid_data">CoinGecko вернул некорректные данные. Повторите запрос позже.</string>
+    <string name="binance_coin_not_mapped">Binance: монета не сопоставлена.</string>
+    <string name="binance_invalid_quotes">Binance вернул некорректные исторические котировки.</string>
+    <string name="binance_duplicate_quotes">Binance вернул повторяющиеся котировки.</string>
+    <string name="binance_pair_unavailable">Binance: пара недоступна.</string>
+    <!-- %1$d — the HTTP status code. -->
+    <string name="binance_unavailable">Binance временно недоступен (HTTP %1$d).</string>
+    <string name="binance_response_too_large">Ответ Binance слишком велик.</string>
+    <string name="binance_timeout">Binance не ответил вовремя.</string>
+    <string name="binance_no_connection">Не удалось соединиться с Binance.</string>
+    <!-- %1$d — the HTTP status code. -->
+    <string name="coingecko_demo_key_denied">CoinGecko отказал в доступе (HTTP %1$d). Введите действующий ключ Demo API; история старше лимита тарифа также может быть недоступна.</string>
+    <!-- %1$d — the HTTP status code. -->
+    <string name="coingecko_unavailable">CoinGecko временно недоступен (HTTP %1$d).</string>
+    <string name="coingecko_history_timeout">CoinGecko не ответил вовремя. Повторите загрузку позже.</string>
+    <string name="coinbase_pair_unavailable">Coinbase Exchange: торговая пара или валюта недоступна (HTTP 404).</string>
+    <!-- %1$d — the HTTP status code. -->
+    <string name="coinbase_unavailable">Coinbase Exchange временно недоступен (HTTP %1$d).</string>
+    <string name="coinbase_timeout">Coinbase Exchange не ответил вовремя. Повторите загрузку позже.</string>
+    <string name="coinbase_no_connection">Не удалось соединиться с Coinbase Exchange. Проверьте интернет и повторите.</string>
 </resources>

@@ -37,9 +37,8 @@ public final class HistoricalPriceClient {
     public static final int MAX_DAYS = 3660;
     public static final int MAX_POINTS = 200_000;
     private static final long SPACING_MS = 2200L;
-    private static final String INVALID_RESPONSE = "CoinGecko вернул некорректные исторические котировки.";
-    private static final String INVALID_FILE =
-        "Ожидается отдельный JSON-файл котировок версии 1 в USD с convention utc-next-midnight.";
+    private static final int INVALID_RESPONSE = R.string.coingecko_invalid_quotes;
+    private static final int INVALID_FILE = R.string.quotes_file_expected;
 
     private HistoricalPriceClient() {}
 
@@ -120,38 +119,38 @@ public final class HistoricalPriceClient {
 
     /** Imports only the independent prices-file format, never a portfolio/ledger file. */
     public static Result parsePriceFile(String text) throws IOException {
-        checkBodySize(text, "Файл котировок должен быть не больше 8 МБ.");
-        JSONObject input = object(text, INVALID_FILE);
+        checkBodySize(text, UserTexts.get(R.string.quotes_file_too_large));
+        JSONObject input = object(text, UserTexts.get(INVALID_FILE));
         Object version = input.opt("version");
         if (!(version instanceof Number) || ((Number) version).doubleValue() != 1
                 || !"usd".equals(input.opt("currency"))
                 || !"utc-next-midnight".equals(input.opt("convention"))
                 || input.length() != 4 || !(input.opt("prices") instanceof JSONObject))
-            throw new IOException(INVALID_FILE);
+            throw new IOException(UserTexts.get(INVALID_FILE));
         JSONObject supplied = (JSONObject) input.opt("prices");
-        if (supplied.length() > MAX_COINS) throw new IOException("В файле слишком много монет.");
+        if (supplied.length() > MAX_COINS) throw new IOException(UserTexts.get(R.string.quotes_file_too_many_coins));
         Map<String, Map<String, Double>> prices = new LinkedHashMap<>();
         int count = 0;
         for (Iterator<String> ids = supplied.keys(); ids.hasNext();) {
             String id = ids.next();
             Object raw = supplied.opt(id);
             if (!Portfolio.validCoinId(id) || !(raw instanceof JSONObject))
-                throw new IOException("Некорректный идентификатор или список котировок.");
+                throw new IOException(UserTexts.get(R.string.quotes_file_invalid_series));
             JSONObject series = (JSONObject) raw;
-            if (series.length() > MAX_DAYS) throw new IOException("В файле слишком много дат одной монеты.");
+            if (series.length() > MAX_DAYS) throw new IOException(UserTexts.get(R.string.quotes_file_too_many_dates));
             count += series.length();
-            if (count > MAX_POINTS) throw new IOException("В файле слишком много точек котировок.");
+            if (count > MAX_POINTS) throw new IOException(UserTexts.get(R.string.quotes_file_too_many_points));
             Map<String, Double> dates = new LinkedHashMap<>();
             for (Iterator<String> keys = series.keys(); keys.hasNext();) {
                 String date = keys.next();
                 date(date);
                 Object price = series.opt(date);
-                if (!positive(price)) throw new IOException("Цена в USD должна быть положительным конечным числом.");
+                if (!positive(price)) throw new IOException(UserTexts.get(R.string.quotes_price_not_positive));
                 dates.put(date, ((Number) price).doubleValue());
             }
             prices.put(id, dates);
         }
-        if (count == 0) throw new IOException("Файл не содержит котировок.");
+        if (count == 0) throw new IOException(UserTexts.get(R.string.quotes_file_empty));
         return new Result(prices, "file", 0L, Collections.emptyMap(), prices.size(), prices.size());
     }
 
@@ -168,12 +167,12 @@ public final class HistoricalPriceClient {
         if (endDate == null) endDate = iso(today - DAY);
         long start = date(startDate), end = date(endDate);
         if (end < start || end >= today || (end - start) / DAY >= MAX_DAYS)
-            throw new IOException("Выберите завершённые дни в пределах 10 лет.");
+            throw new IOException(UserTexts.get(R.string.quotes_choose_completed_days));
         if (coinIds == null || coinIds.size() > MAX_COINS)
-            throw new IOException("Некорректный список монет.");
+            throw new IOException(UserTexts.get(R.string.invalid_coin_list));
         Set<String> unique = new LinkedHashSet<>();
         for (String id : coinIds) {
-            if (!Portfolio.validCoinId(id)) throw new IOException("Некорректный список монет.");
+            if (!Portfolio.validCoinId(id)) throw new IOException(UserTexts.get(R.string.invalid_coin_list));
             unique.add(id);
         }
         String key = optionalDemoKey == null ? "" : optionalDemoKey;
@@ -193,7 +192,7 @@ public final class HistoricalPriceClient {
             String message = "";
             boolean stop = false;
             if (end < minimum) {
-                message = "Все даты находятся за пределами последних 365 дней Demo API.";
+                message = UserTexts.get(R.string.quotes_outside_demo_days);
             } else {
                 if (requested) token.pause(SPACING_MS);
                 requested = true;
@@ -202,13 +201,13 @@ public final class HistoricalPriceClient {
                     Map<String, Double> series = parseCoinGecko(raw, iso(Math.max(start, minimum)), endDate);
                     token.check();
                     prices.put(id, series);
-                    if (series.isEmpty()) message = "Нет точек на 00:00 UTC для выбранного периода.";
+                    if (series.isEmpty()) message = UserTexts.get(R.string.quotes_no_midnight_points);
                     if (start < minimum) message = join(message,
-                        "Даты до " + iso(minimum) + " не загружены: ограничение Demo API.");
+                        UserTexts.get(R.string.quotes_dates_before_not_loaded, iso(minimum)));
                 } catch (InterruptedIOException interrupted) {
                     throw interrupted;
                 } catch (HistoryRateLimit limited) {
-                    message = "Лимит запросов CoinGecko исчерпан. Повторите загрузку позже.";
+                    message = UserTexts.get(R.string.coingecko_limit_reached);
                     stop = true;
                 } catch (ServiceException failure) {
                     message = failure.getMessage();
@@ -224,7 +223,7 @@ public final class HistoricalPriceClient {
             token.check();
             if (stop) {
                 for (int index = completed; index < ids.size(); index++)
-                    failures.put(ids.get(index), "Не запрошено после ограничения доступа или лимита сервиса.");
+                    failures.put(ids.get(index), UserTexts.get(R.string.quotes_not_requested_after_limit));
                 break;
             }
         }
@@ -250,29 +249,29 @@ public final class HistoricalPriceClient {
     }
 
     public static Map<Long, Double> parseHourly(String raw, long firstClose, long lastClose) throws IOException {
-        checkBodySize(raw, "Ответ CoinGecko слишком велик.");
-        Object payload = object(raw, INVALID_RESPONSE).opt("prices");
+        checkBodySize(raw, UserTexts.get(R.string.coingecko_response_too_large));
+        Object payload = object(raw, UserTexts.get(INVALID_RESPONSE)).opt("prices");
         if (!(payload instanceof JSONArray) || ((JSONArray) payload).length() > 50_000)
-            throw new IOException(INVALID_RESPONSE);
+            throw new IOException(UserTexts.get(INVALID_RESPONSE));
         JSONArray rows = (JSONArray) payload;
         Map<Long, Long> observed = new LinkedHashMap<>();
         Map<Long, Double> closes = new LinkedHashMap<>();
         for (int i=0;i<rows.length();i++) {
             Object item=rows.opt(i);
-            if (!(item instanceof JSONArray)) throw new IOException(INVALID_RESPONSE);
+            if (!(item instanceof JSONArray)) throw new IOException(UserTexts.get(INVALID_RESPONSE));
             JSONArray row=(JSONArray)item;
             Object date=row.opt(0), usd=row.opt(1);
             if (row.length()!=2 || !(date instanceof Number) || !positive(usd))
-                throw new IOException(INVALID_RESPONSE);
+                throw new IOException(UserTexts.get(INVALID_RESPONSE));
             double timestamp=((Number)date).doubleValue();
             if (!Double.isFinite(timestamp) || timestamp < 0 || timestamp > 9_007_199_254_740_991d
-                    || timestamp != Math.rint(timestamp)) throw new IOException(INVALID_RESPONSE);
+                    || timestamp != Math.rint(timestamp)) throw new IOException(UserTexts.get(INVALID_RESPONSE));
             long at=((Number)date).longValue();
             long close=((at+3_599_999)/3_600_000)*3600;
             if (close<firstClose || close>lastClose || close*1000-at>15*60_000) continue;
             long previous=observed.getOrDefault(close,-1L);
             if (previous==at && closes.get(close).doubleValue()!=((Number)usd).doubleValue())
-                throw new IOException(INVALID_RESPONSE);
+                throw new IOException(UserTexts.get(INVALID_RESPONSE));
             if (at>previous) {
                 observed.put(close,at);closes.put(close,((Number)usd).doubleValue());
             }
@@ -282,23 +281,23 @@ public final class HistoricalPriceClient {
 
     public static Map<String, Double> parseCoinGecko(String raw, String startDate, String endDate) throws IOException {
         long start = date(startDate), end = date(endDate);
-        checkBodySize(raw, "Ответ CoinGecko слишком велик.");
-        JSONObject payload = object(raw, INVALID_RESPONSE);
+        checkBodySize(raw, UserTexts.get(R.string.coingecko_response_too_large));
+        JSONObject payload = object(raw, UserTexts.get(INVALID_RESPONSE));
         Object rawRows = payload.opt("prices");
         if (!(rawRows instanceof JSONArray) || ((JSONArray) rawRows).length() > 50_000)
-            throw new IOException(INVALID_RESPONSE);
+            throw new IOException(UserTexts.get(INVALID_RESPONSE));
         JSONArray rows = (JSONArray) rawRows;
         Map<String, Double> out = new LinkedHashMap<>();
         for (int index = 0; index < rows.length(); index++) {
             Object rawRow = rows.opt(index);
-            if (!(rawRow instanceof JSONArray)) throw new IOException(INVALID_RESPONSE);
+            if (!(rawRow instanceof JSONArray)) throw new IOException(UserTexts.get(INVALID_RESPONSE));
             JSONArray row = (JSONArray) rawRow;
             Object timestamp = row.opt(0), price = row.opt(1);
             if (row.length() != 2 || !(timestamp instanceof Number) || !positive(price))
-                throw new IOException(INVALID_RESPONSE);
+                throw new IOException(UserTexts.get(INVALID_RESPONSE));
             double number = ((Number) timestamp).doubleValue();
             if (!Double.isFinite(number) || number < 0 || number > 9_007_199_254_740_991d
-                    || number != Math.rint(number)) throw new IOException(INVALID_RESPONSE);
+                    || number != Math.rint(number)) throw new IOException(UserTexts.get(INVALID_RESPONSE));
             long at = ((Number) timestamp).longValue();
             if (at % DAY != 0) continue;
             long ledgerDay = at - DAY;
@@ -306,7 +305,8 @@ public final class HistoricalPriceClient {
             String date = iso(ledgerDay);
             double usd = ((Number) price).doubleValue();
             Double previous = out.put(date, usd);
-            if (previous != null && previous.doubleValue() != usd) throw new IOException(INVALID_RESPONSE);
+            if (previous != null && previous.doubleValue() != usd)
+                throw new IOException(UserTexts.get(INVALID_RESPONSE));
         }
         return Collections.unmodifiableMap(out);
     }
@@ -317,11 +317,11 @@ public final class HistoricalPriceClient {
     }
 
     private static void validateKey(String key) throws IOException {
-        if (key.length() > 256) throw new IOException("Некорректный ключ CoinGecko Demo.");
+        if (key.length() > 256) throw new IOException(UserTexts.get(R.string.coingecko_invalid_demo_key));
         for (int index = 0; index < key.length(); index++) {
             char c = key.charAt(index);
             if (Character.isWhitespace(c) || Character.isISOControl(c))
-                throw new IOException("Некорректный ключ CoinGecko Demo.");
+                throw new IOException(UserTexts.get(R.string.coingecko_invalid_demo_key));
         }
     }
 
@@ -334,11 +334,11 @@ public final class HistoricalPriceClient {
     private static long date(String value) throws IOException {
         if (value == null || !value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
                 || value.compareTo("1970-01-01") < 0)
-            throw new IOException("Котировки требуют корректную дату ГГГГ-ММ-ДД не раньше 1970 года.");
+            throw new IOException(UserTexts.get(R.string.quotes_need_valid_date));
         try {
             return LocalDate.parse(value).toEpochDay() * DAY;
         } catch (DateTimeException invalid) {
-            throw new IOException("Некорректная дата котировки.");
+            throw new IOException(UserTexts.get(R.string.quotes_invalid_date));
         }
     }
 
@@ -347,7 +347,7 @@ public final class HistoricalPriceClient {
     private static String join(String first, String second) { return first.isEmpty() ? second : first + " " + second; }
 
     static InterruptedIOException cancelled() {
-        return new InterruptedIOException("Загрузка истории отменена.");
+        return new InterruptedIOException(UserTexts.get(R.string.history_download_cancelled));
     }
 
     private static void checkBodySize(String text, String message) throws IOException {

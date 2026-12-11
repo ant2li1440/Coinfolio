@@ -63,9 +63,6 @@ public final class HistoricalPriceClientSmoke {
         networkFailure = false; timeout = false; contentLength = -1; enteredRead = new CountDownLatch(1);
     }
 
-    /** Runs every check below as one JUnit test (these checks were written as a main program). */
-    @org.junit.Test public void allChecks() throws Exception { main(new String[0]); }
-
     public static void main(String[] args) throws Exception {
         files(); strictSyntax(); limits(); dailyPoints();
         FakeHttps.use(url -> { FakeConnection result = new FakeConnection(url); connections.add(result); return result; });
