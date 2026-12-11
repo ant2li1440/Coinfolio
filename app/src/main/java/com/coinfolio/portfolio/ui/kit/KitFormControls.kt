@@ -22,12 +22,12 @@ import java.util.function.IntConsumer
 
 /*
  * The controls of a form drawn as one Compose view ([FormColumnView]) that are turned or moved rather than typed in
- * or tapped once: what were the KitToggleViews of a dialog's column.
+ * or tapped once: a switch, choices, a check box and a slider.
  */
 
 /**
- * A switch of a form saying [label], [on] or off: a tap turns it over and tells [change] its new state, as the listener
- * of KitSwitchView heard it.
+ * A switch of a form saying [label], [on] or off: a tap turns it over and tells [change] its new state, as a
+ * CompoundButton's listener heard it.
  */
 class FormSwitch(val label: String, on: Boolean, private val change: Consumer<Boolean>) {
     var on by mutableStateOf(on)
@@ -42,7 +42,7 @@ class FormSwitch(val label: String, on: Boolean, private val change: Consumer<Bo
 
 /**
  * Choices of a form, one under another, saying [labels], the [chosen] one marked, each in a row at least [least] dp
- * high: a tap chooses its row and tells [choose] which, chosen before or not, as KitChoicesView's listener heard it.
+ * high: a tap chooses its row and tells [choose] which, chosen before or not.
  */
 class FormChoices(val labels: List<String>, chosen: Int, val least: Int, private val choose: IntConsumer) {
     var chosen by mutableIntStateOf(chosen)
@@ -57,7 +57,7 @@ class FormChoices(val labels: List<String>, chosen: Int, val least: Int, private
 
 /**
  * A check box of a form saying [label], [checked] or not, in a row at least [least] dp high: a tap turns it over and
- * tells [change] its new state, as the listener of KitCheckView heard it.
+ * tells [change] its new state, as a CompoundButton's listener heard it.
  */
 class FormCheck(val label: String, checked: Boolean, val least: Int, private val change: Consumer<Boolean>) {
     var checked by mutableStateOf(checked)
@@ -72,7 +72,7 @@ class FormCheck(val label: String, checked: Boolean, val least: Int, private val
 
 /**
  * A slider of a form from 0 to [most] at [value], said as [description] to a screen reader: [change] hears each value a
- * finger, a screen reader or a key moves it to, and [done] a finger lifted from it, as KitSliderView's listeners did.
+ * finger, a screen reader or a key moves it to, and [done] a finger lifted from it, as a SeekBar's listener heard them.
  */
 class FormSlider(
     val description: String,
@@ -97,8 +97,7 @@ class FormSlider(
 /** The controls of a form, each drawn as the View it replaces was in the form's column. */
 object KitFormControls {
     /**
-     * The [switch] ([KitSwitch], as KitSwitchView drew it) in the form's ink, at least 48dp high, no margins; a tap
-     * turns it over.
+     * The [switch] ([KitSwitch]) in the form's ink, at least 48dp high, no margins; a tap turns it over.
      */
     @JvmStatic
     fun toggle(switch: FormSwitch): FormPart = object : FormPart(0, 0) {
@@ -108,8 +107,8 @@ object KitFormControls {
     }
 
     /**
-     * The [choices] ([KitChoices], as KitChoicesView drew them) in the form's ink, no margins: each row only as wide as
-     * it needs, as the RadioGroup laid out its buttons.
+     * The [choices] ([KitChoices]) in the form's ink, no margins: each row only as wide as it needs, as the RadioGroup
+     * laid out its buttons.
      */
     @JvmStatic
     fun choices(choices: FormChoices): FormPart = object : FormPart(0, 0) {
@@ -119,8 +118,8 @@ object KitFormControls {
     }
 
     /**
-     * The [check] box ([KitCheck], as KitCheckView drew it) in the form's ink, no margins: as wide as the form, as the
-     * column held KitCheckView (a View of a vertical LinearLayout is as wide as it unless it says otherwise).
+     * The [check] box ([KitCheck]) in the form's ink, no margins: as wide as the form, as the column held the
+     * CheckBox (a View of a vertical LinearLayout is as wide as it unless it says otherwise).
      */
     @JvmStatic
     fun check(check: FormCheck): FormPart = object : FormPart(0, 0) {
@@ -130,8 +129,8 @@ object KitFormControls {
     }
 
     /**
-     * The [slider] ([KitSlider], as KitSliderView drew it) as wide as the form and 48dp high, no margins. As
-     * KitSliderView it takes all the room it is offered ([TakesAllRoom]).
+     * The [slider] ([KitSlider]) as wide as the form and 48dp high, no margins. It takes all the room it is offered
+     * ([TakesAllRoom]), as its own Compose view in the column of Views did.
      */
     @JvmStatic
     fun slider(slider: FormSlider): FormPart = object : FormPart(0, 0) {
@@ -145,8 +144,8 @@ object KitFormControls {
 }
 
 /**
- * Asked how wide it would be, as wide as anything may be: as a Compose view (KitSliderView) whose content filled its
- * width took all the room a column of Views offered it. So a form holding it is as wide as it may be, as that column
+ * Asked how wide it would be, as wide as anything may be: as the slider's own Compose view, whose content filled its
+ * width, took all the room a column of Views offered it. So a form holding it is as wide as it may be, as that column
  * was, whatever its other parts need (in English, say, where they need less).
  */
 private object TakesAllRoom : LayoutModifier {
@@ -161,5 +160,5 @@ private object TakesAllRoom : LayoutModifier {
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int = WIDEST
 }
 
-/** A slider in a form is this high, as the column's LayoutParams held KitSliderView. */
+/** A slider in a form is this high, as the column's LayoutParams held the SeekBar. */
 private const val SLIDER_DP = 48

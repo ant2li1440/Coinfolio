@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
@@ -212,11 +210,4 @@ internal class SwitchParts(theme: Resources.Theme) {
             android.R.attr.switchPadding,
         ).sortedArray()
     }
-}
-
-/** A switch for a dialog's form ([KitSwitch]), as [KitToggleView] holds it. */
-@SuppressLint("ViewConstructor")
-class KitSwitchView(context: Context, label: String, ink: Int) : KitToggleView(context, label, ink) {
-    @Composable
-    override fun Content() = KitSwitch(label, isChecked, ink, { isChecked = it })
 }

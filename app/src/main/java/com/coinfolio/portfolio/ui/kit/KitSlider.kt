@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.animation.core.Animatable
@@ -21,12 +19,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
@@ -46,7 +42,6 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -61,7 +56,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.coinfolio.portfolio.I18n
-import java.util.function.IntConsumer
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -281,41 +275,4 @@ private class SliderState(
         val way = if (rtl) -sign else sign
         return way != 0 && event.type == KeyEventType.KeyDown && move(value + step * way, smoothly = true)
     }
-}
-
-/**
- * A slider for a dialog's form ([KitSlider]) from 0 to [most], said as [description] to a screen reader. Only made
- * from code, so it needs no layout constructors.
- */
-@SuppressLint("ViewConstructor")
-class KitSliderView(context: Context, private val description: String, private val most: Int) :
-    AbstractComposeView(context) {
-    private var shown by mutableIntStateOf(0)
-    private var change: IntConsumer? = null
-    private var done: Runnable? = null
-
-    /** Where it is. Set from code, no one is told: a seek bar's setProgress told its listener it was not the user. */
-    var value: Int
-        get() = shown
-        set(to) {
-            Snapshot.withMutableSnapshot { shown = to.coerceIn(0, most) }
-        }
-
-    /** [change] hears each value a finger, a screen reader or a key moves it to. */
-    fun setOnChange(change: IntConsumer) {
-        this.change = change
-    }
-
-    /** [done] hears a finger lifted from it, as onStopTrackingTouch heard it. */
-    fun setOnDone(done: Runnable) {
-        this.done = done
-    }
-
-    private fun moved(to: Int) {
-        shown = to
-        change?.accept(to)
-    }
-
-    @Composable
-    override fun Content() = KitSlider(description, shown, most, ::moved) { done?.run() }
 }

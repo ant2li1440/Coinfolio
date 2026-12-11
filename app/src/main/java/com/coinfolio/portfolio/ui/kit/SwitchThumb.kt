@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -109,12 +110,19 @@ internal class SwitchThumb(private val parts: SwitchParts, private val scope: Co
 /**
  * One finger on a switch as Switch's onTouchEvent takes it: if it lands on the thumb and then goes further than the
  * touch slop across (or up or down), it drags the thumb until it is lifted; a tap is left to the switch's own click.
+ * A finger that what holds the switch (a form that scrolls) takes as it goes so far is left to it, as ScrollView took
+ * the touch from a Switch before the Switch saw it go so far: the thumb is not dragged.
  */
 internal suspend fun AwaitPointerEventScope.dragThumb(thumb: SwitchThumb) {
     val down = awaitFirstDown(requireUnconsumed = false)
     if (!thumb.hits(size, down.position, viewConfiguration.touchSlop)) return
     val grip = Grip(thumb, down, viewConfiguration.touchSlop)
-    while (grip.held) grip.take(awaitPointerEvent().changes.firstOrNull { it.id == down.id })
+    while (grip.held) {
+        grip.take(awaitPointerEvent().changes.firstOrNull { it.id == down.id })
+        if (!grip.starting) continue
+        // Past the slop, seen again once all that holds the switch has seen it too.
+        grip.start(awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id })
+    }
 }
 
 /** A finger that landed on the thumb ([down]), until it is lifted. */
@@ -126,6 +134,10 @@ private class Grip(private val thumb: SwitchThumb, down: PointerInputChange, pri
     private var from = down.position
     private var dragging = false
     var held = true
+        private set
+
+    /** The finger just went past the slop: the thumb is dragged unless what holds the switch takes it ([start]). */
+    var starting = false
         private set
 
     /** The finger's next [change]; none when it went without being lifted. */
@@ -148,13 +160,25 @@ private class Grip(private val thumb: SwitchThumb, down: PointerInputChange, pri
             }
             else -> {
                 track(change)
-                if (abs(moved.x) > slop || abs(moved.y) > slop) {
-                    dragging = true
-                    from = change.position
-                    change.consume()
-                }
+                // Not used yet: what holds the switch sees it first ([start]).
+                starting = abs(moved.x) > slop || abs(moved.y) > slop
             }
         }
+    }
+
+    /**
+     * The finger's [change] past the slop as it is once all that holds the switch has seen it: used there (a form
+     * scrolled with it), the finger is let go and the thumb stays; else the thumb is dragged from here.
+     */
+    fun start(change: PointerInputChange?) {
+        starting = false
+        if (change == null || change.isConsumed) {
+            held = false
+            return
+        }
+        dragging = true
+        from = change.position
+        change.consume()
     }
 
     private fun track(change: PointerInputChange) {

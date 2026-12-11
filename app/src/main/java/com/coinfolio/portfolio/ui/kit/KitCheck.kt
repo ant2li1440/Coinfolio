@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
-import android.content.Context
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
@@ -24,12 +22,4 @@ fun KitCheck(label: String, checked: Boolean, ink: Int, least: Int, change: (Boo
     val interactions = remember { MutableInteractionSource() }
     val tap = Modifier.toggleable(checked, interactions, null, role = Role.Checkbox, onValueChange = change)
     MarkedRow(label, ink, least, mark, checked, interactions, tap)
-}
-
-/** A check box for a dialog's form ([KitCheck]) in a row at least [least] dp high, as [KitToggleView] holds it. */
-@SuppressLint("ViewConstructor")
-class KitCheckView(context: Context, label: String, ink: Int, private val least: Int) :
-    KitToggleView(context, label, ink) {
-    @Composable
-    override fun Content() = KitCheck(label, isChecked, ink, least, { isChecked = it })
 }
