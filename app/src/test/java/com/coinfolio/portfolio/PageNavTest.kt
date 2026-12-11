@@ -117,9 +117,12 @@ class PageNavTest {
         assertFalse("Nothing given, nothing drawn", drawn("third"))
     }
 
-    @Test fun backAtTheHomePageIsNotTakenByTheGraph() {
+    @Test fun theGraphNeverTakesBack() {
         page.show("coin/bitcoin", Tagged("coin"))
         frame()
+        // Two pages in the graph's stack, yet the screen's Back is not the graph's: the app goes back its own way.
+        assertEquals(listOf("portfolio", "coin/bitcoin"), page.nav.stack)
+        assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
         page.show("portfolio", Tagged("home"))
         frame()
         // The app's own Back leaves the app from the home page: nothing of the graph's stands in its way.

@@ -3,15 +3,20 @@ package com.coinfolio.portfolio.ui.nav
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
@@ -30,7 +35,8 @@ import com.coinfolio.portfolio.ui.kit.PageContent
  *
  * Where the user is stays the app's to say (its navigator, which Back goes through first): [show] puts the graph's
  * back stack where the page shown is, as [PageRoute.stack] lays it out, and the page on top of it draws what it is
- * given, drawn afresh for each page given. The graph never moves by itself.
+ * given, drawn afresh for each page given. The graph never moves by itself: not even on Back, which the app takes
+ * itself (see BackNavigation) and the graph is never told of ([Host]).
  */
 class PageNav(context: Context) {
     /** A page shown at [route]: what it [page] shows. */
@@ -52,8 +58,18 @@ class PageNav(context: Context) {
 
     private val graph: NavGraph
 
+    /**
+     * Where the graph would take Back from, if it were ever pressed there: a dispatcher of its own that nothing
+     * presses, so the screen's Back is the app's alone and the graph's stack moves only as [show] puts it.
+     */
+    private val noBack: OnBackPressedDispatcherOwner
+
     init {
         val activity = activityOf(context)
+        noBack = object : OnBackPressedDispatcherOwner {
+            override val onBackPressedDispatcher = OnBackPressedDispatcher()
+            override val lifecycle: Lifecycle get() = activity.lifecycle
+        }
         // The graph's pages live and keep their state as the screen does; set before the graph, as a NavHost sets them.
         controller.setLifecycleOwner(activity)
         controller.setViewModelStore(activity.viewModelStore)
@@ -103,18 +119,23 @@ class PageNav(context: Context) {
         for (next in target.drop(maxOf(kept, 1))) controller.navigate(next)
     }
 
-    /** The graph, drawn by Compose: the page on top of its back stack. Nothing moves as it changes ([show]). */
+    /**
+     * The graph, drawn by Compose: the page on top of its back stack. Nothing moves as it changes ([show]), and Back
+     * is not the graph's to take ([noBack]).
+     */
     @Composable
     fun Host(modifier: Modifier = Modifier) {
-        NavHost(
-            controller,
-            graph,
-            modifier,
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None },
-        )
+        CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides noBack) {
+            NavHost(
+                controller,
+                graph,
+                modifier,
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
+            )
+        }
     }
 
     /** The page at [entry]'s route: drawn while the graph shows it, as given at that route ([show]). */
