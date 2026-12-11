@@ -14,6 +14,8 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
@@ -136,9 +138,10 @@ final class AccountDialogs {
         window.setBackgroundDrawable(new ColorDrawable(palette.card));
         window.setStatusBarColor(kit.page);
         window.setNavigationBarColor(palette.card);
-        int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        int flags = window.getDecorView().getSystemUiVisibility();
-        window.getDecorView().setSystemUiVisibility(palette.dark ? flags & ~lightFlags : flags | lightFlags);
+        // The bars' icons dark on a light theme, light on a dark one.
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(!palette.dark);
+        bars.setAppearanceLightNavigationBars(!palette.dark);
         styleView(window.getDecorView());
         // Its title and message in ink, its buttons in the accent (muted while one cannot be used), as AlertDialog's.
         if (dialog instanceof KitDialog) {

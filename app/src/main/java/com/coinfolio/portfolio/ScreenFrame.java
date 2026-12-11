@@ -3,6 +3,9 @@ package com.coinfolio.portfolio;
 import android.graphics.Rect;
 
 import androidx.activity.ComponentActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.compose.foundation.ScrollState;
 
 import com.coinfolio.portfolio.ui.kit.DrawnRow;
@@ -35,6 +38,10 @@ final class ScreenFrame {
         /** The home list started moving: running animations are settled. */
         void scrolling();
     }
+
+    /** What the page and the tabs keep clear of: the system bars, the screen's cut-out and the keyboard. */
+    private static final int KEPT_CLEAR = WindowInsetsCompat.Type.systemBars()
+            | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime();
 
     private final ComponentActivity activity;
     private final ViewKit kit;
@@ -87,15 +94,16 @@ final class ScreenFrame {
 
     /**
      * Shows the page on screen; the bottom tabs under it show [tab] selected (null: none) or are taken away unless
-     * [tabsShown]. The first call makes the page's view the window's content, kept clear of the system bars.
+     * [tabsShown]. The first call makes the page's view the window's content, kept clear of the system bars, the
+     * screen's cut-out and the keyboard: the window is laid out under them all (edge to edge, AuroraTheme.applyWindow).
      */
     void attach(AuroraTheme.Palette palette, boolean tabsShown, String tab) {
         if (bottomBar == null) {
             bottomBar = new BottomBar(motion::enabled, host::navigate, host::addPurchase);
             pageView.setTabs(bottomBar);
-            pageView.setOnApplyWindowInsetsListener((view, insets) -> {
-                pageView.keepClear(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            ViewCompat.setOnApplyWindowInsetsListener(pageView, (view, insets) -> {
+                Insets clear = insets.getInsets(KEPT_CLEAR);
+                pageView.keepClear(clear.left, clear.top, clear.right, clear.bottom);
                 return insets;
             });
             activity.setContentView(pageView);
