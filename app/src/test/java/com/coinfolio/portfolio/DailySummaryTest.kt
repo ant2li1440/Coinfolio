@@ -2,9 +2,22 @@ package com.coinfolio.portfolio
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+/**
+ * The headline says its texts from the app's resources, so it is read with an application: in Russian, the app's own
+ * language, unless a test says otherwise (a test application starts in the language of Robolectric's en-US).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class DailySummaryTest {
+    @Before fun russian() = I18n.use(false)
+
     @Test fun valueProfitAndMoveOfHeldCoins() {
         val coins = listOf(
             DailySummary.Coin("bitcoin", "BTC", 0.5, 25000.0, 0.0, 60000.0),
@@ -28,6 +41,7 @@ class DailySummaryTest {
 
     @Test fun hiddenHeadlineHasNoAmounts() {
         val t = Insights.today(listOf(Insights.Coin("bitcoin", "BTC", 1100.0, 900.0, 200.0, 100.0, 10.0)))!!
-        assertEquals("Портфель +10,00% за сутки · больше всего BTC +10,00%", DailySummary.headline(t, true))
+        val app = RuntimeEnvironment.getApplication()
+        assertEquals("Портфель +10,00% за сутки · больше всего BTC +10,00%", DailySummary.headline(app, t, true))
     }
 }

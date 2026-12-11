@@ -648,4 +648,67 @@
     <string name="sheet_sold">продана</string>
     <string name="sheet_swap">обмен</string>
     <string name="sheet_purchase">покупка</string>
+    <!-- «Анализ портфеля» (Insights): the risk profile (with conservative, aggressive), its paragraphs and their sentences. -->
+    <string name="risk_no_data">нет данных</string>
+    <string name="moderate">умеренный</string>
+    <string name="analysis_needs_quotes">Для анализа нужны котировки всех монет. Обновите цены и попробуйте снова.</string>
+    <!-- The reasons of the risk, joined by commas; %1$s: a share, «70%». -->
+    <string name="reason_one_coin">одна монета — %1$s портфеля</string>
+    <string name="reason_altcoins">альткоины — %1$s</string>
+    <string name="reason_memecoins">мемкоины — %1$s</string>
+    <string name="reason_swings">сильные колебания</string>
+    <string name="reason_stablecoins">стейблкоины смягчают риск (%1$s)</string>
+    <string name="what_drives_risk">Что влияет на риск</string>
+    <string name="no_imbalances">Заметных перекосов нет.</string>
+    <string name="structure">Структура</string>
+    <!-- %1$s–%4$s: the shares of BTC and ETH, altcoins, stablecoins, memecoins; %5$d: positions of 1% or more. -->
+    <string name="structure_text">BTC и ETH — %1$s, альткоины — %2$s, стейблкоины — %3$s, мемкоины — %4$s. Заметных позиций (от 1%%): %5$d.</string>
+    <string name="concentration">Концентрация</string>
+    <!-- %1$s: the largest coin; %2$s: its share; %3$s: the share of the three largest. -->
+    <string name="concentration_text">Крупнейшая позиция — %1$s (%2$s), три крупнейшие — %3$s.</string>
+    <string name="one_coin_drives_result">" Одна монета определяет большую часть результата."</string>
+    <!-- %1$s: invested; %2$s: the value now; %3$s: the profit; %4$s: the profit in percent. -->
+    <string name="money_return_text">Вложено %1$s, сейчас %2$s: %3$s (%4$s) — доходность ваших денег.</string>
+    <!-- %1$s: the time-weighted return. -->
+    <string name="portfolio_return_text">" Доходность самого портфеля без учёта докупок — %1$s."</string>
+    <string name="dips_helped">" Докупки на просадках помогли: ваши деньги заработали больше, чем сами монеты."</string>
+    <string name="coins_did_better">" Монеты отработали лучше вложений: крупные покупки пришлись на более высокие цены."</string>
+    <string name="main_drivers">Главные факторы</string>
+    <!-- %1$s, %2$s: the coin that earned the most and its profit; %3$s, %4$s: the one that lost the most and its loss. -->
+    <string name="main_drivers_text">Больше всего принесла %1$s (%2$s), больше всего потеряла %3$s (%4$s).</string>
+    <string name="half_of_losses">" На %1$s приходится больше половины всех убытков."</string>
+    <string name="volatility">Колебания</string>
+    <string name="typical_daily_move">Обычное дневное движение портфеля — около ±%1$s</string>
+    <string name="deepest_drawdown">, самая глубокая просадка — −%1$s</string>
+    <string name="portfolio_balanced">Портфель сбалансирован</string>
+    <string name="portfolio_not_balanced">Портфель не сбалансирован</string>
+    <string name="balanced_text">Нет доминирующей монеты, доля рискованных активов умеренная.</string>
+    <!-- %1$s: what is out of balance, joined by commas. -->
+    <string name="imbalance">Перекос: %1$s.</string>
+    <string name="largest_position_above">крупнейшая позиция больше %1$s</string>
+    <string name="altcoins_over_half">альткоины больше половины</string>
+    <string name="memecoins_over_10" formatted="false">мемкоины больше 10%</string>
+    <string name="not_investment_advice">Это описание структуры и рисков портфеля, а не инвестиционная рекомендация.</string>
+    <!-- What moved the portfolio today: %1$s is one coin, or two joined by names_and. -->
+    <string name="names_and">" и "</string>
+    <string name="prices_barely_moved">Цены почти не изменились.</string>
+    <plurals name="portfolio_rose_driven_by">
+        <item quantity="one">Портфель вырос: сильнее всего повлияла %1$s.</item>
+        <item quantity="few">Портфель вырос: сильнее всего повлияли %1$s.</item>
+        <item quantity="many">Портфель вырос: сильнее всего повлияли %1$s.</item>
+        <item quantity="other">Портфель вырос: сильнее всего повлияли %1$s.</item>
+    </plurals>
+    <plurals name="portfolio_fell_driven_by">
+        <item quantity="one">Портфель снизился: сильнее всего повлияла %1$s.</item>
+        <item quantity="few">Портфель снизился: сильнее всего повлияли %1$s.</item>
+        <item quantity="many">Портфель снизился: сильнее всего повлияли %1$s.</item>
+        <item quantity="other">Портфель снизился: сильнее всего повлияли %1$s.</item>
+    </plurals>
+    <string name="moving_other_way">" В другую сторону — %1$s."</string>
+    <!-- The line of today's change on the home card and in the notification: %1$s the change, («+$50,00 (+2,5%)»). -->
+    <string name="portfolio_change">Портфель %1$s</string>
+    <!-- The same while amounts are hidden: %1$s the change in percent. -->
+    <string name="portfolio_change_hidden">Портфель %1$s за сутки</string>
+    <!-- %1$s: the coin that moved most and its move, «BTC +10%». -->
+    <string name="moved_most">" · больше всего %1$s"</string>
 </resources>

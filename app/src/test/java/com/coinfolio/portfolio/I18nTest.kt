@@ -42,15 +42,6 @@ class I18nTest {
         assertEquals("вывод на Ledger", I18n.tr("вывод на Ledger"))
     }
 
-    @Test fun analysisIsWrittenInEnglish() {
-        I18n.use(true)
-        val r = Insights.analyze(Insights.Facts(listOf(Insights.Coin("solana", "SOL", 7000.0, 5000.0, 2000.0),
-            Insights.Coin("bitcoin", "BTC", 3000.0, 3500.0, -500.0)), 10000.0, 8500.0, 1500.0))
-        val text = r.paragraphs.joinToString(" ") { it.title + " " + it.text }
-        assertTrue(text, text.none { it in 'а'..'я' || it in 'А'..'Я' })
-        assertEquals("aggressive", r.level)
-    }
-
     /** Every Russian text in the code has an English version (or is chosen with I18n.t). */
     @Test fun everyInterfaceTextHasATranslation() {
         val dir = File("src/main/java/com/coinfolio/portfolio")

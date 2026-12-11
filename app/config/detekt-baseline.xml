@@ -11,7 +11,7 @@
     <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges.Binance$fun balances(): Map&lt;String, Double&gt;</ID>
     <ID>CyclomaticComplexMethod:I18n.kt$I18n$@JvmStatic fun translateTree(view: View?)</ID>
     <ID>CyclomaticComplexMethod:I18nTest.kt$I18nTest$@Test fun everyInterfaceTextHasATranslation()</ID>
-    <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(f: Facts): Report</ID>
+    <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(c: Context, f: Facts): Report</ID>
     <ID>CyclomaticComplexMethod:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:AccountDialogsTest.kt$AccountDialogsTest$val (loss, gain, plain, field) = views</ID>
     <ID>EmptyCatchBlock:DailySummary.kt$DailySummary${}</ID>
@@ -33,7 +33,7 @@
     <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part4(m: HashMap&lt;String, String&gt;)</ID>
     <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part5(m: HashMap&lt;String, String&gt;)</ID>
     <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part6(m: HashMap&lt;String, String&gt;)</ID>
-    <ID>LongMethod:Insights.kt$Insights$@JvmStatic fun analyze(f: Facts): Report</ID>
+    <ID>LongMethod:Insights.kt$Insights$@JvmStatic fun analyze(c: Context, f: Facts): Report</ID>
     <ID>LongParameterList:AnalyticsScreen.kt$(label: String, value: String, p: AuroraTheme.Palette, modifier: Modifier, valueColor: Color = Color(p.text), hint: String? = null)</ID>
     <ID>LongParameterList:AssetViewModelTest.kt$AssetViewModelTest$(id: String, coin: String, quantity: Double, price: Double, date: String, invested: Double)</ID>
     <ID>LongParameterList:BackupFiles.kt$BackupFiles$(owner: LifecycleOwner, uri: Uri, backup: BackupJson, savedAt: String, stillWanted: BooleanSupplier, done: Consumer&lt;Exception?&gt;)</ID>
