@@ -194,6 +194,22 @@ class HomeFiguresLookTest {
         assertEquals("Figures not whole on one line", emptyList<String>(), wrong)
     }
 
+    /**
+     * A column with no room yet (0 wide, as for a moment while a page is laid out) still draws the figures: each
+     * figure and its amount get no room, never less than none, and nothing fails.
+     */
+    @Test fun aColumnWithNoRoomDrawsTheFiguresWithoutFailing() {
+        scene = SCENES.first()
+        val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
+            .apply { setPalette(AuroraTheme.light()) }
+        val content = partsView(activity, partsOf { summary(kit).addTop(it, Rect(), null) }.drop(1))
+        activity.setContentView(LinearLayout(activity).apply { addView(content, LinearLayout.LayoutParams(0, -2)) })
+        settle()
+
+        assertEquals(0, content.width)
+        assertEquals("a label and a value for each figure", FIGURES * 2, texts().size)
+    }
+
     private companion object {
         /** Where the pictures are recorded: one for each state, look and language, as `light-ru-gain.png`. */
         const val FOLDER = "home-figures"
