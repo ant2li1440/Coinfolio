@@ -94,7 +94,7 @@ final class ScreenFrame {
             bottomBar = new BottomBar(motion::enabled, host::navigate, host::addPurchase);
             pageView.setTabs(bottomBar);
             pageView.setOnApplyWindowInsetsListener((view, insets) -> {
-                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                pageView.keepClear(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                         insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
                 return insets;
             });

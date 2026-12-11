@@ -210,8 +210,8 @@ class ScreenFrameTest {
         val page = UiNodes.tagged(shell, PAGE_TAG).single()
         val tabs = UiNodes.tagged(shell, BottomBar.TAG).single()
         // Inside the room the system bars take.
-        val top = top(shell) + shell.paddingTop
-        val bottom = top(shell) + shell.height - shell.paddingBottom
+        val top = top(shell) + shell.clearOf.top
+        val bottom = top(shell) + shell.height - shell.clearOf.bottom
         assertEquals("The page from the top", top, page.top)
         assertEquals("The tabs 3dp under the page", page.bottom + kit.dp(3), tabs.top)
         assertEquals("66dp high", kit.dp(66), tabs.height())
