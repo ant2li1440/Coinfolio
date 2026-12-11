@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio.ui.sync
 
-import android.content.Context
-import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitPageAction
@@ -39,15 +36,11 @@ private const val LINE_SP = 12
  * (In the tests nobody may, and Compose's test clock then never finds the app idle.)
  */
 class SyncLine(
-    context: Context,
     private val account: PageAction?,
     private val motion: BooleanSupplier,
     private val cut: Boolean,
 ) {
     private val shown = mutableStateOf(Shown("", 0))
-
-    /** The line's view, for a page built from Views. */
-    val view: View by lazy { ComposeView(context).apply { setContent { Line() } } }
 
     /** The line as a part of a page drawn as one Compose view. */
     val part: PagePart = object : PagePart {
