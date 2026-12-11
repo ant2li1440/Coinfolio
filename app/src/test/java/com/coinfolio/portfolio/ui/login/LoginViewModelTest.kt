@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.ui.login
 
+import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.data.AuthGateway
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -16,9 +17,18 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
-/** Google's answer turns into a Firebase sign-in or one message, without the activity. */
+/**
+ * Google's answer turns into a Firebase sign-in or one message, without the activity, said in the app's language:
+ * Russian, its own, unless a test says otherwise (a test application starts in the language of Robolectric's en-US).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class LoginViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
@@ -34,9 +44,18 @@ class LoginViewModelTest {
     private val gateway = FakeGateway()
     private val model = LoginViewModel(gateway)
 
-    @Before fun main() = Dispatchers.setMain(dispatcher)
+    @Before fun main() {
+        Dispatchers.setMain(dispatcher)
+        I18n.use(false)
+    }
 
-    @After fun reset() = Dispatchers.resetMain()
+    @After fun reset() {
+        Dispatchers.resetMain()
+        I18n.use(false)
+    }
+
+    /** The message shown now, as the sign-in page says it. */
+    private fun message() = model.state.value.message?.said(RuntimeEnvironment.getApplication())
 
     @Test fun tokenSignsInOnceAndIsBusyUntilFirebaseAnswers() = runTest(dispatcher) {
         model.onGoogleAccount("token-1")
@@ -54,19 +73,31 @@ class LoginViewModelTest {
         gateway.answer.completeExceptionally(IllegalStateException("сеть недоступна"))
         advanceUntilIdle()
         assertFalse(model.state.value.busy)
-        assertEquals("Ошибка входа: сеть недоступна", model.state.value.message)
+        assertEquals("Ошибка входа: сеть недоступна", message())
         model.messageShown()
         assertNull(model.state.value.message)
     }
 
     @Test fun missingTokenAndGoogleErrorsExplainThemselves() {
         model.onGoogleAccount(null)
-        assertEquals("Google не вернул токен входа.", model.state.value.message)
+        assertEquals("Google не вернул токен входа.", message())
         assertTrue(gateway.tokens.isEmpty())
         model.onGoogleFailure(10)
         assertEquals("Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите " +
-            "google-services.json.", model.state.value.message)
+            "google-services.json.", message())
         model.onGoogleFailure(12501)
-        assertEquals("Не удалось войти через Google (код 12501).", model.state.value.message)
+        assertEquals("Не удалось войти через Google (код 12501).", message())
+    }
+
+    @Test fun inEnglishTheMessagesAreInEnglish() = runTest(dispatcher) {
+        I18n.use(true)
+        model.onGoogleAccount(null)
+        assertEquals("Google returned no sign-in token.", message())
+        model.onGoogleFailure(12501)
+        assertEquals("Could not sign in with Google (code 12501).", message())
+        model.onGoogleAccount("token")
+        gateway.answer.completeExceptionally(IllegalStateException("network unreachable"))
+        advanceUntilIdle()
+        assertEquals("Sign-in error: network unreachable", message())
     }
 }

@@ -359,4 +359,15 @@
     <string name="read_only_key_only">Ключ с правом торговли или вывода Coinfolio не примет.</string>
     <string name="connect">Подключить</string>
     <string name="checking_key">Проверяем ключ…</string>
+
+    <!-- The sign-in page and what it says when signing in fails. -->
+    <string name="all_assets_in_one_place">Все ваши активы в одном месте</string>
+    <string name="sign_in_to_open_portfolio">Войдите, чтобы открыть личный портфель, покупки и историю стоимости.</string>
+    <string name="sign_in_with_google">Войти через Google</string>
+    <string name="google_returned_no_token">Google не вернул токен входа.</string>
+    <!-- %1$s: what Firebase said. -->
+    <string name="sign_in_error">Ошибка входа: %1$s</string>
+    <string name="google_setup_incomplete">Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите google-services.json.</string>
+    <!-- %1$d: Google's status code. -->
+    <string name="google_sign_in_failed">Не удалось войти через Google (код %1$d).</string>
 </resources>
