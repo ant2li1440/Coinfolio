@@ -12,7 +12,7 @@ import java.util.function.Consumer
  * purchase (showPurchase). Bitcoin held at [HELD] coins that cost [COST], quoted today at [QUOTE], the coin on screen;
  * the ledger ready, every operation a form writes kept in [saved], every swap in [swaps] and every purchase in
  * [purchases] (no balance is checked: what a form does is tested, not the ledger's rules). The coin a form asks to be
- * chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: translated, styled, full screen).
+ * chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: styled, full screen).
  */
 class CoinForms(private val activity: ComponentActivity) {
     /** Each operation written. */

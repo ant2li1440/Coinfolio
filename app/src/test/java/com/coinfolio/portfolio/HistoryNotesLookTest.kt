@@ -73,7 +73,7 @@ class HistoryNotesLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -92,7 +92,7 @@ class HistoryNotesLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     private fun recorder() = fixture.invoke("recorder") as BalanceRecorder
@@ -150,7 +150,7 @@ class HistoryNotesLookTest {
         settle()
         if (!held) {
             // The chart is calculated off the main thread, then the page is drawn again with it.
-            waitFor { holding(fixture.activity.window.decorView, I18n.tr(PREPARING)) == null }
+            waitFor { holding(fixture.activity.window.decorView, shownText(PREPARING)) == null }
             settle()
         }
         if (scene.trouble == Trouble.FAILED) {
@@ -166,7 +166,7 @@ class HistoryNotesLookTest {
     /** Draws [scene] and returns its note (with its button), as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
-        val note = I18n.tr(scene.note)
+        val note = shownText(scene.note)
         val shown = shownPanel(fixture, note)
         assertTrue("${scene.name}: «$note» in the history panel", shown != null)
         shown!!

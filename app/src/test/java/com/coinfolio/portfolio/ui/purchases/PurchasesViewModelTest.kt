@@ -1,8 +1,8 @@
 package com.coinfolio.portfolio.ui.purchases
 
 import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Formats
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.Portfolio
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,9 +28,9 @@ class PurchasesViewModelTest {
 
     private val app get() = RuntimeEnvironment.getApplication()
 
-    @Before fun format() { I18n.use(false); Formats.rounded = false; Formats.currency = "USD" }
+    @Before fun format() { AppLanguage.use(false); Formats.rounded = false; Formats.currency = "USD" }
 
-    @After fun russian() = I18n.use(false)
+    @After fun russian() = AppLanguage.use(false)
 
     @Test fun newestFirstThenTiesById() {
         val lines = PurchasesViewModel.lines(buys, symbols, hidden = false, newestFirst = true)
@@ -54,7 +54,7 @@ class PurchasesViewModelTest {
     }
 
     @Test fun inEnglishARowIsSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val line = PurchasesViewModel.lines(buys, symbols, hidden = false, newestFirst = true).first()
         assertEquals("BTC, ${line.date}. Price ${line.price}. Quantity ${line.quantity}. " +
             "Actually invested ${line.invested}. Purchase actions", line.description(app))

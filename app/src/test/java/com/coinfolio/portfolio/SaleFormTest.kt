@@ -52,7 +52,7 @@ class SaleFormTest {
     private val coin = CoinForms(activity)
 
     @Before fun russianInDollars() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
         Formats.rounded = false
     }
@@ -60,7 +60,7 @@ class SaleFormTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         coin.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.rounded = false
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
@@ -379,7 +379,7 @@ class SaleFormTest {
     @Test fun theFormOffersCancelAndSave() {
         assertEquals(listOf("Отмена", "Сохранить", null), buttons(open(null)))
         coin.dismissAll()
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals(listOf("Cancel", "Save", null), buttons(open(null)))
     }
 
@@ -399,7 +399,7 @@ class SaleFormTest {
     }
 
     @Test fun inEnglishTheFormSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val dialog = open(null)
         assertEquals("Sale BTC", UiDialogs.title(dialog))
         val labels = listOf(

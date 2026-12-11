@@ -58,7 +58,7 @@ class PurchaseFormTest {
     private val coin = CoinForms(activity)
 
     @Before fun russianInDollars() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
         Formats.rounded = false
     }
@@ -66,7 +66,7 @@ class PurchaseFormTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         coin.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.rounded = false
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
@@ -434,7 +434,7 @@ class PurchaseFormTest {
     }
 
     @Test fun inEnglishTheFormSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val dialog = open()
         val labels = listOf(
             "Add purchase", "Bitcoin · BTC", "Purchase date", "Price per 1 BTC (USD)", "Quantity (BTC)",

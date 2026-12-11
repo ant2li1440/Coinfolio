@@ -13,9 +13,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * The app's texts kept in its resources, in the language the app shows ([I18n.english]: the phone's language, or the
- * one chosen in the app), whatever language the phone itself is in: Russian, the app's own, from res/values, English
- * from res/values-en. A text moved here from the code says in English what [I18n.tr] made of its Russian.
+ * The app's texts kept in its resources, in the language the app shows ([AppLanguage.english]: the phone's language,
+ * or the one chosen in the app), whatever language the phone itself is in: Russian, the app's own, from res/values,
+ * English from res/values-en.
  */
 object Texts {
     private val russian = Locale.forLanguageTag("ru")
@@ -39,7 +39,7 @@ object Texts {
     @JvmStatic
     fun resources(context: Context): Resources {
         val app = context.applicationContext ?: context
-        val english = I18n.english
+        val english = AppLanguage.english
         held?.let { if (it.app.get() === app && it.english == english) return it.resources }
         val config = Configuration(app.resources.configuration)
         config.setLocale(locale())
@@ -66,7 +66,7 @@ object Texts {
         resources(context).getQuantityString(id, count, *args)
 
     /** The language the app shows, as a Locale: the one its dates and capitals are written in. */
-    @JvmStatic fun locale(): Locale = if (I18n.english) Locale.ENGLISH else russian
+    @JvmStatic fun locale(): Locale = if (AppLanguage.english) Locale.ENGLISH else russian
 
     /** Dates written by the pattern [pattern] (a text of the resources) in the language the app shows. */
     @JvmStatic fun dates(context: Context, @StringRes pattern: Int): DateTimeFormatter =

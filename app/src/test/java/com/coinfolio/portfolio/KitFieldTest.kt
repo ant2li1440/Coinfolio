@@ -51,7 +51,7 @@ class KitFieldTest {
     private val typed = mutableListOf<String>()
 
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -66,7 +66,7 @@ class KitFieldTest {
         keyboard: KitKeyboard = KitKeyboard.TEXT,
         words: KitFieldWords = WORDS,
     ): KitFieldState {
-        I18n.use(false)
+        AppLanguage.use(false)
         val state = KitFieldState(text) { typed += it }
         val look = KitFieldLook(INK, MUTED, ACCENT, ColorDrawable(SURFACE))
         val field = ComposeView(activity).apply {

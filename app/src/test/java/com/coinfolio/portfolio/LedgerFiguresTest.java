@@ -40,7 +40,7 @@ public class LedgerFiguresTest {
     @Before public void start() throws Exception {
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
-        I18n.use(false);
+        AppLanguage.use(false);
         OfflineQuotes.install(RuntimeEnvironment.getApplication());
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         fixture.activity = controller.get();

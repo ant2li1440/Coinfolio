@@ -51,10 +51,10 @@ class CoinRowLogoTest {
     private val quotes = mapOf("bitcoin" to 68400.0)
 
     /** In Russian, as the app starts: the logo is said «Логотип …». */
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()

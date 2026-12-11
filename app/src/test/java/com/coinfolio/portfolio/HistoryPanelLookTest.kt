@@ -68,7 +68,7 @@ class HistoryPanelLookTest {
      */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
-        val shown = shownPanel(screen.fixture, I18n.tr(PERIOD))
+        val shown = shownPanel(screen.fixture, shownText(PERIOD))
         assertTrue("${scene.name}: the periods in the history panel", shown != null)
         shown!!
         val gap = GAPS.getValue(scene.page)

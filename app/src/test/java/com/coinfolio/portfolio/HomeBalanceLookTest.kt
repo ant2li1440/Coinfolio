@@ -83,7 +83,7 @@ class HomeBalanceLookTest {
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -172,7 +172,7 @@ class HomeBalanceLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             val palette = if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light()
             for (shown in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${shown.name.replace(' ', '-')}"
@@ -258,7 +258,7 @@ class HomeBalanceLookTest {
     private fun assertAmountsWhole() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (shown in SCENES) {
                 show(shown, AuroraTheme.light())
                 cut("${shown.name} (${if (english) "en" else "ru"})")?.let { wrong += it }
@@ -286,7 +286,7 @@ class HomeBalanceLookTest {
     fun theCurrencyIsWholeWithTheLargestType() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (shown in SCENES) {
                 show(shown, AuroraTheme.light())
                 val currency = laid().single { it.text.endsWith("▾") }
@@ -304,7 +304,7 @@ class HomeBalanceLookTest {
     private fun assertWordsWhole() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (shown in SCENES) {
                 show(shown, AuroraTheme.light())
                 val where = "${shown.name} (${if (english) "en" else "ru"})"
@@ -332,7 +332,7 @@ class HomeBalanceLookTest {
     @Config(fontScale = LARGER_TYPE)
     @Test
     fun theResultIsTheSizeItsTextViewsGaveIt() {
-        I18n.use(false)
+        AppLanguage.use(false)
         show(SCENES.first { it.name == "gain" }, AuroraTheme.light())
         val result = laid().filter { it.text.startsWith("↗ ") || it.text.endsWith(" за всё время") }
         val metrics = activity.resources.displayMetrics
@@ -391,7 +391,7 @@ class HomeBalanceLookTest {
      * With the motion off, a changed amount is drawn where and as it stays at once.
      */
     @Test fun theFirstAmountEntersAndAChangedOnePulses() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.mainClock.autoAdvance = false
         motion.start()
         val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }

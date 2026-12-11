@@ -97,7 +97,7 @@ class CoinPickerLookTest {
 
     @Before fun russian() {
         composeOnScreen()
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceCoinSearch(
             CoinSearch({ term -> if (term == "sol") listOf(SOLANA) else emptyList() }, coinGecko),
         )
@@ -106,7 +106,7 @@ class CoinPickerLookTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -141,7 +141,7 @@ class CoinPickerLookTest {
         scene.term?.let { term ->
             UiFields.all(dialog.window!!.decorView).single().type(term)
             settle()
-            val find = I18n.tr("Найти") ?: "Найти"
+            val find = shownText("Найти")
             assertTrue("«$find» handled the tap", UiNodes.find(dialog.window!!.decorView, find)!!.click())
             if (scene.answered) coinGecko.scheduler.runCurrent()
             settle()
@@ -190,7 +190,7 @@ class CoinPickerLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 compare(name, capture(open(scene, theme)), out)?.let { wrong += it }
@@ -217,7 +217,7 @@ class CoinPickerLookTest {
      * of the dialog opened in the dark theme.
      */
     @Test fun aDialogOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
-        I18n.use(false)
+        AppLanguage.use(false)
         val wrong = SCENES.mapNotNull { scene ->
             val dialog = open(scene, "light")
             theme("dark")

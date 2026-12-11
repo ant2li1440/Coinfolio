@@ -37,11 +37,11 @@ public class LedgerRulesTest {
     }
 
     @Before public void russian() {
-        I18n.use(false);
+        AppLanguage.use(false);
     }
 
     @Test public void theReasonIsGivenInTheAppsLanguage() {
-        I18n.use(true);
+        AppLanguage.use(true);
         refused("Enter the date as DD-MM-YYYY.", () -> Portfolio.parseDisplayDate("2025-02-01"));
         refused("Enter an existing calendar date.", () -> Portfolio.parseDisplayDate("31-04-2025"));
         refused("The balance of bitcoin would become negative. Check purchases, fees and adjustments.",

@@ -60,7 +60,7 @@ class PageLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         // «Настройки» says the app's version («Coinfolio 3.2.2»): a fixed one, so a new version keeps the pictures.
@@ -88,7 +88,7 @@ class PageLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light")
         TimeZone.setDefault(zone)
     }
@@ -123,7 +123,7 @@ class PageLookTest {
 
     /** Where the title of [page] is on screen: its top line. */
     private fun titleTop(root: View, page: Page): Int {
-        val title = I18n.tr(page.title) ?: page.title
+        val title = shownText(page.title)
         val shown = UiNodes.texts(root).firstOrNull { it.value == title }
         assertNotNull("«$title» is on the page", shown)
         return shown!!.bounds.top

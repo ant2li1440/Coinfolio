@@ -79,7 +79,7 @@ class HistoryChartsTest {
     }
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         prefs.edit().clear().commit()
     }
 

@@ -87,7 +87,7 @@ class DialogOptionsTest {
     })
 
     @Before fun start() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
         theme("light")
     }

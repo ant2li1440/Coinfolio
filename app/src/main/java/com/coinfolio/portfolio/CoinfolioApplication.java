@@ -19,7 +19,7 @@ public class CoinfolioApplication extends Application implements Configuration.P
 
     @Override public void onCreate() {
         super.onCreate();
-        I18n.init(this);  // before any screen, widget or worker builds text
+        AppLanguage.init(this);  // before any screen, widget or worker builds text
         UserTexts.use((id, args) -> args.length == 0 ? Texts.get(this, id) : Texts.get(this, id, args));
     }
 

@@ -34,7 +34,7 @@ class HomeSearchTest {
     @Before fun start() {
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(false)
+        AppLanguage.use(false)
         AuroraTheme.setMode(app, "light")
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -48,7 +48,7 @@ class HomeSearchTest {
     }
 
     @After fun stop() {
-        I18n.use(false)
+        AppLanguage.use(false)
         controller.pause().stop().destroy()
     }
 
@@ -163,7 +163,7 @@ class HomeSearchTest {
     }
 
     @Test fun inEnglishTheFieldSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         a.render()
         idle()
         tapSearch("Search portfolio")

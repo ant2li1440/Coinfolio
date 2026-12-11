@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * A line of a form that changes as it is used (KitForm.line saying what a KitLineText holds: what a search is doing,
- * what is wrong): it says what it was last given, translated, and nothing at first or for null, a line high all the
+ * what is wrong): it says what it was last given, as given, and nothing at first or for null, a line high all the
  * while, as its TextView was. (The purchase form's line of what is wrong, which a screen reader says as it changes, is
  * tested with the form: PurchaseFormTest.whatIsWrongIsToldToAScreenReaderAsItComes.)
  */
@@ -45,11 +45,11 @@ class KitFormLineTest {
         CoinLogoLoader(activity).apply { close() }) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -102,10 +102,10 @@ class KitFormLineTest {
 
     /**
      * A line says what it is given, as it is: the app gives it its texts in its language (from its resources), and
-     * a text it is given in another (a name, a note the user wrote) is not translated on the way to the screen.
+     * a text it is given in another (a name, a note the user wrote) is not changed on the way to the screen.
      */
     @Test fun inEnglishALineSaysWhatItIsGivenAsItIs() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val text = KitLineText()
         val line = line(text)
         text.setText("Ищем монеты…")

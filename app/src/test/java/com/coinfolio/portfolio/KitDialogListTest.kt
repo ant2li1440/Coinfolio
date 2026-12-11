@@ -48,13 +48,13 @@ class KitDialogListTest {
     private val said = mutableListOf<String>()
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         kit.setPalette(AuroraTheme.light())
     }
 
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -71,25 +71,19 @@ class KitDialogListTest {
         said += "row $row ${(dialog as Dialog).isShowing}"
     }
 
-    /**
-     * [russian] in the language the app shows: the app gives a dialog its texts so (from its resources), and the
-     * dialog says them as given.
-     */
-    private fun appText(russian: String): String = I18n.tr(russian) ?: russian
-
-    /** The texts [rows] give in Russian, in the language the app shows. */
-    private fun appTexts(rows: Array<CharSequence>) = Array<CharSequence>(rows.size) { appText(rows[it].toString()) }
+    /** The texts [rows] give in Russian, in the language the app shows, as the app gives a dialog its texts. */
+    private fun shown(rows: Array<CharSequence>) = Array<CharSequence>(rows.size) { shownText(rows[it].toString()) }
 
     /** «Экспорт»: a list of actions with «Отмена», drawn by Compose ([drawn]) or by the platform, shown. */
     private fun exports(drawn: Boolean): Dialog {
-        val title = appText("Экспорт")
-        val cancel = appText("Отмена")
+        val title = shownText("Экспорт")
+        val cancel = shownText("Отмена")
         val dialog = if (drawn) {
-            dialogs.question().setTitle(title).setItems(appTexts(EXPORTS), ::told).setNegativeButton(cancel, null)
+            dialogs.question().setTitle(title).setItems(shown(EXPORTS), ::told).setNegativeButton(cancel, null)
                 .setOnDismissListener { said += "close" }.show()
         } else {
-            dialogs.builder(activity).setTitle(title).setItems(appTexts(EXPORTS), ::told)
-                .setNegativeButton(cancel, null).setOnDismissListener { said += "close" }.show()
+            dialogs.builder(activity).setTitle(title).setItems(shown(EXPORTS), ::told).setNegativeButton(cancel, null)
+                .setOnDismissListener { said += "close" }.show()
         }
         settle()
         return dialog
@@ -97,13 +91,13 @@ class KitDialogListTest {
 
     /** «Порядок покупок»: a list to pick one of, the first row checked, with «Закрыть», drawn so or by the platform. */
     private fun order(drawn: Boolean): Dialog {
-        val title = appText("Порядок покупок")
-        val close = appText("Закрыть")
+        val title = shownText("Порядок покупок")
+        val close = shownText("Закрыть")
         val dialog = if (drawn) {
-            dialogs.question().setTitle(title).setSingleChoiceItems(appTexts(ORDERS), 0, ::told)
+            dialogs.question().setTitle(title).setSingleChoiceItems(shown(ORDERS), 0, ::told)
                 .setNegativeButton(close, null).setOnDismissListener { said += "close" }.show()
         } else {
-            dialogs.builder(activity).setTitle(title).setSingleChoiceItems(appTexts(ORDERS), 0, ::told)
+            dialogs.builder(activity).setTitle(title).setSingleChoiceItems(shown(ORDERS), 0, ::told)
                 .setNegativeButton(close, null).setOnDismissListener { said += "close" }.show()
         }
         settle()
@@ -176,7 +170,7 @@ class KitDialogListTest {
 
     @Test fun itsRowsReadAsThePlatformsInRussianAndInEnglish() {
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             val read = listOf(true, false).map { drawn ->
                 listOf(::exports, ::order).map { open ->
                     val dialog = open(drawn)
@@ -190,9 +184,9 @@ class KitDialogListTest {
 
             assertEquals("English: $english", read[1], read[0])
             val rows = read[0][0][1]
-            assertEquals("English: $english", EXPORTS.map { I18n.tr(it).toString() }, rows)
+            assertEquals("English: $english", EXPORTS.map { shownText(it.toString()) }, rows)
         }
-        assertNotEquals("the rows were said in English", EXPORTS[0], I18n.tr(EXPORTS[0]).toString())
+        assertNotEquals("the rows were said in English", EXPORTS[0], shownText(EXPORTS[0].toString()))
     }
 
     @Test fun aRowCheckedFarDownIsShownWhereThePlatformShowsIt() {

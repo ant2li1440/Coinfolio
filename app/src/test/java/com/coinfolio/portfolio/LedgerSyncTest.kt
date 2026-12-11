@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class LedgerSyncTest {
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     private val purchases = mutableListOf<Portfolio.Purchase>()
     private val operations = mutableListOf<Portfolio.BalanceOperation>()
@@ -92,7 +92,7 @@ class LedgerSyncTest {
     }
 
     @Test fun theSyncLineIsInTheAppsLanguage() {
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals("◷ Loading portfolio…", sync.status(false).line)
         sync.apply(empty, loaded(cached = true))
         assertEquals("◷ Connecting…", sync.status(false).line)

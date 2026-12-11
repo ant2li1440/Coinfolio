@@ -50,7 +50,7 @@ class HomeSearchLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio (bitcoin and ether). */
@@ -58,7 +58,7 @@ class HomeSearchLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -78,7 +78,7 @@ class HomeSearchLookTest {
      * [text]: its index.
      */
     private fun part(page: View, parts: List<Rect>, text: String, after: Int = -1): Int {
-        val said = I18n.tr(text) ?: text
+        val said = shownText(text)
         val shown = UiNodes.texts(page, whole = true).filter { it.value == said }.map { it.bounds }
         return parts.indices.firstOrNull { index -> index > after && shown.any { parts[index].contains(it) } }
             ?: error("«$text» is not on the page")

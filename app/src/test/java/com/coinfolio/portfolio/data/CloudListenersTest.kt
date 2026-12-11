@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio.data
 
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -79,7 +79,7 @@ class CloudListenersTest {
     }
 
     @Before fun start() {
-        I18n.use(false) // the texts in Russian, the app's own language: a test application starts in en-US
+        AppLanguage.use(false) // the texts in Russian, the app's own language: a test application starts in en-US
         `when`(user.uid).thenReturn("u1")
         `when`(auth.currentUser).thenReturn(user)
         val database = mock(FirebaseFirestore::class.java)
@@ -140,13 +140,13 @@ class CloudListenersTest {
     }
 
     @Test fun theErrorsAreInTheAppsLanguage() {
-        I18n.use(true)
+        AppLanguage.use(true)
         try {
             send("purchases", snapshot(listOf(purchase("a", "2024-01-01"), document("bad", "coin" to "bitcoin"))))
             `when`(auth.currentUser).thenReturn(null)
             send("balanceOperations", snapshot(emptyList()))
         } finally {
-            I18n.use(false)
+            AppLanguage.use(false)
         }
         assertEquals(
             listOf(

@@ -35,7 +35,7 @@ class SettingsScreenTest {
     @Before fun start() {
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(false)
+        AppLanguage.use(false)
         AuroraTheme.setMode(app, "light")
         OfflineQuotes.install(RuntimeEnvironment.getApplication())
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -47,7 +47,7 @@ class SettingsScreenTest {
     }
 
     @After fun stop() {
-        I18n.use(false)
+        AppLanguage.use(false)
         controller.pause().stop().destroy()
     }
 
@@ -78,7 +78,7 @@ class SettingsScreenTest {
     }
 
     @Test fun theBackupActionsAreOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         compose.onNodeWithTag("settings.backup").performClick()
         val dialog = shown()
         assertEquals("Backup", UiDialogs.title(dialog))
@@ -147,7 +147,7 @@ class SettingsScreenTest {
     }
 
     @Test fun signingOutIsAskedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         compose.onNodeWithTag("settings.account").performClick()
         assertTrue(UiDialogs.choose(shown(), 0))
         val question = shown()
@@ -161,7 +161,7 @@ class SettingsScreenTest {
     }
 
     @Test fun theAccountListIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         compose.onNodeWithTag("settings.account").performClick()
         val dialog = shown()
         assertEquals("Account and sync\nvisual@example.invalid", UiDialogs.title(dialog))
@@ -203,13 +203,13 @@ class SettingsScreenTest {
     }
 
     @Test fun refusedNotificationsAreExplainedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         fixture.activity.onRequestPermissionsResult(SettingsPage.NOTIFICATIONS,
             arrayOf("android.permission.POST_NOTIFICATIONS"),
             intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
         val refused = shown()
-        assertEquals(I18n.tr("Уведомления выключены"), UiDialogs.title(refused))
-        assertEquals(I18n.tr(NOTIFICATIONS_OFF), UiDialogs.message(refused))
+        assertEquals(shownText("Уведомления выключены"), UiDialogs.title(refused))
+        assertEquals(shownText(NOTIFICATIONS_OFF), UiDialogs.message(refused))
         assertEquals("OK", UiDialogs.positive(refused).text)
     }
 

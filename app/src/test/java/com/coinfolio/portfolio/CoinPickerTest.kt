@@ -73,7 +73,7 @@ class CoinPickerTest {
     })
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceCoinSearch(CoinSearch({ listOf(coin) }, coinGecko))
     }
 
@@ -273,7 +273,7 @@ class CoinPickerTest {
     }
 
     @Test fun theWindowsAreSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         picker.choose { picked += it }
         idle()
         val choice = latest()

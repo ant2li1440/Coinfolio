@@ -61,7 +61,7 @@ class PortfolioRowsTest {
     })
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         model.sort = PortfolioAnalytics.SORT_SHARE
     }
 

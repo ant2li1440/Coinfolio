@@ -1,7 +1,7 @@
 package com.coinfolio.portfolio.ui.quotes
 
 import android.content.Context
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuoteSources
@@ -53,7 +53,7 @@ class QuotesViewModelTest {
     private lateinit var model: QuotesViewModel
 
     @Before fun setUp() {
-        I18n.use(false) // the texts in Russian, the app's own language: a test application starts in en-US
+        AppLanguage.use(false) // the texts in Russian, the app's own language: a test application starts in en-US
         Dispatchers.setMain(dispatcher)
         context.getSharedPreferences("MainActivity", Context.MODE_PRIVATE).edit().clear().commit()
         repository = QuotesRepository(context, sources, dispatcher)

@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Draws the page the navigator points at: keeps the tab position, asks the frame for a fresh
- * column, adds the header and the page, the sync line, the translation and the page motion.
+ * column, adds the header and the page, the sync line and the page motion.
  * The pages themselves come from PageGraph; this decides which one and in what order.
  */
 final class ScreenRenderer {

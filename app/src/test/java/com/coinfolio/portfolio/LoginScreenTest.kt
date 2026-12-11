@@ -62,7 +62,7 @@ class LoginScreenTest {
         forgetPlayServicesManifestCache()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(false)
+        AppLanguage.use(false)
         AuroraTheme.setMode(app, "light")
         AppContainer.of(app).replaceAuth(gateway)
         OfflineQuotes.install(RuntimeEnvironment.getApplication())

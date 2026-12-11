@@ -39,7 +39,7 @@ class KitAmountTest {
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {

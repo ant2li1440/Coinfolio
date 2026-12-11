@@ -46,7 +46,7 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -69,7 +69,7 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
         controller?.pause()?.stop()?.destroy()
         controller = null
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
         TimeZone.setDefault(zone)
     }
 
@@ -167,7 +167,7 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
         settle()
         if (!held) {
             // The chart is calculated off the main thread, then the page is drawn again with it.
-            waitFor { holding(fixture.activity.window.decorView, I18n.tr(PREPARING)) == null }
+            waitFor { holding(fixture.activity.window.decorView, shownText(PREPARING)) == null }
             settle()
         }
     }

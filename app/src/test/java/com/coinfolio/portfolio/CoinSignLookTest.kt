@@ -58,11 +58,11 @@ class CoinSignLookTest {
     private class Scene(val name: String, val make: (ViewKit, Context) -> View)
 
     /** In Russian, as the app starts: the logo is said «Логотип …». */
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()

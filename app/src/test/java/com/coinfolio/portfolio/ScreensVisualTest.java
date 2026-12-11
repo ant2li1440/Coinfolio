@@ -52,7 +52,7 @@ public class ScreensVisualTest {
         OfflineQuotes.install(RuntimeEnvironment.getApplication());
         for (String run : new String[]{"light", "dark", "en-light", "en-dark"}) {
             String theme = run.replace("en-", "");
-            I18n.use(run.startsWith("en-"));
+            AppLanguage.use(run.startsWith("en-"));
             AuroraTheme.setMode(RuntimeEnvironment.getApplication(), theme);
             ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
             activity = controller.get();
@@ -78,7 +78,7 @@ public class ScreensVisualTest {
             capture(out + "/" + run + "-coinops.png");
             controller.pause().stop().destroy();
         }
-        I18n.use(false);
+        AppLanguage.use(false);
     }
 
     private void captureView(View view, String path) throws Exception {

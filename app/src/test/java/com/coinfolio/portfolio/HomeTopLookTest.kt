@@ -47,7 +47,7 @@ class HomeTopLookTest {
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         LivingArt.setEnabled(activity, true)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
@@ -152,7 +152,7 @@ class HomeTopLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for (run in runs) {
-            I18n.use(run.english)
+            AppLanguage.use(run.english)
             val palette = if (run.dark) AuroraTheme.dark() else AuroraTheme.light()
             compare(type + run.name, palette, run.art, out)?.let { wrong += it }
         }

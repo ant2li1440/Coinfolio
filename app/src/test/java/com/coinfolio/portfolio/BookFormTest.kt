@@ -113,12 +113,12 @@ class BookFormTest {
         return CloudRepository("u1", auth, database)
     }
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -290,7 +290,7 @@ class BookFormTest {
     }
 
     @Test fun inEnglishTheDialogSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val dialog = open(null)
         assertEquals("New portfolio", UiDialogs.title(dialog))
         assertTrue(texts(dialog).contains("Portfolio name"))

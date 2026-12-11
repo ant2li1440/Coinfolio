@@ -2,15 +2,12 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:I18n.kt$I18n$text == null || !english || text.isEmpty() || !cyrillic.matcher(text).find()</ID>
     <ID>CyclomaticComplexMethod:AnalyticsDetails.kt$@Composable private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions)</ID>
     <ID>CyclomaticComplexMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
     <ID>CyclomaticComplexMethod:AssetViewModel.kt$AssetViewModel.Companion$@JvmStatic fun ledger(coin: String, purchases: List&lt;Portfolio.Purchase&gt;, operations: List&lt;Portfolio.BalanceOperation&gt;, symbols: Symbols, hidden: Boolean): List&lt;LedgerLine&gt;</ID>
     <ID>CyclomaticComplexMethod:ExchangePrices.kt$ExchangePrices$@JvmStatic fun prices(ids: Collection&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges$private fun explain(exchange: String, status: Int, body: String): ExchangeException</ID>
     <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges.Binance$fun balances(): Map&lt;String, Double&gt;</ID>
-    <ID>CyclomaticComplexMethod:I18n.kt$I18n$@JvmStatic fun translateTree(view: View?)</ID>
-    <ID>CyclomaticComplexMethod:I18nTest.kt$I18nTest$@Test fun everyInterfaceTextHasATranslation()</ID>
     <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(c: Context, f: Facts): Report</ID>
     <ID>CyclomaticComplexMethod:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:AccountDialogsTest.kt$AccountDialogsTest$val (loss, gain, plain, field) = views</ID>
@@ -24,15 +21,8 @@
     <ID>EmptyFunctionBlock:LedgerSyncTest.kt$LedgerSyncTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:OtherAssetsScreenTest.kt$OtherAssetsScreenTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:QuoteControlsTest.kt$QuoteControlsTest.&lt;no name provided&gt;${}</ID>
-    <ID>LargeClass:I18nDictionary.kt$I18nDictionary</ID>
     <ID>LongMethod:AnalyticsDetails.kt$@Composable private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions)</ID>
     <ID>LongMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
-    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part1(m: HashMap&lt;String, String&gt;)</ID>
-    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part2(m: HashMap&lt;String, String&gt;)</ID>
-    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part3(m: HashMap&lt;String, String&gt;)</ID>
-    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part4(m: HashMap&lt;String, String&gt;)</ID>
-    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part5(m: HashMap&lt;String, String&gt;)</ID>
-    <ID>LongMethod:I18nDictionary.kt$I18nDictionary$private fun part6(m: HashMap&lt;String, String&gt;)</ID>
     <ID>LongMethod:Insights.kt$Insights$@JvmStatic fun analyze(c: Context, f: Facts): Report</ID>
     <ID>LongParameterList:AnalyticsScreen.kt$(label: String, value: String, p: AuroraTheme.Palette, modifier: Modifier, valueColor: Color = Color(p.text), hint: String? = null)</ID>
     <ID>LongParameterList:AssetViewModelTest.kt$AssetViewModelTest$(id: String, coin: String, quantity: Double, price: Double, date: String, invested: Double)</ID>
@@ -40,7 +30,6 @@
     <ID>LongParameterList:DailySummary.kt$DailySummary$( c: Context, uid: String, coins: List&lt;Coin&gt;, changes: Map&lt;String, Double&gt;, hidden: Boolean, updatedAt: Long, )</ID>
     <ID>LongParameterList:InsightsTest.kt$InsightsTest$( id: String, symbol: String, value: Double, invested: Double, change: Double? = null, pc: Double? = null, )</ID>
     <ID>LongParameterList:VogueTheme.kt$VogueTheme.Tokens$( val background: Int, val surface: Int, val surfaceSecondary: Int, val textPrimary: Int, val textSecondary: Int, val divider: Int, val primary: Int, val primaryPressed: Int, val onPrimary: Int, val gold: Int, val goldSoft: Int, val burgundy: Int, val emerald: Int, val success: Int, val danger: Int, val successBackground: Int, val dangerBackground: Int, val chartPrimary: Int, val chartSecondary: Int, val chartGrid: Int, val warning: Int, val disabled: Int, )</ID>
-    <ID>LoopWithTooManyJumpStatements:I18nTest.kt$I18nTest$while</ID>
     <ID>MagicNumber:AnalyticsDetails.kt$.13f</ID>
     <ID>MagicNumber:AnalyticsDetails.kt$.28f</ID>
     <ID>MagicNumber:AnalyticsDetails.kt$.9f</ID>
@@ -97,9 +86,6 @@
     <ID>MagicNumber:Formats.kt$Formats$4</ID>
     <ID>MagicNumber:Formats.kt$Formats$6</ID>
     <ID>MagicNumber:Formats.kt$Formats$8</ID>
-    <ID>MagicNumber:I18n.kt$I18n$2048</ID>
-    <ID>MagicNumber:I18n.kt$I18n$4</ID>
-    <ID>MagicNumber:I18nDictionary.kt$I18nDictionary$1024</ID>
     <ID>MagicNumber:Insights.kt$Insights$.5</ID>
     <ID>MagicNumber:Insights.kt$Insights$0.3</ID>
     <ID>MagicNumber:Insights.kt$Insights$0.4</ID>
@@ -165,8 +151,6 @@
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Binance$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Okx$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
-    <ID>NestedBlockDepth:I18n.kt$I18n$@JvmStatic fun translateTree(view: View?)</ID>
-    <ID>NestedBlockDepth:I18nTest.kt$I18nTest$@Test fun everyInterfaceTextHasATranslation()</ID>
     <ID>NestedBlockDepth:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>ReturnCount:DailySummary.kt$DailySummary.SummaryWorker$override fun doWork(): Result</ID>
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun compact(raw: Double): String</ID>
@@ -175,7 +159,6 @@
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun quantity(value: Double): String</ID>
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun unitPrice(quote: Double?): String</ID>
     <ID>ReturnCount:HistoryChartsTest.kt$HistoryChartsTest$private fun find(v: View, description: String): View?</ID>
-    <ID>ReturnCount:I18n.kt$I18n$@JvmStatic fun tr(text: String?): String?</ID>
     <ID>ReturnCount:LedgerFlowTest.kt$LedgerFlowTest$private fun find(v: View, match: (View) -&gt; Boolean): View?</ID>
     <ID>ReturnCount:LivingArt.kt$HeroArt$@JvmStatic fun pick(c: Context, dark: Boolean): Hero?</ID>
     <ID>ReturnCount:LivingArt.kt$LivingArt$@JvmStatic fun pick(c: Context, slot: String, card: String?, dark: Boolean): Art?</ID>
@@ -200,7 +183,6 @@
     <ID>TooManyFunctions:DailySummary.kt$DailySummary</ID>
     <ID>TooManyFunctions:Exchanges.kt$Exchanges</ID>
     <ID>TooManyFunctions:Formats.kt$Formats</ID>
-    <ID>TooManyFunctions:I18n.kt$I18n</ID>
     <ID>TooManyFunctions:LivingArt.kt$LivingArt</ID>
     <ID>TooManyFunctions:QuotesViewModel.kt$QuotesViewModel : ViewModel</ID>
     <ID>TooManyFunctions:SettingsRepository.kt$SettingsRepository</ID>

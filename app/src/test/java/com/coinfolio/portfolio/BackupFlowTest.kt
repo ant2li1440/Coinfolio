@@ -51,7 +51,7 @@ class BackupFlowTest {
     @Before fun start() {
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(false)
+        AppLanguage.use(false)
         AuroraTheme.setMode(app, "light")
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -143,7 +143,7 @@ class BackupFlowTest {
 
     /** In an app in English the workbook's sheets, its columns and the words in its cells are in English. */
     @Test fun theExcelWorkbookIsWrittenInTheAppsLanguage() {
-        I18n.use(true)
+        AppLanguage.use(true)
         try {
             val file = File(folder.root, "book-en.xlsx")
             fixture.activity.services.backupActions().writeExcel(Uri.fromFile(file))
@@ -162,7 +162,7 @@ class BackupFlowTest {
                     assertTrue(said, purchases.contains(">$said</t>"))
             }
         } finally {
-            I18n.use(false)
+            AppLanguage.use(false)
         }
     }
 }

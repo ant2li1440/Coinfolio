@@ -77,12 +77,12 @@ class DialogControlsLookTest {
         val set: (ComponentActivity) -> Unit = {},
     )
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -125,7 +125,7 @@ class DialogControlsLookTest {
 
     /** Where the control of [scene] is on screen under [root]. */
     private fun place(root: View, scene: Scene): Rect {
-        val label = I18n.tr(scene.label).orEmpty()
+        val label = shownText(scene.label)
         if (scene.slider) return UiToggles.sliders(root).single { it.description == label }.bounds
         return UiToggles.find(root, label).bounds
     }
@@ -135,7 +135,7 @@ class DialogControlsLookTest {
      * scrolls itself (drawn by Compose) as its ScrollView scrolled to a child's rectangle.
      */
     private fun capture(root: View, scene: Scene): Bitmap {
-        UiScroll.bringIntoSight(root, I18n.tr(scene.label).orEmpty())
+        UiScroll.bringIntoSight(root, shownText(scene.label))
         settle()
         val shown = place(root, scene)
         val drawn = drawn(root)
@@ -171,7 +171,7 @@ class DialogControlsLookTest {
         val wrong = mutableListOf<String>()
         Formats.currency = "USD"
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 compare(name, capture(open(scene, theme), scene), out)?.let { wrong += it }

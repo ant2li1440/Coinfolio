@@ -71,7 +71,7 @@ class OptionRowsTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         // The chosen charts are kept in MainActivity's own preferences: every run starts from the defaults.
@@ -87,7 +87,7 @@ class OptionRowsTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** Draws [scene] and lets what it started settle; the window it is drawn in. */
@@ -146,7 +146,7 @@ class OptionRowsTest {
         }
     }
 
-    private fun shown(label: String) = I18n.tr(label) ?: label
+    private fun shown(label: String) = shownText(label)
 
     @Test fun everyRowHasItsOptionsInOrderWithTheChosenOneSelected() {
         start("light", english = false)

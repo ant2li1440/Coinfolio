@@ -2,10 +2,10 @@ package com.coinfolio.portfolio.data
 
 import android.content.Context
 import android.content.pm.PackageManager
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.DailySummary
 import com.coinfolio.portfolio.Formats
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
 
@@ -13,7 +13,7 @@ import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
 data class SettingsSnapshot(
     /** "light", "dark" or "system". */
     val theme: String,
-    /** [I18n.RU], [I18n.EN] or [I18n.SYSTEM]. */
+    /** [AppLanguage.RU], [AppLanguage.EN] or [AppLanguage.SYSTEM]. */
     val language: String,
     val dailySummary: Boolean,
     /** "HH:mm". */
@@ -32,7 +32,7 @@ open class SettingsRepository(private val context: Context) {
 
     open fun snapshot(): SettingsSnapshot = SettingsSnapshot(
         theme = AuroraTheme.getMode(context),
-        language = I18n.mode(context),
+        language = AppLanguage.mode(context),
         dailySummary = DailySummary.enabled(context) && DailySummary.permitted(context),
         dailySummaryTime = DailySummary.time(context).toString(),
         connectedExchanges = Exchanges.ALL.filter { Exchanges.connected(context, it) }.map { Exchanges.title(it) },
@@ -60,7 +60,7 @@ open class SettingsRepository(private val context: Context) {
     /** "light", "dark" or "system"; the caller applies it to the open screen. */
     open fun setTheme(mode: String) = AuroraTheme.setMode(context, mode)
 
-    open fun setLanguage(mode: String) = I18n.setMode(context, mode)
+    open fun setLanguage(mode: String) = AppLanguage.setMode(context, mode)
 
     // ------------------------------------------------------------------ quotes
 

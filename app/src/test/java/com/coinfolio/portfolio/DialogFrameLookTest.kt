@@ -77,9 +77,10 @@ class DialogFrameLookTest {
 
     /**
      * [text] in the language the app shows: the app gives a dialog its texts so (from its resources), and the dialog
-     * says them as given. Each scene gives its texts so as it opens, in the language of the run.
+     * says them as given. Each scene gives its texts so as it opens, in the language of the run; a title of two lines
+     * is two texts of the app.
      */
-    private fun said(text: String): String = I18n.tr(text) ?: text
+    private fun said(text: String): String = text.lines().joinToString("\n") { shownText(it) }
 
     private val scenes = listOf(
         platform("question") {
@@ -167,12 +168,12 @@ class DialogFrameLookTest {
         },
     )
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Closes what the test opened. */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -237,7 +238,7 @@ class DialogFrameLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in shown) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 // A picture is written once, by the platform's dialog: one drawn by Compose is only held to it.
@@ -279,7 +280,7 @@ class DialogFrameLookTest {
      * shows when opened in the new theme, as `dark-ru-*.png`.
      */
     @Test fun aDialogOnScreenWhenTheThemeChangesIsDrawnAsOneOpenedInTheNewTheme() {
-        I18n.use(false)
+        AppLanguage.use(false)
         val wrong = (scenes + drawnScenes).mapNotNull { scene ->
             val dialog = open(scene, "light")
             theme("dark")

@@ -73,7 +73,7 @@ class PriceStatusLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -91,7 +91,7 @@ class PriceStatusLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
         TimeZone.setDefault(zone)
     }
 
@@ -145,7 +145,7 @@ class PriceStatusLookTest {
         // is part of the chart: a scene with another time has it calculated anew while the page keeps the previous
         // one, without «Подготавливаем историю…», so the calculation itself is waited for.
         waitFor { fixture.get("pendingChart") == null }
-        waitFor { holding(fixture.activity.window.decorView, I18n.tr(PREPARING)) == null }
+        waitFor { holding(fixture.activity.window.decorView, shownText(PREPARING)) == null }
         settle()
     }
 
@@ -154,7 +154,7 @@ class PriceStatusLookTest {
         draw(scene)
         val status = (fixture.invoke("quoteControls") as QuoteControls).status()
         if (!english) assertEquals("${scene.name}: the status line", scene.line, status)
-        val line = I18n.tr(status)
+        val line = status
         val shown = shownPanel(fixture, line)
         assertTrue("${scene.name}: «$line» in the history panel", shown != null)
         shown!!

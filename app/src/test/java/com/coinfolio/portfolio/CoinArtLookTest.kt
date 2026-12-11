@@ -53,7 +53,7 @@ class CoinArtLookTest {
     @Before fun fixed() {
         LivingArt.setMode(activity, LivingArt.MODE_FIXED)
         LivingArt.setFixed(activity, null)
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */

@@ -54,11 +54,11 @@ class RowFieldLookTest {
 
     /** In Russian: the date's hint as the form shows it. */
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()

@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SettingsSnapshot
@@ -63,8 +63,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 else -> R.string.theme_system
             }
             val language = when (s.language) {
-                I18n.EN -> R.string.language_english
-                I18n.RU -> R.string.language_russian
+                AppLanguage.EN -> R.string.language_english
+                AppLanguage.RU -> R.string.language_russian
                 else -> R.string.language_system
             }
             val connected = s.connectedExchanges.joinToString(", ")

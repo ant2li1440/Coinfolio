@@ -80,7 +80,7 @@ class PortfolioRowsLookTest {
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -171,7 +171,7 @@ class PortfolioRowsLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             val palette = if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light()
             for (shown in SCENES) {
                 val name = "$kind$theme-${if (english) "en" else "ru"}-${shown.name.replace(' ', '-')}"
@@ -187,7 +187,7 @@ class PortfolioRowsLookTest {
     /** Every row but the last ends with a divider a pixel high, as wide as the row. */
     @Test
     fun everyRowButTheLastEndsWithADivider() {
-        I18n.use(false) // the rows are found by what a screen reader hears in Russian
+        AppLanguage.use(false) // the rows are found by what a screen reader hears in Russian
         show(SCENES.first(), AuroraTheme.light())
         val rows = UiNodes.all(column!!).filter { it.description.startsWith("Позиция ") }
         assertEquals(BUYS.size, rows.size)
@@ -286,7 +286,7 @@ class PortfolioRowsLookTest {
     private fun assertAmountsWhole(kind: String, left: Set<String> = emptySet()) {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (shown in SCENES.filterNot { it.name in left }) {
                 show(shown, AuroraTheme.light())
                 wrong += cutAmounts(column!!, "$kind${shown.name} (${if (english) "en" else "ru"})")

@@ -55,7 +55,7 @@ class OtherAssetsScreenTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
         .apply { setPalette(AuroraTheme.palette(activity)) }
 
-    /** Shows the form as the app does (HomeGraph): translated, styled, and with what Compose needs in a dialog. */
+    /** Shows the form as the app does (HomeGraph): styled, and with what Compose needs in a dialog. */
     private val shower = AccountDialogs(activity, kit, motion) { false }
     private val screen = OtherAssetsScreen(activity, kit, motion, object : OtherAssetsScreen.Host {
         override fun amountsHidden() = hidden
@@ -82,7 +82,7 @@ class OtherAssetsScreenTest {
     })
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
         Formats.rates = emptyMap()
     }
@@ -91,7 +91,7 @@ class OtherAssetsScreenTest {
     @After fun close() {
         shower.dismissAll()
         compose.waitForIdleIfShown()
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.rates = emptyMap()
         controller.pause().stop().destroy()
     }
@@ -212,7 +212,7 @@ class OtherAssetsScreenTest {
         hidden = true
         assertEquals(listOf("Другие активы: ${OtherAssetsScreen.PRIVATE_VALUE}. Открыть"), descriptions(home()))
         hidden = false
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals(listOf("Other assets: " + Formats.money(2000.0) + ". Open"), descriptions(home()))
         tapRow(home(), "Other assets: " + Formats.money(2000.0) + ". Open")
         assertEquals(1, opened)
@@ -230,7 +230,7 @@ class OtherAssetsScreenTest {
         val rouble = Portfolio.OtherAsset("deposit", "Вклад", 100000.0, "RUB")
         val broken = mutableListOf<String>()
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (state in listOf(emptyList(), twoAssets(), twoAssets() + rouble)) {
                 assets = state
                 home()
@@ -355,7 +355,7 @@ class OtherAssetsScreenTest {
     }
 
     @Test fun thePageIsShownInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         assets = listOf(Portfolio.OtherAsset("cash", "Cash", 1500.0, "USD"))
         snapshot = coins()
         val shown = texts(page())
@@ -384,11 +384,11 @@ class OtherAssetsScreenTest {
     }
 
     /**
-     * The form draws its currencies again when one is chosen, after the dialog was translated as it was shown:
-     * the new options are said in English all the same.
+     * The form draws its currencies again when one is chosen, after the dialog was shown: the new options are said
+     * in English all the same.
      */
     @Test fun inEnglishTheFormsCurrenciesAreSaidInEnglishAfterAChoice() {
-        I18n.use(true)
+        AppLanguage.use(true)
         screen.showEditor(null)
         idle()
         val form = shownForm!!.window!!.decorView

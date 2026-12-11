@@ -43,13 +43,13 @@ class KitDialogFormTest {
     private val said = mutableListOf<String>()
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         kit.setPalette(AuroraTheme.light())
     }
 
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }

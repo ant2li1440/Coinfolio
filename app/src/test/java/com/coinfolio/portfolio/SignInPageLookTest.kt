@@ -61,7 +61,7 @@ class SignInPageLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         LivingArt.setMode(app, LivingArt.MODE_FIXED)
         LivingArt.setFixed(app, null)
@@ -77,7 +77,7 @@ class SignInPageLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** Runs what is due, with the clock moved on so the picture's fade and a page's motion end. */

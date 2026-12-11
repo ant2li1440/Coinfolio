@@ -92,7 +92,7 @@ class ExchangesScreenTest {
     private val screen = ExchangesScreen(activity, kit, host)
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceExchanges(ExchangeRepository(activity, gateway, exchange))
     }
 
@@ -114,7 +114,7 @@ class ExchangesScreenTest {
      */
     @After fun drain() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
@@ -322,11 +322,14 @@ class ExchangesScreenTest {
     }
 
     @Test fun theDisconnectQuestionIsAskedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         connectBinance()
         tap(page(), "Disconnect")
 
-        assertEquals(listOf("Disconnect Binance?", I18n.tr(DISCONNECT_TEXT), "Cancel", "Disconnect"), said(question()))
+        assertEquals(
+            listOf("Disconnect Binance?", shownText(DISCONNECT_TEXT), "Cancel", "Disconnect"),
+            said(question()),
+        )
     }
 
     private companion object {

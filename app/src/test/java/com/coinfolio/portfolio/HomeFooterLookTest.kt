@@ -74,7 +74,7 @@ class HomeFooterLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
         TimeZone.setDefault(zone)
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
     }
@@ -84,7 +84,7 @@ class HomeFooterLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
@@ -181,7 +181,7 @@ class HomeFooterLookTest {
         fixture.set("selectedCoinId", null)
         fixture.invoke("render")
         settle()
-        val title = I18n.tr("Проданные монеты") ?: "Проданные монеты"
+        val title = shownText("Проданные монеты")
         val footer = if (scene.long) underTheList(scene, title) else onThePage(scene, title)
         val screen = drawn(fixture.activity.window.decorView)
         assertTrue("${scene.name}: the sections are on screen", footer.top >= 0 && footer.bottom <= screen.height)

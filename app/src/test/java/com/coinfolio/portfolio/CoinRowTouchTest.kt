@@ -63,7 +63,7 @@ class CoinRowTouchTest {
     private var list: RowsList? = null
 
     @Before fun start() {
-        I18n.use(false)
+        AppLanguage.use(false)
         motion.start()
     }
 
@@ -72,7 +72,7 @@ class CoinRowTouchTest {
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     private fun rows(kit: ViewKit) = PortfolioRows(activity, kit, motion, object : PortfolioRows.Host {
@@ -234,7 +234,7 @@ class CoinRowTouchTest {
     /** In English a screen reader hears the row in English, as it hears the rest of the page. */
     @Test
     fun inEnglishTheRowIsSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val row = firstRow(inList = true, said = "Position 1.")
         assertTrue(row.description, row.description.startsWith("Position 1. Bitcoin, BTC. Value "))
         assertTrue(row.description, row.description.endsWith(". Open asset"))

@@ -114,14 +114,14 @@ class DialogButtonsLookTest {
     @Before fun russian() {
         activity.setContentView(ComposeView(activity).apply { setContent {} })
         Dispatchers.setMain(dispatcher)
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
         model?.detach()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -191,7 +191,7 @@ class DialogButtonsLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 compare(name, capture(open(scene, theme)), out)?.let { wrong += it }

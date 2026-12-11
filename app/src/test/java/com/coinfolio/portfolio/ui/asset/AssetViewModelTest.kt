@@ -1,8 +1,8 @@
 package com.coinfolio.portfolio.ui.asset
 
 import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Formats
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.domain.Portfolio
 import org.junit.After
@@ -27,12 +27,12 @@ class AssetViewModelTest {
     private val symbols = Symbols { coin -> mapOf("bitcoin" to "BTC", "ethereum" to "ETH")[coin] ?: coin }
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
         Formats.rounded = false
     }
 
-    @After fun backInRussian() = I18n.use(false)
+    @After fun backInRussian() = AppLanguage.use(false)
 
     private val app get() = RuntimeEnvironment.getApplication()
 
@@ -158,9 +158,9 @@ class AssetViewModelTest {
         assertNull(s.note)
     }
 
-    /** In English the page says what the dictionary said of its Russian. */
-    @Test fun inEnglishThePageSaysWhatTheDictionarySaid() {
-        I18n.use(true)
+    /** In English the page says its texts in English. */
+    @Test fun inEnglishThePageSaysItsTextsInEnglish() {
+        AppLanguage.use(true)
         val overview = ethereum()
         assertEquals(listOf("Quantity", "Current price", "Invested", "Average buy price", "Profit / loss", "Return"),
             overview.statement.flatMap { listOf(said(it.first.label), said(it.second.label)) })

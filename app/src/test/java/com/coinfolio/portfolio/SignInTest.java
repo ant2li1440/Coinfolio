@@ -42,7 +42,7 @@ public class SignInTest {
     @Before public void start() throws Exception {
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
-        I18n.use(false);
+        AppLanguage.use(false);
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
         OfflineQuotes.install(RuntimeEnvironment.getApplication());
         controller = Robolectric.buildActivity(MainActivity.class).setup();
@@ -53,7 +53,7 @@ public class SignInTest {
     }
 
     @After public void stop() {
-        I18n.use(false);
+        AppLanguage.use(false);
         controller.pause().stop().destroy();
     }
 
@@ -138,7 +138,7 @@ public class SignInTest {
     }
 
     @Test public void signOutIsAskedInEnglish() throws Exception {
-        I18n.use(true);
+        AppLanguage.use(true);
 
         fixture.activity.signIn.signOut();
 
@@ -149,7 +149,7 @@ public class SignInTest {
 
     @Test public void unsavedChangesAreExplainedInEnglish() throws Exception {
         fixture.set("outstanding", 1);
-        I18n.use(true);
+        AppLanguage.use(true);
 
         fixture.activity.signIn.signOut();
 

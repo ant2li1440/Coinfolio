@@ -92,13 +92,13 @@ class BackupVersionsTest {
     private val copies = BackupActions(activity, host, disk)
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceFiles(BackupFiles(activity.contentResolver, disk))
     }
 
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -160,7 +160,7 @@ class BackupVersionsTest {
     }
 
     @Test fun theListOfCopiesIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         oneCopy()
         openVersions()
         answer()

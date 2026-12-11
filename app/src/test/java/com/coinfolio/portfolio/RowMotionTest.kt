@@ -76,7 +76,7 @@ class RowMotionTest {
 
     @Before fun start() {
         ShadowChoreographer.setPaused(true)
-        I18n.use(false)
+        AppLanguage.use(false)
         motion.start()
     }
 
