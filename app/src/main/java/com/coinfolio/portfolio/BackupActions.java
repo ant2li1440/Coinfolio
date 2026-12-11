@@ -261,7 +261,8 @@ final class BackupActions {
         ops.sort((x, y) -> x.date.compareTo(y.date));
         for (Portfolio.BalanceOperation o : ops) {
             Portfolio.Asset a = host.asset(o.coin);
-            rows.add(row(LocalDate.parse(o.date), AssetViewModel.title(o), a.name, a.symbol, o.quantity,
+            String type = Texts.get(activity, AssetViewModel.title(o));
+            rows.add(row(LocalDate.parse(o.date), type, a.name, a.symbol, o.quantity,
                     o.isPriced() ? usd(o.price) : null, o.isPriced() ? usd(o.proceeds) : null, o.note));
         }
         sheets.add(new XlsxExport.Sheet(en ? "Operations" : "Операции",

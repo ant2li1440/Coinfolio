@@ -1,10 +1,14 @@
 package com.coinfolio.portfolio.ui.asset
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.coinfolio.portfolio.Formats
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,22 +25,23 @@ enum class AssetTab(val key: String) {
 /** Colour role of a figure; the screen maps it to the palette. */
 enum class Tone { TEXT, MUTED, POSITIVE, NEGATIVE }
 
-/** One labelled number of the coin's statement. */
-data class Figure(val label: String, val value: String, val tone: Tone = Tone.TEXT)
+/** One number of the coin's statement, under the app's text [label]. */
+data class Figure(@StringRes val label: Int, val value: String, val tone: Tone = Tone.TEXT)
 
-/** One line of the coin's ledger; exactly one of [purchase] and [operation] is set. */
+/** One line of the coin's ledger, its kind the app's text [title]; exactly one of [purchase] and [operation] is set. */
 data class LedgerLine(
     val key: String,
-    val title: String,
+    @StringRes val title: Int,
     val date: String,
     val amount: String,
-    val detail: String,
+    val detail: UiText,
     val tone: Tone,
     val purchase: Portfolio.Purchase? = null,
     val operation: Portfolio.BalanceOperation? = null,
 ) {
-    /** Read by TalkBack for the whole line. */
-    val description: String get() = "$title $date. $amount. Изменить или удалить"
+    /** Read by TalkBack for the whole line, in the language [context]'s app shows. */
+    fun description(context: Context): String =
+        Texts.get(context, R.string.ledger_line_said, Texts.get(context, title), date, amount)
 }
 
 data class AssetUiState(
@@ -44,10 +49,10 @@ data class AssetUiState(
     val tab: AssetTab,
     /** Pairs of figures, one row each; empty while the coin has no purchases. */
     val statement: List<Pair<Figure, Figure>>,
-    /** Shown under the statement when the balance went negative. */
-    val warning: String?,
-    /** Overview: why there is no statement; operations: why the ledger is empty. */
-    val note: String?,
+    /** Shown under the statement when the balance went negative: the app's text. */
+    @StringRes val warning: Int?,
+    /** Overview: why there is no statement; operations: why the ledger is empty. The app's text. */
+    @StringRes val note: Int?,
     val ledger: List<LedgerLine>,
 )
 
@@ -93,13 +98,13 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
         val f = Fmt(i.hidden)
         mutable.value = if (tab == AssetTab.OVERVIEW) {
             AssetUiState(i.coin, tab, overview(h, i.quote, i.value, f),
-                if (h != null && !h.balanceValid) "Отрицательный остаток. Проверьте операции." else null,
-                if (h != null) null else if (i.ready) "Актив без покупок" else "Загружаем портфель…",
+                if (h != null && !h.balanceValid) R.string.negative_balance else null,
+                if (h != null) null else if (i.ready) R.string.asset_without_purchases else R.string.loading_portfolio,
                 emptyList())
         } else {
             val ledger = ledger(i.coin, i.purchases, i.operations, i.symbols, i.hidden)
             AssetUiState(i.coin, tab, h?.let { totals(it, f) } ?: emptyList(), null,
-                if (ledger.isEmpty()) "Операций по этой монете пока нет." else null, ledger)
+                if (ledger.isEmpty()) R.string.no_coin_operations else null, ledger)
         }
     }
 
@@ -129,29 +134,31 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
             val change = if (profit == null || !(h.grossCost > 0)) null else profit / h.grossCost * 100
             val tone = f.tone(profit)
             val sold = h.realized != 0.0
-            val result = if (sold) Figure("Реализовано продажами", f.signedMoney(h.realized), f.tone(h.realized))
-                else Figure("Прибыль / убыток", f.signedMoney(profit), tone)
+            val result = if (sold) Figure(R.string.realized_by_sales, f.signedMoney(h.realized), f.tone(h.realized))
+                else Figure(R.string.profit_loss, f.signedMoney(profit), tone)
             // Break-even differs from the average buy price only through fees and adjustments;
             // under a 10% difference one figure (the average buy price) says it all.
             val same = !h.average.isFinite() || !h.tradeAverage.isFinite() || h.tradeAverage <= 0 ||
                 Math.abs(h.average - h.tradeAverage) < h.tradeAverage * SAME_PRICE_SHARE
             val rows = mutableListOf(
-                Figure("Количество", f.quantity(h.quantity)) to Figure("Текущая цена", f.unitPrice(quote)),
-                Figure("Вложено", f.money(h.cost)) to Figure("Средняя цена покупки", f.unitPrice(h.tradeAverage)),
+                Figure(R.string.quantity, f.quantity(h.quantity)) to Figure(R.string.current_price, f.unitPrice(quote)),
+                Figure(R.string.put_in, f.money(h.cost)) to
+                    Figure(R.string.average_buy_price, f.unitPrice(h.tradeAverage)),
             )
             rows += if (same) {
-                result to (if (sold) Figure("Прибыль / убыток", f.signedMoney(profit), tone)
-                    else Figure("Доходность", f.signedPercent(change), tone))
+                result to (if (sold) Figure(R.string.profit_loss, f.signedMoney(profit), tone)
+                    else Figure(R.string.return_figure, f.signedPercent(change), tone))
             } else {
-                Figure("Безубыточность", f.unitPrice(h.average)) to result
+                Figure(R.string.break_even, f.unitPrice(h.average)) to result
             }
             return rows
         }
 
         private fun totals(h: Portfolio.Holding, f: Fmt) = listOf(
-            Figure("Куплено", f.quantity(h.purchasedQuantity)) to Figure("Продано", f.quantity(h.soldQuantity)),
-            Figure("Комиссии", f.quantity(h.feeQuantity)) to
-                Figure("Корректировки", f.signedQuantity(h.adjustmentQuantity)),
+            Figure(R.string.bought, f.quantity(h.purchasedQuantity)) to
+                Figure(R.string.sold, f.quantity(h.soldQuantity)),
+            Figure(R.string.fees, f.quantity(h.feeQuantity)) to
+                Figure(R.string.adjustments, f.signedQuantity(h.adjustmentQuantity)),
         )
 
         /** Every purchase and operation of [coin], newest first (the sort is stable: purchases first on a tie). */
@@ -164,23 +171,24 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
                 val swap = p.id.startsWith("swap_")
                 val detail = if (swap) {
                     val from = operations.firstOrNull { it.id == p.id }?.let { symbols.of(it.coin) }
-                    (if (from == null) "" else I18n.t("из ", "from ") + from + " · ") +
-                        I18n.t("сделка ", "trade ") + f.money(p.invested)
+                    if (from == null) UiText.Resource(R.string.trade_amount, listOf(f.money(p.invested)))
+                    else UiText.Resource(R.string.from_coin_trade, listOf(from, f.money(p.invested)))
                 } else {
-                    I18n.t("по ", "at ") + f.unitPrice(p.price) + I18n.t(" · вложено ", " · invested ") +
-                        f.money(p.invested)
+                    UiText.Resource(R.string.at_price_invested, listOf(f.unitPrice(p.price), f.money(p.invested)))
                 }
-                lines += p.date to LedgerLine("p:" + p.id, if (swap) "Обмен" else "Покупка",
+                lines += p.date to LedgerLine("p:" + p.id, if (swap) R.string.swap else R.string.purchase,
                     Portfolio.displayDate(p.date), "+" + f.quantity(p.quantity), detail, Tone.TEXT, purchase = p)
             }
             for (o in operations) if (o.coin == coin) {
                 val detail = when {
-                    o.id.startsWith("swap_") -> o.note + " · сделка " + f.money(o.proceeds)
-                    o.isSale() -> I18n.t("по ", "at ") + f.unitPrice(o.price) +
-                        I18n.t(" · получено ", " · received ") + f.money(o.proceeds)
-                    o.isIncome() -> I18n.t("по ", "at ") + f.unitPrice(o.price) +
-                        I18n.t(" · доход ", " · income ") + f.money(o.proceeds)
-                    else -> if (o.note.isEmpty() || !hidden) o.note else HIDDEN
+                    // The note was written in Russian when the swap was made: said as I18n.tr says it.
+                    o.id.startsWith("swap_") ->
+                        UiText.Resource(R.string.note_trade, listOf(UiText.Made(o.note), f.money(o.proceeds)))
+                    o.isSale() ->
+                        UiText.Resource(R.string.at_price_received, listOf(f.unitPrice(o.price), f.money(o.proceeds)))
+                    o.isIncome() ->
+                        UiText.Resource(R.string.at_price_income, listOf(f.unitPrice(o.price), f.money(o.proceeds)))
+                    else -> UiText.Made(if (o.note.isEmpty() || !hidden) o.note else HIDDEN)
                 }
                 lines += o.date to LedgerLine("o:" + o.id, title(o), Portfolio.displayDate(o.date),
                     f.signedQuantity(o.quantity), detail, if (o.quantity < 0) Tone.MUTED else Tone.TEXT, operation = o)
@@ -188,12 +196,15 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
             return lines.sortedWith { a, b -> b.first.compareTo(a.first) }.map { it.second }
         }
 
-        @JvmStatic fun title(o: Portfolio.BalanceOperation): String = when {
-            o.id.startsWith("swap_") -> "Обмен"
-            o.isSale() -> "Продажа"
-            o.isIncome() -> "Начисление"
-            o.type == "fee" -> "Комиссия"
-            else -> "Корректировка"
+        /** The app's text that names [o]'s kind. */
+        @StringRes
+        @JvmStatic
+        fun title(o: Portfolio.BalanceOperation): Int = when {
+            o.id.startsWith("swap_") -> R.string.swap
+            o.isSale() -> R.string.sale
+            o.isIncome() -> R.string.income
+            o.type == "fee" -> R.string.fee
+            else -> R.string.adjustment
         }
     }
 }

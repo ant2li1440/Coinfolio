@@ -151,4 +151,37 @@
     <!-- In quotes: the two spaces after the star are kept. -->
     <string name="portfolio_analysis_button">"✦  Анализ портфеля"</string>
     <string name="portfolio_analysis_said">Анализ портфеля: структура, риск и главные факторы результата</string>
+
+    <!-- A coin's page: its figures, notes and ledger. -->
+    <!-- What a screen reader hears for a line of the coin's ledger. %1$s: its kind, «Покупка»; %2$s: its date;
+         %3$s: its amount, "+0,25". -->
+    <string name="ledger_line_said">%1$s %2$s. %3$s. Изменить или удалить</string>
+    <string name="asset_without_purchases">Актив без покупок</string>
+    <string name="no_coin_operations">Операций по этой монете пока нет.</string>
+    <string name="realized_by_sales">Реализовано продажами</string>
+    <string name="profit_loss">Прибыль / убыток</string>
+    <string name="quantity">Количество</string>
+    <string name="current_price">Текущая цена</string>
+    <string name="put_in">Вложено</string>
+    <string name="average_buy_price">Средняя цена покупки</string>
+    <string name="break_even">Безубыточность</string>
+    <string name="bought">Куплено</string>
+    <string name="sold">Продано</string>
+    <string name="fees">Комиссии</string>
+    <string name="adjustments">Корректировки</string>
+    <!-- Under a line of the ledger. The last %s: money, "$1 500,00". The one before it: the coin given ("BTC"),
+         the price of one coin, or the note written when a swap was made ("Обмен на ETH"). -->
+    <string name="trade_amount">сделка %1$s</string>
+    <string name="from_coin_trade">из %1$s · сделка %2$s</string>
+    <string name="at_price_invested">по %1$s · вложено %2$s</string>
+    <string name="at_price_received">по %1$s · получено %2$s</string>
+    <string name="at_price_income">по %1$s · доход %2$s</string>
+    <string name="note_trade">%1$s · сделка %2$s</string>
+    <!-- Kinds of the ledger's lines. -->
+    <string name="swap">Обмен</string>
+    <string name="purchase">Покупка</string>
+    <string name="sale">Продажа</string>
+    <string name="income">Начисление</string>
+    <string name="fee">Комиссия</string>
+    <string name="adjustment">Корректировка</string>
 </resources>

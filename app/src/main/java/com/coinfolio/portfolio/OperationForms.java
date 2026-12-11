@@ -61,12 +61,14 @@ final class OperationForms {
         void toast(String message);
     }
 
+    private final Activity activity;
     private final Host host;
     private final FormParts parts;
     private final PurchaseForm purchaseForm;
     private final TradeForms trade;
 
     OperationForms(Activity activity, ViewKit kit, Host host) {
+        this.activity = activity;
         this.host = host;
         parts = new FormParts(activity, kit, host);
         purchaseForm = new PurchaseForm(parts);
@@ -117,7 +119,7 @@ final class OperationForms {
         }
         if (!host.requireRevealed()) return;
         BooleanSupplier session = host.session();
-        host.question().setTitle(AssetViewModel.title(o) + " · " + Portfolio.displayDate(o.date))
+        host.question().setTitle(Texts.get(activity, AssetViewModel.title(o)) + " · " + Portfolio.displayDate(o.date))
                 .setItems(new String[]{"Изменить операцию", "Удалить операцию"}, (d, index) -> {
                     if (!session.getAsBoolean()) return;
                     if (index == 0) {

@@ -121,4 +121,32 @@
     <string name="open_details_said">%1$s. Open details</string>
     <string name="portfolio_analysis_button">"✦  Portfolio analysis"</string>
     <string name="portfolio_analysis_said">Portfolio analysis: structure, risk and main drivers of the result</string>
+
+    <!-- A coin's page: its figures, notes and ledger. -->
+    <string name="ledger_line_said">%1$s %2$s. %3$s. Edit or delete</string>
+    <string name="asset_without_purchases">Asset without purchases</string>
+    <string name="no_coin_operations">No operations for this coin yet.</string>
+    <string name="realized_by_sales">Realised by sales</string>
+    <string name="profit_loss">Profit / loss</string>
+    <string name="quantity">Quantity</string>
+    <string name="current_price">Current price</string>
+    <string name="put_in">Invested</string>
+    <string name="average_buy_price">Average buy price</string>
+    <string name="break_even">Break-even</string>
+    <string name="bought">Bought</string>
+    <string name="sold">Sold</string>
+    <string name="fees">Fees</string>
+    <string name="adjustments">Adjustments</string>
+    <string name="trade_amount">trade %1$s</string>
+    <string name="from_coin_trade">from %1$s · trade %2$s</string>
+    <string name="at_price_invested">at %1$s · invested %2$s</string>
+    <string name="at_price_received">at %1$s · received %2$s</string>
+    <string name="at_price_income">at %1$s · income %2$s</string>
+    <string name="note_trade">%1$s · trade %2$s</string>
+    <string name="swap">Swap</string>
+    <string name="purchase">Purchase</string>
+    <string name="sale">Sale</string>
+    <string name="income">Income</string>
+    <string name="fee">Fee</string>
+    <string name="adjustment">Adjustment</string>
 </resources>
