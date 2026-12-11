@@ -86,6 +86,12 @@ final class FormParts {
         return Portfolio.parseDisplayDate(typed.trim());
     }
 
+    /** The operation [id] of the portfolio: null if it holds none (deleted since, on another device) or [id] is. */
+    Portfolio.BalanceOperation operation(String id) {
+        for (Portfolio.BalanceOperation o : host.operations()) if (o.id.equals(id)) return o;
+        return null;
+    }
+
     boolean canEdit() {
         return host.requireRevealed() && host.signedIn() && host.requireLedgerReady();
     }

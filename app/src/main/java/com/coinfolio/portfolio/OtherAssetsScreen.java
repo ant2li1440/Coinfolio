@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
+import android.os.Bundle;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -61,9 +62,15 @@ final class OtherAssetsScreen {
         void delete(String id);
         KitDialog.Builder question();
         void showForm(Dialog dialog);
+        /** Where the form is kept across a recreation (FormMemory); by default nowhere: a memory no one saves. */
+        default FormMemory forms() {
+            return new FormMemory();
+        }
     }
 
     static final String PRIVATE_VALUE = "••••";
+    /** The other-asset form in FormMemory. */
+    static final String KIND = "otherAsset";
 
     /** What the form's fields say: no hint, and a screen reader reads each as it is, as it read their EditTexts. */
     private static final KitFieldWords NO_WORDS = new KitFieldWords("", "");
@@ -191,12 +198,15 @@ final class OtherAssetsScreen {
     void showEditor(Portfolio.OtherAsset existing) {
         if (!host.canEdit()) return;
         BooleanSupplier session = host.session();
-        KitFieldState name = new KitFieldState(existing == null ? "" : existing.name);
-        KitFieldState value = new KitFieldState(existing == null ? "" : Double.toString(existing.value));
+        FormMemory.Form kept = host.forms().open(KIND, args(existing));
+        KitFieldState name = kept.field("name", existing == null ? "" : existing.name);
+        KitFieldState value = kept.field("value", existing == null ? "" : Double.toString(existing.value));
         List<String> codes = Arrays.asList("USD", "RUB", "EUR");
         String shown = Formats.getCurrency();
-        String[] currency = {existing != null ? existing.currency
-                : "RUB".equals(shown) || "EUR".equals(shown) ? shown : "USD"};
+        // The currency chosen, kept with the form.
+        String[] currency = kept.words("currency", 1);
+        if (currency[0] == null) currency[0] = existing != null ? existing.currency
+                : "RUB".equals(shown) || "EUR".equals(shown) ? shown : "USD";
         FormChoice currencies = new FormChoice(codes, codes.indexOf(currency[0]), text(R.string.currency_said),
                 i -> currency[0] = codes.get(i));
         KitLineText error = new KitLineText();
@@ -233,6 +243,34 @@ final class OtherAssetsScreen {
             }
         });
         host.showForm(dialog);
+        kept.shown(dialog);
+    }
+
+    /** What opens the form of [existing] (null: a new asset) again: the asset as it was when the form opened. */
+    private static Bundle args(Portfolio.OtherAsset existing) {
+        Bundle args = new Bundle();
+        if (existing == null) return args;
+        args.putString("asset", existing.id);
+        args.putString("name", existing.name);
+        args.putDouble("value", existing.value);
+        args.putString("currency", existing.currency);
+        return args;
+    }
+
+    /**
+     * Opens the form kept before a recreation (FormMemory) again, for the asset it edited or a new one. The other
+     * assets may come after the rest of the portfolio has loaded: an asset not among them yet is edited as the form
+     * had it.
+     */
+    void reopen(Bundle args) {
+        String id = args.getString("asset");
+        Portfolio.OtherAsset existing = null;
+        for (Portfolio.OtherAsset a : host.otherAssets()) if (a.id.equals(id)) existing = a;
+        if (id != null && existing == null) {
+            existing = new Portfolio.OtherAsset(id, args.getString("name"), args.getDouble("value"),
+                    args.getString("currency"));
+        }
+        showEditor(existing);
     }
 
     private String text(int id) {

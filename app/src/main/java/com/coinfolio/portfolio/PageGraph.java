@@ -113,6 +113,7 @@ final class PageGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void toast(String message){a.toast(message);}
             @Override public void post(Runnable action){a.timers.post(action);}
+            @Override public FormMemory forms(){return a.formMemory;}
         });
         return booksScreen;
     }
