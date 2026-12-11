@@ -194,6 +194,7 @@ final class ServiceGraph {
             @Override public void showForm(android.app.Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public void show(android.app.Dialog dialog){a.dialogs().show(dialog);}
             @Override public void toast(String message){a.toast(message);}
+            @Override public FormMemory forms(){return a.formMemory;}
         });
         return operationForms;
     }

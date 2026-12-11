@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.os.Bundle
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.LedgerRepository
@@ -12,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -23,6 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** Cloud snapshots reach the real MainActivity through LedgerRepository and show up on screen. */
 @RunWith(RobolectricTestRunner::class)
@@ -121,6 +124,41 @@ class LedgerFlowTest {
         // 150 LINK · 18.7 = 2 805 less.
         assertEquals(54341.64, total(), 0.005)
         assertEquals(buys.size - 1, (fixture.get("purchases") as List<*>).size)
+    }
+
+    /**
+     * The purchase form kept before a recreation (under «openForm» in the saved state, as installed versions keep it:
+     * FormMemory) opens again with what was typed once the portfolio has loaded, and not before.
+     */
+    @Test fun theFormKeptOpensAgainOnceThePortfolioHasLoaded() {
+        val typed = Bundle().apply {
+            putString("date", "20-05-2026")
+            putString("price", "60000")
+            putString("quantity", "0.1")
+            putString("paid", "6010")
+        }
+        val form = Bundle().apply {
+            putString("kind", "purchase")
+            putBundle("args", Bundle().apply { putString("coin", "bitcoin") })
+            putBundle("fields", typed)
+            putBundle("flags", Bundle().apply { putBoolean("typedOver", true) })
+        }
+        fixture.activity.formMemory.restore(Bundle().apply { putBundle("openForm", form) })
+        val before = ShadowDialog.getLatestDialog()
+        source.observer!!.onData(buys, false, false)
+        idle()
+        assertSame("Not before the coins and operations have loaded too", before, ShadowDialog.getLatestDialog())
+
+        deliver()
+
+        val dialog = ShadowDialog.getLatestDialog()
+        assertTrue("The form opens again", dialog !== before && dialog.isShowing)
+        compose.waitForIdleIfShown()
+        idle()
+        val fields = UiFields.all(dialog.window!!.decorView).map { it.text }
+        dialog.dismiss()
+        assertEquals(listOf("20-05-2026", "60000", "0.1", "6010"), fields)
+        assertFalse("Once", fixture.activity.formMemory.waiting())
     }
 
     @Test fun errorsReachTheStatusFields() {

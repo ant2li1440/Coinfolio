@@ -9,7 +9,8 @@ import java.util.*;
 
 /**
  * Opens an account or another portfolio of it: closes everything that belonged to the previous one,
- * restores the screen saved before a recreation, and starts listening to the new ledger.
+ * restores the screen saved before a recreation, and starts listening to the new ledger; once it
+ * has loaded, opens again the form that was open before the recreation (FormMemory).
  */
 final class AccountSwitch {
     private final MainActivity a;
@@ -62,6 +63,7 @@ final class AccountSwitch {
         if (restoreUiPending && uid != null && uid.equals(restoredUiUid)) {
             nav.selectedCoinId = Portfolio.validCoinId(restoredCoin) ? restoredCoin : null;
         } else {
+            a.formMemory.forget();
             if (restoreUiPending) nav.selectedSection = "portfolio";
             a.models.portfolioModel().reset();
             a.models.assetModel().setTab(AssetTab.OVERVIEW);
@@ -90,6 +92,8 @@ final class AccountSwitch {
 
     void applyLedger(LedgerState was, LedgerState now) {
         a.services.sync().apply(was, now);
+        // The form kept before a recreation opens again once the portfolio it writes to has loaded.
+        if (a.formMemory.waiting() && a.services.sync().ready()) a.formMemory.reopen(a.services.forms()::reopen);
     }
 
     /** Opens another portfolio: the whole app switches to its records, like a separate account. */

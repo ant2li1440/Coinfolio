@@ -97,6 +97,38 @@ public class SavedScreenTest {
         assertEquals("portfolio", activity.nav.selectedSection);
     }
 
+    @Test public void theOpenFormIsSavedAndRestoredUnderItsKey() {
+        android.app.Dialog dialog = new android.app.Dialog(activity);
+        dialog.show();
+        FormMemory.Form form = activity.formMemory.open("purchase", new Bundle());
+        form.field("price", "60000");
+        form.shown(dialog);
+        Bundle state = new Bundle();
+
+        activity.saved.save(state);
+        dialog.dismiss();
+
+        assertEquals("purchase", state.getBundle("openForm").getString("kind"));
+        assertEquals("60000", state.getBundle("openForm").getBundle("fields").getString("price"));
+        activity.saved.restore(state);
+        assertTrue(activity.formMemory.waiting());
+    }
+
+    /** The account restored is another (here: none, signed out since): the form kept does not open again. */
+    @Test public void aFormKeptForAnotherAccountDoesNotOpenAgain() {
+        Bundle form = new Bundle();
+        form.putString("kind", "purchase");
+        Bundle state = new Bundle();
+        state.putString("uiUid", "screen-user");
+        state.putBundle("openForm", form);
+        activity.saved.restore(state);
+        activity.account.activeUid = "screen-user";
+
+        activity.switcher.switchAccount(null);
+
+        assertFalse(activity.formMemory.waiting());
+    }
+
     @Test public void aFreshStartRestoresNothing() {
         activity.switcher.restoreUiPending = false;
 
