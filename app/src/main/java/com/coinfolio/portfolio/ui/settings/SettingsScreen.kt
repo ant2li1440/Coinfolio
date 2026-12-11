@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -30,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import com.coinfolio.portfolio.ui.kit.PagePart
@@ -84,6 +85,7 @@ private fun SettingsRowView(row: SettingsRow, colors: SettingsColors, motion: Bo
     val pressed by interaction.collectIsPressedAsState()
     val target = if (motion && pressed) .97f else 1f
     val scale by animateFloatAsState(target, tween(if (pressed) 120 else 150), label = "press")
+    val context = LocalContext.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -95,8 +97,9 @@ private fun SettingsRowView(row: SettingsRow, colors: SettingsColors, motion: Bo
     ) {
         Glyph(row.glyph, colors.accent, Modifier.size(30.dp))
         Column(Modifier.weight(1f).padding(start = 8.dp, end = 5.dp)) {
-            Text(I18n.tr(row.title)!!, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(colors.text))
-            Text(I18n.tr(row.subtitle)!!, style = VogueType.text(12.sp), color = Color(colors.of(row.tone)),
+            Text(Texts.get(context, row.title), style = VogueType.text(15.sp, FontWeight.SemiBold),
+                color = Color(colors.text))
+            Text(row.subtitle.said(context), style = VogueType.text(12.sp), color = Color(colors.of(row.tone)),
                 modifier = Modifier.padding(top = 3.dp))
         }
         Glyph("chevron", colors.text, Modifier.size(width = 20.dp, height = 32.dp))

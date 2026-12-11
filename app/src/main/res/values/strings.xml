@@ -16,4 +16,31 @@
     <string name="export_excel">Экспорт в Excel</string>
     <string name="export_json">Экспорт JSON</string>
     <string name="import_json">Импорт JSON</string>
+
+    <!-- The settings list: its rows' titles, also the titles of their dialogs. -->
+    <string name="appearance">Внешний вид</string>
+    <string name="data_and_sources">Данные и источники</string>
+    <string name="exchanges">Биржи</string>
+    <string name="language">Язык</string>
+    <string name="notifications">Уведомления</string>
+    <string name="backup">Резервная копия</string>
+    <string name="account_and_sync">Аккаунт и синхронизация</string>
+    <string name="about">О приложении</string>
+
+    <!-- What the settings list says under its rows. -->
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Авто · системная тема</string>
+    <string name="settings_data_summary">Текущие котировки, история</string>
+    <string name="settings_exchanges_none">Binance, OKX · только чтение</string>
+    <!-- %1$s: the exchanges connected, "Binance, OKX". -->
+    <string name="settings_exchanges_connected">Подключено: %1$s</string>
+    <!-- A language is named in itself, whatever language the app shows. -->
+    <string name="language_russian" translatable="false">Русский</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_system">Как в системе</string>
+    <!-- %1$s: the time of the daily summary, "21:30". -->
+    <string name="daily_summary_at">Ежедневная сводка в %1$s</string>
+    <string name="notifications_off">Выключены</string>
+    <string name="settings_backup_summary">Автокопии и JSON</string>
 </resources>

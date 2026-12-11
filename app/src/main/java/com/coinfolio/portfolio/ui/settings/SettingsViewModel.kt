@@ -1,11 +1,14 @@
 package com.coinfolio.portfolio.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SettingsSnapshot
+import com.coinfolio.portfolio.ui.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +21,8 @@ enum class SettingsItem { APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, 
 /** Colour role of a subtitle; the screen maps it to the palette. */
 enum class Tone { MUTED, ACCENT, POSITIVE, NEGATIVE }
 
-data class SettingsRow(val item: SettingsItem, val glyph: String, val title: String, val subtitle: String,
+/** A row of the list: its [title] one of the app's texts, its [subtitle] said by the screen in the app's language. */
+data class SettingsRow(val item: SettingsItem, val glyph: String, @StringRes val title: Int, val subtitle: UiText,
                        val tone: Tone = Tone.MUTED)
 
 /** Sync line of the account row, set by the screen that owns the cloud connection. */
@@ -51,22 +55,36 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun setDailySummaryTime(hour: Int, minute: Int) { repository.setDailySummaryTime(hour, minute); refresh() }
 
     companion object {
-        /** The list exactly as the View version built it. */
+        /** The list exactly as the View version built it, its texts in the app's resources. */
         @JvmStatic fun rows(s: SettingsSnapshot, cloud: CloudStatus): SettingsUiState {
-            val theme = when (s.theme) { "light" -> "Светлая"; "dark" -> "Тёмная"; else -> "Авто · системная тема" }
-            val language = when (s.language) { I18n.EN -> "English"; I18n.RU -> "Русский"; else -> "Как в системе" }
-            val exchanges = if (s.connectedExchanges.isEmpty()) "Binance, OKX · только чтение"
-                else I18n.t("Подключено: ", "Connected: ") + s.connectedExchanges.joinToString(", ")
-            val notifications = if (s.dailySummary) "Ежедневная сводка в " + s.dailySummaryTime else "Выключены"
+            val theme = when (s.theme) {
+                "light" -> R.string.theme_light
+                "dark" -> R.string.theme_dark
+                else -> R.string.theme_system
+            }
+            val language = when (s.language) {
+                I18n.EN -> R.string.language_english
+                I18n.RU -> R.string.language_russian
+                else -> R.string.language_system
+            }
+            val connected = s.connectedExchanges.joinToString(", ")
+            val exchanges = if (s.connectedExchanges.isEmpty()) UiText.Resource(R.string.settings_exchanges_none)
+                else UiText.Resource(R.string.settings_exchanges_connected, listOf(connected))
+            val notifications =
+                if (s.dailySummary) UiText.Resource(R.string.daily_summary_at, listOf(s.dailySummaryTime))
+                else UiText.Resource(R.string.notifications_off)
             return SettingsUiState(listOf(
-                SettingsRow(SettingsItem.APPEARANCE, "sun", "Внешний вид", theme),
-                SettingsRow(SettingsItem.DATA, "coins", "Данные и источники", "Текущие котировки, история"),
-                SettingsRow(SettingsItem.EXCHANGES, "exchange", "Биржи", exchanges),
-                SettingsRow(SettingsItem.LANGUAGE, "globe", "Язык", language),
-                SettingsRow(SettingsItem.NOTIFICATIONS, "bell", "Уведомления", notifications),
-                SettingsRow(SettingsItem.BACKUP, "cloud", "Резервная копия", "Автокопии и JSON"),
-                SettingsRow(SettingsItem.ACCOUNT, "check", "Аккаунт и синхронизация", cloud.text, cloud.tone),
-                SettingsRow(SettingsItem.ABOUT, "info", "О приложении", "Coinfolio " + s.version),
+                SettingsRow(SettingsItem.APPEARANCE, "sun", R.string.appearance, UiText.Resource(theme)),
+                SettingsRow(SettingsItem.DATA, "coins", R.string.data_and_sources,
+                    UiText.Resource(R.string.settings_data_summary)),
+                SettingsRow(SettingsItem.EXCHANGES, "exchange", R.string.exchanges, exchanges),
+                SettingsRow(SettingsItem.LANGUAGE, "globe", R.string.language, UiText.Resource(language)),
+                SettingsRow(SettingsItem.NOTIFICATIONS, "bell", R.string.notifications, notifications),
+                SettingsRow(SettingsItem.BACKUP, "cloud", R.string.backup,
+                    UiText.Resource(R.string.settings_backup_summary)),
+                SettingsRow(SettingsItem.ACCOUNT, "check", R.string.account_and_sync, UiText.Made(cloud.text),
+                    cloud.tone),
+                SettingsRow(SettingsItem.ABOUT, "info", R.string.about, UiText.Made("Coinfolio " + s.version)),
             ))
         }
 
