@@ -179,10 +179,10 @@ fun TodayPage(state: TodayState, c: InsightsColors, press: Boolean, actions: Ins
             KitSpaced(appText(R.string.vs_value_day_ago, signed(state, today.percent, Formats::signedPercent)), 13.sp,
                 c.muted)
         }
-        KitSpaced(Insights.todayStory(today), 14.sp, c.ink)
+        val context = LocalContext.current
+        KitSpaced(Insights.todayStory(context, today), 14.sp, c.ink)
         Spacer(Modifier.height(14.dp))
         KitHairline(c.line)
-        val context = LocalContext.current
         for (line in moverLines(context, state, c, actions::assetName)) {
             MoverRow(line, c, press) { actions.openAsset(line.coin) }
         }

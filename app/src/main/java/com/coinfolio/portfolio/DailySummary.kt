@@ -205,12 +205,11 @@ object DailySummary {
     // ---- notification
 
     /** "Портфель +$50,00 (+2,5%) · больше всего BTC +10%", or percentages only in hidden mode. */
-    @JvmStatic fun headline(t: Insights.Today, hidden: Boolean): String =
-        if (!hidden) Insights.todayLine(t)
-        else I18n.t("Портфель ", "Portfolio ") + (t.percent?.let { Formats.signedPercent(it) } ?: "") +
-            I18n.t(" за сутки", " in 24 hours") +
+    @JvmStatic fun headline(c: Context, t: Insights.Today, hidden: Boolean): String =
+        if (!hidden) Insights.todayLine(c, t)
+        else Texts.get(c, R.string.portfolio_change_hidden, t.percent?.let { Formats.signedPercent(it) } ?: "") +
             (t.movers.firstOrNull()?.changeTodayPercent?.let {
-                I18n.t(" · больше всего ", " · most: ") + "${t.movers.first().symbol} ${Formats.signedPercent(it)}"
+                Texts.get(c, R.string.moved_most, "${t.movers.first().symbol} ${Formats.signedPercent(it)}")
             } ?: "")
 
     private fun notify(c: Context, snap: Snapshot, state: State) {
@@ -223,14 +222,14 @@ object DailySummary {
             channel.description = I18n.tr("Раз в день: как изменился портфель и какие монеты повлияли сильнее всего")
             manager.createNotificationChannel(channel)
         }
-        val head = headline(today, snap.hidden)
+        val head = headline(c, today, snap.hidden)
         val details = StringBuilder(head).append('\n')
         if (!snap.hidden && state.value != null) {
             details.append(I18n.t("Стоимость ", "Value ")).append(Formats.money(state.value))
             state.profit?.let { details.append(I18n.t(" · результат ", " · result ")).append(Formats.signedMoney(it)) }
             details.append('\n')
         }
-        details.append(Insights.todayStory(today))
+        details.append(Insights.todayStory(c, today))
         val app = Intent(c, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

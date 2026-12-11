@@ -198,7 +198,7 @@ final class ScreenRenderer {
         }
         boolean compose = insightsFresh;
         insightsFresh = false;
-        return insights.analysis(Insights.analyze(a.pages.homeSummary().facts(data)), compose);
+        return insights.analysis(Insights.analyze(a, a.pages.homeSummary().facts(data)), compose);
     }
 
     /** Writes the sync state into the line under the page and into the settings list. */

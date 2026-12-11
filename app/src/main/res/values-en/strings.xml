@@ -511,4 +511,51 @@
     <string name="sheet_sold">sold</string>
     <string name="sheet_swap">swap</string>
     <string name="sheet_purchase">purchase</string>
+    <string name="risk_no_data">no data</string>
+    <string name="moderate">moderate</string>
+    <string name="analysis_needs_quotes">The analysis needs quotes for every coin. Refresh prices and try again.</string>
+    <string name="reason_one_coin">one coin is %1$s of the portfolio</string>
+    <string name="reason_altcoins">altcoins %1$s</string>
+    <string name="reason_memecoins">memecoins %1$s</string>
+    <string name="reason_swings">strong swings</string>
+    <string name="reason_stablecoins">stablecoins soften the risk (%1$s)</string>
+    <string name="what_drives_risk">What drives the risk</string>
+    <string name="no_imbalances">No notable imbalances.</string>
+    <string name="structure">Structure</string>
+    <string name="structure_text">BTC and ETH %1$s, altcoins %2$s, stablecoins %3$s, memecoins %4$s. Notable positions (1%% or more): %5$d.</string>
+    <string name="concentration">Concentration</string>
+    <string name="concentration_text">Largest position: %1$s (%2$s); the top three: %3$s.</string>
+    <string name="one_coin_drives_result">" One coin drives most of the result."</string>
+    <string name="money_return_text">Invested %1$s, now %2$s: %3$s (%4$s) — the return on your money.</string>
+    <string name="portfolio_return_text">" The portfolio itself, excluding top-ups, returned %1$s."</string>
+    <string name="dips_helped">" Buying the dips helped: your money earned more than the coins themselves."</string>
+    <string name="coins_did_better">" The coins did better than your money: larger purchases came at higher prices."</string>
+    <string name="main_drivers">Main drivers</string>
+    <string name="main_drivers_text">%1$s earned the most (%2$s), %3$s lost the most (%4$s).</string>
+    <string name="half_of_losses">" %1$s accounts for more than half of all losses."</string>
+    <string name="volatility">Volatility</string>
+    <string name="typical_daily_move">A typical daily move of the portfolio is about ±%1$s</string>
+    <string name="deepest_drawdown">, the deepest drawdown −%1$s</string>
+    <string name="portfolio_balanced">The portfolio is balanced</string>
+    <string name="portfolio_not_balanced">The portfolio is not balanced</string>
+    <string name="balanced_text">No coin dominates, and the share of risky assets is moderate.</string>
+    <string name="imbalance">Imbalance: %1$s.</string>
+    <string name="largest_position_above">the largest position is above %1$s</string>
+    <string name="altcoins_over_half">altcoins are more than half</string>
+    <string name="memecoins_over_10" formatted="false">memecoins are above 10%</string>
+    <string name="not_investment_advice">This describes the portfolio\'s structure and risks; it is not investment advice.</string>
+    <string name="names_and">" and "</string>
+    <string name="prices_barely_moved">Prices barely moved.</string>
+    <plurals name="portfolio_rose_driven_by">
+        <item quantity="one">The portfolio rose, driven mostly by %1$s.</item>
+        <item quantity="other">The portfolio rose, driven mostly by %1$s.</item>
+    </plurals>
+    <plurals name="portfolio_fell_driven_by">
+        <item quantity="one">The portfolio fell, driven mostly by %1$s.</item>
+        <item quantity="other">The portfolio fell, driven mostly by %1$s.</item>
+    </plurals>
+    <string name="moving_other_way">" Moving the other way: %1$s."</string>
+    <string name="portfolio_change">Portfolio %1$s</string>
+    <string name="portfolio_change_hidden">Portfolio %1$s in 24 hours</string>
+    <string name="moved_most">" · most: %1$s"</string>
 </resources>

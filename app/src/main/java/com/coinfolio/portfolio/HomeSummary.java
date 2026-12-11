@@ -278,7 +278,7 @@ final class HomeSummary {
         LivingArt.Art art = LivingArt.pick(activity, "today", null, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .42f);
         String card = text(R.string.what_happened_today)
-                + (today == null || hidden() ? "" : ". " + Insights.todayLine(today));
+                + (today == null || hidden() ? "" : ". " + Insights.todayLine(activity, today));
         String spoken = Texts.get(activity, R.string.open_details_said, card);
         TodayFrame frame = new TodayFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), art, artWidth, spoken,
                 host::openToday);

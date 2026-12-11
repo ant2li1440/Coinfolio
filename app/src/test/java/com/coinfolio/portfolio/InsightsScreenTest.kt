@@ -154,7 +154,7 @@ class InsightsScreenTest {
         assertEquals("ИЗМЕНЕНИЕ ЗА 24 ЧАСА", shown.first())
         assertTrue(shown.contains(Formats.signedMoney(-150.0)))
         assertTrue(shown.contains(Formats.signedPercent(-1.5) + " к стоимости сутки назад"))
-        assertTrue(shown.contains(Insights.todayStory(twoMovers())))
+        assertTrue(shown.contains(Insights.todayStory(activity, twoMovers())))
         assertTrue(shown.containsAll(listOf("BTC", "Bitcoin", "ETH", "Ethereum", Formats.signedMoney(50.0))))
         assertTrue(shown.contains("цена " + Formats.signedPercent(1.0)))
         assertTrue(shown.last().endsWith("Без вчерашней цены: 1 монета."))
