@@ -1,0 +1,30 @@
+package com.coinfolio.portfolio.ui
+
+import android.content.Context
+import androidx.annotation.StringRes
+import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.Texts
+
+/**
+ * A text a view model gives its screen, made with no Context at hand: one of the app's texts ([Texts]), or a text made
+ * in the code. The screen says it in the language the app shows ([said]).
+ */
+sealed interface UiText {
+    /** This text in the language [context]'s app shows. */
+    fun said(context: Context): String
+
+    /** The app's text [id], with [args] in its places (%1$s, …). */
+    data class Resource(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiText {
+        @Suppress("SpreadOperator") // a text has a few arguments: copying them costs nothing
+        override fun said(context: Context): String =
+            if (args.isEmpty()) Texts.get(context, id) else Texts.get(context, id, *args.toTypedArray())
+    }
+
+    /**
+     * A text made in the code: a name or a number, said as it is, or a Russian text not yet in the resources, which
+     * [I18n.tr] says in English.
+     */
+    data class Made(val text: String) : UiText {
+        override fun said(context: Context): String = I18n.tr(text) ?: text
+    }
+}

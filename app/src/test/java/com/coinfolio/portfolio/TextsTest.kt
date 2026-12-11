@@ -53,12 +53,16 @@ class TextsTest {
         assertEquals("In English only", emptySet<String>(), english - russian)
     }
 
-    /** Until the dictionary is gone, a text it knows says in English what it says (as I18n.tr said it before). */
+    /**
+     * Until the dictionary is gone, a text it knows says in English what it says (as I18n.tr said it before); a text
+     * said alike in both languages (not translatable, as a language's name in itself) is said as it is written.
+     */
     @Test fun aTextSaysInEnglishWhatTheDictionarySays() {
         val english = texts("values-en")
         val differ = texts("values").mapNotNull { (name, russian) ->
             val known = I18nDictionary.EN[russian.text] ?: return@mapNotNull null
-            "$name: ${english[name]?.text} ≠ $known".takeIf { english[name]?.text != known }
+            val said = if (russian.translatable) english[name]?.text else russian.text
+            "$name: $said ≠ $known".takeIf { said != known }
         }
         assertTrue(differ.joinToString("\n"), differ.isEmpty())
     }

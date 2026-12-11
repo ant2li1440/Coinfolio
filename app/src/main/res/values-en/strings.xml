@@ -12,4 +12,24 @@
     <string name="export_excel">Export to Excel</string>
     <string name="export_json">Export JSON</string>
     <string name="import_json">Import JSON</string>
+
+    <string name="appearance">Appearance</string>
+    <string name="data_and_sources">Data and sources</string>
+    <string name="exchanges">Exchanges</string>
+    <string name="language">Language</string>
+    <string name="notifications">Notifications</string>
+    <string name="backup">Backup</string>
+    <string name="account_and_sync">Account and sync</string>
+    <string name="about">About</string>
+
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">Auto · system theme</string>
+    <string name="settings_data_summary">Current quotes, history</string>
+    <string name="settings_exchanges_none">Binance, OKX · read-only</string>
+    <string name="settings_exchanges_connected">Connected: %1$s</string>
+    <string name="language_system">As on the phone</string>
+    <string name="daily_summary_at">Daily summary at %1$s</string>
+    <string name="notifications_off">Off</string>
+    <string name="settings_backup_summary">Auto backups and JSON</string>
 </resources>
