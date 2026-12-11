@@ -202,8 +202,12 @@ final class HistoryDownloads {
     }
 
     private String progress() {
-        return historyPages == 0 ? "Проверяем кэш и котировки…"
-                : "Загружаем историю · проверено пакетов: " + historyPages;
+        return historyPages == 0 ? text(R.string.history_checking_cache)
+                : text(R.string.history_loading_batches, historyPages);
+    }
+
+    private String text(int id, Object... args) {
+        return Texts.get(activity, id, args);
     }
 
     private void publish(AutomaticHistory loader, Map<String, Long> starts, long now, BooleanSupplier session,
@@ -232,8 +236,7 @@ final class HistoryDownloads {
     private void fill(HistoryStatus lines, PerformanceSeries.Frame frame, boolean hourly) {
         int muted = kit.tone(kit.muted);
         PerformanceSeries.Point first = frame.firstValued();
-        if (first == null) lines.note(hourly ? "За 24 часа пока нет котировок. Дневная история — в 7д."
-                : "За выбранный период пока нет котировок", 12, muted);
+        if (first == null) lines.note(text(hourly ? R.string.no_quotes_24h : R.string.no_quotes_period), 12, muted);
         Set<String> estimated = new TreeSet<>(), excluded = new TreeSet<>();
         int estimatedPoints = 0, excludedPoints = 0;
         for (PerformanceSeries.Point p : frame.points) {
@@ -246,35 +249,32 @@ final class HistoryDownloads {
                 excluded.addAll(p.excluded);
             }
         }
-        if (excludedPoints > 0) lines.note(I18n.t("Нет котировок для "
-                + host.symbols(new ArrayList<>(excluded)) + " в " + excludedPoints
-                + " " + (hourly ? "ч." : "дн.") + " — эти дни посчитаны без них (и стоимость, и вложения).",
-                "No quotes for " + host.symbols(new ArrayList<>(excluded)) + " in " + excludedPoints + " "
-                        + (hourly ? "h" : "d") + " — those days are counted without them (both value and invested)."),
-                12, muted);
+        if (excludedPoints > 0) lines.note(text(hourly ? R.string.no_quotes_hours : R.string.no_quotes_days,
+                host.symbols(new ArrayList<>(excluded)), excludedPoints), 12, muted);
         else if (estimatedPoints > 0) lines.note(
-                "Пропуски котировок до 7 дней заполнены последней известной ценой ("
-                + host.symbols(new ArrayList<>(estimated)) + ").", 11, muted);
-        if (!hourly && first != null) lines.note("Источники: Binance, Coinbase, CoinGecko · дни по UTC", 11, muted);
+                text(R.string.quote_gaps_filled, host.symbols(new ArrayList<>(estimated))), 11, muted);
+        if (!hourly && first != null) lines.note(text(R.string.history_sources), 11, muted);
         if (historyDownload != null && !historyOffline) {
             historyProgressLabel = lines;
             lines.progress(progress(), 11, muted);
             return;
         }
         String status;
-        if (historyOffline) status = "Без сети · сохранённая история";
+        if (historyOffline) status = text(R.string.history_offline);
         else switch (historyStatus) {
-            case LIMIT: status = "Лимит API. Следующая попытка после " + ChartPanel.historyTime(historyRetryAt); break;
-            case RETRY: status = "Источник временно недоступен. Загруженные даты сохранены."; break;
-            case CONTINUE: status = "Часть диапазонов ещё не проверена. Загруженные даты сохранены."; break;
+            case LIMIT: status = text(R.string.api_limit_next_try, ChartPanel.historyTime(historyRetryAt)); break;
+            case RETRY: status = text(R.string.source_unavailable_kept); break;
+            case CONTINUE: status = text(R.string.ranges_unchecked_kept); break;
             default:
-                lines.note(excludedPoints > 0 ? "Доступные котировки загружены" : "История загружена", 11, muted);
+                lines.note(text(excludedPoints > 0 ? R.string.available_quotes_loaded : R.string.history_loaded),
+                        11, muted);
                 return;
         }
         lines.note(status, 11, muted);
-        lines.button(new PageAction(new ButtonLabel("Повторить загрузку", null), kit.pageButtonLook(0), true, () -> {
+        ButtonLabel retry = new ButtonLabel(text(R.string.retry_download), null);
+        lines.button(new PageAction(retry, kit.pageButtonLook(0), true, () -> {
             if (historyStatus == AutomaticHistory.Status.LIMIT && System.currentTimeMillis() < historyRetryAt) {
-                host.toast("Следующая попытка после " + ChartPanel.historyTime(historyRetryAt));
+                host.toast(text(R.string.next_try_after, ChartPanel.historyTime(historyRetryAt)));
                 return;
             }
             downloadedHistoryKey = null;
