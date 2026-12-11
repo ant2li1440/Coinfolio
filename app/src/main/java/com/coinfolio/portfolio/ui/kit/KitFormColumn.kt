@@ -153,8 +153,8 @@ class FormCoin {
 }
 
 /**
- * The tone a line of a form is drawn in ([tone]), changed when the form says so, as ViewKit.recolorLine recoloured the
- * line's View: what is being done muted, what is wrong in the loss colour.
+ * The tone a line of a form is drawn in ([tone]), changed when the form says so, as the line's View was recoloured:
+ * what is being done muted, what is wrong in the loss colour.
  */
 class FormTint(tone: FormTone) {
     var tone by mutableStateOf(tone)
@@ -201,7 +201,7 @@ class FormWords(words: KitFieldWords) {
 
 /** The parts a form is made of, each drawn as the View it replaces was in the form's column. */
 object KitForm {
-    /** A note: [value] at [size] sp in [tone], 5dp above and below, only as wide as it needs (ViewKit.addFormNote). */
+    /** A note: [value] at [size] sp in [tone], 5dp above and below, only as wide as it needs ([KitFormNote]). */
     @JvmStatic
     fun note(value: String, size: Int, tone: FormTone): FormPart = object : FormPart(0, 0) {
         @Composable
@@ -209,7 +209,7 @@ object KitForm {
     }
 
     /**
-     * A note as a column of Views had it (ViewKit.addNote, [KitSpaced]): [value] at [size] sp in [tone], semi-bold when
+     * A note as a column of Views had it ([KitSpaced]): [value] at [size] sp in [tone], semi-bold when
      * [bold] (a title), 5dp above and below, as wide as the form.
      */
     @JvmStatic
@@ -252,7 +252,7 @@ object KitForm {
     /**
      * A line that changes as the form is used ([line]: what the form works out, what is wrong), at [size] sp in the
      * tone [tint] gives it now (the form can change it while it is open), semi-bold when [bold]; a line high while it
-     * says nothing (ViewKit.formLine).
+     * says nothing, as its TextView was.
      */
     @JvmStatic
     fun line(line: KitLineText, size: Int, tint: FormTint, bold: Boolean): FormPart = object : FormPart(0, 0) {

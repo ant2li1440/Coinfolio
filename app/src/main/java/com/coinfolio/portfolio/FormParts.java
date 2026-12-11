@@ -157,7 +157,7 @@ final class FormParts {
         return KitForm.button(button);
     }
 
-    /** A note of a form: [text] at [size] sp in ink, only as wide as it needs (ViewKit.addFormNote). */
+    /** A note of a form: [text] at [size] sp in ink, only as wide as it needs (KitForm.note). */
     FormPart note(String text, int size) {
         return KitForm.note(text, size, FormTone.INK);
     }
