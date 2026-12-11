@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
-import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.GoogleAnswer
 import com.coinfolio.portfolio.ui.login.LoginViewModel
 import com.google.firebase.FirebaseApp
@@ -36,13 +35,7 @@ class LoginScreenTest {
     private lateinit var controller: ActivityController<MainActivity>
 
     /** Records tokens and never answers: the unit tests never reach Firebase. */
-    private val gateway = object : AuthGateway {
-        val tokens = mutableListOf<String>()
-        override suspend fun signInWithGoogle(idToken: String) {
-            tokens += idToken
-            kotlinx.coroutines.awaitCancellation()
-        }
-    }
+    private val gateway = FakeAuthGateway()
 
     /** Google's choice of account, answered by the test: the unit tests never reach Google. */
     private val accounts = FakeGoogleAccounts()

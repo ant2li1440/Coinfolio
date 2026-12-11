@@ -18,10 +18,19 @@
             android:exported="false" tools:node="merge">
             <meta-data android:name="androidx.work.WorkManagerInitializer" tools:node="remove" />
         </provider>
-        <activity android:name=".MainActivity" android:exported="true" android:theme="@style/AppTheme.Starting" android:windowSoftInputMode="adjustResize">
+        <!-- singleTop: a link opened while the app is on screen reaches it (onNewIntent) instead of a second copy. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/AppTheme.Starting" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A sign-in link sent by email (AuthGateway.sendSignInLink) opens the app: Firebase sends it from the
+                 project's Hosting domain, which vouches for the app (Android App Links). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${signInLinkHost}" android:pathPrefix="/__/auth/" />
             </intent-filter>
         </activity>
         <receiver android:name=".PortfolioWidget" android:exported="false" android:label="@string/app_name">

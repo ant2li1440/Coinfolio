@@ -158,6 +158,9 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
      * in letters all as wide ([fixedWidth]).
      */
     PASSWORD(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)),
+
+    /** An email address: the keyboard with «@», no capitals, no corrections (TYPE_TEXT_VARIATION_EMAIL_ADDRESS). */
+    EMAIL(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email)),
     ;
 
     /**

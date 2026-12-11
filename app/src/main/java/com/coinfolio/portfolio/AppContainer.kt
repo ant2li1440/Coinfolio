@@ -13,6 +13,9 @@ import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.data.SettingsRepository
+import com.coinfolio.portfolio.data.SignInLinkAddress
+import com.coinfolio.portfolio.data.SignInLinkEmail
+import com.coinfolio.portfolio.data.StoredSignInLinkEmail
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +80,14 @@ class AppContainer(context: Context) {
     /** Tests that must not reach CoinGecko or the exchanges put fakes here; the next refresh uses them. */
     @VisibleForTesting fun replaceQuoteSources(sources: QuoteSources) { quoteSources = sources }
 
-    private val firebaseAuth: AuthGateway by lazy { FirebaseAuthGateway { FirebaseAuth.getInstance() } }
+    /** Where a sign-in link sent by email leads: the project's Hosting domain, as the manifest's signInLinkHost. */
+    val signInLinkAddress: SignInLinkAddress by lazy {
+        SignInLinkAddress("${app.getString(R.string.project_id)}.firebaseapp.com", app.packageName)
+    }
+
+    private val firebaseAuth: AuthGateway by lazy {
+        FirebaseAuthGateway({ FirebaseAuth.getInstance() }, signInLinkAddress)
+    }
     private var authOverride: AuthGateway? = null
 
     /** Firebase is reached only when a sign-in starts. */
@@ -96,6 +106,9 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach Google put a fake here before the screen asks for it. */
     @VisibleForTesting fun replaceGoogleAccounts(accounts: GoogleAccounts) { accountsOverride = accounts }
+
+    /** The address a sign-in link was last sent to, until the link signs in. */
+    val signInLinkEmail: SignInLinkEmail by lazy { StoredSignInLinkEmail(app) }
 
     companion object {
         /** The container of the running process. */

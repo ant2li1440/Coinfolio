@@ -37,10 +37,11 @@ import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.PagePart
 
 /**
- * The signed-out card: what the app is for and the Google sign-in button, as a part of the sign-in page drawn as one
- * Compose view, under the page's picture. One instance per activity, reused across rebuilds.
+ * The signed-out card: what the app is for, the Google sign-in button and sign-in by a link sent by email, as a part
+ * of the sign-in page drawn as one Compose view, under the page's picture. One instance per activity, reused across
+ * rebuilds.
  */
-class LoginHost(private val model: LoginViewModel, private val signIn: () -> Unit,
+class LoginHost(private val model: LoginViewModel, private val signIn: () -> Unit, private val emailLink: () -> Unit,
                 private val showMessage: (String) -> Unit) {
     /**
      * The card in [colors], 12dp under the picture over it, as the card in its own Compose view was: the margin cut to
@@ -60,7 +61,7 @@ class LoginHost(private val model: LoginViewModel, private val signIn: () -> Uni
             val top = with(LocalDensity.current) { (CARD_TOP * density).toInt().toDp() }
             // Cut at the card's edges, as its own Compose view cut it: its rounded corners' edge is drawn as it was.
             Box(Modifier.padding(top = top).clipToBounds(), propagateMinConstraints = true) {
-                LoginCard(state, colors, signIn)
+                LoginCard(state, colors, signIn, emailLink)
             }
         }
     }
@@ -71,7 +72,7 @@ class LoginHost(private val model: LoginViewModel, private val signIn: () -> Uni
 }
 
 @Composable
-fun LoginCard(state: LoginUiState, p: AuroraTheme.Palette, signIn: () -> Unit) {
+fun LoginCard(state: LoginUiState, p: AuroraTheme.Palette, signIn: () -> Unit, emailLink: () -> Unit) {
     val muted = if (p.dark) p.muted else 0xff5f6880.toInt()
     Column(
         Modifier.fillMaxWidth()
@@ -84,6 +85,7 @@ fun LoginCard(state: LoginUiState, p: AuroraTheme.Palette, signIn: () -> Unit) {
         Text(appText(R.string.sign_in_to_open_portfolio),
             style = VogueType.text(14.sp), color = Color(muted), modifier = Modifier.padding(vertical = 5.dp))
         GoogleButton(!state.busy, p, muted, signIn)
+        EmailLinkButton(!state.busy, p, muted, emailLink)
     }
 }
 
@@ -107,5 +109,25 @@ private fun GoogleButton(enabled: Boolean, p: AuroraTheme.Palette, muted: Int, o
     ) {
         Text(appText(R.string.sign_in_with_google), style = VogueType.text(14.sp, FontWeight.SemiBold)
             .copy(letterSpacing = 0.02.em), color = Color(if (enabled) p.primaryText else muted))
+    }
+}
+
+/** «Войти по ссылке на почту»: the outlined button of the app's pages (ViewKit.pageButtonLook(0)), in Compose. */
+@Composable
+private fun EmailLinkButton(enabled: Boolean, p: AuroraTheme.Palette, muted: Int, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val shape = RoundedCornerShape(14.dp)
+    val surface = if (pressed && enabled) p.raised else p.background
+    Box(
+        Modifier.padding(vertical = 4.dp).fillMaxWidth().heightIn(min = 48.dp)
+            .background(Color(surface), shape).border(0.75.dp, Color(p.border), shape)
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag("login.email")
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(appText(R.string.sign_in_by_email_link), style = VogueType.text(14.sp, FontWeight.SemiBold)
+            .copy(letterSpacing = 0.02.em), color = Color(if (enabled) p.text else muted))
     }
 }
