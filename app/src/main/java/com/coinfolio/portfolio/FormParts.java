@@ -132,7 +132,7 @@ final class FormParts {
         return new FormColumnView(activity, parts, kit.formLook(), kit.motion());
     }
 
-    /** The coin's row at the top of a form: its sign, and «name · symbol» at [size] sp (ViewKit.assetRow). */
+    /** The coin's row at the top of a form: its sign, and «name · symbol» at [size] sp (KitAssetRow). */
     FormPart coin(Portfolio.Asset asset, int size) {
         return KitForm.asset(kit.coinSign(asset), ViewKit.assetTitle(asset, false), size);
     }
