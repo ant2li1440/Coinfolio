@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.util.function.BooleanSupplier
 import java.util.function.IntConsumer
 import kotlin.math.roundToInt
@@ -203,6 +204,17 @@ object KitForm {
     }
 
     /**
+     * A note as a column of Views had it (ViewKit.addNote, [KitSpaced]): [value] at [size] sp in [tone], semi-bold when
+     * [bold] (a title), 5dp above and below, as wide as the form.
+     */
+    @JvmStatic
+    fun remark(value: String, size: Int, tone: FormTone, bold: Boolean): FormPart = object : FormPart(0, 0) {
+        @Composable
+        override fun Content(look: FormLook, motion: BooleanSupplier) =
+            KitSpaced(value, size.sp, look.color(tone), bold)
+    }
+
+    /**
      * A field with [label] above it (ViewKit.field): what [state] holds, asking for [keyboard], said by [words], 10dp
      * above what follows. Without a label (null: the form puts one above it apart) it is 3dp under what is above it.
      */
@@ -233,14 +245,10 @@ object KitForm {
     }
 
     /**
-     * A line that changes as the form is used ([line]: what the form works out, what is wrong), at [size] sp in [tone],
-     * semi-bold when [bold]; a line high while it says nothing (ViewKit.formLine).
+     * A line that changes as the form is used ([line]: what the form works out, what is wrong), at [size] sp in the
+     * tone [tint] gives it now (the form can change it while it is open), semi-bold when [bold]; a line high while it
+     * says nothing (ViewKit.formLine).
      */
-    @JvmStatic
-    fun line(line: KitLineText, size: Int, tone: FormTone, bold: Boolean): FormPart =
-        line(line, size, FormTint(tone), bold)
-
-    /** A line as [line] draws it, in the tone [tint] gives it now: the form can change it while it is open. */
     @JvmStatic
     fun line(line: KitLineText, size: Int, tint: FormTint, bold: Boolean): FormPart = object : FormPart(0, 0) {
         @Composable

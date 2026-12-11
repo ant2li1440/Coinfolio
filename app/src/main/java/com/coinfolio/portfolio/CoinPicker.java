@@ -14,6 +14,7 @@ import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormFind;
 import com.coinfolio.portfolio.ui.kit.FormFinds;
 import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormTint;
 import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitForm;
@@ -111,7 +112,7 @@ final class CoinPicker {
         FormFinds results = new FormFinds();
         List<FormPart> form = Arrays.asList(
                 KitForm.field("Название или тикер монеты", query, FormParts.NO_WORDS, KitKeyboard.TEXT),
-                KitForm.line(status, 13, FormTone.MUTED, false),
+                KitForm.line(status, 13, new FormTint(FormTone.MUTED), false),
                 KitForm.button(search),
                 KitForm.found(results));
         KitDialog dialog = host.question().setTitle("Добавить монету")
@@ -173,7 +174,7 @@ final class CoinPicker {
                         KitKeyboard.NO_SUGGESTIONS),
                 KitForm.field("Название монеты", name, FormParts.NO_WORDS, KitKeyboard.TEXT),
                 KitForm.field("Тикер", symbol, FormParts.NO_WORDS, KitKeyboard.CAPITALS),
-                KitForm.line(error, 12, FormTone.NEGATIVE, false));
+                KitForm.line(error, 12, new FormTint(FormTone.NEGATIVE), false));
         KitDialog dialog = host.question().setTitle("Данные монеты")
                 .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(18, 10)))
                 .setPositiveButton("Добавить", null).setNegativeButton("Отмена", null).create();

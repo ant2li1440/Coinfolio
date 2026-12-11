@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormSwitch;
+import com.coinfolio.portfolio.ui.kit.FormTint;
 import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitFormControls;
@@ -222,7 +223,7 @@ final class QuoteControls {
                 KitForm.note("Текущие котировки · CoinGecko", 14, FormTone.INK),
                 KitFormControls.toggle(auto),
                 KitForm.button(interval),
-                KitForm.line(dialogPriceStatus, 12, FormTone.MUTED, false),
+                KitForm.line(dialogPriceStatus, 12, new FormTint(FormTone.MUTED), false),
                 KitForm.button(new FormButton("Обновить котировки", false, () -> refresh(true))));
         View sources = new FormColumnView(context, form, kit.formLook(), kit.motion(), new FormEdges(18, 0, 8));
         host.question().setTitle("Данные и источники").setView(sources)
