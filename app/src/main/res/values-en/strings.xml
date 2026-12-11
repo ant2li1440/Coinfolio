@@ -35,6 +35,13 @@
     <string name="notifications_off">Off</string>
     <string name="settings_backup_summary">Auto backups and JSON</string>
 
+    <string name="to_portfolio">To portfolio</string>
+    <string name="notifications_refused">Notifications are off</string>
+    <string name="notifications_refused_note">Android did not allow the app to show notifications. You can turn them on in phone settings: Apps → Coinfolio → Notifications.</string>
+    <string name="understood">OK</string>
+    <string name="personal_account">Personal account</string>
+    <string name="sign_out">Sign out</string>
+
     <string name="about_version">Version %1$s</string>
     <string name="about_text">A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.</string>
 
