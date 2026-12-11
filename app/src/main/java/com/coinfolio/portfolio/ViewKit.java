@@ -12,7 +12,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
-import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.Heading;
@@ -32,7 +31,6 @@ import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.Options;
-import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.Surfaces;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
@@ -245,27 +243,6 @@ final class ViewKit {
     /** Whether the app's motion is on now: a held button shrinks only then. */
     BooleanSupplier motion() {
         return motion::enabled;
-    }
-
-    /**
-     * A button in a dialog or a form, drawn by Compose ([PageButtonView]) as an outlined page button sized as the
-     * Button was: as wide as its place (while the dialog finds how wide to be, as wide as its title needs), its title
-     * as a TextView sizes it, at least 48dp high, 4dp above and below. A dialog of the app gives it the dialog's look
-     * ([dialogButtonLook], AccountDialogs.styleView). A tap runs [action] (setAction changes it); setTitle changes
-     * what it says, setEnabled whether it can be used.
-     */
-    PageButtonView dialogButton(String title, Runnable action) {
-        return dialogButton(title, action, false);
-    }
-
-    /** A button in a dialog or a form, as [dialogButton]; the filled primary one when [primary]. */
-    PageButtonView dialogButton(String title, Runnable action, boolean primary) {
-        ButtonLook look = pageButtonLook(primary ? 1 : 0);
-        PageButtonView button = new PageButtonView(context, new ButtonLabel(title, null), sizedAsView(look), motion(),
-                action);
-        // Its role, so the open dialog gives it the theme's look (AccountDialogs.styleView).
-        button.setTag(primary ? "aurora.primary" : "aurora.button");
-        return button;
     }
 
     /**
