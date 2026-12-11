@@ -21,6 +21,8 @@ final class OpenLedger {
         Map<String, Integer> ranks();
         /** A quantity as the screen shows it, hidden when amounts are hidden. */
         String quantity(double n);
+        /** The app's text [id] in the language it shows, with [args] in its places. */
+        String text(int id, Object... args);
     }
 
     final List<Portfolio.Purchase> purchases = new ArrayList<>();
@@ -83,8 +85,8 @@ final class OpenLedger {
             if (h.balanceValid) continue;
             Portfolio.Holding old = before.get(h.coin);
             if (old == null || old.balanceValid || h.quantity < old.quantity)
-                throw new IllegalArgumentException("Недостаточно " + asset(h.coin).symbol + ". После операции остаток: "
-                        + host.quantity(h.quantity) + ". Проверьте комиссии и покупки.");
+                throw new IllegalArgumentException(host.text(R.string.not_enough_balance, asset(h.coin).symbol,
+                        host.quantity(h.quantity)));
         }
     }
 

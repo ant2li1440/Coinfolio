@@ -9,11 +9,23 @@ import java.util.function.BooleanSupplier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
-/** How cloud snapshots reach the shared lists, the sync line, and how writes are counted. */
+/**
+ * How cloud snapshots reach the shared lists, the sync line, and how writes are counted. The sync line is said in
+ * Russian, the app's own language, unless a test says otherwise (a test application starts in Robolectric's en-US).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class LedgerSyncTest {
+    @Before fun russian() = I18n.use(false)
+
     private val purchases = mutableListOf<Portfolio.Purchase>()
     private val operations = mutableListOf<Portfolio.BalanceOperation>()
     private val assets = LinkedHashMap<String, Portfolio.Asset>()
@@ -42,6 +54,7 @@ class LedgerSyncTest {
         override fun session() = BooleanSupplier { sameSession }
         override fun toast(message: String) { toasts += message }
         override fun privateMessage(message: String) = message
+        override fun text(id: Int, vararg args: Any) = Texts.get(RuntimeEnvironment.getApplication(), id, *args)
     })
 
     private val btc = Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0)
@@ -76,6 +89,18 @@ class LedgerSyncTest {
         assertTrue(sync.confirmed())
         assertEquals(Tone.POSITIVE, sync.status(false).tone)
         assertEquals("✓ Синхронизировано", sync.status(false).line)
+    }
+
+    @Test fun theSyncLineIsInTheAppsLanguage() {
+        I18n.use(true)
+        assertEquals("◷ Loading portfolio…", sync.status(false).line)
+        sync.apply(empty, loaded(cached = true))
+        assertEquals("◷ Connecting…", sync.status(false).line)
+        sync.apply(loaded(cached = true), loaded(revision = 2))
+        assertEquals("✓ Synced", sync.status(false).line)
+        sync.apply(loaded(), loaded().copy(operations = loaded().operations.copy(error = "PERMISSION_DENIED")))
+        assertEquals("Cloud error: PERMISSION_DENIED", sync.status(false).line)
+        assertEquals("Cloud error. Check the connection and data access.", sync.status(true).line)
     }
 
     @Test fun readErrorsAreShownAndHiddenAmountsSayNothingAboutTheData() {

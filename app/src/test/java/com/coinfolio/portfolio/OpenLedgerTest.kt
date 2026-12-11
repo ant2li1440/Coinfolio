@@ -14,6 +14,7 @@ class OpenLedgerTest {
         override fun quotes(): Map<String, Double> = quotes
         override fun ranks(): Map<String, Int> = emptyMap()
         override fun quantity(n: Double) = n.toString()
+        override fun text(id: Int, vararg args: Any) = "text $id"
     })
 
     init {

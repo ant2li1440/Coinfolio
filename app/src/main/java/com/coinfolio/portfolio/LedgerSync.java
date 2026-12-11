@@ -41,6 +41,8 @@ final class LedgerSync {
         void toast(String message);
         /** [message], or a neutral one while amounts are hidden. */
         String privateMessage(String message);
+        /** The app's text [id] in the language it shows, with [args] in its places. */
+        String text(int id, Object... args);
     }
 
     /** The sync line and its colour. */
@@ -149,13 +151,15 @@ final class LedgerSync {
     Status status(boolean hidden) {
         String readError = purchasesError != null ? purchasesError : assetsError != null ? assetsError : balanceError;
         if (readError != null || cloudError != null) return new Status(hidden
-                ? "Ошибка облака. Проверьте подключение и доступ к данным."
-                : "Ошибка облака: " + (readError != null ? readError : cloudError), Tone.NEGATIVE);
-        if (saving()) return new Status("◷ Сохраняем…", Tone.ACCENT);
+                ? host.text(R.string.cloud_error_hidden)
+                : host.text(R.string.cloud_error, readError != null ? readError : cloudError), Tone.NEGATIVE);
+        if (saving()) return new Status(host.text(R.string.sync_saving), Tone.ACCENT);
         if (!purchasesLoaded || !assetsLoaded || !operationsLoaded)
-            return new Status("◷ Загружаем портфель…", Tone.MUTED);
-        if (fromCache || assetsFromCache || operationsFromCache) return new Status("◷ Подключаемся…", Tone.MUTED);
-        return new Status("✓ Синхронизировано", Tone.POSITIVE);
+            return new Status(host.text(R.string.sync_loading), Tone.MUTED);
+        if (fromCache || assetsFromCache || operationsFromCache) {
+            return new Status(host.text(R.string.sync_connecting), Tone.MUTED);
+        }
+        return new Status(host.text(R.string.synced), Tone.POSITIVE);
     }
 
     /** Runs a cloud write with [repository], counting it until it answers and reporting its error. */
@@ -172,7 +176,7 @@ final class LedgerSync {
                 outstanding = Math.max(0, outstanding - 1);
                 if (error != null) {
                     cloudError = error;
-                    host.toast(host.privateMessage("Не удалось сохранить: " + error));
+                    host.toast(host.privateMessage(host.text(R.string.save_failed, error)));
                 }
                 host.statusChanged();
                 host.written();
@@ -181,7 +185,7 @@ final class LedgerSync {
             outstanding = Math.max(0, outstanding - 1);
             cloudError = ex.getMessage();
             host.statusChanged();
-            host.toast(host.privateMessage("Ошибка: " + ex.getMessage()));
+            host.toast(host.privateMessage(host.text(R.string.error_is, ex.getMessage())));
         }
     }
 
