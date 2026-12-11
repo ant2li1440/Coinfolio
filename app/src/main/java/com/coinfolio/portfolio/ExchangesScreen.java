@@ -85,8 +85,8 @@ final class ExchangesScreen {
             String title = Exchanges.title(e);
             String error = errors.get(e);
             if (!Exchanges.connected(activity, e)) {
-                PageAction connect = new PageAction(new ButtonLabel("Подключить " + title, null),
-                        kit.pageButtonLook(0), true, () -> showConnect(e));
+                ButtonLabel label = new ButtonLabel(Texts.get(activity, R.string.connect_exchange, title), null);
+                PageAction connect = new PageAction(label, kit.pageButtonLook(0), true, () -> showConnect(e));
                 blocks.add(new ExchangeBlock(title, error, connect, null));
                 continue;
             }
@@ -113,14 +113,14 @@ final class ExchangesScreen {
         String note = null;
         if (snap != null) {
             total = money(snap.getTotal());
-            note = (loading ? I18n.t("Обновляем… · ", "Refreshing… · ") : "")
-                    + I18n.t("обновлено ", "updated ") + clock(snap.getAt())
+            note = (loading ? text(R.string.refreshing_then) : "")
+                    + Texts.get(activity, R.string.updated_at, clock(snap.getAt()))
                     + (snap.getUnpriced().isEmpty() ? ""
-                    : I18n.t(" · без цены: ", " · no price: ") + String.join(", ", snap.getUnpriced()));
-        } else if (loading) note = "Загружаем балансы…";
-        PageAction refresh = new PageAction(new ButtonLabel("Обновить", null), kit.pageButtonLook(0), !loading,
-                () -> refresh(exchange));
-        PageAction off = new PageAction(new ButtonLabel("Отключить", null), kit.pageButtonLook(0), true,
+                    : Texts.get(activity, R.string.then_no_price, String.join(", ", snap.getUnpriced())));
+        } else if (loading) note = text(R.string.loading_balances);
+        PageAction refresh = new PageAction(new ButtonLabel(text(R.string.refresh), null), kit.pageButtonLook(0),
+                !loading, () -> refresh(exchange));
+        PageAction off = new PageAction(new ButtonLabel(text(R.string.disconnect), null), kit.pageButtonLook(0), true,
                 () -> confirmDisconnect(exchange));
         List<BalanceLine> balances = new ArrayList<>();
         if (snap != null) {
@@ -128,10 +128,10 @@ final class ExchangesScreen {
             Map<String, Double> recorded = host.recordedByTicker();
             for (Exchanges.Balance b : snap.getBalances()) {
                 Double mine = recorded.get(b.getAsset().toUpperCase(java.util.Locale.ROOT));
-                String detail = mine == null ? I18n.t("нет в портфеле", "not in portfolio")
-                        : I18n.t("в портфеле ", "in portfolio ") + quantity(mine);
+                String detail = mine == null ? text(R.string.not_in_portfolio)
+                        : Texts.get(activity, R.string.in_portfolio, quantity(mine));
                 String value = hidden ? PRIVATE_VALUE
-                        : b.getValue() == null ? I18n.t("нет цены", "no price") : money(b.getValue());
+                        : b.getValue() == null ? text(R.string.no_price) : money(b.getValue());
                 String spoken = b.getAsset() + ": "
                         + (hidden ? PRIVATE_VALUE : quantity(b.getQuantity()) + ", " + value + ", " + detail);
                 balances.add(new BalanceLine(b.getAsset(), quantity(b.getQuantity()), value, hidden ? "" : detail,
@@ -156,11 +156,10 @@ final class ExchangesScreen {
     }
 
     private void confirmDisconnect(String exchange) {
-        host.question().setTitle(I18n.t("Отключить ", "Disconnect ") + Exchanges.title(exchange) + "?")
-                .setMessage("Ключ будет удалён с телефона. "
-                        + "Сам ключ на бирже останется — его можно удалить в настройках API биржи.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Отключить", (d, w) -> {
+        host.question().setTitle(Texts.get(activity, R.string.disconnect_exchange, Exchanges.title(exchange)))
+                .setMessage(text(R.string.disconnect_exchange_message))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.disconnect), (d, w) -> {
                     Exchanges.disconnect(activity, exchange);
                     errors.remove(exchange);
                     host.render();
@@ -170,12 +169,8 @@ final class ExchangesScreen {
     private void showConnect(String exchange) {
         boolean okx = Exchanges.OKX.equals(exchange);
         List<FormPart> form = new ArrayList<>();
-        form.add(KitForm.note(okx
-                ? "На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». "
-                        + "Задайте фразу-пароль (passphrase) и сохраните ключ."
-                : "На Binance: Профиль → Управление API → Создать API (системный ключ). "
-                        + "Оставьте включённым только «Включить чтение» (Enable Reading).", 13, FormTone.INK));
-        form.add(KitForm.note("Ключ с правом торговли или вывода Coinfolio не примет.", 12, FormTone.MUTED));
+        form.add(KitForm.note(text(okx ? R.string.okx_key_steps : R.string.binance_key_steps), 13, FormTone.INK));
+        form.add(KitForm.note(text(R.string.read_only_key_only), 12, FormTone.MUTED));
         KitFieldState key = new KitFieldState("");
         form.add(KitForm.field("API Key", key, FormParts.NO_WORDS, KitKeyboard.VISIBLE_PASSWORD));
         KitFieldState secret = new KitFieldState("");
@@ -186,9 +181,11 @@ final class ExchangesScreen {
         FormTint tint = new FormTint(FormTone.NEGATIVE);
         KitLineText status = new KitLineText();
         form.add(KitForm.line(status, 12, tint, false));
-        KitDialog dialog = host.question().setTitle(I18n.t("Подключить ", "Connect ") + Exchanges.title(exchange))
+        KitDialog dialog = host.question()
+                .setTitle(Texts.get(activity, R.string.connect_exchange, Exchanges.title(exchange)))
                 .setForm(new DialogForm(activity, form, kit.formLook()))
-                .setNegativeButton("Отмена", null).setPositiveButton("Подключить", null).create();
+                .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.connect), null)
+                .create();
         // The form belongs to the account open now: its check is cancelled, and the form closed, by another one.
         kotlinx.coroutines.CoroutineScope session = host.sessionScope();
         // «Подключить» checks the key, and is unusable until the exchange answers: one check at a time.
@@ -197,7 +194,7 @@ final class ExchangesScreen {
                     secret.getText().trim(), pass == null ? "" : pass.getText());
             dialog.setButtonUsable(DialogInterface.BUTTON_POSITIVE, false);
             tint.setTone(FormTone.MUTED);
-            status.setText("Проверяем ключ…");
+            status.setText(text(R.string.checking_key));
             boolean[] answered = {false};
             AppContainer.of(activity).getExchanges().connectIn(session, exchange, credentials,
                     message -> {
@@ -216,5 +213,9 @@ final class ExchangesScreen {
                     });
         });
         host.showForm(dialog);
+    }
+
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 }

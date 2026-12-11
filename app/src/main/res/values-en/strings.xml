@@ -262,4 +262,25 @@
     <string name="current_quotes_coingecko">Current quotes · CoinGecko</string>
     <string name="refresh_quotes">Refresh quotes</string>
     <string name="price_history">Price history</string>
+
+    <string name="exchanges_intro">Read-only connection: Coinfolio sees balances but cannot trade, transfer or withdraw funds. Keys are stored encrypted only on this phone — not in the cloud and not in backups.</string>
+    <string name="exchanges_footer">Exchange balances are shown for checking and are not added to the portfolio value: coins bought there are already counted by your purchases.</string>
+    <string name="connected_read_only">Connected · read-only</string>
+    <string name="not_connected">Not connected</string>
+    <string name="connect_exchange">Connect %1$s</string>
+    <string name="refreshing_then">"Refreshing… · "</string>
+    <string name="then_no_price">" · no price: %1$s"</string>
+    <string name="loading_balances">Loading balances…</string>
+    <string name="refresh">Refresh</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="not_in_portfolio">not in portfolio</string>
+    <string name="in_portfolio">in portfolio %1$s</string>
+    <string name="no_price">no price</string>
+    <string name="disconnect_exchange">Disconnect %1$s?</string>
+    <string name="disconnect_exchange_message">The key will be removed from this phone. The key itself stays on the exchange — you can delete it in the exchange\'s API settings.</string>
+    <string name="okx_key_steps">On OKX: Profile → API → Create API key. Permissions: only “Read”. Set a passphrase and save the key.</string>
+    <string name="binance_key_steps">On Binance: Profile → API Management → Create API (system-generated). Leave only “Enable Reading” turned on.</string>
+    <string name="read_only_key_only">Coinfolio will not accept a key that can trade or withdraw.</string>
+    <string name="connect">Connect</string>
+    <string name="checking_key">Checking the key…</string>
 </resources>

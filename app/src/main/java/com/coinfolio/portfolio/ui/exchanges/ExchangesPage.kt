@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
@@ -82,24 +84,14 @@ class ExchangesPage {
             @Composable
             override fun Content() = Page(blocks, colors, motion)
         }
-
-    companion object {
-        const val INTRO = "Подключение только для чтения: Coinfolio видит балансы, " +
-            "но не может торговать, переводить или выводить средства. " +
-            "Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии."
-        const val FOOTER = "Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: " +
-            "купленные там монеты уже учитываются вашими покупками."
-        const val CONNECTED = "Подключена · только чтение"
-        const val NOT_CONNECTED = "Не подключена"
-    }
 }
 
 @Composable
 private fun Page(blocks: List<ExchangeBlock>, c: ExchangesColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth()) {
-        KitSpaced(ExchangesPage.INTRO, 13.sp, c.muted)
+        KitSpaced(appText(R.string.exchanges_intro), 13.sp, c.muted)
         for (block in blocks) Block(block, c, motion)
-        KitSpaced(ExchangesPage.FOOTER, 12.sp, c.muted)
+        KitSpaced(appText(R.string.exchanges_footer), 12.sp, c.muted)
     }
 }
 
@@ -112,7 +104,7 @@ private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSuppl
         Row(Modifier.fillMaxWidth().padding(top = kitPixels(HEAD_DP)), verticalAlignment = KitCenterVertically) {
             KitLabel(block.title, kitType(24.sp), c.ink, Modifier.weight(1f))
             KitOverline(
-                if (connected) ExchangesPage.CONNECTED else ExchangesPage.NOT_CONNECTED,
+                appText(if (connected) R.string.connected_read_only else R.string.not_connected),
                 if (connected) c.positive else c.muted,
                 wrapped = true,
             )
