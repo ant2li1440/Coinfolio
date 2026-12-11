@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import android.content.Context;
 
 import com.coinfolio.portfolio.data.BalanceHistoryStore;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -34,15 +35,18 @@ final class HistoryPage {
         KitDialog.Builder question();
     }
 
-    private static final String CLEAR_MESSAGE =
-            "Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.";
-
+    private final Context context;
     private final ViewKit kit;
     private final Host host;
 
-    HistoryPage(ViewKit kit, Host host) {
+    HistoryPage(Context context, ViewKit kit, Host host) {
+        this.context = context;
         this.kit = kit;
         this.host = host;
+    }
+
+    private String text(int id) {
+        return Texts.get(context, id);
     }
 
     /**
@@ -55,10 +59,10 @@ final class HistoryPage {
         if (coin != null && saved == null) return null;
         List<HistoryStatus> after = new ArrayList<>();
         if (coin == null && recorder.warning() != null) {
-            after.add(warning("Ошибка локальной истории. Запись приостановлена.", "Начать историю заново",
+            after.add(warning(text(R.string.local_history_error), text(R.string.restart_history),
                     this::confirmClear));
         } else if (saved != null && saved.warning != null) {
-            after.add(warning("Ошибка истории актива. Запись приостановлена.", "Начать историю актива заново",
+            after.add(warning(text(R.string.asset_history_error), text(R.string.restart_asset_history),
                     () -> confirmClear(coin)));
         }
         after.add(host.refresh());
@@ -79,10 +83,10 @@ final class HistoryPage {
         BalanceRecorder recorder = host.recorder();
         BalanceHistoryStore store = recorder.portfolioStore();
         if (store == null) return;
-        host.question().setTitle("Начать историю заново?")
-                .setMessage(CLEAR_MESSAGE)
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Начать заново", (d, w) -> {
+        host.question().setTitle(text(R.string.restart_history_question))
+                .setMessage(text(R.string.restart_history_message))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.restart), (d, w) -> {
                     if (session.getAsBoolean()) recorder.clearPortfolio(store);
                 }).show();
     }
@@ -94,11 +98,11 @@ final class HistoryPage {
         BalanceRecorder.AssetHistoryState saved = recorder.forAsset(coin);
         if (saved == null) return;
         Portfolio.Asset definition = host.asset(coin);
-        host.question().setTitle("Начать историю актива заново?")
-                .setMessage("История " + definition.name + " (" + definition.symbol
-                        + ") будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Начать заново", (d, w) -> {
+        host.question().setTitle(text(R.string.restart_asset_history_question))
+                .setMessage(Texts.get(context, R.string.restart_asset_history_message, definition.name,
+                        definition.symbol))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.restart), (d, w) -> {
                     if (session.getAsBoolean()) recorder.clearAsset(coin, saved);
                 }).show();
     }

@@ -58,7 +58,7 @@ class HistoryPageTest {
         override fun changed() { changes++ }
     })
 
-    private val page = HistoryPage(kit, object : HistoryPage.Host {
+    private val page = HistoryPage(activity, kit, object : HistoryPage.Host {
         override fun recorder() = recorder
         override fun asset(coin: String) = com.coinfolio.portfolio.domain.Portfolio.asset(coin)
         override fun session() = BooleanSupplier { sameSession }

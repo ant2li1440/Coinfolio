@@ -110,9 +110,10 @@ final class AnalyticsPage {
 
     /** Adds the page's parts to [parts]: the title, then the summary, the portfolio's history and the details. */
     void addTo(List<PagePart> parts) {
-        parts.add(kit.headingPart(new Heading("Аналитика", 23, null, null, host.eye(), Collections.emptyList())));
+        String title = Texts.get(activity, R.string.analytics);
+        parts.add(kit.headingPart(new Heading(title, 23, null, null, host.eye(), Collections.emptyList())));
         if (!host.ledgerReady()) {
-            parts.add(kit.notePart("Загружаем портфель…", 14, kit.muted));
+            parts.add(kit.notePart(Texts.get(activity, R.string.loading_portfolio), 14, kit.muted));
             return;
         }
         AnalyticsHost compose = analyticsHost();
@@ -120,7 +121,7 @@ final class AnalyticsPage {
         // What was composed ahead gives way to the page itself.
         dropAhead();
         parts.add(compose.getSummary());
-        parts.add(host.history("История портфеля", HISTORY_TOP));
+        parts.add(host.history(Texts.get(activity, R.string.portfolio_history), HISTORY_TOP));
         parts.add(compose.getDetails());
     }
 

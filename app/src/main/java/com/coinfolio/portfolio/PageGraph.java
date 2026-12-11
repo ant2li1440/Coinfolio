@@ -77,7 +77,7 @@ final class PageGraph {
     private HistoryPage historyPage;
 
     HistoryPage historyPage(){
-        if(historyPage==null)historyPage=new HistoryPage(a.kit,new HistoryPage.Host(){
+        if(historyPage==null)historyPage=new HistoryPage(a,a.kit,new HistoryPage.Host(){
             @Override public BalanceRecorder recorder(){return a.services.recorder();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public java.util.function.BooleanSupplier session(){

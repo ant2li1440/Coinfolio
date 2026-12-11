@@ -308,4 +308,27 @@
     <string name="delete_portfolio_question">Delete “%1$s” forever?</string>
     <string name="delete_portfolio_message">All purchases, operations and other assets of this portfolio will be deleted from the phone and the cloud. This cannot be undone.</string>
     <string name="portfolio_deleted">Portfolio deleted</string>
+    <string name="overview">Overview</string>
+    <string name="operations">Operations</string>
+    <string name="tab_said">"Tab: "</string>
+    <string name="history">History</string>
+    <string name="price_is">Price %1$s</string>
+    <string name="rank_and_price">#%1$d by market cap · price %2$s</string>
+    <string name="buy">Buy</string>
+    <string name="operation">Operation</string>
+    <string name="sell">Sell</string>
+    <string name="swap_for_another_coin">Swap for another coin</string>
+    <string name="income_staking_airdrop">Income (staking, airdrop)</string>
+    <string name="deduct_fee">Deduct a fee</string>
+    <string name="set_actual_balance">Set the actual balance</string>
+    <string name="coin_operation_title">%1$s · Operation</string>
+    <string name="local_history_error">Local history error. Recording paused.</string>
+    <string name="restart_history">Restart history</string>
+    <string name="asset_history_error">Asset history error. Recording paused.</string>
+    <string name="restart_asset_history">Restart asset history</string>
+    <string name="restart_history_question">Restart history?</string>
+    <string name="restart_history_message">Local history will be deleted permanently. Purchases, fees and cloud data will be kept.</string>
+    <string name="restart">Restart</string>
+    <string name="restart_asset_history_question">Restart asset history?</string>
+    <string name="restart_asset_history_message">History %1$s (%2$s) will be deleted permanently. Purchases, fees and other histories will be kept.</string>
 </resources>

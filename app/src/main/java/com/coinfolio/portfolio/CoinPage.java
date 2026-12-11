@@ -89,6 +89,10 @@ final class CoinPage {
         return host.amountsHidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
     }
 
+    private String text(int id) {
+        return Texts.get(activity, id);
+    }
+
     private String unitPrice(Double quote) {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.unitPrice(quote);
     }
@@ -111,7 +115,7 @@ final class CoinPage {
     void addTo(List<PagePart> parts, String id) {
         Portfolio.Asset definition = host.asset(id);
         boolean ready = host.ledgerReady();
-        HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
+        HeadingButton back = new HeadingButton("back", text(R.string.to_portfolio), host::back);
         parts.add(kit.headingPart(new Heading(null, 0, back, null, host.eye(), Collections.emptyList())));
 
         Portfolio.Holding h = ready ? host.holding(id) : null;
@@ -122,19 +126,21 @@ final class CoinPage {
 
         // «Стоимость позиции», the amount and the result, under the row and the gold line (CoinTop).
         double shown = value == null && h == null ? 0 : value == null ? Double.NaN : value;
-        String displayed = !ready ? "Загрузка…" : money(shown);
+        String displayed = !ready ? text(R.string.loading) : money(shown);
         String arrow = profit == null ? "" : profit < 0 ? "↘ " : "↗ ";
         Integer surface = profit == null || host.amountsHidden() ? null
                 : profit < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
         KitResultLook result = new KitResultLook(arrow + signedPercent(change),
-                signedMoney(profit) + " за всё время", kit.tone(tone), kit.tone(kit.muted), surface);
+                Texts.get(activity, R.string.all_time, signedMoney(profit)), kit.tone(tone), kit.tone(kit.muted),
+                surface);
         parts.add(top(definition, id, q, new CoinValueLook(displayed, kit.tone(kit.ink), result)));
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
                 host.amountsHidden(), ready);
         boolean operations = model.getTab() == AssetTab.OPERATIONS;
-        PagePart tabs = kit.optionsPart(new String[]{"Обзор", "Операции"}, operations ? 1 : 0, "Вкладка: ",
+        String[] tabNames = {text(R.string.overview), text(R.string.operations)};
+        PagePart tabs = kit.optionsPart(tabNames, operations ? 1 : 0, text(R.string.tab_said),
                 index -> {
                     model.setTab(index == 1 ? AssetTab.OPERATIONS : AssetTab.OVERVIEW);
                     host.render();
@@ -149,7 +155,7 @@ final class CoinPage {
 
         // Figures, the negative-balance warning or the "no purchases" note (AssetScreen.kt).
         parts.add(figures.getStatement());
-        parts.add(host.history(id, "История", HISTORY_TOP));
+        parts.add(host.history(id, text(R.string.history), HISTORY_TOP));
         parts.add(KitPages.spaced(actions(id), ACTIONS_TOP, 0));
     }
 
@@ -159,8 +165,8 @@ final class CoinPage {
      */
     private PagePart top(Portfolio.Asset definition, String id, Double quote, CoinValueLook value) {
         Integer rank = host.ranks().get(id);
-        String about = rank == null ? "Цена " + unitPrice(quote)
-                : "#" + rank + " по капитализации · цена " + unitPrice(quote);
+        String about = rank == null ? Texts.get(activity, R.string.price_is, unitPrice(quote))
+                : Texts.get(activity, R.string.rank_and_price, rank, unitPrice(quote));
         CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition));
         LivingArt.Art art = LivingArt.pick(activity, "coin", id, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
@@ -170,18 +176,18 @@ final class CoinPage {
 
     /** «Купить» and «Операция» side by side (CoinActions). */
     private PagePart actions(String id) {
-        PageAction buy = new PageAction(new ButtonLabel("Купить", null), kit.pageButtonLook(1), true,
+        PageAction buy = new PageAction(new ButtonLabel(text(R.string.buy), null), kit.pageButtonLook(1), true,
                 () -> host.forms().showPurchaseFor(null, id));
-        PageAction more = new PageAction(new ButtonLabel("Операция", null), kit.pageButtonLook(0), true,
+        PageAction more = new PageAction(new ButtonLabel(text(R.string.operation), null), kit.pageButtonLook(0), true,
                 () -> showOperationMenu(id));
         return CoinActions.part(buy, more, kit.motion());
     }
 
     /** Sale, swap, income, fee or the actual balance for the coin. */
     void showOperationMenu(String id) {
-        String[] items = {"Продать", "Обменять на другую монету", "Начисление (стейкинг, аирдроп)",
-                "Списать комиссию", "Указать фактический остаток"};
-        host.question().setTitle(host.asset(id).symbol + " · Операция")
+        String[] items = {text(R.string.sell), text(R.string.swap_for_another_coin),
+                text(R.string.income_staking_airdrop), text(R.string.deduct_fee), text(R.string.set_actual_balance)};
+        host.question().setTitle(Texts.get(activity, R.string.coin_operation_title, host.asset(id).symbol))
                 .setItems(items, (d, index) -> {
                     OperationForms forms = host.forms();
                     if (index == 0) forms.showSale(null, id);
@@ -189,7 +195,7 @@ final class CoinPage {
                     else if (index == 2) forms.showIncome(null, id);
                     else forms.showBalanceOperation(null, id, index == 3);
                 })
-                .setNegativeButton("Закрыть", null).show();
+                .setNegativeButton(text(R.string.close), null).show();
     }
 
     /** All operations of one coin in one ledger, newest first: the totals, the buttons and the lines. */
