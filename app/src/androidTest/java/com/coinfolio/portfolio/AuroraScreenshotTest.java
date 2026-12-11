@@ -137,8 +137,8 @@ public class AuroraScreenshotTest {
                     assertNotNull("The history panel is on the page",shown);
                     ChartBlock block=shown.getBlock();
                     assertNotNull("The history panel has its chart",block);
-                    // The panel draws itself in a page of Views, or the page drawn as one Compose view draws it.
-                    View panel=get("column")!=null?(View)get("pageView"):shown;
+                    // The page drawn as one Compose view draws the panel.
+                    View panel=(View)get("pageView");
                     // The chart's block (its readout, the chart and the explanation) all on screen.
                     showBlock(panel,block.getPlace());
                     // The chart as a screen reader meets it: what it hears says how to pick a date.
@@ -661,12 +661,10 @@ public class AuroraScreenshotTest {
     }
 
     /**
-     * The history panel under [root]: a View of a page of Views (a coin's page), or a part of a page drawn as one
-     * Compose view (the «История» pages, «Аналитика»); null without one.
+     * The history panel under [root]: a part of a page drawn as one Compose view (a coin's page, the «История» pages,
+     * «Аналитика»); null without one.
      */
     static HistoryPanel historyPanel(View root) {
-        View panel = findView(root, v -> v instanceof HistoryPanel);
-        if (panel != null) return (HistoryPanel) panel;
         View page = findView(root, v -> v instanceof PageView);
         if (page == null || !(((PageView) page).getContent() instanceof PageColumn)) return null;
         for (PagePart part : ((PageColumn) ((PageView) page).getContent()).getParts()) {
@@ -676,14 +674,12 @@ public class AuroraScreenshotTest {
     }
 
     /**
-     * Shows [place] (where the chart's block is in [panel], the view that draws it) on screen. A panel that is a view
-     * of its own asks the views it is in. A page drawn as one Compose view, opened at its top, scrolls the block's top
-     * to its own top, unless all of the block is already in sight (a place cut off by the page's end reaches it).
+     * Shows [place] (where the chart's block is in [page], the page's Compose view that draws it) on screen. The page,
+     * opened at its top, scrolls the block's top to its own top, unless all of the block is already in sight (a place
+     * cut off by the page's end reaches it).
      */
-    private void showBlock(View panel, android.graphics.Rect place) throws Exception {
-        if (panel instanceof HistoryPanel) {
-            panel.requestRectangleOnScreen(new android.graphics.Rect(place), true);
-        } else if (place.bottom >= pageHeight(panel)) {
+    private void showBlock(View page, android.graphics.Rect place) throws Exception {
+        if (place.bottom >= pageHeight(page)) {
             ((ScrollState) get("columnScroll")).dispatchRawDelta(place.top);
         }
     }

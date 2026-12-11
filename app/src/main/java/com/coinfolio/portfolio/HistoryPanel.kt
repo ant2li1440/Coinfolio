@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Column
@@ -14,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.history.HistoryControlRows
 import com.coinfolio.portfolio.ui.history.HistoryControls
@@ -27,26 +24,23 @@ import java.util.function.BooleanSupplier
 import kotlin.math.roundToInt
 
 /**
- * The history panel of a page (a coin's, «История», «Аналитика»), as one view drawn by Compose, laid out as
+ * The history panel of a page (a coin's, «История», «Аналитика»), drawn by Compose, laid out as
  * HistoryCharts laid it out with a view for each: at its head the page's [title] over it, if it has one («История»,
  * «История портфеля», drawn as ViewKit.addNote drew a title), 8dp over the [controls] (the periods and the chart types,
  * in [colors]); under them a [note] in place of the chart (the amounts hidden, the portfolio or its chart still being
  * prepared, a history that could not be calculated) drawn as ViewKit.addNote drew one, or the chart's [block] (when the
  * history has a value to show) and the [status] lines under it; at its end, the lines [after] them (the warning of a
  * damaged history, the quotes' status). On the «История» page all of it is drawn in a [card], as ViewKit.card drew
- * one around the panel. All of it is given before the view is placed on the page. Only made from code
- * (HistoryCharts), never from a layout file, so it needs no layout constructors.
+ * one around the panel. All of it is given before the panel is placed on the page (HistoryCharts fills it).
  *
- * The panel is a View of its own on a page of Views, or a part of a page drawn as one Compose view ([PagePart]), there
- * [top] dp under what is over it. Either way it says where it is in the view that draws it ([bounds]).
+ * The panel is a part of a page drawn as one Compose view ([PagePart]), [top] dp under what is over it. It says
+ * where it is in the view that draws it ([bounds]).
  */
-@SuppressLint("ViewConstructor")
 internal class HistoryPanel(
-    context: Context,
     private val controls: HistoryControlRows,
     private val colors: OptionColors,
     private val motion: BooleanSupplier,
-) : AbstractComposeView(context), PagePart {
+) : PagePart {
     /** A line of [size] sp in [color]. */
     private class Line(val text: String, val size: Int, val color: Int)
 
@@ -60,8 +54,8 @@ internal class HistoryPanel(
     private var inner: Rect? = null
 
     /**
-     * Where the panel is in the view that draws it (itself, or the page it is a part of), in its pixels, once it is
-     * laid out; the whole of it, also where the page has scrolled it out of sight.
+     * Where the panel is in the view that draws it (the page it is a part of), in its pixels, once it is laid out;
+     * the whole of it, also where the page has scrolled it out of sight.
      */
     val bounds: Rect?
         get() = outer?.let(::Rect)

@@ -5,9 +5,11 @@ import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
 import java.util.function.BooleanSupplier
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -98,20 +100,23 @@ class HistoryChartsTest {
 
     private fun panel() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 
+    /** [part] (a history panel) drawn alone in a Compose view, as a page draws its parts. */
+    private fun drawn(part: PagePart): View = ComposeView(activity).apply { setContent { part.Content() } }
+
     @Test fun aPanelWithATitleShowsItOverThePeriodsAndOneWithoutShowsNone() {
         hidden = true
         val titled = history.panel(null, "История портфеля", emptyList())
         assertEquals("История портфеля", titled.title)
-        assertEquals("The title comes first", listOf("История портфеля", "24ч"), texts(titled).take(2))
+        assertEquals("The title comes first", listOf("История портфеля", "24ч"), texts(drawn(titled)).take(2))
         val untitled = history.panel(null, null, emptyList())
         assertNull(untitled.title)
-        assertEquals("The periods come first", "24ч", texts(untitled).first())
+        assertEquals("The periods come first", "24ч", texts(drawn(untitled)).first())
     }
 
     @Test fun hiddenAmountsAndLoadingLedgerShowNoChart() {
         hidden = true
         val p = panel()
-        p.addView(history.card(null, emptyList()))
+        p.addView(drawn(history.card(null, emptyList())))
         assertTrue(texts(p).contains("История скрыта"))
         assertTrue("Periods stay available", shownTexts(p).containsAll(listOf("24ч", "7д", "1м", "1г", "Всё")))
         assertTrue("Portfolio chart types", shownTexts(p).containsAll(listOf("Стоимость", "Прибыль")))
@@ -119,14 +124,14 @@ class HistoryChartsTest {
         hidden = false
         ready = false
         val q = panel()
-        q.addView(history.card(null, emptyList()))
+        q.addView(drawn(history.card(null, emptyList())))
         assertTrue(texts(q).contains("Загружаем портфель…"))
     }
 
     @Test fun chartIsCalculatedOffTheMainThreadThenDrawn() {
         history.beforeRender()
         val first = panel()
-        first.addView(history.card(null, emptyList()))
+        first.addView(drawn(history.card(null, emptyList())))
         assertTrue(texts(first).contains("Подготавливаем историю…"))
         assertTrue(history.inView())
         var waited = 0
@@ -136,7 +141,7 @@ class HistoryChartsTest {
         }
         assertEquals("The finished calculation asks for one redraw", 1, renders)
         val second = panel()
-        second.addView(history.card(null, emptyList()))
+        second.addView(drawn(history.card(null, emptyList())))
         assertFalse(texts(second).contains("Подготавливаем историю…"))
         val shown = texts(second)
         assertTrue("Value now: 0.5 BTC × 68 400 USD", shown.contains(Formats.money(34200.0)))
@@ -156,7 +161,7 @@ class HistoryChartsTest {
     private fun drawThePortfolioChart(): LinearLayout {
         held.beforeRender()
         val panel = panel()
-        panel.addView(held.card(null, emptyList()))
+        panel.addView(drawn(held.card(null, emptyList())))
         held.afterRender()
         return panel
     }
@@ -214,7 +219,7 @@ class HistoryChartsTest {
     @Test fun periodAndChartTypeSwitchesAreRemembered() {
         assertEquals(PerformanceSeries.H_ALL, history.horizon())
         val p = panel()
-        p.addView(history.card("bitcoin", emptyList()))
+        p.addView(drawn(history.card("bitcoin", emptyList())))
         assertTrue("Coin chart types", shownTexts(p).containsAll(listOf("Цена", "Стоимость", "Прибыль")))
         assertTrue(UiNodes.find(p, "Период: 7д")!!.click())
         assertEquals("7d", history.horizon())
@@ -228,7 +233,7 @@ class HistoryChartsTest {
         prefs.edit().putString("chartPortfolio", "PROFIT").putBoolean("profitPercent", true).commit()
         history.loadPreferences()
         val q = panel()
-        q.addView(history.card(null, emptyList()))
+        q.addView(drawn(history.card(null, emptyList())))
         assertNotNull("Profit in percent is selected", UiNodes.find(shown(q), "Единицы прибыли: %, выбрано"))
     }
 
@@ -240,15 +245,15 @@ class HistoryChartsTest {
         prefs.edit().putString("chartPortfolio", "BARS").putString("chartCoin", "BARS").commit()
         history.loadPreferences()
         val portfolio = panel()
-        portfolio.addView(history.card(null, emptyList()))
+        portfolio.addView(drawn(history.card(null, emptyList())))
         assertNotNull(UiNodes.find(shown(portfolio), "График: Стоимость, выбрано"))
         val coin = panel()
-        coin.addView(history.card("bitcoin", emptyList()))
+        coin.addView(drawn(history.card("bitcoin", emptyList())))
         assertNotNull(UiNodes.find(shown(coin), "График: Цена, выбрано"))
         prefs.edit().putString("chartPortfolio", "RETURN").commit()
         history.loadPreferences()
         val again = panel()
-        again.addView(history.card(null, emptyList()))
+        again.addView(drawn(history.card(null, emptyList())))
         assertNotNull(UiNodes.find(shown(again), "График: Стоимость, выбрано"))
     }
 
