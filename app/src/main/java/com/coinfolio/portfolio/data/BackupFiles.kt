@@ -4,6 +4,8 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.domain.UserTexts
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -92,7 +94,7 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
             while (true) {
                 val n = it.read(buffer)
                 if (n == -1) break
-                if (out.size() + n > LIMIT) throw IOException("Файл больше 5 МБ")
+                if (out.size() + n > LIMIT) throw IOException(UserTexts.get(R.string.backup_file_over_5mb))
                 out.write(buffer, 0, n)
             }
             return out.toString("UTF-8")

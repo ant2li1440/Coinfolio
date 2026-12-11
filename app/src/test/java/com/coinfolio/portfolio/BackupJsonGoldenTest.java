@@ -89,9 +89,12 @@ public class BackupJsonGoldenTest {
         assertEquals(exported, new BackupJson(back.purchases, back.assets, back.operations).encode("2024-08-03T00:00:00Z").toString());
     }
 
+    /** The reason is the app's text (UserTexts); BackupJsonContractTest checks how it reads in either language. */
     @Test public void unsupportedVersionIsRefused() {
         try { BackupJson.decode(V1.replace("\"version\":1", "\"version\":9")); fail("version 9 accepted"); }
-        catch (IOException expected) { assertTrue(expected.getMessage().contains("версия")); }
+        catch (IOException expected) {
+            assertEquals(UserTexts.get(R.string.backup_version_unsupported), expected.getMessage());
+        }
         catch (Exception other) { fail(other.toString()); }
     }
 }

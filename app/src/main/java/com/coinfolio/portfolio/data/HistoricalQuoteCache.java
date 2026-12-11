@@ -17,21 +17,23 @@ public final class HistoricalQuoteCache {
 
     public HistoricalQuoteCache(File directory,String account,String provider) {
         if (!account.matches("[a-f0-9]{64}") || !("coingecko".equals(provider)||"coinbase".equals(provider)))
-            throw new IllegalArgumentException("Некорректный кэш котировок");
+            throw new IllegalArgumentException(UserTexts.get(R.string.quote_cache_invalid));
         this.provider=provider;
         file=new AtomicFile(new File(directory,"daily-quotes-"+account+"-"+provider));
     }
 
     public HistoricalPriceClient.Result read() throws IOException {
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(file.openRead()))) {
-            if(in.readInt()!=1)throw new IOException("Версия кэша");
+            if(in.readInt()!=1)throw new IOException(UserTexts.get(R.string.quote_cache_version));
             long at=in.readLong(),checksum=in.readLong();
             int size=in.readInt();
-            if(at<=0||size<=0||size>HistoricalPriceClient.MAX_BYTES)throw new IOException("Формат кэша");
+            if(at<=0||size<=0||size>HistoricalPriceClient.MAX_BYTES)
+                throw new IOException(UserTexts.get(R.string.quote_cache_format));
             byte[] bytes=new byte[size];
             in.readFully(bytes);
             CRC32 crc=new CRC32();crc.update(bytes);
-            if(in.read()!=-1||crc.getValue()!=checksum)throw new IOException("Повреждение кэша");
+            if(in.read()!=-1||crc.getValue()!=checksum)
+                throw new IOException(UserTexts.get(R.string.quote_cache_damaged));
             HistoricalPriceClient.Result result =
                 HistoricalPriceClient.parsePriceFile(new String(bytes, StandardCharsets.UTF_8));
             return new HistoricalPriceClient.Result(
