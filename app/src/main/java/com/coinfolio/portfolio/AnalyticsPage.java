@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -61,8 +60,7 @@ final class AnalyticsPage {
     private final MainTimer warm;
     private final Host host;
     private AnalyticsHost analyticsHost;
-    private LinearLayout warmHolder;
-    /** The summary and details composed ahead in [warmHolder], until the page is first drawn. */
+    /** The summary and details composed ahead, unseen in the window, until the page is first drawn. */
     private View ahead;
     private boolean analyticsWarm;
 
@@ -99,11 +97,7 @@ final class AnalyticsPage {
         host.model().reset();
         analyticsWarm = false;
         warm.cancel();
-        ahead = null;
-        if (warmHolder != null) {
-            warmHolder.removeAllViews();
-            if (warmHolder.getParent() != null) ((ViewGroup) warmHolder.getParent()).removeView(warmHolder);
-        }
+        dropAhead();
     }
 
     private AnalyticsState state(PortfolioAnalytics.Snapshot data) {
@@ -130,7 +124,7 @@ final class AnalyticsPage {
         parts.add(compose.getDetails());
     }
 
-    /** The summary and details composed ahead leave the window (the holder stays, unseen and empty). */
+    /** The summary and details composed ahead leave the window. */
     private void dropAhead() {
         if (ahead != null && ahead.getParent() != null) ((ViewGroup) ahead.getParent()).removeView(ahead);
         ahead = null;
@@ -170,16 +164,11 @@ final class AnalyticsPage {
             return;
         }
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
-        if (warmHolder == null) {
-            warmHolder = new LinearLayout(activity);
-            warmHolder.setOrientation(LinearLayout.VERTICAL);
-            warmHolder.setVisibility(View.INVISIBLE);
-            warmHolder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        }
-        if (warmHolder.getParent() == null) decor.addView(warmHolder, new FrameLayout.LayoutParams(
-                Math.max(1, decor.getWidth() - kit.dp(32)), ViewGroup.LayoutParams.WRAP_CONTENT));
         ahead = compose.ahead(activity);
-        warmHolder.addView(ahead, new LinearLayout.LayoutParams(-1, -2));
+        ahead.setVisibility(View.INVISIBLE);
+        ahead.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        decor.addView(ahead, new FrameLayout.LayoutParams(
+                Math.max(1, decor.getWidth() - kit.dp(32)), ViewGroup.LayoutParams.WRAP_CONTENT));
         analyticsWarm = true;
     }
 
