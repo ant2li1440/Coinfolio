@@ -69,6 +69,8 @@ class HomeSummaryTest {
 
     @Before fun russian() = I18n.use(false)
 
+    @After fun backInRussian() = I18n.use(false)
+
     @After fun forgetMarketMoves() { CoinGeckoClient.CHANGE_24H.remove("bitcoin") }
 
     /**
@@ -131,6 +133,26 @@ class HomeSummaryTest {
         failing = true
         val broken = top().first
         assertTrue("A ledger that cannot be valued shows no amount", shownTexts(broken).contains("Загрузка…"))
+    }
+
+    /** In English the top says what the dictionary said of it: the name, the value, its result and the figures. */
+    @Test fun inEnglishTheTopIsSaidInEnglish() {
+        I18n.use(true)
+        val (hero, content) = top()
+        val shown = shownTexts(hero)
+        assertTrue(shown.toString(), shown.contains(Formats.signedMoney(4200.0) + " all time"))
+        assertEquals(Formats.money(34200.0) + ". Open value history", control(hero, Formats.money(34200.0)).description)
+        val brand = control(hero, "Portfolio: ").description
+        assertTrue(brand, brand.endsWith(". Change"))
+        val labels = listOf("INVESTED", "RESULT", "RETURN") // in capitals, as an overline shows them
+        assertEquals(labels, shownTexts(content).filter { it in labels })
+        hidden = true
+        val hiddenTop = top().first
+        shownTexts(hiddenTop)
+        control(hiddenTop, "Portfolio value hidden. Open value history")
+        hidden = false
+        ready = false
+        assertTrue(shownTexts(top().first).contains("Loading…"))
     }
 
     @Test fun theCurrencySwitchesToTheNextOne() {
