@@ -24,8 +24,6 @@ import com.coinfolio.portfolio.ui.kit.KitCoinSignView;
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
-import com.coinfolio.portfolio.ui.kit.KitGlyphView;
-import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.OptionsView;
@@ -205,8 +203,7 @@ final class AccountDialogs {
 
     /**
      * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
-     * a coin's sign, an icon button and a button of the dialog drawn by Compose draw themselves in the colours they
-     * are given.
+     * a coin's sign and a button of the dialog drawn by Compose draw themselves in the colours they are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -231,10 +228,6 @@ final class AccountDialogs {
             kit.recolor((KitCoinSignView) view);
             return;
         }
-        if (view instanceof KitIconButtonView) {
-            kit.recolor((KitIconButtonView) view);
-            return;
-        }
         if (view instanceof PageButtonView) {
             Object role = view.getTag();
             boolean primary = "aurora.primary".equals(role);
@@ -248,9 +241,6 @@ final class AccountDialogs {
             view.setBackground(kit.lightSurface(palette.card, palette.card, kit.line, 12));
         }
         if ("aurora.raisedRow".equals(role)) view.setBackground(kit.background(palette.raised));
-        if ("aurora.purchaseGlyph".equals(role) && view instanceof KitGlyphView) {
-            ((KitGlyphView) view).setColor(kit.accent);
-        }
         if (view instanceof Button) {
             // A switch, or one of the dialog's own buttons (style gives those the accent colour after).
             ((Button) view).setTextColor(kit.ink);

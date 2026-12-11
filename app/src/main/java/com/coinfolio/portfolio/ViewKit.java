@@ -29,10 +29,7 @@ import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.Headings;
-import com.coinfolio.portfolio.ui.kit.IconButtons;
 import com.coinfolio.portfolio.ui.kit.IconLook;
-import com.coinfolio.portfolio.ui.kit.KitGlyphView;
-import com.coinfolio.portfolio.ui.kit.KitIconButtonView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
@@ -333,19 +330,9 @@ final class ViewKit {
         return lightSurface(palette.card, palette.card, line, 12);
     }
 
-    /** Icon button [name] in the accent: a screen reader says [description], a tap runs [action]. */
-    View icon(String name, String description, Runnable action) {
-        return IconButtons.iconButtonView(context, iconLook(name), description, motion::enabled, action);
-    }
-
     /** How icon button [name] looks: in the accent, on the raised colour while held. */
     IconLook iconLook(String name) {
         return new IconLook(name, accent, palette.raised);
-    }
-
-    /** Gives [button] the colours [iconLook] gives an icon button now: after the theme changed under it. */
-    void recolor(KitIconButtonView button) {
-        button.recolor(accent, palette.raised);
     }
 
     /** A page's heading row ([Heading]) in the current palette, as a part of a page drawn as one Compose view. */
@@ -359,10 +346,6 @@ final class ViewKit {
      */
     PagePart brandPart(InnerBrand brand, SwitchPlaced placed) {
         return InnerBrands.brandPart(brand, new HeadingColors(ink, accent, palette.raised), motion::enabled, placed);
-    }
-
-    void addIcon(LinearLayout parent, String name, String description, Runnable action) {
-        parent.addView(icon(name, description, action), new LinearLayout.LayoutParams(dp(48), dp(48)));
     }
 
     LinearLayout horizontal() {
@@ -473,11 +456,6 @@ final class ViewKit {
     PagePart optionsPart(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
         OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
         return Options.optionsPart(row, optionColors(), motion::enabled, onSelect);
-    }
-
-    /** A decorative icon that screen readers and touches pass over. */
-    KitGlyphView glyph(String name, int color) {
-        return new KitGlyphView(context, name, color);
     }
 
     /** The number [typed]: spaces dropped, a comma read as the decimal point. */
