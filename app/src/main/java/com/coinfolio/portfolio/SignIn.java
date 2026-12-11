@@ -54,17 +54,22 @@ final class SignIn {
     /** Asks before signing out; refuses while changes are still being sent. */
     void signOut() {
         if (a.services.sync().saving()) {
-            a.dialogs().question().setTitle("Есть несохранённые изменения")
-                    .setMessage("Дождитесь сохранения. Выход сейчас может прервать отправку изменений.")
-                    .setPositiveButton("Понятно", null).show();
+            a.dialogs().question().setTitle(text(R.string.unsaved_changes))
+                    .setMessage(text(R.string.wait_before_sign_out))
+                    .setPositiveButton(text(R.string.understood), null).show();
             return;
         }
-        a.dialogs().question().setTitle("Выйти из аккаунта?")
-                .setMessage("Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Выйти", (d, w) -> {
+        a.dialogs().question().setTitle(text(R.string.sign_out_question))
+                .setMessage(text(R.string.sign_out_message))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.do_sign_out), (d, w) -> {
                     googleClient().signOut();
                     a.auth.signOut();
                 }).show();
+    }
+
+    /** The app's text [id] in the language it shows ([Texts]), with [args] in its places. */
+    private String text(int id, Object... args) {
+        return Texts.get(a, id, args);
     }
 }

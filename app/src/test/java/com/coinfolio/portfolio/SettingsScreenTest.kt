@@ -146,6 +146,20 @@ class SettingsScreenTest {
         assertEquals("Выйти из аккаунта?", UiDialogs.title(question))
     }
 
+    @Test fun signingOutIsAskedInEnglish() {
+        I18n.use(true)
+        compose.onNodeWithTag("settings.account").performClick()
+        assertTrue(UiDialogs.choose(shown(), 0))
+        val question = shown()
+        assertEquals("Sign out?", UiDialogs.title(question))
+        assertEquals(
+            "The portfolio stays in your account. Signing in again requires the internet.",
+            UiDialogs.message(question),
+        )
+        assertEquals("Sign out", UiDialogs.positive(question).text)
+        assertEquals("Cancel", UiDialogs.negative(question).text)
+    }
+
     @Test fun theAccountListIsOfferedInEnglish() {
         I18n.use(true)
         compose.onNodeWithTag("settings.account").performClick()

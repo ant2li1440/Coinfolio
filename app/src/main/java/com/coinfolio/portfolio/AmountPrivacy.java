@@ -42,13 +42,13 @@ final class AmountPrivacy {
 
     /** An error message, or a neutral one while amounts are hidden. */
     String privateMessage(String message) {
-        return balancesHidden ? "Проверьте данные портфеля. Подробности доступны после показа сумм." : message;
+        return balancesHidden ? Texts.get(a, R.string.check_portfolio_data) : message;
     }
 
     /** True when amounts are shown; otherwise asks to show them first. */
     boolean requireRevealed() {
         if (!balancesHidden) return true;
-        a.toast("Сначала покажите суммы.");
+        a.toast(Texts.get(a, R.string.show_amounts_first));
         return false;
     }
 

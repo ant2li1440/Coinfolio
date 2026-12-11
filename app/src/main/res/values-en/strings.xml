@@ -598,4 +598,23 @@
     <string name="save_failed">Could not save: %1$s</string>
     <string name="error_is">Error: %1$s</string>
     <string name="not_enough_balance">Not enough %1$s. Balance after the operation: %2$s. Check fees and purchases.</string>
+    <string name="art_sculpture">Antique sculptures</string>
+    <string name="art_column">Columns</string>
+    <string name="art_architecture">Classical architecture</string>
+    <string name="art_marble_white">White marble</string>
+    <string name="art_granite_black">Black granite</string>
+    <string name="art_marble_emerald">Emerald marble</string>
+    <string name="art_marble_burgundy">Burgundy marble</string>
+    <string name="art_silk_burgundy">Burgundy silk</string>
+    <string name="history_of">History · %1$s</string>
+    <string name="portfolio_analysis">Portfolio analysis</string>
+    <string name="unsaved_changes">There are unsaved changes</string>
+    <string name="wait_before_sign_out">Wait for saving to finish. Signing out now may interrupt sending changes.</string>
+    <string name="sign_out_question">Sign out?</string>
+    <string name="sign_out_message">The portfolio stays in your account. Signing in again requires the internet.</string>
+    <string name="do_sign_out">Sign out</string>
+    <string name="check_portfolio_data">Check the portfolio data. Details are available after showing amounts.</string>
+    <string name="show_amounts_first">Show amounts first.</string>
+    <string name="currency_rate_not_loaded">Rate %1$s is not loaded yet — amounts are in USD for now.</string>
+    <string name="wait_for_portfolio">Wait for the portfolio to load.</string>
 </resources>

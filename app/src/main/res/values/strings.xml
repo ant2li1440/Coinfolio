@@ -761,4 +761,26 @@
     <string name="error_is">Ошибка: %1$s</string>
     <!-- %1$s: the coin's ticker, «ETH»; %2$s: its balance after the operation, «−5,5». -->
     <string name="not_enough_balance">Недостаточно %1$s. После операции остаток: %2$s. Проверьте комиссии и покупки.</string>
+    <!-- Page titles, sign-out, hidden amounts, the display currency and the artworks' categories. -->
+    <string name="art_sculpture">Античные скульптуры</string>
+    <string name="art_column">Колонны</string>
+    <string name="art_architecture">Классическая архитектура</string>
+    <string name="art_marble_white">Белый мрамор</string>
+    <string name="art_granite_black">Чёрный гранит</string>
+    <string name="art_marble_emerald">Изумрудный мрамор</string>
+    <string name="art_marble_burgundy">Бордовый мрамор</string>
+    <string name="art_silk_burgundy">Бордовый шёлк</string>
+    <!-- %1$s: the coin's ticker, «BTC». -->
+    <string name="history_of">История · %1$s</string>
+    <string name="portfolio_analysis">Анализ портфеля</string>
+    <string name="unsaved_changes">Есть несохранённые изменения</string>
+    <string name="wait_before_sign_out">Дождитесь сохранения. Выход сейчас может прервать отправку изменений.</string>
+    <string name="sign_out_question">Выйти из аккаунта?</string>
+    <string name="sign_out_message">Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.</string>
+    <string name="do_sign_out">Выйти</string>
+    <string name="check_portfolio_data">Проверьте данные портфеля. Подробности доступны после показа сумм.</string>
+    <string name="show_amounts_first">Сначала покажите суммы.</string>
+    <!-- %1$s: the currency's code, «EUR». -->
+    <string name="currency_rate_not_loaded">Курс %1$s ещё не загружен — суммы пока в USD.</string>
+    <string name="wait_for_portfolio">Дождитесь загрузки портфеля.</string>
 </resources>

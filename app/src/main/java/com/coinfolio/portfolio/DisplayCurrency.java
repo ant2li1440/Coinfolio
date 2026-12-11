@@ -39,7 +39,7 @@ final class DisplayCurrency {
     void setDisplayCurrency(String code) {
         a.models.settings().setCurrency(code);
         a.records.forgetAnalytics();
-        if (Formats.rate() == null) a.toast("Курс " + code + " ещё не загружен — суммы пока в USD.");
+        if (Formats.rate() == null) a.toast(Texts.get(a, R.string.currency_rate_not_loaded, code));
         a.render();
     }
 }

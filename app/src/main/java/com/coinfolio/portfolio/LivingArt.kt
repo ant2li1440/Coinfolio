@@ -45,16 +45,16 @@ object LivingArt {
     const val MODE_DAILY = "daily"
     const val MODE_FIXED = "fixed"
 
-    /** Category ids with their Russian names, in settings order. */
+    /** Category ids with their names (texts in the resources), in settings order. */
     @JvmField val CATEGORIES = linkedMapOf(
-        "sculpture" to "Античные скульптуры",
-        "column" to "Колонны",
-        "architecture" to "Классическая архитектура",
-        "marble_white" to "Белый мрамор",
-        "granite_black" to "Чёрный гранит",
-        "marble_emerald" to "Изумрудный мрамор",
-        "marble_burgundy" to "Бордовый мрамор",
-        "silk_burgundy" to "Бордовый шёлк",
+        "sculpture" to R.string.art_sculpture,
+        "column" to R.string.art_column,
+        "architecture" to R.string.art_architecture,
+        "marble_white" to R.string.art_marble_white,
+        "granite_black" to R.string.art_granite_black,
+        "marble_emerald" to R.string.art_marble_emerald,
+        "marble_burgundy" to R.string.art_marble_burgundy,
+        "silk_burgundy" to R.string.art_silk_burgundy,
     )
 
     class Art(val name: String, val category: String, val res: Int)
