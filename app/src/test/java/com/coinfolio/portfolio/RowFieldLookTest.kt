@@ -8,13 +8,14 @@ import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.ui.kit.KitFieldFit
 import com.coinfolio.portfolio.ui.kit.KitFieldLook
 import com.coinfolio.portfolio.ui.kit.KitFieldState
 import com.coinfolio.portfolio.ui.kit.KitFieldWords
+import com.coinfolio.portfolio.ui.kit.KitFormField
 import com.coinfolio.portfolio.ui.kit.KitFormFieldLook
-import com.coinfolio.portfolio.ui.kit.KitFormFieldView
 import com.coinfolio.portfolio.ui.kit.KitKeyboard
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * A value in a row of the purchase form, drawn by Compose (ViewKit.rowField), is drawn as the row's EditText drew it
+ * A value in a row of the purchase form, drawn by Compose (KitFormField), is drawn as the row's EditText drew it
  * (PurchaseForm.formField made a NumberField: 15sp, Gravity.RIGHT, 4dp above and below, at least 48dp, no background).
  * The two are drawn one under the other, as wide, and compared pixel for pixel: what fits ends at the right edge,
  * fractions of a pixel and all, on the same baseline. So too with the largest type on Android 14, where Compose's text
@@ -79,17 +80,18 @@ class RowFieldLookTest {
     }
 
     /**
-     * The value drawn by Compose holding [state]: ViewKit.rowField, or ([unseenCursor]) the same field with its
-     * cursor drawn in the page's colour, where the field has the cursor and the EditText's is not drawn. It asks for
-     * the date's keyboard, which takes a date as typed (the keyboard does not change how the field is drawn).
+     * The value drawn by Compose holding [state], as the purchase form's row draws it (KitFormField in the row's
+     * look), or ([unseenCursor]) the same field with its cursor drawn in the page's colour, where the field has the
+     * cursor and the EditText's is not drawn. It asks for the text keyboard (the keyboard does not change how the
+     * field is drawn).
      */
-    private fun composed(state: KitFieldState, hint: String, unseenCursor: Boolean): KitFormFieldView {
+    private fun composed(state: KitFieldState, hint: String, unseenCursor: Boolean): ComposeView {
         val words = KitFieldWords(hint, "x")
-        if (!unseenCursor) return kit.rowField(state, words, KitKeyboard.TEXT)
-        val look = kit.formFieldLook(KitFieldFit.ROW)
-        val field = look.field
+        val row = kit.formFieldLook(KitFieldFit.ROW)
+        val field = row.field
         val unseen = KitFieldLook(field.ink, field.muted, PAGE, field.surface, KitFieldFit.ROW)
-        return KitFormFieldView(activity, null, state, words, KitFormFieldLook(look.muted, unseen), KitKeyboard.TEXT)
+        val look = if (unseenCursor) KitFormFieldLook(row.muted, unseen) else row
+        return ComposeView(activity).apply { setContent { KitFormField(null, state, words, look, KitKeyboard.TEXT) } }
     }
 
     /** Runs what Compose and the main thread have due. */
@@ -104,7 +106,7 @@ class RowFieldLookTest {
     private class Shown(
         val page: LinearLayout,
         val edit: EditText,
-        val field: KitFormFieldView,
+        val field: ComposeView,
         val state: KitFieldState,
     )
 

@@ -8,9 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.State
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.domain.Portfolio
-import com.coinfolio.portfolio.ui.kit.KitFieldState
 import com.coinfolio.portfolio.ui.kit.KitFormLineView
-import com.coinfolio.portfolio.ui.kit.KitKeyboard
 import com.coinfolio.portfolio.ui.kit.KitOptions
 import com.coinfolio.portfolio.ui.kit.OptionRow
 import org.junit.After
@@ -69,8 +67,7 @@ class ViewKitTest {
     /** The colour [line] says its text in: held as a note's colour is (KitNote.recolor). */
     private fun shown(line: KitFormLineView): Int = (line.getTag(R.id.kit_note_color) as State<*>).value as Int
 
-    @Test fun buttonsAndFieldsKeepTheirRolesAndSizes() {
-        val box = LinearLayout(context)
+    @Test fun buttonsKeepTheirRolesAndSizes() {
         // A dialog's button: its role, so an open dialog gives it the theme's look, and its place in a column.
         // How it is drawn, said and tapped: DialogButtonsLookTest and the tests of each dialog and form.
         val primary = kit.dialogButton("Сохранить", {}, true)
@@ -80,12 +77,6 @@ class ViewKitTest {
         assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, spot.width)
         assertEquals(kit.dp(4), spot.topMargin)
         assertEquals(kit.dp(4), spot.bottomMargin)
-        val field = kit.field(box, "Количество", KitFieldState("0.5"), FormParts.NO_WORDS, KitKeyboard.DECIMAL)
-        assertEquals(1, box.childCount) // the field with its label above it
-        assertEquals(field, box.getChildAt(0))
-        val place = field.layoutParams as LinearLayout.LayoutParams
-        assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, place.width)
-        assertEquals(kit.dp(10), place.bottomMargin)
     }
 
     /**

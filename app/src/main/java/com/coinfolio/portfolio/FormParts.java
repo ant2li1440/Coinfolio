@@ -137,7 +137,7 @@ final class FormParts {
         return KitForm.asset(kit.coinSign(asset), ViewKit.assetTitle(asset, false), size);
     }
 
-    /** A field of a form with [label] above it, holding what [state] holds, asking for [keyboard] (ViewKit.field). */
+    /** A field of a form with [label] above it, holding what [state] holds, asking for [keyboard] (KitFormField). */
     FormPart field(String label, KitFieldState state, KitKeyboard keyboard) {
         return KitForm.field(label, state, NO_WORDS, keyboard);
     }

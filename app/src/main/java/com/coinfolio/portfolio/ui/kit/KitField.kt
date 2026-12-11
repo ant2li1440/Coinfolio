@@ -96,6 +96,9 @@ class KitFieldLook @JvmOverloads constructor(
     val fit: KitFieldFit = KitFieldFit.FORM,
 )
 
+/** A form field's look: its label's colour ([muted]) and the [field]'s own. */
+class KitFormFieldLook(val muted: Int, val field: KitFieldLook)
+
 /**
  * What a field says: its [hint] while it is empty, and what a screen reader calls it ([spoken]); both translated, and
  * either can be empty (no hint; the screen reader reads the field as it is).

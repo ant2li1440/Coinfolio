@@ -25,7 +25,6 @@ import com.coinfolio.portfolio.ui.kit.KitFieldLook;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldLook;
-import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.Headings;
@@ -373,45 +372,11 @@ final class ViewKit {
     }
 
     /**
-     * A form field drawn by Compose ([KitFormFieldView]): [label] above it and, 3dp under, the field with what
-     * [state] holds, asking for [keyboard]. Placed as the forms placed their EditTexts, across [box], 10dp above
-     * what follows.
-     */
-    KitFormFieldView field(LinearLayout box, String label, KitFieldState state, KitFieldWords words,
-            KitKeyboard keyboard) {
-        KitFormFieldView field = new KitFormFieldView(context, label, state, words, formFieldLook(), keyboard);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(10);
-        box.addView(field, lp);
-        return field;
-    }
-
-    /**
      * A form field as a part of a page drawn by Compose: [label] above it and, 3dp under, the field with what [state]
-     * holds, asking for [keyboard], 10dp above what follows, as [field] placed it in a column of Views.
+     * holds, asking for [keyboard], 10dp above what follows, as the forms placed their EditTexts.
      */
     PagePart fieldPart(String label, KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
         return KitPages.spaced(KitPages.formFieldPart(label, state, words, formFieldLook(), keyboard), 0, 10);
-    }
-
-    /**
-     * A form field drawn by Compose ([KitFormFieldView]) without a label of its own, under one the form adds apart
-     * (addFormNote): placed as the forms placed an EditText under its label, 3dp under it, 10dp above what follows.
-     */
-    KitFormFieldView field(LinearLayout box, KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
-        KitFormFieldView field = new KitFormFieldView(context, null, state, words, formFieldLook(), keyboard);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(3), 0, dp(10));
-        box.addView(field, lp);
-        return field;
-    }
-
-    /**
-     * The value of a row in the purchase form drawn by Compose ([KitFormFieldView], KitFieldFit.ROW): what [state]
-     * holds, asking for [keyboard], as the row's EditText showed it. The form places it.
-     */
-    KitFormFieldView rowField(KitFieldState state, KitFieldWords words, KitKeyboard keyboard) {
-        return new KitFormFieldView(context, null, state, words, formFieldLook(KitFieldFit.ROW), keyboard);
     }
 
     /**
