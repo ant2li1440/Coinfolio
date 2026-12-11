@@ -29,9 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -39,12 +41,15 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -83,12 +88,14 @@ private val HELD = KitThemeDrawables.UNCHECKED + android.R.attr.state_pressed
 
 /**
  * A slider from 0 to [most] at [value], said as [description] (translated) to a screen reader. A finger, a screen
- * reader or a key moving it tells [change] each new value; a finger lifted from it tells [done].
+ * reader or a key moving it tells [change] each new value; a finger lifted from it tells [done]. It takes the focus
+ * only out of touch mode (keys), as a SeekBar is focusable but not in touch mode.
  */
 @Composable
 fun KitSlider(description: String, value: Int, most: Int, change: (Int) -> Unit, done: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
+    val input = LocalInputModeManager.current
     val scope = rememberCoroutineScope()
     val slider = remember(context, most) { SliderState(SliderParts(context.theme), most, value, scope) }
     DisposableEffect(slider) { onDispose(slider.parts.drawn::release) }
@@ -111,6 +118,7 @@ fun KitSlider(description: String, value: Int, most: Int, change: (Int) -> Unit,
                 progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..most.toFloat())
                 setProgress(action = slider::setBy)
             }
+            .focusProperties { canFocus = input.inputMode != InputMode.Touch }
             .focusable(interactionSource = slider.interactions)
             .onKeyEvent(slider::key)
             .pointerInput(slider) { awaitEachGesture { slide(slider, inScrollingContainer(view)) } }
@@ -133,7 +141,8 @@ fun KitSlider(description: String, value: Int, most: Int, change: (Int) -> Unit,
 /**
  * One gesture on [slider], as AbsSeekBar took it: in a form that [scrolls], a drag starts only past the touch slop
  * across and a tap sets the value where it lands; elsewhere a drag starts at once. A drag sets the value as it goes;
- * a finger lifted, or a drag taken away (the form scrolls), ends it.
+ * a finger lifted, or a drag taken away (the form scrolls), ends it. A finger the form scrolls with before a drag
+ * starts is taken from the slider, as ScrollView took a seek bar's touch: it sets nothing.
  */
 private suspend fun AwaitPointerEventScope.slide(slider: SliderState, scrolls: Boolean) {
     val down = awaitFirstDown()
@@ -162,8 +171,16 @@ private suspend fun AwaitPointerEventScope.slide(slider: SliderState, scrolls: B
             }
             abs(at.position.x - down.position.x) > viewConfiguration.touchSlop -> drag(at)
         }
+        if (held && !dragging && taken(down.id)) return
     }
 }
+
+/**
+ * Whether the form took the finger [id] to scroll with: it used the finger's change the slider left, as seen in the
+ * last pass of the same change (after the form's).
+ */
+private suspend fun AwaitPointerEventScope.taken(id: PointerId): Boolean =
+    awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == id }?.isConsumed == true
 
 /** Whether [view] is inside a form that scrolls, as View.isInScrollingContainer asks. */
 private fun inScrollingContainer(view: View): Boolean {

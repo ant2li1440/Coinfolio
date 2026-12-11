@@ -126,6 +126,11 @@ class FormChoice(val labels: List<String>, chosen: Int, val prefix: String, priv
         chosen = index
         choose.accept(index)
     }
+
+    /** Shows option [index] as chosen, no one told: a dialog stays open after a choice (OptionsView.showChosen). */
+    fun show(index: Int) {
+        chosen = index
+    }
 }
 
 /**

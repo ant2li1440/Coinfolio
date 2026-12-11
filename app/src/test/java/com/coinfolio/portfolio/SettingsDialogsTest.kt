@@ -3,7 +3,6 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.app.TimePickerDialog
 import android.content.DialogInterface
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -303,12 +302,6 @@ class SettingsDialogsTest {
         assertEquals(listOf("Валюта: USD, выбрано"), chosen())
     }
 
-    /** The whole of [view] is on screen, inside the dialogs around it. */
-    private fun wholeOnScreen(view: View): Boolean {
-        val shown = Rect()
-        return view.getGlobalVisibleRect(shown) && shown.width() == view.width && shown.height() == view.height
-    }
-
     /**
      * «Внешний вид» is taller than a phone's screen (Robolectric's is 320×470 dp): its end, the strength of
      * the artworks, can be brought into the dialog, and «Закрыть» stays on screen.
@@ -317,11 +310,12 @@ class SettingsDialogsTest {
         dialogs.showAppearance()
         val dialog = latest()
         compose.waitForIdleIfShown() // laid out
-        val strength = UiToggles.sliders(dialog.window!!.decorView).single().holder
-        assertTrue("The strength of the artworks is laid out", strength.height > 0)
-        strength.requestRectangleOnScreen(Rect(0, 0, strength.width, strength.height), true)
+        val root = dialog.window!!.decorView
+        assertTrue("The strength of the artworks is laid out", UiToggles.sliders(root).single().range.endInclusive > 0)
+        // The form scrolls itself (drawn by Compose), as its ScrollView scrolled to a child's rectangle.
+        UiScroll.bringIntoSight(root, STRENGTH)
         compose.waitForIdleIfShown()
-        assertTrue("The strength of the artworks is on screen", wholeOnScreen(strength))
+        assertTrue("The strength of the artworks is on screen", UiScroll.wholeInSight(root, STRENGTH))
         assertTrue("«Закрыть» is on screen", UiDialogs.negative(dialog).wholeOnScreen)
     }
 
@@ -420,6 +414,9 @@ class SettingsDialogsTest {
             "CHECK_BOX White marble ✓", "CHECK_BOX Black granite ✓", "CHECK_BOX Emerald marble ✓",
             "CHECK_BOX Burgundy marble ✓",
         )
+
+        /** What a screen reader calls the slider of the artworks' strength. */
+        const val STRENGTH = "Интенсивность изображений"
 
         /** The artworks' slider: 0 to 70 for an intensity of 10 to 80, at first 35 (45); set to 60, it saves 70. */
         const val INTENSITY_RANGE = 70f

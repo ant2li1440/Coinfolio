@@ -8,12 +8,14 @@ import android.widget.AbsSeekBar
 import android.widget.CompoundButton
 import android.widget.RadioButton
 import android.widget.Switch
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.toSize
 
 /**
  * The switches, check boxes, choices (radio buttons) and sliders of a window as a screen reader finds them, as UiNodes
@@ -45,8 +47,9 @@ object UiToggles {
     }
 
     /**
-     * A slider: what a screen reader calls it ([description]), its [value] in its [range], where it is on screen and
-     * the View that holds it (the slider itself, or the Compose view it is drawn in).
+     * A slider: what a screen reader calls it ([description]), its [value] in its [range], where it is on screen (all
+     * of it, as a View's bounds are, even where a column that scrolls cuts it off) and the View that holds it (the
+     * slider itself, or the Compose view it is drawn in).
      */
     class Slider(
         val description: String,
@@ -97,7 +100,7 @@ object UiToggles {
             val range = node.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) ?: return@walk
             val set = node.config.getOrNull(SemanticsActions.SetProgress)?.action ?: return@walk
             val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
-            val bounds = UiNodes.onScreen(owner, node.boundsInRoot)
+            val bounds = UiNodes.onScreen(owner, ComposeRect(node.positionInRoot, node.size.toSize()))
             val holder = owner.view.parent as? View ?: owner.view
             out += Slider(said, range.current, range.range, bounds, holder) { set(it) }
         }, merging = true) { view ->

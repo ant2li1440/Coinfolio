@@ -116,14 +116,17 @@ class DialogNotesLookTest {
     }
 
     /**
-     * The note saying [text] in a form drawn as one Compose view, under [root], as it is drawn: its text's place with
-     * 5dp above and below (KitSpaced), where a note of a column of Views was a view of its own.
+     * The note saying [text] in a form drawn as one Compose view, under [root], brought into sight and drawn: its
+     * text's place with 5dp above and below (KitSpaced), where a note of a column of Views was a view of its own.
      */
     private fun note(root: View, text: String): Bitmap {
+        val ends = Math.round(NOTE_ENDS_DP * activity.resources.displayMetrics.density)
+        // The form scrolls itself, as its ScrollView scrolled to the note's TextView: all of it in sight.
+        UiScroll.bringIntoSight(root, text, ends)
+        settle()
         val drawn = drawn(root)
         val line = UiNodes.texts(root, whole = true).first { it.value == text }.bounds
         val origin = IntArray(2).also { root.getLocationOnScreen(it) }
-        val ends = Math.round(NOTE_ENDS_DP * activity.resources.displayMetrics.density)
         val shown = Rect(line).apply {
             offset(-origin[0], -origin[1])
             inset(0, -ends)
