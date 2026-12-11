@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -34,8 +35,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The app's line icons, drawn exactly as recorded in icons/line-icons.png (one 48dp cell per icon,
- * in the order of NAMES) both as the Views of the pages (ViewKit.glyph) and by Compose (KitIcon).
- * Icon buttons, with their labels, are checked in IconButtonTest.
+ * in the order of NAMES) by Compose (KitIcon), each in a view of its own filling its cell and all in
+ * one Compose view. Icon buttons, with their labels, are checked in IconButtonTest.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "xxhdpi")
@@ -44,9 +45,6 @@ class IconsTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
-    private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
-    private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
-        .apply { setPalette(AuroraTheme.palette(activity)) }
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
@@ -55,13 +53,13 @@ class IconsTest {
         controller.pause().stop().destroy()
     }
 
-    /** Every icon as a page's View in its 48dp cell, side by side, rows of COLUMNS, on screen. */
+    /** Every icon in a view of its own (KitIcon filling it) in its 48dp cell, side by side, rows of COLUMNS. */
     private fun sheet(): Bitmap {
         val cell = (CELL_DP * activity.resources.displayMetrics.density).toInt()
         val sheet = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         for (names in NAMES.chunked(COLUMNS)) {
             val row = LinearLayout(activity)
-            for (name in names) row.addView(kit.glyph(name, INK), LinearLayout.LayoutParams(cell, cell))
+            for (name in names) row.addView(icon(name), LinearLayout.LayoutParams(cell, cell))
             sheet.addView(row)
         }
         activity.setContentView(FrameLayout(activity).apply { addView(sheet, FrameLayout.LayoutParams(-2, -2)) })
@@ -77,7 +75,11 @@ class IconsTest {
             .also { sheet.draw(Canvas(it)) }
     }
 
-    /** The same sheet drawn by Compose's KitIcon, as the settings screen shows icons. */
+    /** Icon [name] in INK, filling the view. */
+    private fun icon(name: String): View =
+        ComposeView(activity).apply { setContent { KitIcon(name, INK, Modifier.fillMaxSize()) } }
+
+    /** The same sheet drawn as one Compose view, as the settings screen shows icons. */
     private fun composeSheet(): Bitmap {
         val columns = NAMES.chunked(COLUMNS)
         val view = ComposeView(activity).apply {
