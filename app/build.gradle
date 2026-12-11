@@ -103,7 +103,9 @@ dependencies {
     // newest it supports, is checked at start-up as well.
     robolectricSdk33 'org.robolectric:android-all-instrumented:13-robolectric-9030017-i6'
     robolectricSdk34 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i6'
-    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    // 33.9.0 brings firebase-auth 23.2.0: sign-in links by email open the app through the project's Firebase Hosting
+    // domain (ActionCodeSettings.setLinkDomain), now that Firebase Dynamic Links are shut down.
+    implementation platform('com.google.firebase:firebase-bom:33.9.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
     // Google sign-in through Android's Credential Manager: a Google ID token for Firebase (GoogleAccounts).
