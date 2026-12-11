@@ -8,8 +8,6 @@ import android.content.Intent;
  * asked, and keeps lasting access to the folder the picker answers with, for that account only.
  */
 final class BackupFolder {
-    static final int REQUEST = 14;
-
     private final MainActivity a;
     /** The account that opened the folder picker; null when no picker is open. Saved with the screen. */
     String requestUid;
@@ -20,7 +18,7 @@ final class BackupFolder {
 
     void request(Intent intent) {
         requestUid = a.account.activeUid;
-        a.startActivityForResult(intent, REQUEST);
+        a.results.pickFolder(intent);
     }
 
     /** The folder picker answered. The folder is kept only for the account that asked. */

@@ -83,7 +83,7 @@ final class ServiceGraph {
     LoginHost loginHost() {
         if (loginHost == null) loginHost = new LoginHost(a.signIn.loginModel(),
                 () -> {
-                    a.startActivityForResult(a.signIn.googleClient().getSignInIntent(), ActivityResults.LOGIN);
+                    a.results.signIn(a.signIn.googleClient().getSignInIntent());
                     return kotlin.Unit.INSTANCE;
                 },
                 message -> { a.toast(message); return kotlin.Unit.INSTANCE; });
@@ -226,7 +226,7 @@ final class ServiceGraph {
             }
             @Override public LocalBackups backups(){return a.account.backups;}
             @Override public void requestFile(int kind,Intent intent){
-                files().asked(kind);a.startActivityForResult(intent,kind);
+                files().asked(kind);a.results.pickFile(kind,intent);
             }
             @Override public void requestFolder(Intent intent){
                 a.folder.request(intent);

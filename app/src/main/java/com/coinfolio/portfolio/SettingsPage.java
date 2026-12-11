@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.content.pm.PackageManager;
 
 import androidx.activity.ComponentActivity;
+import androidx.annotation.RequiresApi;
 
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingButton;
@@ -48,10 +49,10 @@ final class SettingsPage {
         void setDisplayCurrency(String code);
         /** Rounding changed: amounts are formatted anew. */
         void formatChanged();
+        /** Asks Android for the permission to show notifications; the answer comes to [notificationsAnswered]. */
+        @RequiresApi(33)
+        void askNotifications();
     }
-
-    /** The request code of the notification permission. */
-    static final int NOTIFICATIONS = 4107;
 
     private final ComponentActivity activity;
     private final ViewKit kit;
@@ -133,15 +134,14 @@ final class SettingsPage {
         if (android.os.Build.VERSION.SDK_INT >= 33
                 && activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED)
-            activity.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);
+            host.askNotifications();
     }
 
     /**
      * Android answered the notification request: when it refused, the daily summary is turned off
-     * and the user is told where to allow it. Returns false for any other request.
+     * and the user is told where to allow it.
      */
-    boolean onPermissionResult(int request) {
-        if (request != NOTIFICATIONS) return false;
+    void notificationsAnswered() {
         if (!DailySummary.permitted(activity)) {
             DailySummary.setEnabled(activity, false);
             host.question().setTitle(text(R.string.notifications_refused))
@@ -149,7 +149,6 @@ final class SettingsPage {
                     .setPositiveButton(text(R.string.understood), null).show();
         }
         host.render();
-        return true;
     }
 
     /** «Аккаунт и синхронизация»: the e-mail and «Выйти из аккаунта». */

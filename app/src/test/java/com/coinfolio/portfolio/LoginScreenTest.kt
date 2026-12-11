@@ -14,6 +14,7 @@ import com.google.firebase.FirebaseApp
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -86,7 +87,9 @@ class LoginScreenTest {
         idle()
         val started = shadowOf(controller.get()).nextStartedActivityForResult
         assertNotNull("Google sign-in intent", started)
-        assertEquals(10, started.requestCode)
+        // The screen Google's sign-in client gives, started for its answer (the code is Android's to give, not ours).
+        val google = controller.get().signIn.googleClient().signInIntent
+        assertTrue("Google sign-in intent", google.filterEquals(started.intent))
     }
 
     @Test fun messagesAreToastedOnce() {
