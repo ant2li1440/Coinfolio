@@ -249,4 +249,26 @@
         <item quantity="many">Без вчерашней цены: %1$d монет.</item>
         <item quantity="other">Без вчерашней цены: %1$d монеты.</item>
     </plurals>
+
+    <!-- «Покупки»: the button to order the purchases and the dialog it opens. -->
+    <string name="purchase_order">Порядок покупок</string>
+    <string name="newest_first">Сначала новые</string>
+    <string name="oldest_first">Сначала старые</string>
+    <string name="export">Экспорт</string>
+    <string name="add_purchase_button">"+  Добавить покупку"</string>
+    <!-- Over the purchases' table: how many there are. %1$d: how many. -->
+    <plurals name="purchases_count">
+        <item quantity="one">%1$d покупка</item>
+        <item quantity="few">%1$d покупки</item>
+        <item quantity="many">%1$d покупок</item>
+        <item quantity="other">%1$d покупки</item>
+    </plurals>
+    <string name="no_purchases_yet">Покупок пока нет</string>
+    <!-- The labels of the purchases' columns. -->
+    <string name="date">Дата</string>
+    <string name="price_usd">Цена, USD</string>
+    <string name="qty">Кол-во</string>
+    <!-- What a screen reader hears for a purchase. %1$s: ticker, %2$s: date, %3$s: price, %4$s: quantity,
+         %5$s: invested. -->
+    <string name="purchase_line_said">%1$s, %2$s. Цена %3$s. Количество %4$s. Фактически инвестировано %5$s. Действия с покупкой</string>
 </resources>

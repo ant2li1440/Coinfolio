@@ -121,7 +121,7 @@ final class PageGraph {
     private PurchasesPage purchasesPage;
 
     PurchasesPage purchasesPage(){
-        if(purchasesPage==null)purchasesPage=new PurchasesPage(a.kit,new PurchasesPage.Host(){
+        if(purchasesPage==null)purchasesPage=new PurchasesPage(a,a.kit,new PurchasesPage.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
