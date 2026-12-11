@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Portfolio value and its 24-hour change</string>
+
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="portfolio">Portfolio</string>
+    <string name="settings">Settings</string>
+
+    <string name="portfolio_history">Portfolio history</string>
+    <string name="refresh_prices">Refresh prices</string>
+    <string name="export_excel">Export to Excel</string>
+    <string name="export_json">Export JSON</string>
+    <string name="import_json">Import JSON</string>
 </resources>

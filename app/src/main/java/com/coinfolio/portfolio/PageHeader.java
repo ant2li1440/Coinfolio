@@ -90,9 +90,9 @@ final class PageHeader {
     void showMenu() {
         String uid = host.uid();
         long generation = host.generation();
-        String[] items = {"История портфеля", "Обновить цены", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON",
-                "Настройки"};
-        host.question().setTitle("Портфель").setItems(items, (d, index) -> {
+        String[] items = {text(R.string.portfolio_history), text(R.string.refresh_prices), text(R.string.export_excel),
+                text(R.string.export_json), text(R.string.import_json), text(R.string.settings)};
+        host.question().setTitle(text(R.string.portfolio)).setItems(items, (d, index) -> {
             if (!host.sameSession(uid, generation)) return;
             if (index == 0) host.openHistory();
             else if (index == 1) host.refreshPrices();
@@ -100,7 +100,12 @@ final class PageHeader {
             else if (index == 3) host.exportJson();
             else if (index == 4) host.importJson();
             else host.openSettings();
-        }).setNegativeButton("Закрыть", null).show();
+        }).setNegativeButton(text(R.string.close), null).show();
+    }
+
+    /** The text [id] in the app's language. */
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 
     /** The back button and the title of an inner page drawn as one Compose view. */
@@ -109,7 +114,7 @@ final class PageHeader {
     }
 
     private Heading back(String title) {
-        HeadingButton back = new HeadingButton("back", "Назад", host::back);
+        HeadingButton back = new HeadingButton("back", text(R.string.back), host::back);
         return new Heading(title, 20, back, null, null, Collections.emptyList());
     }
 
