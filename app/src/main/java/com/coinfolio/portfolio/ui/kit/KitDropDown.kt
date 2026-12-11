@@ -10,14 +10,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.SubcomposeMeasureScope
 import androidx.compose.ui.layout.onPlaced
@@ -62,19 +68,21 @@ private data class Measured(val open: Boolean, val row: Int)
  * A drop-down list of [rows], showing the row [chosen]; a tap opens the list of them all, and a tap on a row there
  * tells [choose] which and closes it, as Back and a tap outside it close it. A screen reader hears it as a drop-down
  * list saying the chosen row. It is as wide as Spinner is: as its widest row of those it measures (up to 15, from the
- * chosen one), or as wide as it is told to be. [themeChanges] counts the changes of the theme under it: on each, its
- * arrow and the window it opens are made again from the theme, as a Spinner made then has them.
+ * chosen one), or as wide as it is told to be. Asked how wide it would be (a form finding how wide to be), it says how
+ * wide it is with all the room it likes, as a Spinner measured «at most». [theme] is the look of the theme it is drawn
+ * in: when it changes (the theme changed under it), its arrow and the window it opens are made again from the theme, as
+ * a Spinner made then has them.
  */
 @Composable
 fun KitDropDown(
     rows: KitDropDownRows,
     chosen: Int,
     choose: (Int) -> Unit,
-    themeChanges: Int,
+    theme: Any,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val parts = remember(context, themeChanges) { DropDownParts(context) }
+    val parts = remember(context, theme) { DropDownParts(context) }
     DisposableEffect(parts) { onDispose(parts.drawn::release) }
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
@@ -92,28 +100,61 @@ fun KitDropDown(
     val list = remember(anchor) { DropDownWindow(anchor, composition) }
     DisposableEffect(list) { onDispose(list::close) }
     val sizes = remember { DropDownSizes() }
-    SubcomposeLayout(
-        modifier
-            .onPlaced { at ->
-                val place = at.positionInRoot()
-                sizes.left = place.x.roundToInt()
-                sizes.top = place.y.roundToInt()
-            }
-            .clickable(interactions, indication = null, role = Role.DropdownList) {
-                list.open(parts.popupContext, sizes) { close ->
-                    DropDownRows(rows, chosen) { row ->
-                        choose(row)
-                        close()
+    val width = remember(parts) { DropDownWidth(parts) }
+    Layout(
+        content = {
+            // The list itself: the chosen row on the theme's background, measured as Spinner measures itself.
+            SubcomposeLayout(
+                Modifier
+                    .onPlaced { at ->
+                        val place = at.positionInRoot()
+                        sizes.left = place.x.roundToInt()
+                        sizes.top = place.y.roundToInt()
                     }
-                }
+                    .clickable(interactions, indication = null, role = Role.DropdownList) {
+                        list.open(parts.popupContext, sizes) { close ->
+                            DropDownRows(rows, chosen) { row ->
+                                choose(row)
+                                close()
+                            }
+                        }
+                    }
+                    .drawBehind {
+                        // Read here, so each frame of the background's change draws the list again.
+                        parts.drawn.tick
+                        parts.background.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                        drawIntoCanvas { parts.background.draw(it.nativeCanvas) }
+                    },
+            ) { constraints -> measure(rows, chosen, constraints, parts, sizes) }
+            // The rows Spinner measures, made only to say how wide the list would be: a SubcomposeLayout cannot be
+            // asked. They are never measured, placed, drawn or said.
+            for (at in measuredRows(rows.count, chosen)) {
+                key(at) { Box(Modifier.clearAndSetSemantics { }) { rows.closed(at) } }
             }
-            .drawBehind {
-                // Read here, so each frame of the background's change draws the list again.
-                parts.drawn.tick
-                parts.background.setBounds(0, 0, size.width.toInt(), size.height.toInt())
-                drawIntoCanvas { parts.background.draw(it.nativeCanvas) }
-            },
-    ) { constraints -> measure(rows, chosen, constraints, parts, sizes) }
+        },
+        modifier,
+        width,
+    )
+}
+
+/**
+ * Lays out the list (the first of the measurables) as it measures itself. Asked how wide it would be, it says how wide
+ * Spinner measured «at most» with all the room it likes is: as the widest of the rows it measures (the rest of the
+ * measurables) with its background's padding, and at least its least width.
+ */
+private class DropDownWidth(private val parts: DropDownParts) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val list = measurables.first().measure(constraints)
+        return layout(list.width, list.height) { list.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+        val widest = measurables.drop(1).maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
+        return max(widest + parts.padding.left + parts.padding.right, parts.minWidth)
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        maxIntrinsicWidth(measurables, height)
 }
 
 /**
@@ -176,14 +217,18 @@ private class UnseenRows(private val scope: SubcomposeMeasureScope, private val 
 }
 
 /**
- * How wide the widest of the rows Spinner measures is, each as wide as it would be (Spinner.measureContentWidth): of
- * [count] rows, up to 15 from the [chosen] one, or the last 15 when fewer follow it; each made by [row].
+ * How wide the widest of the rows Spinner measures is ([measuredRows] of [count], from the [chosen] one), each as wide
+ * as it would be (Spinner.measureContentWidth); each made by [row].
  */
-private fun widest(count: Int, chosen: Int, row: (Int) -> List<Measurable>): Int {
+private fun widest(count: Int, chosen: Int, row: (Int) -> List<Measurable>): Int =
+    measuredRows(count, chosen).maxOfOrNull { at -> row(at).maxOf { it.maxIntrinsicWidth(Constraints.Infinity) } } ?: 0
+
+/** The rows Spinner measures: of [count] rows, up to 15 from the [chosen] one, or the last 15 when fewer follow it. */
+private fun measuredRows(count: Int, chosen: Int): IntRange {
     val from = max(0, chosen)
     val to = min(count, from + MEASURED_ROWS)
     val start = max(0, from - (MEASURED_ROWS - (to - from)))
-    return (start until to).maxOfOrNull { at -> row(at).maxOf { it.maxIntrinsicWidth(Constraints.Infinity) } } ?: 0
+    return start until to
 }
 
 /**

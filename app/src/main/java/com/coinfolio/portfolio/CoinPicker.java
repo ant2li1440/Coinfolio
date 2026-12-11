@@ -2,7 +2,6 @@ package com.coinfolio.portfolio;
 
 import android.app.Dialog;
 import android.content.DialogInterface;
-import android.widget.LinearLayout;
 
 import androidx.activity.ComponentActivity;
 
@@ -23,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.KitLineText;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -70,26 +70,14 @@ final class CoinPicker {
         this.timers = new MainTimers(activity);
     }
 
-    private int dp(int n) {
-        return kit.dp(n);
-    }
-
-    private LinearLayout box(int vertical) {
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(18), dp(vertical), dp(18), dp(vertical));
-        return box;
-    }
-
     /** «Выберите монету»: a list of every known coin, or «Добавить монету». */
     void choose(Consumer<Portfolio.Asset> picked) {
         BooleanSupplier session = host.session();
         List<Portfolio.Asset> available = host.assets();
-        LinearLayout box = box(12);
-        CoinChoiceView choice = new CoinChoiceView(activity, available, kit.coinChoiceLook(available));
-        box.addView(choice, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        KitDialog dialog = host.question().setTitle("Выберите монету").setView(box)
+        CoinChoice choice = new CoinChoice(available, kit.coinSigns(available));
+        List<FormPart> form = Collections.singletonList(choice.part());
+        KitDialog dialog = host.question().setTitle("Выберите монету")
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion(), new FormEdges(18, 12)))
                 .setPositiveButton("Продолжить", (d, w) -> {
                     if (session.getAsBoolean()) picked.accept(available.get(choice.getChosen()));
                 })
