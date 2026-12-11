@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio.domain;
 
+import com.coinfolio.portfolio.R;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -225,7 +227,7 @@ public final class Portfolio {
                     || !Double.isFinite(tradeCost) || tradeCost < 0
                     || !Double.isFinite(feeQuantity) || feeQuantity < 0
                     || !Double.isFinite(adjustmentQuantity) || exactNetQuantity == null)
-                throw new IllegalArgumentException("Суммарный размер портфеля слишком велик или некорректен.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.portfolio_size_invalid));
             this.coin = coin;
             this.purchasedQuantity = purchasedQuantity;
             this.feeQuantity = feeQuantity;
@@ -241,7 +243,7 @@ public final class Portfolio {
             this.tradeAverage = finiteRatio(tradeCost, purchasedQuantity);
             if (!Double.isFinite(realized) || !Double.isFinite(soldQuantity) || soldQuantity < 0
                     || !Double.isFinite(grossCost) || grossCost < 0)
-                throw new IllegalArgumentException("Суммарный размер портфеля слишком велик или некорректен.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.portfolio_size_invalid));
             this.realized = realized;
             this.soldQuantity = soldQuantity;
             this.grossCost = grossCost;
@@ -257,7 +259,7 @@ public final class Portfolio {
 
     private static BigDecimal exactNet(double purchased, double fees, double adjustments) {
         if (!Double.isFinite(purchased) || !Double.isFinite(fees) || !Double.isFinite(adjustments))
-            throw new IllegalArgumentException("Некорректное количество монет.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_coin_quantity));
         return BigDecimal.valueOf(purchased).subtract(BigDecimal.valueOf(fees))
             .add(BigDecimal.valueOf(adjustments));
     }
@@ -265,16 +267,16 @@ public final class Portfolio {
     /** Exact decimal difference for a target-balance correction, without binary dust. */
     public static double quantityDifference(double target, double current) {
         if (!Double.isFinite(target) || !Double.isFinite(current))
-            throw new IllegalArgumentException("Укажите корректное количество монет.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.enter_valid_coins));
         return finiteQuantity(BigDecimal.valueOf(target).subtract(BigDecimal.valueOf(current)));
     }
 
     private static double finiteQuantity(BigDecimal exactQuantity) {
         final double quantity = exactQuantity.doubleValue();
         if (!Double.isFinite(quantity))
-            throw new IllegalArgumentException("Суммарное количество монет слишком велико.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.total_quantity_too_large));
         if (quantity == 0 && exactQuantity.signum() != 0)
-            throw new IllegalArgumentException("Остаток монет слишком мал для точного представления.");
+            throw new IllegalArgumentException(UserTexts.get(R.string.balance_too_small));
         return quantity == 0 ? 0 : quantity;
     }
 
@@ -301,8 +303,8 @@ public final class Portfolio {
      */
     public static List<Holding> holdings(List<Purchase> purchases,
                                          List<BalanceOperation> operations) {
-        if (purchases == null) throw new IllegalArgumentException("Список покупок не указан.");
-        if (operations == null) throw new IllegalArgumentException("Список операций не указан.");
+        if (purchases == null) throw new IllegalArgumentException(UserTexts.get(R.string.no_purchase_list));
+        if (operations == null) throw new IllegalArgumentException(UserTexts.get(R.string.no_operation_list));
         final Map<String, CoinTotals> totals = new LinkedHashMap<>();
         for (Purchase p : purchases) {
             validate(p);
@@ -347,8 +349,7 @@ public final class Portfolio {
                                                    List<BalanceOperation> operations) {
         for (Holding holding : holdings(purchases, operations)) {
             if (!holding.balanceValid)
-                throw new IllegalArgumentException("Баланс монеты " + holding.coin
-                    + " станет отрицательным. Проверьте покупки, комиссии и корректировки.");
+                throw new IllegalArgumentException(UserTexts.get(R.string.balance_would_be_negative, holding.coin));
         }
     }
 }

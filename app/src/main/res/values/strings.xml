@@ -783,4 +783,52 @@
     <!-- %1$s: the currency's code, «EUR». -->
     <string name="currency_rate_not_loaded">Курс %1$s ещё не загружен — суммы пока в USD.</string>
     <string name="wait_for_portfolio">Дождитесь загрузки портфеля.</string>
+    <!-- Why a record, a calculation or a history entry is refused (the domain rules). -->
+    <string name="invalid_coingecko_id">Укажите корректный идентификатор CoinGecko.</string>
+    <string name="asset_name_length">Название актива должно содержать от 1 до 100 символов.</string>
+    <string name="asset_ticker_length">Тикер актива должен содержать от 1 до 24 символов.</string>
+    <string name="date_form_display">Укажите дату в формате ДД-ММ-ГГГГ.</string>
+    <string name="date_no_such_day">Укажите существующую календарную дату.</string>
+    <string name="date_form_iso">Укажите дату в формате ГГГГ-ММ-ДД.</string>
+    <string name="invalid_asset_id">Некорректный идентификатор актива.</string>
+    <string name="name_length">Название должно содержать от 1 до 100 символов.</string>
+    <string name="value_not_negative">Стоимость должна быть неотрицательным числом.</string>
+    <string name="currency_choice">Валюта: USD, EUR или RUB.</string>
+    <string name="no_purchase">Покупка не указана.</string>
+    <string name="quantity_range">Количество должно быть больше нуля и не превышать 10¹⁵.</string>
+    <string name="price_range">Цена должна быть неотрицательной и не превышать 10¹⁵ USD.</string>
+    <string name="purchase_too_large">Сумма покупки слишком велика.</string>
+    <string name="invested_range">Вложенная сумма должна быть неотрицательной и не превышать 10³⁰ USD.</string>
+    <string name="purchase_date_future">Дата покупки должна быть не позднее сегодняшнего дня.</string>
+    <string name="no_operation">Операция с балансом не указана.</string>
+    <string name="operation_type_choice">Укажите тип операции: комиссия, корректировка, продажа или начисление.</string>
+    <string name="operation_quantity_range">Количество операции должно быть ненулевым и не превышать 10¹⁵ по модулю.</string>
+    <string name="fee_negative">Количество списанной комиссии должно быть отрицательным.</string>
+    <string name="income_positive">Количество начисленных монет должно быть больше нуля.</string>
+    <string name="sale_price_range">Цена продажи должна быть неотрицательной и не превышать 10¹⁵ USD.</string>
+    <string name="received_not_negative">Полученная сумма должна быть неотрицательной.</string>
+    <string name="price_only_for_sale">Цена и сумма указываются только для продажи или начисления.</string>
+    <string name="note_length">Примечание должно содержать не более 500 символов.</string>
+    <string name="operation_date_future">Дата операции должна быть не позднее сегодняшнего дня.</string>
+    <string name="portfolio_size_invalid">Суммарный размер портфеля слишком велик или некорректен.</string>
+    <string name="portfolio_size_too_large">Суммарный размер портфеля слишком велик.</string>
+    <string name="invalid_coin_quantity">Некорректное количество монет.</string>
+    <string name="total_quantity_too_large">Суммарное количество монет слишком велико.</string>
+    <string name="balance_too_small">Остаток монет слишком мал для точного представления.</string>
+    <string name="no_purchase_list">Список покупок не указан.</string>
+    <string name="no_operation_list">Список операций не указан.</string>
+    <string name="no_asset_list">Список активов не указан.</string>
+    <string name="invalid_portfolio_asset">Некорректный актив в портфеле.</string>
+    <string name="no_portfolio_calculation">Расчёт портфеля не указан.</string>
+    <string name="history_needs_full_value">История требует полной неотрицательной стоимости и суммы инвестиций.</string>
+    <string name="history_invalid_composition">Некорректный состав портфеля в наблюдении.</string>
+    <string name="history_iso_time">Укажите полное время ISO с часовым поясом.</string>
+    <string name="history_invalid_date">Некорректная календарная дата наблюдения.</string>
+    <string name="history_not_list">История должна быть списком наблюдений.</string>
+    <string name="history_invalid_record">Некорректная запись истории.</string>
+    <string name="history_incomplete_valuation">Неполную оценку портфеля нельзя записать в историю.</string>
+    <string name="history_period_choice">Период истории должен быть day, week или month.</string>
+    <string name="history_invalid_time">Некорректное время наблюдения.</string>
+    <!-- %1$s: the coin's id, «bitcoin». -->
+    <string name="balance_would_be_negative">Баланс монеты %1$s станет отрицательным. Проверьте покупки, комиссии и корректировки.</string>
 </resources>
