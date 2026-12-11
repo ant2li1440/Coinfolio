@@ -12,7 +12,8 @@ import java.util.function.Consumer
  * purchase (showPurchase). Bitcoin held at [HELD] coins that cost [COST], quoted today at [QUOTE], the coin on screen;
  * the ledger ready, every operation a form writes kept in [saved], every swap in [swaps] and every purchase in
  * [purchases] (no balance is checked: what a form does is tested, not the ledger's rules). The coin a form asks to be
- * chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: styled, full screen).
+ * chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: styled, full screen). The form open is kept
+ * in [memory], as the activity keeps it across a recreation, and [reopen] opens it again.
  */
 class CoinForms(private val activity: ComponentActivity) {
     /** Each operation written. */
@@ -24,8 +25,14 @@ class CoinForms(private val activity: ComponentActivity) {
     /** Each purchase written. */
     val purchases = mutableListOf<Portfolio.Purchase>()
 
+    /** The purchases the portfolio holds, as the ledger has them: none unless a test puts them here. */
+    val ledger = mutableListOf<Portfolio.Purchase>()
+
     /** The id of each purchase, operation and swap deleted, in turn: «purchase buy1», «operation fee1», «swap …». */
     val deleted = mutableListOf<String>()
+
+    /** The open form and what is typed in it, as the activity keeps them across a recreation. */
+    val memory = FormMemory()
 
     /** Whom to tell of the coin chosen, as the coin picker a form opened tells it ([pick]); null when none is open. */
     private var choosing: Consumer<Portfolio.Asset>? = null
@@ -47,7 +54,7 @@ class CoinForms(private val activity: ComponentActivity) {
         override fun holding(coin: String) = if (coin == COIN) Portfolio.Holding(COIN, HELD, COST) else null
         override fun quote(coin: String): Double? = if (coin == COIN) QUOTE else null
         override fun selectedCoin() = COIN
-        override fun purchases() = emptyList<Portfolio.Purchase>()
+        override fun purchases(): List<Portfolio.Purchase> = ledger
         override fun operations() = emptyList<Portfolio.BalanceOperation>()
         override fun checkBalances(
             purchases: List<Portfolio.Purchase>,
@@ -83,6 +90,7 @@ class CoinForms(private val activity: ComponentActivity) {
         override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
         override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun toast(message: String) = Unit
+        override fun forms() = memory
     })
 
     /** Shows the form of [existing] (null: a new fee if [fee], else the actual balance) of Bitcoin. */
@@ -108,6 +116,9 @@ class CoinForms(private val activity: ComponentActivity) {
 
     /** Shows what can be done with the operation [operation] («Изменить операцию», «Удалить операцию»). */
     fun operationActions(operation: Portfolio.BalanceOperation) = forms.operationActions(operation)
+
+    /** Opens the form kept in [memory] before a recreation again, as the activity does once the ledger is ready. */
+    fun reopen() = memory.reopen(forms::reopen)
 
     /** Whether a form asked for a coin to be chosen (the coin picker open) and none has been yet. */
     val choosingCoin: Boolean get() = choosing != null

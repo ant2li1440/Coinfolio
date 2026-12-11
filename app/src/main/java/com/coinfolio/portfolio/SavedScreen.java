@@ -4,8 +4,9 @@ import android.os.Bundle;
 
 /**
  * What the screen keeps across recreation and process death: tab positions, the open section
- * and coin, an unanswered folder or file request, the history horizon. The keys are part of the
- * saved state of installed apps and must not change.
+ * and coin, an unanswered folder or file request, the history horizon, the open form and what is
+ * typed in it (FormMemory). The keys are part of the saved state of installed apps and must not
+ * change.
  */
 final class SavedScreen {
     private final MainActivity a;
@@ -28,6 +29,7 @@ final class SavedScreen {
         a.assetDetailsExpanded = state.getBoolean("assetDetailsExpanded", false);
         a.switcher.restoreUiPending = true;
         a.services.files().restore(state);
+        a.formMemory.restore(state);
     }
 
     void save(Bundle state) {
@@ -40,5 +42,6 @@ final class SavedScreen {
         state.putString("selectedSection", a.nav.selectedSection);
         state.putString("historicalHorizon", a.services.history().horizon());
         a.services.files().save(state);
+        a.formMemory.save(state);
     }
 }

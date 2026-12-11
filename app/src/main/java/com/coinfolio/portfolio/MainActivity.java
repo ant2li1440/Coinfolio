@@ -27,6 +27,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final OpenLedger records = new OpenLedger(new LedgerFigures(this)); // open portfolio and its figures
     final AmountPrivacy amounts = new AmountPrivacy(this);  // whether amounts are hidden
     final SavedScreen saved = new SavedScreen(this);        // what survives recreation
+    final FormMemory formMemory = new FormMemory();         // the open form and what is typed in it
     final DisplayCurrency currency = new DisplayCurrency(this);
     final SignIn signIn = new SignIn(this);                 // Google sign-in and sign-out
     final BackupFolder folder = new BackupFolder(this);     // the folder for automatic backups

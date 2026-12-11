@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.os.Bundle;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -26,6 +27,9 @@ import java.util.function.BooleanSupplier;
 
 /** The full-screen purchase form and the confirmation that deletes a purchase. */
 final class PurchaseForm {
+    /** The purchase form in FormMemory. */
+    static final String KIND = "purchase";
+
     private final Activity activity;
     private final ViewKit kit;
     private final OperationForms.Host host;
@@ -64,14 +68,18 @@ final class PurchaseForm {
     void showPurchaseFor(Portfolio.Purchase existing, String coinId) {
         if (!parts.canEdit()) return;
         BooleanSupplier session = host.session();
+        Bundle args = new Bundle();
+        args.putString("coin", coinId);
+        if (existing != null) args.putString("purchase", existing.id);
+        FormMemory.Form form = host.forms().open(KIND, args);
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         Portfolio.Asset definition = host.asset(coinId);
-        KitFieldState date = new KitFieldState(
+        KitFieldState date = form.field("date",
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
-        KitFieldState price = new KitFieldState(existing == null ? "" : Double.toString(existing.price));
-        KitFieldState qty = new KitFieldState(existing == null ? "" : Double.toString(existing.quantity));
-        KitFieldState amount = new KitFieldState(existing == null ? "" : Double.toString(existing.invested));
+        KitFieldState price = form.field("price", existing == null ? "" : Double.toString(existing.price));
+        KitFieldState qty = form.field("quantity", existing == null ? "" : Double.toString(existing.quantity));
+        KitFieldState amount = form.field("paid", existing == null ? "" : Double.toString(existing.invested));
         List<PurchaseRow> rows = Arrays.asList(
                 row("calendar", text(R.string.purchase_date), text(R.string.date_hint), date, KitKeyboard.TEXT,
                         new PurchaseIcon("calendar", text(R.string.choose_date), () -> parts.pickDate(date))),
@@ -81,7 +89,8 @@ final class PurchaseForm {
                         KitKeyboard.DECIMAL, null),
                 row("fee", text(R.string.invested_with_fee), "", amount, KitKeyboard.DECIMAL, null));
         KitLineText calculation = new KitLineText();
-        final boolean[] manual = {existing != null}, programmatic = {false};
+        // Whether what was paid is typed over, and no longer follows the price times the coins.
+        final boolean[] manual = form.flag("typedOver", existing != null), programmatic = {false};
         Runnable recalculate = () -> {
             try {
                 double nominal = FormParts.number(price) * FormParts.number(qty);
@@ -110,7 +119,7 @@ final class PurchaseForm {
             manual[0] = false;
             recalculate.run();
         });
-        if (existing != null) recalculate.run();
+        if (existing != null || form.reopened()) recalculate.run();
         KitLineText error = new KitLineText();
         int saveLabel = existing == null ? R.string.add_check : R.string.save_check;
         PurchaseButton save = new PurchaseButton(text(saveLabel), () -> {
@@ -144,7 +153,20 @@ final class PurchaseForm {
         if (window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         host.show(dialog);
+        form.shown(dialog);
         if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    /**
+     * Opens the purchase form kept before a recreation (FormMemory) again, for what [args] says: the purchase it edited
+     * (none if it was deleted since, on another device) or the coin of a new one.
+     */
+    void reopen(Bundle args) {
+        String id = args.getString("purchase"), coinId = args.getString("coin");
+        if (coinId == null) return;
+        Portfolio.Purchase existing = null;
+        for (Portfolio.Purchase p : host.purchases()) if (p.id.equals(id)) existing = p;
+        if (id == null || existing != null) showPurchaseFor(existing, coinId);
     }
 
     /**

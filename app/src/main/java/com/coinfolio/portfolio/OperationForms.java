@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
+import android.os.Bundle;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
@@ -59,6 +60,8 @@ final class OperationForms {
         void showForm(Dialog dialog);
         void show(Dialog dialog);
         void toast(String message);
+        /** The open form and what is typed in it, kept across a recreation. */
+        FormMemory forms();
     }
 
     private final Activity activity;
@@ -97,6 +100,11 @@ final class OperationForms {
 
     void showSwap(String coinId) {
         trade.showSwap(coinId);
+    }
+
+    /** Opens the form [kind] kept before a recreation (FormMemory) again, for what [args] says. */
+    void reopen(String kind, Bundle args) {
+        if (PurchaseForm.KIND.equals(kind)) purchaseForm.reopen(args);
     }
 
     /** «Изменить покупку» / «Удалить покупку»; a swap's purchase opens the swap. */
