@@ -59,17 +59,14 @@ public class ActivityResultsTest {
         assertNull(files.fileRequestUid);
     }
 
-    @Test public void aSignInAnswerLeavesAWaitingFileRequestAlone() {
+    @Test public void aFolderAnswerLeavesAWaitingFileRequestAlone() {
         FileRequests files = fixture.activity.services.files();
         Intent export = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        Intent login = new Intent("com.google.android.gms.auth.GOOGLE_SIGN_IN");
         Intent folder = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         files.asked(FileRequests.EXPORT);
         fixture.activity.results.pickFile(FileRequests.EXPORT, export);
-        fixture.activity.results.signIn(login);
         fixture.activity.results.pickFolder(folder);
 
-        shadowOf(fixture.activity).receiveResult(login, Activity.RESULT_CANCELED, null);
         shadowOf(fixture.activity).receiveResult(folder, Activity.RESULT_CANCELED, null);
 
         assertEquals("visual-fixture", files.fileRequestUid);

@@ -1,7 +1,10 @@
 package com.coinfolio.portfolio.ui.login
 
+import android.app.Activity
 import com.coinfolio.portfolio.AppLanguage
+import com.coinfolio.portfolio.FakeGoogleAccounts
 import com.coinfolio.portfolio.data.AuthGateway
+import com.coinfolio.portfolio.data.GoogleAnswer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,12 +21,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Google's answer turns into a Firebase sign-in or one message, without the activity, said in the app's language:
+ * Google's answer turns into a Firebase sign-in or one message, kept by the model, said in the app's language:
  * Russian, its own, unless a test says otherwise (a test application starts in the language of Robolectric's en-US).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,7 +46,11 @@ class LoginViewModelTest {
     }
 
     private val gateway = FakeGateway()
-    private val model = LoginViewModel(gateway)
+    private val accounts = FakeGoogleAccounts()
+    private val model = LoginViewModel(gateway, accounts)
+
+    /** The screen Google's choice is shown over. */
+    private val activity = Robolectric.buildActivity(Activity::class.java).get()
 
     @Before fun main() {
         Dispatchers.setMain(dispatcher)
@@ -78,23 +86,60 @@ class LoginViewModelTest {
         assertNull(model.state.value.message)
     }
 
-    @Test fun missingTokenAndGoogleErrorsExplainThemselves() {
-        model.onGoogleAccount(null)
-        assertEquals("Google не вернул токен входа.", message())
+    @Test fun theChoiceOfAccountKeepsTheButtonBusyAndTheAccountChosenSignsIn() = runTest(dispatcher) {
+        val choice = CompletableDeferred<GoogleAnswer>()
+        accounts.later = choice
+        model.signIn(activity)
+        model.signIn(activity) // a second tap while the choice is open is ignored
+        advanceUntilIdle()
+        assertTrue(model.state.value.busy)
+        assertEquals(listOf(activity), accounts.shownOver)
+        choice.complete(GoogleAnswer.Account("token-1"))
+        advanceUntilIdle()
+        assertTrue("Busy until Firebase answers", model.state.value.busy)
+        assertEquals(listOf("token-1"), gateway.tokens)
+        gateway.answer.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(LoginUiState(), model.state.value)
+    }
+
+    @Test fun aClosedChoiceSaysNothing() = runTest(dispatcher) {
+        accounts.answer = GoogleAnswer.Closed
+        model.signIn(activity)
+        advanceUntilIdle()
+        assertEquals(LoginUiState(), model.state.value)
         assertTrue(gateway.tokens.isEmpty())
-        model.onGoogleFailure(10)
-        assertEquals("Настройка Google-входа не завершена: проверьте SHA-1 в Firebase и обновите " +
-            "google-services.json.", message())
-        model.onGoogleFailure(12501)
-        assertEquals("Не удалось войти через Google (код 12501).", message())
+    }
+
+    @Test fun whatGoogleSaysWhenItGivesNoAccountIsSaid() = runTest(dispatcher) {
+        accounts.answer = GoogleAnswer.Failed("[16] Account reauth failed.")
+        model.signIn(activity)
+        advanceUntilIdle()
+        assertFalse(model.state.value.busy)
+        assertEquals("Не удалось войти через Google: [16] Account reauth failed.", message())
+        assertTrue(gateway.tokens.isEmpty())
+    }
+
+    @Test fun anErrorNoAnswerCoversIsSaidAndTheButtonFreed() = runTest(dispatcher) {
+        accounts.thrown = SecurityException("no permission")
+        model.signIn(activity)
+        advanceUntilIdle()
+        assertFalse(model.state.value.busy)
+        assertEquals("Не удалось войти через Google: no permission", message())
+    }
+
+    @Test fun signingOutForgetsTheAccountChosen() = runTest(dispatcher) {
+        model.signedOut()
+        advanceUntilIdle()
+        assertEquals(1, accounts.forgotten)
     }
 
     @Test fun inEnglishTheMessagesAreInEnglish() = runTest(dispatcher) {
         AppLanguage.use(true)
-        model.onGoogleAccount(null)
-        assertEquals("Google returned no sign-in token.", message())
-        model.onGoogleFailure(12501)
-        assertEquals("Could not sign in with Google (code 12501).", message())
+        accounts.answer = GoogleAnswer.Failed("[16] Account reauth failed.")
+        model.signIn(activity)
+        advanceUntilIdle()
+        assertEquals("Could not sign in with Google: [16] Account reauth failed.", message())
         model.onGoogleAccount("token")
         gateway.answer.completeExceptionally(IllegalStateException("network unreachable"))
         advanceUntilIdle()
