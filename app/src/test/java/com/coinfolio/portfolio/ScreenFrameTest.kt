@@ -1,11 +1,13 @@
 package com.coinfolio.portfolio
 
+import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -225,6 +227,35 @@ class ScreenFrameTest {
         assertEquals("No tabs", emptyList<Rect>(), UiNodes.tagged(shell, BottomBar.TAG))
         val alone = UiNodes.tagged(shell, PAGE_TAG).single()
         assertEquals("The page is all of the view", Rect(page.left, top, page.right, bottom), alone)
+    }
+
+    @Test fun thePageAndTheTabsKeepClearOfTheSystemBarsTheWindowTellsOf() {
+        frame.begin(theme, false, false, PageRoute.START)
+        frame.attach(theme, true, "portfolio")
+        frame.showColumn(listOf(BlankPart(ROW_DP, HEADER)), false, 0)
+        val shell = frame.shell()!!
+        idle()
+        val whole = UiNodes.tagged(shell, PAGE_TAG).single()
+        fun bars(side: Int, top: Int, bottom: Int) {
+            val room = Insets.of(kit.dp(side), kit.dp(top), kit.dp(side), kit.dp(bottom))
+            shell.dispatchApplyWindowInsets(WindowInsets.Builder().setSystemWindowInsets(room).build())
+            idle()
+        }
+        bars(SIDE_BAR_DP, STATUS_BAR_DP, NAVIGATION_BAR_DP)
+        val at = IntArray(2).also { shell.getLocationOnScreen(it) }
+        val page = UiNodes.tagged(shell, PAGE_TAG).single()
+        val tabs = UiNodes.tagged(shell, BottomBar.TAG).single()
+        assertEquals("Under the status bar", at[1] + kit.dp(STATUS_BAR_DP), page.top)
+        assertEquals("Clear of the bar at the start", at[0] + kit.dp(SIDE_BAR_DP), page.left)
+        assertEquals("and at the end", at[0] + shell.width - kit.dp(SIDE_BAR_DP), page.right)
+        assertEquals(
+            "The tabs 6dp over the navigation bar",
+            at[1] + shell.height - kit.dp(NAVIGATION_BAR_DP) - kit.dp(6),
+            tabs.bottom,
+        )
+        assertEquals("12dp in from the bars at each side", page.left + kit.dp(12), tabs.left)
+        bars(0, 0, 0)
+        assertEquals("No bars, all of the view again", whole, UiNodes.tagged(shell, PAGE_TAG).single())
     }
 
     @Test fun rowsGoOnThePageAndThePagesPartsAreOnTopOfTheList() {
@@ -524,6 +555,11 @@ class ScreenFrameTest {
         const val OTHER_ROW_DP = 30
         const val TALL_ROW_DP = 48
         const val FOCUS_ROW_DP = 50
+
+        /** The system bars the window tells of: at the sides (a phone turned on its side), the top and the bottom. */
+        const val SIDE_BAR_DP = 20
+        const val STATUS_BAR_DP = 24
+        const val NAVIGATION_BAR_DP = 48
 
         /** The tags of the parts on top of a list: a heading and a field, 40dp tall; tall parts to scroll past. */
         const val HEADER = "header"
