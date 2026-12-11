@@ -108,12 +108,11 @@ class OtherAssetsScreenTest {
         compose.waitForIdleIfShown()
     }
 
-    /** The page on screen, drawn and translated as ScreenRenderer does it. */
+    /** The page on screen, drawn as ScreenRenderer does it. */
     private fun page() = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         activity.setContentView(this)
         addPart(screen.part())
-        I18n.translateTree(this)
     }
 
     private fun composed(v: View): Boolean = v is AbstractComposeView || v is ViewGroup && (0 until v.childCount).any {

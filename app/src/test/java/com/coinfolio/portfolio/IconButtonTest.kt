@@ -62,11 +62,10 @@ class IconButtonTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
     }
 
-    /** [views] side by side on screen, [width] by [height] dp each, translated as a page is. */
+    /** [views] side by side on screen, [width] by [height] dp each. */
     private fun shown(vararg views: View, width: Int = BUTTON_DP, height: Int = BUTTON_DP): LinearLayout {
         val row = LinearLayout(activity)
         for (view in views) row.addView(view, LinearLayout.LayoutParams(kit.dp(width), kit.dp(height)))
-        I18n.translateTree(row)
         activity.setContentView(FrameLayout(activity).apply { addView(row, FrameLayout.LayoutParams(-2, -2)) })
         idle()
         return row
