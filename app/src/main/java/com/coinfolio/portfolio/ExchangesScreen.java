@@ -3,8 +3,6 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
@@ -13,11 +11,16 @@ import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesPage;
 import com.coinfolio.portfolio.ui.exchanges.Holdings;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
+import com.coinfolio.portfolio.ui.kit.FormColumnView;
+import com.coinfolio.portfolio.ui.kit.FormPart;
+import com.coinfolio.portfolio.ui.kit.FormTint;
+import com.coinfolio.portfolio.ui.kit.FormTone;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
+import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
+import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -166,27 +169,26 @@ final class ExchangesScreen {
 
     private void showConnect(String exchange) {
         boolean okx = Exchanges.OKX.equals(exchange);
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(kit.dp(20), kit.dp(8), kit.dp(20), kit.dp(8));
-        kit.addFormNote(box, okx
+        List<FormPart> form = new ArrayList<>();
+        form.add(KitForm.note(okx
                 ? "На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». "
                         + "Задайте фразу-пароль (passphrase) и сохраните ключ."
                 : "На Binance: Профиль → Управление API → Создать API (системный ключ). "
-                        + "Оставьте включённым только «Включить чтение» (Enable Reading).", 13, kit.ink);
-        kit.addFormNote(box, "Ключ с правом торговли или вывода Coinfolio не примет.", 12, kit.muted);
+                        + "Оставьте включённым только «Включить чтение» (Enable Reading).", 13, FormTone.INK));
+        form.add(KitForm.note("Ключ с правом торговли или вывода Coinfolio не примет.", 12, FormTone.MUTED));
         KitFieldState key = new KitFieldState("");
-        kit.field(box, "API Key", key, FormParts.NO_WORDS, KitKeyboard.VISIBLE_PASSWORD);
+        form.add(KitForm.field("API Key", key, FormParts.NO_WORDS, KitKeyboard.VISIBLE_PASSWORD));
         KitFieldState secret = new KitFieldState("");
-        kit.field(box, "Secret Key", secret, FormParts.NO_WORDS, KitKeyboard.PASSWORD);
+        form.add(KitForm.field("Secret Key", secret, FormParts.NO_WORDS, KitKeyboard.PASSWORD));
         KitFieldState pass = okx ? new KitFieldState("") : null;
-        if (pass != null) kit.field(box, "Passphrase", pass, FormParts.NO_WORDS, KitKeyboard.PASSWORD);
-        KitFormLineView status = kit.formLine(12, kit.negative, false);
-        box.addView(status);
-        ScrollView container = new ScrollView(activity);
-        container.addView(box);
+        if (pass != null) form.add(KitForm.field("Passphrase", pass, FormParts.NO_WORDS, KitKeyboard.PASSWORD));
+        // What is wrong in the loss colour; the key being checked, muted.
+        FormTint tint = new FormTint(FormTone.NEGATIVE);
+        KitLineText status = new KitLineText();
+        form.add(KitForm.line(status, 12, tint, false));
         KitDialog dialog = host.question().setTitle(I18n.t("Подключить ", "Connect ") + Exchanges.title(exchange))
-                .setView(container).setNegativeButton("Отмена", null).setPositiveButton("Подключить", null).create();
+                .setView(new FormColumnView(activity, form, kit.formLook(), kit.motion()))
+                .setNegativeButton("Отмена", null).setPositiveButton("Подключить", null).create();
         // The form belongs to the account open now: its check is cancelled, and the form closed, by another one.
         kotlinx.coroutines.CoroutineScope session = host.sessionScope();
         // «Подключить» checks the key, and is unusable until the exchange answers: one check at a time.
@@ -194,7 +196,7 @@ final class ExchangesScreen {
             Exchanges.Credentials credentials = new Exchanges.Credentials(key.getText().trim(),
                     secret.getText().trim(), pass == null ? "" : pass.getText());
             dialog.setButtonUsable(DialogInterface.BUTTON_POSITIVE, false);
-            kit.recolorLine(status, kit.muted);
+            tint.setTone(FormTone.MUTED);
             status.setText("Проверяем ключ…");
             boolean[] answered = {false};
             AppContainer.of(activity).getExchanges().connectIn(session, exchange, credentials,
@@ -207,7 +209,7 @@ final class ExchangesScreen {
                             return;
                         }
                         dialog.setButtonUsable(DialogInterface.BUTTON_POSITIVE, true);
-                        kit.recolorLine(status, kit.negative);
+                        tint.setTone(FormTone.NEGATIVE);
                         status.setText(message);
                     }, () -> {
                         if (!answered[0]) dialog.dismiss();

@@ -9,7 +9,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -166,12 +165,15 @@ class ExchangeConnectLookTest {
         val panel = panel(form)
         val drawn = drawn(root)
         val at = IntArray(2).also { panel.getLocationInWindow(it) }
-        return Bitmap.createBitmap(drawn, at[0], at[1], panel.width, panel.height)
+        // All of the panel, as the column in its ScrollView was: with larger type the part out of sight below too.
+        return Bitmap.createBitmap(drawn, at[0], at[1], panel.width, panel.height + UiScroll.belowSight(panel))
     }
 
-    /** The form's scrolling panel: the fields and what is around them. */
-    private fun panel(form: Dialog): View =
-        (form.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0) as ScrollView).getChildAt(0)
+    /**
+     * The form's scrolling panel: the fields and what is around them. Once a column of Views in a ScrollView, it is now
+     * one view drawn by Compose.
+     */
+    private fun panel(form: Dialog): View = form.findViewById<ViewGroup>(android.R.id.custom).getChildAt(0)
 
     /** The form's window, drawn as it is on screen. */
     private fun drawn(root: View): Bitmap {
