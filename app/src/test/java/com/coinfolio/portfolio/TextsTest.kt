@@ -57,12 +57,13 @@ class TextsTest {
      * Until the dictionary is gone, a text says in English what I18n.tr made of its Russian before it moved here: what
      * the dictionary says of it whole, or of its fragments ("Время: " of "Время: %1$s") where they made English of all
      * of it. A text said alike in both languages (not translatable, as a language's name in itself) is said as written.
+     * A text its screen said in English itself ([saidByTheirScreen]) says what it said.
      */
     @Test fun aTextSaysInEnglishWhatTheDictionarySays() {
         I18n.use(true)
         val english = texts("values-en")
         val differ = texts("values").mapNotNull { (name, russian) ->
-            val known = I18nDictionary.EN[russian.text]
+            val known = saidByTheirScreen[name] ?: I18nDictionary.EN[russian.text]
                 ?: I18n.tr(russian.text)?.takeUnless { it == russian.text || cyrillic.containsMatchIn(it) }
                 ?: return@mapNotNull null
             val said = if (russian.translatable) english[name]?.text else russian.text
@@ -79,13 +80,20 @@ class TextsTest {
         assertEquals("Currency: ", Texts.get(app, R.string.currency_said))
     }
 
+    /**
+     * Texts whose English their screen said itself (I18n.t with both languages), not through the dictionary: what it
+     * said. The analytics screen said « and N more» after the coins without quotes; the dictionary says « и ещё » as
+     * « and ».
+     */
+    private val saidByTheirScreen = mapOf("no_quotes_and_more" to "No quotes: %1\$s and %2\$d more")
+
     private class Text(val text: String, val translatable: Boolean)
 
     private val cyrillic = Regex("[А-Яа-яЁё]")
 
     /**
-     * The texts of res/[folder]/strings.xml by name, as the app says them: apostrophes and quotes unescaped, a text in
-     * quotes (kept whole with its spaces, "Валюта: ") without them.
+     * The texts of res/[folder]/strings.xml by name, as the app says them: apostrophes, quotes and line breaks
+     * unescaped, a text in quotes (kept whole with its spaces, "Валюта: ") without them.
      */
     private fun texts(folder: String): Map<String, Text> {
         val file = File("src/main/res/$folder/strings.xml")
@@ -98,7 +106,7 @@ class TextsTest {
             } else {
                 written
             }
-            val text = whole.replace("\\'", "'").replace("\\\"", "\"")
+            val text = whole.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n")
             it.getAttribute("name") to Text(text, it.getAttribute("translatable") != "false")
         }
     }

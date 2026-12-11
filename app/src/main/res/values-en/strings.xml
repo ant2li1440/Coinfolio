@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="widget_description">Portfolio value and its 24-hour change</string>
 
     <string name="close">Close</string>
@@ -149,4 +149,40 @@
     <string name="income">Income</string>
     <string name="fee">Fee</string>
     <string name="adjustment">Adjustment</string>
+
+    <!-- «Аналитика»: the result, the two returns, the best and worst coin, allocation, contribution, coins. -->
+    <string name="portfolio_result">Portfolio result</string>
+    <string name="now">Now</string>
+    <string name="money_return">Return on your money</string>
+    <string name="profit_over_invested">profit ÷ invested</string>
+    <string name="portfolio_return">Portfolio return</string>
+    <string name="excluding_top_ups">excluding top-ups</string>
+    <string name="hide_explanation">Hide the explanation</string>
+    <string name="whats_the_difference">What\'s the difference? Tap to find out</string>
+    <string name="returns_explained">Return on your money is what all the money you put in has earned: profit divided by everything you invested. It depends on when you topped up: a large purchase at a peak lowers it, a purchase in a dip raises it.\n\nPortfolio return is how the coins themselves grew, without the effect of your top-ups: as if you had invested everything on the first day and never added more. This is how fund returns are measured (TWR method).\n\nIf the portfolio return is higher, the coins did well but large purchases came at high prices. If it is lower, buying the dips helped.</string>
+    <string name="best_and_worst_said">Best and worst coin. Tap to switch between percent and money</string>
+    <string name="best_in_money">Best · in money</string>
+    <string name="best_in_percent">Best · in percent</string>
+    <string name="worst_in_money">Worst · in money</string>
+    <string name="worst_in_percent">Worst · in percent</string>
+    <string name="no_quotes">No quotes: %1$s</string>
+    <!-- "N more" is said alike for any count (1 more, 2 more), as «ещё N» is in Russian: not a plural. -->
+    <string name="no_quotes_and_more" tools:ignore="PluralsCandidate">No quotes: %1$s and %2$d more</string>
+    <string name="analytics_amounts_hidden">Amounts are hidden. Tap the eye to show analytics.</string>
+    <string name="others_count">Others (%1$d)</string>
+    <string name="allocation">Allocation</string>
+    <string name="value">Value</string>
+    <string name="allocation_donut_said">Allocation donut chart. Tap a slice to see the coin.</string>
+    <string name="contribution_to_result">Contribution to result</string>
+    <string name="contribution_note">How much each coin earned or lost</string>
+    <string name="in_money">In money</string>
+    <string name="in_percent">In percent</string>
+    <string name="collapse">Collapse</string>
+    <string name="show_all">Show all · %1$d</string>
+    <!-- As in no_quotes_and_more, "N more" is not a plural. -->
+    <string name="show_all_and_rest" tools:ignore="PluralsCandidate">Show all · %1$d (%2$d more: %3$s)</string>
+    <string name="coins">Coins</string>
+    <string name="ascending">Ascending</string>
+    <string name="descending">Descending</string>
+    <string name="name_and_share">%1$s · share %2$s</string>
 </resources>
