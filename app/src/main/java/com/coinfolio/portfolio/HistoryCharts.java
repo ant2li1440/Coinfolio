@@ -255,34 +255,34 @@ final class HistoryCharts {
     }
 
     /**
-     * The history panel, as one view (HistoryPanel), filled for a page to place it: under the page's [title] (null
+     * The history panel (HistoryPanel), filled for a page to place it as a part: under the page's [title] (null
      * for none) the periods and chart types, the chart of [coin] (null for the portfolio) and its status, or a note in
      * place of the chart; at its end the page's own lines [after] the chart's. Filled before it is placed: it shows
      * what it holds when it is first drawn.
      */
     HistoryPanel panel(String coin, String title, List<HistoryStatus> after) {
-        HistoryPanel view = new HistoryPanel(activity, controls(coin), kit.optionColors(), kit.motion());
-        if (title != null) view.title(title, kit.tone(kit.ink));
-        fill(view, coin);
-        view.getAfter().addAll(after);
-        return view;
+        HistoryPanel panel = new HistoryPanel(controls(coin), kit.optionColors(), kit.motion());
+        if (title != null) panel.title(title, kit.tone(kit.ink));
+        fill(panel, coin);
+        panel.getAfter().addAll(after);
+        return panel;
     }
 
     /** The history panel without a title, in a card (HistoryPage): as [panel] fills it, drawn on ViewKit's card. */
     HistoryPanel card(String coin, List<HistoryStatus> after) {
-        HistoryPanel view = panel(coin, null, after);
-        view.card(kit.cardSurface());
-        return view;
+        HistoryPanel panel = panel(coin, null, after);
+        panel.card(kit.cardSurface());
+        return panel;
     }
 
-    private void fill(HistoryPanel view, String coin) {
+    private void fill(HistoryPanel panel, String coin) {
         int muted = kit.tone(kit.muted);
         if (host.amountsHidden()) {
-            view.note("История скрыта", 13, muted);
+            panel.note("История скрыта", 13, muted);
             return;
         }
         if (!host.ledgerReady()) {
-            view.note("Загружаем портфель…", 13, muted);
+            panel.note("Загружаем портфель…", 13, muted);
             return;
         }
         String scope = coin == null ? "portfolio" : "asset/" + coin;
@@ -290,19 +290,19 @@ final class HistoryCharts {
         if (!host.purchases().isEmpty() || !host.operations().isEmpty()) requestAutomatic();
         PreparedChart ready = prepare(scope, coin);
         if (ready == null) {
-            view.note("Подготавливаем историю…", 12, muted);
+            panel.note("Подготавливаем историю…", 12, muted);
             return;
         }
         PerformanceSeries.Frame frame = ready.frames.get(historicalHorizon);
         if (frame == null) {
-            view.note("Не удалось рассчитать историю", 13, kit.tone(kit.negative));
+            panel.note("Не удалось рассчитать историю", 13, kit.tone(kit.negative));
             return;
         }
         ChartType type = coin == null ? portfolioChart : coinChart;
         if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
         ChartBlock block = frame.firstValued() == null ? null
                 : host.chart().render(frame, coin, scope + "/" + historicalHorizon, type);
-        view.chart(block, downloads.status(frame, frame.hourly));
+        panel.chart(block, downloads.status(frame, frame.hourly));
     }
 
     /** The periods and the chart types at the head of the panel. */
