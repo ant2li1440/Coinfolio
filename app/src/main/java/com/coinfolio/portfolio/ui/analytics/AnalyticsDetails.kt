@@ -56,9 +56,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
+import com.coinfolio.portfolio.ui.appText
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -76,7 +78,7 @@ internal fun Details(
 ) {
     Column(Modifier.fillMaxWidth()) {
         if (s.hidden) {
-            Text(I18n.tr("Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.")!!, style = VogueType.text(14.sp),
+            Text(appText(R.string.analytics_amounts_hidden), style = VogueType.text(14.sp),
                 color = Color(p.muted), modifier = Modifier.padding(top = 24.dp))
             // No bars while the amounts are hidden: they grow again when shown.
             SideEffect { bars.keep(0) }
@@ -102,12 +104,13 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
     val rest = byInvested.drop(hues.size)
     val othersColor = Color(p.muted).copy(alpha = .45f)
     fun share(c: AnalyticsCoin) = ((if (m.investedMode) c.investedShare else c.share) ?: 0.0).toFloat()
+    val others = appText(R.string.others_count, rest.size)
     val slices = top.mapIndexed { i, c -> Slice(c.id, c.symbol, Color(hues[i]), share(c), listOf(c)) } +
-        (if (rest.isEmpty()) emptyList() else listOf(Slice("others", I18n.t("Прочие", "Others") + " (${rest.size})",
+        (if (rest.isEmpty()) emptyList() else listOf(Slice("others", others,
             othersColor, rest.sumOf { share(it).toDouble() }.toFloat(), rest)))
     val total = if (m.investedMode) s.invested else s.value
-    Section("Распределение", p)
-    Segmented(listOf("Стоимость", "Вложено"), if (m.investedMode) 1 else 0, p) {
+    Section(appText(R.string.allocation), p)
+    Segmented(listOf(appText(R.string.value), appText(R.string.put_in)), if (m.investedMode) 1 else 0, p) {
         m.investedMode = it == 1
         m.selectedSlice = null
     }
@@ -119,6 +122,7 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
     }
     val sum = animated.sum().takeIf { it > 0f } ?: 1f
     val selected = slices.firstOrNull { it.id == m.selectedSlice }
+    val donutSaid = appText(R.string.allocation_donut_said)
     Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
         Canvas(
             Modifier.size(210.dp).pointerInput(slices.map { it.id }, animated) {
@@ -144,8 +148,7 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
                     }
                 }
             }.semantics {
-                contentDescription =
-                    I18n.tr("Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету.")!!
+                contentDescription = donutSaid
             },
         ) {
             val ring = size.minDimension * .13f
@@ -167,7 +170,8 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
             if (selected == null) {
                 Text(total?.let { Formats.money(it) } ?: "—", style = VogueType.figure(24.sp, FontWeight.SemiBold),
                     color = Color(p.text))
-                Text(I18n.tr(if (m.investedMode) "ВЛОЖЕНО" else "СТОИМОСТЬ")!!, style = VogueType.overline(),
+                Text(appText(if (m.investedMode) R.string.put_in else R.string.value).uppercase(Locale("ru")),
+                    style = VogueType.overline(),
                     color = Color(p.muted))
             } else {
                 val amount = selected.coins.sumOf { (if (m.investedMode) it.invested else it.value ?: 0.0) }
@@ -237,11 +241,13 @@ private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: Analytics
     val maxGain = max(0.0, valued.maxOf { amount(it)!! })
     val span = (maxLoss + maxGain).takeIf { it > 0 } ?: 1.0
     val zero = (maxLoss / span).toFloat()
-    Section("Вклад в результат", p)
-    Text(I18n.tr("Сколько каждая монета заработала или потеряла")!!, style = VogueType.text(12.sp),
+    Section(appText(R.string.contribution_to_result), p)
+    Text(appText(R.string.contribution_note), style = VogueType.text(12.sp),
         color = Color(p.muted))
     Spacer(Modifier.height(8.dp))
-    Segmented(listOf("В деньгах", "В процентах"), if (percent) 1 else 0, p) { m.contributionPercent = it == 1 }
+    Segmented(listOf(appText(R.string.in_money), appText(R.string.in_percent)), if (percent) 1 else 0, p) {
+        m.contributionPercent = it == 1
+    }
     Spacer(Modifier.height(10.dp))
     shown.forEachIndexed { index, coin ->
         val profit = amount(coin)!!
@@ -251,10 +257,13 @@ private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: Analytics
         ContributionBar(coin, profit, label, BarPlace(zero, width), p)
     }
     if (valued.size > 6)
-        Text(if (m.contributionOpen) I18n.t("Свернуть", "Collapse")
-            else I18n.t("Показать все · ${valued.size}", "Show all · ${valued.size}") +
-                if (rest.isNotEmpty() && !percent) I18n.t(" (ещё ${rest.size}: ", " (${rest.size} more: ") +
-                    Formats.signedMoney(rest.sumOf { it.profit!! }) + ")" else "",
+        Text(
+            when {
+                m.contributionOpen -> appText(R.string.collapse)
+                rest.isNotEmpty() && !percent -> appText(R.string.show_all_and_rest, valued.size, rest.size,
+                    Formats.signedMoney(rest.sumOf { it.profit!! }))
+                else -> appText(R.string.show_all, valued.size)
+            },
             style = VogueType.text(12.sp, FontWeight.SemiBold), color = Color(p.accent),
             modifier = Modifier.clickable { m.contributionOpen = !m.contributionOpen }
                 .padding(top = 8.dp, bottom = 4.dp))
@@ -296,14 +305,14 @@ private fun ContributionBar(
 /** Compact table with a sliding m.sort selector. */
 @Composable
 private fun CoinTable(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions) {
-    val options = listOf("Результат", "Доходность", "Стоимость", "Вложено")
-    Section("Монеты", p)
+    val options = listOf(R.string.result, R.string.return_figure, R.string.value, R.string.put_in).map { appText(it) }
+    Section(appText(R.string.coins), p)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             // Tapping the selected option again flips the order too.
             Segmented(options, m.sort, p) { if (it == m.sort) m.sortAscending = !m.sortAscending else m.sort = it }
         }
-        val arrow = I18n.tr(if (m.sortAscending) "По возрастанию" else "По убыванию")!!
+        val arrow = appText(if (m.sortAscending) R.string.ascending else R.string.descending)
         Box(Modifier.padding(start = 8.dp).size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(p.raised))
             .clickable { m.sortAscending = !m.sortAscending }.semantics { contentDescription = arrow },
             contentAlignment = Alignment.Center) {
@@ -328,7 +337,7 @@ private fun CoinRow(c: AnalyticsCoin, p: AuroraTheme.Palette, actions: Analytics
         Logo(c, p, actions)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(c.symbol, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.text), maxLines = 1)
-            Text("${c.name} · " + I18n.t("доля ", "share ") + (c.share?.let { Formats.percent(it) } ?: "—"),
+            Text(appText(R.string.name_and_share, c.name, c.share?.let { Formats.percent(it) } ?: "—"),
                 style = VogueType.text(12.sp), color = Color(p.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {

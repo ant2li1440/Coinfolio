@@ -184,4 +184,43 @@
     <string name="income">Начисление</string>
     <string name="fee">Комиссия</string>
     <string name="adjustment">Корректировка</string>
+
+    <!-- «Аналитика»: the result, the two returns, the best and worst coin, allocation, contribution, coins. -->
+    <string name="portfolio_result">Результат портфеля</string>
+    <string name="now">Сейчас</string>
+    <string name="money_return">Доходность ваших денег</string>
+    <string name="profit_over_invested">прибыль ÷ вложено</string>
+    <string name="portfolio_return">Доходность портфеля</string>
+    <string name="excluding_top_ups">без учёта докупок</string>
+    <string name="hide_explanation">Скрыть пояснение</string>
+    <string name="whats_the_difference">В чём разница? Нажмите, чтобы узнать</string>
+    <!-- Why the two returns differ. -->
+    <string name="returns_explained">Доходность ваших денег — сколько заработали все вложенные вами деньги: прибыль, делённая на всё, что вы вложили. Она зависит от того, когда вы докупали: крупная покупка на пике снижает её, покупка на просадке — повышает.\n\nДоходность портфеля — как выросли сами монеты, без влияния ваших докупок: как если бы вы вложили всё в первый день и больше ничего не добавляли. Так считают доходность фондов (метод TWR).\n\nЕсли доходность портфеля выше — монеты росли хорошо, но крупные покупки пришлись на высокие цены. Если ниже — докупки на просадках помогли.</string>
+    <string name="best_and_worst_said">Лучшая и худшая монета. Нажмите, чтобы переключить проценты и деньги</string>
+    <string name="best_in_money">Лучшая · в деньгах</string>
+    <string name="best_in_percent">Лучшая · в процентах</string>
+    <string name="worst_in_money">Худшая · в деньгах</string>
+    <string name="worst_in_percent">Худшая · в процентах</string>
+    <!-- %1$s: the coins without quotes, "BTC, ETH"; %2$d: how many more are without them. -->
+    <string name="no_quotes">Нет котировок: %1$s</string>
+    <string name="no_quotes_and_more">Нет котировок: %1$s и ещё %2$d</string>
+    <string name="analytics_amounts_hidden">Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.</string>
+    <!-- %1$d: how many coins are in the slice. -->
+    <string name="others_count">Прочие (%1$d)</string>
+    <string name="allocation">Распределение</string>
+    <string name="value">Стоимость</string>
+    <string name="allocation_donut_said">Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету.</string>
+    <string name="contribution_to_result">Вклад в результат</string>
+    <string name="contribution_note">Сколько каждая монета заработала или потеряла</string>
+    <string name="in_money">В деньгах</string>
+    <string name="in_percent">В процентах</string>
+    <string name="collapse">Свернуть</string>
+    <!-- %1$d: how many coins there are; %2$d: how many are not shown; %3$s: their result, "+$120,00". -->
+    <string name="show_all">Показать все · %1$d</string>
+    <string name="show_all_and_rest">Показать все · %1$d (ещё %2$d: %3$s)</string>
+    <string name="coins">Монеты</string>
+    <string name="ascending">По возрастанию</string>
+    <string name="descending">По убыванию</string>
+    <!-- %1$s: a coin's name; %2$s: its share of the portfolio, "12,5%". -->
+    <string name="name_and_share">%1$s · доля %2$s</string>
 </resources>

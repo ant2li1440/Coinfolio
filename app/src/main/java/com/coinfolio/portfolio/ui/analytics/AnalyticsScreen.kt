@@ -51,7 +51,9 @@ import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueType
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.PagePart
 
 interface AnalyticsActions {
@@ -129,34 +131,35 @@ internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
     val animatedProfit by animateFloatAsState((s.profit ?: 0.0).toFloat(), tween(320, easing = FastOutSlowInEasing),
         label = "profit")
     Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-        Overline("Результат портфеля", p)
+        Overline(appText(R.string.portfolio_result), p)
         Text(
-            if (s.hidden) "••••" else if (s.profit == null) I18n.tr("Нет полной оценки")!!
+            if (s.hidden) "••••" else if (s.profit == null) appText(R.string.no_full_valuation)
             else Formats.signedMoney(animatedProfit.toDouble()),
             style = VogueType.figure(44.sp), color = resultColor, modifier = Modifier.padding(top = 2.dp),
         )
         Spacer(Modifier.height(14.dp))
         Rule(p)
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-            Figure("Вложено", hide(s, Formats.money(s.invested)), p, Modifier.weight(1f))
+            Figure(appText(R.string.put_in), hide(s, Formats.money(s.invested)), p, Modifier.weight(1f))
             VRule(p)
-            Figure("Сейчас", hide(s, s.value?.let { Formats.money(it) } ?: "—"), p, Modifier.weight(1f))
+            Figure(appText(R.string.now), hide(s, s.value?.let { Formats.money(it) } ?: "—"), p, Modifier.weight(1f))
         }
         Rule(p)
         // Honest profit: what the user's money earned and how the holdings themselves did.
         Row(Modifier.fillMaxWidth().clickable { m.returnsExplained = !m.returnsExplained }.padding(vertical = 12.dp)) {
-            Figure("Доходность ваших денег", hide(s, s.profitPercent?.let { Formats.signedPercent(it) } ?: "—"), p,
-                Modifier.weight(1f), tone(s.profitPercent, s.hidden, p), "прибыль ÷ вложено")
+            Figure(appText(R.string.money_return), hide(s, s.profitPercent?.let { Formats.signedPercent(it) } ?: "—"),
+                p, Modifier.weight(1f), tone(s.profitPercent, s.hidden, p), appText(R.string.profit_over_invested))
             VRule(p)
-            Figure("Доходность портфеля", hide(s, s.portfolioReturn?.let { Formats.signedPercent(it) } ?: "—"), p,
-                Modifier.weight(1f), tone(s.portfolioReturn, s.hidden, p), "без учёта докупок")
+            Figure(appText(R.string.portfolio_return),
+                hide(s, s.portfolioReturn?.let { Formats.signedPercent(it) } ?: "—"), p,
+                Modifier.weight(1f), tone(s.portfolioReturn, s.hidden, p), appText(R.string.excluding_top_ups))
         }
-        Text(I18n.tr(if (m.returnsExplained) "Скрыть пояснение" else "В чём разница? Нажмите, чтобы узнать")!!,
+        Text(appText(if (m.returnsExplained) R.string.hide_explanation else R.string.whats_the_difference),
             style = VogueType.text(12.sp, FontWeight.SemiBold), color = Color(p.accent),
             modifier = Modifier.clickable { m.returnsExplained = !m.returnsExplained }.padding(bottom = 10.dp))
         AnimatedVisibility(m.returnsExplained, enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()) {
-            Text(I18n.tr(RETURNS_EXPLAINED)!!,
+            Text(appText(R.string.returns_explained),
                 style = VogueType.text(13.sp), color = Color(p.text), modifier = Modifier.padding(bottom = 12.dp))
         }
         Rule(p)
@@ -166,27 +169,27 @@ internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
             val (best, worst) = extremes
             fun shown(c: AnalyticsCoin) = c.symbol + " " +
                 if (m.extremesInMoney) Formats.signedMoney(c.profit!!) else Formats.signedPercent(c.profitPercent!!)
+            val said = appText(R.string.best_and_worst_said)
             Row(Modifier.fillMaxWidth().clickable { m.extremesInMoney = !m.extremesInMoney }
-                .semantics {
-                    contentDescription =
-                        I18n.tr("Лучшая и худшая монета. Нажмите, чтобы переключить проценты и деньги")!!
-                }
+                .semantics { contentDescription = said }
                 .padding(vertical = 12.dp)) {
-                Figure(if (m.extremesInMoney) "Лучшая · в деньгах" else "Лучшая · в процентах", shown(best), p,
-                    Modifier.weight(1f),
+                val bestSaid = if (m.extremesInMoney) R.string.best_in_money else R.string.best_in_percent
+                val worstSaid = if (m.extremesInMoney) R.string.worst_in_money else R.string.worst_in_percent
+                Figure(appText(bestSaid), shown(best), p, Modifier.weight(1f),
                     tone(if (m.extremesInMoney) best.profit else best.profitPercent, false, p))
                 VRule(p)
-                Figure(if (m.extremesInMoney) "Худшая · в деньгах" else "Худшая · в процентах", shown(worst), p,
-                    Modifier.weight(1f),
+                Figure(appText(worstSaid), shown(worst), p, Modifier.weight(1f),
                     tone(if (m.extremesInMoney) worst.profit else worst.profitPercent, false, p))
             }
             Rule(p)
         }
         if (s.missing.isNotEmpty())
-            Text(I18n.t("Нет котировок: ", "No quotes: ") + s.missing.take(5).joinToString(", ") +
+            Text(
                 if (s.missing.size > 5) {
-                    I18n.t(" и ещё ${s.missing.size - 5}", " and ${s.missing.size - 5} more")
-                } else "",
+                    appText(R.string.no_quotes_and_more, s.missing.take(5).joinToString(", "), s.missing.size - 5)
+                } else {
+                    appText(R.string.no_quotes, s.missing.joinToString(", "))
+                },
                 style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -278,12 +281,3 @@ internal fun appear(target: Float, index: Int, anim: Animatable<Float, Animation
     }
     return anim.value
 }
-
-/** Why the two returns differ; one string, so the English dictionary finds it whole. */
-private const val RETURNS_EXPLAINED =
-    "Доходность ваших денег — сколько заработали все вложенные вами деньги: прибыль, делённая на всё, " +
-        "что вы вложили. Она зависит от того, когда вы докупали: крупная покупка на пике снижает её, " +
-        "покупка на просадке — повышает.\n\nДоходность портфеля — как выросли сами монеты, без влияния ваших " +
-        "докупок: как если бы вы вложили всё в первый день и больше ничего не добавляли. Так считают " +
-        "доходность фондов (метод TWR).\n\nЕсли доходность портфеля выше — монеты росли хорошо, но крупные " +
-        "покупки пришлись на высокие цены. Если ниже — докупки на просадках помогли."
