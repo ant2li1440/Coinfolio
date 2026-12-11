@@ -496,4 +496,41 @@
     <string name="balance_changed">Остаток изменился. Проверьте разницу ещё раз.</string>
     <string name="swap_message">Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. Чтобы изменить его, удалите и запишите заново.</string>
     <string name="delete_swap">Удалить обмен</string>
+    <!-- The sale, swap and income forms (TradeForms). %1$s in them: the coin's ticker unless said otherwise. -->
+    <string name="choose_received_coin">Выбрать монету, которую получаете</string>
+    <string name="you_give">Отдаёте %1$s</string>
+    <string name="given_of">Отдано, %1$s</string>
+    <string name="coins_received">Получено монет</string>
+    <string name="trade_value">Стоимость сделки, USD</string>
+    <!-- %2$s: the coins now; %3$s: the coins after the swap; %4$s: the swap's profit. -->
+    <string name="swap_preview">Остаток %1$s: %2$s → %3$s\nПрибыль по %1$s при обмене: %4$s</string>
+    <!-- The line added once the received coin is chosen. %1$s: its ticker; %2$s: its cost basis. -->
+    <string name="swap_preview_cost">\nСебестоимость %1$s: %2$s</string>
+    <string name="enter_quantities_and_value">Укажите количества и стоимость сделки.</string>
+    <string name="you_receive">Получаете: %1$s</string>
+    <string name="received_of">Получено, %1$s</string>
+    <string name="swap_of">Обмен %1$s</string>
+    <string name="choose_received_coin_error">Выберите монету, которую получаете.</string>
+    <string name="choose_other_coin">Выберите другую монету.</string>
+    <string name="quantities_above_zero">Количества должны быть больше нуля.</string>
+    <string name="enter_trade_value">Укажите стоимость сделки.</string>
+    <string name="check_numbers">Проверьте числа.</string>
+    <string name="price_on_income_day">Цена за 1 %1$s в день начисления, USD</string>
+    <string name="income_source">Источник (стейкинг, Earn, аирдроп)</string>
+    <!-- %1$s: the income's value. -->
+    <string name="income_preview">Доход: %1$s\nЭто же — себестоимость полученных монет.</string>
+    <string name="enter_quantity_and_price">Укажите количество и цену.</string>
+    <string name="income_of">Начисление %1$s</string>
+    <string name="edit_income">Изменить начисление</string>
+    <string name="check_quantity_and_price">Проверьте количество и цену.</string>
+    <string name="sold_of">Продано, %1$s</string>
+    <string name="price_per_one_usd">Цена за 1 %1$s, USD</string>
+    <string name="received_to_account">Получено на счёт, USD (после комиссии биржи)</string>
+    <!-- %1$s: the coins now; %2$s: the coins after the sale; %3$s: the ticker; %4$s: the cost of the coins sold; %5$s: the profit. -->
+    <string name="sale_preview">Остаток: %1$s → %2$s %3$s\nСебестоимость проданного: %4$s (по средней цене)\nПрибыль по сделке: %5$s</string>
+    <string name="enter_quantity_price_received">Укажите количество, цену и полученную сумму.</string>
+    <string name="sale_of">Продажа %1$s</string>
+    <string name="edit_sale">Изменить продажу</string>
+    <string name="sold_above_zero">Количество проданных монет должно быть больше нуля.</string>
+    <string name="check_sale_numbers">Проверьте числа: количество, цену и сумму.</string>
 </resources>
