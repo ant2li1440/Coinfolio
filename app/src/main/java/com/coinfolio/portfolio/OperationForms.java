@@ -54,6 +54,16 @@ final class OperationForms {
         void saveSwap(Portfolio.Purchase in, Portfolio.BalanceOperation out);
         void deleteSwap(String id);
         void chooseAsset(Consumer<Portfolio.Asset> picked);
+        /**
+         * Chooses a coin for what [kept] says (FormMemory): the choice is kept across a recreation and opens again
+         * ([reopenChoice]). By default it is not kept.
+         */
+        default void chooseAsset(Bundle kept, Consumer<Portfolio.Asset> picked) {
+            chooseAsset(picked);
+        }
+        /** Opens the choice of a coin [kind] kept before a recreation again, for what [args] says. */
+        default void reopenChoice(String kind, Bundle args, Consumer<Portfolio.Asset> picked) {
+        }
         /** A question, a message or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
         /** Shows the form [dialog] as wide as the screen, above the keyboard (AccountDialogs.showForm). */
@@ -108,6 +118,7 @@ final class OperationForms {
     /** Opens the form [kind] kept before a recreation (FormMemory) again, for what [args] says. */
     void reopen(String kind, Bundle args) {
         if (PurchaseForm.KIND.equals(kind)) purchaseForm.reopen(args);
+        else if (CoinPicker.kept(kind)) purchaseForm.reopenChoice(kind, args);
         else if (BALANCE.equals(kind)) reopenBalance(args);
         else trade.reopen(kind, args);
     }

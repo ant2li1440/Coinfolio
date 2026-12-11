@@ -190,6 +190,14 @@ final class ServiceGraph {
             @Override public void chooseAsset(java.util.function.Consumer<Portfolio.Asset> picked){
                 a.pages.coinPicker().choose(picked);
             }
+            @Override public void chooseAsset(android.os.Bundle kept,
+                                              java.util.function.Consumer<Portfolio.Asset> picked){
+                a.pages.coinPicker().choose(kept,picked);
+            }
+            @Override public void reopenChoice(String kind,android.os.Bundle args,
+                                               java.util.function.Consumer<Portfolio.Asset> picked){
+                a.pages.coinPicker().reopen(kind,args,picked);
+            }
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(android.app.Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public void show(android.app.Dialog dialog){a.dialogs().show(dialog);}
