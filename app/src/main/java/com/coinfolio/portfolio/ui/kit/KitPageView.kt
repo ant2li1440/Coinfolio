@@ -54,7 +54,8 @@ interface PageContent {
  *
  * It is composed when first measured, not when put on screen: by then the page has been given what it shows, and its
  * first frame has it. As a page comes on screen it slides into its place as [slide] moves it. The page and the tabs
- * keep clear of the system bars ([keepClear]); what Compose draws is all of the view all the same.
+ * keep clear of the system bars ([keepClear]); what Compose draws is all of the view all the same, and a change of
+ * theme spreads over all of it ([themeReveal]).
  */
 @SuppressLint("ViewConstructor")
 class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(context) {
@@ -112,18 +113,22 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
     /** How the page slides into its place as it comes on screen. */
     val slide = PageSlide()
 
+    /** How a change of theme spreads over the view, the system bars' strips too. */
+    val themeReveal = ThemeReveal()
+
     override val shouldCreateCompositionOnAttachedToWindow: Boolean get() = false
 
     @Composable
     override fun Content() {
         // The page's place first, always, so the page is not composed anew as the tabs come and go; what slides in it
         // is not drawn over the tabs, as the page's View in the window's column of Views was not.
+        themeReveal.Motion()
         Layout(
             content = {
                 Box(Modifier.clipToBounds().testTag(PAGE_TAG), propagateMinConstraints = true) { Page() }
                 under.value?.Content()
             },
-            modifier = Modifier.keptClearOf(bars),
+            modifier = themeReveal.over.keptClearOf(bars),
             measurePolicy = PageOverTabs,
         )
     }

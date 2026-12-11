@@ -20,6 +20,7 @@ import com.coinfolio.portfolio.ui.kit.PageSlide;
 import com.coinfolio.portfolio.ui.kit.PageView;
 import com.coinfolio.portfolio.ui.kit.RevealsTop;
 import com.coinfolio.portfolio.ui.kit.Settles;
+import com.coinfolio.portfolio.ui.kit.ThemeReveal;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -153,7 +154,7 @@ final class AuroraMotion {
     }
 
     void finishChart(ChartState fresh) { chartRevision++; fresh.settle(); }
-    void finishTheme() { revealing.finish(); }
+    void finishTheme() { if (revealing != null) revealing.finish(); }
 
     /** A snapshot of the screen before a theme change and the point the new theme grows from. */
     static final class Reveal {
@@ -190,65 +191,25 @@ final class AuroraMotion {
         }
     }
 
-    /** Draws the old screen with a growing circular hole: the new theme spreads from the button. */
-    void revealTheme(ViewGroup host, Reveal reveal) {
+    /**
+     * Draws the old screen over [host] with a circular hole growing from the button over 380 ms, until it is past the
+     * farthest corner: the new theme spreads from the button (PageView.themeReveal).
+     */
+    void revealTheme(PageView host, Reveal reveal) {
         android.graphics.Bitmap shot = reveal.take();
         if (shot == null) return;
-        revealing.start(host, shot, reveal.x, reveal.y);
+        finishTheme();
+        revealing = host.getThemeReveal();
+        revealing.start(shot, reveal.x, reveal.y, REVEAL_MS, EASE);
     }
 
-    private final Hole revealing = new Hole();
+    private static final int REVEAL_MS = 380;
+
+    /** The reveal of the theme started last, or null. */
+    private ThemeReveal revealing;
 
     /** True while the old screen is still drawn over the new theme. */
-    boolean revealingTheme() { return revealing.layer != null; }
-
-    private final class Hole {
-        private ViewGroup host;
-        private View layer;
-        private android.animation.ValueAnimator animator;
-
-        void start(ViewGroup destination, android.graphics.Bitmap shot, float x, float y) {
-            finish();
-            host = destination;
-            float w = destination.getWidth(), h = destination.getHeight();
-            float radius = (float) Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-            float[] current = {0};
-            android.graphics.Path circle = new android.graphics.Path();
-            layer = new View(activity) {
-                @Override protected void onDraw(android.graphics.Canvas canvas) {
-                    if (shot.isRecycled()) return;
-                    circle.reset();
-                    circle.addCircle(x, y, current[0], android.graphics.Path.Direction.CW);
-                    canvas.save();
-                    canvas.clipOutPath(circle);
-                    canvas.drawBitmap(shot, 0, 0, null);
-                    canvas.restore();
-                }
-            };
-            layer.setTag(shot);
-            layer.layout(0, 0, (int) w, (int) h);
-            destination.getOverlay().add(layer);
-            animator = android.animation.ValueAnimator.ofFloat(0, radius);
-            animator.setDuration(380);
-            animator.setInterpolator(EASE);
-            animator.addUpdateListener(a -> { current[0] = (float) a.getAnimatedValue(); layer.invalidate(); });
-            animator.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override public void onAnimationEnd(android.animation.Animator a) { finish(); }
-            });
-            animator.start();
-        }
-
-        void finish() {
-            if (animator != null) { android.animation.ValueAnimator a = animator; animator = null; a.cancel(); }
-            if (layer != null && host != null) {
-                host.getOverlay().remove(layer);
-                Object shot = layer.getTag();
-                if (shot instanceof android.graphics.Bitmap) ((android.graphics.Bitmap) shot).recycle();
-            }
-            layer = null;
-            host = null;
-        }
-    }
+    boolean revealingTheme() { return revealing != null && revealing.getRunning(); }
 
     /** [row], drawn by Compose, moves: motion puts it at rest when the screen is replaced. */
     void moving(Settles row) { drawn.put(row, Boolean.TRUE); }
@@ -267,7 +228,7 @@ final class AuroraMotion {
 
     void settle() {
         beforeReplace();
-        revealing.finish();
+        finishTheme();
     }
 
     static void beforeDraw(View view, Runnable action) {

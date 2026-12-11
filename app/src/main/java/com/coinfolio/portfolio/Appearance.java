@@ -2,6 +2,8 @@ package com.coinfolio.portfolio;
 
 import android.view.ViewGroup;
 
+import com.coinfolio.portfolio.ui.kit.PageView;
+
 
 /**
  * The light or dark look of the app: the palette, the four text colors drawn from it, and
@@ -38,7 +40,7 @@ final class Appearance {
         motion.settle();
         ScreenFrame frame = a.services.frame();
         int screens = frame.screens;
-        ViewGroup shell = frame.shell();
+        PageView shell = frame.shell();
         AuroraMotion.Reveal reveal = animate && shell != null ? themeReveal(shell) : null;
         boolean oldDark = palette != null && palette.dark;
         AuroraTheme.applyThemeResource(a);
