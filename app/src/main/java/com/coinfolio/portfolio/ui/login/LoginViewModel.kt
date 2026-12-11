@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.GoogleAnswer
+import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.ui.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,8 +23,15 @@ import kotlinx.coroutines.launch
  */
 data class LoginUiState(val busy: Boolean = false, val message: UiText? = null)
 
-/** The sign-in screen: asks Google for an account and turns its answer into a Firebase sign-in or a message. */
-class LoginViewModel(private val gateway: AuthGateway, private val accounts: GoogleAccounts) : ViewModel() {
+/**
+ * The sign-in screen: asks Google for an account and turns its answer into a Firebase sign-in or a message; or sends a
+ * sign-in link by email and signs in with it when it is opened.
+ */
+class LoginViewModel(
+    private val gateway: AuthGateway,
+    private val accounts: GoogleAccounts,
+    private val linkEmail: SignInLinkEmail,
+) : ViewModel() {
     private val mutable = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = mutable.asStateFlow()
 
@@ -65,18 +73,80 @@ class LoginViewModel(private val gateway: AuthGateway, private val accounts: Goo
         viewModelScope.launch { accounts.forget() }
     }
 
-    private suspend fun signInWith(idToken: String) {
-        try {
-            gateway.signInWithGoogle(idToken)
-            mutable.update { it.copy(busy = false) }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            // What Firebase says, as it says it.
-            val said = UiText.Made(failure.localizedMessage.toString())
-            val message = UiText.Resource(R.string.sign_in_error, listOf(said))
-            mutable.update { LoginUiState(busy = false, message = message) }
+    /** The address the last sign-in link was sent to, for the form to start from; null when no link is waiting. */
+    val emailWaiting: String? get() = linkEmail.email
+
+    /**
+     * Sends a sign-in link to the address [typed] (spaces around it dropped), kept for the link to sign in with:
+     * [answer] gets null once it is sent, or what is wrong. An address that cannot be one is said wrong at once.
+     */
+    fun sendLink(typed: String, answer: (UiText?) -> Unit) {
+        val email = typed.trim()
+        if (!looksLikeEmail(email)) {
+            answer(UiText.Resource(R.string.email_invalid))
+            return
         }
+        // Kept before it is sent: the link signs in even if the app is closed before Firebase answers.
+        linkEmail.email = email
+        viewModelScope.launch {
+            val wrong = try {
+                gateway.sendSignInLink(email)
+                null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                UiText.Resource(R.string.email_link_not_sent, listOf(UiText.Made(failure.localizedMessage.toString())))
+            }
+            answer(wrong)
+        }
+    }
+
+    /** Whether [link], opened in the app, is a sign-in link Firebase sent. */
+    fun isSignInLink(link: String): Boolean = gateway.isSignInLink(link)
+
+    /**
+     * A sign-in [link] was opened: it signs in with the address kept when it was sent. False when none is kept (the
+     * link was asked for on another phone): the address is then asked for, and [signInWithLink] signs in with it.
+     */
+    fun openLink(link: String): Boolean {
+        val email = linkEmail.email ?: return false
+        signInWithLink(email, link)
+        return true
+    }
+
+    /**
+     * Signs in with the sign-in [link] sent to the address [typed]: null once it has started (its outcome is the
+     * screen's [state]), or what is wrong with the address. The address kept for links is forgotten once it signs in.
+     */
+    fun signInWithLink(typed: String, link: String): UiText? {
+        val email = typed.trim()
+        if (!looksLikeEmail(email)) return UiText.Resource(R.string.email_invalid)
+        if (!mutable.value.busy) {
+            mutable.update { it.copy(busy = true) }
+            viewModelScope.launch {
+                if (signInBy { gateway.signInWithLink(email, link) }) linkEmail.email = null
+            }
+        }
+        return null
+    }
+
+    private suspend fun signInWith(idToken: String) {
+        signInBy { gateway.signInWithGoogle(idToken) }
+    }
+
+    /** Signs in by [signIn]: true once signed in, else what Firebase said is the message; busy until it answers. */
+    private suspend fun signInBy(signIn: suspend () -> Unit): Boolean = try {
+        signIn()
+        mutable.update { it.copy(busy = false) }
+        true
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        // What Firebase says, as it says it.
+        val said = UiText.Made(failure.localizedMessage.toString())
+        val message = UiText.Resource(R.string.sign_in_error, listOf(said))
+        mutable.update { LoginUiState(busy = false, message = message) }
+        false
     }
 
     fun messageShown() {
@@ -84,11 +154,19 @@ class LoginViewModel(private val gateway: AuthGateway, private val accounts: Goo
     }
 
     companion object {
-        @JvmStatic fun factory(gateway: AuthGateway, accounts: GoogleAccounts): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    LoginViewModel(gateway, accounts) as T
-            }
+        @JvmStatic fun factory(
+            gateway: AuthGateway,
+            accounts: GoogleAccounts,
+            linkEmail: SignInLinkEmail,
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                LoginViewModel(gateway, accounts, linkEmail) as T
+        }
+
+        /** Something, «@», something with a dot in it, no spaces: whether it can be an address (Firebase checks it). */
+        private val EMAIL = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
+
+        @JvmStatic fun looksLikeEmail(text: String): Boolean = EMAIL.matches(text)
     }
 }

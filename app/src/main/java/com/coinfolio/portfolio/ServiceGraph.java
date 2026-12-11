@@ -86,6 +86,10 @@ final class ServiceGraph {
                     a.signIn.start();
                     return kotlin.Unit.INSTANCE;
                 },
+                () -> {
+                    a.signIn.askEmail();
+                    return kotlin.Unit.INSTANCE;
+                },
                 message -> { a.toast(message); return kotlin.Unit.INSTANCE; });
         return loginHost;
     }

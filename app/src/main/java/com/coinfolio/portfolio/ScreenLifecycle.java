@@ -53,6 +53,10 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         a.addOnConfigurationChangedListener(configuration -> a.look.followSystem());
         a.backs.attach();
         a.getLifecycle().addObserver(this);
+        // A sign-in link opened from the email: when it started the app (not again when the screen is made again),
+        // and when the app was open already.
+        if (state == null) a.signIn.openLink(a.getIntent());
+        a.addOnNewIntentListener(a.signIn::openLink);
     }
 
     /** Hidden amounts, number format, display currency and the history horizon. */

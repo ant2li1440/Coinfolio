@@ -13,6 +13,10 @@ if ((System.getenv('GITHUB_ACTIONS') == 'true' || ciDebugKeystore || ciDebugPass
     throw new GradleException('CI debug signing requires a keystore path and password.')
 }
 
+// The Firebase project's own Hosting domain: a sign-in link sent by email opens the app from it
+// (AuthGateway.sendSignInLink), so the manifest says the app opens its links.
+def firebaseProject = new groovy.json.JsonSlurper().parse(file('google-services.json')).project_info.project_id
+
 android {
     namespace 'com.coinfolio.portfolio'
     compileSdk 35
@@ -24,6 +28,7 @@ android {
         versionCode 35
         versionName '3.2.2'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
+        manifestPlaceholders = [signInLinkHost: "${firebaseProject}.firebaseapp.com"]
     }
     if (ciDebugKeystore) {
         signingConfigs {

@@ -70,6 +70,7 @@ public class AuroraScreenshotTest {
                     assertNotNull("sign-in card", get("loginHost"));
                     assertNotNull("The sign-in page is one Compose view", get("column"));
                     assertFalse("The Google button", UiNodes.tagged(root, "login.google", true).isEmpty());
+                    assertFalse("Sign-in by a link by email", UiNodes.tagged(root, "login.email", true).isEmpty());
                     assertNotNull("The sign-in page's artwork", artwork(root));
                 });
                 onMain(this::seedInMemoryFixture);

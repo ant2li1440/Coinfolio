@@ -368,6 +368,24 @@
     <string name="sign_in_error">Ошибка входа: %1$s</string>
     <!-- %1$s: what Google said. -->
     <string name="google_sign_in_failed">Не удалось войти через Google: %1$s</string>
+    <!-- Sign-in by a link sent by email: the button, the form asking for the address, what is said after. -->
+    <string name="sign_in_by_email_link">Войти по ссылке на почту</string>
+    <string name="email_link_title">Вход по ссылке</string>
+    <string name="email_link_about">Пришлём письмо со ссылкой. Откройте её на этом телефоне — и вы войдёте без пароля.</string>
+    <string name="email_address">Почта</string>
+    <string name="send_link">Отправить ссылку</string>
+    <string name="sending_link">Отправляем ссылку…</string>
+    <string name="email_invalid">Проверьте адрес почты</string>
+    <!-- %1$s: what Firebase said. -->
+    <string name="email_link_not_sent">Не удалось отправить ссылку: %1$s</string>
+    <string name="email_link_sent_title">Проверьте почту</string>
+    <!-- %1$s: the address the link was sent to. -->
+    <string name="email_link_sent">Ссылка для входа отправлена на %1$s. Откройте письмо на этом телефоне и нажмите на ссылку.</string>
+    <!-- A sign-in link opened on a phone that did not ask for it: the address it was sent to is asked for. -->
+    <string name="email_link_confirm_title">Подтвердите почту</string>
+    <string name="email_link_confirm_about">Введите адрес, на который пришла ссылка: она была запрошена не на этом телефоне.</string>
+    <string name="do_sign_in">Войти</string>
+    <string name="already_signed_in">Вы уже вошли. Чтобы войти по ссылке другим аккаунтом, сначала выйдите.</string>
     <!-- Home screen widget: the caption over the value, in capitals. -->
     <string name="portfolio_value_caps">СТОИМОСТЬ ПОРТФЕЛЯ</string>
     <!-- Shown where there is no amount yet. -->

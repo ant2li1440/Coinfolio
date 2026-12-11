@@ -8,13 +8,11 @@ import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
-import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.ui.login.LoginViewModel
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
-import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,9 +50,7 @@ class SignInPageLookTest {
     private val fixture = ScreensVisualTest()
 
     /** Signing in that never answers: the unit tests never reach Firebase. */
-    private val gateway = object : AuthGateway {
-        override suspend fun signInWithGoogle(idToken: String) = awaitCancellation()
-    }
+    private val gateway = FakeAuthGateway()
 
     /** The app signed out, in [theme] and in English or Russian, with the theme's first picture. */
     private fun start(theme: String, english: Boolean) {
