@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import android.content.Context;
 import android.graphics.Rect;
 
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -52,13 +53,15 @@ final class PurchasesPage {
         void render();
     }
 
+    private final Context context;
     private final ViewKit kit;
     private final Host host;
     private PurchasesHost purchasesHost;
     /** The button to add a purchase under the rows, from the last [addTo]; null when it is above them. */
     private PageAction below;
 
-    PurchasesPage(ViewKit kit, Host host) {
+    PurchasesPage(Context context, ViewKit kit, Host host) {
+        this.context = context;
         this.kit = kit;
         this.host = host;
     }
@@ -80,24 +83,24 @@ final class PurchasesPage {
 
     /** Adds the page's parts above the rows to [parts]: the heading, then the table. */
     void addTo(List<PagePart> parts) {
-        HeadingButton back = new HeadingButton("back", "К портфелю", host::back);
-        parts.add(kit.headingPart(new Heading("Покупки", 22, back, null, host.eye(), Arrays.asList(
-                new HeadingButton("filter", "Порядок покупок", this::showOrder),
-                new HeadingButton("download", "Экспорт", host::chooseExport)))));
+        HeadingButton back = new HeadingButton("back", text(R.string.to_portfolio), host::back);
+        parts.add(kit.headingPart(new Heading(text(R.string.purchases), 22, back, null, host.eye(), Arrays.asList(
+                new HeadingButton("filter", text(R.string.purchase_order), this::showOrder),
+                new HeadingButton("download", text(R.string.export), host::chooseExport)))));
         List<Portfolio.Purchase> purchases = host.purchases();
         Map<String, String> symbols = new HashMap<>();
         for (Portfolio.Purchase p : purchases) symbols.put(p.coin, host.asset(p.coin).symbol);
         boolean ready = host.ledgerReady();
         host.model().show(new ArrayList<>(purchases), symbols, host.amountsHidden(), ready);
-        PageAction add = new PageAction(new ButtonLabel("+  Добавить покупку", null), kit.pageButtonLook(1), true,
-                host::addPurchase);
+        PageAction add = new PageAction(new ButtonLabel(text(R.string.add_purchase_button), null),
+                kit.pageButtonLook(1), true, host::addPurchase);
         PurchasesTableState table;
         below = null;
         if (!ready) {
             table = new PurchasesTableState(true, "", false, null);
         } else {
             int count = purchases.size();
-            String label = count + " " + Formats.plural(count, "покупка", "покупки", "покупок");
+            String label = Texts.plural(context, R.plurals.purchases_count, count, count);
             // A long table keeps the button above the rows, a short one below them (as before).
             boolean above = count > 12;
             table = new PurchasesTableState(false, label, count == 0, above ? add : null);
@@ -119,13 +122,17 @@ final class PurchasesPage {
     void showOrder() {
         BooleanSupplier session = host.session();
         PurchasesViewModel model = host.model();
-        host.question().setTitle("Порядок покупок")
-                .setSingleChoiceItems(new String[]{"Сначала новые", "Сначала старые"},
+        host.question().setTitle(text(R.string.purchase_order))
+                .setSingleChoiceItems(new String[]{text(R.string.newest_first), text(R.string.oldest_first)},
                         model.getNewestFirst() ? 0 : 1, (dialog, index) -> {
                             dialog.dismiss();
                             if (!session.getAsBoolean()) return;
                             model.setNewestFirst(index == 0);
                             host.render();
-                        }).setNegativeButton("Закрыть", null).show();
+                        }).setNegativeButton(text(R.string.close), null).show();
+    }
+
+    private String text(int id) {
+        return Texts.get(context, id);
     }
 }

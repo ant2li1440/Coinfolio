@@ -4,12 +4,20 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.Portfolio
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+/** The purchases' rows, ordered and formatted without the activity; a row said as the screen says it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class PurchasesViewModelTest {
     private val buys = listOf(
         Portfolio.Purchase("b", "bitcoin", .5, 40000.0, "2024-01-10", 20100.0),
@@ -18,7 +26,11 @@ class PurchasesViewModelTest {
     )
     private val symbols = mapOf("bitcoin" to "BTC", "ethereum" to "ETH")
 
+    private val app get() = RuntimeEnvironment.getApplication()
+
     @Before fun format() { I18n.use(false); Formats.rounded = false; Formats.currency = "USD" }
+
+    @After fun russian() = I18n.use(false)
 
     @Test fun newestFirstThenTiesById() {
         val lines = PurchasesViewModel.lines(buys, symbols, hidden = false, newestFirst = true)
@@ -34,11 +46,18 @@ class PurchasesViewModelTest {
         assertEquals(Formats.money(15050.0), line.invested)
         assertEquals(Formats.quantity(.25), line.quantity)
         assertEquals(Portfolio.displayDate("2024-03-05"), line.date)
-        assertTrue(line.description.startsWith("BTC, "))
-        assertTrue(line.description.endsWith("Действия с покупкой"))
+        assertEquals("BTC, ${line.date}. Цена ${line.price}. Количество ${line.quantity}. " +
+            "Фактически инвестировано ${line.invested}. Действия с покупкой", line.description(app))
         val hidden = PurchasesViewModel.lines(buys, symbols, hidden = true, newestFirst = true).first()
         assertEquals(listOf("••••", "••••", "••••"), listOf(hidden.price, hidden.quantity, hidden.invested))
         assertEquals("BTC", hidden.symbol)
+    }
+
+    @Test fun inEnglishARowIsSaidInEnglish() {
+        I18n.use(true)
+        val line = PurchasesViewModel.lines(buys, symbols, hidden = false, newestFirst = true).first()
+        assertEquals("BTC, ${line.date}. Price ${line.price}. Quantity ${line.quantity}. " +
+            "Actually invested ${line.invested}. Purchase actions", line.description(app))
     }
 
     @Test fun orderAndPositionLiveInSavedState() {

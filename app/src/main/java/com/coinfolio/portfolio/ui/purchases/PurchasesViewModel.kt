@@ -1,8 +1,11 @@
 package com.coinfolio.portfolio.ui.purchases
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.coinfolio.portfolio.Formats
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.domain.Portfolio
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,9 +20,9 @@ data class PurchaseLine(
     val quantity: String,
     val invested: String,
 ) {
-    /** Read by TalkBack for the whole row. */
-    val description: String get() = "$symbol, $date. Цена $price. Количество $quantity. " +
-        "Фактически инвестировано $invested. Действия с покупкой"
+    /** Read by TalkBack for the whole row, in the language the app shows. */
+    fun description(context: Context): String =
+        Texts.get(context, R.string.purchase_line_said, symbol, date, price, quantity, invested)
 }
 
 data class PurchasesUiState(val ready: Boolean, val newestFirst: Boolean, val lines: List<PurchaseLine>)

@@ -51,6 +51,7 @@ class TextsTest {
         val english = texts("values-en").keys
         assertEquals("In Russian only", emptySet<String>(), russian - english)
         assertEquals("In English only", emptySet<String>(), english - russian)
+        assertEquals("Counts", plurals("values"), plurals("values-en"))
     }
 
     /**
@@ -91,6 +92,17 @@ class TextsTest {
             listOf(missing(1), missing(2)))
     }
 
+    /** Purchases counted as the purchases' page counts them. */
+    @Test fun purchasesAreCountedInEachLanguage() {
+        I18n.use(false)
+        assertEquals(listOf("0 покупок", "1 покупка", "3 покупки", "7 покупок", "127 покупок"),
+            listOf(0, 1, 3, 7, 127).map { purchases(it) })
+        I18n.use(true)
+        assertEquals(listOf("0 purchases", "1 purchase", "3 purchases"), listOf(0, 1, 3).map { purchases(it) })
+    }
+
+    private fun purchases(count: Int) = Texts.plural(app, R.plurals.purchases_count, count, count)
+
     private fun missing(count: Int) = Texts.plural(app, R.plurals.coins_without_yesterday_price, count, count)
 
     /**
@@ -101,6 +113,13 @@ class TextsTest {
     private val saidByTheirScreen = mapOf("no_quotes_and_more" to "No quotes: %1\$s and %2\$d more")
 
     private class Text(val text: String, val translatable: Boolean)
+
+    /** The names of the counted texts (plurals) of res/[folder]/strings.xml. */
+    private fun plurals(folder: String): Set<String> {
+        val file = File("src/main/res/$folder/strings.xml")
+        val all = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("plurals")
+        return (0 until all.length).map { (all.item(it) as Element).getAttribute("name") }.toSet()
+    }
 
     private val cyrillic = Regex("[А-Яа-яЁё]")
 

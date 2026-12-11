@@ -203,4 +203,19 @@
         <item quantity="one">Without yesterday\'s price: %1$d coin.</item>
         <item quantity="other">Without yesterday\'s price: %1$d coins.</item>
     </plurals>
+
+    <string name="purchase_order">Purchase order</string>
+    <string name="newest_first">Newest first</string>
+    <string name="oldest_first">Oldest first</string>
+    <string name="export">Export</string>
+    <string name="add_purchase_button">"+  Add purchase"</string>
+    <plurals name="purchases_count">
+        <item quantity="one">%1$d purchase</item>
+        <item quantity="other">%1$d purchases</item>
+    </plurals>
+    <string name="no_purchases_yet">No purchases yet</string>
+    <string name="date">Date</string>
+    <string name="price_usd">Price, USD</string>
+    <string name="qty">Qty</string>
+    <string name="purchase_line_said">%1$s, %2$s. Price %3$s. Quantity %4$s. Actually invested %5$s. Purchase actions</string>
 </resources>

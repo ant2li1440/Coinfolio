@@ -9,6 +9,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitOverline
@@ -38,8 +40,9 @@ private const val BUTTON_MARGIN_DP = 4
 /** The date's share of the row, against 1 for each of the other columns (as in the rows). */
 private const val DATE_SHARE = 1.1f
 
-/** The columns: their labels and their share of the row. */
-private val COLUMNS = listOf("Дата" to DATE_SHARE, "Цена, USD" to 1f, "Кол-во" to 1f, "Вложено" to 1f)
+/** The columns: their labels (texts of the resources) and their share of the row. */
+private val COLUMNS =
+    listOf(R.string.date to DATE_SHARE, R.string.price_usd to 1f, R.string.qty to 1f, R.string.put_in to 1f)
 
 /**
  * What the table shows: while the portfolio [loading], only that it loads; then the [count] of purchases with
@@ -50,9 +53,6 @@ class PurchasesTableState(val loading: Boolean, val count: String, val empty: Bo
 
 /** The table as a part of the page, under its heading. */
 object PurchasesTable {
-    const val LOADING = "Загружаем портфель…"
-    const val EMPTY = "Покупок пока нет"
-
     /** The table in [state] as a part of the page; [motion] (the app's motion) shrinks a held button. */
     @JvmStatic
     fun part(state: PurchasesTableState, colors: KitColors, motion: BooleanSupplier): PagePart = object : PagePart {
@@ -64,13 +64,13 @@ object PurchasesTable {
 @Composable
 private fun Table(state: PurchasesTableState, c: KitColors, motion: BooleanSupplier) {
     if (state.loading) {
-        KitSpaced(PurchasesTable.LOADING, 14.sp, c.muted)
+        KitSpaced(appText(R.string.loading_portfolio), 14.sp, c.muted)
         return
     }
     Column(Modifier.fillMaxWidth().padding(top = kitPixels(TABLE_DP))) {
         KitOverline(state.count, c.muted, Modifier.padding(bottom = kitPixels(COUNT_DP)))
         if (state.empty) {
-            KitSpaced(PurchasesTable.EMPTY, 14.sp, c.muted)
+            KitSpaced(appText(R.string.no_purchases_yet), 14.sp, c.muted)
         } else {
             Labels(c)
             KitHairline(c.line)
@@ -88,7 +88,7 @@ private fun Labels(c: KitColors) {
     ) {
         COLUMNS.forEachIndexed { index, (label, _) ->
             KitOverline(
-                label,
+                appText(label),
                 c.muted,
                 Modifier.padding(horizontal = kitPixels(LABEL_SIDE_DP), vertical = kitPixels(LABEL_DP)),
                 align = if (index == 0) TextAlign.Left else TextAlign.Right,
