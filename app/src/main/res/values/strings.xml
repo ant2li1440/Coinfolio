@@ -725,4 +725,26 @@
     <string name="change_24h_no_data">за 24 ч — нет данных</string>
     <!-- %1$s: the change in money and percent, «+$50,00  +2,50%». -->
     <string name="change_24h">"%1$s  за 24 ч"</string>
+    <!-- Local backups, the backup folder and file requests. -->
+    <string name="local_backup_write_failed">Не удалось записать локальную копию.</string>
+    <string name="local_backup_change_failed">Не удалось сохранить изменение в локальной копии.</string>
+    <string name="backup_over_limit">Копия превышает лимит импорта 5 МБ.</string>
+    <string name="backup_size_damaged">Повреждён размер копии.</string>
+    <string name="backup_integrity_failed">Нарушена целостность копии.</string>
+    <string name="write_check_failed">Ошибка проверки записи.</string>
+    <string name="file_damaged">Файл повреждён.</string>
+    <string name="check_folder_access">Проверьте доступ к папке.</string>
+    <string name="backup_not_created">Не удалось создать копию.</string>
+    <string name="folder_unavailable">Папка недоступна.</string>
+    <string name="backup_check_unavailable">Проверка копии недоступна.</string>
+    <string name="folder_file_changed">Файл в папке изменён.</string>
+    <string name="folder_backup_check_failed">Копия в папке не прошла проверку.</string>
+    <string name="check_space_and_folder">Проверьте свободное место и доступ к папке копий.</string>
+    <string name="folder_connected">Папка подключена.</string>
+    <string name="auto_backups_need_folder_access">Для автокопий нужен постоянный доступ к папке.</string>
+    <string name="file_request_lost">Запрос файла не восстановлен. Повторите импорт или экспорт.</string>
+    <string name="file_request_account_changed">Аккаунт изменился. Войдите в тот же аккаунт и повторите импорт или экспорт.</string>
+    <string name="file_request_read_failed">Данные загружены с ошибкой. После исправления повторите импорт или экспорт.</string>
+    <string name="file_request_amounts_hidden">Сначала покажите суммы кнопкой с глазом, затем повторите импорт.</string>
+    <string name="file_request_save_failed">Проверьте ошибку сохранения и повторите экспорт.</string>
 </resources>

@@ -8,15 +8,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** A chosen file is written or read only for the account that asked, once its ledger is ready. */
+/**
+ * A chosen file is written or read only for the account that asked, once its ledger is ready. What it says is said in
+ * Russian, the app's own language, unless a test says otherwise (a test application starts in Robolectric's en-US).
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class FileRequestsTest {
+    @Before fun russian() = I18n.use(false)
+
     private val file: Uri = Uri.parse("content://documents/coinfolio.json")
     private val done = mutableListOf<String>()
     private val toasts = mutableListOf<String>()
@@ -43,7 +50,7 @@ class FileRequestsTest {
         override fun keepAccess(uri: Uri, flags: Int) { keptFlags = flags }
         override fun toast(message: String) { toasts += message }
     }
-    private val files = FileRequests(host)
+    private val files = FileRequests(RuntimeEnvironment.getApplication(), host)
 
     private fun chosen() = Intent().setData(file)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -121,6 +128,25 @@ class FileRequestsTest {
         assertEquals("Проверьте ошибку сохранения и повторите экспорт.", toasts.single())
     }
 
+    @Test fun theAnswersAreInTheAppsLanguage() {
+        saved = false
+        I18n.use(true)
+        try {
+            files.answered(FileRequests.EXPORT, Activity.RESULT_OK, chosen())
+            files.asked(FileRequests.EXPORT)
+            files.answered(FileRequests.EXPORT, Activity.RESULT_OK, chosen())
+        } finally {
+            I18n.use(false)
+        }
+        assertEquals(
+            listOf(
+                "The file request was not restored. Repeat the import or export.",
+                "Check the save error and repeat the export.",
+            ),
+            toasts,
+        )
+    }
+
     @Test fun theRequestAndTheChosenFileSurviveRecreation() {
         ready = false
         files.asked(FileRequests.EXPORT)
@@ -128,7 +154,7 @@ class FileRequestsTest {
         files.asked(FileRequests.IMPORT)
         val state = Bundle()
         files.save(state)
-        val restored = FileRequests(host)
+        val restored = FileRequests(RuntimeEnvironment.getApplication(), host)
         restored.restore(state)
         assertEquals("alice", restored.fileRequestUid)
         assertEquals(FileRequests.IMPORT, restored.fileRequestKind)

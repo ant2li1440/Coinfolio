@@ -40,7 +40,7 @@ final class ServiceGraph {
 
     FileRequests files(){
         if(files!=null)return files;
-        files=new FileRequests(new FileRequests.Host(){
+        files=new FileRequests(a,new FileRequests.Host(){
             @Override public String openUid(){return a.account.activeUid;}
             @Override public String signedInUid(){
                 FirebaseUser user=a.auth.getCurrentUser();

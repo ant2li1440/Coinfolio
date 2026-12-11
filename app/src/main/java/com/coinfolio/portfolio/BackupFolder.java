@@ -33,9 +33,9 @@ final class BackupFolder {
         try {
             a.getContentResolver().takePersistableUriPermission(data.getData(), flags);
             a.account.backups.setFolder(data.getData());
-            a.toast("Папка подключена.");
+            a.toast(Texts.get(a, R.string.folder_connected));
         } catch (SecurityException denied) {
-            a.toast("Для автокопий нужен постоянный доступ к папке.");
+            a.toast(Texts.get(a, R.string.auto_backups_need_folder_access));
         }
     }
 }
