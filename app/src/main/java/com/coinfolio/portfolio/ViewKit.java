@@ -35,7 +35,6 @@ import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.Options;
-import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.Surfaces;
@@ -443,16 +442,9 @@ final class ViewKit {
     }
 
     /**
-     * A row of options ([OptionRow]) on a page or in a dialog, drawn by Compose in the current palette;
-     * [onSelect] gets the index of a newly chosen option. A dialog takes the new palette into its rows when
-     * it is restyled (AccountDialogs).
+     * A row of options ([OptionRow]) as a part of a page drawn as one Compose view, in the current palette;
+     * [onSelect] gets the index of a newly chosen option.
      */
-    OptionsView options(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
-        OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
-        return new OptionsView(context, row, optionColors(), motion::enabled, onSelect);
-    }
-
-    /** A row of options ([OptionRow]) as a part of a page drawn as one Compose view, as [options] draws it. */
     PagePart optionsPart(String[] labels, int selected, String descriptionPrefix, IntConsumer onSelect) {
         OptionRow row = new OptionRow(Arrays.asList(labels), selected, descriptionPrefix);
         return Options.optionsPart(row, optionColors(), motion::enabled, onSelect);
