@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- The app's texts in Russian, its own language; English in values-en (Texts picks the app's language). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ru">
     <string name="app_name" translatable="false">Coinfolio</string>
     <string name="widget_description">Стоимость портфеля и изменение за 24 часа</string>
+
+    <!-- Said in many places. -->
+    <string name="close">Закрыть</string>
+    <string name="back">Назад</string>
+    <string name="portfolio">Портфель</string>
+    <string name="settings">Настройки</string>
+
+    <!-- The «Портфель» menu of the «Coinfolio» row (PageHeader). -->
+    <string name="portfolio_history">История портфеля</string>
+    <string name="refresh_prices">Обновить цены</string>
+    <string name="export_excel">Экспорт в Excel</string>
+    <string name="export_json">Экспорт JSON</string>
+    <string name="import_json">Импорт JSON</string>
 </resources>
