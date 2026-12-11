@@ -6,10 +6,13 @@ import android.os.Looper
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.State
+import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitFieldState
 import com.coinfolio.portfolio.ui.kit.KitFormLineView
 import com.coinfolio.portfolio.ui.kit.KitKeyboard
+import com.coinfolio.portfolio.ui.kit.KitOptions
+import com.coinfolio.portfolio.ui.kit.OptionRow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -36,7 +39,8 @@ class ViewKitTest {
      */
     @Test fun inEnglishAnOptionOfAPageIsSaidWhollyInEnglish() {
         I18n.use(true)
-        val row = kit.options(arrayOf("24ч", "Всё"), 1, "Период: ") {}
+        val period = OptionRow(listOf("24ч", "Всё"), 1, "Период: ")
+        val row = ComposeView(context).apply { setContent { KitOptions(period, kit.optionColors(), kit.motion()) {} } }
         (context as Activity).setContentView(row)
         I18n.translateTree(row) // as ScreenRenderer translates a page
         shadowOf(Looper.getMainLooper()).idle()

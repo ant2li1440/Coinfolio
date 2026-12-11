@@ -115,7 +115,7 @@ class FormButton(title: String, val primary: Boolean, action: Runnable) {
 
 /**
  * A row of options of a form: their [labels], what a screen reader hears before each ([prefix]) and the [chosen] one,
- * which a tap on another changes, telling [choose] its index (as ViewKit.options, drawn anew with the new choice).
+ * which a tap on another changes, telling [choose] its index (as a page's row of options, drawn anew with the choice).
  */
 class FormChoice(val labels: List<String>, chosen: Int, val prefix: String, private val choose: IntConsumer) {
     var chosen by mutableStateOf(chosen)
@@ -127,7 +127,7 @@ class FormChoice(val labels: List<String>, chosen: Int, val prefix: String, priv
         choose.accept(index)
     }
 
-    /** Shows option [index] as chosen, no one told: a dialog stays open after a choice (OptionsView.showChosen). */
+    /** Shows option [index] as chosen, no one told: a dialog stays open after a choice. */
     fun show(index: Int) {
         chosen = index
     }
@@ -261,7 +261,7 @@ object KitForm {
             KitFormText(line.text, size, look.color(tint.tone), bold)
     }
 
-    /** A row of options, the [choice]'s chosen one filled ([KitOptions], as ViewKit.options drew it), no margins. */
+    /** A row of options, the [choice]'s chosen one filled ([KitOptions], as a page's row draws it), no margins. */
     @JvmStatic
     fun options(choice: FormChoice): FormPart = object : FormPart(0, 0) {
         @Composable

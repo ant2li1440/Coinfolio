@@ -2,8 +2,6 @@
 
 package com.coinfolio.portfolio.ui.kit
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.clickable
@@ -28,7 +26,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -185,30 +182,3 @@ fun optionsPart(row: OptionRow, colors: OptionColors, motion: BooleanSupplier, c
         @Composable
         override fun Content() = KitOptions(row, colors, motion) { choose.accept(it) }
     }
-
-/**
- * The row for pages and dialogs built from Views, which give it its width. A dialog's row takes new [colors]
- * when the dialog is restyled (AccountDialogs): the theme changed while it was on screen. Only made from code
- * (ViewKit.options), never from a layout file, so it needs no layout constructors.
- */
-@SuppressLint("ViewConstructor")
-class OptionsView(
-    context: Context,
-    row: OptionRow,
-    colors: OptionColors,
-    private val motion: BooleanSupplier,
-    private val choose: IntConsumer,
-) : AbstractComposeView(context) {
-    var colors by mutableStateOf(colors)
-    private var row by mutableStateOf(row)
-
-    /** Shows option [index] as chosen: a dialog stays open after a choice, while a page draws its rows anew. */
-    fun showChosen(index: Int) {
-        row = OptionRow(row.labels, index, row.prefix)
-    }
-
-    @Composable
-    override fun Content() {
-        KitOptions(row, colors, motion) { choose.accept(it) }
-    }
-}

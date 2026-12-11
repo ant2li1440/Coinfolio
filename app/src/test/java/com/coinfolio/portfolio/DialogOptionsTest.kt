@@ -9,10 +9,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.kit.KitOptions
+import com.coinfolio.portfolio.ui.kit.OptionRow
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import java.util.function.BooleanSupplier
 import org.junit.After
@@ -139,7 +142,9 @@ class DialogOptionsTest {
     private fun pageRow(labels: Array<String>, chosen: Int, box: Rect): Bitmap {
         val page = FrameLayout(activity).apply { setBackgroundColor(kit.palette.card) }
         activity.setContentView(page)
-        val row = kit.options(labels, chosen, PREFIX) { }
+        val row = ComposeView(activity).apply {
+            setContent { KitOptions(OptionRow(labels.asList(), chosen, PREFIX), kit.optionColors(), kit.motion()) { } }
+        }
         val place = FrameLayout.LayoutParams(box.width(), ViewGroup.LayoutParams.WRAP_CONTENT)
         place.leftMargin = box.left
         place.topMargin = box.top

@@ -26,7 +26,6 @@ import com.coinfolio.portfolio.ui.kit.KitDialogLook;
 import com.coinfolio.portfolio.ui.kit.KitFormFieldView;
 import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.KitNote;
-import com.coinfolio.portfolio.ui.kit.OptionsView;
 import com.coinfolio.portfolio.ui.kit.PageButtonView;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 
@@ -202,8 +201,8 @@ final class AccountDialogs {
     }
 
     /**
-     * Colours each view by its role tag; a date picker keeps the platform's own, and a row of options, a form field,
-     * a coin's sign and a button of the dialog drawn by Compose draw themselves in the colours they are given.
+     * Colours each view by its role tag; a date picker keeps the platform's own, and a form field, a coin's sign and
+     * a button of the dialog drawn by Compose draw themselves in the colours they are given.
      */
     private void styleView(View view) {
         if (view instanceof DatePicker) return;
@@ -213,10 +212,6 @@ final class AccountDialogs {
         }
         if (view instanceof FormColumnView) {
             ((FormColumnView) view).restyle(kit.formLook());
-            return;
-        }
-        if (view instanceof OptionsView) {
-            ((OptionsView) view).setColors(kit.optionColors());
             return;
         }
         if (view instanceof KitFormFieldView) {
