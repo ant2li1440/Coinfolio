@@ -49,13 +49,18 @@ android {
     buildTypes {
         // The build people install: not debuggable, so Android compiles the app and Compose
         // ahead of time (library baseline profiles). Same signing key as debug, so it updates
-        // an installed debug build in place. No code shrinking: resources are found by name.
+        // an installed debug build in place. R8 shrinks and renames its code (proguard-rules.pro);
+        // resources are kept whole, as before.
         debug {
             enableUnitTestCoverage true
             manifestPlaceholders = [signInLinkHost: signInLinkHost('debug')]
         }
         release {
-            minifyEnabled false
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // R8's mapping file is kept with the build (CI artifact coinfolio-release-mapping), not sent to
+            // Crashlytics by every build: a crash's stack is read back with it when needed.
+            firebaseCrashlytics { mappingFileUploadEnabled false }
             manifestPlaceholders = [signInLinkHost: signInLinkHost('release')]
             if (ciDebugKeystore) signingConfig signingConfigs.debug
         }
