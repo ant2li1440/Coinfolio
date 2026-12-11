@@ -394,4 +394,34 @@
     <string name="delete_portfolio_question">Удалить «%1$s» навсегда?</string>
     <string name="delete_portfolio_message">Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Это нельзя отменить.</string>
     <string name="portfolio_deleted">Портфель удалён</string>
+    <!-- A coin's page (CoinPage): its tabs, the price line, the buttons and the operations it offers. -->
+    <string name="overview">Обзор</string>
+    <string name="operations">Операции</string>
+    <!-- What a screen reader hears before the tab's name. -->
+    <string name="tab_said">"Вкладка: "</string>
+    <string name="history">История</string>
+    <!-- %1$s: the coin's price. -->
+    <string name="price_is">Цена %1$s</string>
+    <!-- %1$d: the coin's place by market capitalisation; %2$s: its price. -->
+    <string name="rank_and_price">#%1$d по капитализации · цена %2$s</string>
+    <string name="buy">Купить</string>
+    <string name="operation">Операция</string>
+    <string name="sell">Продать</string>
+    <string name="swap_for_another_coin">Обменять на другую монету</string>
+    <string name="income_staking_airdrop">Начисление (стейкинг, аирдроп)</string>
+    <string name="deduct_fee">Списать комиссию</string>
+    <string name="set_actual_balance">Указать фактический остаток</string>
+    <!-- %1$s: the coin's ticker, "BTC". -->
+    <string name="coin_operation_title">%1$s · Операция</string>
+    <!-- The history on the device is damaged (HistoryPage). -->
+    <string name="local_history_error">Ошибка локальной истории. Запись приостановлена.</string>
+    <string name="restart_history">Начать историю заново</string>
+    <string name="asset_history_error">Ошибка истории актива. Запись приостановлена.</string>
+    <string name="restart_asset_history">Начать историю актива заново</string>
+    <string name="restart_history_question">Начать историю заново?</string>
+    <string name="restart_history_message">Локальная история будет удалена безвозвратно. Покупки, комиссии и облачные данные сохранятся.</string>
+    <string name="restart">Начать заново</string>
+    <string name="restart_asset_history_question">Начать историю актива заново?</string>
+    <!-- %1$s: the coin's name; %2$s: its ticker. -->
+    <string name="restart_asset_history_message">История %1$s (%2$s) будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.</string>
 </resources>
