@@ -12,7 +12,6 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -49,7 +48,7 @@ class DialogNotesLookTest {
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
 
     private val settings = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
-        override fun settings() = SettingsViewModel(SettingsRepository(activity))
+        override fun settings() = SettingsViewModel(AppContainer.of(activity).settings)
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun render() = Unit

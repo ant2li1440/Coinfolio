@@ -5,9 +5,11 @@ import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.CoinSearch
+import com.coinfolio.portfolio.data.CrashReports
 import com.coinfolio.portfolio.data.CredentialGoogleAccounts
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
+import com.coinfolio.portfolio.data.FirebaseCrashReports
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.QuoteSources
@@ -28,7 +30,16 @@ import kotlinx.coroutines.SupervisorJob
 class AppContainer(context: Context) {
     private val app = context.applicationContext
 
-    val settings: SettingsRepository by lazy { SettingsRepository(app) }
+    val settings: SettingsRepository by lazy { SettingsRepository(app) { crashReports } }
+
+    private val firebaseCrashReports: CrashReports by lazy { FirebaseCrashReports(app) }
+    private var crashReportsOverride: CrashReports? = null
+
+    /** Where crash reports go once the user agrees in the settings: Firebase Crashlytics. */
+    val crashReports: CrashReports get() = crashReportsOverride ?: firebaseCrashReports
+
+    /** The unit tests' app puts a stand-in here before the app tells it the settings' choice. */
+    @VisibleForTesting fun replaceCrashReports(reports: CrashReports) { crashReportsOverride = reports }
 
     /** Work that must finish even when the screen that started it is closed; answers on the main thread. */
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

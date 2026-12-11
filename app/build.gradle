@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
+    id 'com.google.firebase.crashlytics'
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'jacoco'
@@ -119,6 +120,8 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.9.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
+    // Off until the user agrees in the settings (manifest: firebase_crashlytics_collection_enabled).
+    implementation 'com.google.firebase:firebase-crashlytics'
     // Google sign-in through Android's Credential Manager: a Google ID token for Firebase (GoogleAccounts).
     implementation 'androidx.credentials:credentials:1.3.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'

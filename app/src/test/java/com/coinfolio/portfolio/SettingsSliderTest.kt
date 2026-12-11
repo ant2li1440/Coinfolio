@@ -6,7 +6,6 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,7 +35,7 @@ class SettingsSliderTest {
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
-    private val model = SettingsViewModel(SettingsRepository(activity))
+    private val model = SettingsViewModel(AppContainer.of(activity).settings)
 
     /** Shows a dialog as the app does (PageGraph): styled, and with what Compose needs in a dialog. */
     private val shower = AccountDialogs(activity, kit, motion) { false }

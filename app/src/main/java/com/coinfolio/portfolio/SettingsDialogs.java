@@ -27,7 +27,7 @@ import java.util.Set;
 
 /**
  * The settings dialogs that only change device preferences: «Внешний вид» with the artworks,
- * «Язык», «Уведомления» and «О приложении». Writes go through the settings ViewModel; the
+ * «Язык», «Уведомления», «Отчёты о сбоях» and «О приложении». Writes go through the settings ViewModel; the
  * activity redraws, recreates or asks Android for permission when a dialog says so.
  */
 final class SettingsDialogs {
@@ -105,6 +105,18 @@ final class SettingsDialogs {
                 KitForm.remark(text(R.string.daily_summary_note), 12, FormTone.MUTED, false),
                 KitForm.button(time));
         host.question().setTitle(text(R.string.notifications))
+                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
+                .setPositiveButton(text(R.string.done), null).show();
+    }
+
+    /** «Отчёты о сбоях»: sent to Firebase Crashlytics only once the user turns them on here. */
+    void showCrashReports() {
+        FormSwitch send = new FormSwitch(text(R.string.send_crash_reports), host.settings().crashReports(),
+                on -> host.settings().setCrashReports(on));
+        List<FormPart> form = Arrays.asList(
+                KitFormControls.toggle(send),
+                KitForm.remark(text(R.string.crash_reports_note), 12, FormTone.MUTED, false));
+        host.question().setTitle(text(R.string.crash_reports))
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
                 .setPositiveButton(text(R.string.done), null).show();
     }
