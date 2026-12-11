@@ -292,4 +292,20 @@
     <string name="google_setup_incomplete">Google sign-in setup is incomplete: check the SHA-1 in Firebase and update google-services.json.</string>
     <string name="google_sign_in_failed">Could not sign in with Google (code %1$d).</string>
     <string name="portfolio_value_caps">PORTFOLIO VALUE</string>
+    <string name="main_portfolio">Main</string>
+    <string name="portfolios">Portfolios</string>
+    <string name="archive_count">Archive · %1$d</string>
+    <string name="new_portfolio">New portfolio</string>
+    <string name="edit_current">Edit current</string>
+    <string name="portfolio_name">Portfolio name</string>
+    <string name="new_portfolio_about">A separate portfolio with its own purchases, operations and other assets. Switch between them at the top of the home screen.</string>
+    <string name="to_archive">Archive</string>
+    <string name="archive_portfolio_question">Archive portfolio “%1$s”?</string>
+    <string name="archive_portfolio_message">The portfolio leaves the list, but all purchases and operations are kept. You can bring it back in “Portfolios → Archive”. The main portfolio stays unchanged.</string>
+    <string name="portfolio_archive">Portfolio archive</string>
+    <string name="restore">Restore</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="delete_portfolio_question">Delete “%1$s” forever?</string>
+    <string name="delete_portfolio_message">All purchases, operations and other assets of this portfolio will be deleted from the phone and the cloud. This cannot be undone.</string>
+    <string name="portfolio_deleted">Portfolio deleted</string>
 </resources>

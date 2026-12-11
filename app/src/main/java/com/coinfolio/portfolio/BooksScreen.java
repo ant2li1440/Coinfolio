@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
+import android.content.Context;
 
 import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.ui.kit.DialogForm;
@@ -60,14 +61,18 @@ final class BooksScreen {
     }
 
     /** The portfolio's name; the main one when [id] is null. */
-    static String name(List<CloudRepository.Book> books, String id) {
-        if (id == null) return I18n.t("Основной", "Main");
+    static String name(Context context, List<CloudRepository.Book> books, String id) {
+        if (id == null) return Texts.get(context, R.string.main_portfolio);
         for (CloudRepository.Book b : books) if (b.id.equals(id)) return b.name;
-        return I18n.t("Портфель", "Portfolio");
+        return Texts.get(context, R.string.portfolio);
     }
 
     private String name(String id) {
-        return name(host.books(), id);
+        return name(activity, host.books(), id);
+    }
+
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 
     /** The list: the main portfolio, the others, the archive when it is not empty. */
@@ -87,19 +92,19 @@ final class BooksScreen {
             ids.add(b.id);
         }
         if (!archived.isEmpty()) {
-            labels.add(I18n.t("Архив · ", "Archive · ") + archived.size());
+            labels.add(Texts.get(activity, R.string.archive_count, archived.size()));
             ids.add(ARCHIVE);
         }
         String active = host.activeBook();
         int checked = Math.max(0, ids.indexOf(active));
-        KitDialog.Builder builder = host.question().setTitle("Портфели")
+        KitDialog.Builder builder = host.question().setTitle(text(R.string.portfolios))
                 .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, index) -> {
                     d.dismiss();
                     if (ARCHIVE.equals(ids.get(index))) showArchive(archived);
                     else if (index != checked) host.open(ids.get(index));
                 })
-                .setPositiveButton("Новый портфель", (d, w) -> edit(null));
-        if (active != null) builder.setNeutralButton("Изменить текущий", (d, w) -> edit(active));
+                .setPositiveButton(text(R.string.new_portfolio), (d, w) -> edit(null));
+        if (active != null) builder.setNeutralButton(text(R.string.edit_current), (d, w) -> edit(active));
         builder.show();
     }
 
@@ -108,16 +113,14 @@ final class BooksScreen {
         if (!host.requireRevealed() || host.repository() == null) return;
         KitFieldState name = new KitFieldState(id == null ? "" : name(id));
         List<FormPart> form = new ArrayList<>();
-        form.add(KitForm.field("Название портфеля", name, NAME_WORDS, KitKeyboard.SENTENCES));
-        if (id == null) form.add(KitForm.note(
-                "Отдельный портфель со своими покупками, операциями и другими активами. "
-                        + "Переключаться можно в шапке главного экрана.",
-                12, FormTone.MUTED));
+        form.add(KitForm.field(text(R.string.portfolio_name), name, NAME_WORDS, KitKeyboard.SENTENCES));
+        if (id == null) form.add(KitForm.note(text(R.string.new_portfolio_about), 12, FormTone.MUTED));
         BooleanSupplier session = host.session();
-        KitDialog.Builder builder = host.question().setTitle(id == null ? "Новый портфель" : "Портфель")
+        int heading = id == null ? R.string.new_portfolio : R.string.portfolio;
+        KitDialog.Builder builder = host.question().setTitle(text(heading))
                 .setForm(new DialogForm(activity, form, kit.formLook()))
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сохранить", (d, w) -> {
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.save), (d, w) -> {
                     if (!session.getAsBoolean()) return;
                     String book = id == null ? UUID.randomUUID().toString().replace("-", "") : id;
                     String title = name.getText();
@@ -127,7 +130,7 @@ final class BooksScreen {
                         if (error == null && id == null) host.post(() -> host.open(book));
                     }));
                 });
-        if (id != null) builder.setNeutralButton("В архив", (d, w) -> confirmArchive(id));
+        if (id != null) builder.setNeutralButton(text(R.string.to_archive), (d, w) -> confirmArchive(id));
         builder.show();
     }
 
@@ -136,11 +139,10 @@ final class BooksScreen {
         if (!id.equals(host.activeBook())) return;
         BooleanSupplier session = host.session();
         host.question()
-                .setTitle(I18n.t("Убрать портфель «", "Archive portfolio “") + name(id) + I18n.t("» в архив?", "”?"))
-                .setMessage("Портфель исчезнет из списка, но все покупки и операции сохранятся. "
-                        + "Вернуть его можно в «Портфели → Архив». Основной портфель не изменится.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("В архив", (d, w) -> {
+                .setTitle(Texts.get(activity, R.string.archive_portfolio_question, name(id)))
+                .setMessage(text(R.string.archive_portfolio_message))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.to_archive), (d, w) -> {
                     if (!session.getAsBoolean()) return;
                     CloudRepository repo = host.repository();
                     host.open(null);
@@ -153,14 +155,15 @@ final class BooksScreen {
     private void showArchive(List<CloudRepository.Book> archived) {
         String[] names = new String[archived.size()];
         for (int i = 0; i < names.length; i++) names[i] = archived.get(i).name;
-        host.question().setTitle("Архив портфелей").setItems(names, (d, index) -> {
+        host.question().setTitle(text(R.string.portfolio_archive)).setItems(names, (d, index) -> {
             CloudRepository.Book b = archived.get(index);
+            String[] choices = {text(R.string.restore), text(R.string.delete_forever)};
             host.question().setTitle(b.name)
-                    .setItems(new String[]{"Восстановить", "Удалить навсегда"}, (dd, which) -> {
+                    .setItems(choices, (dd, which) -> {
                         if (which == 0) restore(b);
                         else confirmDeleteForever(b);
-                    }).setNegativeButton("Закрыть", null).show();
-        }).setNegativeButton("Закрыть", null).show();
+                    }).setNegativeButton(text(R.string.close), null).show();
+        }).setNegativeButton(text(R.string.close), null).show();
     }
 
     private void restore(CloudRepository.Book b) {
@@ -173,14 +176,13 @@ final class BooksScreen {
     }
 
     private void confirmDeleteForever(CloudRepository.Book b) {
-        host.question().setTitle(I18n.t("Удалить «", "Delete “") + b.name + I18n.t("» навсегда?", "” forever?"))
-                .setMessage("Будут удалены все покупки, операции и другие активы этого портфеля — "
-                        + "с телефона и из облака. Это нельзя отменить.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Удалить навсегда", (d, w) -> {
+        host.question().setTitle(Texts.get(activity, R.string.delete_portfolio_question, b.name))
+                .setMessage(text(R.string.delete_portfolio_message))
+                .setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.delete_forever), (d, w) -> {
                     CloudRepository repo = host.repository();
                     if (repo != null) repo.deleteBookForever(b.id, error -> host.post(() ->
-                            host.toast(error != null ? error : I18n.t("Портфель удалён", "Portfolio deleted"))));
+                            host.toast(error != null ? error : text(R.string.portfolio_deleted))));
                 }).show();
     }
 }

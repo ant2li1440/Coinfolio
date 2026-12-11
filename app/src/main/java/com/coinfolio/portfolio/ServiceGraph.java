@@ -207,7 +207,7 @@ final class ServiceGraph {
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public String bookName() {
-                return a.account.activeBook == null ? null : BooksScreen.name(a.account.books, a.account.activeBook);
+                return a.account.activeBook == null ? null : BooksScreen.name(a, a.account.books, a.account.activeBook);
             }
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}

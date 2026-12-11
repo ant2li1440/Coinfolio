@@ -374,4 +374,24 @@
     <string name="portfolio_value_caps">СТОИМОСТЬ ПОРТФЕЛЯ</string>
     <!-- Shown where there is no amount yet. -->
     <string name="no_value" translatable="false">—</string>
+    <!-- «Портфели»: the list of portfolios, a new one, the archive (BooksScreen). -->
+    <string name="main_portfolio">Основной</string>
+    <string name="portfolios">Портфели</string>
+    <!-- %1$d: how many portfolios are in the archive. -->
+    <string name="archive_count">Архив · %1$d</string>
+    <string name="new_portfolio">Новый портфель</string>
+    <string name="edit_current">Изменить текущий</string>
+    <string name="portfolio_name">Название портфеля</string>
+    <string name="new_portfolio_about">Отдельный портфель со своими покупками, операциями и другими активами. Переключаться можно в шапке главного экрана.</string>
+    <string name="to_archive">В архив</string>
+    <!-- %1$s: the portfolio's name. -->
+    <string name="archive_portfolio_question">Убрать портфель «%1$s» в архив?</string>
+    <string name="archive_portfolio_message">Портфель исчезнет из списка, но все покупки и операции сохранятся. Вернуть его можно в «Портфели → Архив». Основной портфель не изменится.</string>
+    <string name="portfolio_archive">Архив портфелей</string>
+    <string name="restore">Восстановить</string>
+    <string name="delete_forever">Удалить навсегда</string>
+    <!-- %1$s: the portfolio's name. -->
+    <string name="delete_portfolio_question">Удалить «%1$s» навсегда?</string>
+    <string name="delete_portfolio_message">Будут удалены все покупки, операции и другие активы этого портфеля — с телефона и из облака. Это нельзя отменить.</string>
+    <string name="portfolio_deleted">Портфель удалён</string>
 </resources>

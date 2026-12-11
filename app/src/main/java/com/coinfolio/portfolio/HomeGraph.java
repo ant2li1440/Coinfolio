@@ -89,7 +89,7 @@ final class HomeGraph {
             @Override public PerformanceSeries.Frame portfolioAllTime(){return a.services.history().portfolioAllTime();}
             @Override public HeadingEye eye(){return a.amounts.homeEye();}
             @Override public String bookName() {
-                return BooksScreen.name(a.account.books, a.account.activeBook);
+                return BooksScreen.name(a, a.account.books, a.account.activeBook);
             }
             @Override public void showBooks(){a.pages.booksScreen().showList();}
             @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}

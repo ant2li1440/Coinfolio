@@ -80,9 +80,21 @@ class BooksScreenTest {
     )
 
     @Test fun namesFallBackToMainAndPortfolio() {
-        assertEquals("Основной", BooksScreen.name(books, null))
-        assertEquals("Трейдинг", BooksScreen.name(books, "trade"))
-        assertEquals("Портфель", BooksScreen.name(books, "gone"))
+        assertEquals("Основной", BooksScreen.name(activity, books, null))
+        assertEquals("Трейдинг", BooksScreen.name(activity, books, "trade"))
+        assertEquals("Портфель", BooksScreen.name(activity, books, "gone"))
+    }
+
+    /** In English: the names the app gives, the list's title, the archive's row and the new portfolio's button. */
+    @Test fun theNamesAndTheListAreSaidInEnglish() {
+        I18n.use(true)
+        assertEquals("Main", BooksScreen.name(activity, books, null))
+        assertEquals("Portfolio", BooksScreen.name(activity, books, "gone"))
+        screen.showList()
+        val list = latest()
+        assertEquals("Portfolios", UiDialogs.title(list))
+        assertEquals(listOf("Main", "Трейдинг", "Archive · 1"), UiDialogs.items(list))
+        assertEquals("New portfolio", UiDialogs.positive(list).text)
     }
 
     @Test fun theListHidesArchivedBooksBehindTheArchiveAndSwitchesOnTap() {
