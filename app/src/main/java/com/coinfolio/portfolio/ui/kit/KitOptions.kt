@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -34,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import java.util.function.BooleanSupplier
 import java.util.function.IntConsumer
 import kotlin.math.roundToInt
@@ -53,9 +56,6 @@ private const val ROW_CORNER_DP = 12
 private const val CHOSEN_CORNER_DP = 10
 
 private const val LABEL_SP = 12
-
-/** What a screen reader hears after the chosen option. */
-private const val CHOSEN = ", выбрано"
 
 /**
  * A ViewKit.lightSurface of one [color] with [corner] dp corners behind the content: the same platform
@@ -115,7 +115,9 @@ fun KitOptions(
 private fun Option(row: OptionRow, index: Int, colors: OptionColors, motion: BooleanSupplier, tap: () -> Unit) {
     val label = row.labels[index]
     val chosen = index == row.chosen
-    val said = kitSpoken(row.prefix) + kitSpoken(label) + if (chosen) kitSpoken(CHOSEN) else ""
+    // After the chosen option a screen reader hears that it is the one chosen.
+    val after = if (chosen) Texts.get(LocalContext.current, R.string.chosen_after) else ""
+    val said = kitSpoken(row.prefix) + kitSpoken(label) + after
     var held by remember { mutableStateOf(false) }
     val scale = pressScale(motion.asBoolean, held)
     Box(
