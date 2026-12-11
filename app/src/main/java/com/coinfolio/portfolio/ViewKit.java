@@ -7,9 +7,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.LinearLayout;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
@@ -27,7 +24,6 @@ import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.Headings;
 import com.coinfolio.portfolio.ui.kit.IconLook;
 import com.coinfolio.portfolio.ui.kit.KitNote;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
 import com.coinfolio.portfolio.ui.kit.OptionColors;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 import com.coinfolio.portfolio.ui.kit.Options;
@@ -45,9 +41,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 
 /**
- * The View building blocks every screen of the app uses: text in the Vogue type, buttons, cards,
- * fields and coin rows, coloured from the current palette. Moved out of MainActivity unchanged so
- * the screens can leave it one by one.
+ * The looks and page parts every screen of the app uses, drawn by Compose: texts in the Vogue type,
+ * buttons, fields, rows of options, coins' signs and forms, coloured from the current palette.
  */
 final class ViewKit {
     // The two literal colours older code passes for "negative" and "positive"; they follow the palette.
@@ -85,83 +80,9 @@ final class ViewKit {
         return Math.round(n * context.getResources().getDisplayMetrics().density);
     }
 
-    GradientDrawable background(int color) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(14));
-        return d;
-    }
-
-    /**
-     * A line of a dialog or form that changes as it is used ([KitFormLineView]), saying nothing yet: [size] sp in
-     * [color], semi-bold when [bold], drawn by Compose as a TextView of the dialog was. Its role, as a
-     * TextView's, is the one a dialog restyled when the theme changes colours it by (AccountDialogs).
-     */
-    KitFormLineView formLine(int size, int color, boolean bold) {
-        int resolved = resolved(color);
-        KitFormLineView line = new KitFormLineView(context, size, shown(resolved), bold);
-        line.setTag(role(resolved));
-        return line;
-    }
-
-    /**
-     * A text of a form that says [value] (its heading, a coin's name, a label), drawn by Compose as a TextView of the
-     * form was: a [formLine] that keeps saying it.
-     */
-    KitFormLineView formText(String value, int size, int color, boolean bold) {
-        KitFormLineView text = formLine(size, color, bold);
-        text.setText(value);
-        return text;
-    }
-
-    /**
-     * Gives [line] the colour [color] from now on, and the role of that colour: a dialog restyled for a new theme
-     * (AccountDialogs.styleView) then gives it that role's colour, not the role of the colour it was made with.
-     */
-    void recolorLine(KitFormLineView line, int color) {
-        KitNote.recolor(line, color);
-        line.setTag(role(resolved(color)));
-    }
-
-    /** A note (not bold) with 5dp above and below, drawn by Compose ([KitNote]). */
-    void addNote(LinearLayout parent, String value, int size, int color) {
-        addNote(parent, value, size, color, false);
-    }
-
     /** A note (not bold) with 5dp above and below, as a part of a page drawn as one Compose view. */
     PagePart notePart(String value, int size, int color) {
         return KitNote.part(value, size, shown(resolved(color)));
-    }
-
-    /**
-     * A note or title in a column of Views, drawn by Compose ([KitNote]) as a TextView with 5dp above and below drew
-     * it: [size] sp in [color], semi-bold when [bold].
-     */
-    void addNote(LinearLayout parent, String value, int size, int color, boolean bold) {
-        int resolved = resolved(color);
-        View note = KitNote.view(context, value, size, shown(resolved), bold);
-        // Its role, as a TextView's: a dialog restyled when the theme changes colours it by it (AccountDialogs).
-        note.setTag(role(resolved));
-        parent.addView(note, new LinearLayout.LayoutParams(-1, -2));
-    }
-
-    /** What a label in [resolved] colour is: the tag a restyled dialog colours it by. */
-    /**
-     * A note of a dialog or form (not bold, below 20sp), drawn by Compose ([KitNote.formView]) as a TextView with 5dp
-     * above and below drew it: [size] sized as the TextView sized it, and only as wide as its text needs while the
-     * dialog finds how wide to be.
-     */
-    void addFormNote(LinearLayout parent, String value, int size, int color) {
-        int resolved = resolved(color);
-        View note = KitNote.formView(context, value, size, shown(resolved));
-        // Its role, as a TextView's: a dialog restyled when the theme changes colours it by it (AccountDialogs).
-        note.setTag(role(resolved));
-        parent.addView(note, new LinearLayout.LayoutParams(-1, -2));
-    }
-
-    private String role(int resolved) {
-        return resolved == positive ? "aurora.positive" : resolved == negative ? "aurora.negative"
-                : resolved == muted ? "aurora.muted" : resolved == accent ? "aurora.accent" : "aurora.text";
     }
 
     /** [color] as a text in it shows it: in this palette, a gain or a loss muted while the amounts are hidden. */
@@ -286,13 +207,6 @@ final class ViewKit {
      */
     PagePart brandPart(InnerBrand brand, SwitchPlaced placed) {
         return InnerBrands.brandPart(brand, new HeadingColors(ink, accent, palette.raised), motion::enabled, placed);
-    }
-
-    LinearLayout horizontal() {
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        return row;
     }
 
     /**

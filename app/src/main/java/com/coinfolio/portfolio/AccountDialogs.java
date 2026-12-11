@@ -15,15 +15,12 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
-import androidx.compose.ui.platform.ComposeView;
 import androidx.lifecycle.ViewTreeLifecycleOwner;
 import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
 import com.coinfolio.portfolio.ui.kit.FormColumnView;
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
-import com.coinfolio.portfolio.ui.kit.KitFormLineView;
-import com.coinfolio.portfolio.ui.kit.KitNote;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 
 import java.util.ArrayList;
@@ -210,22 +207,13 @@ final class AccountDialogs {
             ((FormColumnView) view).restyle(kit.formLook());
             return;
         }
-        AuroraTheme.Palette palette = kit.palette;
         Object role = view.getTag();
-        if ("aurora.purchasePage".equals(role)) view.setBackgroundColor(kit.page);
-        if ("aurora.purchaseRow".equals(role)) {
-            view.setBackground(kit.lightSurface(palette.card, palette.card, kit.line, 12));
-        }
-        if ("aurora.raisedRow".equals(role)) view.setBackground(kit.background(palette.raised));
         if (view instanceof Button) {
             // A switch, or one of the dialog's own buttons (style gives those the accent colour after).
             ((Button) view).setTextColor(kit.ink);
         } else if (view instanceof TextView) {
             TextView label = (TextView) view;
             label.setTextColor(labelColor(role, label.getCurrentTextColor()));
-        } else if (view instanceof ComposeView || view instanceof KitFormLineView) {
-            // A note, or a line of a form, drawn by Compose: its colour follows its role, as a TextView's.
-            KitNote.recolor(view, labelColor(role, 0));
         }
         if (view instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) view;
@@ -234,7 +222,7 @@ final class AccountDialogs {
     }
 
     /**
-     * The new colour of a label (a TextView, or a note drawn by Compose) whose colour was [old]: gains and losses
+     * The new colour of a label (a TextView of the platform's dialog) whose colour was [old]: gains and losses
      * keep their colour (muted while amounts are hidden); other labels follow the role.
      */
     private int labelColor(Object role, int old) {

@@ -38,7 +38,7 @@ import java.util.function.BooleanSupplier
  * so does a tap on a row of a list of actions, and one on a row of a list to pick one of checks the row and tells the
  * listener, leaving the dialog open. A button held while [motion] (the app's motion) is on shrinks a little. What it
  * shows is set from outside Compose, so each change is written in a snapshot of its own and applied at once (as
- * KitNote.recolor writes a colour); it is drawn in the next frame.
+ * KitLineText writes what a line says); it is drawn in the next frame.
  */
 @Suppress("TooManyFunctions") // its setters are AlertDialog's, so the dialogs are set up alike
 class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(context, alertTheme(context)) {

@@ -1,14 +1,17 @@
 package com.coinfolio.portfolio
 
 import android.os.Looper
+import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import com.coinfolio.portfolio.ui.kit.KitFormLineView
+import com.coinfolio.portfolio.ui.kit.FormColumnView
+import com.coinfolio.portfolio.ui.kit.FormEdges
+import com.coinfolio.portfolio.ui.kit.FormTint
+import com.coinfolio.portfolio.ui.kit.FormTone
+import com.coinfolio.portfolio.ui.kit.KitForm
+import com.coinfolio.portfolio.ui.kit.KitLineText
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,9 +26,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * A line of a dialog or form that changes as it is used (KitFormLineView: what a search is doing, what is wrong): it
- * says what it was last given, translated, and nothing at first or for null, a line high all the while, as its
- * TextView was. A polite line is said by a screen reader as it changes (a live region); another is not.
+ * A line of a form that changes as it is used (KitForm.line saying what a KitLineText holds: what a search is doing,
+ * what is wrong): it says what it was last given, translated, and nothing at first or for null, a line high all the
+ * while, as its TextView was. (The purchase form's line of what is wrong, which a screen reader says as it changes, is
+ * tested with the form: PurchaseFormTest.whatIsWrongIsToldToAScreenReaderAsItComes.)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -35,6 +39,9 @@ class KitFormLineTest {
 
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
+    private val kit = ViewKit(activity, AuroraMotion(activity, activity.getSharedPreferences("m", 0)),
+        CoinLogoLoader(activity).apply { close() }) { false }
+        .apply { setPalette(AuroraTheme.palette(activity)) }
 
     @Before fun russian() = I18n.use(false)
 
@@ -46,15 +53,19 @@ class KitFormLineTest {
         controller.pause().stop().destroy()
     }
 
-    /** A line as the forms make one (12sp, not bold), alone in a column of a form, on screen. */
-    private fun line(): KitFormLineView {
-        val line = KitFormLineView(activity, LINE_SP, INK, false)
+    /**
+     * A line as the forms make one (12sp in ink, not bold), saying what [text] holds, alone in a form drawn as one
+     * Compose view with nothing round it, at the top of a column, on screen: the form is as high as the line.
+     */
+    private fun line(text: KitLineText): View {
+        val part = KitForm.line(text, LINE_SP, FormTint(FormTone.INK), false)
+        val form = FormColumnView(activity, listOf(part), kit.formLook(), { false }, FormEdges(0, 0))
         activity.setContentView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            addView(line)
+            addView(form)
         })
         shown()
-        return line
+        return form
     }
 
     /** Lets Compose show the line's last change: it shows one on its next frame. */
@@ -64,58 +75,38 @@ class KitFormLineTest {
         compose.waitForIdleIfShown()
     }
 
-    private fun said(line: KitFormLineView): List<String> = UiNodes.texts(line).map { it.value }
-
-    /** How a screen reader is told of a change of the line's text: its live region, or null for none. */
-    private fun live(line: KitFormLineView): LiveRegionMode? {
-        val regions = mutableListOf<LiveRegionMode?>()
-        UiNodes.walk(line, { _, node ->
-            if (node.config.contains(SemanticsProperties.Text)) {
-                regions += node.config.getOrNull(SemanticsProperties.LiveRegion)
-            }
-        }) { }
-        return regions.single()
-    }
+    private fun said(line: View): List<String> = UiNodes.texts(line).map { it.value }
 
     @Test fun aLineSaysWhatItWasLastGivenAndNothingAtFirst() {
-        val line = line()
+        val text = KitLineText()
+        val line = line(text)
         assertEquals(emptyList<String>(), said(line))
-        assertEquals("", line.getText())
+        assertEquals("", text.text)
         val empty = line.height
         assertTrue("A line high while it says nothing", empty > 0)
-        line.setText("Ищем монеты…")
+        text.setText("Ищем монеты…")
         shown()
         assertEquals(listOf("Ищем монеты…"), said(line))
-        assertEquals("Ищем монеты…", line.getText())
+        assertEquals("Ищем монеты…", text.text)
         assertEquals("As high as while it said nothing", empty, line.height)
-        line.setText(null)
+        text.setText(null)
         shown()
         assertEquals(emptyList<String>(), said(line))
-        assertEquals("", line.getText())
+        assertEquals("", text.text)
         assertEquals(empty, line.height)
     }
 
     @Test fun inEnglishALineSaysItInEnglish() {
         I18n.use(true)
-        val line = line()
-        line.setText("Ищем монеты…")
+        val text = KitLineText()
+        val line = line(text)
+        text.setText("Ищем монеты…")
         shown()
         assertEquals(listOf("Searching coins…"), said(line))
-        assertEquals("What it was given stays as it was", "Ищем монеты…", line.getText())
-    }
-
-    @Test fun onlyAPoliteLineIsSaidAsItChanges() {
-        val line = line()
-        line.setText("Проверьте числа.")
-        shown()
-        assertEquals(null, live(line))
-        line.setPolite(true)
-        shown()
-        assertEquals(LiveRegionMode.Polite, live(line))
+        assertEquals("What it was given stays as it was", "Ищем монеты…", text.text)
     }
 
     private companion object {
         const val LINE_SP = 12
-        const val INK = 0xff1d1b19.toInt()
     }
 }

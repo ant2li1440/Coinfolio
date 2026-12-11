@@ -3,12 +3,9 @@ package com.coinfolio.portfolio
 import android.app.Activity
 import android.content.Context
 import android.os.Looper
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.State
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.domain.Portfolio
-import com.coinfolio.portfolio.ui.kit.KitFormLineView
 import com.coinfolio.portfolio.ui.kit.KitOptions
 import com.coinfolio.portfolio.ui.kit.OptionRow
 import org.junit.After
@@ -20,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The shared View building blocks keep the rules the screens relied on inside MainActivity. */
+/** The shared looks and parts of the screens (ViewKit) keep the rules the screens relied on inside MainActivity. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ViewKitTest {
@@ -46,59 +43,18 @@ class ViewKitTest {
     }
 
     /**
-     * The gain and loss colours of the first version become the palette's own, with their roles (a dialog restyled for
-     * a new theme colours a text by its role), and are muted while the amounts are hidden; another colour stays. Read
-     * from a form's line, the text of a form that still takes a colour.
+     * The gain and loss colours of the first version become the palette's own and are muted while the amounts are
+     * hidden; another colour stays. Read as a text in each shows it ([ViewKit.tone]), as the pages' notes are coloured.
      */
     @Test fun oldGreenAndRedFollowThePaletteAndHideWithTheAmounts() {
         val p = AuroraTheme.palette(context)
-        val loss = kit.formLine(14, ViewKit.LEGACY_NEGATIVE, false)
-        assertEquals(p.negativeText, shown(loss))
-        assertEquals("aurora.negative", loss.tag)
-        val gain = kit.formLine(14, ViewKit.LEGACY_POSITIVE, false)
-        assertEquals(p.positiveText, shown(gain))
-        assertEquals("aurora.positive", gain.tag)
+        assertEquals(p.negativeText, kit.tone(ViewKit.LEGACY_NEGATIVE))
+        assertEquals(p.positiveText, kit.tone(ViewKit.LEGACY_POSITIVE))
         hidden = true
-        assertEquals(kit.muted, shown(kit.formLine(14, ViewKit.LEGACY_NEGATIVE, false)))
+        assertEquals(kit.muted, kit.tone(ViewKit.LEGACY_NEGATIVE))
+        assertEquals(kit.muted, kit.tone(ViewKit.LEGACY_POSITIVE))
         // Plain text keeps its colour either way.
-        assertEquals(kit.ink, shown(kit.formLine(14, kit.ink, false)))
-    }
-
-    /** The colour [line] says its text in: held as a note's colour is (KitNote.recolor). */
-    private fun shown(line: KitFormLineView): Int = (line.getTag(R.id.kit_note_color) as State<*>).value as Int
-
-    /**
-     * A note of a dialog or form keeps the role of its colour, so an open dialog gives it the theme's colour, and its
-     * place in a column. How it is drawn: the pictures of the forms (BookFormLookTest and the like).
-     */
-    @Test fun aFormNoteKeepsItsRoleAndPlace() {
-        val box = LinearLayout(context)
-        kit.addFormNote(box, "Стоимость", 13, kit.muted)
-        kit.addFormNote(box, "Отдаёте BTC", 19, kit.ink)
-        assertEquals(listOf("aurora.muted", "aurora.text"), (0 until box.childCount).map { box.getChildAt(it).tag })
-        val place = box.getChildAt(0).layoutParams as LinearLayout.LayoutParams
-        assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, place.width)
-        assertEquals(LinearLayout.LayoutParams.WRAP_CONTENT, place.height)
-    }
-
-    /**
-     * A line of a form keeps the role of its colour, so an open dialog gives it the theme's colour; given another
-     * colour (as «Проверяем ключ…» turns into what the exchange answered), it takes that colour's role. How it is
-     * drawn and recoloured: the pictures of the forms (ExchangeConnectLookTest and the like).
-     */
-    @Test fun aFormLineKeepsTheRoleOfItsColour() {
-        val line = kit.formLine(12, kit.negative, false)
-        assertEquals("aurora.negative", line.tag)
-        kit.recolorLine(line, kit.muted)
-        assertEquals("aurora.muted", line.tag)
-        assertEquals("aurora.muted", kit.formLine(13, kit.muted, true).tag)
-    }
-
-    /** A text of a form (its heading, a label) says what it was made with, in the role of its colour. */
-    @Test fun aFormTextSaysWhatItWasMadeWith() {
-        val heading = kit.formText("Добавить покупку", 21, kit.ink, true)
-        assertEquals("Добавить покупку", heading.getText())
-        assertEquals("aurora.text", heading.tag)
+        assertEquals(kit.ink, kit.tone(kit.ink))
     }
 
     /**

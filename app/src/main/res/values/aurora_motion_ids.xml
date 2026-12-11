@@ -1,4 +1,0 @@
-<resources>
-    <!-- The colour of a note drawn by Compose (KitNote), which a restyled dialog changes. -->
-    <item name="kit_note_color" type="id" />
-</resources>
