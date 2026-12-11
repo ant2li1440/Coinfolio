@@ -3,6 +3,8 @@
     <string name="widget_description">Portfolio value and its 24-hour change</string>
 
     <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
     <string name="back">Back</string>
     <string name="portfolio">Portfolio</string>
     <string name="settings">Settings</string>
@@ -32,4 +34,31 @@
     <string name="daily_summary_at">Daily summary at %1$s</string>
     <string name="notifications_off">Off</string>
     <string name="settings_backup_summary">Auto backups and JSON</string>
+
+    <string name="about_version">Version %1$s</string>
+    <string name="about_text">A personal portfolio of crypto and other assets. Data stays in your account; exchange keys stay on this phone.</string>
+
+    <string name="interface_language">Interface language</string>
+
+    <string name="daily_summary">Daily summary</string>
+    <string name="summary_time">Time: %1$s</string>
+    <string name="daily_summary_note">Once a day: how the portfolio changed in 24 hours and which coins moved it most. If amounts are hidden, the notification shows only percentages.</string>
+
+    <string name="theme_auto">Auto</string>
+    <string name="interface_animation">Interface animation</string>
+    <string name="interface_animation_note">Smooth transitions and effects</string>
+    <string name="round_amounts">Round amounts</string>
+    <string name="round_amounts_note" formatted="false">$12,836 instead of $12,835.50 and −60% instead of −59.98%</string>
+    <string name="display_currency">Display currency</string>
+    <string name="currency_said">"Currency: "</string>
+    <string name="display_currency_note">Amounts are entered in USD and converted at the current rate.</string>
+    <string name="artworks">Artworks</string>
+    <string name="show_artworks">Show artworks</string>
+    <string name="art_change_at_launch">Change at launch</string>
+    <string name="art_change_on_cards">Change when cards open</string>
+    <string name="art_change_daily">Change once a day</string>
+    <string name="art_fixed">Fixed artwork</string>
+    <string name="categories">Categories</string>
+    <string name="intensity">Intensity</string>
+    <string name="artwork_intensity">Artwork intensity</string>
 </resources>
