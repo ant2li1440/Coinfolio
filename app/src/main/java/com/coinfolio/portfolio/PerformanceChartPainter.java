@@ -43,9 +43,7 @@ final class PerformanceChartPainter {
         density = context.getResources().getDisplayMetrics().density;
         dash = new DashPathEffect(new float[]{5 * density, 4 * density}, 0);
         dateFormat = (frame.hourly ? DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-                : I18n.getEnglish() ? DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH)
-                : DateTimeFormatter.ofPattern("dd.MM.yy", Locale.ROOT))
-                .withZone(ZoneOffset.UTC);
+                : Texts.dates(context, R.string.date_chart_day)).withZone(ZoneOffset.UTC);
         label.setTextSize(10 * context.getResources().getDisplayMetrics().scaledDensity);
         label.setColor(palette.muted);
         computeRange();

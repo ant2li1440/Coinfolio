@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
-import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -113,7 +113,7 @@ fun KitOverline(
     wrapped: Boolean = false,
     align: TextAlign? = null,
 ) {
-    val text = value.uppercase(Locale("ru"))
+    val text = value.uppercase(Texts.locale())
     if (wrapped) {
         val measurer = rememberTextMeasurer()
         val pixels = remember(text, measurer) { ceil(measurer.measure(text, OVERLINE).getLineRight(0)).toInt() }
@@ -130,7 +130,7 @@ fun KitOverline(
  */
 @Composable
 fun KitFittedOverline(value: String, color: Int, smallest: Int, align: TextAlign? = null) {
-    val text = value.uppercase(Locale("ru"))
+    val text = value.uppercase(Texts.locale())
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth

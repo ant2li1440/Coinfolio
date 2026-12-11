@@ -57,10 +57,10 @@ import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -170,7 +170,7 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
             if (selected == null) {
                 Text(total?.let { Formats.money(it) } ?: "—", style = VogueType.figure(24.sp, FontWeight.SemiBold),
                     color = Color(p.text))
-                Text(appText(if (m.investedMode) R.string.put_in else R.string.value).uppercase(Locale("ru")),
+                Text(appText(if (m.investedMode) R.string.put_in else R.string.value).uppercase(Texts.locale()),
                     style = VogueType.overline(),
                     color = Color(p.muted))
             } else {

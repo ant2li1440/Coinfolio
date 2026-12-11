@@ -146,7 +146,7 @@ final class BackupActions {
                 return;
             }
             String[] dates = new String[versions.length];
-            DateFormat format = DateFormat.getDateTimeInstance();
+            DateFormat format = DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, Texts.locale());
             for (int i = 0; i < versions.length; i++) dates[i] = format.format(new Date(versions[i].lastModified()));
             host.question().setTitle(text(R.string.restore_local_backup))
                     .setItems(dates, (dialog, index) -> {

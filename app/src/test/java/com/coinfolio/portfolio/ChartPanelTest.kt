@@ -92,9 +92,18 @@ class ChartPanelTest {
 
     @Test fun timesAreShownInUtc() {
         val at = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 23 * 3_600_000L + 30 * 60_000L
-        assertEquals("01.03.2025 23:30 UTC", ChartPanel.historyTime(at))
-        assertEquals("01.03.2025", ChartPanel.axisTime(at, false))
-        assertEquals("01.03 23:30", ChartPanel.axisTime(at, true))
+        assertEquals("01.03.2025 23:30 UTC", ChartPanel.historyTime(activity, at))
+        assertEquals("01.03.2025", ChartPanel.axisTime(activity, at, false))
+        assertEquals("01.03 23:30", ChartPanel.axisTime(activity, at, true))
+    }
+
+    /** In English the same moments are written as English writes dates: the month by its name. */
+    @Test fun inEnglishTimesAreWrittenWithTheMonthsName() {
+        I18n.use(true)
+        val at = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 23 * 3_600_000L + 30 * 60_000L
+        assertEquals("1 Mar 2025 23:30 UTC", ChartPanel.historyTime(activity, at))
+        assertEquals("1 Mar 2025", ChartPanel.axisTime(activity, at, false))
+        assertEquals("1 Mar 23:30", ChartPanel.axisTime(activity, at, true))
     }
 
     @Test fun theChartHasItsExplanation() {
@@ -184,7 +193,7 @@ class ChartPanelTest {
         chart.holder.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT))
         chart.holder.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT))
         idle()
-        val before = ChartPanel.axisTime(frame.points[frame.points.size - 2].at, false)
+        val before = ChartPanel.axisTime(activity, frame.points[frame.points.size - 2].at, false)
         assertEquals("The date before the latest", before, UiNodes.texts(full).first().value)
         assertTrue(chart.click())
         val again = LinearLayout(activity)
