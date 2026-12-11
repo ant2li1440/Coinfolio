@@ -22,12 +22,26 @@ import java.util.function.BooleanSupplier;
  * result), swap (a sale and a purchase sharing one id) and income (staking, earn, airdrop).
  */
 final class TradeForms {
+    /**
+     * What a swap's sale keeps as its note before the received coin's ticker ("на ETH"): written to the cloud, so
+     * the same in every language.
+     */
+    private static final String SWAP_NOTE = "на ";
+
     private final OperationForms.Host host;
     private final FormParts parts;
 
     TradeForms(FormParts parts) {
         this.parts = parts;
         this.host = parts.host;
+    }
+
+    private String text(int id) {
+        return Texts.get(parts.activity, id);
+    }
+
+    private String text(int id, Object... args) {
+        return Texts.get(parts.activity, id, args);
     }
 
     /** Swap A → B: a sale of A at the deal value and a purchase of B for the same value, saved together. */
@@ -38,17 +52,17 @@ final class TradeForms {
         Portfolio.Asset[] to = {null};
         KitFieldState date = new KitFieldState(Portfolio.displayDate(LocalDate.now().toString()));
         KitFieldState given = new KitFieldState("");
-        FormButton target = new FormButton("Выбрать монету, которую получаете", false, () -> {});
+        FormButton target = new FormButton(text(R.string.choose_received_coin), false, () -> {});
         KitFieldState received = new KitFieldState("");
         FormWords receivedWords = new FormWords(FormParts.NO_WORDS);
         KitFieldState value = new KitFieldState("");
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
-        List<FormPart> form = Arrays.asList(parts.note("Отдаёте " + from.symbol, 19),
-                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
-                parts.field("Отдано, " + from.symbol, given, KitKeyboard.DECIMAL), parts.button(target),
-                parts.field("Получено монет", received, receivedWords, KitKeyboard.DECIMAL),
-                parts.field("Стоимость сделки, USD", value, KitKeyboard.DECIMAL), parts.preview(preview),
+        List<FormPart> form = Arrays.asList(parts.note(text(R.string.you_give, from.symbol), 19),
+                parts.field(text(R.string.date_field), date, KitKeyboard.TEXT),
+                parts.field(text(R.string.given_of, from.symbol), given, KitKeyboard.DECIMAL), parts.button(target),
+                parts.field(text(R.string.coins_received), received, receivedWords, KitKeyboard.DECIMAL),
+                parts.field(text(R.string.trade_value), value, KitKeyboard.DECIMAL), parts.preview(preview),
                 parts.error(error));
         boolean[] valueEdited = {false}, filling = {false};
         Runnable update = () -> {
@@ -63,19 +77,19 @@ final class TradeForms {
                 double deal = FormParts.number(value);
                 Portfolio.Holding h = host.holding(coinId);
                 double cost = h == null || !(h.quantity > 0) ? 0 : h.cost * Math.min(1, give / h.quantity);
-                preview.setText("Остаток " + from.symbol + ": " + parts.quantity(h == null ? 0 : h.quantity) + " → "
-                        + parts.quantity((h == null ? 0 : h.quantity) - give)
-                        + "\nПрибыль по " + from.symbol + " при обмене: " + parts.signedMoney(deal - cost)
-                        + (to[0] == null ? "" : "\nСебестоимость " + to[0].symbol + ": " + parts.money(deal)));
+                double held = h == null ? 0 : h.quantity;
+                preview.setText(text(R.string.swap_preview, from.symbol, parts.quantity(held),
+                        parts.quantity(held - give), parts.signedMoney(deal - cost))
+                        + (to[0] == null ? "" : text(R.string.swap_preview_cost, to[0].symbol, parts.money(deal))));
             } catch (IllegalArgumentException ex) {
-                preview.setText("Укажите количества и стоимость сделки.");
+                preview.setText(text(R.string.enter_quantities_and_value));
             }
         };
         target.setAction(() -> host.chooseAsset(picked -> {
             to[0] = picked;
             // The button and the field translate what they say as they draw it.
-            target.setTitle("Получаете: " + picked.symbol);
-            receivedWords.reword(new KitFieldWords("Получено, " + picked.symbol, ""));
+            target.setTitle(text(R.string.you_receive, picked.symbol));
+            receivedWords.reword(new KitFieldWords(text(R.string.received_of, picked.symbol), ""));
             update.run();
         }));
         given.hear(typed -> update.run());
@@ -87,8 +101,8 @@ final class TradeForms {
             update.run();
         });
         update.run();
-        KitDialog dialog = host.question().setTitle("Обмен " + from.symbol).setForm(parts.column(form))
-                .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
+        KitDialog dialog = host.question().setTitle(text(R.string.swap_of, from.symbol)).setForm(parts.column(form))
+                .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.save), null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
@@ -97,16 +111,16 @@ final class TradeForms {
             }
             if (!host.requireLedgerReady()) return;
             try {
-                if (to[0] == null) throw new IllegalArgumentException("Выберите монету, которую получаете.");
-                if (to[0].id.equals(coinId)) throw new IllegalArgumentException("Выберите другую монету.");
+                if (to[0] == null) throw new IllegalArgumentException(text(R.string.choose_received_coin_error));
+                if (to[0].id.equals(coinId)) throw new IllegalArgumentException(text(R.string.choose_other_coin));
                 double give = FormParts.number(given), get = FormParts.number(received), deal = FormParts.number(value);
                 if (!(give > 0) || !(get > 0))
-                    throw new IllegalArgumentException("Количества должны быть больше нуля.");
-                if (!(deal >= 0)) throw new IllegalArgumentException("Укажите стоимость сделки.");
+                    throw new IllegalArgumentException(text(R.string.quantities_above_zero));
+                if (!(deal >= 0)) throw new IllegalArgumentException(text(R.string.enter_trade_value));
                 String id = "swap_" + FormParts.newId().replace("-", "");
                 String when = FormParts.date(date);
                 Portfolio.BalanceOperation out = Portfolio.BalanceOperation.sale(id, coinId, give, deal / give, deal,
-                        when, "на " + to[0].symbol);
+                        when, SWAP_NOTE + to[0].symbol);
                 Portfolio.Purchase in = new Portfolio.Purchase(id, to[0].id, get, deal / get, when, deal);
                 Portfolio.validate(out);
                 Portfolio.validate(in);
@@ -114,7 +128,7 @@ final class TradeForms {
                 host.saveSwap(in, out);
                 dialog.dismiss();
             } catch (IllegalArgumentException ex) {
-                error.setText(ex instanceof NumberFormatException ? "Проверьте числа." : ex.getMessage());
+                error.setText(ex instanceof NumberFormatException ? text(R.string.check_numbers) : ex.getMessage());
             }
         });
         host.showForm(dialog);
@@ -134,26 +148,26 @@ final class TradeForms {
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
-                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
-                parts.field("Получено, " + definition.symbol, amount, KitKeyboard.DECIMAL),
-                parts.field("Цена за 1 " + definition.symbol + " в день начисления, USD", price, KitKeyboard.DECIMAL),
-                parts.field("Источник (стейкинг, Earn, аирдроп)", note, KitKeyboard.TEXT),
+                parts.field(text(R.string.date_field), date, KitKeyboard.TEXT),
+                parts.field(text(R.string.received_of, definition.symbol), amount, KitKeyboard.DECIMAL),
+                parts.field(text(R.string.price_on_income_day, definition.symbol), price, KitKeyboard.DECIMAL),
+                parts.field(text(R.string.income_source), note, KitKeyboard.TEXT),
                 parts.preview(preview), parts.error(error));
         Runnable update = () -> {
             try {
-                preview.setText("Доход: " + parts.money(FormParts.number(amount) * FormParts.number(price))
-                        + "\nЭто же — себестоимость полученных монет.");
+                preview.setText(text(R.string.income_preview,
+                        parts.money(FormParts.number(amount) * FormParts.number(price))));
             } catch (IllegalArgumentException ex) {
-                preview.setText("Укажите количество и цену.");
+                preview.setText(text(R.string.enter_quantity_and_price));
             }
         };
         amount.hear(typed -> update.run());
         price.hear(typed -> update.run());
         update.run();
         KitDialog dialog = host.question()
-                .setTitle(existing == null ? "Начисление " + definition.symbol : "Изменить начисление")
-                .setForm(parts.column(form)).setNegativeButton("Отмена", null)
-                .setPositiveButton("Сохранить", null).create();
+                .setTitle(existing == null ? text(R.string.income_of, definition.symbol) : text(R.string.edit_income))
+                .setForm(parts.column(form)).setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.save), null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
@@ -171,7 +185,8 @@ final class TradeForms {
                 host.saveOperation(o);
                 dialog.dismiss();
             } catch (IllegalArgumentException ex) {
-                error.setText(ex instanceof NumberFormatException ? "Проверьте количество и цену." : ex.getMessage());
+                error.setText(ex instanceof NumberFormatException ? text(R.string.check_quantity_and_price)
+                        : ex.getMessage());
             }
         });
         host.showForm(dialog);
@@ -192,12 +207,13 @@ final class TradeForms {
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
-                parts.field("Дата, ДД-ММ-ГГГГ", date, KitKeyboard.TEXT),
-                parts.button("Выбрать дату", () -> parts.pickDate(date)),
-                parts.field("Продано, " + definition.symbol, amount, KitKeyboard.DECIMAL),
-                parts.field("Цена за 1 " + definition.symbol + ", USD", price, KitKeyboard.DECIMAL),
-                parts.field("Получено на счёт, USD (после комиссии биржи)", received, KitKeyboard.DECIMAL),
-                parts.field("Комментарий", note, KitKeyboard.TEXT), parts.preview(preview), parts.error(error));
+                parts.field(text(R.string.date_field), date, KitKeyboard.TEXT),
+                parts.button(text(R.string.choose_date), () -> parts.pickDate(date)),
+                parts.field(text(R.string.sold_of, definition.symbol), amount, KitKeyboard.DECIMAL),
+                parts.field(text(R.string.price_per_one_usd, definition.symbol), price, KitKeyboard.DECIMAL),
+                parts.field(text(R.string.received_to_account), received, KitKeyboard.DECIMAL),
+                parts.field(text(R.string.comment), note, KitKeyboard.TEXT), parts.preview(preview),
+                parts.error(error));
         boolean[] receivedEdited = {existing != null};
         boolean[] filling = {false};
         Runnable updatePreview = () -> {
@@ -219,12 +235,10 @@ final class TradeForms {
                     basis = before.cost + existing.soldQuantity() * average;
                 }
                 double cost = held > 0 ? basis * Math.min(1, sold / held) : 0;
-                preview.setText("Остаток: " + parts.quantity(held) + " → " + parts.quantity(held - sold) + " "
-                        + definition.symbol
-                        + "\nСебестоимость проданного: " + parts.money(cost) + " (по средней цене)"
-                        + "\nПрибыль по сделке: " + parts.signedMoney(proceeds - cost));
+                preview.setText(text(R.string.sale_preview, parts.quantity(held), parts.quantity(held - sold),
+                        definition.symbol, parts.money(cost), parts.signedMoney(proceeds - cost)));
             } catch (IllegalArgumentException ex) {
-                preview.setText("Укажите количество, цену и полученную сумму.");
+                preview.setText(text(R.string.enter_quantity_price_received));
             }
         };
         amount.hear(typed -> updatePreview.run());
@@ -237,9 +251,9 @@ final class TradeForms {
         });
         updatePreview.run();
         KitDialog dialog = host.question()
-                .setTitle(existing == null ? "Продажа " + definition.symbol : "Изменить продажу")
-                .setForm(parts.column(form)).setNegativeButton("Отмена", null)
-                .setPositiveButton("Сохранить", null).create();
+                .setTitle(existing == null ? text(R.string.sale_of, definition.symbol) : text(R.string.edit_sale))
+                .setForm(parts.column(form)).setNegativeButton(text(R.string.cancel), null)
+                .setPositiveButton(text(R.string.save), null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE, () -> {
             if (!session.getAsBoolean()) {
@@ -251,7 +265,7 @@ final class TradeForms {
                 double sold = FormParts.number(amount), unit = FormParts.number(price);
                 double proceeds = FormParts.number(received);
                 if (!(sold > 0))
-                    throw new IllegalArgumentException("Количество проданных монет должно быть больше нуля.");
+                    throw new IllegalArgumentException(text(R.string.sold_above_zero));
                 String id = existing == null ? FormParts.newId() : existing.id;
                 Portfolio.BalanceOperation o = Portfolio.BalanceOperation.sale(id, coinId, sold, unit, proceeds,
                         FormParts.date(date), note.getText().trim());
@@ -261,7 +275,7 @@ final class TradeForms {
                 dialog.dismiss();
             } catch (IllegalArgumentException ex) {
                 error.setText(ex instanceof NumberFormatException
-                        ? "Проверьте числа: количество, цену и сумму." : ex.getMessage());
+                        ? text(R.string.check_sale_numbers) : ex.getMessage());
             }
         });
         host.showForm(dialog);
