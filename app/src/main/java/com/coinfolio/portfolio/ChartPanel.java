@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
+import android.content.Context;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 
@@ -66,22 +67,26 @@ final class ChartPanel {
         dates.clear();
     }
 
-    static String title(ChartType type) {
+    static String title(Context context, ChartType type) {
         switch (type) {
-            case PROFIT: return "Прибыль";
-            case RETURN: return "Доходность";
-            case PRICE: return "Цена";
-            default: return "Стоимость";
+            case PROFIT: return Texts.get(context, R.string.profit);
+            case RETURN: return Texts.get(context, R.string.return_figure);
+            case PRICE: return Texts.get(context, R.string.price);
+            default: return Texts.get(context, R.string.value);
         }
     }
 
-    static String explanation(ChartType type) {
+    static String explanation(Context context, ChartType type) {
         switch (type) {
-            case PROFIT: return "Прибыль = стоимость − вложено. Докупки не дают скачков.";
-            case RETURN: return "Прибыль в процентах от вложенных денег. Докупки не дают скачков.";
-            case PRICE: return "Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе.";
-            default: return "Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток.";
+            case PROFIT: return Texts.get(context, R.string.profit_chart_about);
+            case RETURN: return Texts.get(context, R.string.return_chart_about);
+            case PRICE: return Texts.get(context, R.string.price_chart_about);
+            default: return Texts.get(context, R.string.value_chart_about);
         }
+    }
+
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 
     /** A moment in UTC with minutes: «Сейчас · …» and the history retry time. */
@@ -136,25 +141,26 @@ final class ChartPanel {
         String symbol = coin == null ? "" : " " + host.symbol(coin);
         ChartState chart = new ChartState(activity, frame, type, kit.palette, selected, point -> {
             readout.setAt(point.at);
-            String stamp = point.live ? "Сейчас · " + historyTime(point.at) : axisTime(point.at, frame.hourly);
+            String stamp = point.live ? Texts.get(activity, R.string.now_at, historyTime(point.at))
+                    : axisTime(point.at, frame.hourly);
             Double profit = point.profit();
             String value;
             int color;
             switch (type) {
                 case PROFIT:
-                    value = profit == null ? "Нет оценки" : signedMoney(profit);
+                    value = profit == null ? text(R.string.no_valuation) : signedMoney(profit);
                     color = profit == null ? kit.muted : profit < 0 ? kit.negative : kit.positive;
                     break;
                 case RETURN:
-                    value = point.roi() == null ? "Нет оценки" : signedPercent(point.roi());
+                    value = point.roi() == null ? text(R.string.no_valuation) : signedPercent(point.roi());
                     color = point.roi() == null ? kit.muted : point.roi() < 0 ? kit.negative : kit.positive;
                     break;
                 case PRICE:
-                    value = point.price == null ? "Нет цены" : unitPrice(point.price);
+                    value = point.price == null ? text(R.string.no_price_yet) : unitPrice(point.price);
                     color = kit.ink;
                     break;
                 default:
-                    value = point.value == null ? "Нет оценки" : money(point.value);
+                    value = point.value == null ? text(R.string.no_valuation) : money(point.value);
                     color = kit.ink;
             }
             readout.show(stamp, value, color, pointFacts(point, frame, coin, symbol));
@@ -162,9 +168,9 @@ final class ChartPanel {
         // The chart has told the readout its first date: on the page from now on, the readout shows it from its
         // first frame, as tall as it stays (a page drawn again keeps its scroll before that frame).
         ReadoutCalendar calendar = frame.hourly ? null
-                : new ReadoutCalendar(kit.iconLook("calendar"), "Выбрать дату", kit.motion(),
+                : new ReadoutCalendar(kit.iconLook("calendar"), text(R.string.choose_date), kit.motion(),
                         () -> pickDay(readout, frame, selectionKey));
-        ChartBlock block = new ChartBlock(chart, readout, calendar, explanation(type), kit.tone(kit.muted),
+        ChartBlock block = new ChartBlock(chart, readout, calendar, explanation(activity, type), kit.tone(kit.muted),
                 () -> motion.finishChart(chart), () -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
         });
@@ -199,28 +205,28 @@ final class ChartPanel {
     private String pointFacts(PerformanceSeries.Point point, PerformanceSeries.Frame frame, String coin,
                               String symbol) {
         StringBuilder facts = new StringBuilder();
-        facts.append("Стоимость ").append(point.value == null ? "—" : money(point.value))
-                .append(" · Вложено ").append(point.valued() ? money(point.invested) : "—");
-        facts.append("\nПрибыль ").append(signedMoney(point.profit())).append(" (").append(signedPercent(point.roi()))
-                .append(")");
+        facts.append(Texts.get(activity, R.string.facts_value_invested,
+                point.value == null ? "—" : money(point.value), point.valued() ? money(point.invested) : "—"));
+        facts.append(Texts.get(activity, R.string.facts_profit, signedMoney(point.profit()),
+                signedPercent(point.roi())));
         Double twr = frame.twr(point);
-        if (twr != null) facts.append(" · Доходность портфеля за период ").append(signedPercent(twr));
+        if (twr != null) facts.append(Texts.get(activity, R.string.facts_period_return, signedPercent(twr)));
         if (coin != null) {
-            facts.append("\nОстаток ").append(point.quantity == null ? "—" : quantity(point.quantity) + symbol)
-                    .append(" · Цена ").append(unitPrice(point.price));
-            facts.append("\nСредняя цена покупки ").append(unitPrice(point.average))
-                    .append(" · Безубыточность ").append(unitPrice(point.breakEven()));
+            facts.append(Texts.get(activity, R.string.facts_balance_price,
+                    point.quantity == null ? "—" : quantity(point.quantity) + symbol, unitPrice(point.price)));
+            facts.append(Texts.get(activity, R.string.facts_average_break_even, unitPrice(point.average),
+                    unitPrice(point.breakEven())));
         }
         if (!point.estimated.isEmpty())
-            facts.append("\nПо последней известной цене: ").append(shortSymbols(point.estimated));
+            facts.append(Texts.get(activity, R.string.facts_estimated, shortSymbols(point.estimated)));
         if (!point.excluded.isEmpty())
-            facts.append("\nБез учёта (нет котировок): ").append(shortSymbols(point.excluded));
+            facts.append(Texts.get(activity, R.string.facts_excluded, shortSymbols(point.excluded)));
         return facts.toString();
     }
 
     /** At most five tickers, then "и ещё N". */
     private String shortSymbols(List<String> ids) {
         if (ids.size() <= 5) return host.symbols(ids);
-        return host.symbols(ids.subList(0, 5)) + " и ещё " + (ids.size() - 5);
+        return Texts.get(activity, R.string.and_more, host.symbols(ids.subList(0, 5)), ids.size() - 5);
     }
 }

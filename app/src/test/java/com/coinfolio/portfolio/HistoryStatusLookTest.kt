@@ -251,18 +251,26 @@ class HistoryStatusLookTest {
 
         const val PREPARING = "Подготавливаем историю…"
 
-        val VALUE = ChartPanel.explanation(ChartType.VALUE)
+        const val VALUE = "Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток."
         const val SOURCES = "Источники: Binance, Coinbase, CoinGecko · дни по UTC"
 
         val SCENES = listOf(
             Scene("value", VALUE),
-            Scene("profit", ChartPanel.explanation(ChartType.PROFIT), mapOf("portfolioChart" to ChartType.PROFIT)),
+            Scene(
+                "profit",
+                "Прибыль = стоимость − вложено. Докупки не дают скачков.",
+                mapOf("portfolioChart" to ChartType.PROFIT),
+            ),
             Scene(
                 "return",
-                ChartPanel.explanation(ChartType.RETURN),
+                "Прибыль в процентах от вложенных денег. Докупки не дают скачков.",
                 set = mapOf("portfolioChart" to ChartType.PROFIT, "profitPercent" to true),
             ),
-            Scene("coin price", ChartPanel.explanation(ChartType.PRICE), coin = COIN),
+            Scene(
+                "coin price",
+                "Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе.",
+                coin = COIN,
+            ),
             Scene(
                 "limit",
                 SOURCES,

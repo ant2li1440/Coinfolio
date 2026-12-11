@@ -54,7 +54,8 @@ final class HistoryCharts {
     }
 
     static final String[] HISTORY_HORIZONS = {"1d", "7d", "1m", "1y", "all"};
-    static final String[] HISTORY_LABELS = {"24ч", "7д", "1м", "1г", "Всё"};
+    private static final int[] HISTORY_LABELS = {R.string.period_24h, R.string.period_7d, R.string.period_1m,
+        R.string.period_1y, R.string.period_all};
     /** Chart styles the user can choose; the choice is remembered separately for portfolio and coins. */
     static final ChartType[] PORTFOLIO_CHARTS = {ChartType.VALUE,
             ChartType.PROFIT};
@@ -278,11 +279,11 @@ final class HistoryCharts {
     private void fill(HistoryPanel panel, String coin) {
         int muted = kit.tone(kit.muted);
         if (host.amountsHidden()) {
-            panel.note("История скрыта", 13, muted);
+            panel.note(Texts.get(activity, R.string.history_hidden), 13, muted);
             return;
         }
         if (!host.ledgerReady()) {
-            panel.note("Загружаем портфель…", 13, muted);
+            panel.note(Texts.get(activity, R.string.loading_portfolio), 13, muted);
             return;
         }
         String scope = coin == null ? "portfolio" : "asset/" + coin;
@@ -290,12 +291,12 @@ final class HistoryCharts {
         if (!host.purchases().isEmpty() || !host.operations().isEmpty()) requestAutomatic();
         PreparedChart ready = prepare(scope, coin);
         if (ready == null) {
-            panel.note("Подготавливаем историю…", 12, muted);
+            panel.note(Texts.get(activity, R.string.preparing_history), 12, muted);
             return;
         }
         PerformanceSeries.Frame frame = ready.frames.get(historicalHorizon);
         if (frame == null) {
-            panel.note("Не удалось рассчитать историю", 13, kit.tone(kit.negative));
+            panel.note(Texts.get(activity, R.string.history_failed), 13, kit.tone(kit.negative));
             return;
         }
         ChartType type = coin == null ? portfolioChart : coinChart;
@@ -308,7 +309,9 @@ final class HistoryCharts {
     /** The periods and the chart types at the head of the panel. */
     private HistoryControlRows controls(String coin) {
         int selected = Math.max(0, Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
-        OptionRow periods = new OptionRow(Arrays.asList(HISTORY_LABELS), selected, "Период: ");
+        List<String> labels = new ArrayList<>();
+        for (int label : HISTORY_LABELS) labels.add(Texts.get(activity, label));
+        OptionRow periods = new OptionRow(labels, selected, Texts.get(activity, R.string.period_said));
         return new HistoryControlRows(periods, index -> {
             historicalHorizon = HISTORY_HORIZONS[index];
             host.render();
@@ -322,12 +325,12 @@ final class HistoryCharts {
         String[] labels = new String[types.length];
         int selected = 0;
         for (int i = 0; i < types.length; i++) {
-            labels[i] = ChartPanel.title(types[i]);
+            labels[i] = ChartPanel.title(activity, types[i]);
             if (types[i] == current) selected = i;
         }
-        OptionRow charts = new OptionRow(Arrays.asList(labels), selected, "График: ");
-        OptionRow units = current != ChartType.PROFIT ? null
-                : new OptionRow(Arrays.asList("$", "%"), profitPercent ? 1 : 0, "Единицы прибыли: ");
+        OptionRow charts = new OptionRow(Arrays.asList(labels), selected, Texts.get(activity, R.string.chart_said));
+        OptionRow units = current != ChartType.PROFIT ? null : new OptionRow(Arrays.asList("$", "%"),
+                profitPercent ? 1 : 0, Texts.get(activity, R.string.profit_units_said));
         return new ChartTypeRows(charts, units, index -> {
             ChartType type = types[index];
             if (coin == null) {

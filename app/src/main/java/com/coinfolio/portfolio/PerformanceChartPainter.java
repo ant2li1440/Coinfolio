@@ -23,6 +23,7 @@ import java.util.Locale;
 final class PerformanceChartPainter {
     private interface Series { Double of(PerformanceSeries.Point p); }
 
+    private final Context context;
     private final PerformanceSeries.Frame frame;
     private final ChartType type;
     private final AuroraTheme.Palette palette;
@@ -36,6 +37,7 @@ final class PerformanceChartPainter {
 
     PerformanceChartPainter(Context context, PerformanceSeries.Frame frame, ChartType type,
                             AuroraTheme.Palette palette) {
+        this.context = context;
         this.frame = frame; this.type = type; this.palette = palette;
         this.points = frame.points;
         density = context.getResources().getDisplayMetrics().density;
@@ -180,10 +182,14 @@ final class PerformanceChartPainter {
             canvas.drawLine(lx, ly - 3 * density, lx + 14 * density, ly - 3 * density, paint);
             paint.setPathEffect(null);
             lx += 18 * density;
-            String name = I18n.tr(names[i]);
+            String name = names[i];
             canvas.drawText(name, lx, ly, label);
             lx += label.measureText(name) + 12 * density;
         }
+    }
+
+    private String text(int id) {
+        return Texts.get(context, id);
     }
 
     private Path path(Series series, boolean steps) {
@@ -236,17 +242,17 @@ final class PerformanceChartPainter {
         paint.setColor(alpha(palette.negative, 0x33)); canvas.drawPath(loss, paint);
         stroke(canvas, path(this::invested, true), palette.muted, 1.4f, true);
         stroke(canvas, path(this::value, false), palette.chartLine, 1.6f, false);
-        legend(canvas, new String[]{"Стоимость", "Вложено"}, new int[]{palette.accent, palette.muted},
-                new boolean[]{false, true});
+        legend(canvas, new String[]{text(R.string.value), text(R.string.put_in)},
+                new int[]{palette.accent, palette.muted}, new boolean[]{false, true});
     }
 
     private void drawProfit(Canvas canvas) {
-        aroundZero(canvas, this::profit, 0x55, 1.4f, "Прибыль / убыток, $", palette.text);
+        aroundZero(canvas, this::profit, 0x55, 1.4f, text(R.string.profit_loss_dollars), palette.text);
     }
 
     /** Return on the money put in, as a percent area around zero (same look as the dollar profit). */
     private void drawReturn(Canvas canvas) {
-        aroundZero(canvas, this::roi, 0x40, 1.6f, "Прибыль, % от вложенного", palette.chartLine);
+        aroundZero(canvas, this::roi, 0x40, 1.6f, text(R.string.profit_percent_of_invested), palette.chartLine);
     }
 
     /**
@@ -293,7 +299,7 @@ final class PerformanceChartPainter {
             paint.setColor(palette.positive);
             canvas.drawCircle(tx, ty, 4 * density, paint);
         }
-        legend(canvas, new String[]{"Цена", "Безубыточность", "Покупки"},
+        legend(canvas, new String[]{text(R.string.price), text(R.string.break_even), text(R.string.purchases)},
                 new int[]{palette.accent, palette.muted, palette.positive}, new boolean[]{false, true, false});
     }
 
@@ -322,7 +328,7 @@ final class PerformanceChartPainter {
         label.setTextAlign(Paint.Align.LEFT);
         canvas.drawText(dateLabel(frame.start), left, baseline, label);
         label.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText(frame.hourly ? I18n.tr("сейчас") : dateLabel(frame.end), right, baseline, label);
+        canvas.drawText(frame.hourly ? text(R.string.now_lower) : dateLabel(frame.end), right, baseline, label);
         if (right - left > 220 * density) {
             label.setTextAlign(Paint.Align.CENTER);
             String middle = dateLabel(frame.start + (frame.end - frame.start) / 2);

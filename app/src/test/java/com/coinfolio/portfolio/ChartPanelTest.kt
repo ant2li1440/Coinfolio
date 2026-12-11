@@ -85,9 +85,9 @@ class ChartPanelTest {
     @Test fun titlesAndExplanationsForEveryChart() {
         assertEquals(listOf("Стоимость", "Прибыль", "Доходность", "Цена"),
             listOf(ChartType.VALUE, ChartType.PROFIT, ChartType.RETURN,
-                ChartType.PRICE).map { ChartPanel.title(it) })
+                ChartType.PRICE).map { ChartPanel.title(activity, it) })
         assertEquals("Прибыль = стоимость − вложено. Докупки не дают скачков.",
-            ChartPanel.explanation(ChartType.PROFIT))
+            ChartPanel.explanation(activity, ChartType.PROFIT))
     }
 
     @Test fun timesAreShownInUtc() {
@@ -100,7 +100,7 @@ class ChartPanelTest {
     @Test fun theChartHasItsExplanation() {
         val full = LinearLayout(activity)
         render(full, frame(), "portfolio/1m")
-        assertTrue(texts(full).contains(ChartPanel.explanation(ChartType.VALUE)))
+        assertTrue(texts(full).contains(ChartPanel.explanation(activity, ChartType.VALUE)))
     }
 
     /**
