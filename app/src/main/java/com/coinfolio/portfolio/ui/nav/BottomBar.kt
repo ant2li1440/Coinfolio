@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.ui.nav
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -45,28 +47,29 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import com.coinfolio.portfolio.ui.kit.drawKitIcon
 import com.coinfolio.portfolio.ui.kit.kitPixels
-import com.coinfolio.portfolio.ui.kit.kitSpoken
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** One place in the bar: the page it opens, its name and its icon. */
-private class Tab(val route: String, val label: String, val icon: String)
+/** One place in the bar: the page it opens, its name (one of the app's texts) and its icon. */
+private class Tab(val route: String, @StringRes val label: Int, val icon: String)
 
 /** The plus in the middle adds a purchase; it is not a page. */
 private const val ADD = "add"
 private val TABS = listOf(
-    Tab("portfolio", "Портфель", "home"),
-    Tab("analytics", "Аналитика", "chart"),
-    Tab(ADD, "Добавить", "add"),
-    Tab("purchases", "Покупки", "receipt"),
-    Tab("settings", "Настройки", "settings"),
+    Tab("portfolio", R.string.portfolio, "home"),
+    Tab("analytics", R.string.analytics, "chart"),
+    Tab(ADD, R.string.add, "add"),
+    Tab("purchases", R.string.purchases, "receipt"),
+    Tab("settings", R.string.settings, "settings"),
 )
 
 /** The weights of the labels: the open tab's is semibold. */
@@ -203,7 +206,7 @@ private fun TabItem(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean, pressed)
-    val spoken = kitSpoken(tab.label)
+    val spoken = Texts.get(LocalContext.current, tab.label)
     val plus = tab.route == ADD
     val touch = if (plus) {
         Modifier.clickable(interaction, indication = null, onClick = tap)
@@ -227,7 +230,7 @@ private fun TabItem(
                 val color = if (selected) palette.accent else palette.muted
                 KitIcon(tab.icon, color, Modifier.size(kitPixels(ICON_WIDTH_DP), kitPixels(ICON_HEIGHT_DP)))
                 Text(
-                    kitSpoken(tab.label),
+                    spoken,
                     Modifier.fillMaxWidth().clearAndSetSemantics {},
                     Color(color),
                     textAlign = TextAlign.Center,

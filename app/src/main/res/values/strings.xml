@@ -11,6 +11,16 @@
     <string name="back">Назад</string>
     <string name="portfolio">Портфель</string>
     <string name="settings">Настройки</string>
+    <string name="analytics">Аналитика</string>
+    <string name="add">Добавить</string>
+    <string name="purchases">Покупки</string>
+
+    <!-- What a screen reader hears: the eye of the amounts, after the chosen option ("Месяц, выбрано"), a coin's
+         logo (%1$s: the coin's name, "Bitcoin"). -->
+    <string name="show_amounts">Показать все суммы</string>
+    <string name="hide_amounts">Скрыть все суммы</string>
+    <string name="chosen_after">", выбрано"</string>
+    <string name="coin_logo">Логотип %1$s</string>
 
     <!-- The «Портфель» menu of the «Coinfolio» row (PageHeader). -->
     <string name="portfolio_history">История портфеля</string>

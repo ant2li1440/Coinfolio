@@ -24,8 +24,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import java.util.function.BooleanSupplier
 
 /*
@@ -85,7 +88,7 @@ fun KitEye(look: EyeLook, motion: BooleanSupplier, toggle: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(motion.asBoolean, pressed)
-    val spoken = kitSpoken(if (look.hidden) "Показать все суммы" else "Скрыть все суммы")
+    val spoken = Texts.get(LocalContext.current, if (look.hidden) R.string.show_amounts else R.string.hide_amounts)
     val ink = Color(look.color)
     val ripple = RippleConfiguration(ink, RippleAlpha(RIPPLE_ALPHA, RIPPLE_ALPHA, RIPPLE_ALPHA, RIPPLE_ALPHA))
     CompositionLocalProvider(LocalRippleConfiguration provides ripple) {

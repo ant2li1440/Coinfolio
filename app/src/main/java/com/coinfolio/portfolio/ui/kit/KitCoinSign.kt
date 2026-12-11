@@ -23,12 +23,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.CoinLogoLoader
 import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import kotlin.math.max
 
 /** The glyph's size: half the sign's, at least 16 sp, as the sign made of Views had it. */
@@ -73,7 +76,7 @@ fun KitCoinSign(look: KitCoinSignLook, size: Int) {
         if (shown != null) {
             Image(
                 remember(shown) { shown.asImageBitmap() },
-                kitSpoken("Логотип " + look.name),
+                Texts.get(LocalContext.current, R.string.coin_logo, look.name),
                 Modifier.fillMaxSize().clip(CircleShape),
                 contentScale = ContentScale.Fit,
             )
