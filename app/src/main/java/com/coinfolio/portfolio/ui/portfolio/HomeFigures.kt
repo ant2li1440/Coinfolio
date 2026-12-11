@@ -102,20 +102,24 @@ private fun Figure(figure: HomeFigure, colors: KitColors, size: TextUnit) {
 /**
  * The one size of the three amounts: the largest, 15sp at most, at which each is whole on one line in its figure
  * (the figures share [room] pixels as FigureRow shares them, less their sides); 9sp when one is longer still, and
- * then it breaks as before rather than lose a digit.
+ * then it breaks as before rather than lose a digit. A figure narrower than its sides (a page with no room yet, for
+ * a moment while it is laid out) gives its amount no room, not less than none.
  */
 @Composable
 private fun valueSize(figures: List<HomeFigure>, room: Int): TextUnit {
     val sides = with(LocalDensity.current) { kitPixels(CELL_SIDES_DP).roundToPx() } * 2
     val sizes = figures.zip(shares(room, figures.size)) { figure, share ->
-        kitFittedSize(figure.value, VALUE, VALUE_SMALLEST_SP, VALUE_SP, Constraints(maxWidth = share - sides))
+        kitFittedSize(figure.value, VALUE, VALUE_SMALLEST_SP, VALUE_SP, Constraints(maxWidth = max(0, share - sides)))
     }
     return sizes.minByOrNull { it.value } ?: VALUE.fontSize
 }
 
-/** [room] pixels shared by [count] equal weights as LinearLayout shares them: each in turn its part rounded down. */
+/**
+ * [room] pixels shared by [count] equal weights as LinearLayout shares them: each in turn its part rounded down.
+ * Less room than none (rules wider than a page with no room yet) is none: each part is 0.
+ */
 private fun shares(room: Int, count: Int): List<Int> {
-    var left = room
+    var left = max(0, room)
     return List(count) { index ->
         (left / (count - index)).also { left -= it }
     }
