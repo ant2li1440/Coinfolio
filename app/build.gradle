@@ -14,8 +14,13 @@ if ((System.getenv('GITHUB_ACTIONS') == 'true' || ciDebugKeystore || ciDebugPass
 }
 
 // The Firebase project's own Hosting domain: a sign-in link sent by email opens the app from it
-// (AuthGateway.sendSignInLink), so the manifest says the app opens its links.
-def firebaseProject = new groovy.json.JsonSlurper().parse(file('google-services.json')).project_info.project_id
+// (AuthGateway.sendSignInLink), so the manifest says the app opens its links. Read from the google-services.json
+// the google-services plugin uses for the build type: src/<type>/ (where CI puts it), else the app's own.
+def signInLinkHost = { String buildType ->
+    def json = [file("src/$buildType/google-services.json"), file('google-services.json')].find { it.exists() }
+    if (json == null) throw new GradleException("No google-services.json for the $buildType build.")
+    "${new groovy.json.JsonSlurper().parse(json).project_info.project_id}.firebaseapp.com"
+}
 
 android {
     namespace 'com.coinfolio.portfolio'
@@ -28,7 +33,6 @@ android {
         versionCode 35
         versionName '3.2.2'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
-        manifestPlaceholders = [signInLinkHost: "${firebaseProject}.firebaseapp.com"]
     }
     if (ciDebugKeystore) {
         signingConfigs {
@@ -47,9 +51,11 @@ android {
         // an installed debug build in place. No code shrinking: resources are found by name.
         debug {
             enableUnitTestCoverage true
+            manifestPlaceholders = [signInLinkHost: signInLinkHost('debug')]
         }
         release {
             minifyEnabled false
+            manifestPlaceholders = [signInLinkHost: signInLinkHost('release')]
             if (ciDebugKeystore) signingConfig signingConfigs.debug
         }
     }
