@@ -4,7 +4,6 @@ import android.app.Dialog
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CloudRepository
-import com.google.firebase.FirebaseApp
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import org.junit.After
@@ -17,7 +16,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
@@ -52,9 +50,7 @@ class BooksScreenTest {
 
     @Before fun setUp() {
         I18n.use(false)
-        val app = RuntimeEnvironment.getApplication()
-        if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        repository = CloudRepository("books-test") // constructor only: no listeners, no writes
+        repository = offlineCloud("books-test")
     }
 
     @After fun close() {
@@ -183,7 +179,7 @@ class BooksScreenTest {
         screen.showList()
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(ShadowDialog.getLatestDialog())
-        repository = CloudRepository("books-test")
+        repository = offlineCloud("books-test")
         revealed = false
         screen.edit(null)
         shadowOf(Looper.getMainLooper()).idle()
