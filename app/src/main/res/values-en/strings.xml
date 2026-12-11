@@ -106,4 +106,19 @@
     <string name="check_balance">Check the balance</string>
     <string name="value_unavailable">unavailable</string>
     <string name="coin_row_said">Position %1$d. %2$s, %3$s. Value %4$s. Result %5$s. Open asset</string>
+
+    <!-- The home page's top: the portfolio's name, its value and result, three figures, the day's card. -->
+    <string name="portfolio_change_said">Portfolio: %1$s. Change</string>
+    <string name="loading">Loading…</string>
+    <string name="no_full_valuation">No full valuation</string>
+    <string name="value_hidden_said">Portfolio value hidden. Open value history</string>
+    <string name="value_said">%1$s. Open value history</string>
+    <string name="all_time">%1$s all time</string>
+    <string name="negative_balance">Negative balance. Check the operations.</string>
+    <string name="invested">Invested</string>
+    <string name="result">Result</string>
+    <string name="return_figure">Return</string>
+    <string name="open_details_said">%1$s. Open details</string>
+    <string name="portfolio_analysis_button">"✦  Portfolio analysis"</string>
+    <string name="portfolio_analysis_said">Portfolio analysis: structure, risk and main drivers of the result</string>
 </resources>

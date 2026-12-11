@@ -127,7 +127,7 @@ final class HomeSummary {
         // Translated and in capitals as a whole, as ViewKit.overline did, then the arrow is set apart.
         String shown = I18n.tr(name + ARROW).toUpperCase(new java.util.Locale("ru"));
         if (shown.endsWith(ARROW)) shown = shown.substring(0, shown.length() - ARROW.length());
-        String spoken = I18n.t("Портфель: ", "Portfolio: ") + name + I18n.t(". Сменить", ". Change");
+        String spoken = Texts.get(activity, R.string.portfolio_change_said, name);
         return new BrandLook(shown, spoken, kit.palette.dark, host::showBooks, host::toggleTheme);
     }
 
@@ -144,21 +144,21 @@ final class HomeSummary {
         Double change = snapshot != null && snapshot.complete && snapshot.invested > 0
                 ? pnl / snapshot.invested * 100 : null;
         int resultColor = pnl == null ? kit.muted : pnl < 0 ? kit.negative : kit.positive;
-        String amount = hidden() ? PRIVATE_VALUE : snapshot == null ? "Загрузка…"
-                : snapshot.complete ? money(snapshot.totalValue) : "Нет полной оценки";
+        String amount = hidden() ? PRIVATE_VALUE : snapshot == null ? text(R.string.loading)
+                : snapshot.complete ? money(snapshot.totalValue) : text(R.string.no_full_valuation);
 
         CurrencyLook currency = new CurrencyLook(Formats.getCurrency(), this::nextCurrency);
         boolean partial = snapshot != null && !snapshot.complete && !hidden();
         AmountLook shown = new AmountLook(amount, partial, kit.tone(kit.ink));
-        String spoken = hidden() ? "Стоимость портфеля скрыта. Открыть историю стоимости"
-                : amount + ". Открыть историю стоимости";
+        String spoken = hidden() ? text(R.string.value_hidden_said) : Texts.get(activity, R.string.value_said, amount);
         String arrow = pnl == null ? "" : pnl < 0 ? "↘ " : "↗ ";
         Integer surface = pnl == null || hidden() ? null
                 : pnl < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
-        KitResultLook result = new KitResultLook(arrow + signedPercent(change), signedMoney(pnl) + " за всё время",
+        KitResultLook result = new KitResultLook(arrow + signedPercent(change),
+                Texts.get(activity, R.string.all_time, signedMoney(pnl)),
                 kit.tone(resultColor), kit.tone(kit.muted), surface);
         String warning = snapshot != null && !snapshot.invalidBalances.isEmpty()
-                ? "Отрицательный остаток. Проверьте операции." : null;
+                ? text(R.string.negative_balance) : null;
         BalanceLook look = new BalanceLook(currency, shown, spoken, result, warning, kit.tone(kit.negative));
         AmountMotion moving = amountMotion(amount, !hidden() && snapshot != null && snapshot.complete);
         BalanceActions actions = new BalanceActions(host::openHistory, moving, host.eye());
@@ -169,9 +169,10 @@ final class HomeSummary {
         parts.add(HomeTop.part(top, actions, KitColors.from(kit.palette), motion::enabled));
 
         List<HomeFigure> figures = java.util.Arrays.asList(
-                new HomeFigure("Инвестировано", snapshot == null ? "—" : money(snapshot.invested), kit.tone(kit.ink)),
-                new HomeFigure("Результат", signedMoney(pnl), kit.tone(resultColor)),
-                new HomeFigure("Доходность", signedPercent(change), kit.tone(resultColor)));
+                new HomeFigure(text(R.string.invested), snapshot == null ? "—" : money(snapshot.invested),
+                        kit.tone(kit.ink)),
+                new HomeFigure(text(R.string.result), signedMoney(pnl), kit.tone(resultColor)),
+                new HomeFigure(text(R.string.return_figure), signedPercent(change), kit.tone(resultColor)));
         parts.add(HomeFigures.part(figures, KitColors.from(kit.palette)));
     }
 
@@ -276,14 +277,14 @@ final class HomeSummary {
         Insights.Today today = Insights.today(coins);
         LivingArt.Art art = LivingArt.pick(activity, "today", null, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .42f);
-        String spoken = "Что произошло сегодня"
-                + (today == null || hidden() ? "" : ". " + Insights.todayLine(today)) + ". Открыть подробности";
+        String card = text(R.string.what_happened_today)
+                + (today == null || hidden() ? "" : ". " + Insights.todayLine(today));
+        String spoken = Texts.get(activity, R.string.open_details_said, card);
         TodayFrame frame = new TodayFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), art, artWidth, spoken,
                 host::openToday);
         parts.add(KitPages.spaced(TodayCard.part(todayLook(today), frame, motion::enabled), TODAY_TOP, 0));
-        PageAction analysis = new PageAction(new ButtonLabel("✦  Анализ портфеля",
-                "Анализ портфеля: структура, риск и главные факторы результата"), kit.pageButtonLook(0), true,
-                host::openInsights);
+        PageAction analysis = new PageAction(new ButtonLabel(text(R.string.portfolio_analysis_button),
+                text(R.string.portfolio_analysis_said)), kit.pageButtonLook(0), true, host::openInsights);
         parts.add(KitPages.spaced(KitPages.actionPart(analysis, motion::enabled, cut), ANALYSIS_TOP, 0));
     }
 
@@ -303,5 +304,10 @@ final class HomeSummary {
         String percent = today.getPercent() == null ? null : "  " + signedPercent(today.getPercent());
         return new TodayLook(kit.ink, kit.muted, hidden() ? PRIVATE_VALUE : signedMoney(today.getChange()), percent,
                 kit.tone(today.getChange() < 0 ? kit.negative : kit.positive), movers);
+    }
+
+    /** The app's text [id] in the language it shows ([Texts]). */
+    private String text(int id) {
+        return Texts.get(activity, id);
     }
 }

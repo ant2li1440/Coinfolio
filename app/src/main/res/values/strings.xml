@@ -131,4 +131,24 @@
     <!-- What a screen reader hears for a coin's row. %1$d: its place in the list; %2$s: the coin's name, "Bitcoin";
          %3$s: its ticker, "BTC"; %4$s: its value, "$1 200" or «недоступна»; %5$s: its result, "+$200". -->
     <string name="coin_row_said">Позиция %1$d. %2$s, %3$s. Стоимость %4$s. Результат %5$s. Открыть актив</string>
+
+    <!-- The home page's top: the portfolio's name, its value and result, three figures, the day's card. -->
+    <!-- What a screen reader hears for the portfolio's name. %1$s: the name, "Основной". -->
+    <string name="portfolio_change_said">Портфель: %1$s. Сменить</string>
+    <string name="loading">Загрузка…</string>
+    <string name="no_full_valuation">Нет полной оценки</string>
+    <string name="value_hidden_said">Стоимость портфеля скрыта. Открыть историю стоимости</string>
+    <!-- %1$s: the portfolio's value, "$12 836". -->
+    <string name="value_said">%1$s. Открыть историю стоимости</string>
+    <!-- %1$s: the portfolio's result, "+$1 200". -->
+    <string name="all_time">%1$s за всё время</string>
+    <string name="negative_balance">Отрицательный остаток. Проверьте операции.</string>
+    <string name="invested">Инвестировано</string>
+    <string name="result">Результат</string>
+    <string name="return_figure">Доходность</string>
+    <!-- What a screen reader hears for the day's card. %1$s: its title and what it says. -->
+    <string name="open_details_said">%1$s. Открыть подробности</string>
+    <!-- In quotes: the two spaces after the star are kept. -->
+    <string name="portfolio_analysis_button">"✦  Анализ портфеля"</string>
+    <string name="portfolio_analysis_said">Анализ портфеля: структура, риск и главные факторы результата</string>
 </resources>
