@@ -218,15 +218,15 @@ object DailySummary {
         val manager = c.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL) == null) {
             val importance = NotificationManager.IMPORTANCE_DEFAULT
-            val channel = NotificationChannel(CHANNEL, I18n.tr("Ежедневная сводка"), importance)
-            channel.description = I18n.tr("Раз в день: как изменился портфель и какие монеты повлияли сильнее всего")
+            val channel = NotificationChannel(CHANNEL, Texts.get(c, R.string.daily_summary), importance)
+            channel.description = Texts.get(c, R.string.daily_summary_channel_about)
             manager.createNotificationChannel(channel)
         }
         val head = headline(c, today, snap.hidden)
         val details = StringBuilder(head).append('\n')
         if (!snap.hidden && state.value != null) {
-            details.append(I18n.t("Стоимость ", "Value ")).append(Formats.money(state.value))
-            state.profit?.let { details.append(I18n.t(" · результат ", " · result ")).append(Formats.signedMoney(it)) }
+            details.append(Texts.get(c, R.string.value_is, Formats.money(state.value)))
+            state.profit?.let { details.append(Texts.get(c, R.string.result_part, Formats.signedMoney(it))) }
             details.append('\n')
         }
         details.append(Insights.todayStory(c, today))
@@ -235,11 +235,12 @@ object DailySummary {
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val open = PendingIntent.getActivity(c, 0, app, flags)
         val lockScreen = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_coinfolio)
-            .setContentTitle("Coinfolio").setContentText(I18n.tr("Ежедневная сводка готова")).build()
+            .setContentTitle(Texts.get(c, R.string.app_name)).setContentText(Texts.get(c, R.string.daily_summary_ready))
+            .build()
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_coinfolio)
             .setColor(VogueTheme.LIGHT.primary)
-            .setContentTitle(I18n.tr("Сводка за сутки"))
+            .setContentTitle(Texts.get(c, R.string.summary_24h))
             .setContentText(head)
             .setStyle(NotificationCompat.BigTextStyle().bigText(details.toString().trim()))
             .setContentIntent(open).setAutoCancel(true)
@@ -312,25 +313,26 @@ object DailySummary {
         v.setOnClickPendingIntent(R.id.widget_root, open)
         val pair = current(c)
         if (pair == null) {
-            v.setTextViewText(R.id.widget_label, I18n.tr("ПОРТФЕЛЬ"))
-            v.setTextViewText(R.id.widget_value, "—")
-            v.setTextViewText(R.id.widget_change, I18n.tr("Откройте Coinfolio и войдите"))
+            v.setTextViewText(R.id.widget_label, Texts.get(c, R.string.portfolio_caps))
+            v.setTextViewText(R.id.widget_value, Texts.get(c, R.string.no_value))
+            v.setTextViewText(R.id.widget_change, Texts.get(c, R.string.open_and_sign_in))
             v.setTextColor(R.id.widget_change, t.textSecondary)
             v.setViewVisibility(R.id.widget_updated, View.GONE)
             return v
         }
         val (snap, state) = pair
-        v.setTextViewText(R.id.widget_label, I18n.tr("СТОИМОСТЬ ПОРТФЕЛЯ"))
-        val value = if (snap.hidden) "••••••" else state.value?.let { Formats.money(it) } ?: I18n.tr("нет оценки")
+        v.setTextViewText(R.id.widget_label, Texts.get(c, R.string.portfolio_value_caps))
+        val value = if (snap.hidden) "••••••"
+        else state.value?.let { Formats.money(it) } ?: Texts.get(c, R.string.no_valuation_lower)
         v.setTextViewText(R.id.widget_value, value)
         val today = state.today
         if (today == null) {
-            v.setTextViewText(R.id.widget_change, I18n.tr("за 24 ч — нет данных"))
+            v.setTextViewText(R.id.widget_change, Texts.get(c, R.string.change_24h_no_data))
             v.setTextColor(R.id.widget_change, t.textSecondary)
         } else {
             val amount = if (snap.hidden) "" else Formats.signedMoney(today.change) + "  "
             val percent = today.percent?.let { Formats.signedPercent(it) } ?: ""
-            v.setTextViewText(R.id.widget_change, amount + percent + I18n.tr("  за 24 ч"))
+            v.setTextViewText(R.id.widget_change, Texts.get(c, R.string.change_24h, amount + percent))
             v.setTextColor(R.id.widget_change, if (today.change < 0) t.danger else t.success)
         }
         val at = prefs(c).getLong("pricedAt", 0)
@@ -338,7 +340,7 @@ object DailySummary {
         if (at > 0) {
             val local = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
             val clock = DateTimeFormatter.ofPattern("HH:mm").format(local)
-            v.setTextViewText(R.id.widget_updated, I18n.tr("обновлено ") + clock)
+            v.setTextViewText(R.id.widget_updated, Texts.get(c, R.string.updated_at, clock))
         }
         return v
     }
