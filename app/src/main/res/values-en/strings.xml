@@ -283,6 +283,7 @@
     <string name="read_only_key_only">Coinfolio will not accept a key that can trade or withdraw.</string>
     <string name="connect">Connect</string>
     <string name="checking_key">Checking the key…</string>
+    <string name="keys_not_kept">Keys are not kept when the screen is made again: paste them once more.</string>
 
     <string name="all_assets_in_one_place">All your assets in one place</string>
     <string name="sign_in_to_open_portfolio">Sign in to open your portfolio, purchases and value history.</string>

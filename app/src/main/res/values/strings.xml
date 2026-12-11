@@ -359,6 +359,7 @@
     <string name="read_only_key_only">Ключ с правом торговли или вывода Coinfolio не примет.</string>
     <string name="connect">Подключить</string>
     <string name="checking_key">Проверяем ключ…</string>
+    <string name="keys_not_kept">Ключи не сохраняются, когда экран создаётся заново: вставьте их ещё раз.</string>
 
     <!-- The sign-in page and what it says when signing in fails. -->
     <string name="all_assets_in_one_place">Все ваши активы в одном месте</string>

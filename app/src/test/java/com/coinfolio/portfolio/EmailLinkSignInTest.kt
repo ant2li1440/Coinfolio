@@ -179,6 +179,30 @@ class EmailLinkSignInTest {
         assertTrue("Nothing signed in yet", gateway.linkSignIns.isEmpty())
     }
 
+    /**
+     * The form open when the screen is made again (the phone turned, the system's language changed, or the app's
+     * process ended in the background) opens again, still signed out, with the address typed in it; closed, it does
+     * not.
+     */
+    @Test fun theFormOpensAgainWithTheAddressTypedWhenTheScreenIsMadeAgain() {
+        start()
+        val form = emailForm()
+        type(form, "anna@exa")
+
+        controller!!.recreate()
+        settle()
+
+        val again = latest()
+        assertTrue("The form opens again", again !== form && again.isShowing)
+        assertEquals("Вход по ссылке", UiDialogs.title(again))
+        assertEquals("anna@exa", field(again).text)
+        assertTrue(UiDialogs.negative(again).press())
+        settle()
+        controller!!.recreate()
+        settle()
+        assertTrue("Closed, it does not", ShadowDialog.getLatestDialog() === again)
+    }
+
     @Test fun aWrongAddressIsSaidInTheFormWhichStaysOpen() {
         start()
         val form = emailForm()

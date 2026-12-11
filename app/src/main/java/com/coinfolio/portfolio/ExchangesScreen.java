@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
+import android.os.Bundle;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
@@ -23,6 +24,7 @@ import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,8 +35,12 @@ import java.util.Set;
  * The «Биржи» page: Binance and OKX connected read-only, their balances next to what the
  * portfolio records, and the connect / refresh / disconnect actions. Never part of the total.
  * Compose draws the page ([ExchangesPage]); the forms for connecting and disconnecting are Views.
+ * The connect form is kept across a recreation (FormMemory) without its keys, which are never kept.
  */
 final class ExchangesScreen {
+    /** The connect form in FormMemory. */
+    static final String KIND = "exchange";
+
     /** What the page needs from the activity that shows it. */
     interface Host {
         boolean amountsHidden();
@@ -51,6 +57,10 @@ final class ExchangesScreen {
         void render();
         void requestRender();
         void post(Runnable action);
+        /** The open form and what is typed in it, kept across a recreation; by default kept by nobody. */
+        default FormMemory forms() {
+            return new FormMemory();
+        }
     }
 
     static final String PRIVATE_VALUE = "••••";
@@ -166,7 +176,14 @@ final class ExchangesScreen {
                 }).show();
     }
 
+    /**
+     * The form connecting [exchange]. It is kept across a recreation only as the form of that exchange: the keys typed
+     * in it are secrets and are never kept, so it opens again with them to be pasted anew, and says so.
+     */
     private void showConnect(String exchange) {
+        Bundle args = new Bundle();
+        args.putString("exchange", exchange);
+        FormMemory.Form kept = host.forms().open(KIND, args);
         boolean okx = Exchanges.OKX.equals(exchange);
         List<FormPart> form = new ArrayList<>();
         form.add(KitForm.note(text(okx ? R.string.okx_key_steps : R.string.binance_key_steps), 13, FormTone.INK));
@@ -181,6 +198,10 @@ final class ExchangesScreen {
         FormTint tint = new FormTint(FormTone.NEGATIVE);
         KitLineText status = new KitLineText();
         form.add(KitForm.line(status, 12, tint, false));
+        if (kept.reopened()) {
+            tint.setTone(FormTone.MUTED);
+            status.setText(text(R.string.keys_not_kept));
+        }
         KitDialog dialog = host.question()
                 .setTitle(Texts.get(activity, R.string.connect_exchange, Exchanges.title(exchange)))
                 .setForm(new DialogForm(activity, form, kit.formLook()))
@@ -213,6 +234,14 @@ final class ExchangesScreen {
                     });
         });
         host.showForm(dialog);
+        kept.shown(dialog);
+    }
+
+    /** Opens the connect form kept before a recreation (FormMemory) again: for its exchange, if still not connected. */
+    void reopen(Bundle args) {
+        String exchange = args.getString("exchange");
+        if (Arrays.asList(Exchanges.ALL).contains(exchange) && !Exchanges.connected(activity, exchange))
+            showConnect(exchange);
     }
 
     private String text(int id) {

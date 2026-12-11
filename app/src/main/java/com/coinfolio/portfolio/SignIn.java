@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 
 import androidx.lifecycle.ViewModelProvider;
 
@@ -27,6 +28,9 @@ import java.util.List;
  * sign-out question.
  */
 final class SignIn {
+    /** «Войти по ссылке на почту» in FormMemory: the address typed is kept across a recreation. */
+    static final String EMAIL = "emailLink";
+
     private final MainActivity a;
 
     SignIn(MainActivity a) {
@@ -47,12 +51,14 @@ final class SignIn {
     /**
      * «Войти по ссылке на почту»: the address is asked for (the last one a link went to, to start from), and «Отправить
      * ссылку» sends the link, the form open and its button unusable until Firebase answers; what is wrong is said under
-     * the field. Once sent, the form gives way to where the link went.
+     * the field. Once sent, the form gives way to where the link went. The address typed is kept across a recreation
+     * (FormMemory), and the form opens again with it.
      */
     void askEmail() {
         LoginViewModel model = loginModel();
         String waiting = model.getEmailWaiting();
-        KitFieldState email = new KitFieldState(waiting == null ? "" : waiting);
+        FormMemory.Form kept = a.formMemory.open(EMAIL, new Bundle());
+        KitFieldState email = kept.field("email", waiting == null ? "" : waiting);
         FormTint tint = new FormTint(FormTone.NEGATIVE);
         KitLineText status = new KitLineText();
         KitDialog dialog = emailForm(R.string.email_link_title, R.string.email_link_about, email, tint, status)
@@ -77,6 +83,7 @@ final class SignIn {
             });
         });
         a.dialogs().showForm(dialog);
+        kept.shown(dialog);
     }
 
     /** Where the link went, and that it is to be opened on this phone. */
