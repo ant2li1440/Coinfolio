@@ -49,13 +49,13 @@ class BooksScreenTest {
     })
 
     @Before fun setUp() {
-        I18n.use(false)
+        AppLanguage.use(false)
         repository = offlineCloud("books-test")
     }
 
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -87,7 +87,7 @@ class BooksScreenTest {
 
     /** In English: the names the app gives, the list's title, the archive's row and the new portfolio's button. */
     @Test fun theNamesAndTheListAreSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals("Main", BooksScreen.name(activity, books, null))
         assertEquals("Portfolio", BooksScreen.name(activity, books, "gone"))
         screen.showList()
@@ -124,7 +124,7 @@ class BooksScreenTest {
     }
 
     @Test fun theListIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         active = "trade"
         screen.showList()
 
@@ -172,7 +172,7 @@ class BooksScreenTest {
     }
 
     @Test fun theArchiveIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         screen.showList()
         choose(latest(), 2)
         val archive = latest()

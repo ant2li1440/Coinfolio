@@ -4,8 +4,8 @@ import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Background
-import com.coinfolio.portfolio.I18n
 import com.coinfolio.portfolio.domain.Portfolio
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -28,9 +28,9 @@ import org.robolectric.annotation.Config
 class NetworkActionsTest {
     private val context: Context = RuntimeEnvironment.getApplication()
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
-    @After fun russianAgain() = I18n.use(false)
+    @After fun russianAgain() = AppLanguage.use(false)
 
     private class Gateway(private val failure: Exception?) : ExchangeGateway {
         val calls = mutableListOf<String>()
@@ -57,7 +57,7 @@ class NetworkActionsTest {
         val unreadable = exchanges(IOException("x")).connect(Exchanges.OKX, key)
         assertEquals("Не удалось проверить или сохранить ключ.", unreadable)
         assertEquals("Не удалось прочитать ответ биржи.", exchanges(IllegalStateException()).refresh(Exchanges.OKX))
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals("Could not read the exchange response.", exchanges(IOException()).refresh(Exchanges.BINANCE))
     }
 

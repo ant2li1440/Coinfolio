@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class BackupFilesTest {
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     @get:Rule val folder = TemporaryFolder()
 

@@ -26,14 +26,14 @@ class ViewKitTest {
     private val kit = ViewKit(context, AuroraMotion(context as Activity, context.getSharedPreferences("kit", 0)),
         CoinLogoLoader(context)) { hidden }.apply { setPalette(AuroraTheme.palette(context)) }
 
-    @After fun russian() = I18n.use(false)
+    @After fun russian() = AppLanguage.use(false)
 
     /**
      * An option's description is its row's prefix and its label, as the page gives them (in the app's language), and
      * after the chosen one what the app's resources say of it in that language.
      */
     @Test fun inEnglishAnOptionOfAPageIsSaidWhollyInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val period = OptionRow(listOf("24h", "All"), 1, "Period: ")
         val row = ComposeView(context).apply { setContent { KitOptions(period, kit.optionColors(), kit.motion()) {} } }
         (context as Activity).setContentView(row)

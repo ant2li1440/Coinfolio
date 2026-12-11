@@ -18,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 
-/** The account's dialogs: translated, kept in one list, styled by role, restyled and closed together. */
+/** The account's dialogs: kept in one list, styled by role, restyled and closed together. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AccountDialogsTest {
@@ -29,16 +29,15 @@ class AccountDialogsTest {
         .apply { setPalette(AuroraTheme.light()) }
     private val dialogs = AccountDialogs(activity, kit, motion) { hidden }
 
-    @After fun russian() = I18n.use(false)
+    @After fun russian() = AppLanguage.use(false)
 
     private fun idle() = shadowOf(android.os.Looper.getMainLooper()).idle()
 
-    @Test fun textsAreTranslatedAndEveryDialogIsKeptUntilClosed() {
-        I18n.use(true)
+    @Test fun everyDialogIsKeptUntilClosed() {
         val shown = dialogs.builder(activity).setTitle("Закрыть").setPositiveButton("Закрыть", null).show()
         idle()
-        assertEquals("Close", UiDialogs.title(shown))
-        assertEquals("Close", UiDialogs.positive(shown).text)
+        assertEquals("Закрыть", UiDialogs.title(shown))
+        assertEquals("Закрыть", UiDialogs.positive(shown).text)
         val created = dialogs.builder(activity).setMessage("Закрыть").create()
         assertEquals(listOf<Any>(shown, created), dialogs.accountDialogs)
         assertTrue(dialogs.anyShowing())

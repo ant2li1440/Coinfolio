@@ -64,7 +64,7 @@ public class ScreensTest {
     @Before public void start() {
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
-        I18n.use(false);
+        AppLanguage.use(false);
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
         OfflineQuotes.install(RuntimeEnvironment.getApplication());
         controller = Robolectric.buildActivity(MainActivity.class).setup();
@@ -72,7 +72,7 @@ public class ScreensTest {
     }
 
     @After public void stop() {
-        I18n.use(false);
+        AppLanguage.use(false);
         controller.pause().stop().destroy();
     }
 
@@ -268,7 +268,7 @@ public class ScreensTest {
     }
 
     @Test public void homeSortIsOfferedInEnglishAndClosingItKeepsTheSort() throws Exception {
-        I18n.use(true);
+        AppLanguage.use(true);
         showHome();
         tap("Sort assets");
         idle();

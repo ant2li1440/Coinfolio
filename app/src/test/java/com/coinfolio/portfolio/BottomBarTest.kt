@@ -47,12 +47,12 @@ class BottomBarTest {
         })
     }
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
         compose.waitForIdleIfShown()
-        I18n.use(false)
+        AppLanguage.use(false)
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
     }
@@ -101,7 +101,7 @@ class BottomBarTest {
     }
 
     @Test fun theTabsSpeakEnglishInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val english = listOf("Portfolio", "Analytics", "Add", "Purchases", "Settings")
         assertEquals(english, tabs(bar("portfolio")).map { it.description })
     }

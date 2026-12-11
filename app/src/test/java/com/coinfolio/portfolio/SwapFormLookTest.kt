@@ -62,7 +62,7 @@ class SwapFormLookTest {
     )
 
     @Before fun russianInDollars() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
     }
 
@@ -70,7 +70,7 @@ class SwapFormLookTest {
     @After fun close() {
         val composed = composing()
         coin.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         if (composed) compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -112,7 +112,7 @@ class SwapFormLookTest {
         UiFields.all(root)[DATE].type(DAY)
         settle()
         scene.received?.let { received ->
-            assertTrue(UiNodes.find(root, I18n.tr(CHOOSE)!!)!!.click())
+            assertTrue(UiNodes.find(root, shownText(CHOOSE))!!.click())
             settle()
             coin.pick(received)
             settle()
@@ -166,7 +166,7 @@ class SwapFormLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 compare(name, capture(open(scene, theme)), out)?.let { wrong += it }
@@ -196,7 +196,7 @@ class SwapFormLookTest {
      */
     @Test fun aFormOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
-        I18n.use(false)
+        AppLanguage.use(false)
         val wrong = SCENES.mapNotNull { scene ->
             val dialog = open(scene, "light")
             coin.theme("dark")

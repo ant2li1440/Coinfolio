@@ -37,7 +37,7 @@ class SettingsListsTest {
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private val model = SettingsViewModel(SettingsRepository(activity))
 
-    /** Shows a dialog as the app does (PageGraph): translated, styled, and with what Compose needs in a dialog. */
+    /** Shows a dialog as the app does (PageGraph): styled, and with what Compose needs in a dialog. */
     private val shower = AccountDialogs(activity, kit, motion) { false }
     private val calls = mutableListOf<String>()
     private val dialogs = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
@@ -53,14 +53,14 @@ class SettingsListsTest {
         override fun versionName() = "9.9.9"
     })
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     @After fun restore() {
         shower.dismissAll()
         ShadowDialog.getShownDialogs().filter { it.isShowing }.forEach { it.dismiss() }
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdleIfShown()
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The dialog shown last (drawn by Compose or not), once Compose has drawn it. */
@@ -113,12 +113,12 @@ class SettingsListsTest {
 
         choose(list, 1)
         assertFalse("The list closed", list.isShowing)
-        assertEquals(I18n.EN, I18n.mode(activity))
+        assertEquals(AppLanguage.EN, AppLanguage.mode(activity))
         assertEquals(listOf("recreate"), calls)
     }
 
     @Test fun choosingTheLanguageInUseOrClosingTheListChangesNothing() {
-        model.setLanguage(I18n.RU)
+        model.setLanguage(AppLanguage.RU)
         dialogs.showLanguage()
         val list = shown()
         assertEquals("Русский is checked", 0, UiDialogs.chosen(list))
@@ -127,12 +127,12 @@ class SettingsListsTest {
         assertFalse("The list closed", list.isShowing)
         dialogs.showLanguage()
         close(shown())
-        assertEquals(I18n.RU, I18n.mode(activity))
+        assertEquals(AppLanguage.RU, AppLanguage.mode(activity))
         assertEquals(emptyList<String>(), calls)
     }
 
     @Test fun theLanguageListIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         dialogs.showLanguage()
 
         assertEquals(listOf("Interface language", listOf("Русский", "English", "As on the phone"), 2, "Cancel"),
@@ -158,7 +158,7 @@ class SettingsListsTest {
     }
 
     @Test fun theFixedArtworkListIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val artworks = listOf("Black granite · 1", "Burgundy marble · 2", "Emerald marble · 3", "White marble · 4",
             "White marble · 5")
 

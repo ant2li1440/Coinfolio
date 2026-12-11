@@ -72,12 +72,12 @@ class CoinValueLookTest {
     /** No artwork behind the page, in Russian, as the app starts. */
     @Before fun plain() {
         LivingArt.setEnabled(activity, false)
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -163,7 +163,7 @@ class CoinValueLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             val palette = if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light()
             for (shown in SCENES) {
                 val name = "$prefix$theme-${if (english) "en" else "ru"}-${shown.name.replace(' ', '-')}"
@@ -231,7 +231,7 @@ class CoinValueLookTest {
     private fun assertAmountsWhole() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (shown in SCENES) cut(shown, english)?.let { wrong += it }
         }
         assertEquals("Amounts cut", emptyList<String>(), wrong)
@@ -254,7 +254,7 @@ class CoinValueLookTest {
     private fun assertWordsWhole() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (shown in SCENES) {
                 val where = "${shown.name} (${if (english) "en" else "ru"})"
                 show(shown, AuroraTheme.light())

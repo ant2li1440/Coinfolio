@@ -67,9 +67,9 @@ class HomeSummaryTest {
         override fun openInsights() { opened += "insights" }
     })
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
-    @After fun backInRussian() = I18n.use(false)
+    @After fun backInRussian() = AppLanguage.use(false)
 
     @After fun forgetMarketMoves() { CoinGeckoClient.CHANGE_24H.remove("bitcoin") }
 
@@ -135,9 +135,9 @@ class HomeSummaryTest {
         assertTrue("A ledger that cannot be valued shows no amount", shownTexts(broken).contains("Загрузка…"))
     }
 
-    /** In English the top says what the dictionary said of it: the name, the value, its result and the figures. */
+    /** In English the top says in English the name, the value, its result and the figures. */
     @Test fun inEnglishTheTopIsSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val (hero, content) = top()
         val shown = shownTexts(hero)
         assertTrue(shown.toString(), shown.contains(Formats.signedMoney(4200.0) + " all time"))

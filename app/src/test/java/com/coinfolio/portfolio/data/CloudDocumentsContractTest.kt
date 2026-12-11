@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio.data
 
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class CloudDocumentsContractTest {
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     private fun call(name: String, vararg args: Any?): Any? {
         val method = Documents.owner.declaredMethods.single { it.name == name }

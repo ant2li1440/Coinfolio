@@ -1,6 +1,6 @@
 package com.coinfolio.portfolio.ui.login
 
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.data.AuthGateway
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -46,12 +46,12 @@ class LoginViewModelTest {
 
     @Before fun main() {
         Dispatchers.setMain(dispatcher)
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     @After fun reset() {
         Dispatchers.resetMain()
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The message shown now, as the sign-in page says it. */
@@ -90,7 +90,7 @@ class LoginViewModelTest {
     }
 
     @Test fun inEnglishTheMessagesAreInEnglish() = runTest(dispatcher) {
-        I18n.use(true)
+        AppLanguage.use(true)
         model.onGoogleAccount(null)
         assertEquals("Google returned no sign-in token.", message())
         model.onGoogleFailure(12501)

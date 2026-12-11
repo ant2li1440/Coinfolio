@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import com.coinfolio.portfolio.ui.kit.PagePart
-import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,7 +48,7 @@ class InsightsScreenTest {
         }
     })
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /**
      * Lets Compose finish what the test started (a tapped row's press animation), then closes the
@@ -57,7 +56,7 @@ class InsightsScreenTest {
      */
     @After fun close() {
         compose.waitForIdleIfShown()
-        I18n.use(false)
+        AppLanguage.use(false)
         controller.pause().stop().destroy()
     }
 
@@ -187,12 +186,12 @@ class InsightsScreenTest {
     }
 
     @Test fun todayIsShownInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val page = page()
         show(page, screen.today(twoMovers(), 3))
         val shown = texts(page)
         assertTrue(shown.toString(), shown.none(::hasCyrillic))
-        assertEquals(I18n.tr("Изменение за 24 часа")!!.uppercase(Locale("ru")), shown.first())
+        assertEquals("CHANGE IN 24 HOURS", shown.first())
         val read = descriptions(page)
         assertEquals(2, read.size)
         assertTrue("A screen reader hears English: $read", read.none(::hasCyrillic))
@@ -214,12 +213,12 @@ class InsightsScreenTest {
     }
 
     @Test fun analysisIsShownInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val page = page()
         show(page, screen.analysis(report(), false))
         val shown = texts(page)
-        assertTrue(shown.contains(I18n.tr("Профиль риска: умеренный")))
-        assertTrue(shown.containsAll(listOf(I18n.tr("консервативный"), I18n.tr("агрессивный"))))
+        assertTrue(shown.contains("Risk profile: moderate"))
+        assertTrue(shown.containsAll(listOf("conservative", "aggressive")))
         assertFalse(hasCyrillic(shown.first()))
         assertEquals(listOf("Risk 64 of 100"), descriptions(page))
     }

@@ -62,7 +62,7 @@ class PageTitlesLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -77,7 +77,7 @@ class PageTitlesLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /**
@@ -111,7 +111,7 @@ class PageTitlesLookTest {
         }
         settle()
         // The chart is calculated off the main thread, then the page is drawn again with it.
-        waitFor { !onPage(I18n.tr(PREPARING)) }
+        waitFor { !onPage(shownText(PREPARING)) }
         settle()
     }
 
@@ -123,7 +123,7 @@ class PageTitlesLookTest {
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         assertTrue("${scene.name}: the page shows its parts", fixture.get("column") != null)
-        return showPart(scene, fixture.get("pageView") as View, I18n.tr(scene.text))
+        return showPart(scene, fixture.get("pageView") as View, shownText(scene.text))
     }
 
     /**

@@ -55,7 +55,7 @@ class SyncLineLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -67,7 +67,7 @@ class SyncLineLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /**
@@ -91,7 +91,7 @@ class SyncLineLookTest {
         scroll.dispatchRawDelta((scroll.maxValue - padding.bottom - scroll.value).toFloat())
         settle()
         val root = fixture.activity.window.decorView
-        val line = I18n.tr((fixture.invoke("sync") as LedgerSync).status(fixture.get("balancesHidden") as Boolean).line)
+        val line = (fixture.invoke("sync") as LedgerSync).status(fixture.get("balancesHidden") as Boolean).line
         val part = UiNodes.tagged(root, PAGE_PART_TAG).lastOrNull()
         val text = UiNodes.texts(root).firstOrNull { it.value == line }
         assertTrue("${scene.name}: «$line» under the page", part != null && text != null && part.contains(text.bounds))

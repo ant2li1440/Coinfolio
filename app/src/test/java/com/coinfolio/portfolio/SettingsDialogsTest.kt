@@ -38,7 +38,7 @@ class SettingsDialogsTest {
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private val model = SettingsViewModel(SettingsRepository(activity))
 
-    /** Shows a dialog as the app does (PageGraph): translated, styled, and with what Compose needs in a dialog. */
+    /** Shows a dialog as the app does (PageGraph): styled, and with what Compose needs in a dialog. */
     private val shower = AccountDialogs(activity, kit, motion) { false }
     private val calls = mutableListOf<String>()
     private val dialogs = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
@@ -59,14 +59,14 @@ class SettingsDialogsTest {
     private val rounded = Formats.rounded
     private val currency = Formats.currency
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     @After fun restore() {
         shower.dismissAll()
         compose.waitForIdleIfShown()
         Formats.rounded = rounded
         Formats.currency = currency
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The controls under [root] once Compose has shown its last change: it shows one on its next frame. */
@@ -125,7 +125,7 @@ class SettingsDialogsTest {
     }
 
     @Test fun aboutIsSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         dialogs.showAbout()
 
         val about = "Coinfolio 3.2 — Vogue Edition\nVersion 9.9.9\n\nA personal portfolio of crypto and other " +
@@ -157,7 +157,7 @@ class SettingsDialogsTest {
 
     @Test fun appearanceIsSaidInEnglish() {
         Formats.rounded = false
-        I18n.use(true)
+        AppLanguage.use(true)
         dialogs.showAppearance()
         val appearance = shown()
         assertEquals("Appearance", UiDialogs.title(appearance))
@@ -339,7 +339,7 @@ class SettingsDialogsTest {
 
     /** In English the button says the time chosen in English, as it said the time before it. */
     @Test fun theSummaryTimeChosenIsSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         dialogs.showNotifications()
         val root = shown().window!!.decorView
         assertTrue("«Time: 09:00» handled the tap", button(root, "Time: 09:00")!!.click())
@@ -383,7 +383,7 @@ class SettingsDialogsTest {
 
     /** In English: its title, its switch and «Done». */
     @Test fun notificationsAreSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         dialogs.showNotifications()
         val notifications = shown()
 

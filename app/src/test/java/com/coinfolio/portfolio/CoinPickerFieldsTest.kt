@@ -97,7 +97,7 @@ class CoinPickerFieldsTest {
 
     @Before fun russian() {
         composeOnScreen()
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceCoinSearch(
             CoinSearch({ term ->
                 asked += term
@@ -110,7 +110,7 @@ class CoinPickerFieldsTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -179,7 +179,7 @@ class CoinPickerFieldsTest {
 
     /** «Найти» of «Добавить монету», in the language shown. */
     private fun findButton(dialog: Dialog): UiNodes.Node {
-        val find = I18n.tr("Найти") ?: "Найти"
+        val find = shownText("Найти")
         return UiNodes.find(dialog.window!!.decorView, find) ?: throw AssertionError("«$find» is in the dialog")
     }
 
@@ -348,7 +348,7 @@ class CoinPickerFieldsTest {
     }
 
     @Test fun inEnglishTheDialogsSaySoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val search = search()
         assertEquals("Add a coin", UiDialogs.title(search))
         assertTrue(texts(search).toString(), texts(search).contains("Coin name or ticker"))

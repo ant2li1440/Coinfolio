@@ -48,7 +48,7 @@ class BookQuestionsTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
 
-    /** The app's dialogs: translated and in the theme's colours. */
+    /** The app's dialogs, in the theme's colours. */
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
 
     /** The account's cloud: what is archived or deleted is asked of it. */
@@ -74,13 +74,13 @@ class BookQuestionsTest {
 
     /** In Russian, on a phone in a hand (touch mode), where a form's field has no cursor as it opens. */
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
     }
 
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -173,14 +173,14 @@ class BookQuestionsTest {
     }
 
     @Test fun theQuestionsAreAskedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         val archive = said(askToArchive())
         dialogs.dismissAll()
         val delete = said(askToDeleteForever())
 
-        assertEquals(listOf("Archive portfolio “Трейдинг”?", I18n.tr(ARCHIVE_TEXT), "Cancel", "Archive"), archive)
-        assertEquals(listOf("Delete “Старый” forever?", I18n.tr(DELETE_TEXT), "Cancel", "Delete forever"), delete)
+        assertEquals(listOf("Archive portfolio “Трейдинг”?", shownText(ARCHIVE_TEXT), "Cancel", "Archive"), archive)
+        assertEquals(listOf("Delete “Старый” forever?", shownText(DELETE_TEXT), "Cancel", "Delete forever"), delete)
     }
 
     private companion object {

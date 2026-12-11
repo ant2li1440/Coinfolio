@@ -71,11 +71,11 @@ final class SettingsDialogs {
 
     /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
     void showLanguage() {
-        String[] modes = {I18n.RU, I18n.EN, I18n.SYSTEM};
+        String[] modes = {AppLanguage.RU, AppLanguage.EN, AppLanguage.SYSTEM};
         // Language names stay in their own language, so they can be found in either: «Русский» is not translated.
         CharSequence[] labels = {text(R.string.language_russian), text(R.string.language_english),
             text(R.string.language_system)};
-        int selected = Arrays.asList(modes).indexOf(I18n.mode(activity));
+        int selected = Arrays.asList(modes).indexOf(AppLanguage.mode(activity));
         host.question().setTitle(text(R.string.interface_language))
                 .setSingleChoiceItems(labels, selected, (d, index) -> {
                     d.dismiss();

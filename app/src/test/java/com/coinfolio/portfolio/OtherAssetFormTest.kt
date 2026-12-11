@@ -81,14 +81,14 @@ class OtherAssetFormTest {
     })
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
     }
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -340,7 +340,7 @@ class OtherAssetFormTest {
     }
 
     @Test fun inEnglishTheFormSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val dialog = open(null)
         assertEquals("Other asset", UiDialogs.title(dialog))
         val labels = listOf("Name (for example, “Bank deposit”)", "Value")

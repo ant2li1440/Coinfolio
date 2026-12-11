@@ -87,7 +87,6 @@ final class TradeForms {
         };
         target.setAction(() -> host.chooseAsset(picked -> {
             to[0] = picked;
-            // The button and the field translate what they say as they draw it.
             target.setTitle(text(R.string.you_receive, picked.symbol));
             receivedWords.reword(new KitFieldWords(text(R.string.received_of, picked.symbol), ""));
             update.run();

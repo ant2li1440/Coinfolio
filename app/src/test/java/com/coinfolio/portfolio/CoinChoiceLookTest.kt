@@ -73,7 +73,7 @@ class CoinChoiceLookTest {
     private class Scene(val name: String, val chosen: Int = 0, val open: Boolean = false)
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         freshAnimationClock()
     }
 
@@ -90,7 +90,7 @@ class CoinChoiceLookTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -194,7 +194,7 @@ class CoinChoiceLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 compare(name, capture(scene, theme), out)?.let { wrong += it }
@@ -221,7 +221,7 @@ class CoinChoiceLookTest {
      * against are of the dialog opened in the dark theme.
      */
     @Test fun aDialogOnScreenWhenTheThemeChangesDrawsItsListInTheNewColours() {
-        I18n.use(false)
+        AppLanguage.use(false)
         val wrong = SCENES.mapNotNull { scene ->
             val dialog = open("light")
             choose(dialog, scene.chosen)

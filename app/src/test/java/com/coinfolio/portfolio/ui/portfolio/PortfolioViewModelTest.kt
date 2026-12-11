@@ -2,7 +2,7 @@ package com.coinfolio.portfolio.ui.portfolio
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
-import com.coinfolio.portfolio.I18n
+import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.domain.Portfolio
@@ -44,7 +44,7 @@ class PortfolioViewModelTest {
         return PortfolioAnalytics.calculate(Portfolio.holdings(buys, sold), quotes, ranks)
     }
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     private fun model(saved: SavedStateHandle = SavedStateHandle()) = PortfolioViewModel(saved, settings)
 

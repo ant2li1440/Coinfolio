@@ -52,7 +52,7 @@ class TodayCardLookTest {
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         CoinGeckoClient.CHANGE_24H.keys.removeAll(QUOTES.keys)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
@@ -136,7 +136,7 @@ class TodayCardLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in RUNS) {
-            I18n.use(english)
+            AppLanguage.use(english)
             val palette = if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light()
             for (scene in SCENES) {
                 val name = "$theme-${if (english) "en" else "ru"}-${scene.name.replace(' ', '-')}"

@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class DailySummaryTest {
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     @Test fun valueProfitAndMoveOfHeldCoins() {
         val coins = listOf(
@@ -59,14 +59,14 @@ class DailySummaryTest {
         )
         try {
             for ((english, label, change) in languages) {
-                I18n.use(english)
+                AppLanguage.use(english)
                 val views = DailySummary.widgetViews(app).apply(app, FrameLayout(app))
                 assertEquals(label, said(views, R.id.widget_label))
                 assertEquals("—", said(views, R.id.widget_value))
                 assertEquals(change, said(views, R.id.widget_change))
             }
         } finally {
-            I18n.use(false)
+            AppLanguage.use(false)
         }
     }
 }

@@ -67,7 +67,7 @@ class SwitchTouchTest(private val kind: Kind) {
     private var downAt = 0L
 
     @Before fun setUp() {
-        I18n.use(false)
+        AppLanguage.use(false)
         if (kind == Kind.COMPOSE) {
             val switch = KitFormControls.toggle(FormSwitch(LABEL, true) { changes += it })
             val parts = listOf(switch, room())

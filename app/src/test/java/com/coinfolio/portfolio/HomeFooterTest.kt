@@ -58,7 +58,7 @@ class HomeFooterTest {
     @Before fun start() {
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(false)
+        AppLanguage.use(false)
         OfflineQuotes.install(app)
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()

@@ -67,14 +67,14 @@ class PageHeaderTest {
 
     /** The header is built on screen, as on a page, so every control can be found and tapped; in Russian. */
     @Before fun onScreen() {
-        I18n.use(false)
+        AppLanguage.use(false)
         activity.setContentView(content)
     }
 
     /** Lets Compose finish what the test started (see InsightsScreenTest). */
     @After fun settle() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
     }
@@ -215,7 +215,7 @@ class PageHeaderTest {
     }
 
     @Test fun theMenuIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         assertEquals(
             listOf("Portfolio", listOf("Portfolio history", "Refresh prices", "Export to Excel", "Export JSON",
@@ -227,7 +227,7 @@ class PageHeaderTest {
     @Test fun anInnerPageHasABackButtonAndItsTitle() {
         val back = page { header.addBack(it, "Биржи") }
         assertEquals(listOf("Назад"), described(back))
-        assertEquals("Shown in the app's language", listOf(I18n.tr("Биржи")), UiNodes.texts(back).map { it.value })
+        assertEquals("Shown in the app's language", listOf(shownText("Биржи")), UiNodes.texts(back).map { it.value })
         tap(back, "Назад")
         assertEquals(listOf("back"), calls)
     }

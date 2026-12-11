@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 33)
 public class PriceClientSmokeChecksTest {
     @Before public void russian() {
-        I18n.use(false);
+        AppLanguage.use(false);
     }
 
     @Test public void historicalPriceClient() throws Exception {

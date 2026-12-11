@@ -67,7 +67,7 @@ class DialogNotesLookTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -131,7 +131,7 @@ class DialogNotesLookTest {
     private fun capture(scene: Scene): Bitmap {
         val dialog: Dialog = ShadowDialog.getLatestDialog()
         val root = dialog.window!!.decorView
-        val text = I18n.tr(scene.text).orEmpty()
+        val text = shownText(scene.text)
         if (text in DialogForms.texts(dialog)) return note(root, text)
         val shown = holding(root, text) ?: error("${scene.name}: «$text» is not in the dialog")
         shown.requestRectangleOnScreen(Rect(0, 0, shown.width, shown.height), true)
@@ -167,7 +167,7 @@ class DialogNotesLookTest {
         val wrong = mutableListOf<String>()
         Formats.currency = "USD"
         for ((theme, english) in RUNS) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$theme-${if (english) "en" else "ru"}-${scene.name.replace(' ', '-')}"
                 open(scene, theme)

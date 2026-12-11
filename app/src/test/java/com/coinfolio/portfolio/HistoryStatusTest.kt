@@ -41,7 +41,7 @@ class HistoryStatusTest {
 
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Takes the lines off screen and lets Compose finish, so the next test draws. */
     @After fun off() {

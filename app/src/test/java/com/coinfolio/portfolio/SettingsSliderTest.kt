@@ -38,7 +38,7 @@ class SettingsSliderTest {
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private val model = SettingsViewModel(SettingsRepository(activity))
 
-    /** Shows a dialog as the app does (PageGraph): translated, styled, and with what Compose needs in a dialog. */
+    /** Shows a dialog as the app does (PageGraph): styled, and with what Compose needs in a dialog. */
     private val shower = AccountDialogs(activity, kit, motion) { false }
     private val calls = mutableListOf<String>()
     private val dialogs = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
@@ -55,12 +55,12 @@ class SettingsSliderTest {
     })
     private val start = SystemClock.uptimeMillis()
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     @After fun restore() {
         shower.dismissAll()
         compose.waitForIdleIfShown()
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The dialog shown last, once Compose has drawn what changed. */

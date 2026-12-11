@@ -41,7 +41,7 @@ class PurchasesScreenTest {
     @Before fun start() {
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(false)
+        AppLanguage.use(false)
         AuroraTheme.setMode(app, "light")
         OfflineQuotes.install(RuntimeEnvironment.getApplication())
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -139,7 +139,7 @@ class PurchasesScreenTest {
     /** «Порядок покупок», opened from its icon on the purchases page. */
     private fun orderList(): Dialog {
         open()
-        assertTrue(UiNodes.find(fixture.activity.window.decorView, I18n.tr("Порядок покупок")!!)!!.click())
+        assertTrue(UiNodes.find(fixture.activity.window.decorView, shownText("Порядок покупок"))!!.click())
         shadowOf(Looper.getMainLooper()).idle()
         compose.waitForIdleIfShown()
         return org.robolectric.shadows.ShadowDialog.getLatestDialog()
@@ -166,7 +166,7 @@ class PurchasesScreenTest {
     }
 
     @Test fun theOrderListIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         try {
             val order = orderList()
 
@@ -174,7 +174,7 @@ class PurchasesScreenTest {
             assertEquals(listOf("Newest first", "Oldest first"), UiDialogs.items(order))
             assertEquals("Close", UiDialogs.negative(order).text)
         } finally {
-            I18n.use(false)
+            AppLanguage.use(false)
         }
     }
 

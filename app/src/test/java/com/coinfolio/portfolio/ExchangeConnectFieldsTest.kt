@@ -101,14 +101,14 @@ class ExchangeConnectFieldsTest {
     private val exchange = StandardTestDispatcher()
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceExchanges(ExchangeRepository(activity, gateway, exchange))
     }
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         activity.setContentView(View(activity))
         controller.pause().stop().destroy()
@@ -130,7 +130,7 @@ class ExchangeConnectFieldsTest {
         val page = LinearLayout(activity).also { it.addPart(screen.part()) }
         activity.setContentView(page)
         settle()
-        val button = I18n.t("Подключить ", "Connect ") + exchange
+        val button = Texts.get(activity, R.string.connect_exchange, exchange)
         assertTrue("«$button» handled the tap", UiNodes.find(page, button)!!.click())
         val form = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(form.window!!)
@@ -322,7 +322,7 @@ class ExchangeConnectFieldsTest {
     }
 
     @Test fun inEnglishTheFormSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val form = form("OKX")
         assertEquals("Connect OKX", UiDialogs.title(form))
         val said = listOf(

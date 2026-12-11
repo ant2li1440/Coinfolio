@@ -58,12 +58,12 @@ class CoinHeroLookTest {
     /** No artwork behind the row, in Russian, as the app starts. */
     @Before fun plain() {
         LivingArt.setEnabled(activity, false)
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -141,7 +141,7 @@ class CoinHeroLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             val palette = if (theme == "dark") AuroraTheme.dark() else AuroraTheme.light()
             for (shown in SCENES) {
                 val name = "$prefix$theme-${if (english) "en" else "ru"}-${shown.name.replace(' ', '-')}"

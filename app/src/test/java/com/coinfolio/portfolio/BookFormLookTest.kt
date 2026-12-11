@@ -71,7 +71,7 @@ class BookFormLookTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         controller.pause().stop().destroy()
@@ -138,7 +138,7 @@ class BookFormLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 compare(name, capture(open(scene, theme)), out)?.let { wrong += it }
@@ -164,7 +164,7 @@ class BookFormLookTest {
      */
     @Test fun aDialogOnScreenWhenTheThemeChangesDrawsItsFieldInTheNewColours() {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
-        I18n.use(false)
+        AppLanguage.use(false)
         val wrong = SCENES.mapNotNull { scene ->
             val dialog = open(scene, "light")
             theme("dark")

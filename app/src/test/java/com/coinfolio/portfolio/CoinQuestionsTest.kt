@@ -35,11 +35,11 @@ class CoinQuestionsTest {
     private val activity = controller.get()
     private val coin = CoinForms(activity)
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     @After fun close() {
         coin.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -153,7 +153,7 @@ class CoinQuestionsTest {
     }
 
     @Test fun theQuestionsAreAskedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         coin.purchaseActions(CoinForms.PURCHASE)
         val purchase = said(choose(1))
@@ -165,17 +165,18 @@ class CoinQuestionsTest {
         settle()
         val swap = said(ShadowDialog.getLatestDialog())
 
-        assertEquals(listOf("Delete purchase?", I18n.tr(PURCHASE_TEXT), "Cancel", "Delete"), purchase)
+        assertEquals(listOf("Delete purchase?", shownText(PURCHASE_TEXT), "Cancel", "Delete"), purchase)
         assertEquals(
-            listOf("Delete operation?", "The change −0.001 BTC" + I18n.tr(OPERATION_TAIL), "Cancel", "Delete"),
+            listOf("Delete operation?", "The change −0.001 BTC" + OPERATION_TAIL_EN, "Cancel", "Delete"),
             operation,
         )
-        assertEquals(listOf("Swap", I18n.tr(SWAP_TEXT), "Close", I18n.tr("Удалить обмен")), swap)
+        assertEquals(listOf("Swap", shownText(SWAP_TEXT), "Close", shownText("Удалить обмен")), swap)
     }
 
     private companion object {
         const val PURCHASE_TEXT = "Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии."
         const val OPERATION_TAIL = " будет отменено. История покупок и вложенная сумма сохранятся."
+        const val OPERATION_TAIL_EN = " will be undone. Purchase history and the invested amount will be kept."
         const val SWAP_TEXT = "Обмен хранится как продажа одной монеты и покупка другой на ту же сумму. " +
             "Чтобы изменить его, удалите и запишите заново."
 

@@ -10,7 +10,7 @@ import androidx.test.runner.AndroidJUnitRunner;
  */
 public final class RussianTestRunner extends AndroidJUnitRunner {
     @Override public void callApplicationOnCreate(Application app) {
-        app.getSharedPreferences("coinfolio_language_v1", Context.MODE_PRIVATE).edit().putString("mode", I18n.RU).commit();
+        app.getSharedPreferences("coinfolio_language_v1", Context.MODE_PRIVATE).edit().putString("mode", AppLanguage.RU).commit();
         super.callApplicationOnCreate(app);
     }
 }

@@ -47,7 +47,7 @@ class IconButtonTest {
     private var taps = 0
 
     /** Labels are checked in Russian unless a test switches, whatever language an earlier test left. */
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /**
      * Lets Compose finish what the test started, closes the activity and runs what closing it left
@@ -55,7 +55,7 @@ class IconButtonTest {
      * later tests in this JVM (PageHeadingTest found it).
      */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -114,7 +114,7 @@ class IconButtonTest {
 
     /** The button says the label it is given, as it is: the app gives it in its language, from its resources. */
     @Test fun inEnglishTheLabelIsSaidAsItIsGiven() {
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals(listOf("Back"), UiNodes.all(shown(iconButton("back", "Back"))).map { it.description })
         assertEquals(listOf("Назад"), UiNodes.all(shown(iconButton("back", "Назад"))).map { it.description })
     }

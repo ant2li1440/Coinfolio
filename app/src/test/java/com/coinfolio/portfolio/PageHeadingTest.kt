@@ -64,7 +64,7 @@ class PageHeadingTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -79,7 +79,7 @@ class PageHeadingTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** Draws [page] and lets what it started settle; the window it is drawn in. */
@@ -99,7 +99,7 @@ class PageHeadingTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun spoken(label: String) = I18n.tr(label) ?: label
+    private fun spoken(label: String) = shownText(label)
 
     /** The heading row of [page]: the screen lines from the top to the bottom of the control it is found by. */
     private fun band(root: View, page: Page): IntRange {

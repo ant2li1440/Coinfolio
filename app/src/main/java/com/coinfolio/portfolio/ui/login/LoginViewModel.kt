@@ -36,7 +36,7 @@ class LoginViewModel(private val gateway: AuthGateway) : ViewModel() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                // What Firebase says, as it says it: in English, its Russian fragments the dictionary knows.
+                // What Firebase says, as it says it.
                 val said = UiText.Made(failure.localizedMessage.toString())
                 val message = UiText.Resource(R.string.sign_in_error, listOf(said))
                 mutable.update { LoginUiState(busy = false, message = message) }

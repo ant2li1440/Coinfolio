@@ -39,13 +39,13 @@ class RecordActionsTest {
 
     /** In Russian, on a phone in a hand (touch mode), as the forms the lists open are tested (PurchaseFormTest). */
     @Before fun russianInTouchMode() {
-        I18n.use(false)
+        AppLanguage.use(false)
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
     }
 
     @After fun close() {
         coin.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -144,7 +144,7 @@ class RecordActionsTest {
     }
 
     @Test fun bothListsAreOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         coin.purchaseActions(CoinForms.PURCHASE)
         val purchase = latest()

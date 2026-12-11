@@ -55,14 +55,14 @@ class BalanceFormTest {
     private val balance = CoinForms(activity)
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
     }
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         balance.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -405,7 +405,7 @@ class BalanceFormTest {
         }
         val save = listOf("Отмена", "Сохранить", null)
         assertEquals(listOf(save, save, listOf("Отмена", "Проверить разницу", null), save), offered())
-        I18n.use(true)
+        AppLanguage.use(true)
         val english = listOf("Cancel", "Save", null)
         assertEquals(listOf(english, english, listOf("Cancel", "Check the difference", null), english), offered())
     }
@@ -432,7 +432,7 @@ class BalanceFormTest {
     }
 
     @Test fun inEnglishTheFormsSaySoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val fee = open(null, fee = true)
         assertEquals("Deduct a fee", UiDialogs.title(fee))
         val labels = listOf("Date, DD-MM-YYYY", "Choose date", "Coins to deduct, BTC", "Comment")

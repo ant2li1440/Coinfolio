@@ -75,7 +75,7 @@ class ExchangeConnectLookTest {
      */
     private class Gateway : ExchangeGateway {
         override fun connect(context: Context, exchange: String, credentials: Exchanges.Credentials): Unit =
-            throw Exchanges.ExchangeException(I18n.t(REFUSED, REFUSED_EN))
+            throw Exchanges.ExchangeException(if (AppLanguage.english) REFUSED_EN else REFUSED)
 
         override fun refresh(context: Context, exchange: String) = Unit
     }
@@ -96,14 +96,14 @@ class ExchangeConnectLookTest {
     )
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceExchanges(ExchangeRepository(activity, Gateway(), exchange))
     }
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         AuroraTheme.setMode(activity, "light")
         activity.setContentView(View(activity))
@@ -135,7 +135,7 @@ class ExchangeConnectLookTest {
         val page = LinearLayout(activity).also { it.addPart(screen.part()) }
         activity.setContentView(page)
         settle()
-        val button = I18n.t("Подключить ", "Connect ") + scene.exchange
+        val button = Texts.get(activity, R.string.connect_exchange, scene.exchange)
         assertTrue("«$button» handled the tap", UiNodes.find(page, button)!!.click())
         val form = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(form.window!!)
@@ -191,7 +191,7 @@ class ExchangeConnectLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
-            I18n.use(english)
+            AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
                 compare(name, capture(open(scene, theme)), out)?.let { wrong += it }
@@ -218,7 +218,7 @@ class ExchangeConnectLookTest {
      * records no pictures: those it is held against are of the form opened in the dark theme.
      */
     @Test fun aFormOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
-        I18n.use(false)
+        AppLanguage.use(false)
         val wrong = SCENES.mapNotNull { scene ->
             val form = open(scene, "light")
             theme("dark")

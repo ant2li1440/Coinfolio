@@ -49,7 +49,7 @@ class EyeButtonTest {
     private var taps = 0
 
     /** The labels are checked in Russian, whatever language an earlier test left. */
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {

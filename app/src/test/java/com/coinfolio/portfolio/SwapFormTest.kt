@@ -53,7 +53,7 @@ class SwapFormTest {
     private val coin = CoinForms(activity)
 
     @Before fun russianInDollars() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
         Formats.rounded = false
     }
@@ -62,7 +62,7 @@ class SwapFormTest {
     @After fun close() {
         val composed = composing()
         coin.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.rounded = false
         if (composed) compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
@@ -362,7 +362,7 @@ class SwapFormTest {
     @Test fun theFormOffersCancelAndSave() {
         assertEquals(listOf("Отмена", "Сохранить", null), buttons(open()))
         coin.dismissAll()
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals(listOf("Cancel", "Save", null), buttons(open()))
     }
 
@@ -383,7 +383,7 @@ class SwapFormTest {
     }
 
     @Test fun inEnglishTheFormSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val dialog = open()
         assertEquals("Swap BTC", UiDialogs.title(dialog))
         val labels = listOf(

@@ -80,7 +80,7 @@ class PageButtonsTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         app.getSharedPreferences("MainActivity", 0).edit().putBoolean(AuroraMotion.PREFERENCE, motion).commit()
@@ -120,7 +120,7 @@ class PageButtonsTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /** The exchanges page's refreshes under way. */
@@ -185,7 +185,7 @@ class PageButtonsTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun said(text: String) = I18n.tr(text) ?: text
+    private fun said(text: String) = shownText(text)
 
     /** The buttons of the pages on screen, in drawing order. */
     private fun buttons(): List<UiNodes.Node> {

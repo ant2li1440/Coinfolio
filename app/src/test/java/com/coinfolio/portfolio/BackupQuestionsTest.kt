@@ -58,7 +58,7 @@ class BackupQuestionsTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
 
-    /** The app's dialogs: translated and in the theme's colours. */
+    /** The app's dialogs, in the theme's colours. */
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private val backups = LocalBackups(activity, "a")
     private var actions: Array<Runnable> = emptyArray()
@@ -122,13 +122,13 @@ class BackupQuestionsTest {
     }
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         AppContainer.of(activity).replaceFiles(BackupFiles(activity.contentResolver, disk))
     }
 
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
@@ -281,14 +281,14 @@ class BackupQuestionsTest {
     }
 
     @Test fun theExportListIsOfferedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         val rows = listOf("Excel (.xlsx) — spreadsheets to view", "JSON — a backup to import")
         assertEquals(listOf("Export", rows, "Cancel", false), offered(exportList()))
     }
 
     @Test fun theQuestionsAreAskedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         chooseFolder()
         val folderQuestion = said(question())
@@ -300,10 +300,10 @@ class BackupQuestionsTest {
         val import = said(question())
 
         assertEquals(
-            listOf("Copy JSON to the chosen folder?", I18n.tr(FOLDER_TEXT), "Cancel", "Choose folder"),
+            listOf("Copy JSON to the chosen folder?", shownText(FOLDER_TEXT), "Cancel", "Choose folder"),
             folderQuestion,
         )
-        assertEquals(listOf("Export real data?", I18n.tr(EXPORT_TEXT), "Cancel", "Export"), export)
+        assertEquals(listOf("Export real data?", shownText(EXPORT_TEXT), "Cancel", "Export"), export)
         val holds = "Purchases: 2. Fees and adjustments: 1.\nMatching records will be updated, the rest added. " +
             "Current operations and local history are not deleted."
         assertEquals(listOf("Import the portfolio?", holds, "Cancel", "Import"), import)

@@ -59,7 +59,7 @@ class InsightsNotesLookTest {
         controller?.pause()?.stop()?.destroy()
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        I18n.use(english)
+        AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -71,7 +71,7 @@ class InsightsNotesLookTest {
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
-        I18n.use(false)
+        AppLanguage.use(false)
     }
 
     /**
@@ -91,7 +91,7 @@ class InsightsNotesLookTest {
         fixture.invoke("render")
         settle()
         val root = fixture.activity.window.decorView
-        val note = I18n.tr(scene.note)
+        val note = shownText(scene.note)
         val said = UiNodes.texts(root).firstOrNull { it.value == note }
         assertTrue("${scene.name}: «$note» on the page", said != null)
         // The page is one Compose view: its parts, one under another, each where a View of the column was.

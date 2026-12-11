@@ -59,7 +59,7 @@ public class HomeWiringTest {
     @Before public void start() throws Exception {
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
-        I18n.use(false);
+        AppLanguage.use(false);
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
         OfflineQuotes.install(RuntimeEnvironment.getApplication());
         controller = Robolectric.buildActivity(MainActivity.class).setup();

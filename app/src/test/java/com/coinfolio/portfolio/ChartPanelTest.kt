@@ -46,7 +46,7 @@ class ChartPanelTest {
     private var renders = 0
     private val dialogs = mutableListOf<android.app.Dialog>()
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Lets Compose finish what the test started (see InsightsScreenTest). */
     @After fun settle() {
@@ -99,7 +99,7 @@ class ChartPanelTest {
 
     /** In English the same moments are written as English writes dates: the month by its name. */
     @Test fun inEnglishTimesAreWrittenWithTheMonthsName() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val at = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 23 * 3_600_000L + 30 * 60_000L
         assertEquals("1 Mar 2025 23:30 UTC", ChartPanel.historyTime(activity, at))
         assertEquals("1 Mar 2025", ChartPanel.axisTime(activity, at, false))

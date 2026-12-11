@@ -50,7 +50,7 @@ class IncomeFormTest {
     private val coin = CoinForms(activity)
 
     @Before fun russianInDollars() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.currency = "USD"
         Formats.rounded = false
     }
@@ -58,7 +58,7 @@ class IncomeFormTest {
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
         coin.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         Formats.rounded = false
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
@@ -315,7 +315,7 @@ class IncomeFormTest {
     @Test fun theFormOffersCancelAndSave() {
         assertEquals(listOf("Отмена", "Сохранить", null), buttons(open(null)))
         coin.dismissAll()
-        I18n.use(true)
+        AppLanguage.use(true)
         assertEquals(listOf("Cancel", "Save", null), buttons(open(null)))
     }
 
@@ -335,7 +335,7 @@ class IncomeFormTest {
     }
 
     @Test fun inEnglishTheFormSaysSoToo() {
-        I18n.use(true)
+        AppLanguage.use(true)
         val dialog = open(null)
         assertEquals("Income BTC", UiDialogs.title(dialog))
         val labels = listOf(

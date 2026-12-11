@@ -63,11 +63,11 @@ class PerformanceChartTest {
     private val listener = ChartState.Listener { point -> picked += point }
     private val frame = history()
 
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Lets Compose finish what the test started, then closes the activity (see InsightsScreenTest). */
     @After fun close() {
-        I18n.use(false)
+        AppLanguage.use(false)
         settle()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -159,7 +159,7 @@ class PerformanceChartTest {
         // Each row is built, shown and drawn in its own language, as a page is.
         for ((index, row) in rows.withIndex()) {
             val (palette, english) = row
-            I18n.use(english)
+            AppLanguage.use(english)
             val cells = LinearLayout(activity)
             for (type in TYPES) {
                 val cell = FrameLayout(activity).apply { setBackgroundColor(palette.background) }
@@ -417,7 +417,7 @@ class PerformanceChartTest {
             ).map { listOf("$it. Коснитесь графика или используйте стрелки, чтобы выбрать дату.") },
             descriptions,
         )
-        I18n.use(true)
+        AppLanguage.use(true)
         val english = UiNodes.all(shown(chart(ChartType.VALUE))).single().description
         assertFalse("In English: $english", english.any { it in 'а'..'я' })
         var clicks = 0

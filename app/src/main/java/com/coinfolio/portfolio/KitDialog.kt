@@ -196,7 +196,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
 
     /**
      * Builds a [KitDialog] as AlertDialog.Builder builds an AlertDialog: what was set, then [create] or [show]. Open,
-     * so the account's dialogs can translate its texts and keep the dialogs it makes (AccountDialogs.question).
+     * so the account's dialogs can keep the dialogs it makes (AccountDialogs.question).
      */
     @Suppress("TooManyFunctions") // each is one of AlertDialog.Builder's, so the dialogs are built alike
     open class Builder(private val context: Context, private val motion: BooleanSupplier) {

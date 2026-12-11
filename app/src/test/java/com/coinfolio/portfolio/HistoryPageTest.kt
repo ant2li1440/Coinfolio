@@ -42,7 +42,7 @@ class HistoryPageTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
 
-    /** The app's dialogs: translated and in the theme's colours. */
+    /** The app's dialogs, in the theme's colours. */
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private var uid: String? = "history-page-" + System.nanoTime()
     private var sameSession = true
@@ -77,7 +77,7 @@ class HistoryPageTest {
     })
 
     @Before fun open() {
-        I18n.use(false)
+        AppLanguage.use(false)
         recorder.open(uid!!)
         diskRead()
     }
@@ -122,7 +122,7 @@ class HistoryPageTest {
     /** The page leaves the screen and what it left scheduled runs, so the next test starts clean. */
     @After fun settle() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
@@ -239,7 +239,7 @@ class HistoryPageTest {
     }
 
     @Test fun theQuestionsAreAskedInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         tap(damaged(), "Restart history")
         val portfolio = said(latest())
@@ -247,7 +247,7 @@ class HistoryPageTest {
         tap(coinDamaged(), "Restart asset history")
         val coin = said(latest())
 
-        assertEquals(listOf("Restart history?", I18n.tr(CLEAR_TEXT), "Cancel", "Restart"), portfolio)
+        assertEquals(listOf("Restart history?", shownText(CLEAR_TEXT), "Cancel", "Restart"), portfolio)
         val lost = "History Bitcoin (BTC) will be deleted permanently. " +
             "Purchases, fees and other histories will be kept."
         assertEquals(listOf("Restart asset history?", lost, "Cancel", "Restart"), coin)

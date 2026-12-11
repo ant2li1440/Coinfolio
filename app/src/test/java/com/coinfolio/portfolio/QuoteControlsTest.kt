@@ -85,7 +85,7 @@ class QuoteControlsTest {
     )
 
     @Before fun setUp() {
-        I18n.use(false)
+        AppLanguage.use(false)
         Dispatchers.setMain(dispatcher)
         activity.getSharedPreferences("MainActivity", Context.MODE_PRIVATE).edit().clear().commit()
         model = QuotesViewModel(QuotesRepository(activity, sources, dispatcher), auto = true, minutes = 5,
@@ -282,7 +282,7 @@ class QuoteControlsTest {
     }
 
     @Test fun theIntervalListIsOfferedInEnglishWithNothingButItsRows() = quotes {
-        I18n.use(true)
+        AppLanguage.use(true)
         try {
             controls.showSettings()
             val root = latestDialog().window!!.decorView
@@ -295,7 +295,7 @@ class QuoteControlsTest {
             assertFalse("No button under the rows", UiDialogs.negative(choices).shown)
             assertFalse(UiDialogs.positive(choices).shown)
         } finally {
-            I18n.use(false)
+            AppLanguage.use(false)
         }
     }
 
@@ -338,7 +338,7 @@ class QuoteControlsTest {
     }
 
     @Test fun theSourcesAreSaidInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
         try {
             controls.showSettings()
             val dialog = latestDialog()
@@ -349,7 +349,7 @@ class QuoteControlsTest {
             val texts = UiNodes.texts(dialog.window!!.decorView).map { it.value }
             assertTrue(texts.toString(), "Automatic refresh" in texts)
         } finally {
-            I18n.use(false)
+            AppLanguage.use(false)
         }
     }
 

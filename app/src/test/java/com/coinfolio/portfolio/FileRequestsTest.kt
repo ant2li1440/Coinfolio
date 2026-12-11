@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class FileRequestsTest {
-    @Before fun russian() = I18n.use(false)
+    @Before fun russian() = AppLanguage.use(false)
 
     private val file: Uri = Uri.parse("content://documents/coinfolio.json")
     private val done = mutableListOf<String>()
@@ -130,13 +130,13 @@ class FileRequestsTest {
 
     @Test fun theAnswersAreInTheAppsLanguage() {
         saved = false
-        I18n.use(true)
+        AppLanguage.use(true)
         try {
             files.answered(FileRequests.EXPORT, Activity.RESULT_OK, chosen())
             files.asked(FileRequests.EXPORT)
             files.answered(FileRequests.EXPORT, Activity.RESULT_OK, chosen())
         } finally {
-            I18n.use(false)
+            AppLanguage.use(false)
         }
         assertEquals(
             listOf(

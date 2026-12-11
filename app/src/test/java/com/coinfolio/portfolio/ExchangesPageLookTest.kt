@@ -93,7 +93,7 @@ class ExchangesPageLookTest {
 
     @After fun stop() {
         TimeZone.setDefault(zone)
-        I18n.use(false)
+        AppLanguage.use(false)
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light")
         activity.setContentView(View(activity))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
@@ -169,7 +169,7 @@ class ExchangesPageLookTest {
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in RUNS) {
-            I18n.use(english)
+            AppLanguage.use(english)
             AuroraTheme.setMode(RuntimeEnvironment.getApplication(), theme)
             kit.setPalette(AuroraTheme.palette(activity))
             for (scene in SCENES) {

@@ -81,7 +81,7 @@ class AnalyticsPageTest {
         })
     }
 
-    @Before fun english() = I18n.use(false)
+    @Before fun english() = AppLanguage.use(false)
 
     /**
      * The activity goes and its pending Compose frames run: a frame left scheduled at the end of a test

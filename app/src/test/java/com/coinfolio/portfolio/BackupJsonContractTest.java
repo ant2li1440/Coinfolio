@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 33)
 public class BackupJsonContractTest {
     @Before public void russian() {
-        I18n.use(false);
+        AppLanguage.use(false);
     }
 
     private static String purchase(String id, String extra) {
@@ -77,7 +77,7 @@ public class BackupJsonContractTest {
     }
 
     @Test public void aRefusalIsGivenInTheAppsLanguage() {
-        I18n.use(true);
+        AppLanguage.use(true);
         assertEquals("IOException: Unsupported backup version", refusal(file(5, purchase("a", ""), null, null)));
         assertEquals("JSONException: Field quantity must be a number",
             refusal(file(1, purchase("a", "").replace("0.5", "\"0.5\""), null, null)));

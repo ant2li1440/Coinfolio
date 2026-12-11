@@ -34,7 +34,7 @@ public class DisplayCurrencyTest {
     @Before public void start() {
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
-        I18n.use(false);
+        AppLanguage.use(false);
         AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light");
         OfflineQuotes.install(RuntimeEnvironment.getApplication());
         currencyBefore = Formats.getCurrency();

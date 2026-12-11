@@ -31,7 +31,8 @@ import org.robolectric.annotation.GraphicsMode
  * tap on a button tells its listener and then closes the dialog, back and a tap outside close one that can be
  * cancelled, a button that cannot be used is muted and does nothing, it says the texts the app gives it in the app's
  * language, a screen reader hears its title as a heading and its buttons as buttons, and the account keeps it to
- * close it. How it looks is DialogFrameLookTest's.
+ * close it. How it looks is
+ * DialogFrameLookTest's.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -46,28 +47,22 @@ class KitDialogTest {
     private val said = mutableListOf<String>()
 
     @Before fun russian() {
-        I18n.use(false)
+        AppLanguage.use(false)
         kit.setPalette(AuroraTheme.light())
     }
 
     @After fun close() {
         dialogs.dismissAll()
-        I18n.use(false)
+        AppLanguage.use(false)
         compose.waitForIdleIfShown()
         controller.pause().stop().destroy()
     }
 
-    /**
-     * [russian] in the language the app shows: the app gives a dialog its texts so (from its resources), and the
-     * dialog says them as given.
-     */
-    private fun appText(russian: String): String = I18n.tr(russian) ?: russian
-
     /** «Удалить покупку?» with «Отмена» and «Удалить», each telling [said] what happened, shown. */
     private fun question(cancelable: Boolean = true): KitDialog {
-        val dialog = dialogs.question().setTitle(appText(QUESTION)).setMessage(appText(QUESTION_TEXT))
-            .setNegativeButton(appText("Отмена"), null)
-            .setPositiveButton(appText("Удалить")) { shown, which ->
+        val dialog = dialogs.question().setTitle(shownText(QUESTION)).setMessage(shownText(QUESTION_TEXT))
+            .setNegativeButton(shownText("Отмена"), null)
+            .setPositiveButton(shownText("Удалить")) { shown, which ->
                 said += "tap $which ${(shown as KitDialog).isShowing}"
             }
             .setCancelable(cancelable)
@@ -221,14 +216,14 @@ class KitDialogTest {
     }
 
     @Test fun inEnglishItSaysTheTextsItIsGivenInEnglish() {
-        I18n.use(true)
+        AppLanguage.use(true)
 
         val dialog = question()
 
         assertEquals("Delete purchase?", UiDialogs.title(dialog))
         assertEquals("Cancel", UiDialogs.negative(dialog).text)
         assertEquals("Delete", UiDialogs.positive(dialog).text)
-        assertEquals(I18n.tr(QUESTION_TEXT), UiDialogs.message(dialog))
+        assertEquals(shownText(QUESTION_TEXT), UiDialogs.message(dialog))
         assertTrue(UiDialogs.message(dialog)!!.startsWith("The purchase"))
     }
 
