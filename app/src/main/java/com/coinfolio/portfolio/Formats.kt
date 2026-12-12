@@ -135,10 +135,11 @@ object Formats {
 
     /** Coin prices keep their precision; rounding only drops cents from $1 000. */
     @JvmStatic
-    fun price(value: Double): String {
-        if (!value.isFinite() || value <= 0) return "—"
-        val code = active()
-        val shown = value * (rate() ?: 1.0)
+    fun price(value: Double): String =
+        if (!value.isFinite() || value <= 0) "—" else priceIn(value * (rate() ?: 1.0), active())
+
+    /** A coin's price [shown] in [code], as [price] shows it. */
+    private fun priceIn(shown: Double, code: String): String {
         if (code == "BTC") return wrap(code, digits(shown, 8))
         return wrap(code, digits(shown, if (shown >= 1000 && rounded) 0 else if (shown >= 1) 2 else 4))
     }
@@ -149,14 +150,25 @@ object Formats {
      * with its decimal mark, as every other amount.
      */
     @JvmStatic
-    fun unitPrice(quote: Double?): String {
-        if (quote == null || !quote.isFinite() || quote <= 0) return "—"
-        val code = active()
-        val shown = quote * (rate() ?: 1.0)
-        if (shown >= if (code == "BTC") BTC_FOUR_DIGITS else .01) return price(quote)
-        val precise = java.math.BigDecimal.valueOf(shown).round(java.math.MathContext(4)).stripTrailingZeros()
-        val value = precise.toPlainString().takeIf { it.length <= 12 } ?: precise.toEngineeringString()
-        return wrap(code, value.replace('.', DECIMAL))
+    fun unitPrice(quote: Double?): String =
+        if (quote == null || !quote.isFinite() || quote <= 0) "—" else unitPriceIn(quote * (rate() ?: 1.0), active())
+
+    /**
+     * A coin's price already in [code] (a purchase paid in that currency), as [unitPrice] shows it, whatever the
+     * display currency.
+     */
+    @JvmStatic
+    fun unitPriceIn(price: Double, code: String): String = when {
+        !price.isFinite() || price <= 0 -> "—"
+        price >= if (code == "BTC") BTC_FOUR_DIGITS else .01 -> priceIn(price, code)
+        else -> wrap(code, fourDigits(price))
+    }
+
+    /** [value] to four significant digits with the decimal mark; in engineering notation past twelve characters. */
+    private fun fourDigits(value: Double): String {
+        val precise = java.math.BigDecimal.valueOf(value).round(java.math.MathContext(4)).stripTrailingZeros()
+        val text = precise.toPlainString().takeIf { it.length <= 12 } ?: precise.toEngineeringString()
+        return text.replace('.', DECIMAL)
     }
 
     /** Coin quantities keep every significant digit (up to 12 decimals), with a comma. */

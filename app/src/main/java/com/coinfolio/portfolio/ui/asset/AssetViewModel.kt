@@ -111,6 +111,8 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
     /** The formatting rules of the page; every amount turns into dots while balances are hidden. */
     private class Fmt(val hidden: Boolean) {
         fun money(v: Double) = if (hidden) HIDDEN else Formats.money(v)
+        fun moneyIn(v: Double, code: String) = if (hidden) HIDDEN else Formats.moneyIn(v, code)
+        fun unitPriceIn(v: Double, code: String) = if (hidden) HIDDEN else Formats.unitPriceIn(v, code)
         fun signedMoney(v: Double?) = if (hidden) HIDDEN else v?.let { Formats.signedMoney(it) } ?: "—"
         fun signedPercent(v: Double?) = if (hidden) HIDDEN else v?.let { Formats.signedPercent(it) } ?: "—"
         fun unitPrice(v: Double?) = if (hidden) HIDDEN else Formats.unitPrice(v)
@@ -174,7 +176,11 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
                     if (from == null) UiText.Resource(R.string.trade_amount, listOf(f.money(p.invested)))
                     else UiText.Resource(R.string.from_coin_trade, listOf(from, f.money(p.invested)))
                 } else {
-                    UiText.Resource(R.string.at_price_invested, listOf(f.unitPrice(p.price), f.money(p.invested)))
+                    // A purchase paid in another currency is said in it, as typed.
+                    val deal = p.deal
+                    UiText.Resource(R.string.at_price_invested,
+                        if (deal == null) listOf(f.unitPrice(p.price), f.money(p.invested))
+                        else listOf(f.unitPriceIn(deal.price, deal.currency), f.moneyIn(deal.amount, deal.currency)))
                 }
                 lines += p.date to LedgerLine("p:" + p.id, if (swap) R.string.swap else R.string.purchase,
                     Portfolio.displayDate(p.date), "+" + f.quantity(p.quantity), detail, Tone.TEXT, purchase = p)

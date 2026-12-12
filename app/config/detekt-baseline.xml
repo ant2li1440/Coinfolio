@@ -153,9 +153,7 @@
     <ID>ReturnCount:DailySummary.kt$DailySummary.SummaryWorker$override fun doWork(): Result</ID>
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun compact(raw: Double): String</ID>
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun plural(n: Int, one: String, few: String, many: String): String</ID>
-    <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun price(value: Double): String</ID>
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun quantity(value: Double): String</ID>
-    <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun unitPrice(quote: Double?): String</ID>
     <ID>ReturnCount:HistoryChartsTest.kt$HistoryChartsTest$private fun find(v: View, description: String): View?</ID>
     <ID>ReturnCount:LedgerFlowTest.kt$LedgerFlowTest$private fun find(v: View, match: (View) -&gt; Boolean): View?</ID>
     <ID>ReturnCount:LivingArt.kt$HeroArt$@JvmStatic fun pick(c: Context, dark: Boolean): Hero?</ID>

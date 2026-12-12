@@ -82,6 +82,46 @@ class FormatsTest {
         } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.english = false }
     }
 
+    /** A coin's price in the display currency at its rate: four decimals below one, eight in bitcoin. */
+    @Test fun coinPricesAreShownInTheDisplayCurrency() {
+        Formats.rates = mapOf("RUB" to 90.0, "EUR" to 0.9, "BTC" to 1 / 50000.0)
+        try {
+            Formats.currency = "RUB"
+            assertEquals("6\u202F156\u202F000,00 ₽", Formats.price(68400.0))
+            assertEquals("0,4500 ₽", Formats.price(0.005))
+            Formats.currency = "EUR"
+            assertEquals("€61\u202F560,00", Formats.price(68400.0))
+            Formats.currency = "BTC"
+            assertEquals("₿1,36800000", Formats.price(68400.0))
+            Formats.rounded = true
+            Formats.currency = "RUB"
+            assertEquals("6\u202F156\u202F000 ₽", Formats.price(68400.0))
+            assertEquals("—", Formats.price(0.0))
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+    }
+
+    /**
+     * A coin's price in the currency a purchase was paid in: the precision of [Formats.unitPrice], in that currency
+     * whatever the display currency, and a dash for no price.
+     */
+    @Test fun aPriceInTheDealCurrencyKeepsItsPrecisionAndItsCurrency() {
+        assertEquals("€48\u202F000,00", Formats.unitPriceIn(48000.0, "EUR"))
+        assertEquals("0,1234 GBP", Formats.unitPriceIn(.1234, "GBP"))
+        assertEquals("0,00001234 JPY", Formats.unitPriceIn(.000012344, "JPY"))
+        assertEquals("—", Formats.unitPriceIn(0.0, "EUR"))
+        assertEquals("—", Formats.unitPriceIn(-1.0, "EUR"))
+        assertEquals("—", Formats.unitPriceIn(Double.NaN, "EUR"))
+        Formats.rates = mapOf("RUB" to 90.0)
+        try {
+            Formats.currency = "RUB"
+            assertEquals("€2,50", Formats.unitPriceIn(2.5, "EUR"))
+            Formats.rounded = true
+            assertEquals("€59\u202F613", Formats.unitPriceIn(59612.76, "EUR"))
+            Formats.english = true
+            assertEquals("0.1234 GBP", Formats.unitPriceIn(.1234, "GBP"))
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.english = false }
+    }
+
     @Test fun compactAmounts() {
         assertEquals("$12,8K", Formats.compact(12835.0))
         assertEquals("−$1,6K", Formats.compact(-1600.0))
