@@ -179,7 +179,7 @@ final class ScreenRenderer {
         if (!a.services.sync().ready()) return insights.loading();
         PortfolioAnalytics.Snapshot data;
         try {
-            data = a.records.analyticsSnapshot();
+            data = a.records.shownSnapshot();
         } catch (IllegalArgumentException ex) {
             return insights.failed(ex.getMessage());
         }
@@ -194,7 +194,7 @@ final class ScreenRenderer {
         if (a.amounts.balancesHidden) return insights.hidden();
         PortfolioAnalytics.Snapshot data;
         try {
-            data = a.records.analyticsSnapshot();
+            data = a.records.shownSnapshot();
         } catch (IllegalArgumentException ex) {
             return insights.failed(ex.getMessage());
         }

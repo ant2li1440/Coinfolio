@@ -33,6 +33,8 @@ final class LedgerEvents {
         if (ledgerContents) {
             a.records.forgetFigures();
             a.screen.historicalInputsDirty = true;
+            // An earlier purchase may need the rates of earlier days.
+            a.currency.refreshDayRates();
         }
         services.backupStager().queue();
         if (!anyChange) {

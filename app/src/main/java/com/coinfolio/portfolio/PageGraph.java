@@ -202,7 +202,7 @@ final class PageGraph {
         analyticsPage = new AnalyticsPage(a, a.kit, a.logos, a.timers, new AnalyticsPage.Host() {
             @Override public boolean ledgerReady() { return a.services.sync().ready(); }
             @Override public boolean amountsHidden() { return a.amounts.balancesHidden; }
-            @Override public PortfolioAnalytics.Snapshot snapshot() { return a.records.analyticsSnapshot(); }
+            @Override public PortfolioAnalytics.Snapshot snapshot() { return a.records.shownSnapshot(); }
             @Override public AnalyticsViewModel model() {
                 return new ViewModelProvider(a).get(AnalyticsViewModel.class);
             }
@@ -234,7 +234,7 @@ final class PageGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public Portfolio.Holding holding(String coin){return a.records.holding(coin);}
+            @Override public Portfolio.Holding holding(String coin){return a.records.shownHolding(coin);}
             @Override public Double holdingValue(Portfolio.Holding h){return a.records.holdingValue(h);}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
             @Override public Map<String,Integer> ranks(){return a.models.quotesModel().getRanks();}

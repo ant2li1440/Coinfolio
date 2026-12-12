@@ -80,7 +80,8 @@ final class HomeGraph {
         if(homeSummary==null)homeSummary=new HomeSummary(a,a.kit,a.motion,new HomeSummary.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
+            @Override public PortfolioAnalytics.Snapshot storedSnapshot(){return a.records.analyticsSnapshot();}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
@@ -128,7 +129,7 @@ final class HomeGraph {
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.OtherAsset> otherAssets(){return a.records.otherAssets;}
             @Override public PortfolioAnalytics.Snapshot snapshot(){
-                try{return a.records.analyticsSnapshot();}catch(IllegalArgumentException ex){return null;}
+                try{return a.records.shownSnapshot();}catch(IllegalArgumentException ex){return null;}
             }
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public void openOperations(String coin){
@@ -160,7 +161,7 @@ final class HomeGraph {
         if(portfolioRows==null)portfolioRows=new PortfolioRows(a,a.kit,a.motion,new PortfolioRows.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
-            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.analyticsSnapshot();}
+            @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
             @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}

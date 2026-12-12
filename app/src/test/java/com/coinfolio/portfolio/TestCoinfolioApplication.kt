@@ -4,7 +4,10 @@ import android.os.Looper
 import android.view.Choreographer
 import android.view.View
 import androidx.compose.ui.platform.AndroidUiDispatcher
+import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.SaidCrashReports
+import java.io.File
+import java.io.IOException
 import java.lang.reflect.Method
 import kotlin.coroutines.ContinuationInterceptor
 import org.robolectric.Shadows.shadowOf
@@ -27,9 +30,14 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
  *   one, a millisecond on, until the clock has caught up — thousands of empty frames, more with every test.
  */
 class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplication {
-    /** Crashlytics is not told the settings' choice: a stand-in is, which the tests read (CrashReportsTest). */
+    /**
+     * Crashlytics is not told the settings' choice: a stand-in is, which the tests read (CrashReportsTest). The daily
+     * rates of the display currency are not asked of Frankfurter: there are none unless a test puts its own.
+     */
     override fun onCreate() {
         container.replaceCrashReports(SaidCrashReports())
+        val offline = FxHistory.Source { _, _, _ -> throw IOException("no network in unit tests") }
+        container.replaceFxHistory(FxHistory(File(cacheDir, "fx-rates"), offline))
         super.onCreate()
     }
 

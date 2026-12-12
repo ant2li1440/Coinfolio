@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.DisplayLedger;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 
@@ -13,6 +14,9 @@ import java.util.Map;
  * The records of the open portfolio as the screens read them: purchases, balance operations,
  * other assets and the coins added by hand, with the holdings and the analytics snapshot worked
  * out from them once and kept until the records or the prices change. Ledger sync fills the lists.
+ * The holdings and the snapshot come twice: in dollars as stored, for what is saved, exported and
+ * checked; and as the pages show them ("shown"), each record at the rate of its day in the display
+ * currency (DisplayLedger), the same in dollars.
  */
 final class OpenLedger {
     interface Host {
@@ -23,6 +27,8 @@ final class OpenLedger {
         String quantity(double n);
         /** The app's text [id] in the language it shows, with [args] in its places. */
         String text(int id, Object... args);
+        /** The display currency today: its rate now and the rates of past days known so far. */
+        DisplayLedger.Display display();
     }
 
     final List<Portfolio.Purchase> purchases = new ArrayList<>();
@@ -31,6 +37,9 @@ final class OpenLedger {
     final Map<String, Portfolio.Asset> customAssets = new LinkedHashMap<>();
     private List<Portfolio.Holding> calculatedHoldings;
     PortfolioAnalytics.Snapshot calculatedAnalytics;
+    private DisplayLedger shownLedger;
+    private List<Portfolio.Holding> shownHoldings;
+    private PortfolioAnalytics.Snapshot shownAnalytics;
 
     private final Host host;
 
@@ -42,11 +51,23 @@ final class OpenLedger {
     void forgetFigures() {
         calculatedHoldings = null;
         calculatedAnalytics = null;
+        forgetShown();
     }
 
     /** Prices or the number format changed: the analytics are worked out again when next read. */
     void forgetAnalytics() {
         calculatedAnalytics = null;
+        shownAnalytics = null;
+    }
+
+    /**
+     * The display currency, its rate now or the rates of past days changed: the shown figures are
+     * worked out again when next read.
+     */
+    void forgetShown() {
+        shownLedger = null;
+        shownHoldings = null;
+        shownAnalytics = null;
     }
 
     private List<Portfolio.Holding> currentHoldings() {
@@ -74,6 +95,41 @@ final class OpenLedger {
         if (calculatedAnalytics == null)
             calculatedAnalytics = PortfolioAnalytics.calculate(currentHoldings(), host.quotes(), host.ranks());
         return calculatedAnalytics;
+    }
+
+    /** The records as the pages count them; the same lists in dollars or without today's rate. */
+    DisplayLedger shownLedger() {
+        if (shownLedger == null) shownLedger = DisplayLedger.of(purchases, balanceOperations, host.display());
+        return shownLedger;
+    }
+
+    /** Whether the pages count the records as stored (in dollars, or without today's rate). */
+    private boolean shownAsStored() {
+        DisplayLedger shown = shownLedger();
+        return shown.purchases == purchases && shown.operations == balanceOperations;
+    }
+
+    private List<Portfolio.Holding> shownHoldings() {
+        if (shownAsStored()) return currentHoldings();
+        if (shownHoldings == null) {
+            DisplayLedger shown = shownLedger();
+            shownHoldings = Portfolio.holdings(shown.purchases, shown.operations);
+        }
+        return shownHoldings;
+    }
+
+    /** The holding of [coin] as the pages show it, or null when it has no records. */
+    Portfolio.Holding shownHolding(String coin) {
+        for (Portfolio.Holding h : shownHoldings()) if (h.coin.equals(coin)) return h;
+        return null;
+    }
+
+    /** The analytics as the pages show them: each record at the rate of its day in the display currency. */
+    PortfolioAnalytics.Snapshot shownSnapshot() {
+        if (shownAsStored()) return analyticsSnapshot();
+        if (shownAnalytics == null)
+            shownAnalytics = PortfolioAnalytics.calculate(shownHoldings(), host.quotes(), host.ranks());
+        return shownAnalytics;
     }
 
     /** A repair may improve an existing inconsistent balance, but may not deepen any deficit. */

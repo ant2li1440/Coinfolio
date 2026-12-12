@@ -2,18 +2,34 @@ package com.coinfolio.portfolio;
 
 import android.content.SharedPreferences;
 
+import com.coinfolio.portfolio.domain.DisplayLedger;
+
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The currency amounts are shown in: the saved exchange rates from USD, the choice of currency,
- * and a redraw when fresh rates change what a valuation page shows.
+ * The currency amounts are shown in: the saved exchange rates from USD, the choice of currency, the
+ * rates of past days for amounts at the rates of their days, and a redraw when fresh rates change what
+ * a valuation page shows.
  */
 final class DisplayCurrency {
     private final MainActivity a;
+    private final DisplayRates dayRates;
 
     DisplayCurrency(MainActivity a) {
         this.a = a;
+        dayRates = new DisplayRates(() -> AppContainer.of(a).getFxHistory(), SerialWork.io(), this::ratesChanged);
+    }
+
+    /** The display currency today, for the records as the pages count them (DisplayLedger). */
+    DisplayLedger.Display display() {
+        return dayRates.display(LocalDate.now());
+    }
+
+    /** Brings the rates of past days up to date for the open portfolio's records, when they are not. */
+    void refreshDayRates() {
+        dayRates.refresh(a, DisplayRates.firstDay(a.records.purchases, a.records.balanceOperations), LocalDate.now());
     }
 
     /** Reads the last saved rates, so amounts open in the chosen currency before the network answers. */
@@ -32,8 +48,20 @@ final class DisplayCurrency {
         boolean changed = !rates.equals(Formats.getRates());
         Formats.setRates(new HashMap<>(rates));
         FiatRates.save(a.getPreferences(MainActivity.MODE_PRIVATE), rates);
-        if (changed && !"USD".equals(Formats.getCurrency()) && displaysValuation()
-                && !a.pages.analyticsPage().refreshInPlace()) a.render();
+        refreshDayRates();
+        if (!changed || "USD".equals(Formats.getCurrency())) return;
+        a.records.forgetShown();
+        redrawValuation();
+    }
+
+    /** Other rates of past days came: the records are counted again and a valuation page redrawn. */
+    private void ratesChanged() {
+        a.records.forgetShown();
+        redrawValuation();
+    }
+
+    private void redrawValuation() {
+        if (displaysValuation() && !a.pages.analyticsPage().refreshInPlace()) a.render();
     }
 
     /** Opens the list of the display currencies; the one tapped becomes the display currency. */
@@ -44,6 +72,8 @@ final class DisplayCurrency {
     void setDisplayCurrency(String code) {
         a.models.settings().setCurrency(code);
         a.records.forgetAnalytics();
+        a.records.forgetShown();
+        refreshDayRates();
         if (Formats.rate() == null) a.toast(Texts.get(a, R.string.currency_rate_not_loaded, code));
         a.render();
     }
