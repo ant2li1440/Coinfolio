@@ -94,7 +94,7 @@ final class HomeGraph {
             }
             @Override public void showBooks(){a.pages.booksScreen().showList();}
             @Override public void toggleTheme(){AuroraTheme.toggle(a);a.look.applyAppearance(true);}
-            @Override public void setDisplayCurrency(String code){a.currency.setDisplayCurrency(code);}
+            @Override public void chooseDisplayCurrency(){a.currency.choose();}
             @Override public void openHistory(){a.go.openHistory();}
             @Override public void openToday(){a.nav.selectedSection="today";a.render();}
             @Override public void openInsights(){

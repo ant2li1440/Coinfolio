@@ -76,7 +76,7 @@ class TodayCardLookTest {
         override fun bookName() = "Основной"
         override fun showBooks() = Unit
         override fun toggleTheme() = Unit
-        override fun setDisplayCurrency(code: String) = Unit
+        override fun chooseDisplayCurrency() = Unit
         override fun openHistory() = Unit
         override fun openToday() = Unit
         override fun openInsights() = Unit

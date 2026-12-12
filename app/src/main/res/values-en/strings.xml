@@ -87,7 +87,8 @@
     <string name="round_amounts_note" formatted="false">$12,836 instead of $12,835.50 and −60% instead of −59.98%</string>
     <string name="display_currency">Display currency</string>
     <string name="currency_said">"Currency: "</string>
-    <string name="display_currency_note">Amounts are entered in USD and converted at the current rate.</string>
+    <string name="display_currency_note">Amounts are converted to this currency at the current rate.</string>
+    <string name="bitcoin_name">bitcoin</string>
     <string name="artworks">Artworks</string>
     <string name="show_artworks">Show artworks</string>
     <string name="art_change_at_launch">Change at launch</string>

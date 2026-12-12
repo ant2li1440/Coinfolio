@@ -36,6 +36,11 @@ final class DisplayCurrency {
                 && !a.pages.analyticsPage().refreshInPlace()) a.render();
     }
 
+    /** Opens the list of the display currencies; the one tapped becomes the display currency. */
+    void choose() {
+        DisplayCurrencies.choose(a.dialogs().question(), a, Formats.getCurrency(), this::setDisplayCurrency);
+    }
+
     void setDisplayCurrency(String code) {
         a.models.settings().setCurrency(code);
         a.records.forgetAnalytics();

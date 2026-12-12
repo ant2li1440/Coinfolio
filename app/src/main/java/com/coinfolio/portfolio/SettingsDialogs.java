@@ -7,7 +7,6 @@ import android.app.TimePickerDialog;
 import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormButton;
 import com.coinfolio.portfolio.ui.kit.FormCheck;
-import com.coinfolio.portfolio.ui.kit.FormChoice;
 import com.coinfolio.portfolio.ui.kit.FormChoices;
 import com.coinfolio.portfolio.ui.kit.FormEdges;
 import com.coinfolio.portfolio.ui.kit.FormPart;
@@ -145,15 +144,14 @@ final class SettingsDialogs {
         })));
         form.add(KitForm.remark(text(R.string.round_amounts_note), 12, FormTone.MUTED, false));
         form.add(KitForm.remark(text(R.string.display_currency), 12, FormTone.MUTED, true));
-        List<String> codes = Arrays.asList(Formats.CURRENCIES);
-        FormChoice[] currencies = new FormChoice[1];
-        String said = text(R.string.currency_said);
-        currencies[0] = new FormChoice(codes, codes.indexOf(Formats.getCurrency()), said, index -> {
-            host.setDisplayCurrency(Formats.CURRENCIES[index]);
-            // The dialog stays open: its row shows the currency now chosen, even before its rate comes.
-            currencies[0].show(codes.indexOf(Formats.getCurrency()));
-        });
-        form.add(KitForm.options(currencies[0]));
+        // A button with the currency: a tap opens the list of them. The dialog stays open after a choice, its button
+        // saying the currency now chosen, even before its rate comes.
+        FormButton currency = new FormButton(DisplayCurrencies.row(activity, Formats.getCurrency()), false, () -> { });
+        currency.setAction(() -> DisplayCurrencies.choose(host.question(), activity, Formats.getCurrency(), code -> {
+            host.setDisplayCurrency(code);
+            currency.setTitle(DisplayCurrencies.row(activity, code));
+        }));
+        form.add(KitForm.button(currency));
         form.add(KitForm.remark(text(R.string.display_currency_note), 12, FormTone.MUTED, false));
         addLivingArt(form);
         // Taller than a phone's screen: it scrolls between the title and «Закрыть».

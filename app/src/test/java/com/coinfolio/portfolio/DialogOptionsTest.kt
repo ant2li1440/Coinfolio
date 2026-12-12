@@ -15,7 +15,6 @@ import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.KitOptions
 import com.coinfolio.portfolio.ui.kit.OptionRow
-import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import java.util.function.BooleanSupplier
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -31,9 +30,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The rows of currencies in the «Другой актив» form and in «Внешний вид», shown as the app shows its dialogs
- * (AccountDialogs, which colours a dialog's texts when it shows it and when the theme changes): each is drawn
- * exactly as the same row on a page, in the theme of the moment.
+ * The row of currencies in the «Другой актив» form, shown as the app shows its dialogs (AccountDialogs, which colours
+ * a dialog's texts when it shows it and when the theme changes): it is drawn exactly as the same row on a page, in the
+ * theme of the moment. («Внешний вид» has a button that opens the list of the currencies instead: SettingsDialogsTest.)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -47,7 +46,6 @@ class DialogOptionsTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private var form: Dialog? = null
-    private var appearance: Dialog? = null
 
     private val assets = OtherAssetsScreen(activity, kit, motion, object : OtherAssetsScreen.Host {
         override fun amountsHidden() = false
@@ -67,22 +65,6 @@ class DialogOptionsTest {
             form = dialog
             dialogs.showForm(dialog)
         }
-    })
-
-    private val settings = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
-        override fun settings() = SettingsViewModel(AppContainer.of(activity).settings)
-        override fun question(): KitDialog.Builder = dialogs.question()
-        override fun show(dialog: Dialog) {
-            appearance = dialog
-            dialogs.show(dialog)
-        }
-        override fun render() = Unit
-        override fun recreate() = Unit
-        override fun requestNotifications() = Unit
-        override fun setAppearance(mode: String) = Unit
-        override fun setDisplayCurrency(code: String) = Unit
-        override fun formatChanged() = Unit
-        override fun versionName() = "9.9.9"
     })
 
     @Before fun start() {
@@ -198,20 +180,6 @@ class DialogOptionsTest {
         dialogs.restyle()
         val (expected, drawn) = formRow(0)
         assertDrawnAs("DialogOptionsTest-form-restyled", expected, drawn)
-    }
-
-    /** On a screen tall enough for the whole of «Внешний вид», so that no part of the row is scrolled away. */
-    @Config(qualifiers = "h1600dp")
-    @Test
-    fun appearanceCurrenciesAreDrawnAsOnAPage() {
-        for (mode in listOf("light", "dark")) {
-            theme(mode)
-            settings.showAppearance()
-            val (box, drawn) = drawnRow(appearance!!.window!!.decorView, Formats.CURRENCIES.size)
-            val expected = pageRow(Formats.CURRENCIES, 0, box)
-            assertDrawnAs("DialogOptionsTest-appearance-$mode", expected, drawn)
-            dialogs.dismissAll()
-        }
     }
 
     private companion object {
