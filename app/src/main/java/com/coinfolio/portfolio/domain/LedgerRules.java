@@ -88,6 +88,8 @@ final class LedgerRules {
             throw new IllegalArgumentException(UserTexts.get(R.string.invalid_coingecko_id));
         if (!Double.isFinite(purchase.quantity) || purchase.quantity <= 0 || purchase.quantity > MAX_INPUT)
             throw new IllegalArgumentException(UserTexts.get(R.string.quantity_range));
+        // The deal first: its own figures say better what is wrong than the USD ones worked out from them.
+        if (purchase.deal != null) validate(purchase.deal);
         if (!Double.isFinite(purchase.price) || purchase.price < 0 || purchase.price > MAX_INPUT)
             throw new IllegalArgumentException(UserTexts.get(R.string.price_range));
         if (!Double.isFinite(purchase.quantity * purchase.price))
@@ -97,6 +99,18 @@ final class LedgerRules {
         final LocalDate date = parseIsoDate(purchase.date);
         if (date.isAfter(LocalDate.now()))
             throw new IllegalArgumentException(UserTexts.get(R.string.purchase_date_future));
+    }
+
+    /** The currency, price, amount and rate of a purchase paid in another currency. */
+    static void validate(Deal deal) {
+        if (!Deal.validCurrency(deal.currency))
+            throw new IllegalArgumentException(UserTexts.get(R.string.deal_currency_invalid));
+        if (!Double.isFinite(deal.price) || deal.price < 0 || deal.price > MAX_INPUT)
+            throw new IllegalArgumentException(UserTexts.get(R.string.deal_price_range));
+        if (!Double.isFinite(deal.amount) || deal.amount < 0 || deal.amount > MAX_INVESTED)
+            throw new IllegalArgumentException(UserTexts.get(R.string.deal_amount_range));
+        if (!Double.isFinite(deal.usdRate) || deal.usdRate <= 0 || deal.usdRate > Deal.MAX_USD_RATE)
+            throw new IllegalArgumentException(UserTexts.get(R.string.deal_rate_range));
     }
 
     public static void validate(BalanceOperation operation) {

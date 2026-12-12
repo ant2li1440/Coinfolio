@@ -81,6 +81,11 @@ public final class Portfolio {
     /** Strictly converts day-first entry to the ISO date used in storage. */
     public static String parseDisplayDate(String displayed) { return LedgerRules.parseDisplayDate(displayed); }
 
+    /**
+     * A purchase. [price] (of one coin) and [invested] (the amount paid) are in USD, and every calculation uses
+     * them. A purchase paid in another currency also keeps its [deal] as made; its USD price and amount are the
+     * deal's at the deal's rate. A purchase made in USD has no deal.
+     */
     public static final class Purchase {
         public final String id;
         public final String coin;
@@ -88,6 +93,7 @@ public final class Portfolio {
         public final double price;
         public final String date;
         public final double invested;
+        public final Deal deal;
 
         /** Compatibility for records created before an explicit amount was stored. */
         public Purchase(String id, String coin, double quantity, double price, String date) {
@@ -96,12 +102,23 @@ public final class Portfolio {
 
         public Purchase(String id, String coin, double quantity, double price, String date,
                         double invested) {
+            this(id, coin, quantity, price, date, invested, null);
+        }
+
+        /** A purchase paid in another currency: [deal] as made, counted in USD at its rate. */
+        public Purchase(String id, String coin, double quantity, String date, Deal deal) {
+            this(id, coin, quantity, deal.usdPrice(), date, deal.usdAmount(), deal);
+        }
+
+        private Purchase(String id, String coin, double quantity, double price, String date,
+                         double invested, Deal deal) {
             this.id = id;
             this.coin = coin;
             this.quantity = quantity;
             this.price = price;
             this.date = date;
             this.invested = invested;
+            this.deal = deal;
         }
     }
 

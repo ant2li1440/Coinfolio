@@ -1,10 +1,12 @@
 package com.coinfolio.portfolio.data
 
 import com.coinfolio.portfolio.AppLanguage
+import com.coinfolio.portfolio.domain.Deal
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -98,6 +100,52 @@ class CloudDocumentsContractTest {
         assertEquals("Некорректный идентификатор покупки.", refused("parse", document("bad id", good)))
     }
 
+    @Test fun aPurchaseInAnotherCurrencyIsStoredWithItsDealAndNoUsdPriceOrAmount() {
+        val purchase = Portfolio.Purchase("p1", "bitcoin", 0.5, "2024-01-10", Deal("EUR", 32000.0, 16080.0, 1.25))
+        assertEquals(
+            mapOf("coin" to "bitcoin", "quantity" to 0.5, "date" to "2024-01-10", "currency" to "EUR",
+                "dealPrice" to 32000.0, "dealAmount" to 16080.0, "usdRate" to 1.25),
+            write("fields", purchase),
+        )
+    }
+
+    @Test fun aStoredPurchaseInAnotherCurrencyReadsBackInUsdAtItsRate() {
+        val read = call("parse", document("p1", IN_EUR)) as Portfolio.Purchase
+        assertEquals(listOf("p1", "bitcoin", "2024-01-10"), listOf(read.id, read.coin, read.date))
+        assertEquals(0.5, read.quantity, 0.0)
+        // 32 000 EUR and 16 080 EUR at 1.25 USD for a euro, to the last bit.
+        assertEquals(40000.0, read.price, 0.0)
+        assertEquals(20100.0, read.invested, 0.0)
+        val deal = read.deal!!
+        assertEquals("EUR", deal.currency)
+        assertEquals(listOf(32000.0, 16080.0, 1.25), listOf(deal.price, deal.amount, deal.usdRate))
+    }
+
+    @Test fun aStoredPurchaseInUsdHasNoDeal() {
+        val read = call("parse", document("p1", mapOf("coin" to "bitcoin", "quantity" to 0.5,
+            "price" to 40000.0, "date" to "2024-01-10", "invested" to 20100.0))) as Portfolio.Purchase
+        assertNull(read.deal)
+    }
+
+    @Test fun brokenPurchasesInAnotherCurrencyAreRefused() {
+        val broken = "Некорректная запись."
+        assertEquals(broken, refused("parse", document("p", IN_EUR + ("price" to 40000.0))))
+        assertEquals(broken, refused("parse", document("p", IN_EUR + ("invested" to 20100.0))))
+        assertEquals(broken, refused("parse", document("p", IN_EUR - "usdRate")))
+        assertEquals(broken, refused("parse", document("p", IN_EUR + ("dealAmount" to "16080"))))
+        assertEquals(broken, refused("parse", document("p", IN_EUR + ("currency" to 978L))))
+        val currency = "Валюта покупки — это трёхбуквенный код, кроме USD."
+        assertEquals(currency, refused("parse", document("p", IN_EUR + ("currency" to "USD"))))
+        assertEquals(currency, refused("parse", document("p", IN_EUR + ("currency" to "eur"))))
+        val rate = "Курс валюты к USD должен быть больше нуля и не превышать 1 000 000."
+        assertEquals(rate, refused("parse", document("p", IN_EUR + ("usdRate" to 0.0))))
+        assertEquals(rate, refused("parse", document("p", IN_EUR + ("usdRate" to 2e6))))
+        assertEquals("Цена в валюте покупки должна быть неотрицательной и не превышать 10¹⁵.",
+            refused("parse", document("p", IN_EUR + ("dealPrice" to -1.0))))
+        assertEquals("Сумма в валюте покупки должна быть неотрицательной и не превышать 10³⁰.",
+            refused("parse", document("p", IN_EUR + ("dealAmount" to 2e30))))
+    }
+
     @Test fun anAssetIsStoredWithItsNameAndSymbol() {
         assertEquals(mapOf("name" to "My Token", "symbol" to "MTK"),
             write("assetFields", Portfolio.Asset("my-token", "MTK", "My Token", "◈")))
@@ -140,5 +188,11 @@ class CloudDocumentsContractTest {
         assertEquals("Некорректная продажа.", refused("parseBalanceOperation", document("s", sale - "proceeds")))
         assertEquals("Некорректный идентификатор операции с балансом.",
             refused("parseBalanceOperation", document("a/b", sale)))
+    }
+
+    private companion object {
+        /** 0.5 BTC bought for euros: 32 000 EUR a coin, 16 080 EUR in all, at 1.25 USD for a euro that day. */
+        val IN_EUR = mapOf("coin" to "bitcoin", "quantity" to 0.5, "date" to "2024-01-10", "currency" to "EUR",
+            "dealPrice" to 32000L, "dealAmount" to 16080.0, "usdRate" to 1.25)
     }
 }

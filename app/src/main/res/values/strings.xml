@@ -824,6 +824,10 @@
     <string name="price_range">Цена должна быть неотрицательной и не превышать 10¹⁵ USD.</string>
     <string name="purchase_too_large">Сумма покупки слишком велика.</string>
     <string name="invested_range">Вложенная сумма должна быть неотрицательной и не превышать 10³⁰ USD.</string>
+    <string name="deal_currency_invalid">Валюта покупки — это трёхбуквенный код, кроме USD.</string>
+    <string name="deal_price_range">Цена в валюте покупки должна быть неотрицательной и не превышать 10¹⁵.</string>
+    <string name="deal_amount_range">Сумма в валюте покупки должна быть неотрицательной и не превышать 10³⁰.</string>
+    <string name="deal_rate_range">Курс валюты к USD должен быть больше нуля и не превышать 1 000 000.</string>
     <string name="purchase_date_future">Дата покупки должна быть не позднее сегодняшнего дня.</string>
     <string name="no_operation">Операция с балансом не указана.</string>
     <string name="operation_type_choice">Укажите тип операции: комиссия, корректировка, продажа или начисление.</string>
