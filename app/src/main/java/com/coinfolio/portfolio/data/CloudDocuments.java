@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.data;
 
 import com.coinfolio.portfolio.R;
+import com.coinfolio.portfolio.domain.Deal;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.UserTexts;
 
@@ -37,18 +38,31 @@ final class CloudDocuments {
         Portfolio.validate(operation);
     }
 
+    /**
+     * A purchase in USD stores its price and amount. One paid in another currency stores the deal instead and
+     * no price or invested, so versions that know only USD skip it rather than count its amounts as dollars.
+     */
     static Map<String, Object> fields(Portfolio.Purchase purchase) {
         Map<String, Object> result = new HashMap<>();
         result.put("coin", purchase.coin);
         result.put("quantity", purchase.quantity);
-        result.put("price", purchase.price);
         result.put("date", purchase.date);
-        result.put("invested", purchase.invested);
+        Deal deal = purchase.deal;
+        if (deal == null) {
+            result.put("price", purchase.price);
+            result.put("invested", purchase.invested);
+        } else {
+            result.put("currency", deal.currency);
+            result.put("dealPrice", deal.price);
+            result.put("dealAmount", deal.amount);
+            result.put("usdRate", deal.usdRate);
+        }
         result.put("updatedAt", FieldValue.serverTimestamp());
         return result;
     }
 
     static Portfolio.Purchase parse(DocumentSnapshot document) {
+        if (document.contains("currency")) return parseDeal(document);
         Object coin = document.get("coin");
         Object quantity = document.get("quantity");
         Object price = document.get("price");
@@ -70,6 +84,29 @@ final class CloudDocuments {
         Portfolio.Purchase purchase = new Portfolio.Purchase(document.getId(), (String) coin,
                 ((Number) quantity).doubleValue(), ((Number) price).doubleValue(), (String) date,
                 amount);
+        validate(purchase);
+        return purchase;
+    }
+
+    /** A purchase paid in another currency: its own fields only; one with a USD price or amount too is malformed. */
+    private static Portfolio.Purchase parseDeal(DocumentSnapshot document) {
+        Object coin = document.get("coin");
+        Object quantity = document.get("quantity");
+        Object date = document.get("date");
+        Object currency = document.get("currency");
+        Object price = document.get("dealPrice");
+        Object amount = document.get("dealAmount");
+        Object rate = document.get("usdRate");
+        boolean typed = coin instanceof String && quantity instanceof Number && date instanceof String
+                && currency instanceof String && price instanceof Number && amount instanceof Number
+                && rate instanceof Number;
+        if (!typed || document.contains("price") || document.contains("invested")) {
+            throw new IllegalArgumentException(UserTexts.get(R.string.invalid_record));
+        }
+        Deal deal = new Deal((String) currency, ((Number) price).doubleValue(), ((Number) amount).doubleValue(),
+                ((Number) rate).doubleValue());
+        Portfolio.Purchase purchase = new Portfolio.Purchase(document.getId(), (String) coin,
+                ((Number) quantity).doubleValue(), (String) date, deal);
         validate(purchase);
         return purchase;
     }

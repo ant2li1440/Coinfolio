@@ -35,9 +35,9 @@ import org.junit.Test;
  * Prices now: BTC 80 000, ETH 3 500, SOL 200.
  */
 public class GoldenLedgerTest {
-    static final double CENT = 0.005;
+    public static final double CENT = 0.005;
 
-    static List<Portfolio.Purchase> purchases() {
+    public static List<Portfolio.Purchase> purchases() {
         return Arrays.asList(
             new Portfolio.Purchase("p1", "bitcoin", 0.5, 40000, "2024-01-10", 20100),
             new Portfolio.Purchase("p2", "bitcoin", 0.25, 60000, "2024-03-05", 15050),
@@ -45,7 +45,7 @@ public class GoldenLedgerTest {
             new Portfolio.Purchase("p4", "solana", 100, 100, "2024-02-15", 10000));
     }
 
-    static List<Portfolio.BalanceOperation> operations() {
+    public static List<Portfolio.BalanceOperation> operations() {
         return Arrays.asList(
             new Portfolio.BalanceOperation("f1", "bitcoin", Portfolio.FEE, -0.002, "2024-04-01", "withdrawal"),
             new Portfolio.BalanceOperation("a1", "bitcoin", Portfolio.ADJUSTMENT, 0.001, "2024-05-01", ""),
@@ -54,7 +54,7 @@ public class GoldenLedgerTest {
             Portfolio.BalanceOperation.sale("s2", "solana", 100, 150, 15000, "2024-08-01", ""));
     }
 
-    static Map<String, Double> prices() {
+    public static Map<String, Double> prices() {
         Map<String, Double> p = new HashMap<>();
         p.put("bitcoin", 80000.0); p.put("ethereum", 3500.0); p.put("solana", 200.0);
         return p;

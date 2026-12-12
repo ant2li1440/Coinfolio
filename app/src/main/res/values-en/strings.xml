@@ -652,6 +652,10 @@
     <string name="price_range">The price must be non-negative and at most 10¹⁵ USD.</string>
     <string name="purchase_too_large">The purchase amount is too large.</string>
     <string name="invested_range">The invested amount must be non-negative and at most 10³⁰ USD.</string>
+    <string name="deal_currency_invalid">The purchase currency is a three-letter code other than USD.</string>
+    <string name="deal_price_range">The price in the purchase currency must be non-negative and at most 10¹⁵.</string>
+    <string name="deal_amount_range">The amount in the purchase currency must be non-negative and at most 10³⁰.</string>
+    <string name="deal_rate_range">The currency\'s rate to USD must be above zero and at most 1,000,000.</string>
     <string name="purchase_date_future">The purchase date cannot be later than today.</string>
     <string name="no_operation">No balance operation given.</string>
     <string name="operation_type_choice">Choose the operation type: fee, adjustment, sale or income.</string>
