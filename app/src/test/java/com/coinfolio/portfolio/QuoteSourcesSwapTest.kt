@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
@@ -21,8 +22,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33])
 class QuoteSourcesSwapTest {
     private fun pricing(price: Double) = object : QuoteSources {
-        override fun markets(ids: Set<String>) = CoinGeckoClient.MarketSnapshot(ids.associateWith { price }, emptyMap())
-        override fun exchangePrices(ids: Set<String>): Map<String, Double> = emptyMap()
+        override val providers = listOf(
+            PriceProvider { ids -> CoinGeckoClient.MarketSnapshot(ids.associateWith { price }, emptyMap()) },
+        )
         override fun fiatRates(): Map<String, Double> = throw IOException("no rates")
     }
 

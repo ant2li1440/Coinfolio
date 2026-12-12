@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.ui.quotes
 import android.content.Context
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
@@ -40,11 +41,12 @@ class QuotesViewModelTest {
 
     private class Fake(var prices: Map<String, Double>) : QuoteSources {
         var calls = 0
-        override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot {
-            calls++
-            return CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, mapOf("bitcoin" to 1))
-        }
-        override fun exchangePrices(ids: Set<String>): Map<String, Double> = emptyMap()
+        override val providers = listOf(
+            PriceProvider { ids ->
+                calls++
+                CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, mapOf("bitcoin" to 1))
+            },
+        )
         override fun fiatRates(): Map<String, Double> = mapOf("EUR" to .92)
     }
 

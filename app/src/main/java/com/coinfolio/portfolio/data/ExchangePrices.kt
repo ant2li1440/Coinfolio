@@ -16,36 +16,27 @@ object ExchangePrices {
     private const val BINANCE = "https://data-api.binance.vision/api/v3/ticker/price"
     private const val OKX = "https://www.okx.com/api/v5/market/tickers?instType=SPOT"
 
-    @JvmStatic fun prices(ids: Collection<String>): Map<String, Double> =
-        pick(ids, { binanceUsdt(get(BINANCE)) }, { okxUsdt(get(OKX)) })
+    /** Binance, then OKX: fallback price providers for the coins the main source did not price. */
+    @JvmStatic fun fallbacks(): List<PriceProvider> = fallbacks({ binanceUsdt(get(BINANCE)) }, { okxUsdt(get(OKX)) })
+
+    /** [fallbacks] that read the whole ticker lists from [binance] and [okx]; errors are passed on. */
+    @JvmStatic fun fallbacks(binance: () -> Map<String, Double>, okx: () -> Map<String, Double>): List<PriceProvider> =
+        listOf(binance, okx).map { tickers ->
+            PriceProvider { ids -> CoinGeckoClient.MarketSnapshot(curated(ids, tickers), emptyMap()) }
+        }
 
     /**
-     * The curated coins among [ids] priced from [binance] first, then [okx] for those still missing
-     * (asked only then). Each reads a whole ticker list as base ticker → USDT price; one that fails
-     * adds nothing.
+     * The curated coins among [ids] → the price of their ticker in [tickers] (base ticker → USDT price).
+     * [tickers] is read only when there is such a coin; an error in it is passed on.
      */
-    @JvmStatic fun pick(
-        ids: Collection<String>,
-        binance: () -> Map<String, Double>,
-        okx: () -> Map<String, Double>,
-    ): Map<String, Double> {
+    @JvmStatic fun curated(ids: Collection<String>, tickers: () -> Map<String, Double>): Map<String, Double> {
         val bases = LinkedHashMap<String, String>()
         for (id in ids) BinanceHistoryClient.symbol(id)?.let { bases[id] = it.removeSuffix("USDT") }
         if (bases.isEmpty()) return emptyMap()
+        val usdt = tickers()
         val out = LinkedHashMap<String, Double>()
-        fill(out, bases, binance)
-        if (out.size < bases.size) fill(out, bases, okx)
+        for ((id, base) in bases) usdt[base]?.let { out[id] = it }
         return out
-    }
-
-    /** Adds to [out] the price of each coin of [bases] still missing there; [tickers] that fail add nothing. */
-    private fun fill(out: MutableMap<String, Double>, bases: Map<String, String>, tickers: () -> Map<String, Double>) {
-        val usdt = try {
-            tickers()
-        } catch (ignored: Exception) {
-            return
-        }
-        for ((id, base) in bases) if (id !in out) usdt[base]?.let { out[id] = it }
     }
 
     /** Binance's ticker list: base ticker → price of its USDT pair, finite positive prices only. */

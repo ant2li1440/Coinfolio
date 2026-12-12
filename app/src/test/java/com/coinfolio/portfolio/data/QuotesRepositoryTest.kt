@@ -27,14 +27,16 @@ class QuotesRepositoryTest {
         val fiat: Map<String, Double>? = mapOf("EUR" to .92),
     ) : QuoteSources {
         val askedExchanges = mutableListOf<Set<String>>()
-        override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot {
-            val found = markets?.filterKeys { it in ids } ?: throw IOException("CoinGecko: 429")
-            return CoinGeckoClient.MarketSnapshot(found, ranks)
-        }
-        override fun exchangePrices(ids: Set<String>): Map<String, Double> {
-            askedExchanges += ids
-            return exchanges.filterKeys { it in ids }
-        }
+        override val providers = listOf(
+            PriceProvider { ids ->
+                val found = markets?.filterKeys { it in ids } ?: throw IOException("CoinGecko: 429")
+                CoinGeckoClient.MarketSnapshot(found, ranks)
+            },
+            PriceProvider { ids ->
+                askedExchanges += ids
+                CoinGeckoClient.MarketSnapshot(exchanges.filterKeys { it in ids }, emptyMap())
+            },
+        )
         override fun fiatRates() = fiat ?: throw IOException("no rates")
     }
 

@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.Portfolio
@@ -59,11 +60,12 @@ class QuoteControlsTest {
 
     private class Fake(var prices: Map<String, Double>) : QuoteSources {
         var calls = 0
-        override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot {
-            calls++
-            return CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, emptyMap())
-        }
-        override fun exchangePrices(ids: Set<String>): Map<String, Double> = emptyMap()
+        override val providers = listOf(
+            PriceProvider { ids ->
+                calls++
+                CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, emptyMap())
+            },
+        )
         override fun fiatRates(): Map<String, Double> = mapOf("EUR" to .92)
     }
 

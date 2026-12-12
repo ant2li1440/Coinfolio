@@ -1,7 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.app.Application
-import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import java.io.IOException
 
@@ -11,8 +11,7 @@ import java.io.IOException
  * mid-test. Here every source fails at once, as with no connection.
  */
 object OfflineQuotes : QuoteSources {
-    override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot = throw IOException("offline")
-    override fun exchangePrices(ids: Set<String>): Map<String, Double> = emptyMap()
+    override val providers = listOf(PriceProvider { throw IOException("offline") })
     override fun fiatRates(): Map<String, Double> = throw IOException("offline")
 
     /** Call before the activity is built. */

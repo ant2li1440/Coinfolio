@@ -11,6 +11,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.HistoryScreen.Page
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import java.io.File
 import java.io.FileOutputStream
@@ -204,9 +205,11 @@ class AnalyticsPageLookTest {
 
     /** Quote sources that answer with HistoryScreen's prices, bitcoin's raised to [NEW_PRICE]. */
     private object Dearer : QuoteSources {
-        override fun markets(ids: Set<String>) =
-            CoinGeckoClient.MarketSnapshot(HistoryScreen.QUOTES + (HistoryScreen.COIN to NEW_PRICE), emptyMap())
-        override fun exchangePrices(ids: Set<String>): Map<String, Double> = emptyMap()
+        override val providers = listOf(
+            PriceProvider {
+                CoinGeckoClient.MarketSnapshot(HistoryScreen.QUOTES + (HistoryScreen.COIN to NEW_PRICE), emptyMap())
+            },
+        )
         override fun fiatRates(): Map<String, Double> = throw IOException("offline")
     }
 

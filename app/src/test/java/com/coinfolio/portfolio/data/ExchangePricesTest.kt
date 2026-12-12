@@ -59,9 +59,15 @@ class ExchangePricesTest {
         }
     }
 
+    /** The exchanges as the app asks them: after a main source that priced nothing. */
+    private fun borrowed(ids: List<String>, binance: () -> Map<String, Double>, okx: () -> Map<String, Double>) =
+        PriceChain.ask(listOf(nothing) + ExchangePrices.fallbacks(binance, okx), ids.toSet()).snapshot!!.prices
+
+    private val nothing = PriceProvider { CoinGeckoClient.MarketSnapshot(emptyMap(), emptyMap()) }
+
     @Test fun onlyCuratedCoinsBorrowAnExchangePriceAndBinanceIsAskedFirst() {
         val asked = mutableListOf<String>()
-        val prices = ExchangePrices.pick(
+        val prices = borrowed(
             listOf("bitcoin", "ethereum", "obscure-token"),
             { asked += "binance"; mapOf("BTC" to 68400.0, "OBSCURE" to 9.0) },
             { asked += "okx"; mapOf("BTC" to 1.0, "ETH" to 3140.0) },
@@ -73,7 +79,7 @@ class ExchangePricesTest {
 
     @Test fun okxIsNotAskedWhenBinancePricedEveryCuratedCoin() {
         val asked = mutableListOf<String>()
-        val prices = ExchangePrices.pick(
+        val prices = borrowed(
             listOf("bitcoin", "obscure-token"),
             { asked += "binance"; mapOf("BTC" to 68400.0) },
             { asked += "okx"; emptyMap() },
@@ -84,20 +90,14 @@ class ExchangePricesTest {
 
     @Test fun aFailingExchangeAddsNothingAndTheOtherIsStillAsked() {
         val failing: () -> Map<String, Double> = { throw java.io.IOException("HTTP 451") }
-        assertEquals(
-            mapOf("bitcoin" to 68390.0),
-            ExchangePrices.pick(listOf("bitcoin"), failing, { mapOf("BTC" to 68390.0) }),
-        )
-        assertEquals(
-            mapOf("bitcoin" to 68400.0),
-            ExchangePrices.pick(listOf("bitcoin"), { mapOf("BTC" to 68400.0) }, failing),
-        )
-        assertEquals(emptyMap<String, Double>(), ExchangePrices.pick(listOf("bitcoin"), failing, failing))
+        assertEquals(mapOf("bitcoin" to 68390.0), borrowed(listOf("bitcoin"), failing, { mapOf("BTC" to 68390.0) }))
+        assertEquals(mapOf("bitcoin" to 68400.0), borrowed(listOf("bitcoin"), { mapOf("BTC" to 68400.0) }, failing))
+        assertEquals(emptyMap<String, Double>(), borrowed(listOf("bitcoin"), failing, failing))
     }
 
     @Test fun noExchangeIsAskedWithoutACuratedCoin() {
         val asked = mutableListOf<String>()
-        val prices = ExchangePrices.pick(
+        val prices = borrowed(
             listOf("obscure-token"),
             { asked += "binance"; emptyMap() },
             { asked += "okx"; emptyMap() },

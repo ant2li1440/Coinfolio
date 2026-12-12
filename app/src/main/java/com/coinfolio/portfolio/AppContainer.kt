@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.data.FirebaseAuthGateway
 import com.coinfolio.portfolio.data.FirebaseCrashReports
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.LiveQuoteSources
+import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.data.SettingsRepository
@@ -81,8 +82,7 @@ class AppContainer(context: Context) {
 
     /** Asks whichever sources are current at each refresh, so a test can swap them at any time. */
     private val currentQuoteSources = object : QuoteSources {
-        override fun markets(ids: Set<String>) = quoteSources.markets(ids)
-        override fun exchangePrices(ids: Set<String>) = quoteSources.exchangePrices(ids)
+        override val providers: List<PriceProvider> get() = quoteSources.providers
         override fun fiatRates() = quoteSources.fiatRates()
     }
 
