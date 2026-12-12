@@ -34,6 +34,24 @@ class ExchangePricesTest {
         assertEquals(emptyMap<String, Double>(), ExchangePrices.okxUsdt("""{"code":"50011","msg":"busy"}"""))
     }
 
+    @Test fun aPriceThatIsNotFiniteIsNotAPrice() {
+        // Text such as "Infinity" or "1e400" reads as an endless number; such a price is left out, never shown.
+        assertEquals(
+            mapOf("BTC" to 68400.1),
+            ExchangePrices.binanceUsdt(
+                """[{"symbol":"BTCUSDT","price":"68400.1"},{"symbol":"INFUSDT","price":"Infinity"},
+                {"symbol":"BIGUSDT","price":"1e400"},{"symbol":"NANUSDT","price":"NaN"}]""",
+            ),
+        )
+        assertEquals(
+            mapOf("BTC" to 68390.2),
+            ExchangePrices.okxUsdt(
+                """{"data":[{"instId":"BTC-USDT","last":"68390.2"},{"instId":"INF-USDT","last":"Infinity"},
+                {"instId":"BIG-USDT","last":"1e400"},{"instId":"NAN-USDT","last":"NaN"}]}""",
+            ),
+        )
+    }
+
     @Test fun aDamagedAnswerIsAnError() {
         for (read in listOf<(String) -> Map<String, Double>>(ExchangePrices::binanceUsdt, ExchangePrices::okxUsdt)) {
             val thrown = runCatching { read("<html>busy</html>") }.exceptionOrNull()

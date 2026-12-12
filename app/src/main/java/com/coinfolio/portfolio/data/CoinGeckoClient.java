@@ -134,7 +134,8 @@ public final class CoinGeckoClient {
 
     /**
      * Units of EUR, RUB and BTC per one US dollar, from CoinGecko's USDT and BTC prices
-     * (USDT tracks the dollar closely). Missing currencies are left out.
+     * (USDT tracks the dollar closely). Missing currencies are left out, and so is a rate that
+     * comes out endless or zero.
      */
     public static Map<String, Double> fiatRates() throws IOException {
         return parseFiatRates(get("/simple/price?ids=tether,bitcoin&vs_currencies=usd,eur,rub"));
@@ -148,13 +149,17 @@ public final class CoinGeckoClient {
         double usd = usdt == null ? Double.NaN : usdt.optDouble("usd", Double.NaN);
         if (usd > 0) {
             for (String code : new String[]{"eur", "rub"}) {
-                double v = usdt.optDouble(code, Double.NaN);
-                if (v > 0 && Double.isFinite(v / usd)) rates.put(code.toUpperCase(Locale.ROOT), v / usd);
+                double rate = usdt.optDouble(code, Double.NaN) / usd;
+                if (usable(rate)) rates.put(code.toUpperCase(Locale.ROOT), rate);
             }
         }
         double btcUsd = btc == null ? Double.NaN : btc.optDouble("usd", Double.NaN);
-        if (btcUsd > 0) rates.put("BTC", 1 / btcUsd);
+        if (btcUsd > 0 && usable(1 / btcUsd)) rates.put("BTC", 1 / btcUsd);
         return rates;
+    }
+
+    private static boolean usable(double rate) {
+        return Double.isFinite(rate) && rate > 0;
     }
 
     /** One coherent refresh of USD prices and CoinGecko's global market-cap ranks. */
