@@ -201,7 +201,7 @@ class CoinHeroLookTest {
                 "long" to listOf(LONG_NAME.uppercase(), LONG_TICKER, "#1234 по капитализации · цена $price"),
                 "no letter" to listOf("PLAIN", "PLN", "Цена $price"),
                 "source" to listOf(
-                    "BITCOIN", "BTC", "#1 по капитализации · цена $price", "Источник: CoinGecko · 12.12 10:15",
+                    "BITCOIN", "BTC", "#1 по капитализации · цена $price", "Источник: CoinGecko · 12.12\u00A010:15",
                 ),
                 "source no time" to listOf("BITCOIN", "BTC", "Цена $price", "Источник: Binance"),
             ),

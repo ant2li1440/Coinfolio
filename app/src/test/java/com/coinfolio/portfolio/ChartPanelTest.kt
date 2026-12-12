@@ -92,18 +92,21 @@ class ChartPanelTest {
 
     @Test fun timesAreShownInUtc() {
         val at = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 23 * 3_600_000L + 30 * 60_000L
-        assertEquals("01.03.2025 23:30 UTC", ChartPanel.historyTime(activity, at))
+        assertEquals("01.03.2025\u00A023:30\u00A0UTC", ChartPanel.historyTime(activity, at))
         assertEquals("01.03.2025", ChartPanel.axisTime(activity, at, false))
-        assertEquals("01.03 23:30", ChartPanel.axisTime(activity, at, true))
+        assertEquals("01.03\u00A023:30", ChartPanel.axisTime(activity, at, true))
     }
 
-    /** In English the same moments are written as English writes dates: the month by its name. */
+    /**
+     * In English the same moments are written as English writes dates: the month by its name. The spaces are
+     * no-break ones, so a line never ends inside a date.
+     */
     @Test fun inEnglishTimesAreWrittenWithTheMonthsName() {
         AppLanguage.use(true)
         val at = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 23 * 3_600_000L + 30 * 60_000L
-        assertEquals("1 Mar 2025 23:30 UTC", ChartPanel.historyTime(activity, at))
-        assertEquals("1 Mar 2025", ChartPanel.axisTime(activity, at, false))
-        assertEquals("1 Mar 23:30", ChartPanel.axisTime(activity, at, true))
+        assertEquals("1\u00A0Mar\u00A02025\u00A023:30\u00A0UTC", ChartPanel.historyTime(activity, at))
+        assertEquals("1\u00A0Mar\u00A02025", ChartPanel.axisTime(activity, at, false))
+        assertEquals("1\u00A0Mar\u00A023:30", ChartPanel.axisTime(activity, at, true))
     }
 
     @Test fun theChartHasItsExplanation() {
@@ -131,7 +134,7 @@ class ChartPanelTest {
         render(full, frame(), "portfolio/1m")
         idle()
         val shown = first!!
-        assertTrue(shown.toString(), shown.contains("Сейчас · 01.03.2025 12:00 UTC"))
+        assertTrue(shown.toString(), shown.contains("Сейчас · 01.03.2025\u00A012:00\u00A0UTC"))
         assertTrue(shown.toString(), shown.any { it.startsWith("Стоимость $100,00 · Вложено $90,00") })
     }
 
@@ -149,7 +152,7 @@ class ChartPanelTest {
         val square = Math.round(CALENDAR_DP * activity.resources.displayMetrics.density)
         assertEquals(Rect(at[0] + full.width - square, at[1], at[0] + full.width, at[1] + square), calendar.bounds)
         val date = UiNodes.texts(full).first()
-        assertEquals("Сейчас · 01.03.2025 12:00 UTC", date.value)
+        assertEquals("Сейчас · 01.03.2025\u00A012:00\u00A0UTC", date.value)
         assertEquals("The date goes up to the calendar", calendar.bounds.left, date.bounds.right)
         assertTrue(calendar.click())
         val picker = dialogs.single() as DatePickerDialog

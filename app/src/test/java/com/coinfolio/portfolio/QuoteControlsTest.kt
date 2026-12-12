@@ -227,7 +227,7 @@ class QuoteControlsTest {
         assertEquals(sources.from, model.sources)
         // In the order the sources are asked in, after the time of the prices.
         val said = status(panel)
-        assertTrue(said, said.matches(Regex("Цены: \\d\\d\\.\\d\\d \\d\\d:\\d\\d · CoinGecko, OKX")))
+        assertTrue(said, said.matches(Regex("Цены: \\d\\d\\.\\d\\d\u00A0\\d\\d:\\d\\d · CoinGecko, OKX")))
     }
 
     @Test fun theSamePricesFromAnotherSourceOrQuotedLaterAreDrawnAgain() = quotes {
