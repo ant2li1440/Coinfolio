@@ -33,6 +33,8 @@ data class AnalyticsState(
     val missing: List<String>,
     /** Time-weighted return since the first purchase: how the holdings did, top-ups excluded. */
     val portfolioReturn: Double? = null,
+    /** Records counted at today's rate, as the rate of their day is not known (DisplayLedger). */
+    val atTodaysRate: Int = 0,
 ) {
     /** Profit relative to the money put in: what the user's own money earned. */
     val profitPercent: Double? get() = if (profit == null || invested <= 0) null else 100 * profit / invested
@@ -92,9 +94,12 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
         private const val PREFIX = "analytics."
         private const val COMPACT_CONTRIBUTION = 6
 
-        /** The screen's figures from the calculated snapshot; [portfolioReturn] comes from the all-time chart. */
+        /**
+         * The screen's figures from the calculated snapshot; [portfolioReturn] comes from the all-time chart, and
+         * [atTodaysRate] records of the snapshot are counted at today's rate.
+         */
         @JvmStatic fun state(data: PortfolioAnalytics.Snapshot, assets: Assets, hidden: Boolean,
-                             portfolioReturn: Double?): AnalyticsState {
+                             portfolioReturn: Double?, atTodaysRate: Int = 0): AnalyticsState {
             val coins = data.rows.map { row ->
                 val a = assets.of(row.coin)
                 AnalyticsCoin(row.coin, a.symbol, a.name, a.glyph, row.invested ?: 0.0, row.value, row.profit,
@@ -102,7 +107,7 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
             }
             return AnalyticsState(hidden, data.invested, if (data.complete) data.totalValue else null,
                 if (data.complete) data.totalProfit else null, coins, data.missingQuotes.map { assets.of(it).symbol },
-                portfolioReturn)
+                portfolioReturn, atTodaysRate)
         }
 
         /** Best and worst coin by percent or by money; null with fewer than two coins to compare. */

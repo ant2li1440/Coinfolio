@@ -118,6 +118,11 @@ final class OpenLedger {
         return shownHoldings;
     }
 
+    /** How many records the pages count at today's rate, as the rate of their day is not known (DisplayLedger). */
+    int shownAtTodaysRate() {
+        return shownLedger().atTodaysRate;
+    }
+
     /** The holding of [coin] as the pages show it, or null when it has no records. */
     Portfolio.Holding shownHolding(String coin) {
         for (Portfolio.Holding h : shownHoldings()) if (h.coin.equals(coin)) return h;

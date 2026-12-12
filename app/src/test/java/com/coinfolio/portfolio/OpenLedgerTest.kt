@@ -67,6 +67,7 @@ class OpenLedgerTest {
         assertSame(ledger.balanceOperations, ledger.shownLedger().operations)
         assertSame(ledger.analyticsSnapshot(), ledger.shownSnapshot())
         assertSame(ledger.holding("bitcoin"), ledger.shownHolding("bitcoin"))
+        assertEquals(0, ledger.shownAtTodaysRate())
         euros(0.9)
         display = DisplayLedger.Display("EUR", null, today) { 0.95 }
         ledger.forgetShown()
@@ -81,6 +82,7 @@ class OpenLedgerTest {
         assertEquals("stored in dollars", 20000.0, ledger.holding("bitcoin")!!.cost, 1e-9)
         assertEquals("the ether's day is not known: today's rate", 4000.0, ledger.shownHolding("ethereum")!!.cost, 1e-9)
         assertEquals(1, ledger.shownLedger().atTodaysRate)
+        assertEquals(1, ledger.shownAtTodaysRate())
         assertNull(ledger.shownHolding("dogecoin"))
         val shown = ledger.shownSnapshot()
         assertEquals(19000 / 0.9 + 4000, shown.invested, 1e-6)

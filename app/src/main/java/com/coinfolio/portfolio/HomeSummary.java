@@ -58,6 +58,10 @@ final class HomeSummary {
         default PortfolioAnalytics.Snapshot storedSnapshot() {
             return snapshot();
         }
+        /** How many records [snapshot] counts at today's rate, as the rate of their day is not known. */
+        default int atTodaysRate() {
+            return 0;
+        }
         Map<String, Double> quotes();
         /** When the quotes were fetched; 0 when unknown. */
         long quoteTime();
@@ -141,7 +145,8 @@ final class HomeSummary {
 
     /**
      * In [parts], two parts: the brand row, then the portfolio's value and result, over the picture [art] (none when
-     * null), which reaches over the [column]'s margins (its padding, in pixels); then three figures between rules.
+     * null), which reaches over the [column]'s margins (its padding, in pixels); then three figures between rules;
+     * then, when some records are counted at today's rate, a note that says how many.
      */
     void addTop(List<PagePart> parts, Rect column, HeroArt.Hero art) {
         PortfolioAnalytics.Snapshot snapshot = null;
@@ -182,6 +187,9 @@ final class HomeSummary {
                 new HomeFigure(text(R.string.result), signedMoney(pnl), kit.tone(resultColor)),
                 new HomeFigure(text(R.string.return_figure), signedPercent(change), kit.tone(resultColor)));
         parts.add(HomeFigures.part(figures, KitColors.from(kit.palette)));
+        int atTodaysRate = snapshot == null ? 0 : host.atTodaysRate();
+        if (atTodaysRate > 0) parts.add(kit.notePart(Texts.get(activity, R.string.at_todays_rate,
+                Formats.getCurrency(), atTodaysRate), 12, kit.muted));
     }
 
     /** The first amount enters; a changed one later pulses, at most every 400 ms. */

@@ -191,6 +191,9 @@ internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
                     appText(R.string.no_quotes, s.missing.joinToString(", "))
                 },
                 style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 8.dp))
+        if (s.atTodaysRate > 0)
+            Text(appText(R.string.at_todays_rate, Formats.currency, s.atTodaysRate),
+                style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 8.dp))
     }
 }
 

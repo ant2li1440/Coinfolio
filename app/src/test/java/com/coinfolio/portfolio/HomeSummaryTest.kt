@@ -38,6 +38,7 @@ class HomeSummaryTest {
     private var hidden = false
     private var ready = true
     private var failing = false
+    private var atTodaysRate = 0
     private var book = "Основной"
     private val currencies = mutableListOf<String>()
     private val opened = mutableListOf<String>()
@@ -50,6 +51,7 @@ class HomeSummaryTest {
         override fun ledgerReady() = ready
         override fun snapshot(): PortfolioAnalytics.Snapshot =
             if (failing) throw IllegalArgumentException("broken") else snapshot
+        override fun atTodaysRate() = atTodaysRate
         override fun quotes() = quotes
         override fun quoteTime() = 0L
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
@@ -133,6 +135,20 @@ class HomeSummaryTest {
         failing = true
         val broken = top().first
         assertTrue("A ledger that cannot be valued shows no amount", shownTexts(broken).contains("Загрузка…"))
+    }
+
+    /** Under the figures, a note says how many records took today's rate; there is none without figures. */
+    @Test fun theNoteCountsTheRecordsAtTodaysRateUnderTheFigures() {
+        fun notes() = shownTexts(top().second).filter { it.contains("по сегодняшнему курсу") }
+        assertEquals(emptyList<String>(), notes())
+        atTodaysRate = 2
+        val note = "Записей по сегодняшнему курсу ${Formats.currency}: 2 — курс на их день неизвестен."
+        assertEquals(listOf(note), notes())
+        ready = false
+        assertEquals("no note while the ledger loads", emptyList<String>(), notes())
+        ready = true
+        failing = true
+        assertEquals("no note under a ledger that cannot be valued", emptyList<String>(), notes())
     }
 
     /** In English the top says in English the name, the value, its result and the figures. */

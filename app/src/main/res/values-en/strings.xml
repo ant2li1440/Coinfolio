@@ -174,6 +174,8 @@
     <string name="no_quotes">No quotes: %1$s</string>
     <!-- "N more" is said alike for any count (1 more, 2 more), as «ещё N» is in Russian: not a plural. -->
     <string name="no_quotes_and_more" tools:ignore="PluralsCandidate">No quotes: %1$s and %2$d more</string>
+    <!-- The count after a colon is said alike for any number: not a plural. -->
+    <string name="at_todays_rate" tools:ignore="PluralsCandidate">Records at today\'s %1$s rate: %2$d — the rate on their day is unknown.</string>
     <string name="analytics_amounts_hidden">Amounts are hidden. Tap the eye to show analytics.</string>
     <string name="others_count">Others (%1$d)</string>
     <string name="allocation">Allocation</string>
