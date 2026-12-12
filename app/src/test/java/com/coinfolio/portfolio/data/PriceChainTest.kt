@@ -1,0 +1,87 @@
+package com.coinfolio.portfolio.data
+
+import java.io.IOException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** The order price providers are asked in, and what each one's answer or error leaves in the refresh. */
+class PriceChainTest {
+    private val ids = setOf("bitcoin", "ethereum", "obscure-token")
+
+    /** A provider that records what it was asked and prices those of [prices] it was asked for. */
+    private class Recording(val prices: Map<String, Double>, val ranks: Map<String, Int> = emptyMap()) : PriceProvider {
+        val asked = mutableListOf<Set<String>>()
+        override fun quotes(ids: Set<String>): CoinGeckoClient.MarketSnapshot {
+            asked += ids
+            return CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, ranks)
+        }
+    }
+
+    private val down = PriceProvider { throw IOException("CoinGecko: 429") }
+
+    @Test fun eachProviderIsAskedOnlyForTheCoinsStillWithoutAPrice() {
+        val main = Recording(mapOf("bitcoin" to 68400.0))
+        val first = Recording(mapOf("ethereum" to 3140.0))
+        val second = Recording(mapOf("obscure-token" to .05))
+        val answer = PriceChain.ask(listOf(main, first, second), ids)
+        assertEquals(listOf(ids), main.asked)
+        assertEquals(listOf(setOf("ethereum", "obscure-token")), first.asked)
+        assertEquals(listOf(setOf("obscure-token")), second.asked)
+        assertEquals(
+            mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0, "obscure-token" to .05),
+            answer.snapshot!!.prices,
+        )
+        assertNull(answer.failure)
+    }
+
+    @Test fun noFallbackIsAskedOnceEveryCoinHasAPrice() {
+        val fallback = Recording(ids.associateWith { 1.0 })
+        val answer = PriceChain.ask(listOf(Recording(ids.associateWith { 2.0 }), fallback), ids)
+        assertEquals(emptyList<Set<String>>(), fallback.asked)
+        assertEquals(ids.associateWith { 2.0 }, answer.snapshot!!.prices)
+    }
+
+    @Test fun theMainErrorStandsUnlessTheFallbacksPricedEveryCoin() {
+        val partial = PriceChain.ask(listOf(down, Recording(mapOf("bitcoin" to 68000.0))), ids)
+        assertEquals("CoinGecko: 429", partial.failure)
+        assertEquals(mapOf("bitcoin" to 68000.0), partial.snapshot!!.prices)
+        val all = PriceChain.ask(listOf(down, Recording(ids.associateWith { 1.0 })), ids)
+        assertNull(all.failure)
+        assertEquals(ids.associateWith { 1.0 }, all.snapshot!!.prices)
+    }
+
+    @Test fun aFallbackThatFailsOrPricesNothingLeavesNoTrace() {
+        val failing = PriceProvider { throw IOException("HTTP 451") }
+        val answer = PriceChain.ask(listOf(down, failing, Recording(emptyMap())), ids)
+        assertNull(answer.snapshot)
+        assertEquals("CoinGecko: 429", answer.failure)
+        // After a fallback that failed, the next one is still asked for the same coins.
+        val next = Recording(mapOf("ethereum" to 3140.0))
+        val after = PriceChain.ask(listOf(Recording(mapOf("bitcoin" to 1.0)), failing, next), ids)
+        assertEquals(listOf(setOf("ethereum", "obscure-token")), next.asked)
+        assertEquals(mapOf("bitcoin" to 1.0, "ethereum" to 3140.0), after.snapshot!!.prices)
+    }
+
+    @Test fun theMainAnswerCountsEvenWhenItPricedNothing() {
+        // The screen says «no fresh quotes» for this, not an error from a source.
+        val answer = PriceChain.ask(listOf(Recording(emptyMap()), Recording(emptyMap())), ids)
+        assertEquals(emptyMap<String, Double>(), answer.snapshot!!.prices)
+        assertNull(answer.failure)
+    }
+
+    @Test fun ranksComeFromTheMainSourceAndAFallbackGivesOnlyWhatItWasAskedFor() {
+        val main = Recording(mapOf("bitcoin" to 68400.0), ranks = mapOf("bitcoin" to 1))
+        val pushy = PriceProvider {
+            CoinGeckoClient.MarketSnapshot(mapOf("bitcoin" to 1.0, "ethereum" to 3140.0), mapOf("ethereum" to 2))
+        }
+        val answer = PriceChain.ask(listOf(main, pushy), ids)
+        assertEquals(mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0), answer.snapshot!!.prices)
+        assertEquals(mapOf("bitcoin" to 1), answer.snapshot!!.ranks)
+    }
+
+    @Test fun withoutCoinsOrProvidersNothingIsForgivenOrFound() {
+        assertEquals("CoinGecko: 429", PriceChain.ask(listOf(down), emptySet()).failure)
+        assertEquals(PriceChain.Answer(null, null), PriceChain.ask(emptyList(), ids))
+    }
+}

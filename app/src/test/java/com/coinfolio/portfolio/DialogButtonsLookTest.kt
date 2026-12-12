@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.Portfolio
@@ -62,8 +63,7 @@ class DialogButtonsLookTest {
     /** Quotes are never fetched: the dialogs are only shown. */
     private val dispatcher = StandardTestDispatcher()
     private val sources = object : QuoteSources {
-        override fun markets(ids: Set<String>) = CoinGeckoClient.MarketSnapshot(emptyMap(), emptyMap())
-        override fun exchangePrices(ids: Set<String>): Map<String, Double> = emptyMap()
+        override val providers = listOf(PriceProvider { CoinGeckoClient.MarketSnapshot(emptyMap(), emptyMap()) })
         override fun fiatRates(): Map<String, Double> = emptyMap()
     }
     private var model: QuotesViewModel? = null

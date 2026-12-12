@@ -16,26 +16,23 @@ import org.json.JSONObject
 
 /** Where prices come from; the tests use fakes. Every call blocks and may throw [IOException]. */
 interface QuoteSources {
-    @Throws(IOException::class)
-    fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot
-
-    /** Public Binance/OKX tickers for coins CoinGecko did not price; failures give an empty map. */
-    fun exchangePrices(ids: Set<String>): Map<String, Double>
+    /** Asked in this order by [PriceChain]: the first is the main source, the others fill its gaps. */
+    val providers: List<PriceProvider>
 
     @Throws(IOException::class)
     fun fiatRates(): Map<String, Double>
 }
 
-/** The real sources: CoinGecko, then public exchange tickers. */
+/** The real sources: CoinGecko, then public Binance and OKX tickers for the coins it did not price. */
 object LiveQuoteSources : QuoteSources {
-    override fun markets(ids: Set<String>): CoinGeckoClient.MarketSnapshot = CoinGeckoClient.markets(ids)
-    override fun exchangePrices(ids: Set<String>): Map<String, Double> = ExchangePrices.prices(ids)
+    override val providers: List<PriceProvider> =
+        listOf(PriceProvider { CoinGeckoClient.markets(it) }) + ExchangePrices.fallbacks()
     override fun fiatRates(): Map<String, Double> = CoinGeckoClient.fiatRates()
 }
 
 /**
  * One refresh: [snapshot] holds the prices found (null when no source answered), [failure] the
- * CoinGecko error unless the exchanges covered every coin, [fiat] the display-currency rates
+ * main source's error unless the others covered every coin, [fiat] the display-currency rates
  * (null when they could not be loaded; the cached ones stay).
  */
 data class QuoteFetch(val snapshot: CoinGeckoClient.MarketSnapshot?, val failure: String?,
@@ -56,26 +53,10 @@ class QuotesRepository(
     private val device get() = context.getSharedPreferences(SettingsRepository.DEVICE_PREFS, Context.MODE_PRIVATE)
 
     suspend fun fetch(ids: Set<String>): QuoteFetch = withContext(io) {
-        var fresh: CoinGeckoClient.MarketSnapshot? = null
-        var failure: String? = null
-        try {
-            fresh = sources.markets(ids)
-        } catch (e: IOException) {
-            failure = e.message
-        }
-        // Coins CoinGecko did not price (or all of them, if it failed): public Binance/OKX tickers.
-        val unpriced = ids - (fresh?.prices?.keys ?: emptySet())
-        if (unpriced.isNotEmpty()) {
-            val extra = sources.exchangePrices(unpriced)
-            if (extra.isNotEmpty()) {
-                val prices = (fresh?.prices ?: emptyMap()) + extra
-                fresh = CoinGeckoClient.MarketSnapshot(prices, fresh?.ranks ?: emptyMap())
-                if (failure != null && extra.keys.containsAll(ids)) failure = null
-            }
-        }
+        val prices = PriceChain.ask(sources.providers, ids)
         // Display-currency rates ride along with the quotes; a failure keeps the cached ones.
         val fiat = try { sources.fiatRates().takeIf { it.isNotEmpty() } } catch (e: IOException) { null }
-        QuoteFetch(fresh, failure, fiat)
+        QuoteFetch(prices.snapshot, prices.failure, fiat)
     }
 
     suspend fun loadCache(): QuoteCache? = withContext(io) { parseCache(device.getString(KEY, "{}") ?: "{}") }

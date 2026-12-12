@@ -356,17 +356,15 @@ public class AuroraScreenshotTest {
      */
     private static QuoteSources noConnection(java.util.concurrent.CountDownLatch answer) {
         return new QuoteSources() {
-            @Override public CoinGeckoClient.MarketSnapshot markets(java.util.Set<String> ids)
-                    throws java.io.IOException {
-                try {
-                    answer.await(10, java.util.concurrent.TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                throw new java.io.IOException("offline");
-            }
-            @Override public Map<String, Double> exchangePrices(java.util.Set<String> ids) {
-                return java.util.Collections.emptyMap();
+            @Override public List<PriceProvider> getProviders() {
+                return java.util.Collections.singletonList(ids -> {
+                    try {
+                        answer.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    throw new java.io.IOException("offline");
+                });
             }
             @Override public Map<String, Double> fiatRates() throws java.io.IOException {
                 throw new java.io.IOException("offline");
