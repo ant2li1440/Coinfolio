@@ -31,6 +31,10 @@ final class AnalyticsPage {
         boolean amountsHidden();
         /** Throws [IllegalArgumentException] when the ledger cannot be calculated. */
         PortfolioAnalytics.Snapshot snapshot();
+        /** How many records [snapshot] counts at today's rate, as the rate of their day is not known. */
+        default int atTodaysRate() {
+            return 0;
+        }
         AnalyticsViewModel model();
         Portfolio.Asset asset(String coin);
         /** The prepared all-time portfolio chart, or null before it is ready. */
@@ -105,7 +109,7 @@ final class AnalyticsPage {
         Double portfolioReturn = null;
         PerformanceSeries.Frame all = host.portfolioAllTime();
         if (all != null) portfolioReturn = all.twr(all.lastValued());
-        return AnalyticsViewModel.state(data, host::asset, host.amountsHidden(), portfolioReturn);
+        return AnalyticsViewModel.state(data, host::asset, host.amountsHidden(), portfolioReturn, host.atTodaysRate());
     }
 
     /** Adds the page's parts to [parts]: the title, then the summary, the portfolio's history and the details. */

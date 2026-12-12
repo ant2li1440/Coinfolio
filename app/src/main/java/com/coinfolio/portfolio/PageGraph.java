@@ -203,6 +203,7 @@ final class PageGraph {
             @Override public boolean ledgerReady() { return a.services.sync().ready(); }
             @Override public boolean amountsHidden() { return a.amounts.balancesHidden; }
             @Override public PortfolioAnalytics.Snapshot snapshot() { return a.records.shownSnapshot(); }
+            @Override public int atTodaysRate() { return a.records.shownAtTodaysRate(); }
             @Override public AnalyticsViewModel model() {
                 return new ViewModelProvider(a).get(AnalyticsViewModel.class);
             }

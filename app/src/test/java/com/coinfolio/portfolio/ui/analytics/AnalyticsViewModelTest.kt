@@ -42,6 +42,8 @@ class AnalyticsViewModelTest {
         assertEquals(50.0, btc.profitPercent!!, 1e-9)
         assertEquals(100 * 30000.0 / 36000.0, btc.share!!, 1e-9)
         assertEquals(emptyList<String>(), s.missing)
+        assertEquals("every record at the rate of its day", 0, s.atTodaysRate)
+        assertEquals(3, AnalyticsViewModel.state(snapshot, assets, false, 12.5, 3).atTodaysRate)
     }
 
     @Test fun missingQuoteLeavesNoTotalAndNamesTheCoin() {

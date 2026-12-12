@@ -212,6 +212,9 @@
     <!-- %1$s: the coins without quotes, "BTC, ETH"; %2$d: how many more are without them. -->
     <string name="no_quotes">Нет котировок: %1$s</string>
     <string name="no_quotes_and_more">Нет котировок: %1$s и ещё %2$d</string>
+    <!-- %1$s: the display currency, "EUR"; %2$d: how many purchases, sales and incomes took today's rate. The count
+         after a colon is said alike for any number: not a plural. -->
+    <string name="at_todays_rate" tools:ignore="PluralsCandidate">Записей по сегодняшнему курсу %1$s: %2$d — курс на их день неизвестен.</string>
     <string name="analytics_amounts_hidden">Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.</string>
     <!-- %1$d: how many coins are in the slice. -->
     <string name="others_count">Прочие (%1$d)</string>

@@ -105,6 +105,12 @@ class ShownFiguresTest {
         assertTrue("the rates of past days came", atPastRates())
     }
 
+    private fun texts(): List<String> = UiNodes.texts(a.window.decorView).map { it.value }
+
+    /** The note under the figures when [count] records are counted at today's rate of [code]. */
+    private fun note(count: Int, code: String) =
+        "Записей по сегодняшнему курсу $code: $count — курс на их день неизвестен."
+
     /** The Host a part was built with. */
     @Suppress("UNCHECKED_CAST")
     private fun <T> host(part: Any): T =
@@ -190,6 +196,43 @@ class ShownFiguresTest {
         waitUntil(::atPastRates)
         assertTrue(atPastRates())
         assertEquals(1, asked.get())
+    }
+
+    @Test fun inBitcoinTheNoteSaysEveryPricedRecordTookTodaysRate() {
+        a.currency.setDisplayCurrency("BTC")
+        idle()
+        // Seven purchases and two sales; the fee has no price to count.
+        assertEquals(9, a.records.shownAtTodaysRate())
+        assertTrue(texts().toString(), texts().contains(note(9, "BTC")))
+        show("analytics")
+        assertTrue(texts().toString(), texts().contains(note(9, "BTC")))
+    }
+
+    @Test fun withoutTheRatesOfPastDaysTheNoteSaysSo() {
+        val tried = AtomicInteger()
+        val offline = FxHistory.Source { _, _, _ ->
+            tried.incrementAndGet()
+            throw java.io.IOException("offline")
+        }
+        AppContainer.of(a).replaceFxHistory(FxHistory(File(a.cacheDir, "fx-offline"), offline))
+        a.currency.setDisplayCurrency("EUR")
+        idle()
+        assertTrue("drawn at today's rate at once", texts().contains(note(9, "EUR")))
+        waitUntil { tried.get() > 0 }
+        // A moment for the failed answer to come back to the main thread.
+        val until = System.currentTimeMillis() + 200
+        waitUntil { System.currentTimeMillis() > until }
+        assertEquals(1, tried.get())
+        assertTrue(texts().toString(), texts().contains(note(9, "EUR")))
+    }
+
+    @Test fun inDollarsOrWithEveryDayKnownThereIsNoNote() {
+        assertTrue(texts().none { it.contains("по сегодняшнему курсу") })
+        inEuros()
+        assertEquals(0, a.records.shownAtTodaysRate())
+        assertTrue(texts().none { it.contains("по сегодняшнему курсу") })
+        show("analytics")
+        assertTrue(texts().none { it.contains("по сегодняшнему курсу") })
     }
 
     @Test fun inDollarsAndBitcoinNothingIsAsked() {
