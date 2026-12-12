@@ -80,6 +80,37 @@ class PriceChainTest {
         assertEquals(mapOf("bitcoin" to 1), answer.snapshot!!.ranks)
     }
 
+    @Test fun eachPriceKeepsTheSourceAndTimeOfTheProviderThatGaveIt() {
+        val main = PriceProvider { asked ->
+            CoinGeckoClient.MarketSnapshot(mapOf("bitcoin" to 68400.0).filterKeys { it in asked }, emptyMap(),
+                mapOf("bitcoin" to PriceSource.COINGECKO), mapOf("bitcoin" to 1_000L))
+        }
+        val exchange = PriceProvider {
+            // Bitcoin was not asked for: neither its price nor its source or time is taken.
+            val prices = mapOf("bitcoin" to 1.0, "ethereum" to 3140.0, "obscure-token" to .05)
+            CoinGeckoClient.MarketSnapshot(prices, emptyMap(), prices.mapValues { PriceSource.OKX },
+                mapOf("bitcoin" to 9L, "ethereum" to 2_000L))
+        }
+        val snapshot = PriceChain.ask(listOf(main, exchange), ids).snapshot!!
+        val okx = PriceSource.OKX
+        assertEquals(
+            mapOf("bitcoin" to PriceSource.COINGECKO, "ethereum" to okx, "obscure-token" to okx),
+            snapshot.sources,
+        )
+        // A provider that gave no time for a price leaves that price's time unknown.
+        assertEquals(mapOf("bitcoin" to 1_000L, "ethereum" to 2_000L), snapshot.quotedAt)
+    }
+
+    @Test fun aSourceOrTimeOfACoinWithoutAPriceIsDropped() {
+        val snapshot = CoinGeckoClient.MarketSnapshot(mapOf("bitcoin" to 1.0), emptyMap(),
+            mapOf("ethereum" to PriceSource.OKX), mapOf("ethereum" to 5L))
+        assertEquals(emptyMap<String, PriceSource>(), snapshot.sources)
+        assertEquals(emptyMap<String, Long>(), snapshot.quotedAt)
+        val old = CoinGeckoClient.MarketSnapshot(mapOf("bitcoin" to 1.0), emptyMap())
+        assertEquals(emptyMap<String, PriceSource>(), old.sources)
+        assertEquals(emptyMap<String, Long>(), old.quotedAt)
+    }
+
     @Test fun withoutCoinsOrProvidersNothingIsForgivenOrFound() {
         assertEquals("CoinGecko: 429", PriceChain.ask(listOf(down), emptySet()).failure)
         assertEquals(PriceChain.Answer(null, null), PriceChain.ask(emptyList(), ids))

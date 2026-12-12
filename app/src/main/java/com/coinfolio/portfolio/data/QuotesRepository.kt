@@ -38,12 +38,22 @@ object LiveQuoteSources : QuoteSources {
 data class QuoteFetch(val snapshot: CoinGeckoClient.MarketSnapshot?, val failure: String?,
                       val fiat: Map<String, Double>?)
 
-/** Quotes saved on the device by the last refresh; [time] is when they were fetched (epoch ms). */
-data class QuoteCache(val prices: Map<String, Double>, val ranks: Map<String, Int>, val time: Long)
+/**
+ * Quotes saved on the device by the last refresh; [time] is when they were fetched (epoch ms), [sources] and
+ * [quotedAt] where each price came from and when it was quoted (absent in caches of earlier versions).
+ */
+data class QuoteCache(
+    val prices: Map<String, Double>,
+    val ranks: Map<String, Int>,
+    val time: Long,
+    val sources: Map<String, PriceSource> = emptyMap(),
+    val quotedAt: Map<String, Long> = emptyMap(),
+)
 
 /**
  * Coin prices: fetched off the main thread with coroutines, and cached on the device in the
- * same preference file and key ("quotes") and JSON format as before.
+ * same preference file and key ("quotes") and JSON format as before, with two more keys
+ * ("sources", "quotedAt") that earlier versions do not read.
  */
 class QuotesRepository(
     private val context: Context,
@@ -61,9 +71,16 @@ class QuotesRepository(
 
     suspend fun loadCache(): QuoteCache? = withContext(io) { parseCache(device.getString(KEY, "{}") ?: "{}") }
 
-    fun saveCache(prices: Map<String, Double>, ranks: Map<String, Int>, time: Long) {
+    fun saveCache(
+        prices: Map<String, Double>,
+        ranks: Map<String, Int>,
+        time: Long,
+        sources: Map<String, PriceSource> = emptyMap(),
+        quotedAt: Map<String, Long> = emptyMap(),
+    ) {
         try {
             val cache = JSONObject().put("time", time).put("values", JSONObject(prices)).put("ranks", JSONObject(ranks))
+                .put("sources", JSONObject(sources.mapValues { it.value.key })).put("quotedAt", JSONObject(quotedAt))
             device.edit().putString(KEY, cache.toString()).apply()
         } catch (ignored: JSONException) {
             // A price that JSON cannot hold (never from the sources) leaves the previous cache.
@@ -81,30 +98,46 @@ class QuotesRepository(
     companion object {
         private const val KEY = "quotes"
 
-        /** Reads the cache, keeping only valid coin ids, finite positive prices and whole positive ranks. */
+        /**
+         * Reads the cache, keeping only valid coin ids, finite positive prices, whole positive ranks, known
+         * sources and whole positive quote times; a source or quote time is kept only for a coin with a price.
+         */
         @JvmStatic fun parseCache(raw: String): QuoteCache? = try {
             val saved = JSONObject(raw)
-            val prices = LinkedHashMap<String, Double>()
-            saved.optJSONObject("values")?.let { values ->
-                for (id in values.keys()) {
-                    val source = values.get(id)
-                    if (source !is Number || !Portfolio.validCoinId(id)) continue
-                    val price = source.toDouble()
-                    if (price.isFinite() && price > 0) prices[id] = price
-                }
-            }
-            val ranks = LinkedHashMap<String, Int>()
-            saved.optJSONObject("ranks")?.let { stored ->
-                for (id in stored.keys()) {
-                    val source = stored.get(id)
-                    if (source !is Number || !Portfolio.validCoinId(id)) continue
-                    val rank = source.toDouble()
-                    if (rank > 0 && rank <= Int.MAX_VALUE && rank == Math.rint(rank)) ranks[id] = rank.toInt()
-                }
-            }
-            QuoteCache(prices, ranks, saved.optLong("time", 0))
+            val prices = saved.coins("values") { (it as? Number)?.toDouble()?.takeIf { p -> p.isFinite() && p > 0 } }
+            QuoteCache(
+                prices,
+                saved.coins("ranks") { rank(it) },
+                saved.optLong("time", 0),
+                saved.coins("sources") { PriceSource.named(it as? String) }.filterKeys { it in prices },
+                saved.coins("quotedAt") { moment(it) }.filterKeys { it in prices },
+            )
         } catch (damaged: JSONException) {
             null // the next response replaces a damaged cache
         }
+
+        /** The valid coin ids under [key] → their values that [read] accepts (gives non-null for). */
+        private fun <T> JSONObject.coins(key: String, read: (Any) -> T?): Map<String, T> {
+            val kept = LinkedHashMap<String, T>()
+            val stored = optJSONObject(key) ?: return kept
+            for (id in stored.keys()) {
+                val value = read(stored.get(id))
+                if (value != null && Portfolio.validCoinId(id)) kept[id] = value
+            }
+            return kept
+        }
+
+        private fun rank(value: Any): Int? {
+            val rank = (value as? Number)?.toDouble() ?: return null
+            return if (rank > 0 && rank <= Int.MAX_VALUE && rank == Math.rint(rank)) rank.toInt() else null
+        }
+
+        /** Epoch ms: a whole positive number that a double holds exactly. */
+        private fun moment(value: Any): Long? {
+            val at = (value as? Number)?.toDouble() ?: return null
+            return if (at > 0 && at <= MAX_EXACT && at == Math.rint(at)) at.toLong() else null
+        }
+
+        private const val MAX_EXACT = 9_007_199_254_740_991.0
     }
 }

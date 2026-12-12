@@ -95,6 +95,21 @@ class ExchangePricesTest {
         assertEquals(emptyMap<String, Double>(), borrowed(listOf("bitcoin"), failing, failing))
     }
 
+    @Test fun anExchangePriceNamesItsExchangeAndTheTimeItsTickersArrived() {
+        var now = 1_000L
+        val (binance, okx) = ExchangePrices.fallbacks(
+            { now = 2_000L; mapOf("BTC" to 68400.0) },
+            { now = 3_000L; mapOf("ETH" to 3140.0) },
+            { now },
+        )
+        val fromBinance = binance.quotes(setOf("bitcoin", "ethereum"))
+        assertEquals(mapOf("bitcoin" to PriceSource.BINANCE), fromBinance.sources)
+        assertEquals(mapOf("bitcoin" to 2_000L), fromBinance.quotedAt)
+        val fromOkx = okx.quotes(setOf("ethereum"))
+        assertEquals(mapOf("ethereum" to PriceSource.OKX), fromOkx.sources)
+        assertEquals(mapOf("ethereum" to 3_000L), fromOkx.quotedAt)
+    }
+
     @Test fun noExchangeIsAskedWithoutACuratedCoin() {
         val asked = mutableListOf<String>()
         val prices = borrowed(

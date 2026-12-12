@@ -58,6 +58,22 @@ class CoinGeckoParsingTest {
         assertNull(CoinGeckoClient.cachedLogoUrl("parse-test-bad"))
     }
 
+    @Test fun eachMarketsPriceSaysItCameFromCoinGeckoAndWhen() {
+        val snapshot = CoinGeckoClient.parseMarkets(
+            """[{"id":"bitcoin","current_price":68400.12,"last_updated":"2026-12-12T10:15:30.123Z"},
+            {"id":"ethereum","current_price":3140,"last_updated":"2026-12-12T12:15:30+02:00"},
+            {"id":"solana","current_price":152,"last_updated":"yesterday"},
+            {"id":"tron","current_price":0.25,"last_updated":1797070530123},
+            {"id":"dogecoin","current_price":0.4},
+            {"id":"fresh-listing","current_price":null,"last_updated":"2026-12-12T10:15:30.123Z"}]""",
+            listOf("bitcoin", "ethereum", "solana", "tron", "dogecoin", "fresh-listing"),
+        )
+        val priced = listOf("bitcoin", "ethereum", "solana", "tron", "dogecoin")
+        assertEquals(priced.associateWith { PriceSource.COINGECKO }, snapshot.sources)
+        // A time that is not a readable date and time is no time; a coin without a price has neither.
+        assertEquals(mapOf("bitcoin" to 1_797_070_530_123L, "ethereum" to 1_797_070_530_000L), snapshot.quotedAt)
+    }
+
     @Test fun aMarketsAnswerThatIsNotWhatWasAskedIsRefusedWhole() {
         val ids = listOf("bitcoin")
         val answers = listOf(
