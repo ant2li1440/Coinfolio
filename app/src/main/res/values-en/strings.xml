@@ -249,8 +249,8 @@
 
     <string name="position_value">Position value</string>
     <string name="no_fresh_quotes">No fresh quotes</string>
-    <string name="no_quotes_for_coin">No quotes: %1$s. Neither CoinGecko nor Binance nor OKX gives a price for this coin right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
-    <string name="no_quotes_for_coins">No quotes: %1$s. Neither CoinGecko nor Binance nor OKX gives a price for these coins right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
+    <string name="no_quotes_for_coin">No quotes: %1$s. None of CoinGecko, Coinbase, Binance and OKX gives a price for this coin right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
+    <string name="no_quotes_for_coins">No quotes: %1$s. None of CoinGecko, Coinbase, Binance and OKX gives a price for these coins right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
     <string name="updating_prices">Refreshing prices…</string>
     <string name="prices_not_updated">Could not refresh prices.</string>
     <string name="prices_stale_at">Prices are stale · %1$s</string>

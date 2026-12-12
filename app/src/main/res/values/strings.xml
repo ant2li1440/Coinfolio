@@ -317,8 +317,8 @@
     <!-- Quotes: the line of their state under a chart and in «Данные и источники». -->
     <string name="no_fresh_quotes">Нет свежих котировок</string>
     <!-- After a refresh, coins still without a price. %1$s: their tickers. -->
-    <string name="no_quotes_for_coin">Нет котировок: %1$s. Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену этой монеты (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.</string>
-    <string name="no_quotes_for_coins">Нет котировок: %1$s. Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену этих монет (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.</string>
+    <string name="no_quotes_for_coin">Нет котировок: %1$s. Ни CoinGecko, ни Coinbase, ни Binance, ни OKX сейчас не дают цену этой монеты (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.</string>
+    <string name="no_quotes_for_coins">Нет котировок: %1$s. Ни CoinGecko, ни Coinbase, ни Binance, ни OKX сейчас не дают цену этих монет (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.</string>
     <string name="updating_prices">Обновляем цены…</string>
     <string name="prices_not_updated">Не удалось обновить цены.</string>
     <!-- %1$s: the date and time of the prices. -->
