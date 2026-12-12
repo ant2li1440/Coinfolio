@@ -2,10 +2,12 @@ package com.coinfolio.portfolio;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import com.coinfolio.portfolio.data.BackupJson;
+import com.coinfolio.portfolio.domain.Portfolio;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -52,8 +54,8 @@ public class BackupJsonContractTest {
         return null;
     }
 
-    @Test public void versionsOtherThanOneToFourAreRefused() {
-        assertEquals("IOException: Неподдерживаемая версия копии", refusal(file(5, purchase("a", ""), null, null)));
+    @Test public void versionsOtherThanOneToFiveAreRefused() {
+        assertEquals("IOException: Неподдерживаемая версия копии", refusal(file(6, purchase("a", ""), null, null)));
         assertEquals("IOException: Неподдерживаемая версия копии",
             refusal("{\"version\":2.5,\"purchases\":[" + purchase("a", ",\"invested\":1") + "]}"));
     }
@@ -78,7 +80,7 @@ public class BackupJsonContractTest {
 
     @Test public void aRefusalIsGivenInTheAppsLanguage() {
         AppLanguage.use(true);
-        assertEquals("IOException: Unsupported backup version", refusal(file(5, purchase("a", ""), null, null)));
+        assertEquals("IOException: Unsupported backup version", refusal(file(6, purchase("a", ""), null, null)));
         assertEquals("JSONException: Field quantity must be a number",
             refusal(file(1, purchase("a", "").replace("0.5", "\"0.5\""), null, null)));
     }
@@ -141,6 +143,47 @@ public class BackupJsonContractTest {
             .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), b.purchases.get(0).id);
         assertEquals(java.util.UUID.nameUUIDFromBytes((identity + ":purchase:row:1")
             .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), b.purchases.get(1).id);
+    }
+
+    /** 0.5 BTC paid in euros: 32 000 EUR a coin, 16 080 EUR in all, 1.25 USD for a euro that day. */
+    private static String inEuros(String extra) {
+        return "{\"id\":\"d\",\"coin\":\"bitcoin\",\"quantity\":0.5,\"date\":\"2024-01-10\",\"currency\":\"EUR\","
+            + "\"dealPrice\":32000,\"dealAmount\":16080,\"usdRate\":1.25" + extra + "}";
+    }
+
+    @Test public void versionFiveReadsAPurchaseInAnotherCurrencyAtItsRate() throws Exception {
+        BackupJson b = BackupJson.decode(file(5, inEuros("") + "," + purchase("a", ",\"invested\":20100"), "", ""));
+        Portfolio.Purchase euros = b.purchases.get(0);
+        assertEquals("EUR", euros.deal.currency);
+        assertEquals(32000.0, euros.deal.price, 0.0);
+        assertEquals(16080.0, euros.deal.amount, 0.0);
+        assertEquals(1.25, euros.deal.usdRate, 0.0);
+        assertEquals(40000.0, euros.price, 0.0);
+        assertEquals(20100.0, euros.invested, 0.0);
+        assertNull("a purchase in USD in the same file", b.purchases.get(1).deal);
+        assertEquals(20100.0, b.purchases.get(1).invested, 0.0);
+    }
+
+    @Test public void aPurchaseInAnotherCurrencyWithAUsdPriceOrABadDealIsRefused() {
+        String usd = "IOException: У покупки в другой валюте не должно быть цены и суммы в USD";
+        assertEquals(usd, refusal(file(5, inEuros(",\"price\":40000"), "", "")));
+        assertEquals(usd, refusal(file(5, inEuros(",\"invested\":20100"), "", "")));
+        assertEquals("IllegalArgumentException: Валюта покупки — это трёхбуквенный код, кроме USD.",
+            refusal(file(5, inEuros("").replace("\"EUR\"", "\"USD\""), "", "")));
+        assertEquals("IllegalArgumentException: Курс валюты к USD должен быть больше нуля и не превышать 1 000 000.",
+            refusal(file(5, inEuros("").replace("1.25", "0"), "", "")));
+        assertEquals("JSONException: Поле usdRate должно быть числом",
+            refusal(file(5, inEuros("").replace("1.25", "\"1.25\""), "", "")));
+        assertEquals("JSONException: Поле currency должно быть строкой",
+            refusal(file(5, inEuros("").replace("\"EUR\"", "978"), "", "")));
+    }
+
+    /** Versions 1–4 read a purchase as before: in USD, with any other field ignored, so a deal needs version 5. */
+    @Test public void versionsOneToFourKnowNoDeal() throws Exception {
+        BackupJson b = BackupJson.decode(file(4, purchase("a", ",\"invested\":20100,\"currency\":\"EUR\""), "", ""));
+        assertNull(b.purchases.get(0).deal);
+        assertEquals(40000.0, b.purchases.get(0).price, 0.0);
+        assertTrue(refusal(file(4, inEuros(""), "", "")).startsWith("JSONException"));
     }
 
     @Test public void malformedJsonIsAJsonError() {

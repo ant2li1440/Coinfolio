@@ -782,6 +782,7 @@
     <string name="backup_repeats_coins">The file repeats coins</string>
     <string name="backup_repeats_operation_ids">The file repeats fee and adjustment IDs</string>
     <string name="backup_sales_need_v4">A backup with sales must be version 4</string>
+    <string name="backup_deal_with_usd">A purchase in another currency must not have a USD price or amount</string>
     <string name="backup_field_not_string">Field %1$s must be a string</string>
     <string name="backup_field_not_number">Field %1$s must be a number</string>
     <string name="backup_date_ambiguous">The operation date is ambiguous</string>

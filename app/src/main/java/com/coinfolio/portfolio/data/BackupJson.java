@@ -9,7 +9,11 @@ import java.util.*;
 import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 
-/** Existing v1–v3 import contract and v3 export, shared with automatic backups. */
+/**
+ * The backup file, shared with automatic backups. Files of versions 1–5 import. An export is version 4, or version 5
+ * when a purchase was paid in another currency: such a purchase is written with its deal and no USD price or amount,
+ * as in Firestore, and versions that know only USD refuse the whole file rather than miss it.
+ */
 public final class BackupJson {
     public final List<Portfolio.Purchase> purchases;
     public final List<Portfolio.Asset> assets;
@@ -23,7 +27,9 @@ public final class BackupJson {
 
     public JSONObject encode(String savedAt) throws JSONException {
         JSONObject root = new JSONObject();
-        root.put("version", 4);
+        boolean deals = false;
+        for (Portfolio.Purchase purchase : purchases) deals |= purchase.deal != null;
+        root.put("version", deals ? 5 : 4);
         root.put("savedAt", savedAt);
         JSONArray records = new JSONArray();
         for (Portfolio.Purchase purchase : purchases) {
@@ -31,9 +37,17 @@ public final class BackupJson {
             row.put("id", purchase.id);
             row.put("coin", purchase.coin);
             row.put("quantity", purchase.quantity);
-            row.put("price", purchase.price);
             row.put("date", purchase.date);
-            row.put("invested", purchase.invested);
+            Deal deal = purchase.deal;
+            if (deal == null) {
+                row.put("price", purchase.price);
+                row.put("invested", purchase.invested);
+            } else {
+                row.put("currency", deal.currency);
+                row.put("dealPrice", deal.price);
+                row.put("dealAmount", deal.amount);
+                row.put("usdRate", deal.usdRate);
+            }
             records.put(row);
         }
         root.put("purchases", records);
@@ -68,7 +82,8 @@ public final class BackupJson {
     public static BackupJson decode(String raw) throws IOException, JSONException {
         JSONObject root = new JSONObject(raw);
         double versionNumber = jsonNumber(root, "version");
-        if (versionNumber != 1 && versionNumber != 2 && versionNumber != 3 && versionNumber != 4) {
+        if (versionNumber != 1 && versionNumber != 2 && versionNumber != 3 && versionNumber != 4
+                && versionNumber != 5) {
             throw new IOException(UserTexts.get(R.string.backup_version_unsupported));
         }
         int version = (int) versionNumber;
@@ -84,6 +99,10 @@ public final class BackupJson {
             JSONObject r = records.getJSONObject(i);
             String id = importId(r, fileIdentity, "purchase", i);
             if (!ids.add(id)) throw new IOException(UserTexts.get(R.string.backup_repeats_purchase_ids));
+            if (version >= 5 && r.has("currency")) {
+                imported.add(dealPurchase(r, id));
+                continue;
+            }
             double q = jsonNumber(r, "quantity"), price = jsonNumber(r, "price");
             if (version >= 2 && !r.has("invested")) throw new IOException(UserTexts.get(R.string.backup_no_invested));
             // Arguments are read left to right: coin, date, then invested, as before.
@@ -127,6 +146,19 @@ public final class BackupJson {
             }
         }
         return new BackupJson(imported, importedAssets, importedOperations);
+    }
+
+    /** A purchase paid in another currency (version 5): its deal, and no USD price or amount beside it. */
+    private static Portfolio.Purchase dealPurchase(JSONObject r, String id) throws IOException, JSONException {
+        if (r.has("price") || r.has("invested")) throw new IOException(UserTexts.get(R.string.backup_deal_with_usd));
+        double quantity = jsonNumber(r, "quantity");
+        String coin = jsonString(r, "coin");
+        String date = jsonDate(r);
+        Deal deal = new Deal(jsonString(r, "currency"), jsonNumber(r, "dealPrice"), jsonNumber(r, "dealAmount"),
+            jsonNumber(r, "usdRate"));
+        Portfolio.Purchase purchase = new Portfolio.Purchase(id, coin, quantity, date, deal);
+        Portfolio.validate(purchase);
+        return purchase;
     }
 
     private static String jsonString(JSONObject row, String key) throws JSONException {
