@@ -46,6 +46,7 @@
     <string name="notifications">Notifications</string>
     <string name="backup">Backup</string>
     <string name="account_and_sync">Account and sync</string>
+    <string name="crash_reports">Crash reports</string>
     <string name="about">About</string>
 
     <string name="theme_light">Light</string>
@@ -58,6 +59,10 @@
     <string name="daily_summary_at">Daily summary at %1$s</string>
     <string name="notifications_off">Off</string>
     <string name="settings_backup_summary">Auto backups and JSON</string>
+    <string name="crash_reports_off">Not sent</string>
+    <string name="crash_reports_on">Sent to Firebase Crashlytics</string>
+    <string name="send_crash_reports">Send crash reports</string>
+    <string name="crash_reports_note">If the app crashes, a report goes to Google Firebase Crashlytics: where in the code it failed, the error text, the phone model, the Android version and the app\'s installation ID. The app adds no portfolio records or exchange keys to it. Only crashes after you turn this on are sent; while it is off, nothing is sent and reports kept on the phone are deleted.</string>
 
     <string name="to_portfolio">To portfolio</string>
     <string name="notifications_refused">Notifications are off</string>

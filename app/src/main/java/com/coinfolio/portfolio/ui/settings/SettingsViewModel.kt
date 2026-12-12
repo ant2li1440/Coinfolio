@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /** Entries of the settings list, in display order. */
-enum class SettingsItem { APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, ABOUT }
+enum class SettingsItem { APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, ABOUT }
 
 /** Colour role of a subtitle; the screen maps it to the palette. */
 enum class Tone { MUTED, ACCENT, POSITIVE, NEGATIVE }
@@ -53,6 +53,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun setPriceMinutes(minutes: Int) = repository.setPriceMinutes(minutes)
     fun setDailySummary(on: Boolean) { repository.setDailySummary(on); refresh() }
     fun setDailySummaryTime(hour: Int, minute: Int) { repository.setDailySummaryTime(hour, minute); refresh() }
+    fun crashReports(): Boolean = repository.crashReportsOn()
+    fun setCrashReports(on: Boolean) { repository.setCrashReports(on); refresh() }
 
     companion object {
         /** The list exactly as the View version built it, its texts in the app's resources. */
@@ -73,6 +75,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
             val notifications =
                 if (s.dailySummary) UiText.Resource(R.string.daily_summary_at, listOf(s.dailySummaryTime))
                 else UiText.Resource(R.string.notifications_off)
+            val crashReports =
+                UiText.Resource(if (s.crashReports) R.string.crash_reports_on else R.string.crash_reports_off)
             return SettingsUiState(listOf(
                 SettingsRow(SettingsItem.APPEARANCE, "sun", R.string.appearance, UiText.Resource(theme)),
                 SettingsRow(SettingsItem.DATA, "coins", R.string.data_and_sources,
@@ -84,6 +88,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                     UiText.Resource(R.string.settings_backup_summary)),
                 SettingsRow(SettingsItem.ACCOUNT, "check", R.string.account_and_sync, UiText.Made(cloud.text),
                     cloud.tone),
+                SettingsRow(SettingsItem.CRASH_REPORTS, "upload", R.string.crash_reports, crashReports),
                 SettingsRow(SettingsItem.ABOUT, "info", R.string.about, UiText.Made("Coinfolio " + s.version)),
             ))
         }

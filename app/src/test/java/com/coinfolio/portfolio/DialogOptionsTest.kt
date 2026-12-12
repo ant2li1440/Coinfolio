@@ -11,7 +11,6 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.kit.KitOptions
@@ -71,7 +70,7 @@ class DialogOptionsTest {
     })
 
     private val settings = SettingsDialogs(activity, kit, motion, object : SettingsDialogs.Host {
-        override fun settings() = SettingsViewModel(SettingsRepository(activity))
+        override fun settings() = SettingsViewModel(AppContainer.of(activity).settings)
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun show(dialog: Dialog) {
             appearance = dialog

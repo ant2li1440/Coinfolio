@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.ui.portfolio
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.AppContainer
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.data.SettingsRepository
@@ -22,7 +23,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33])
 class PortfolioViewModelTest {
     private val context: Context = RuntimeEnvironment.getApplication()
-    private val settings = SettingsRepository(context)
+    private val settings = AppContainer.of(context).settings
     private val names = AssetNames { id ->
         when (id) {
             "bitcoin" -> Portfolio.Asset("bitcoin", "BTC", "Bitcoin", "₿")

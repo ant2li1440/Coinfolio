@@ -21,13 +21,16 @@ data class SettingsSnapshot(
     /** Titles of exchanges with a saved read-only key. */
     val connectedExchanges: List<String>,
     val version: String,
+    /** The user agreed to send crash reports («Отчёты о сбоях»); off until they do. */
+    val crashReports: Boolean = false,
 )
 
 /**
  * Device settings: reads and writes them in the stores the app has always used, with the
- * same file names and keys, so existing installs keep every choice.
+ * same file names and keys, so existing installs keep every choice. [crashReports] is told of the
+ * choice about crash reports.
  */
-open class SettingsRepository(private val context: Context) {
+open class SettingsRepository(private val context: Context, private val crashReports: () -> CrashReports) {
     private val device get() = context.getSharedPreferences(DEVICE_PREFS, Context.MODE_PRIVATE)
 
     open fun snapshot(): SettingsSnapshot = SettingsSnapshot(
@@ -37,6 +40,7 @@ open class SettingsRepository(private val context: Context) {
         dailySummaryTime = DailySummary.time(context).toString(),
         connectedExchanges = Exchanges.ALL.filter { Exchanges.connected(context, it) }.map { Exchanges.title(it) },
         version = versionName(),
+        crashReports = crashReportsOn(),
     )
 
     // ------------------------------------------------------------------ display
@@ -88,6 +92,20 @@ open class SettingsRepository(private val context: Context) {
 
     open fun setDailySummaryTime(hour: Int, minute: Int) = DailySummary.setTime(context, hour, minute)
 
+    // ------------------------------------------------------------------ crash reports
+
+    /** Whether the user agreed to send crash reports; no one has until they turn them on. */
+    open fun crashReportsOn(): Boolean = device.getBoolean(KEY_CRASH_REPORTS, false)
+
+    /** The user's choice: kept, then told to the crash reports, which never send what was written down before. */
+    open fun setCrashReports(on: Boolean) {
+        device.edit().putBoolean(KEY_CRASH_REPORTS, on).apply()
+        crashReports().choose(on)
+    }
+
+    /** At every start of the app: the crash reports are told the choice kept here. */
+    open fun applyCrashReports() = crashReports().keep(crashReportsOn())
+
     private fun versionName(): String = try {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
     } catch (ignored: PackageManager.NameNotFoundException) {
@@ -105,5 +123,6 @@ open class SettingsRepository(private val context: Context) {
         const val KEY_AUTO_PRICES = "autoMarketPrices"
         const val KEY_PRICE_MINUTES = "priceMinutes"
         const val KEY_PORTFOLIO_SORT = "portfolioSort"
+        const val KEY_CRASH_REPORTS = "sendCrashReports"
     }
 }

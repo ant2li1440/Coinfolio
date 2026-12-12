@@ -61,9 +61,10 @@ class SettingsScreenTest {
 
     @Test fun listShowsEverySectionWithItsCurrentValue() {
         for (title in listOf("Внешний вид", "Данные и источники", "Биржи", "Язык", "Уведомления",
-                "Резервная копия", "Аккаунт и синхронизация", "О приложении"))
+                "Резервная копия", "Аккаунт и синхронизация", "Отчёты о сбоях", "О приложении"))
             compose.onNodeWithText(title).assertExists()
         compose.onNodeWithText("Светлая").assertExists()
+        compose.onNodeWithText("Не отправляются").assertExists()
         // The fixture saves a read-only Binance key.
         compose.onNodeWithText("Подключено: Binance").assertExists()
         // The fixture ledger is loaded and nothing is pending.
@@ -103,6 +104,16 @@ class SettingsScreenTest {
         compose.onNodeWithTag("settings.notifications").performClick()
         val dialog = shown()
         assertEquals("Уведомления", UiDialogs.title(dialog))
+        assertEquals("Готово", UiDialogs.positive(dialog).text)
+        assertEquals("KitDialog", dialog.javaClass.simpleName)
+    }
+
+    /** «Отчёты о сбоях» opens its switch in a dialog drawn by Compose: off until the user turns it on. */
+    @Test fun crashReportsRowOpensItsSwitch() {
+        compose.onNodeWithTag("settings.crash_reports").performClick()
+        val dialog = shown()
+        assertEquals("Отчёты о сбоях", UiDialogs.title(dialog))
+        assertFalse(UiToggles.find(dialog.window!!.decorView, "Отправлять отчёты о сбоях").on)
         assertEquals("Готово", UiDialogs.positive(dialog).text)
         assertEquals("KitDialog", dialog.javaClass.simpleName)
     }

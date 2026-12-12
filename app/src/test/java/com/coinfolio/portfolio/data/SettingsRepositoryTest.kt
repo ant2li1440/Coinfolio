@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.data
 
 import android.content.Context
+import com.coinfolio.portfolio.AppContainer
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.MainActivity
 import org.junit.After
@@ -19,7 +20,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33])
 class SettingsRepositoryTest {
     private val context: Context = RuntimeEnvironment.getApplication()
-    private val repository = SettingsRepository(context)
+    private val repository = AppContainer.of(context).settings
 
     @After fun reset() { Formats.rounded = false; Formats.currency = "USD" }
 

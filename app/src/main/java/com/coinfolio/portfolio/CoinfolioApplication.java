@@ -21,6 +21,8 @@ public class CoinfolioApplication extends Application implements Configuration.P
         super.onCreate();
         AppLanguage.init(this);  // before any screen, widget or worker builds text
         UserTexts.use((id, args) -> args.length == 0 ? Texts.get(this, id) : Texts.get(this, id, args));
+        // Crashlytics sends nothing until the user agrees in the settings (the manifest keeps it off).
+        getContainer().getSettings().applyCrashReports();
     }
 
     @Override public Configuration getWorkManagerConfiguration() {

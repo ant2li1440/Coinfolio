@@ -55,6 +55,7 @@
     <string name="notifications">Уведомления</string>
     <string name="backup">Резервная копия</string>
     <string name="account_and_sync">Аккаунт и синхронизация</string>
+    <string name="crash_reports">Отчёты о сбоях</string>
     <string name="about">О приложении</string>
 
     <!-- What the settings list says under its rows. -->
@@ -73,6 +74,11 @@
     <string name="daily_summary_at">Ежедневная сводка в %1$s</string>
     <string name="notifications_off">Выключены</string>
     <string name="settings_backup_summary">Автокопии и JSON</string>
+    <string name="crash_reports_off">Не отправляются</string>
+    <string name="crash_reports_on">Отправляются в Firebase Crashlytics</string>
+    <!-- «Отчёты о сбоях»: the switch and what it sends. -->
+    <string name="send_crash_reports">Отправлять отчёты о сбоях</string>
+    <string name="crash_reports_note">Если приложение упадёт, отчёт уйдёт в Google Firebase Crashlytics: где в коде случился сбой, текст ошибки, модель телефона, версия Android и идентификатор установки приложения. Записи портфеля и ключи бирж приложение в отчёт не добавляет. Отправляются только сбои после включения; пока выключено, ничего не отправляется, а сохранённые на телефоне отчёты удаляются.</string>
 
     <!-- The «Настройки» page: its back button, a refusal of notifications, the account. -->
     <string name="to_portfolio">К портфелю</string>

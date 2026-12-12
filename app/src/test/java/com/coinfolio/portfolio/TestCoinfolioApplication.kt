@@ -4,6 +4,7 @@ import android.os.Looper
 import android.view.Choreographer
 import android.view.View
 import androidx.compose.ui.platform.AndroidUiDispatcher
+import com.coinfolio.portfolio.data.SaidCrashReports
 import java.lang.reflect.Method
 import kotlin.coroutines.ContinuationInterceptor
 import org.robolectric.Shadows.shadowOf
@@ -26,6 +27,12 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
  *   one, a millisecond on, until the clock has caught up — thousands of empty frames, more with every test.
  */
 class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplication {
+    /** Crashlytics is not told the settings' choice: a stand-in is, which the tests read (CrashReportsTest). */
+    override fun onCreate() {
+        container.replaceCrashReports(SaidCrashReports())
+        super.onCreate()
+    }
+
     override fun beforeTest(method: Method) = Unit
 
     override fun prepareTest(test: Any) = Unit
