@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.data.BackupJson;
+import com.coinfolio.portfolio.domain.Deal;
 import com.coinfolio.portfolio.domain.Portfolio;
 
 import java.util.Collection;
@@ -110,8 +111,18 @@ final class BackupStager {
         }
     }
 
+    /**
+     * Whether [a] and [b] hold the same purchase: also made alike, in USD or in the same currency at the same figures
+     * (two deals can come to the same USD price and amount).
+     */
     static boolean samePurchase(Portfolio.Purchase a, Portfolio.Purchase b) {
         return a == b || a != null && b != null && a.id.equals(b.id) && a.coin.equals(b.coin)
-                && a.date.equals(b.date) && a.quantity == b.quantity && a.price == b.price && a.invested == b.invested;
+                && a.date.equals(b.date) && a.quantity == b.quantity && a.price == b.price && a.invested == b.invested
+                && sameDeal(a.deal, b.deal);
+    }
+
+    private static boolean sameDeal(Deal a, Deal b) {
+        return a == b || a != null && b != null && a.currency.equals(b.currency) && a.price == b.price
+                && a.amount == b.amount && a.usdRate == b.usdRate;
     }
 }

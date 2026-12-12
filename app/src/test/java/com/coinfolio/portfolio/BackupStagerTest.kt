@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import android.os.Looper
 import com.coinfolio.portfolio.data.BackupJson
+import com.coinfolio.portfolio.domain.Deal
 import com.coinfolio.portfolio.domain.Portfolio
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -105,6 +106,41 @@ class BackupStagerTest {
         assertTrue(archive.snapshots.isEmpty())
         pass()
         assertEquals("Each edit is staged once", 2, archive.edits.size)
+    }
+
+    /**
+     * An edit that changes only what the purchase was paid in waits for Firestore to show it too: 0.5 BTC for
+     * €24,000 at $1.25 a euro comes to the same $60,000 a coin and $30,000 paid as the purchase in USD.
+     */
+    @Test fun anEditOfTheDealAloneIsStagedOnlyWhenFirestoreShowsIt() {
+        stager.open(archive)
+        confirmed = false
+        val inEuros = Portfolio.Purchase("p1", "bitcoin", .5, "2025-10-01", Deal("EUR", 48000.0, 24000.0, 1.25))
+        assertEquals(listOf(buys[0].price, buys[0].invested), listOf(inEuros.price, inEuros.invested))
+        stager.requestSave(inEuros)
+        pass()
+        assertTrue("Firestore still shows it in USD", archive.edits.isEmpty())
+        buys[0] = inEuros
+        pass()
+        assertEquals(listOf<Pair<String, Portfolio.Purchase?>>("p1" to inEuros), archive.edits)
+    }
+
+    /** Two deals are the same purchase only with the same currency, price, amount and rate. */
+    @Test fun purchasesInAnotherCurrencyAreTheSameOnlyWithTheSameDeal() {
+        fun bought(deal: Deal) = Portfolio.Purchase("p1", "bitcoin", .5, "2025-10-01", deal)
+        val inEuros = bought(Deal("EUR", 48000.0, 24000.0, 1.25))
+        assertTrue(BackupStager.samePurchase(inEuros, bought(Deal("EUR", 48000.0, 24000.0, 1.25))))
+        val others = listOf(
+            Deal("GBP", 48000.0, 24000.0, 1.25),
+            Deal("EUR", 48000.5, 24000.0, 1.25),
+            Deal("EUR", 48000.0, 24000.5, 1.25),
+            Deal("EUR", 48000.0, 24000.0, 1.26),
+        )
+        for (deal in others) {
+            val said = "${deal.currency} ${deal.price} ${deal.amount} ${deal.usdRate}"
+            assertFalse(said, BackupStager.samePurchase(inEuros, bought(deal)))
+        }
+        assertFalse("In USD", BackupStager.samePurchase(inEuros, buys[0]))
     }
 
     @Test fun anotherAccountDropsQueuedWorkEditsAndLateFailures() {
