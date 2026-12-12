@@ -32,10 +32,11 @@ import org.robolectric.shadows.ShadowDialog
 /**
  * The switches, choices, check boxes and slider of the settings dialogs, pixel for pixel as the dialog shows them: in
  * «Внешний вид» the light and dark themes (the one in use chosen), the interface animation on and rounding off, the
- * artworks on, their change at launch chosen and a fixed artwork not, a category checked and one unchecked, and the
- * artworks' strength; in «Уведомления» the daily summary off. In the light and dark themes, in English, with larger
- * type and with the largest type on Android 14. Each is recorded in dialog-controls/ from the platform's controls, so
- * they can be drawn another way (by Compose) and shown to look the same.
+ * display currency's button («USD — доллар США», which opens the list of currencies), the artworks on, their change
+ * at launch chosen and a fixed artwork not, a category checked and one unchecked, and the artworks' strength; in
+ * «Уведомления» the daily summary off. In the light and dark themes, in English, with larger type and with the
+ * largest type on Android 14. Each is recorded in dialog-controls/ from the platform's controls, so they can be drawn
+ * another way (by Compose) and shown to look the same; the currency's button was recorded as Compose draws it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -66,7 +67,8 @@ class DialogControlsLookTest {
      * A control: the one that says [label] (the slider: the one a screen reader calls so), in the dialog [open]
      * opens with the settings as they are at first, changed as [set] changes them. A control is drawn as it is when
      * the dialog opens, not as it turns over: an animation the platform draws on its own (a check box's tick) does not
-     * run here.
+     * run here. A button ([button]) says what [button] gives in the language in use, a text no resource of the app
+     * gives («USD — доллар США»).
      */
     private class Scene(
         val name: String,
@@ -74,6 +76,7 @@ class DialogControlsLookTest {
         val open: (SettingsDialogs) -> Unit,
         val slider: Boolean = false,
         val set: (ComponentActivity) -> Unit = {},
+        val button: ((ComponentActivity) -> String)? = null,
     )
 
     @Before fun russian() = AppLanguage.use(false)
@@ -122,11 +125,17 @@ class DialogControlsLookTest {
         return ShadowDialog.getLatestDialog().window!!.decorView
     }
 
+    /** What the control of [scene] says in the language in use. */
+    private fun said(scene: Scene): String = scene.button?.invoke(activity) ?: shownText(scene.label)
+
     /** Where the control of [scene] is on screen under [root]. */
     private fun place(root: View, scene: Scene): Rect {
-        val label = shownText(scene.label)
-        if (scene.slider) return UiToggles.sliders(root).single { it.description == label }.bounds
-        return UiToggles.find(root, label).bounds
+        val label = said(scene)
+        return when {
+            scene.button != null -> UiNodes.find(root, label)!!.bounds
+            scene.slider -> UiToggles.sliders(root).single { it.description == label }.bounds
+            else -> UiToggles.find(root, label).bounds
+        }
     }
 
     /**
@@ -134,7 +143,7 @@ class DialogControlsLookTest {
      * scrolls itself (drawn by Compose) as its ScrollView scrolled to a child's rectangle.
      */
     private fun capture(root: View, scene: Scene): Bitmap {
-        UiScroll.bringIntoSight(root, shownText(scene.label))
+        UiScroll.bringIntoSight(root, said(scene))
         settle()
         val shown = place(root, scene)
         val drawn = drawn(root)
@@ -255,6 +264,7 @@ class DialogControlsLookTest {
             Scene("theme-dark", "Тёмная", APPEARANCE),
             Scene("motion", "Анимация интерфейса", APPEARANCE),
             Scene("rounding", "Округлять суммы", APPEARANCE),
+            Scene("currency", "USD — доллар США", APPEARANCE, button = { DisplayCurrencies.row(it, "USD") }),
             Scene("art", "Показывать изображения", APPEARANCE),
             Scene("art-launch", "Смена при запуске", APPEARANCE),
             Scene("art-fixed", "Постоянное изображение", APPEARANCE),

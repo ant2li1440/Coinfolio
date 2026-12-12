@@ -61,7 +61,7 @@ class HomeSummaryTest {
         override fun bookName() = book
         override fun showBooks() { opened += "books" }
         override fun toggleTheme() { opened += "theme" }
-        override fun setDisplayCurrency(code: String) { currencies += code }
+        override fun chooseDisplayCurrency() { currencies += "list" }
         override fun openHistory() { opened += "history" }
         override fun openToday() { opened += "today" }
         override fun openInsights() { opened += "insights" }
@@ -155,14 +155,14 @@ class HomeSummaryTest {
         assertTrue(shownTexts(top().first).contains("Loading…"))
     }
 
-    @Test fun theCurrencySwitchesToTheNextOne() {
+    /** «USD ▾» opens the list of the display currencies (DisplayCurrenciesTest reads the list itself). */
+    @Test fun theCurrencySwitchOpensTheListOfCurrencies() {
         val hero = top().first
         shownTexts(hero) // on screen, where Compose and Views alike can be tapped
         val switch = UiNodes.all(hero).single { it.description.startsWith("Валюта отображения: ") }
         assertEquals("Валюта отображения: ${Formats.currency}. Сменить", switch.description)
         assertTrue("The currency switch handled the tap", switch.click())
-        val all = Formats.CURRENCIES.toList()
-        assertEquals(listOf(all[(all.indexOf(Formats.currency) + 1) % all.size]), currencies)
+        assertEquals(listOf("list"), currencies)
     }
 
     @Test fun brandShowsThePortfolioAndItsSwitch() {

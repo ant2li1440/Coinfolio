@@ -27,6 +27,7 @@ import com.google.firebase.FirebaseApp;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.After;
@@ -55,8 +56,12 @@ public class HomeWiringTest {
     private ActivityController<MainActivity> controller;
     private final ScreensVisualTest fixture = new ScreensVisualTest();
     private MainActivity a;
+    private String currencyBefore;
+    private Map<String, Double> ratesBefore;
 
     @Before public void start() throws Exception {
+        currencyBefore = Formats.getCurrency();
+        ratesBefore = Formats.getRates();
         if (FirebaseApp.getApps(RuntimeEnvironment.getApplication()).isEmpty())
             FirebaseApp.initializeApp(RuntimeEnvironment.getApplication());
         AppLanguage.use(false);
@@ -69,7 +74,11 @@ public class HomeWiringTest {
         show("portfolio");
     }
 
-    @After public void stop() { controller.pause().stop().destroy(); }
+    @After public void stop() {
+        controller.pause().stop().destroy();
+        Formats.setCurrency(currencyBefore);
+        Formats.setRates(ratesBefore);
+    }
 
     /**
      * Runs what is queued on the main thread and Compose's frames. A Compose view (the long list) is laid out as it
@@ -160,6 +169,31 @@ public class HomeWiringTest {
         a.account.books.add(new CloudRepository.Book("b1", "Альфа"));
         a.account.activeBook = "b1";
         assertEquals("Альфа", top.bookName());
+    }
+
+    /**
+     * «USD ▾» opens the list of the display currencies, the one in use checked: the one tapped is shown, and kept for
+     * the next start.
+     */
+    @Test public void theHomeTopsCurrencySwitchChangesTheDisplayCurrency() throws Exception {
+        Map<String, Double> rates = new HashMap<>();
+        rates.put("EUR", 0.92);
+        Formats.setRates(rates);
+        Formats.setCurrency("USD");
+        HomeSummary.Host top = host(a.pages.homeSummary());
+        top.chooseDisplayCurrency();
+        idle();
+        Dialog list = ShadowDialog.getLatestDialog();
+        assertEquals("Валюта отображения", UiDialogs.title(list));
+        List<String> rows = UiDialogs.items(list);
+        assertEquals("USD — доллар США", rows.get(UiDialogs.chosen(list)));
+        assertTrue(UiDialogs.choose(list, rows.indexOf("EUR — евро")));
+        idle();
+        assertFalse("The list closes", list.isShowing());
+        assertEquals("EUR", Formats.getCurrency());
+        Formats.setCurrency("USD");
+        AppContainer.of(a).getSettings().applyDisplayFormat();
+        assertEquals("Kept for the next start", "EUR", Formats.getCurrency());
     }
 
     @Test public void theHomeTopOpensTodayAnalysisHistoryAndThePortfolios() throws Exception {

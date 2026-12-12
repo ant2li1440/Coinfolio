@@ -213,7 +213,7 @@ class DialogNotesLookTest {
             Scene("motion", "Плавные переходы и эффекты", APPEARANCE),
             Scene("rounding", "\$12 836 вместо \$12 835,50 и −60% вместо −59,98%", APPEARANCE),
             Scene("currency label", "Валюта отображения", APPEARANCE),
-            Scene("currency note", "Суммы вводятся в USD и пересчитываются по текущему курсу.", APPEARANCE),
+            Scene("currency note", "Суммы пересчитываются в эту валюту по текущему курсу.", APPEARANCE),
             Scene("art title", "Художественные изображения", APPEARANCE),
             Scene("art categories", "Категории", APPEARANCE),
             Scene("art intensity", "Интенсивность", APPEARANCE),

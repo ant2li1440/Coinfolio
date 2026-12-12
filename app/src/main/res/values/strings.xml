@@ -109,7 +109,9 @@
     <string name="display_currency">Валюта отображения</string>
     <!-- What a screen reader hears before each currency of the row: "Валюта: USD". -->
     <string name="currency_said">"Валюта: "</string>
-    <string name="display_currency_note">Суммы вводятся в USD и пересчитываются по текущему курсу.</string>
+    <string name="display_currency_note">Суммы пересчитываются в эту валюту по текущему курсу.</string>
+    <!-- In the list of display currencies: «BTC — биткоин». -->
+    <string name="bitcoin_name">биткоин</string>
     <string name="artworks">Художественные изображения</string>
     <string name="show_artworks">Показывать изображения</string>
     <string name="art_change_at_launch">Смена при запуске</string>

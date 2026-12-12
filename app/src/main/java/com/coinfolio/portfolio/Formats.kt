@@ -9,17 +9,15 @@ import kotlin.math.abs
  * With [rounded] on, amounts from $10 drop their cents and percents from 10% their decimals.
  */
 object Formats {
-    /** Display currency for amounts: USD, EUR, RUB or BTC. Amounts are stored in USD. */
+    /** Display currency for amounts: USD, BTC or a deal currency (DisplayCurrencies). Amounts are stored in USD. */
     @JvmStatic
     @Volatile
     var currency: String = "USD"
 
-    /** Units of a currency per one USD (EUR, RUB, BTC); USD is 1. */
+    /** Units of a currency per one USD (EUR, ILS, BTC, …); USD is 1. */
     @JvmStatic
     @Volatile
     var rates: Map<String, Double> = emptyMap()
-
-    @JvmField val CURRENCIES = arrayOf("USD", "RUB", "EUR", "BTC")
 
     /** The rate in use, or null when the chosen currency has no rate yet (amounts stay in USD). */
     @JvmStatic fun rate(): Double? = if (currency == "USD") 1.0 else rates[currency]

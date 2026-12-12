@@ -13,6 +13,7 @@ import java.time.LocalTime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -276,29 +277,44 @@ class SettingsDialogsTest {
     }
 
     /**
-     * «Внешний вид» stays open after a currency is chosen: its row shows the new choice, and the currency
-     * chosen before can be chosen again.
+     * «Внешний вид» has a button with the display currency; a tap opens the list of the currencies, the one now shown
+     * checked. «Внешний вид» stays open after a currency is chosen, its button saying the new one, and the currency
+     * chosen before can be chosen again; «Отмена» chooses nothing.
      */
     @Test fun aChosenCurrencyIsShownAndTheEarlierOneCanBeChosenAgain() {
         Formats.currency = "USD"
         dialogs.showAppearance()
-        val root = latest().window!!.decorView
-        fun chosen() = UiNodes.all(root).filter { it.description.startsWith("Валюта: ") && it.selected }
-            .map { it.description }
-        fun choose(code: String) {
-            assertTrue(UiNodes.find(root, "Валюта: $code")!!.click())
-            // Compose hears of the changed row on its next frame, which an earlier test of the run can leave
+        val appearance = latest()
+        val root = appearance.window!!.decorView
+        fun list(button: String): Dialog {
+            assertTrue(button, UiNodes.find(root, button)!!.click())
+            val list = latest()
+            assertNotSame("The list opens over «Внешний вид»", appearance, list)
+            return list
+        }
+        fun choose(button: String, code: String) {
+            val list = list(button)
+            assertEquals("Валюта отображения", UiDialogs.title(list))
+            val rows = UiDialogs.items(list)
+            assertEquals(rows[UiDialogs.chosen(list)], button)
+            assertTrue(UiDialogs.choose(list, rows.indexOfFirst { it.startsWith("$code — ") }))
+            // Compose hears of the changed title on its next frame, which an earlier test of the run can leave
             // unanswered under Robolectric (see PerformanceChartTest.settle): the change is sent here.
             Snapshot.sendApplyNotifications()
             compose.waitForIdleIfShown()
+            assertFalse("The list closes", list.isShowing)
         }
-        assertEquals(listOf("Валюта: USD, выбрано"), chosen())
-        choose("EUR")
+        choose("USD — доллар США", "EUR")
         assertEquals(listOf("currency EUR"), calls)
-        assertEquals(listOf("Валюта: EUR, выбрано"), chosen())
-        choose("USD")
+        assertTrue("«Внешний вид» stays open", appearance.isShowing)
+        choose("EUR — евро", "USD")
         assertEquals(listOf("currency EUR", "currency USD"), calls)
-        assertEquals(listOf("Валюта: USD, выбрано"), chosen())
+        val list = list("USD — доллар США")
+        assertTrue("«Отмена» closes the list", UiDialogs.negative(list).press())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(list.isShowing)
+        assertEquals("Nothing more is chosen", listOf("currency EUR", "currency USD"), calls)
+        assertTrue(appearance.isShowing)
     }
 
     /**

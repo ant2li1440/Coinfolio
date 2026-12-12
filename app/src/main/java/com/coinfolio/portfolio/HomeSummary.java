@@ -66,7 +66,8 @@ final class HomeSummary {
         String bookName();
         void showBooks();
         void toggleTheme();
-        void setDisplayCurrency(String code);
+        /** Opens the list of the display currencies (DisplayCurrencies); the one tapped is shown. */
+        void chooseDisplayCurrency();
         void openHistory();
         void openToday();
         void openInsights();
@@ -144,7 +145,7 @@ final class HomeSummary {
         String amount = hidden() ? PRIVATE_VALUE : snapshot == null ? text(R.string.loading)
                 : snapshot.complete ? money(snapshot.totalValue) : text(R.string.no_full_valuation);
 
-        CurrencyLook currency = new CurrencyLook(Formats.getCurrency(), this::nextCurrency);
+        CurrencyLook currency = new CurrencyLook(Formats.getCurrency(), host::chooseDisplayCurrency);
         boolean partial = snapshot != null && !snapshot.complete && !hidden();
         AmountLook shown = new AmountLook(amount, partial, kit.tone(kit.ink));
         String spoken = hidden() ? text(R.string.value_hidden_said) : Texts.get(activity, R.string.value_said, amount);
@@ -171,13 +172,6 @@ final class HomeSummary {
                 new HomeFigure(text(R.string.result), signedMoney(pnl), kit.tone(resultColor)),
                 new HomeFigure(text(R.string.return_figure), signedPercent(change), kit.tone(resultColor)));
         parts.add(HomeFigures.part(figures, KitColors.from(kit.palette)));
-    }
-
-    /** Shows amounts in the display currency after the current one. */
-    private void nextCurrency() {
-        List<String> all = java.util.Arrays.asList(Formats.CURRENCIES);
-        int next = (all.indexOf(Formats.getCurrency()) + 1) % Formats.CURRENCIES.length;
-        host.setDisplayCurrency(Formats.CURRENCIES[next]);
     }
 
     /** The first amount enters; a changed one later pulses, at most every 400 ms. */
