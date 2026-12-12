@@ -37,6 +37,10 @@ final class PurchasesPage {
         /** True when purchases, assets and operations are loaded without errors. */
         boolean ledgerReady();
         List<Portfolio.Purchase> purchases();
+        /** [purchases] as the pages show them, in their order: each at the rate of its day (DisplayLedger). */
+        default List<Portfolio.Purchase> shownPurchases() {
+            return purchases();
+        }
         Portfolio.Asset asset(String coin);
         PurchasesViewModel model();
         /** The control that shows or hides all amounts. */
@@ -91,7 +95,8 @@ final class PurchasesPage {
         Map<String, String> symbols = new HashMap<>();
         for (Portfolio.Purchase p : purchases) symbols.put(p.coin, host.asset(p.coin).symbol);
         boolean ready = host.ledgerReady();
-        host.model().show(new ArrayList<>(purchases), symbols, host.amountsHidden(), ready);
+        host.model().show(new ArrayList<>(purchases), symbols, host.amountsHidden(), ready,
+                new ArrayList<>(host.shownPurchases()));
         PageAction add = new PageAction(new ButtonLabel(text(R.string.add_purchase_button), null),
                 kit.pageButtonLook(1), true, host::addPurchase);
         PurchasesTableState table;

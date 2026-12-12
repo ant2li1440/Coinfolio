@@ -126,6 +126,7 @@ final class PageGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
+            @Override public List<Portfolio.Purchase> shownPurchases(){return a.records.shownLedger().purchases;}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public PurchasesViewModel model(){return a.models.purchasesModel();}
             @Override public HeadingEye eye(){return a.amounts.headingEye();}
@@ -243,6 +244,10 @@ final class PageGraph {
             @Override public Map<String,Long> quotedAt(){return a.models.quotesModel().getQuotedAt();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
+            @Override public List<Portfolio.Purchase> shownPurchases(){return a.records.shownLedger().purchases;}
+            @Override public List<Portfolio.BalanceOperation> shownOperations(){
+                return a.records.shownLedger().operations;
+            }
             @Override public AssetViewModel model(){return a.models.assetModel();}
             @Override public HeadingEye eye(){return a.amounts.headingEye();}
             @Override public void back(){a.go.returnToPreviousScreen();}

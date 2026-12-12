@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.UiText
+import com.coinfolio.portfolio.ui.asset.AssetTab
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -290,6 +292,55 @@ class ShownFiguresTest {
         gate.countDown()
         waitUntil { atPastRates(dollars.points, chart()!!.points) }
         assertTrue(atPastRates(dollars.points, chart()!!.points))
+    }
+
+    /**
+     * The purchases table and a coin's operations say each record at the rate of its day, as the pages count it: 0.8
+     * euro for each dollar of its day. The rows keep the stored records, for editing.
+     */
+    @Test fun theRowsSayEachRecordAtTheRateOfItsDay() {
+        inEuros()
+        show("purchases")
+        val rows = a.models.purchasesModel().state.value.lines
+        assertEquals(7, rows.size)
+        for (row in rows) {
+            val p = row.purchase
+            assertTrue("the stored ${p.id}", a.records.purchases.any { it === p })
+            assertEquals(p.id, Formats.moneyIn(p.price * PAST, "EUR"), row.price)
+            assertEquals(p.id, Formats.moneyIn(p.invested * PAST, "EUR"), row.invested)
+        }
+        a.models.assetModel().tab = AssetTab.OPERATIONS
+        a.nav.selectedCoinId = "bitcoin"
+        a.render()
+        idle()
+        val lines = a.models.assetModel().state.value.ledger.associateBy { it.key }
+        val bought = a.records.purchases.first { it.id == "v1" }
+        assertSame(bought, lines.getValue("p:v1").purchase)
+        assertEquals(listOf(Formats.unitPriceIn(58000 * PAST, "EUR"), Formats.moneyIn(24400 * PAST, "EUR")),
+            (lines.getValue("p:v1").detail as UiText.Resource).args)
+        val sold = a.records.balanceOperations.first { it.id == "s1" }
+        assertSame(sold, lines.getValue("o:s1").operation)
+        assertEquals(listOf(Formats.unitPriceIn(71000 * PAST, "EUR"), Formats.moneyIn(3540 * PAST, "EUR")),
+            (lines.getValue("o:s1").detail as UiText.Resource).args)
+    }
+
+    /** The purchases table on screen is drawn again when the rates of past days come. */
+    @Test fun thePurchasesOnScreenAreDrawnAgainWhenTheRatesOfPastDaysCome() {
+        val gate = CountDownLatch(1)
+        val gated = FxHistory.Source { _, from, to ->
+            gate.await(5, TimeUnit.SECONDS)
+            generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.associateWith { PAST }
+        }
+        AppContainer.of(a).replaceFxHistory(FxHistory(File(a.cacheDir, "fx-gated"), gated))
+        show("purchases")
+        a.currency.setDisplayCurrency("EUR")
+        idle()
+        val first = a.records.purchases.first { it.id == "v1" }
+        fun row() = a.models.purchasesModel().state.value.lines.first { it.purchase === first }
+        assertEquals("before the rates come, today's rate", Formats.money(first.invested), row().invested)
+        gate.countDown()
+        waitUntil(::atPastRates)
+        assertEquals(Formats.moneyIn(first.invested * PAST, "EUR"), row().invested)
     }
 
     @Test fun inDollarsAndBitcoinNothingIsAsked() {

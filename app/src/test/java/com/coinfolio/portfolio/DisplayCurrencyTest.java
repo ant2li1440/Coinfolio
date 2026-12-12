@@ -22,7 +22,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
-/** Exchange rates are saved and read back, and the pages that show values are told apart. */
+/** Exchange rates are saved and read back, and the pages that show values and amounts are told apart. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, qualifiers = "w393dp-h852dp-xxhdpi")
 public class DisplayCurrencyTest {
@@ -70,5 +70,15 @@ public class DisplayCurrencyTest {
         assertFalse(activity.currency.displaysValuation());
         activity.nav.selectedSection = "purchases";
         assertFalse(activity.currency.displaysValuation());
+    }
+
+    /** Other rates change the amounts of every page but the settings: the purchases table too, at its days' rates. */
+    @Test public void everyPageButTheSettingsIsDrawnAgainForOtherRates() {
+        for (String section : new String[] {"portfolio", "analytics", "insights", "history", "purchases"}) {
+            activity.nav.selectedSection = section;
+            assertTrue(section, activity.currency.displaysAmounts());
+        }
+        activity.nav.selectedSection = "settings";
+        assertFalse(activity.currency.displaysAmounts());
     }
 }

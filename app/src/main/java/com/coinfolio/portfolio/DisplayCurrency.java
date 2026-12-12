@@ -43,10 +43,18 @@ final class DisplayCurrency {
         if (rates != null) Formats.setRates(rates);
     }
 
-    /** The page on display shows values that depend on the rates. */
+    /** The page on display shows values that depend on the prices. */
     boolean displaysValuation() {
         String section = a.nav.selectedSection;
         return !"settings".equals(section) && !"purchases".equals(section);
+    }
+
+    /**
+     * The page on display shows amounts in the display currency, which other rates change: every page but the
+     * settings, the purchases table too (each purchase at the rate of its day).
+     */
+    boolean displaysAmounts() {
+        return !"settings".equals(a.nav.selectedSection);
     }
 
     void saveFiatRates(Map<String, Double> rates) {
@@ -59,7 +67,7 @@ final class DisplayCurrency {
         redrawValuation();
     }
 
-    /** Other rates of past days came: the records are counted again and a valuation page redrawn. */
+    /** Other rates of past days came: the records are counted again and a page with amounts redrawn. */
     private void ratesChanged() {
         a.records.forgetShown();
         redrawValuation();
@@ -67,7 +75,7 @@ final class DisplayCurrency {
 
     /** The page on display shows the new amounts: drawn again, or in place when it has no chart to count again. */
     private void redrawValuation() {
-        if (!displaysValuation()) return;
+        if (!displaysAmounts()) return;
         if (a.services.history().inView() || !a.pages.analyticsPage().refreshInPlace()) a.render();
     }
 
