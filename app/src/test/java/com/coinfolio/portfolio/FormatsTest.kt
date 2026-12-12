@@ -82,6 +82,25 @@ class FormatsTest {
         } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.english = false }
     }
 
+    /** The sign of the currency amounts are shown in, or its code; dollars while the chosen one has no rate yet. */
+    @Test fun theSignOfTheCurrencyAmountsAreShownIn() {
+        assertEquals("$", Formats.sign())
+        Formats.rates = mapOf("RUB" to 90.0, "EUR" to 0.9, "BTC" to 1 / 50000.0, "ILS" to 3.7)
+        try {
+            Formats.currency = "EUR"
+            assertEquals("€", Formats.sign())
+            Formats.currency = "RUB"
+            assertEquals("₽", Formats.sign())
+            Formats.currency = "BTC"
+            assertEquals("₿", Formats.sign())
+            Formats.currency = "ILS"
+            assertEquals("ILS", Formats.sign())
+            assertEquals("37,00 ILS", Formats.money(10.0))
+            Formats.currency = "GBP"
+            assertEquals("$", Formats.sign())
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+    }
+
     /** A coin's price in the display currency at its rate: four decimals below one, eight in bitcoin. */
     @Test fun coinPricesAreShownInTheDisplayCurrency() {
         Formats.rates = mapOf("RUB" to 90.0, "EUR" to 0.9, "BTC" to 1 / 50000.0)

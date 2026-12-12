@@ -28,14 +28,23 @@ object Formats {
 
     private fun active(): String = if (rate() == null) "USD" else currency
 
-    /** [body] with the sign of [code]: `$`, `€`, `₽`, `₿`; any other currency (of a purchase) has its code after it. */
-    private fun wrap(code: String, body: String): String = when (code) {
-        "USD" -> "$" + body
-        "RUB" -> "$body ₽"
-        "EUR" -> "€$body"
-        "BTC" -> "₿$body"
-        else -> "$body $code"
+    /** The sign of [code]: `$`, `€`, `₽`, `₿`; any other currency is said by its code. */
+    private fun signOf(code: String): String = when (code) {
+        "USD" -> "$"
+        "RUB" -> "₽"
+        "EUR" -> "€"
+        "BTC" -> "₿"
+        else -> code
     }
+
+    /** [body] with the sign of [code]: `$`, `€`, `₿` before it; `₽` and the code of any other currency after it. */
+    private fun wrap(code: String, body: String): String = when (code) {
+        "USD", "EUR", "BTC" -> signOf(code) + body
+        else -> "$body ${signOf(code)}"
+    }
+
+    /** The sign of the currency amounts are shown in (USD while the chosen one has no rate yet), as [money] puts it. */
+    @JvmStatic fun sign(): String = signOf(active())
 
     /** User setting "Округлять суммы"; read on the main thread when formatting. */
     @JvmStatic
