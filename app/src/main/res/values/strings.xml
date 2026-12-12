@@ -968,6 +968,7 @@
     <string name="backup_repeats_coins">В файле повторяются монеты</string>
     <string name="backup_repeats_operation_ids">В файле повторяются идентификаторы комиссий и корректировок</string>
     <string name="backup_sales_need_v4">Копия с продажами должна иметь версию 4</string>
+    <string name="backup_deal_with_usd">У покупки в другой валюте не должно быть цены и суммы в USD</string>
     <!-- %1$s — the name of a field in the backup file (quantity, coin, …). -->
     <string name="backup_field_not_string">Поле %1$s должно быть строкой</string>
     <!-- %1$s — the name of a field in the backup file (quantity, coin, …). -->

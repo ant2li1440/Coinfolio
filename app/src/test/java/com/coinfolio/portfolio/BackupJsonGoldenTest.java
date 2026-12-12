@@ -5,12 +5,19 @@ import com.coinfolio.portfolio.data.*;
 import com.coinfolio.portfolio.domain.*;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import org.junit.Test;
 
@@ -85,6 +92,63 @@ public class BackupJsonGoldenTest {
         assertEquals(before.totalValue, after.totalValue, 0);
         assertEquals(before.totalProfit, after.totalProfit, 0);
         assertEquals(31050.00, after.totalProfit, 0.005);
+        // A second export of the imported data is byte-for-byte the same.
+        assertEquals(exported, new BackupJson(back.purchases, back.assets, back.operations).encode("2024-08-03T00:00:00Z").toString());
+    }
+
+    private static final List<String> IN_USD = Arrays.asList("coin", "date", "id", "invested", "price", "quantity");
+    private static final List<String> IN_DEAL =
+        Arrays.asList("coin", "currency", "date", "dealAmount", "dealPrice", "id", "quantity", "usdRate");
+
+    private static List<String> fields(JSONObject row) {
+        List<String> names = new ArrayList<>();
+        for (Iterator<String> keys = row.keys(); keys.hasNext();) names.add(keys.next());
+        Collections.sort(names);
+        return names;
+    }
+
+    /** Without a purchase in another currency an export is the version 4 file every version since sales reads. */
+    @Test public void purchasesInUsdOnlyAreExportedAsVersion4() throws Exception {
+        JSONObject exported = new BackupJson(GoldenLedgerTest.purchases(), Collections.emptyList(),
+            GoldenLedgerTest.operations()).encode("2024-08-03T00:00:00Z");
+        assertEquals(4, exported.getInt("version"));
+        JSONArray rows = exported.getJSONArray("purchases");
+        for (int i = 0; i < rows.length(); i++) assertEquals(IN_USD, fields(rows.getJSONObject(i)));
+    }
+
+    /**
+     * The golden ledger with its first purchase paid in euros at a rate that gives the same dollars: version 5,
+     * the deal kept as made, and every figure the same to the cent, as in GoldenLedgerTest.
+     */
+    @Test public void aPurchaseInAnotherCurrencyRoundTripsInVersion5WithTheSameTotals() throws Exception {
+        List<Portfolio.Purchase> usd = GoldenLedgerTest.purchases();
+        Portfolio.Purchase first = usd.get(0);
+        List<Portfolio.Purchase> buys = new ArrayList<>(usd);
+        buys.set(0, new Portfolio.Purchase(first.id, first.coin, first.quantity, first.date,
+            new Deal("EUR", 32000, 16080, 1.25)));
+        List<Portfolio.BalanceOperation> ops = GoldenLedgerTest.operations();
+        JSONObject file = new BackupJson(buys, Collections.emptyList(), ops).encode("2024-08-03T00:00:00Z");
+        assertEquals(5, file.getInt("version"));
+        JSONArray rows = file.getJSONArray("purchases");
+        assertEquals(IN_DEAL, fields(rows.getJSONObject(0)));
+        for (int i = 1; i < rows.length(); i++) assertEquals(IN_USD, fields(rows.getJSONObject(i)));
+
+        String exported = file.toString();
+        BackupJson back = BackupJson.decode(exported);
+        assertEquals(usd.size(), back.purchases.size());
+        for (int i = 0; i < usd.size(); i++) {
+            Portfolio.Purchase a = usd.get(i), b = back.purchases.get(i);
+            assertEquals(a.id, b.id); assertEquals(a.coin, b.coin); assertEquals(a.date, b.date);
+            assertEquals(a.quantity, b.quantity, 0); assertEquals(a.price, b.price, 0); assertEquals(a.invested, b.invested, 0);
+        }
+        Deal deal = back.purchases.get(0).deal;
+        assertEquals(Arrays.asList("EUR", 32000.0, 16080.0, 1.25), Arrays.asList(deal.currency, deal.price, deal.amount, deal.usdRate));
+        for (int i = 1; i < usd.size(); i++) assertNull(back.purchases.get(i).deal);
+        PortfolioAnalytics.Snapshot s = PortfolioAnalytics.calculate(Portfolio.holdings(back.purchases, back.operations),
+            GoldenLedgerTest.prices(), Collections.emptyMap());
+        assertEquals(50270.00, s.totalValue, GoldenLedgerTest.CENT);
+        assertEquals(31391.23, s.invested, GoldenLedgerTest.CENT);
+        assertEquals(31050.00, s.totalProfit, GoldenLedgerTest.CENT);
         // A second export of the imported data is byte-for-byte the same.
         assertEquals(exported, new BackupJson(back.purchases, back.assets, back.operations).encode("2024-08-03T00:00:00Z").toString());
     }
