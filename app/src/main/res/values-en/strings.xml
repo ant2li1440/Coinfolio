@@ -377,6 +377,13 @@
     <string name="deal_rate">Rate: 1 %1$s in USD</string>
     <string name="deal_in_usd">In US dollars at the rate: %1$s</string>
     <string name="enter_deal_rate">Enter the rate: how many US dollars 1 %1$s was worth on the purchase day.</string>
+    <string name="fetch_deal_rate">Fill in the CoinGecko rate</string>
+    <string name="deal_rate_looking">Looking up the %1$s rate for %2$s on CoinGecko…</string>
+    <string name="deal_rate_found">CoinGecko rate for %1$s, 00:00 UTC. You can correct it.</string>
+    <string name="deal_rate_typed">Rate entered by hand.</string>
+    <string name="deal_rate_saved">Rate saved with the purchase.</string>
+    <string name="deal_rate_needs_date">The rate is filled in once the purchase date is entered.</string>
+    <string name="deal_rate_failed">Couldn\'t get the rate from CoinGecko. Enter the rate yourself.</string>
     <string name="price_times_quantity">Price × quantity: %1$s\nDifference from invested amount: %2$s</string>
     <string name="use_price_times_quantity">Use price × quantity</string>
     <string name="add_check">"✓  Add"</string>

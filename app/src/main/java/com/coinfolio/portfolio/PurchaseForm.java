@@ -16,6 +16,7 @@ import com.coinfolio.portfolio.ui.purchases.PurchaseButton;
 import com.coinfolio.portfolio.ui.purchases.PurchaseChoice;
 import com.coinfolio.portfolio.ui.purchases.PurchaseEnd;
 import com.coinfolio.portfolio.ui.purchases.PurchaseIcon;
+import com.coinfolio.portfolio.ui.purchases.PurchaseNote;
 import com.coinfolio.portfolio.ui.purchases.PurchaseFormLine;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 import com.coinfolio.portfolio.ui.purchases.PurchaseParts;
@@ -39,7 +40,7 @@ final class PurchaseForm {
     /** What the choice of a coin is kept for: [KIND]. */
     private static final String FOR = "for";
     /** A purchase in US dollars: no deal, its price and amount as typed. */
-    private static final String USD = "USD";
+    static final String USD = "USD";
 
     private final Activity activity;
     private final ViewKit kit;
@@ -106,6 +107,8 @@ final class PurchaseForm {
         KitFieldState amount = form.field("paid", existing == null ? ""
                 : Double.toString(deal != null ? deal.amount : existing.invested));
         KitFieldState rate = form.field("rate", deal == null ? "" : Double.toString(deal.usdRate));
+        // The rate follows CoinGecko's for the currency and the date until it is typed over.
+        PurchaseRate rates = new PurchaseRate(activity, host, form, rate, deal != null);
         // The currency the purchase is paid in, kept with the form.
         String[] currency = form.words("currency", 1);
         if (currency[0] == null) currency[0] = deal != null ? deal.currency : USD;
@@ -152,8 +155,12 @@ final class PurchaseForm {
                 () -> chooseCurrency(currency[0], code -> {
                     currency[0] = code;
                     relabel.run();
+                    rates.follow(code, date);
                     recalculate.run();
                 }));
+        date.hear(typed -> rates.update(currency[0], date));
+        PurchaseIcon fetchRate = new PurchaseIcon("download", text(R.string.fetch_deal_rate),
+                () -> rates.follow(currency[0], date));
         List<PurchaseFormLine> rows = Arrays.asList(
                 row("calendar", said(text(R.string.purchase_date)), text(R.string.date_hint), date, KitKeyboard.TEXT,
                         new PurchaseIcon("calendar", text(R.string.choose_date), () -> parts.pickDate(date))),
@@ -162,12 +169,15 @@ final class PurchaseForm {
                 row("coins", said(Texts.get(activity, R.string.quantity_of, definition.symbol)), "", qty,
                         KitKeyboard.DECIMAL, null),
                 row("fee", paidLabel, "", amount, KitKeyboard.DECIMAL, null),
-                new PurchaseShownRow(row("exchange", rateLabel, "", rate, KitKeyboard.DECIMAL, null), rateShown));
+                new PurchaseShownRow(row("exchange", rateLabel, "", rate, KitKeyboard.DECIMAL, fetchRate),
+                        rateShown),
+                new PurchaseNote(rates.note, rateShown));
         PurchaseButton follow = new PurchaseButton(text(R.string.use_price_times_quantity), () -> {
             manual[0] = false;
             recalculate.run();
         });
         if (existing != null || form.reopened()) recalculate.run();
+        rates.update(currency[0], date);
         KitLineText error = new KitLineText();
         int saveLabel = existing == null ? R.string.add_check : R.string.save_check;
         PurchaseButton save = new PurchaseButton(text(saveLabel), () -> {
@@ -201,6 +211,7 @@ final class PurchaseForm {
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         host.show(dialog);
         form.shown(dialog);
+        rates.shownIn(dialog);
         if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 

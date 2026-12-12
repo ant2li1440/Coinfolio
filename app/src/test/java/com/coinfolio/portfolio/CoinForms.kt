@@ -1,10 +1,18 @@
 package com.coinfolio.portfolio
 
 import android.app.Dialog
+import android.os.Looper
 import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.DealRateSearch
+import com.coinfolio.portfolio.data.DealRates
+import com.coinfolio.portfolio.data.PriceSource
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.domain.UserTexts
+import java.io.IOException
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
+import kotlinx.coroutines.test.StandardTestDispatcher
+import org.robolectric.Shadows.shadowOf
 
 /**
  * The forms of a coin (OperationForms) as the app shows them on [activity], for tests: those of its balance
@@ -13,7 +21,9 @@ import java.util.function.Consumer
  * the ledger ready, every operation a form writes kept in [saved], every swap in [swaps] and every purchase in
  * [purchases] (no balance is checked: what a form does is tested, not the ledger's rules). The coin a form asks to be
  * chosen is chosen with [pick]. Its dialogs are the app's (AccountDialogs: styled, full screen). The form open is kept
- * in [memory], as the activity keeps it across a recreation, and [reopen] opens it again.
+ * in [memory], as the activity keeps it across a recreation, and [reopen] opens it again. The rate of a purchase in
+ * another currency is asked of a CoinGecko of the test's own ([rates]), which answers only when the test lets it
+ * ([answerRates]): no form reaches the network.
  */
 class CoinForms(private val activity: ComponentActivity) {
     /** Each operation written. */
@@ -37,6 +47,35 @@ class CoinForms(private val activity: ComponentActivity) {
     /** The open form and what is typed in it, as the activity keeps them across a recreation. */
     val memory = FormMemory()
 
+    /** The rates CoinGecko has, by «currency day» («EUR 2026-03-15»): USD for one unit; none for any other. */
+    val rates = mutableMapOf<String, Double>()
+
+    /** Each rate CoinGecko was asked for, as «currency day», in turn (asked when it answers: [answerRates]). */
+    val ratesAsked = mutableListOf<String>()
+
+    /** Where CoinGecko is asked for a rate: it answers only when the test lets it ([answerRates]). */
+    private val coinGecko = StandardTestDispatcher()
+
+    /** The open account, whose work the rates asked for are; [AccountSession.next] would cancel it. */
+    private val account = AccountSession(activity) { null }
+
+    init {
+        AppContainer.of(activity).replaceDealRates(
+            DealRateSearch({ currency, day ->
+                val asked = "$currency $day"
+                ratesAsked += asked
+                val usd = rates[asked] ?: throw IOException(UserTexts.get(R.string.deal_rate_unknown, currency))
+                DealRates.Rate(usd, day, PriceSource.COINGECKO)
+            }, coinGecko),
+        )
+    }
+
+    /** CoinGecko answers every rate asked for so far, and the forms hear it. */
+    fun answerRates() {
+        coinGecko.scheduler.runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     /** Whom to tell of the coin chosen, as the coin picker a form opened tells it ([pick]); null when none is open. */
     private var choosing: Consumer<Portfolio.Asset>? = null
 
@@ -53,6 +92,7 @@ class CoinForms(private val activity: ComponentActivity) {
         override fun requireLedgerReady() = true
         override fun signedIn() = true
         override fun session() = BooleanSupplier { true }
+        override fun sessionScope() = account.scope()
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
         override fun holding(coin: String) = if (coin == COIN) Portfolio.Holding(COIN, HELD, COST) else null
         override fun quote(coin: String): Double? = if (coin == COIN) QUOTE else null
