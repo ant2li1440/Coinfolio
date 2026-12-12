@@ -263,9 +263,9 @@ class PriceStatusLookTest {
         val MISSING_ERROR = UiText.Resource(R.string.no_quotes_for_coin, listOf("DOGE"))
 
         /** What the status line says of [MISSING_ERROR] in Russian. */
-        const val MISSING = "Нет котировок: DOGE. Ни CoinGecko, ни Binance, ни OKX сейчас не дают цену этой " +
-            "монеты (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в " +
-            "стоимость портфеля."
+        const val MISSING = "Нет котировок: DOGE. Ни CoinGecko, ни Coinbase, ни Binance, ни OKX сейчас не дают " +
+            "цену этой монеты (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не " +
+            "входит в стоимость портфеля."
 
         val SCENES = listOf(
             Scene("none", "Цены не загружены"),
@@ -286,6 +286,8 @@ class PriceStatusLookTest {
             // Said in the order the sources are asked in, whatever coins they priced.
             Scene("three sources", "Цены устарели · 01.01 12:00 · CoinGecko, Binance, OKX", time = TIME,
                 sources = listOf(PriceSource.OKX, PriceSource.COINGECKO, PriceSource.BINANCE)),
+            Scene("four sources", "Цены устарели · 01.01 12:00 · CoinGecko, Coinbase, Binance, OKX", time = TIME,
+                sources = listOf(PriceSource.BINANCE, PriceSource.OKX, PriceSource.COINBASE, PriceSource.COINGECKO)),
         )
     }
 }
