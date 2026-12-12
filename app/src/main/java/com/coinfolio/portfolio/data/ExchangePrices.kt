@@ -48,21 +48,21 @@ object ExchangePrices {
         for ((id, base) in bases) if (id !in out) usdt[base]?.let { out[id] = it }
     }
 
-    /** Binance's ticker list: base ticker → price of its USDT pair, positive prices only. */
+    /** Binance's ticker list: base ticker → price of its USDT pair, finite positive prices only. */
     @JvmStatic fun binanceUsdt(raw: String): Map<String, Double> = usdtPairs(JSONArray(raw), "symbol", "USDT", "price")
 
-    /** OKX's spot tickers: base ticker → last price of its USDT pair, positive prices only. */
+    /** OKX's spot tickers: base ticker → last price of its USDT pair, finite positive prices only. */
     @JvmStatic fun okxUsdt(raw: String): Map<String, Double> =
         usdtPairs(JSONObject(raw).optJSONArray("data") ?: JSONArray(), "instId", "-USDT", "last")
 
-    /** Each row's pair named under [pair] that ends with [suffix] → its positive price under [price]. */
+    /** Each row's pair named under [pair] that ends with [suffix] → its finite positive price under [price]. */
     private fun usdtPairs(rows: JSONArray, pair: String, suffix: String, price: String): Map<String, Double> {
         val usdt = HashMap<String, Double>()
         for (i in 0 until rows.length()) {
             val row = rows.getJSONObject(i)
             val name = row.optString(pair)
-            val value = row.optString(price).toDoubleOrNull()
-            if (name.endsWith(suffix) && value != null && value > 0) usdt[name.removeSuffix(suffix)] = value
+            val value = row.optString(price).toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+            if (value != null && name.endsWith(suffix)) usdt[name.removeSuffix(suffix)] = value
         }
         return usdt
     }

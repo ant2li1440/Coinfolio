@@ -95,6 +95,18 @@ class CoinGeckoParsingTest {
         assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates("{}"))
     }
 
+    @Test fun aRateThatIsEndlessOrZeroIsLeftOut() {
+        // A dollar price sent as text "Infinity" would make every rate zero, so amounts would show as nothing.
+        assertEquals(
+            emptyMap<String, Double>(),
+            CoinGeckoClient.parseFiatRates(
+                """{"tether":{"usd":"Infinity","eur":0.92,"rub":92},"bitcoin":{"usd":"Infinity"}}""",
+            ),
+        )
+        // A vanishing bitcoin price would make its rate endless.
+        assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates("""{"bitcoin":{"usd":1e-320}}"""))
+    }
+
     @Test fun aRatesAnswerWithAnErrorIsRefused() {
         assertEquals(invalid, refused { CoinGeckoClient.parseFiatRates("""{"error":"coin not found"}""") })
         assertEquals(invalid, refused { CoinGeckoClient.parseFiatRates("""{"status":{"error_code":429}}""") })
