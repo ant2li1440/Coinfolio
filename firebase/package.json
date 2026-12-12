@@ -1,0 +1,13 @@
+{
+  "name": "coinfolio-firestore-rules-tests",
+  "private": true,
+  "description": "Checks firestore.rules on the local Firestore emulator. Nothing here is deployed.",
+  "scripts": {
+    "test": "firebase emulators:exec --project demo-coinfolio --only firestore \"node --test test/rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "15.36.0"
+  }
+}

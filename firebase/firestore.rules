@@ -3,6 +3,8 @@ rules_version = '2';
 // Coinfolio 3.1 — publish in Firebase console: Firestore Database → Rules → Publish.
 // Each user reads and writes only users/{their uid}/…; every document is validated.
 // New in 2.1: balance operations of type "sale" with price and proceeds.
+// Numbers are written out in full: the rules language has no 1e15 form and refuses to publish it.
+// Checked on the Firestore emulator by firebase/test/rules.test.mjs (npm test in firebase/).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -32,9 +34,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
         && isCoin(request.resource.data.coin)
         && request.resource.data.quantity is number
-        && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1e15
-        && amount(request.resource.data.price, 1e15)
-        && amount(request.resource.data.invested, 1e30)
+        && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1000000000000000
+        && amount(request.resource.data.price, 1000000000000000)
+        && amount(request.resource.data.invested, 1000000000000000000000000000000.0)
         && isDate(request.resource.data.date);
     }
 
@@ -56,14 +58,15 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['name', 'value', 'currency', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
-        && amount(request.resource.data.value, 1e30)
+        && amount(request.resource.data.value, 1000000000000000000000000000000.0)
         && request.resource.data.currency in ['USD', 'EUR', 'RUB'];
     }
 
     match /users/{uid}/balanceOperations/{id} {
       function base(d) {
         return isCoin(d.coin) && isDate(d.date)
-          && d.quantity is number && d.quantity != 0 && d.quantity >= -1e15 && d.quantity <= 1e15
+          && d.quantity is number && d.quantity != 0
+          && d.quantity >= -1000000000000000 && d.quantity <= 1000000000000000
           && d.note is string && d.note.size() <= 500;
       }
       function feeOrAdjustment(d) {
@@ -75,7 +78,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
           && d.keys().hasAll(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
           && ((d.type == 'sale' && d.quantity < 0) || (d.type == 'income' && d.quantity > 0))
-          && amount(d.price, 1e15) && amount(d.proceeds, 1e30);
+          && amount(d.price, 1000000000000000) && amount(d.proceeds, 1000000000000000000000000000000.0);
       }
       allow read, delete: if signedIn(uid);
       allow create, update: if signedIn(uid) && isId(id) && stamped()
@@ -100,9 +103,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
         && isCoin(request.resource.data.coin)
         && request.resource.data.quantity is number
-        && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1e15
-        && amount(request.resource.data.price, 1e15)
-        && amount(request.resource.data.invested, 1e30)
+        && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1000000000000000
+        && amount(request.resource.data.price, 1000000000000000)
+        && amount(request.resource.data.invested, 1000000000000000000000000000000.0)
         && isDate(request.resource.data.date);
     }
     match /users/{uid}/portfolios/{pid}/assets/{id} {
@@ -122,13 +125,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['name', 'value', 'currency', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
-        && amount(request.resource.data.value, 1e30)
+        && amount(request.resource.data.value, 1000000000000000000000000000000.0)
         && request.resource.data.currency in ['USD', 'EUR', 'RUB'];
     }
     match /users/{uid}/portfolios/{pid}/balanceOperations/{id} {
       function base(d) {
         return isCoin(d.coin) && isDate(d.date)
-          && d.quantity is number && d.quantity != 0 && d.quantity >= -1e15 && d.quantity <= 1e15
+          && d.quantity is number && d.quantity != 0
+          && d.quantity >= -1000000000000000 && d.quantity <= 1000000000000000
           && d.note is string && d.note.size() <= 500;
       }
       function feeOrAdjustment(d) {
@@ -140,7 +144,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
           && d.keys().hasAll(['coin', 'type', 'quantity', 'date', 'note', 'price', 'proceeds', 'updatedAt'])
           && ((d.type == 'sale' && d.quantity < 0) || (d.type == 'income' && d.quantity > 0))
-          && amount(d.price, 1e15) && amount(d.proceeds, 1e30);
+          && amount(d.price, 1000000000000000) && amount(d.proceeds, 1000000000000000000000000000000.0);
       }
       allow read, delete: if signedIn(uid);
       allow create, update: if signedIn(uid) && isId(pid) && isId(id) && stamped()

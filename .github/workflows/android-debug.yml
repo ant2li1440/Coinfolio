@@ -115,6 +115,44 @@ jobs:
             app/build/reports/jacoco/jacocoModelReport/
           if-no-files-found: warn
 
+  # firestore.rules on the local Firestore emulator (firebase/test/rules.test.mjs). Nothing is deployed.
+  firestore-rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      # The Firestore emulator of firebase-tools 15 needs Java 21.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Restore the Firestore emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firestore-emulator-${{ hashFiles('firebase/package-lock.json') }}
+
+      - name: Install firebase-tools and the rules test library
+        run: npm ci --no-audit --no-fund
+
+      - name: Check firestore.rules on the emulator
+        run: npm test
+
   native-screenshots:
     needs: build
     runs-on: ubuntu-24.04
