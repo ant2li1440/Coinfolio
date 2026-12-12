@@ -1,0 +1,8 @@
+{
+  "name": "coinfolio-price-proxy",
+  "private": true,
+  "description": "Coinfolio's price proxy, a Cloudflare Worker. The tests need only Node 22: node --test.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

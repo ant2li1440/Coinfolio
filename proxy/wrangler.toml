@@ -1,0 +1,9 @@
+# The price proxy as a Cloudflare Worker (see README.md). No secrets here: a CoinGecko key, if there is one, is set with
+#   npx wrangler secret put COINGECKO_API_KEY
+name = "coinfolio-price-proxy"
+main = "src/worker.mjs"
+compatibility_date = "2024-09-23"
+
+# On a domain of your own the Cache API keeps the rows for every instance of a Cloudflare location; on the
+# *.workers.dev address it keeps nothing (README.md, «Где хранятся цены»). With a domain on Cloudflare:
+# routes = [{ pattern = "prices.example.com", custom_domain = true }]
