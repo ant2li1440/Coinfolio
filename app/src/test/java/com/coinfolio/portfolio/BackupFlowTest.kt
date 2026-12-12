@@ -5,9 +5,11 @@ import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.BackupJson
 import com.coinfolio.portfolio.data.CloudRepository
+import com.coinfolio.portfolio.domain.Deal
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
 import java.io.File
+import java.time.LocalDate
 import java.util.zip.ZipFile
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,7 +37,8 @@ import org.robolectric.shadows.ShadowToast
 /**
  * Golden tests of the copies made from inside the app: the JSON export holds the ledger on screen,
  * importing it brings back the same records, an import that would oversell a coin is refused, and
- * the Excel workbook has its four sheets, in the app's language. They pin the flow before it leaves MainActivity.
+ * the Excel workbook has its four sheets, in the app's language, its purchases also in the currency each was paid
+ * in. They pin the flow before it leaves MainActivity.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -141,6 +144,43 @@ class BackupFlowTest {
         }
     }
 
+    /**
+     * The purchases sheet has each purchase also in the currency it was paid in, after the columns it had: the
+     * code, the price and the amount in it, and USD for one unit of it. A purchase in USD has USD, the same price
+     * and amount, and 1. The rate is a plain number, the amounts have two decimals.
+     */
+    @Test fun theExcelPurchasesSheetHasTheCurrencyEachPurchaseWasPaidIn() {
+        @Suppress("UNCHECKED_CAST")
+        val buys = fixture.get("purchases") as MutableList<Portfolio.Purchase>
+        buys.add(Portfolio.Purchase("v8", "bitcoin", 0.1, "2026-03-15", Deal("EUR", 48_000.0, 4_810.0, 1.25)))
+        val file = File(folder.root, "deal.xlsx")
+        fixture.activity.services.backupActions().writeExcel(Uri.fromFile(file))
+        await("the workbook") { ShadowToast.getTextOfLatestToast() != null }
+        val sheet = ZipFile(file).use { zip ->
+            zip.getInputStream(zip.getEntry("xl/worksheets/sheet2.xml")).bufferedReader().readText()
+        }
+        val rows = cells(sheet)
+        assertEquals(1 + 8, rows.size)
+        assertEquals(listOf("Вид", "Валюта сделки", "Цена в валюте сделки", "Вложено в валюте сделки",
+            "Курс: 1 единица в USD"), rows[0].drop(6))
+        // By date: 2025-10-01 (v1), 10-07, 11-03, 12-15, 2026-01-11, 02-18, 03-15 (v8), 04-01.
+        val euros = rows[7]
+        assertEquals("${LocalDate.parse("2026-03-15").toEpochDay() + 25569}", euros[0])
+        assertEquals(listOf("BTC", "0.1", "60000.0", "6012.5", "покупка", "EUR", "48000.0", "4810.0", "1.25"),
+            euros.drop(2))
+        assertEquals(listOf("0.42", "58000.0", "24400.0", "покупка", "USD", "58000.0", "24400.0", "1"),
+            rows[1].drop(3))
+        // The rate is a plain number, not an amount with two decimals: 0.00667891 would show as 0.01.
+        assertTrue(sheet.contains("<c r=\"K8\"><v>1.25</v></c>"))
+        assertTrue(sheet.contains("<c r=\"K2\"><v>1</v></c>"))
+    }
+
+    /** The cells of each row of [sheet], as the file has them: a text, or a number as written. */
+    private fun cells(sheet: String): List<List<String>> = Regex("<row [^>]*>(.*?)</row>").findAll(sheet).map { row ->
+        Regex("<c [^>]*>(?:<is><t[^>]*>(.*?)</t></is>|<v>(.*?)</v>)</c>").findAll(row.groupValues[1])
+            .map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.toList()
+    }.toList()
+
     /** In an app in English the workbook's sheets, its columns and the words in its cells are in English. */
     @Test fun theExcelWorkbookIsWrittenInTheAppsLanguage() {
         AppLanguage.use(true)
@@ -158,7 +198,8 @@ class BackupFlowTest {
                 for (column in listOf("Coin", "Ticker", "Invested, USD", "Return, %", "Realised, USD", "Status"))
                     assertTrue(column, positions.contains(">$column</t>"))
                 val purchases = read("xl/worksheets/sheet2.xml")
-                for (said in listOf("Date", "Price, USD", "Kind", "purchase"))
+                for (said in listOf("Date", "Price, USD", "Kind", "purchase", "Deal currency", "Price in deal currency",
+                    "Invested in deal currency", "Rate: 1 unit in USD"))
                     assertTrue(said, purchases.contains(">$said</t>"))
             }
         } finally {
