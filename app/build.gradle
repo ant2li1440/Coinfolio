@@ -23,6 +23,15 @@ def signInLinkHost = { String buildType ->
     "${new groovy.json.JsonSlurper().parse(json).project_info.project_id}.firebaseapp.com"
 }
 
+// Coinfolio's price proxy (proxy/), asked for prices before CoinGecko when the build is given its address: the Gradle
+// property coinfolio.priceProxyUrl or the PRICE_PROXY_URL environment variable (in CI, the repository variable).
+// Without it the app asks CoinGecko itself, as before. Only an https address of a host, maybe with a path.
+def priceProxyUrl = (findProperty('coinfolio.priceProxyUrl') ?: System.getenv('PRICE_PROXY_URL') ?: '')
+    .toString().trim()
+if (!(priceProxyUrl ==~ /(https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/[A-Za-z0-9._~\/-]*)?)?/)) {
+    throw new GradleException('PRICE_PROXY_URL must be an https address of a host, maybe with a path, or empty.')
+}
+
 android {
     namespace 'com.coinfolio.portfolio'
     compileSdk 35
@@ -34,6 +43,7 @@ android {
         versionCode 35
         versionName '3.2.2'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
+        buildConfigField 'String', 'PRICE_PROXY_URL', "\"$priceProxyUrl\""
     }
     if (ciDebugKeystore) {
         signingConfigs {
@@ -78,7 +88,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
-    buildFeatures { compose true }
+    buildFeatures { compose true; buildConfig true }
     // Helpers used by both the Robolectric tests and the device tests (UiNodes).
     sourceSets {
         test.java.srcDirs += 'src/sharedTest/java'
@@ -125,6 +135,9 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.9.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
+    // The price proxy answers only the app: Firebase App Check with Play Integrity (FirebaseAppCheckTokens), started
+    // only in a build that has the proxy's address.
+    implementation 'com.google.firebase:firebase-appcheck-playintegrity'
     // Off until the user agrees in the settings (manifest: firebase_crashlytics_collection_enabled).
     implementation 'com.google.firebase:firebase-crashlytics'
     // Google sign-in through Android's Credential Manager: a Google ID token for Firebase (GoogleAccounts).

@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.data
 import android.content.Context
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.coinfolio.portfolio.BuildConfig
 import com.coinfolio.portfolio.domain.Portfolio
 import java.io.IOException
 import java.util.function.Consumer
@@ -23,11 +24,26 @@ interface QuoteSources {
     fun fiatRates(): Map<String, Double>
 }
 
-/** The real sources: CoinGecko, then public Binance and OKX tickers for the coins it did not price. */
+/**
+ * The real sources: CoinGecko (through Coinfolio's price proxy first when the build has its address), then public
+ * Binance and OKX tickers for the coins it did not price.
+ */
 object LiveQuoteSources : QuoteSources {
-    override val providers: List<PriceProvider> =
-        listOf(PriceProvider { CoinGeckoClient.markets(it) }) + ExchangePrices.fallbacks()
+    override val providers: List<PriceProvider> = listOf(
+        main(ProxyPrices.address(BuildConfig.PRICE_PROXY_URL), FirebaseAppCheckTokens) { CoinGeckoClient.markets(it) },
+    ) + ExchangePrices.fallbacks()
     override fun fiatRates(): Map<String, Double> = CoinGeckoClient.fiatRates()
+
+    /**
+     * The main source: [coinGecko] itself when there is no price proxy ([proxy] null), else the proxy at [proxy]
+     * (asked with [tokens] over [http]) and [coinGecko] when the proxy fails.
+     */
+    @JvmStatic fun main(
+        proxy: String?,
+        tokens: AppCheckTokens,
+        http: ProxyHttp = LiveProxyHttp,
+        coinGecko: PriceProvider,
+    ): PriceProvider = if (proxy == null) coinGecko else ProxyPrices.orElse(ProxyPrices(proxy, tokens, http), coinGecko)
 }
 
 /**
