@@ -46,8 +46,18 @@ final class HomeSummary {
         boolean amountsHidden();
         /** True when purchases, assets and operations are loaded without errors. */
         boolean ledgerReady();
-        /** The portfolio figures; throws IllegalArgumentException when they cannot be calculated. */
+        /**
+         * The portfolio figures as shown, in the display currency at each day's rate (DisplayLedger); throws
+         * IllegalArgumentException when they cannot be calculated.
+         */
         PortfolioAnalytics.Snapshot snapshot();
+        /**
+         * The figures as stored, in dollars, for the widget and the daily summary; the same as [snapshot] where the
+         * two do not differ. Throws IllegalArgumentException when they cannot be calculated.
+         */
+        default PortfolioAnalytics.Snapshot storedSnapshot() {
+            return snapshot();
+        }
         Map<String, Double> quotes();
         /** When the quotes were fetched; 0 when unknown. */
         long quoteTime();
@@ -234,10 +244,20 @@ final class HomeSummary {
                 data.complete ? data.totalProfit : null, twr, returns, drawdown);
     }
 
-    /** Snapshot for the widget and the daily summary, kept only on this phone. */
-    private void publish(PortfolioAnalytics.Snapshot data, List<Insights.Coin> coins) {
+    /**
+     * Snapshot for the widget and the daily summary, kept only on this phone: the stored dollar figures, which they
+     * show in the display currency themselves; the day's changes from [coins], in percent, the same in any currency.
+     */
+    private void publish(List<Insights.Coin> coins) {
         String uid = host.uid();
-        if (uid == null || !data.complete || !data.invalidBalances.isEmpty()) return;
+        if (uid == null) return;
+        PortfolioAnalytics.Snapshot data;
+        try {
+            data = host.storedSnapshot();
+        } catch (IllegalArgumentException ex) {
+            return;
+        }
+        if (!data.complete || !data.invalidBalances.isEmpty()) return;
         List<DailySummary.Coin> held = new ArrayList<>();
         Map<String, Double> changes = new HashMap<>();
         for (PortfolioAnalytics.Row row : data.rows) {
@@ -264,7 +284,7 @@ final class HomeSummary {
         }
         if (data.rows.isEmpty()) return;
         List<Insights.Coin> coins = coins(data);
-        publish(data, coins);
+        publish(coins);
         Insights.Today today = Insights.today(coins);
         LivingArt.Art art = LivingArt.pick(activity, "today", null, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .42f);

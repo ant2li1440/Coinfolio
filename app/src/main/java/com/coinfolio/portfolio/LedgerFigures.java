@@ -1,8 +1,13 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.domain.DisplayLedger;
+
 import java.util.Map;
 
-/** What the open ledger needs from the screen: prices, ranks, how a quantity reads and its texts. */
+/**
+ * What the open ledger needs from the screen: prices, ranks, how a quantity reads, its texts and the
+ * display currency.
+ */
 final class LedgerFigures implements OpenLedger.Host {
     private final MainActivity a;
 
@@ -24,5 +29,9 @@ final class LedgerFigures implements OpenLedger.Host {
 
     @Override public String text(int id, Object... args) {
         return Texts.get(a, id, args);
+    }
+
+    @Override public DisplayLedger.Display display() {
+        return a.currency.display();
     }
 }

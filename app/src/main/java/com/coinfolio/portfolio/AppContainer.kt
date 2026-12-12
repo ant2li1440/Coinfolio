@@ -11,6 +11,7 @@ import com.coinfolio.portfolio.data.DealRateSearch
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
 import com.coinfolio.portfolio.data.FirebaseCrashReports
+import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.PriceProvider
@@ -21,6 +22,7 @@ import com.coinfolio.portfolio.data.SignInLinkAddress
 import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.data.StoredSignInLinkEmail
 import com.google.firebase.auth.FirebaseAuth
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,6 +89,18 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach CoinGecko put a fake here before the purchase form asks for a rate. */
     @VisibleForTesting fun replaceDealRates(search: DealRateSearch) { dealRatesOverride = search }
+
+    private val liveFxHistory: FxHistory by lazy { FxHistory(File(app.cacheDir, "fx-rates")) }
+    private var fxHistoryOverride: FxHistory? = null
+
+    /**
+     * The daily rates of the display currency (Frankfurter), for amounts at the rates of their days. In the cache:
+     * public data, fetched again when the system clears it.
+     */
+    val fxHistory: FxHistory get() = fxHistoryOverride ?: liveFxHistory
+
+    /** The unit tests' app puts one without the network here; a test may put its own rates. */
+    @VisibleForTesting fun replaceFxHistory(history: FxHistory) { fxHistoryOverride = history }
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 

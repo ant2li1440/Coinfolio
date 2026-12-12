@@ -160,7 +160,8 @@ public class HomeWiringTest {
         HomeSummary.Host top = host(a.pages.homeSummary());
         assertFalse(top.amountsHidden());
         assertTrue(top.ledgerReady());
-        assertSame(a.records.analyticsSnapshot(), top.snapshot());
+        assertSame(a.records.shownSnapshot(), top.snapshot());
+        assertSame("the same in dollars", a.records.analyticsSnapshot(), top.storedSnapshot());
         assertEquals(a.models.quotes(), top.quotes());
         assertEquals(a.models.quotesModel().getTime(), top.quoteTime());
         assertEquals("BTC", top.asset("bitcoin").symbol);
@@ -252,7 +253,7 @@ public class HomeWiringTest {
         a.account.repository = cloud;
         OtherAssetsScreen.Host others = host(a.pages.others());
         assertSame(a.records.otherAssets, others.otherAssets());
-        assertSame(a.records.analyticsSnapshot(), others.snapshot());
+        assertSame(a.records.shownSnapshot(), others.snapshot());
         assertEquals("Solana", others.asset("solana").name);
         Portfolio.OtherAsset gold = new Portfolio.OtherAsset("o3", "Серебро", 120, "USD");
         others.save(gold);
