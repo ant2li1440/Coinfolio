@@ -98,6 +98,9 @@ class AppContainer(context: Context) {
 
     val quotes: QuotesRepository by lazy { QuotesRepository(app, currentQuoteSources) }
 
+    /** The price providers in the order the app asks them; WorkManager's refresh asks the same ones. */
+    val priceProviders: List<PriceProvider> get() = currentQuoteSources.providers
+
     /** Tests that must not reach CoinGecko or the exchanges put fakes here; the next refresh uses them. */
     @VisibleForTesting fun replaceQuoteSources(sources: QuoteSources) { quoteSources = sources }
 

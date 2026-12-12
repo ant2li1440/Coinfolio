@@ -189,18 +189,32 @@ public final class CoinGeckoClient {
         public final Map<String, Integer> ranks;
         public final Map<String, PriceSource> sources;
         public final Map<String, Long> quotedAt;
+        /** The 24-hour price change in percent, for the coins whose source gave one. */
+        public final Map<String, Double> changes;
 
         public MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks) {
             this(prices, ranks, Collections.emptyMap(), Collections.emptyMap());
         }
 
-        /** A source or quote time for a coin without a price is dropped. */
         public MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks,
                               Map<String, PriceSource> sources, Map<String, Long> quotedAt) {
+            this(prices, ranks, sources, quotedAt, Collections.emptyMap());
+        }
+
+        /**
+         * A source, quote time or change for a coin without a price is dropped, and so is a change that is
+         * not a finite number.
+         */
+        public MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks,
+                              Map<String, PriceSource> sources, Map<String, Long> quotedAt,
+                              Map<String, Double> changes) {
             this.prices = Collections.unmodifiableMap(new LinkedHashMap<>(prices));
             this.ranks = Collections.unmodifiableMap(new LinkedHashMap<>(ranks));
             this.sources = Collections.unmodifiableMap(priced(sources));
             this.quotedAt = Collections.unmodifiableMap(priced(quotedAt));
+            Map<String, Double> finite = priced(changes);
+            finite.values().removeIf(change -> !Double.isFinite(change));
+            this.changes = Collections.unmodifiableMap(finite);
         }
 
         private <T> Map<String, T> priced(Map<String, T> values) {
@@ -225,6 +239,7 @@ public final class CoinGeckoClient {
         Map<String, Integer> ranks = new LinkedHashMap<>();
         Map<String, PriceSource> sources = new LinkedHashMap<>();
         Map<String, Long> quotedAt = new LinkedHashMap<>();
+        Map<String, Double> changes = new LinkedHashMap<>();
         for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
             List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
             MarketSnapshot parsed = parseMarkets(get("/coins/markets?vs_currency=usd&ids="
@@ -234,13 +249,15 @@ public final class CoinGeckoClient {
             ranks.putAll(parsed.ranks);
             sources.putAll(parsed.sources);
             quotedAt.putAll(parsed.quotedAt);
+            changes.putAll(parsed.changes);
         }
-        return new MarketSnapshot(prices, ranks, sources, quotedAt);
+        return new MarketSnapshot(prices, ranks, sources, quotedAt, changes);
     }
 
     /**
      * Package-visible for offline parser fixtures; no network is performed here. Each price's source is
-     * CoinGecko and its quote time the row's last_updated, when that is a readable date and time.
+     * CoinGecko, its quote time the row's last_updated, when that is a readable date and time, and its
+     * change the row's price_change_percentage_24h, when that is a finite number.
      */
     public static MarketSnapshot parseMarkets(String raw, Collection<String> ids) throws IOException {
         Set<String> requested = validatedIds(ids);
@@ -253,6 +270,7 @@ public final class CoinGeckoClient {
         Map<String, Double> prices = new LinkedHashMap<>();
         Map<String, Integer> ranks = new LinkedHashMap<>();
         Map<String, Long> quotedAt = new LinkedHashMap<>();
+        Map<String, Double> changes = new LinkedHashMap<>();
         Map<String, String> logos = new LinkedHashMap<>();
         Set<String> seen = new LinkedHashSet<>();
         for (int index = 0; index < rows.length(); index++) {
@@ -276,8 +294,10 @@ public final class CoinGeckoClient {
                         && rank == Math.rint(rank)) ranks.put(id, (int) rank);
             }
             Object rawChange = row.opt("price_change_percentage_24h");
-            if (rawChange instanceof Number && Double.isFinite(((Number) rawChange).doubleValue()))
+            if (rawChange instanceof Number && Double.isFinite(((Number) rawChange).doubleValue())) {
+                changes.put(id, ((Number) rawChange).doubleValue());
                 CHANGE_24H.put(id, ((Number) rawChange).doubleValue());
+            }
             Object rawImage = row.opt("image");
             if (rawImage instanceof String && validLogoUrl((String) rawImage)) {
                 logos.put(id, (String) rawImage);
@@ -287,7 +307,7 @@ public final class CoinGeckoClient {
         LOGOS.putAll(logos);
         Map<String, PriceSource> sources = new LinkedHashMap<>();
         for (String id : prices.keySet()) sources.put(id, PriceSource.COINGECKO);
-        return new MarketSnapshot(prices, ranks, sources, quotedAt);
+        return new MarketSnapshot(prices, ranks, sources, quotedAt, changes);
     }
 
     /** A date and time with its offset, such as CoinGecko's last_updated, as epoch ms; null when unreadable. */
@@ -336,31 +356,6 @@ public final class CoinGeckoClient {
                 if (!(raw instanceof Number)) continue;
                 double usd = ((Number) raw).doubleValue();
                 if (Double.isFinite(usd) && usd > 0) result.put(id, usd);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * USD price and 24-hour price change in percent ({price, change}; change is NaN when
-     * CoinGecko has none). Used by the daily summary and the home-screen widget.
-     */
-    public static Map<String, double[]> pricesWithChange(Collection<String> ids) throws IOException {
-        Map<String, double[]> result = new LinkedHashMap<>();
-        List<String> ordered = new ArrayList<>(validatedIds(ids));
-        for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
-            List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
-            JSONObject data = json(get("/simple/price?ids=" + encode(String.join(",", batch))
-                    + "&vs_currencies=usd&include_24hr_change=true"));
-            for (String id : batch) {
-                JSONObject quote = data.optJSONObject(id);
-                if (quote == null || !(quote.opt("usd") instanceof Number)) continue;
-                double usd = ((Number) quote.opt("usd")).doubleValue();
-                Object rawChange = quote.opt("usd_24h_change");
-                double change = rawChange instanceof Number ? ((Number) rawChange).doubleValue() : Double.NaN;
-                if (Double.isFinite(usd) && usd > 0) {
-                    result.put(id, new double[]{usd, Double.isFinite(change) ? change : Double.NaN});
-                }
             }
         }
         return result;

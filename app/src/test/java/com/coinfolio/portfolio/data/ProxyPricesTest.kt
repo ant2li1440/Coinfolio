@@ -30,6 +30,7 @@ class ProxyPricesTest {
     @After fun forgetMarketMoves() {
         CoinGeckoClient.CHANGE_24H.remove("bitcoin")
         CoinGeckoClient.CHANGE_24H.remove("ethereum")
+        CoinGeckoClient.CHANGE_24H.keys.removeIf { it.startsWith("coin-") }
     }
 
     /** The proxy: records each request and answers rows from [answer] for the coins asked. */
@@ -113,6 +114,17 @@ class ProxyPricesTest {
         assertEquals(listOf(ids.take(250), ids.drop(250)), asked)
         assertEquals(ids.toSet(), answer.prices.keys)
         assertEquals(1, tokens.asked)
+    }
+
+    @Test fun theMoveOfEachCoinIsKeptFromEveryRequest() {
+        val ids = (0..250).map { "coin-$it" }
+        fun move(id: String) = id.removePrefix("coin-").toDouble() / 4 - 20
+        val proxy = Proxy { asked ->
+            JSONArray(asked.map { row(it, 2.0, 1).put("price_change_percentage_24h", move(it)) }).toString()
+        }
+        val answer = ProxyPrices(address, Tokens("app-token"), proxy).quotes(ids.toSet())
+        assertEquals(2, proxy.asked.size)
+        assertEquals(ids.associateWith { move(it) }, answer.changes)
     }
 
     @Test fun anAnswerThatIsNotCoinGeckosIsAnError() {

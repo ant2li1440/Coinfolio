@@ -31,7 +31,7 @@ enum class PriceSource(val key: String, val title: String) {
  * The first provider is the main source: its error is the refresh's failure unless the others priced
  * every coin, its answer counts even when it priced nothing, and its market-cap ranks are kept. The others
  * are fallbacks: an error or an empty answer from one leaves no trace, and only the coins it was asked
- * for are taken from it. Each price keeps the source and quote time its provider gave it.
+ * for are taken from it. Each price keeps the source, quote time and 24-hour change its provider gave it.
  */
 object PriceChain {
     /** The prices found ([snapshot], null when no provider answered) and the main source's error, if any. */
@@ -53,11 +53,12 @@ object PriceChain {
         return Answer(if (any) found.snapshot(first?.ranks ?: emptyMap()) else null, failure)
     }
 
-    /** The prices gathered so far, with where and when each was quoted; starts from the main answer. */
+    /** The prices gathered so far, with where, when and how each moved; starts from the main answer. */
     private class Found(first: CoinGeckoClient.MarketSnapshot?) {
         val prices = LinkedHashMap(first?.prices ?: emptyMap())
         private val sources = LinkedHashMap(first?.sources ?: emptyMap())
         private val quotedAt = LinkedHashMap(first?.quotedAt ?: emptyMap())
+        private val changes = LinkedHashMap(first?.changes ?: emptyMap())
 
         /** Adds what [fallback] prices among the coins of [ids] still without a price; its error adds nothing. */
         fun fill(ids: Set<String>, fallback: PriceProvider) {
@@ -75,8 +76,10 @@ object PriceChain {
             prices[id] = price
             answer.sources[id]?.let { sources[id] = it }
             answer.quotedAt[id]?.let { quotedAt[id] = it }
+            answer.changes[id]?.let { changes[id] = it }
         }
 
-        fun snapshot(ranks: Map<String, Int>) = CoinGeckoClient.MarketSnapshot(prices, ranks, sources, quotedAt)
+        fun snapshot(ranks: Map<String, Int>) =
+            CoinGeckoClient.MarketSnapshot(prices, ranks, sources, quotedAt, changes)
     }
 }

@@ -25,8 +25,7 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import com.coinfolio.portfolio.data.CoinGeckoClient
-import java.io.IOException
+import com.coinfolio.portfolio.data.BackgroundPrices
 import java.time.Duration
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -309,10 +308,10 @@ object DailySummary {
             val c = applicationContext
             val snap = load(c) ?: return Result.success()
             snap.applyFormats()
-            val fresh = try { CoinGeckoClient.pricesWithChange(snap.coins.map { it.id }) } catch (e: IOException) {
-                if (runAttemptCount < 2) return Result.retry() else null
-            }
-            val state = refresh(c, snap, fresh)
+            val providers = AppContainer.of(c).priceProviders
+            val fetched = BackgroundPrices.fetch(providers, snap.coins.map { it.id }.toSet(), runAttemptCount < 2)
+            if (fetched.retry) return Result.retry()
+            val state = refresh(c, snap, fetched.fresh)
             PortfolioWidget.updateAll(c)
             // A periodic run that is late or repeated must not post twice in one day.
             val last = prefs(c).getLong("notifiedAt", 0)

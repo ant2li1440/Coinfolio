@@ -111,6 +111,37 @@ class PriceChainTest {
         assertEquals(emptyMap<String, Long>(), old.quotedAt)
     }
 
+    @Test fun eachPriceKeepsTheMoveOfTheProviderThatGaveIt() {
+        val main = PriceProvider { asked ->
+            // Its move of ethereum, which it did not price, is no move of the price another source gives.
+            CoinGeckoClient.MarketSnapshot(mapOf("bitcoin" to 68400.0).filterKeys { it in asked }, emptyMap(),
+                emptyMap(), emptyMap(), mapOf("bitcoin" to 2.5, "ethereum" to 40.0))
+        }
+        val exchange = PriceProvider {
+            val prices = mapOf("bitcoin" to 1.0, "ethereum" to 3140.0, "obscure-token" to .05)
+            CoinGeckoClient.MarketSnapshot(prices, emptyMap(), emptyMap(), emptyMap(),
+                mapOf("bitcoin" to 99.0, "ethereum" to -1.5))
+        }
+        val snapshot = PriceChain.ask(listOf(main, exchange), ids).snapshot!!
+        assertEquals(mapOf("bitcoin" to 2.5, "ethereum" to -1.5), snapshot.changes)
+    }
+
+    @Test fun aMoveOfACoinWithoutAPriceOrThatIsNoNumberIsDropped() {
+        val prices = mapOf("bitcoin" to 1.0, "ethereum" to 2.0, "solana" to 3.0, "tron" to 4.0)
+        val moves = mapOf("bitcoin" to Double.NaN, "ethereum" to Double.POSITIVE_INFINITY,
+            "solana" to Double.NEGATIVE_INFINITY, "tron" to -3.25, "dogecoin" to 7.0)
+        val snapshot = CoinGeckoClient.MarketSnapshot(prices, emptyMap(), emptyMap(), emptyMap(), moves)
+        assertEquals(mapOf("tron" to -3.25), snapshot.changes)
+        // Without moves, none: not even the moves CoinGecko gave the app earlier (an exchange's price has none).
+        CoinGeckoClient.CHANGE_24H["tron"] = 5.0
+        try {
+            val old = CoinGeckoClient.MarketSnapshot(prices, emptyMap(), emptyMap(), emptyMap())
+            assertEquals(emptyMap<String, Double>(), old.changes)
+        } finally {
+            CoinGeckoClient.CHANGE_24H.remove("tron")
+        }
+    }
+
     @Test fun withoutCoinsOrProvidersNothingIsForgivenOrFound() {
         assertEquals("CoinGecko: 429", PriceChain.ask(listOf(down), emptySet()).failure)
         assertEquals(PriceChain.Answer(null, null), PriceChain.ask(emptyList(), ids))
