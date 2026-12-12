@@ -37,6 +37,21 @@ class DailySummaryTest {
         assertEquals(listOf("BTC", "ETH"), s.today!!.movers.map { it.symbol })
     }
 
+    /**
+     * A coin sold out whose price is not known (taken off the market, or unknown to the fallback sources) is worth
+     * nothing and still brings what its sales realised, as on the home page.
+     */
+    @Test fun aSoldOutCoinWithoutAPriceKeepsWhatItsSalesRealised() {
+        val coins = listOf(
+            DailySummary.Coin("bitcoin", "BTC", 0.5, 25000.0, 0.0, 60000.0),
+            DailySummary.Coin("dogecoin", "DOGE", 0.0, 0.0, 420.0, null),
+        )
+        val s = DailySummary.evaluate(coins, mapOf("bitcoin" to 20.0))
+        assertEquals(30000.0, s.value!!, 1e-9)
+        assertEquals(30000.0 - 25000.0 + 420.0, s.profit!!, 1e-9)
+        assertEquals(listOf("BTC"), s.today!!.movers.map { it.symbol })
+    }
+
     @Test fun missingPriceMeansNoValue() {
         val s = DailySummary.evaluate(listOf(DailySummary.Coin("x", "X", 1.0, 10.0, 0.0, null)), emptyMap())
         assertNull(s.value)

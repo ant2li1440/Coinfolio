@@ -160,14 +160,16 @@ object DailySummary {
     /**
      * Value, total result and the 24-hour move on the coins held now. [changes] are 24-hour
      * price changes in percent; a coin without one simply does not take part in the move.
+     * A coin sold out is worth nothing with or without a price, and what its sales realised stays
+     * in the result, as on the home page (PortfolioAnalytics).
      */
     @JvmStatic fun evaluate(coins: List<Coin>, changes: Map<String, Double>): State {
         var value = 0.0; var profit = 0.0; var complete = true
         val moved = ArrayList<Insights.Coin>()
         for (coin in coins) {
             val price = coin.price
-            if (price == null) { if (coin.quantity > 0) complete = false; continue }
-            val worth = coin.quantity * price
+            if (price == null && coin.quantity > 0) { complete = false; continue }
+            val worth = if (price == null) 0.0 else coin.quantity * price
             value += worth; profit += worth - coin.cost + coin.realized
             val pc = changes[coin.id]
             val change = if (pc != null && pc.isFinite() && pc > -100) worth * (1 - 1 / (1 + pc / 100)) else null

@@ -18,6 +18,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -177,6 +178,32 @@ class ShownFiguresTest {
         val put = "Вложено " + Formats.money(a.records.shownSnapshot().invested)
         val texts = UiNodes.texts(a.window.decorView).map { it.value }
         assertTrue("$put in $texts", texts.any { it.contains(put) })
+    }
+
+    /** The holdings the widget and the daily summary keep, as last saved by the home page. */
+    private fun summaryCoins(): List<DailySummary.Coin> {
+        val prefs = a.getSharedPreferences("coinfolio_summary_v1", Context.MODE_PRIVATE)
+        val coins = JSONObject(prefs.getString("snapshot", null)!!).getJSONArray("coins")
+        return (0 until coins.length()).map { coins.getJSONObject(it) }.map {
+            DailySummary.Coin(it.getString("id"), it.getString("symbol"), it.getDouble("quantity"),
+                it.getDouble("cost"), it.getDouble("realized"), if (it.isNull("price")) null else it.getDouble("price"))
+        }
+    }
+
+    /**
+     * The daily summary and the widget say the value and the result the home page says, with what was realised on a
+     * coin sold out whose price is not known (the fixture's dogecoin).
+     */
+    @Test fun theDailySummarySaysTheResultOfTheHomePageInDollars() {
+        val coins = summaryCoins()
+        val dogecoin = coins.first { it.id == "dogecoin" }
+        assertEquals(0.0, dogecoin.quantity, 0.0)
+        assertNull(dogecoin.price)
+        assertEquals(1440.0 - 1020.0, dogecoin.realized, 1e-9)
+        val summary = DailySummary.evaluate(coins, emptyMap())
+        val home = a.records.analyticsSnapshot()
+        assertEquals(home.totalValue!!, summary.value!!, 1e-6)
+        assertEquals(home.totalProfit!!, summary.profit!!, 1e-6)
     }
 
     @Test fun theWidgetAndTheDailySummaryKeepDollars() {
