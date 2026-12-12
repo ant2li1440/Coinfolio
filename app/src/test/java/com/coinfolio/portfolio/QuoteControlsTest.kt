@@ -11,6 +11,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.PriceProvider
+import com.coinfolio.portfolio.data.PriceSource
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.Portfolio
@@ -58,12 +59,14 @@ class QuoteControlsTest {
     /** Shows the dialogs as the app does: styled, and with what a button drawn by Compose needs to be drawn. */
     private val shower = AccountDialogs(activity, kit, motion) { false }
 
+    /** Prices [from] the sources named (none by default). */
     private class Fake(var prices: Map<String, Double>) : QuoteSources {
         var calls = 0
+        var from: Map<String, PriceSource> = emptyMap()
         override val providers = listOf(
             PriceProvider { ids ->
                 calls++
-                CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, emptyMap())
+                CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, emptyMap(), from, emptyMap())
             },
         )
         override fun fiatRates(): Map<String, Double> = mapOf("EUR" to .92)
@@ -213,6 +216,17 @@ class QuoteControlsTest {
         assertEquals(1, changes)
         assertTrue(button(panel).enabled)
         assertTrue(status(panel), status(panel).startsWith("Цены: "))
+    }
+
+    @Test fun theStatusSaysWhereThePricesCameFrom() = quotes {
+        sources.from = mapOf("bitcoin" to PriceSource.OKX, "ethereum" to PriceSource.COINGECKO)
+        val panel = panel()
+        controls.refresh(true)
+        runCurrent()
+        assertEquals(sources.from, model.sources)
+        // In the order the sources are asked in, after the time of the prices.
+        val said = status(panel)
+        assertTrue(said, said.matches(Regex("Цены: \\d\\d\\.\\d\\d \\d\\d:\\d\\d · CoinGecko, OKX")))
     }
 
     @Test fun aCoinWithoutAQuoteIsNamedUnlessAmountsAreHidden() = quotes {

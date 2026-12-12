@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.AutomaticHistory
+import com.coinfolio.portfolio.data.PriceSource
 import com.coinfolio.portfolio.ui.UiText
 import com.coinfolio.portfolio.ui.quotes.QuoteState
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel
@@ -39,8 +40,9 @@ import org.robolectric.annotation.GraphicsMode
  * The quote status line under the history chart in the real MainActivity, pixel for pixel as the screen shows it
  * with «↻ Обновить цены и историю» under it: no prices yet, a refresh running, prices out of date, a refresh that
  * failed (alone, with the time of the prices, with the long message about coins nobody prices) and a failure while
- * the amounts are hidden. In the light and dark themes and in English. The prices are as of 1 January 2026, 12:00
- * UTC, on a clock in UTC, so the line does not depend on today. Each state is recorded in prices/, so the line can
+ * the amounts are hidden, and prices that say where they came from (one source, and several). In the light and dark
+ * themes and in English. The prices are as of 1 January 2026, 12:00 UTC, on a clock in UTC, so the line does not
+ * depend on today. Each state is recorded in prices/, so the line can
  * be drawn another way (by Compose) and shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -55,8 +57,10 @@ class PriceStatusLookTest {
 
     /**
      * The quotes in a state: the time of the prices ([time], 0 for none), a refresh [busy], its [error] (as the quotes
-     * keep it, said in the app's language) and the amounts [hidden]. [line] is what the status line says in Russian.
+     * keep it, said in the app's language), the amounts [hidden] and the [sources] the prices came from (given to the
+     * priced coins in turn; none when empty). [line] is what the status line says in Russian.
      */
+    @Suppress("LongParameterList") // each is a part of the quotes' state that a scene sets
     private class Scene(
         val name: String,
         val line: String,
@@ -64,6 +68,7 @@ class PriceStatusLookTest {
         val busy: Boolean = false,
         val error: UiText? = null,
         val hidden: Boolean = false,
+        val sources: List<PriceSource> = emptyList(),
     )
 
     @Before fun utc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
@@ -103,7 +108,9 @@ class PriceStatusLookTest {
         val model = quotes()
         val field = QuotesViewModel::class.java.getDeclaredField("mutable").apply { isAccessible = true }
         val state = field.get(model) as MutableStateFlow<QuoteState>
-        state.value = state.value.copy(time = scene.time, busy = scene.busy, error = scene.error)
+        val sources = if (scene.sources.isEmpty()) emptyMap() else
+            state.value.prices.keys.withIndex().associate { (i, id) -> id to scene.sources[i % scene.sources.size] }
+        state.value = state.value.copy(time = scene.time, busy = scene.busy, error = scene.error, sources = sources)
     }
 
     /**
@@ -274,6 +281,11 @@ class PriceStatusLookTest {
                 error = MISSING_ERROR,
                 hidden = true,
             ),
+            Scene("one source", "Цены устарели · 01.01 12:00 · CoinGecko", time = TIME,
+                sources = listOf(PriceSource.COINGECKO)),
+            // Said in the order the sources are asked in, whatever coins they priced.
+            Scene("three sources", "Цены устарели · 01.01 12:00 · CoinGecko, Binance, OKX", time = TIME,
+                sources = listOf(PriceSource.OKX, PriceSource.COINGECKO, PriceSource.BINANCE)),
         )
     }
 }

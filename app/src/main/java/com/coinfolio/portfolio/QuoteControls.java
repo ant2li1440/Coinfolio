@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.content.Context;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
+import com.coinfolio.portfolio.data.PriceSource;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy;
 import com.coinfolio.portfolio.ui.UiText;
@@ -22,6 +23,7 @@ import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -158,8 +160,8 @@ final class QuoteControls {
         long quoteTime = q.getTime();
         String priceError = q.getError() == null ? null : q.getError().said(context);
         boolean priceBusy = q.getBusy();
-        String when = quoteTime > 0
-                ? Texts.date(context, R.string.date_day_time, quoteTime, ZoneId.systemDefault()) : "";
+        String when = quoteTime > 0 ? Texts.date(context, R.string.date_day_time, quoteTime, ZoneId.systemDefault())
+                + sourcesSaid(q.getSources().values()) : "";
         String message = priceBusy ? text(R.string.updating_prices)
                 : priceError != null ? (host.amountsHidden() ? text(R.string.prices_not_updated) : priceError)
                 : quoteTime > 0 ? Texts.get(context,
@@ -169,6 +171,18 @@ final class QuoteControls {
             message = Texts.get(context, R.string.then_prices_at, message, when);
         }
         return message;
+    }
+
+    /**
+     * « · CoinGecko, Binance»: the sources of the prices on screen, in the order they are asked in, after the time
+     * of the prices; nothing when no source is known (prices from earlier versions' cache).
+     */
+    static String sourcesSaid(Collection<PriceSource> sources) {
+        StringBuilder said = new StringBuilder();
+        for (PriceSource source : PriceSource.values()) {
+            if (sources.contains(source)) said.append(said.length() == 0 ? " · " : ", ").append(source.getTitle());
+        }
+        return said.toString();
     }
 
     private static boolean stale(long quoteTime, int minutes) {

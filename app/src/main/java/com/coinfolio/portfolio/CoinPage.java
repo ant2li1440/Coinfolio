@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 
+import com.coinfolio.portfolio.data.PriceSource;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
@@ -21,6 +22,7 @@ import com.coinfolio.portfolio.ui.kit.KitResultLook;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +45,14 @@ final class CoinPage {
         Double holdingValue(Portfolio.Holding holding);
         Map<String, Double> quotes();
         Map<String, Integer> ranks();
+        /** Where each coin's price came from; none is said by default. */
+        default Map<String, PriceSource> sources() {
+            return Collections.emptyMap();
+        }
+        /** When each coin's price was quoted (epoch ms), for the coins whose source said so. */
+        default Map<String, Long> quotedAt() {
+            return Collections.emptyMap();
+        }
         List<Portfolio.Purchase> purchases();
         List<Portfolio.BalanceOperation> operations();
         AssetViewModel model();
@@ -167,11 +177,25 @@ final class CoinPage {
         Integer rank = host.ranks().get(id);
         String about = rank == null ? Texts.get(activity, R.string.price_is, unitPrice(quote))
                 : Texts.get(activity, R.string.rank_and_price, rank, unitPrice(quote));
-        CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition));
+        CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition),
+                origin(id, quote));
         LivingArt.Art art = LivingArt.pick(activity, "coin", id, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
         CoinTopLook look = new CoinTopLook(hero, kit.palette.gold, value, art, artWidth);
         return CoinTop.part(look, KitColors.from(kit.palette));
+    }
+
+    /**
+     * «Источник: CoinGecko · 12.12 13:14»: where the coin's price came from and when it was quoted, or the source
+     * alone when its time is unknown; null without a price or a known source.
+     */
+    private String origin(String id, Double quote) {
+        PriceSource source = host.sources().get(id);
+        if (quote == null || source == null) return null;
+        Long at = host.quotedAt().get(id);
+        return at == null ? Texts.get(activity, R.string.price_source, source.getTitle())
+                : Texts.get(activity, R.string.price_source_at, source.getTitle(),
+                        Texts.date(activity, R.string.date_day_time, at, ZoneId.systemDefault()));
     }
 
     /** «Купить» and «Операция» side by side (CoinActions). */

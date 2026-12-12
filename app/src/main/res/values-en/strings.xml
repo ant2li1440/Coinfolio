@@ -332,6 +332,8 @@
     <string name="history">History</string>
     <string name="price_is">Price %1$s</string>
     <string name="rank_and_price">#%1$d by market cap · price %2$s</string>
+    <string name="price_source">Source: %1$s</string>
+    <string name="price_source_at">Source: %1$s · %2$s</string>
     <string name="buy">Buy</string>
     <string name="operation">Operation</string>
     <string name="sell">Sell</string>

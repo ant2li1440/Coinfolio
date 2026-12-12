@@ -9,6 +9,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.data.PriceSource
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.asset.AssetViewModel
 import com.coinfolio.portfolio.ui.asset.COIN_HERO_TAG
@@ -18,6 +19,7 @@ import com.coinfolio.portfolio.ui.kit.PagePart
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
+import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,10 +36,11 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The row at the top of a coin's page — the coin's name in small capitals, its ticker, its rank by market cap and
  * its price, and its sign beside them — pixel for pixel as the screen shows it: with and without a rank, with the
- * amounts hidden, for a coin with a long name and ticker and for one with no letter of its own. In the light and dark
- * themes and in English, and with the system's type made larger. Without the artwork behind the row (switched off):
- * it is drawn apart from the row. Each is recorded in coin-hero/, so the row can be drawn another way (by Compose)
- * and shown to look the same. The long name is one a user gave their coin: in English it is shown as written.
+ * amounts hidden, for a coin with a long name and ticker and for one with no letter of its own, and with where its
+ * price came from and when (or where alone) under them. In the light and dark themes and in English, and with the
+ * system's type made larger. Without the artwork behind the row (switched off): it is drawn apart from the row.
+ * Each is recorded in coin-hero/, so the row can be drawn another way (by Compose) and shown to look the same. The
+ * long name is one a user gave their coin: in English it is shown as written.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -52,18 +55,32 @@ class CoinHeroLookTest {
 
     private var scene = SCENES.first()
 
-    /** A coin's page: its [coin], its [rank] by market cap (none when null), and whether amounts are [hidden]. */
-    private class Scene(val name: String, val coin: Portfolio.Asset, val rank: Int?, val hidden: Boolean = false)
+    /**
+     * A coin's page: its [coin], its [rank] by market cap (none when null), whether amounts are [hidden], and where its
+     * price came from ([source], none when null) and when it was quoted ([quotedAt], unknown when null).
+     */
+    private class Scene(
+        val name: String,
+        val coin: Portfolio.Asset,
+        val rank: Int?,
+        val hidden: Boolean = false,
+        val source: PriceSource? = null,
+        val quotedAt: Long? = null,
+    )
 
-    /** No artwork behind the row, in Russian, as the app starts. */
+    private val zone: TimeZone = TimeZone.getDefault()
+
+    /** No artwork behind the row, in Russian, as the app starts; quote times on a clock in UTC. */
     @Before fun plain() {
         LivingArt.setEnabled(activity, false)
         AppLanguage.use(false)
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
     }
 
     /** The activity goes and Compose finishes what it started (see InsightsScreenTest). */
     @After fun close() {
         AppLanguage.use(false)
+        TimeZone.setDefault(zone)
         compose.waitForIdleIfShown()
         shadowOf(Looper.getMainLooper()).idle()
         controller.pause().stop().destroy()
@@ -78,6 +95,9 @@ class CoinHeroLookTest {
         override fun holdingValue(holding: Portfolio.Holding): Double? = null
         override fun quotes() = mapOf(scene.coin.id to PRICE)
         override fun ranks(): Map<String, Int> = scene.rank?.let { mapOf(scene.coin.id to it) } ?: emptyMap()
+        override fun sources(): Map<String, PriceSource> =
+            scene.source?.let { mapOf(scene.coin.id to it) } ?: emptyMap()
+        override fun quotedAt(): Map<String, Long> = scene.quotedAt?.let { mapOf(scene.coin.id to it) } ?: emptyMap()
         override fun purchases() = emptyList<Portfolio.Purchase>()
         override fun operations() = emptyList<Portfolio.BalanceOperation>()
         override fun model() = model
@@ -180,6 +200,10 @@ class CoinHeroLookTest {
                 "hidden" to listOf("BITCOIN", "BTC", "#1 по капитализации · цена ••••"),
                 "long" to listOf(LONG_NAME.uppercase(), LONG_TICKER, "#1234 по капитализации · цена $price"),
                 "no letter" to listOf("PLAIN", "PLN", "Цена $price"),
+                "source" to listOf(
+                    "BITCOIN", "BTC", "#1 по капитализации · цена $price", "Источник: CoinGecko · 12.12 10:15",
+                ),
+                "source no time" to listOf("BITCOIN", "BTC", "Цена $price", "Источник: Binance"),
             ),
             said,
         )
@@ -201,6 +225,9 @@ class CoinHeroLookTest {
         const val ANDROID_14 = 34
 
         const val PRICE = 68_400.0
+
+        /** 12 December 2026, 10:15:30 UTC. */
+        const val QUOTED_AT = 1_797_070_530_123L
         const val LONG_NAME = "Очень длинное название монеты"
         const val LONG_TICKER = "LONGTICKERCOIN2026"
 
@@ -210,6 +237,8 @@ class CoinHeroLookTest {
             Scene("hidden", Portfolio.asset("bitcoin"), 1, hidden = true),
             Scene("long", Portfolio.Asset("long-coin", LONG_TICKER, LONG_NAME, "L"), 1234),
             Scene("no letter", Portfolio.Asset("plain", "PLN", "Plain", null), null),
+            Scene("source", Portfolio.asset("bitcoin"), 1, source = PriceSource.COINGECKO, quotedAt = QUOTED_AT),
+            Scene("source no time", Portfolio.asset("bitcoin"), null, source = PriceSource.BINANCE),
         )
     }
 }
