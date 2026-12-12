@@ -193,6 +193,22 @@ class LedgerFlowTest {
         assertTrue(texts.toString(), texts.any { "ETH" in it })
     }
 
+    /** The exchange's connect form kept before a recreation opens again, for its exchange, once the portfolio has. */
+    @Test fun theExchangeFormKeptOpensAgainForItsExchange() {
+        val form = Bundle().apply {
+            putString("kind", "exchange")
+            putBundle("args", Bundle().apply { putString("exchange", "okx") })
+        }
+        fixture.activity.formMemory.restore(Bundle().apply { putBundle("openForm", form) })
+
+        deliver()
+
+        val dialog = ShadowDialog.getLatestDialog()
+        assertTrue("The form opens again", dialog.isShowing)
+        assertEquals("Подключить OKX", UiDialogs.title(dialog))
+        dialog.dismiss()
+    }
+
     @Test fun errorsReachTheStatusFields() {
         source.observer!!.onError("Нет доступа к данным")
         idle()

@@ -68,6 +68,7 @@ final class HomeGraph {
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}
             @Override public void post(Runnable action){a.timers.post(action);}
+            @Override public FormMemory forms(){return a.formMemory;}
         });
         return exchangesScreen;
     }

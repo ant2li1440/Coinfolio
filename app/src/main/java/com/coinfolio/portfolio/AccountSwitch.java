@@ -10,7 +10,8 @@ import java.util.*;
 /**
  * Opens an account or another portfolio of it: closes everything that belonged to the previous one,
  * restores the screen saved before a recreation, and starts listening to the new ledger; once it
- * has loaded, opens again the form that was open before the recreation (FormMemory).
+ * has loaded, opens again the form that was open before the recreation (FormMemory). Signed out
+ * before the recreation and still, the sign-in form that was open opens again at once.
  */
 final class AccountSwitch {
     private final MainActivity a;
@@ -63,7 +64,8 @@ final class AccountSwitch {
         if (restoreUiPending && uid != null && uid.equals(restoredUiUid)) {
             nav.selectedCoinId = Portfolio.validCoinId(restoredCoin) ? restoredCoin : null;
         } else {
-            a.formMemory.forget();
+            // A form of the signed-out screen is kept while the screen is still signed out; any other form goes.
+            if (!(restoreUiPending && uid == null && restoredUiUid == null)) a.formMemory.forget();
             if (restoreUiPending) nav.selectedSection = "portfolio";
             a.models.portfolioModel().reset();
             a.models.assetModel().setTab(AssetTab.OVERVIEW);
@@ -80,6 +82,7 @@ final class AccountSwitch {
             a.services.recorder().open(uid);
         }
         a.render();
+        if (uid == null && a.formMemory.waiting()) a.formMemory.reopen(this::reopenSignedOut);
         if (user != null) {
             account.repository = new CloudRepository(uid, account.activeBook);
             account.ledger = new LedgerRepository(uid, account.activeBook, account.repository);
@@ -100,7 +103,13 @@ final class AccountSwitch {
     private void reopenForm(String kind, android.os.Bundle args) {
         if (OtherAssetsScreen.KIND.equals(kind)) a.pages.others().reopen(args);
         else if (BooksScreen.KIND.equals(kind)) a.pages.booksScreen().reopen(args);
+        else if (ExchangesScreen.KIND.equals(kind)) a.pages.exchanges().reopen(args);
         else a.services.forms().reopen(kind, args);
+    }
+
+    /** Opens the form of the signed-out screen [kind] kept before the recreation (FormMemory) again. */
+    private void reopenSignedOut(String kind, android.os.Bundle args) {
+        if (SignIn.EMAIL.equals(kind)) a.signIn.askEmail();
     }
 
     /** Opens another portfolio: the whole app switches to its records, like a separate account. */
