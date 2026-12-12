@@ -153,6 +153,26 @@ jobs:
       - name: Check firestore.rules on the emulator
         run: npm test
 
+  price-proxy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: proxy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # No dependencies and no network: CoinGecko, the Cache API and the clock are fakes.
+      - name: Check the price proxy
+        run: node --test
+
   native-screenshots:
     needs: build
     runs-on: ubuntu-24.04
