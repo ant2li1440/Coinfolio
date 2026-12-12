@@ -342,7 +342,7 @@ final class HistoryCharts {
             if (types[i] == current) selected = i;
         }
         OptionRow charts = new OptionRow(Arrays.asList(labels), selected, Texts.get(activity, R.string.chart_said));
-        OptionRow units = current != ChartType.PROFIT ? null : new OptionRow(Arrays.asList("$", "%"),
+        OptionRow units = current != ChartType.PROFIT ? null : new OptionRow(Arrays.asList(Formats.sign(), "%"),
                 profitPercent ? 1 : 0, Texts.get(activity, R.string.profit_units_said));
         return new ChartTypeRows(charts, units, index -> {
             ChartType type = types[index];

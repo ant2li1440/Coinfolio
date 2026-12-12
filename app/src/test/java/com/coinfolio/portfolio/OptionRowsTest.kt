@@ -178,6 +178,26 @@ class OptionRowsTest {
         assertRows(COIN.name, listOf(TABS, week, COIN_CHARTS))
     }
 
+    /** The profit units say the sign of the currency the amounts are shown in, or the code of one without a sign. */
+    @Test fun theProfitUnitsSayTheSignOfTheShownCurrency() {
+        start("light", english = false)
+        val rates = Formats.rates
+        try {
+            Formats.rates = rates + mapOf("EUR" to 0.93, "ILS" to 3.7)
+            Formats.currency = "EUR"
+            show(HISTORY)
+            tap("График: Прибыль")
+            val profit = Row("График: ", PORTFOLIO_CHARTS.labels, 1)
+            assertRows(HISTORY.name, listOf(PERIODS, profit, Row("Единицы прибыли: ", listOf("€", "%"), 0)))
+            Formats.currency = "ILS"
+            show(HISTORY)
+            assertRows(HISTORY.name, listOf(PERIODS, profit, Row("Единицы прибыли: ", listOf("ILS", "%"), 0)))
+        } finally {
+            Formats.currency = "USD"
+            Formats.rates = rates
+        }
+    }
+
     @Test fun theChartTypesAreUnderThePeriodsAndTheProfitUnitsAtTheirEnd() {
         start("light", english = false)
         show(HISTORY)
