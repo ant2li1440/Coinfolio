@@ -942,6 +942,9 @@
     <string name="coingecko_timeout">CoinGecko не ответил вовремя. Проверьте интернет и повторите.</string>
     <string name="coingecko_no_connection">Не удалось соединиться с CoinGecko. Проверьте интернет и повторите.</string>
     <string name="coingecko_invalid_data">CoinGecko вернул некорректные данные. Повторите запрос позже.</string>
+    <string name="deal_rate_too_old">CoinGecko бесплатно даёт курс только за последний год. Укажите курс на дату покупки сами.</string>
+    <!-- %1$s — a currency code (EUR, ILS, …). -->
+    <string name="deal_rate_unknown">У CoinGecko нет курса %1$s на эту дату. Укажите курс сами.</string>
     <string name="binance_coin_not_mapped">Binance: монета не сопоставлена.</string>
     <string name="binance_invalid_quotes">Binance вернул некорректные исторические котировки.</string>
     <string name="binance_duplicate_quotes">Binance вернул повторяющиеся котировки.</string>
