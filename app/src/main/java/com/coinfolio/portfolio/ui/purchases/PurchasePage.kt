@@ -89,8 +89,8 @@ class PurchaseButton(val title: String, val action: Runnable)
 class PurchaseTop(val title: String, val close: PurchaseIcon, val coin: KitCoinSignLook, val coinTitle: String)
 
 /**
- * A row of the form under the coin: a field's ([PurchaseRow]), one on the form only at times ([PurchaseShownRow]) or a
- * choice's ([PurchaseChoice]).
+ * A row of the form under the coin: a field's ([PurchaseRow]), one on the form only at times ([PurchaseShownRow]), a
+ * choice's ([PurchaseChoice]) or a line under a row ([PurchaseNote]).
  */
 sealed interface PurchaseFormLine
 
@@ -126,6 +126,12 @@ class PurchaseRow(
 
 /** The field's [row], on the form only while [shown] says so (the rate's, while the purchase is not in USD). */
 class PurchaseShownRow(val row: PurchaseRow, val shown: PurchaseShown) : PurchaseFormLine
+
+/**
+ * A line under a row saying [text] (where the rate comes from), in the muted colour of the price times the coins and
+ * said to a screen reader as it changes; on the form while [shown] says so and it says something.
+ */
+class PurchaseNote(val text: KitLineText, val shown: PurchaseShown) : PurchaseFormLine
 
 /**
  * A row of a choice: its icon [icon], its [label], what is chosen now ([value]) at its end and the icon button
@@ -169,6 +175,7 @@ private const val VALUE_SP = 15
 private const val LABEL_WEIGHT = 1.15f
 private const val FIELD_WEIGHT = 1.3f
 private const val LINE_SP = 12
+private const val NOTE_TOP_DP = 2
 private const val BUTTON_ENDS_DP = 4
 private const val SAVE_WEIGHT = 1.25f
 private const val SAVE_GAP_DP = 8
@@ -228,6 +235,12 @@ private fun PurchasePage(parts: PurchaseParts, look: PurchasePageLook, motion: B
                     is PurchaseRow -> FieldRow(line, look, motion)
                     is PurchaseShownRow -> if (line.shown.shown) FieldRow(line.row, look, motion)
                     is PurchaseChoice -> ChoiceRow(line, look, motion)
+                    is PurchaseNote -> if (line.shown.shown && line.text.text.isNotEmpty()) {
+                        Slot(Modifier.padding(top = kitPixels(NOTE_TOP_DP))) {
+                            val said = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            KitFormText(line.text.text, LINE_SP, look.muted, false, said)
+                        }
+                    }
                 }
             }
             End(parts.end, look, motion)

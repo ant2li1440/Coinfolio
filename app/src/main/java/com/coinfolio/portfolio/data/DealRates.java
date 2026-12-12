@@ -28,7 +28,8 @@ public final class DealRates {
         public final LocalDate day;
         public final PriceSource source;
 
-        Rate(double usd, LocalDate day, PriceSource source) {
+        /** Public for the fakes of the tests outside this package, which answer with a rate of their own. */
+        public Rate(double usd, LocalDate day, PriceSource source) {
             this.usd = usd;
             this.day = day;
             this.source = source;

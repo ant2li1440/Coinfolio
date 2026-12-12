@@ -37,7 +37,8 @@ import org.robolectric.shadows.ShadowDialog
  * paid in US dollars. «✓  Добавить» writes the purchase as a deal, which the ledger counts in USD at its rate; without
  * a rate it says what to type and writes nothing. A saved deal opens in its currency at its own figures and is written
  * as a deal again; chosen back to USD, it is written in USD. The currency chosen and the rate stay across a recreation
- * of the activity.
+ * of the activity. Here CoinGecko never answers, so the rate is the one typed (PurchaseRateFormTest has the rate it
+ * fills in).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import kotlinx.coroutines.CoroutineScope;
+
 /**
  * The forms that record operations — purchase, sale, swap, income, fee and actual balance — and
  * the menus that edit or delete them. They check the input and the coin balances and pass the
@@ -35,6 +37,8 @@ final class OperationForms {
         boolean signedIn();
         /** True while the account that opened a form is still the signed-in one. */
         BooleanSupplier session();
+        /** Where the open account's work runs (the rate of a purchase looked up); cancelled when another opens. */
+        CoroutineScope sessionScope();
         Portfolio.Asset asset(String coin);
         /** The coin's current holding; null when the portfolio never had it. */
         Portfolio.Holding holding(String coin);

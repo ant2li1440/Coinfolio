@@ -7,6 +7,7 @@ import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.CoinSearch
 import com.coinfolio.portfolio.data.CrashReports
 import com.coinfolio.portfolio.data.CredentialGoogleAccounts
+import com.coinfolio.portfolio.data.DealRateSearch
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
 import com.coinfolio.portfolio.data.FirebaseCrashReports
@@ -77,6 +78,15 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach CoinGecko put a fake here before the dialog searches. */
     @VisibleForTesting fun replaceCoinSearch(search: CoinSearch) { coinSearchOverride = search }
+
+    private val liveDealRates: DealRateSearch by lazy { DealRateSearch() }
+    private var dealRatesOverride: DealRateSearch? = null
+
+    /** The rate the purchase form fills in for a purchase in another currency. */
+    val dealRates: DealRateSearch get() = dealRatesOverride ?: liveDealRates
+
+    /** Tests that must not reach CoinGecko put a fake here before the purchase form asks for a rate. */
+    @VisibleForTesting fun replaceDealRates(search: DealRateSearch) { dealRatesOverride = search }
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 

@@ -152,6 +152,7 @@ final class ServiceGraph {
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
+            @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return a.records.holding(coin);}
             @Override public Double quote(String coin){return a.models.quotes().get(coin);}

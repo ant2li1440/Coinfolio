@@ -487,6 +487,16 @@
     <string name="deal_in_usd">В долларах по курсу: %1$s</string>
     <!-- %1$s: the code of the currency the purchase is paid in. -->
     <string name="enter_deal_rate">Укажите курс: сколько долларов стоил 1 %1$s в день покупки.</string>
+    <!-- The button beside the rate: fills in CoinGecko's rate on the purchase date. -->
+    <string name="fetch_deal_rate">Подставить курс CoinGecko</string>
+    <!-- Under the rate. %1$s: the code of the currency; %2$s: the purchase date. -->
+    <string name="deal_rate_looking">Ищем курс %1$s на %2$s в CoinGecko…</string>
+    <!-- Under the rate. %1$s: the day of CoinGecko's rate. -->
+    <string name="deal_rate_found">Курс CoinGecko на %1$s, 00:00 UTC. Его можно исправить.</string>
+    <string name="deal_rate_typed">Курс введён вручную.</string>
+    <string name="deal_rate_saved">Курс сохранён с покупкой.</string>
+    <string name="deal_rate_needs_date">Курс подставится, когда будет указана дата покупки.</string>
+    <string name="deal_rate_failed">Не удалось получить курс из CoinGecko. Укажите курс сами.</string>
     <!-- %1$s: price × quantity; %2$s: what was invested less that. -->
     <string name="price_times_quantity">Цена × количество: %1$s\nРазница с вложенной суммой: %2$s</string>
     <string name="use_price_times_quantity">Подставить цену × количество</string>
