@@ -135,12 +135,19 @@ public final class CoinGeckoClient {
     }
 
     /**
-     * Units of EUR, RUB and BTC per one US dollar, from CoinGecko's USDT and BTC prices
-     * (USDT tracks the dollar closely). Missing currencies are left out, and so is a rate that
-     * comes out endless or zero.
+     * Units of each currency of {@link Deal#CURRENCIES} (EUR, RUB, ILS, …) and of BTC per one US dollar, from
+     * CoinGecko's USDT and BTC prices (USDT tracks the dollar closely). Missing currencies are left out, and so is a
+     * rate that comes out endless or zero.
      */
     public static Map<String, Double> fiatRates() throws IOException {
-        return parseFiatRates(get("/simple/price?ids=tether,bitcoin&vs_currencies=usd,eur,rub"));
+        return parseFiatRates(get(fiatRatesPath()));
+    }
+
+    /** The request of {@link #fiatRates()}: tether and bitcoin in USD and in every currency of a deal. */
+    static String fiatRatesPath() {
+        StringBuilder codes = new StringBuilder("usd");
+        for (String code : Deal.CURRENCIES) codes.append(',').append(code.toLowerCase(Locale.ROOT));
+        return "/simple/price?ids=tether,bitcoin&vs_currencies=" + codes;
     }
 
     /** {@link #fiatRates()} from CoinGecko's answer; no network is performed here. */
@@ -150,9 +157,9 @@ public final class CoinGeckoClient {
         JSONObject usdt = root.optJSONObject("tether"), btc = root.optJSONObject("bitcoin");
         double usd = usdt == null ? Double.NaN : usdt.optDouble("usd", Double.NaN);
         if (usd > 0) {
-            for (String code : new String[]{"eur", "rub"}) {
-                double rate = usdt.optDouble(code, Double.NaN) / usd;
-                if (usable(rate)) rates.put(code.toUpperCase(Locale.ROOT), rate);
+            for (String code : Deal.CURRENCIES) {
+                double rate = usdt.optDouble(code.toLowerCase(Locale.ROOT), Double.NaN) / usd;
+                if (usable(rate)) rates.put(code, rate);
             }
         }
         double btcUsd = btc == null ? Double.NaN : btc.optDouble("usd", Double.NaN);
