@@ -1,0 +1,103 @@
+package com.coinfolio.portfolio.data
+
+import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.domain.UserTexts
+import java.io.IOException
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * What the app reads from CoinGecko's answers for live prices and display-currency rates: which values are kept,
+ * which are dropped, and which answers are refused whole so the previous prices stay. No network here.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class CoinGeckoParsingTest {
+    private val invalid get() = UserTexts.get(R.string.coingecko_invalid_data)
+
+    /** The 24-hour moves are kept for the whole app; the summary tests that run later must not see this one. */
+    @After fun forgetMarketMoves() { CoinGeckoClient.CHANGE_24H.remove("bitcoin") }
+
+    private fun refused(read: () -> Unit): String? = try {
+        read()
+        fail("the answer was taken")
+        null
+    } catch (e: IOException) {
+        e.message
+    }
+
+    @Test fun marketsKeepPositivePricesAndWholeRanks() {
+        val snapshot = CoinGeckoClient.parseMarkets(
+            """[{"id":"bitcoin","current_price":68400.12,"market_cap_rank":1,"price_change_percentage_24h":-2.5},
+            {"id":"ethereum","current_price":3140,"market_cap_rank":2.5},
+            {"id":"fresh-listing","current_price":null,"market_cap_rank":null},
+            {"id":"dead-token","current_price":0,"market_cap_rank":0},
+            {"id":"odd-token","current_price":"12","market_cap_rank":"7"}]""",
+            listOf("bitcoin", "ethereum", "fresh-listing", "dead-token", "odd-token", "not-listed"),
+        )
+        // A coin CoinGecko did not price (or did not list) has no price: never zero, never a guess.
+        assertEquals(mapOf("bitcoin" to 68400.12, "ethereum" to 3140.0), snapshot.prices)
+        assertEquals(mapOf("bitcoin" to 1), snapshot.ranks)
+        assertEquals(-2.5, CoinGeckoClient.CHANGE_24H["bitcoin"]!!, 0.0)
+    }
+
+    @Test fun marketsKeepOnlyCoinGeckoImageAddresses() {
+        CoinGeckoClient.parseMarkets(
+            """[{"id":"parse-test-good","image":"https://coin-images.coingecko.com/coins/images/9/small/a.png"},
+            {"id":"parse-test-bad","image":"https://example.com/a.png"}]""",
+            listOf("parse-test-good", "parse-test-bad"),
+        )
+        assertEquals("https://coin-images.coingecko.com/coins/images/9/small/a.png",
+            CoinGeckoClient.cachedLogoUrl("parse-test-good"))
+        assertNull(CoinGeckoClient.cachedLogoUrl("parse-test-bad"))
+    }
+
+    @Test fun aMarketsAnswerThatIsNotWhatWasAskedIsRefusedWhole() {
+        val ids = listOf("bitcoin")
+        val answers = listOf(
+            """{"status":{"error_code":429}}""",
+            """[{"id":"ethereum","current_price":1}]""",
+            """[{"id":"bitcoin","current_price":1},{"id":"bitcoin","current_price":2}]""",
+            """[{"current_price":1}]""",
+            """["bitcoin"]""",
+        )
+        for (answer in answers) assertEquals(answer, invalid, refused { CoinGeckoClient.parseMarkets(answer, ids) })
+        assertEquals(UserTexts.get(R.string.coingecko_invalid_asset_id),
+            refused { CoinGeckoClient.parseMarkets("[]", listOf("Not An Id")) })
+    }
+
+    @Test fun ratesAreUnitsPerDollarThroughTether() {
+        val rates = CoinGeckoClient.parseFiatRates(
+            """{"tether":{"usd":1.0004,"eur":0.9204,"rub":92.04},"bitcoin":{"usd":68400,"eur":62900,"rub":6290000}}""",
+        )
+        assertEquals(setOf("EUR", "RUB", "BTC"), rates.keys)
+        assertEquals(0.9204 / 1.0004, rates["EUR"]!!, 1e-12)
+        assertEquals(92.04 / 1.0004, rates["RUB"]!!, 1e-12)
+        assertEquals(1 / 68400.0, rates["BTC"]!!, 1e-18)
+    }
+
+    @Test fun aMissingRateIsLeftOut() {
+        assertEquals(
+            setOf("EUR"),
+            CoinGeckoClient.parseFiatRates("""{"tether":{"usd":1,"eur":0.92,"rub":0}}""").keys,
+        )
+        // Without tether's dollar price no currency can be worked out; bitcoin's still gives BTC.
+        assertEquals(
+            setOf("BTC"),
+            CoinGeckoClient.parseFiatRates("""{"tether":{"eur":0.92},"bitcoin":{"usd":68400}}""").keys,
+        )
+        assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates("{}"))
+    }
+
+    @Test fun aRatesAnswerWithAnErrorIsRefused() {
+        assertEquals(invalid, refused { CoinGeckoClient.parseFiatRates("""{"error":"coin not found"}""") })
+        assertEquals(invalid, refused { CoinGeckoClient.parseFiatRates("""{"status":{"error_code":429}}""") })
+        assertEquals(invalid, refused { CoinGeckoClient.parseFiatRates("<html>busy</html>") })
+    }
+}

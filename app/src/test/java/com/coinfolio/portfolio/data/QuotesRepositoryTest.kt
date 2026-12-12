@@ -65,6 +65,27 @@ class QuotesRepositoryTest {
         assertEquals("CoinGecko: 429", none.failure)
     }
 
+    @Test fun exchangesAreNotAskedWhenCoinGeckoPricedEveryCoin() = runTest {
+        val fake = Fake(markets = ids.associateWith { 2.0 }, exchanges = ids.associateWith { 1.0 })
+        val r = QuotesRepository(context, fake, StandardTestDispatcher(testScheduler)).fetch(ids)
+        assertEquals(emptyList<Set<String>>(), fake.askedExchanges)
+        assertEquals(ids.associateWith { 2.0 }, r.snapshot!!.prices)
+        assertNull(r.failure)
+    }
+
+    @Test fun anAnswerWithoutPricesIsNotAFailure() = runTest {
+        // CoinGecko answered but priced nothing, and no exchange had the coins: an empty refresh, which the
+        // screen says as «no fresh quotes», not an error from a source.
+        val r = QuotesRepository(context, Fake(markets = emptyMap()), StandardTestDispatcher(testScheduler)).fetch(ids)
+        assertEquals(emptyMap<String, Double>(), r.snapshot!!.prices)
+        assertNull(r.failure)
+    }
+
+    @Test fun anEmptyRatesAnswerKeepsTheSavedRates() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        assertNull(QuotesRepository(context, Fake(markets = emptyMap(), fiat = emptyMap()), io).fetch(ids).fiat)
+    }
+
     @Test fun cacheKeepsItsFileKeyAndFormat() = runTest {
         val repository = QuotesRepository(context, Fake(), StandardTestDispatcher(testScheduler))
         repository.saveCache(mapOf("bitcoin" to 68400.5), mapOf("bitcoin" to 1), 1770000000000L)

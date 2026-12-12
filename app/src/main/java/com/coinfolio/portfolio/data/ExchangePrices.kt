@@ -13,35 +13,58 @@ import org.json.JSONObject
  * another token's price. Prices are USDT pairs, close to USD.
  */
 object ExchangePrices {
-    @JvmStatic fun prices(ids: Collection<String>): Map<String, Double> {
+    private const val BINANCE = "https://data-api.binance.vision/api/v3/ticker/price"
+    private const val OKX = "https://www.okx.com/api/v5/market/tickers?instType=SPOT"
+
+    @JvmStatic fun prices(ids: Collection<String>): Map<String, Double> =
+        pick(ids, { binanceUsdt(get(BINANCE)) }, { okxUsdt(get(OKX)) })
+
+    /**
+     * The curated coins among [ids] priced from [binance] first, then [okx] for those still missing
+     * (asked only then). Each reads a whole ticker list as base ticker → USDT price; one that fails
+     * adds nothing.
+     */
+    @JvmStatic fun pick(
+        ids: Collection<String>,
+        binance: () -> Map<String, Double>,
+        okx: () -> Map<String, Double>,
+    ): Map<String, Double> {
         val bases = LinkedHashMap<String, String>()
         for (id in ids) BinanceHistoryClient.symbol(id)?.let { bases[id] = it.removeSuffix("USDT") }
         if (bases.isEmpty()) return emptyMap()
         val out = LinkedHashMap<String, Double>()
-        try {
-            val all = JSONArray(get("https://data-api.binance.vision/api/v3/ticker/price"))
-            val usdt = HashMap<String, Double>()
-            for (i in 0 until all.length()) all.getJSONObject(i).let { t ->
-                val s = t.optString("symbol")
-                if (s.endsWith("USDT")) {
-                    t.optString("price").toDoubleOrNull()?.let { if (it > 0) usdt[s.removeSuffix("USDT")] = it }
-                }
-            }
-            for ((id, base) in bases) usdt[base]?.let { out[id] = it }
-        } catch (ignored: Exception) {}
-        if (out.size < bases.size) try {
-            val tickers = JSONObject(get("https://www.okx.com/api/v5/market/tickers?instType=SPOT"))
-            val data = tickers.optJSONArray("data") ?: JSONArray()
-            val usdt = HashMap<String, Double>()
-            for (i in 0 until data.length()) data.getJSONObject(i).let { t ->
-                val s = t.optString("instId")
-                if (s.endsWith("-USDT")) {
-                    t.optString("last").toDoubleOrNull()?.let { if (it > 0) usdt[s.removeSuffix("-USDT")] = it }
-                }
-            }
-            for ((id, base) in bases) if (id !in out) usdt[base]?.let { out[id] = it }
-        } catch (ignored: Exception) {}
+        fill(out, bases, binance)
+        if (out.size < bases.size) fill(out, bases, okx)
         return out
+    }
+
+    /** Adds to [out] the price of each coin of [bases] still missing there; [tickers] that fail add nothing. */
+    private fun fill(out: MutableMap<String, Double>, bases: Map<String, String>, tickers: () -> Map<String, Double>) {
+        val usdt = try {
+            tickers()
+        } catch (ignored: Exception) {
+            return
+        }
+        for ((id, base) in bases) if (id !in out) usdt[base]?.let { out[id] = it }
+    }
+
+    /** Binance's ticker list: base ticker → price of its USDT pair, positive prices only. */
+    @JvmStatic fun binanceUsdt(raw: String): Map<String, Double> = usdtPairs(JSONArray(raw), "symbol", "USDT", "price")
+
+    /** OKX's spot tickers: base ticker → last price of its USDT pair, positive prices only. */
+    @JvmStatic fun okxUsdt(raw: String): Map<String, Double> =
+        usdtPairs(JSONObject(raw).optJSONArray("data") ?: JSONArray(), "instId", "-USDT", "last")
+
+    /** Each row's pair named under [pair] that ends with [suffix] → its positive price under [price]. */
+    private fun usdtPairs(rows: JSONArray, pair: String, suffix: String, price: String): Map<String, Double> {
+        val usdt = HashMap<String, Double>()
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i)
+            val name = row.optString(pair)
+            val value = row.optString(price).toDoubleOrNull()
+            if (name.endsWith(suffix) && value != null && value > 0) usdt[name.removeSuffix(suffix)] = value
+        }
+        return usdt
     }
 
     private fun get(url: String): String {
