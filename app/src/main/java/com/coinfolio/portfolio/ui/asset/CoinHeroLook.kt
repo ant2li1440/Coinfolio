@@ -28,13 +28,15 @@ import kotlin.math.roundToInt
 
 /**
  * What the row at the top of a coin's page shows, worked out by CoinPage: the coin's [name] (in small capitals),
- * its [ticker], [about] it (its rank by market cap and its price, or its price alone) and its [sign].
+ * its [ticker], [about] it (its rank by market cap and its price, or its price alone), its [sign], and the [origin]
+ * of its price (its source and quote time; null when unknown).
  */
-class CoinHeroLook(
+class CoinHeroLook @JvmOverloads constructor(
     val name: String,
     val ticker: String,
     val about: String,
     val sign: KitCoinSignLook,
+    val origin: String? = null,
 )
 
 /** The tag of the row (Modifier.testTag), for tests to find it on the page. */
@@ -42,11 +44,13 @@ const val COIN_HERO_TAG = "coin.hero"
 
 private const val TICKER_SP = 38
 private const val ABOUT_SP = 15
+private const val ORIGIN_SP = 12
 private const val SIGN_DP = 64
 
 /**
  * As the row of Views was: the name, the ticker and what is said about the coin one under another in the room left,
- * and the coin's sign at the end, all from the top. The ticker on one line, cut with «…» when it is too long.
+ * and the coin's sign at the end, all from the top. The ticker on one line, cut with «…» when it is too long. The
+ * origin of the price, when known, under what is said about the coin, in small type.
  */
 @Composable
 internal fun Hero(look: CoinHeroLook, colors: KitColors, modifier: Modifier = Modifier) {
@@ -62,6 +66,7 @@ internal fun Hero(look: CoinHeroLook, colors: KitColors, modifier: Modifier = Mo
                 style = viewType(TICKER_SP),
             )
             KitLabel(look.about, aboutType(), colors.muted)
+            look.origin?.let { KitLabel(it, viewType(ORIGIN_SP), colors.muted) }
         }
         KitCoinSign(look.sign, SIGN_DP)
     }

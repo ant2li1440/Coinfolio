@@ -238,6 +238,8 @@ final class PageGraph {
             @Override public Double holdingValue(Portfolio.Holding h){return a.records.holdingValue(h);}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
             @Override public Map<String,Integer> ranks(){return a.models.quotesModel().getRanks();}
+            @Override public Map<String,PriceSource> sources(){return a.models.quotesModel().getSources();}
+            @Override public Map<String,Long> quotedAt(){return a.models.quotesModel().getQuotedAt();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
             @Override public AssetViewModel model(){return a.models.assetModel();}

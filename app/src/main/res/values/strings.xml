@@ -427,6 +427,8 @@
     <string name="price_is">Цена %1$s</string>
     <!-- %1$d: the coin's place by market capitalisation; %2$s: its price. -->
     <string name="rank_and_price">#%1$d по капитализации · цена %2$s</string>
+    <string name="price_source">Источник: %1$s</string>
+    <string name="price_source_at">Источник: %1$s · %2$s</string>
     <string name="buy">Купить</string>
     <string name="operation">Операция</string>
     <string name="sell">Продать</string>

@@ -12,11 +12,11 @@ fun interface PriceProvider {
     fun quotes(ids: Set<String>): CoinGeckoClient.MarketSnapshot
 }
 
-/** Where a coin's price came from; [key] names it in the device cache. */
-enum class PriceSource(val key: String) {
-    COINGECKO("coingecko"),
-    BINANCE("binance"),
-    OKX("okx"),
+/** Where a coin's price came from; [key] names it in the device cache, [title] on screen (in every language). */
+enum class PriceSource(val key: String, val title: String) {
+    COINGECKO("coingecko", "CoinGecko"),
+    BINANCE("binance", "Binance"),
+    OKX("okx", "OKX"),
     ;
 
     companion object {
