@@ -314,6 +314,8 @@ final class ServiceGraph {
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}
             @Override public void toast(String message){a.toast(message);}
+            @Override public DisplayLedger.Display display(){return a.currency.display();}
+            @Override public int dayRatesRevision(){return a.currency.dayRatesRevision();}
         });
         return historyCharts;
     }

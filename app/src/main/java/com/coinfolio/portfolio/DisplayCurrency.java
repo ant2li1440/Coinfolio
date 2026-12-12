@@ -27,6 +27,11 @@ final class DisplayCurrency {
         return dayRates.display(LocalDate.now());
     }
 
+    /** Changes each time other rates of past days come, so that what was counted with the earlier ones is not kept. */
+    int dayRatesRevision() {
+        return dayRates.getRevision();
+    }
+
     /** Brings the rates of past days up to date for the open portfolio's records, when they are not. */
     void refreshDayRates() {
         dayRates.refresh(a, DisplayRates.firstDay(a.records.purchases, a.records.balanceOperations), LocalDate.now());
@@ -60,8 +65,10 @@ final class DisplayCurrency {
         redrawValuation();
     }
 
+    /** The page on display shows the new amounts: drawn again, or in place when it has no chart to count again. */
     private void redrawValuation() {
-        if (displaysValuation() && !a.pages.analyticsPage().refreshInPlace()) a.render();
+        if (!displaysValuation()) return;
+        if (a.services.history().inView() || !a.pages.analyticsPage().refreshInPlace()) a.render();
     }
 
     /** Opens the list of the display currencies; the one tapped becomes the display currency. */

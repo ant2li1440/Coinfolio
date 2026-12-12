@@ -106,10 +106,12 @@ class DisplayRatesTest {
 
     @Test fun theRatesOfTheDisplayCurrencyComeAndArePutToUse() {
         assertNull("none known before", pastRate())
+        assertEquals(0, rates.revision)
         rates.refresh(activity, first, today)
         settle()
         assertEquals(1, fetched.get())
         assertEquals("the pages are counted again", 1, changes)
+        assertEquals("…and what was counted with none is not kept", 1, rates.revision)
         val display = rates.display(today)
         assertEquals("EUR", display.code)
         assertEquals(0.9, display.now!!, 0.0)
@@ -161,6 +163,7 @@ class DisplayRatesTest {
         settle()
         assertEquals("asked again after six hours", 2, fetched.get())
         assertEquals("the same rates: nothing to count again", 1, changes)
+        assertEquals(1, rates.revision)
         now = start + 2 * sixHours - 1
         rates.refresh(activity, first, today)
         settle()
@@ -176,6 +179,7 @@ class DisplayRatesTest {
         settle()
         assertEquals("the euro rates came", 1, fetched.get())
         assertEquals("…but the pages show shekels", 0, changes)
+        assertEquals(0, rates.revision)
         assertNull(pastRate())
         Formats.currency = "EUR"
         assertNull("not taken for later either", pastRate())
@@ -205,6 +209,7 @@ class DisplayRatesTest {
         rates.refresh(activity, first, today)
         settle()
         assertEquals("the same numbers, but of pounds", 2, changes)
+        assertEquals(2, rates.revision)
         assertEquals(0.8, pastRate()!!, 0.0)
     }
 

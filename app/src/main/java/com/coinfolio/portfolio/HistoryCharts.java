@@ -5,12 +5,15 @@ import android.content.SharedPreferences;
 
 import androidx.lifecycle.LifecycleOwner;
 
+import com.coinfolio.portfolio.domain.DisplayLedger;
+import com.coinfolio.portfolio.domain.DisplaySeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.ui.history.ChartTypeRows;
 import com.coinfolio.portfolio.ui.history.HistoryControlRows;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -24,9 +27,9 @@ import kotlinx.coroutines.Job;
 
 /**
  * The value history under the portfolio and each coin: the chart rebuilt off the main thread
- * ([PerformanceSeries]) from the past prices [HistoryDownloads] fills, and the period and
- * chart-type switches. The activity says when the ledger changed ([invalidate]) and which page
- * is on screen.
+ * ([PerformanceSeries]) from the past prices [HistoryDownloads] fills, counted in the display
+ * currency at the rate of each day ([DisplaySeries]), and the period and chart-type switches.
+ * The activity says when the ledger changed ([invalidate]) and which page is on screen.
  */
 final class HistoryCharts {
     /** What the charts need from the activity. */
@@ -51,6 +54,14 @@ final class HistoryCharts {
         /** A redraw that merges with others arriving in the same moment. */
         void requestRender();
         void toast(String message);
+        /** The display currency, for the chart counted at the rate of each day; dollars when not given. */
+        default DisplayLedger.Display display() {
+            return new DisplayLedger.Display("USD", 1.0, LocalDate.now(), day -> null);
+        }
+        /** Changes each time other rates of past days of the display currency come. */
+        default int dayRatesRevision() {
+            return 0;
+        }
     }
 
     static final String[] HISTORY_HORIZONS = {"1d", "7d", "1m", "1y", "all"};
@@ -221,8 +232,9 @@ final class HistoryCharts {
 
     private PreparedChart prepare(String scope, String coin) {
         long now = chartClock.getAsLong();
+        DisplayLedger.Display display = host.display();
         String key = scope + "/" + historicalRevision + "/" + downloads.revision() + "/" + now / 3_600_000 + "/"
-                + host.quoteTime();
+                + host.quoteTime() + "/" + display.code + "/" + display.now + "/" + host.dayRatesRevision();
         PreparedChart previous = readyCharts.get(scope);
         if (previous != null && previous.key.equals(key) || key.equals(pendingChart)) return previous;
         Background.cancel(chartCalculation);
@@ -234,13 +246,14 @@ final class HistoryCharts {
         Map<String, Double> live = new HashMap<>(host.quotes());
         long at = host.quoteTime();
         // Every change that makes this chart stale cancels the calculation: another ledger or account
-        // (invalidate, resetAccount), another chart (here), a page without it (afterRender), the screen (destroy).
+        // (invalidate, resetAccount), another chart or display currency or rates (here), a page without it
+        // (afterRender), the screen (destroy).
         // A cancelled calculation never answers, so its answer needs no checks.
         chartCalculation = reconstructionWork.submit(owner(), () -> {
             Map<String, PerformanceSeries.Frame> frames = new HashMap<>();
             try {
-                PerformanceSeries series = PerformanceSeries.build(buys, operations, daily, hourly, live, at, now,
-                        coin);
+                PerformanceSeries series = DisplaySeries.build(buys, operations, daily, hourly, live, at, now,
+                        coin, display);
                 for (String horizon : HISTORY_HORIZONS) frames.put(horizon, series.frame(horizon));
             } catch (RuntimeException invalid) {
                 android.util.Log.w("AuroraHistory", "Could not prepare chart", invalid);

@@ -4,9 +4,12 @@ import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.FxHistory
+import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import org.json.JSONObject
@@ -106,6 +109,23 @@ class ShownFiguresTest {
     }
 
     private fun texts(): List<String> = UiNodes.texts(a.window.decorView).map { it.value }
+
+    /** The portfolio's all-time chart as last counted; null before it is. */
+    private fun chart() = a.services.history().portfolioAllTime()
+
+    private fun near(expected: Double, actual: Double) = abs(expected - actual) <= 1e-9 * maxOf(1.0, abs(expected))
+
+    private fun near(expected: Double?, actual: Double?) =
+        if (expected == null || actual == null) expected == actual else near(expected, actual)
+
+    /** [euros] reads [dollars] counted at the past days' rate: what it was worth, put in and realised. */
+    private fun atPastRates(dollars: PerformanceSeries.Point, euros: PerformanceSeries.Point) =
+        near(dollars.value?.times(PAST / NOW), euros.value) && near(dollars.invested * PAST / NOW, euros.invested) &&
+            near(dollars.realized * PAST / NOW, euros.realized)
+
+    /** Every past day of [euros] reads that of [dollars] counted at the past days' rate. */
+    private fun atPastRates(dollars: List<PerformanceSeries.Point>, euros: List<PerformanceSeries.Point>) =
+        dollars.size == euros.size && dollars.zip(euros).dropLast(1).all { (usd, eur) -> atPastRates(usd, eur) }
 
     /** The note under the figures when [count] records are counted at today's rate of [code]. */
     private fun note(count: Int, code: String) =
@@ -233,6 +253,43 @@ class ShownFiguresTest {
         assertTrue(texts().none { it.contains("по сегодняшнему курсу") })
         show("analytics")
         assertTrue(texts().none { it.contains("по сегодняшнему курсу") })
+    }
+
+    /**
+     * The history chart counts each past day at the rate of that day: every one reads 0.8 / 0.93 of the chart in
+     * dollars. Now is worth what it is worth at today's rate, as on the home page.
+     */
+    @Test fun theChartCountsEachPastDayAtTheRateOfThatDay() {
+        show("history")
+        waitUntil { chart() != null }
+        val dollars = chart()!!.points
+        assertTrue(dollars.size > 2)
+        inEuros()
+        show("history")
+        waitUntil { atPastRates(dollars, chart()!!.points) }
+        val euros = chart()!!.points
+        assertTrue("every past day at its rate", atPastRates(dollars, euros))
+        assertEquals("now, at today's rate", dollars.last().value!!, euros.last().value!!, 1e-6)
+    }
+
+    /** On «Аналитика», whose figures are counted again in place, the chart is counted again when the rates come. */
+    @Test fun theChartOnScreenIsCountedAgainWhenTheRatesOfPastDaysCome() {
+        val gate = CountDownLatch(1)
+        val gated = FxHistory.Source { _, from, to ->
+            gate.await(5, TimeUnit.SECONDS)
+            generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.associateWith { PAST }
+        }
+        AppContainer.of(a).replaceFxHistory(FxHistory(File(a.cacheDir, "fx-gated"), gated))
+        show("analytics")
+        waitUntil { chart() != null }
+        val dollars = chart()!!
+        a.currency.setDisplayCurrency("EUR")
+        waitUntil { chart() !== dollars }
+        val atTodaysRate = chart()!!.points
+        assertEquals("before the rates come, today's rate", dollars.points[1].invested, atTodaysRate[1].invested, 0.0)
+        gate.countDown()
+        waitUntil { atPastRates(dollars.points, chart()!!.points) }
+        assertTrue(atPastRates(dollars.points, chart()!!.points))
     }
 
     @Test fun inDollarsAndBitcoinNothingIsAsked() {
