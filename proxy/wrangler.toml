@@ -1,4 +1,6 @@
-# The price proxy as a Cloudflare Worker (see README.md). No secrets here: a CoinGecko key, if there is one, is set with
+# The price proxy as a Cloudflare Worker (see README.md). Nothing of the project here: the Firebase project number
+# (without it the Worker answers no one) and a CoinGecko key, if there is one, are set with
+#   npx wrangler secret put FIREBASE_PROJECT_NUMBER
 #   npx wrangler secret put COINGECKO_API_KEY
 name = "coinfolio-price-proxy"
 main = "src/worker.mjs"
