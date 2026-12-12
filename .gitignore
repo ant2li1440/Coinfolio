@@ -29,3 +29,8 @@ keystore.properties
 key.properties
 # Kotlin compiler daemon state
 .kotlin/
+
+# Firestore rules tests (firebase/): npm packages and emulator logs
+node_modules/
+firestore-debug.log
+firebase-debug.log
