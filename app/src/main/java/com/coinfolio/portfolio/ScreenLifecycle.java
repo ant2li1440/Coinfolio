@@ -50,6 +50,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         a.authListener = auth -> a.switcher.switchAccount(auth.getCurrentUser());
         a.auth.addAuthStateListener(a.authListener);
         DailySummary.schedule(a, false);
+        DailySummary.scheduleWidget(a);
         a.addOnConfigurationChangedListener(configuration -> a.look.followSystem());
         a.backs.attach();
         a.getLifecycle().addObserver(this);

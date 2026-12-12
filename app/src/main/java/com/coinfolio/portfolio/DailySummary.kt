@@ -45,6 +45,12 @@ object DailySummary {
     private const val CHANNEL = "daily_summary"
     private const val WORK_DAILY = "daily-summary"
     private const val WORK_REFRESH = "widget-refresh"
+
+    /** The widget's refresh in the background while one is on the home screen (see [scheduleWidget]). */
+    const val WORK_WIDGET = "widget-periodic"
+
+    /** How often [scheduleWidget] refreshes the widget; WorkManager allows no less than 15 minutes. */
+    const val WIDGET_HOURS = 1L
     private const val NOTIFICATION_ID = 3001
 
     class Coin(
@@ -277,6 +283,27 @@ object DailySummary {
         WorkManager.getInstance(c.applicationContext).enqueueUniqueWork(WORK_REFRESH, ExistingWorkPolicy.KEEP, request)
     }
 
+    /**
+     * While a widget is on the home screen its numbers are refreshed in the background by WorkManager alone: every
+     * [WIDGET_HOURS] hours, only with a network and when the battery is not low; with no widget left nothing is
+     * refreshed. Called when a widget is added or updated and when the app starts (for widgets placed before this
+     * version); a refresh already scheduled is kept, not moved.
+     */
+    @JvmStatic fun scheduleWidget(c: Context) {
+        if (!PortfolioWidget.placed(c)) { stopWidgetRefresh(c); return }
+        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiresBatteryNotLow(true).build()
+        val request = PeriodicWorkRequest.Builder(SummaryWorker::class.java, WIDGET_HOURS, TimeUnit.HOURS)
+            .setConstraints(constraints).build()
+        WorkManager.getInstance(c.applicationContext)
+            .enqueueUniquePeriodicWork(WORK_WIDGET, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    /** The last widget left the home screen: its background refresh stops. */
+    @JvmStatic fun stopWidgetRefresh(c: Context) {
+        WorkManager.getInstance(c.applicationContext).cancelUniqueWork(WORK_WIDGET)
+    }
+
     class SummaryWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
         override fun doWork(): Result {
             val c = applicationContext
@@ -351,13 +378,22 @@ class PortfolioWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         manager.updateAppWidget(ids, DailySummary.widgetViews(context))
         DailySummary.refreshSoon(context)
+        DailySummary.scheduleWidget(context)
     }
+
+    override fun onDisabled(context: Context) = DailySummary.stopWidgetRefresh(context)
 
     companion object {
         @JvmStatic fun updateAll(c: Context) {
             val manager = AppWidgetManager.getInstance(c) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(c, PortfolioWidget::class.java))
             if (ids.isNotEmpty()) manager.updateAppWidget(ids, DailySummary.widgetViews(c))
+        }
+
+        /** Whether a widget of the app is on the home screen. */
+        @JvmStatic fun placed(c: Context): Boolean {
+            val manager = AppWidgetManager.getInstance(c) ?: return false
+            return manager.getAppWidgetIds(ComponentName(c, PortfolioWidget::class.java)).isNotEmpty()
         }
     }
 }
