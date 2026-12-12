@@ -5,10 +5,14 @@ import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.domain.Deal
+import com.coinfolio.portfolio.domain.DisplayLedger
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.UiText
+import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -192,6 +196,56 @@ class AssetViewModelTest {
         } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
         assertEquals("по •••• · вложено ••••",
             operations("ethereum", buys, hidden = true).ledger.single().detail.said(app))
+    }
+
+    /**
+     * In euros each line says its record at the rate of its day (DisplayLedger): a purchase, a swap's two sides, a sale
+     * and an income; a purchase paid in another currency as typed, and a fee as before. Each line keeps the stored
+     * record, for editing. Today 0.9 euro for a dollar; on the records' days 0.92, 0.94, 0.93, 0.91 and 0.88.
+     */
+    @Test fun eachLineSaysItsRecordAtTheRateOfItsDay() {
+        val buys = listOf(
+            buy("b1", "ethereum", 1.0, 2000.0, "2026-01-10", 2010.0),
+            buy("swap_7", "ethereum", .5, 3000.0, "2026-03-01", 1500.0),
+            // A swap whose other side is not among the operations says only the trade's amount.
+            buy("swap_9", "ethereum", .2, 3100.0, "2026-04-01", 620.0),
+            Portfolio.Purchase("g1", "ethereum", 1.0, "2026-02-10", Deal("GBP", 2000.0, 2004.0, 1.3)),
+        )
+        val ops = listOf(
+            Portfolio.BalanceOperation.sale("swap_7", "bitcoin", .025, 60000.0, 1500.0, "2026-03-01", "в ETH"),
+            Portfolio.BalanceOperation.sale("s1", "ethereum", .25, 3200.0, 800.0, "2026-04-01", ""),
+            Portfolio.BalanceOperation.income("i1", "ethereum", .1, 3100.0, 310.0, "2026-05-01", ""),
+            Portfolio.BalanceOperation("f1", "ethereum", "fee", -.01, "2026-04-15", "сеть"),
+        )
+        val days = mapOf(
+            LocalDate.of(2026, 1, 10) to .92, LocalDate.of(2026, 2, 10) to .94, LocalDate.of(2026, 3, 1) to .93,
+            LocalDate.of(2026, 4, 1) to .91, LocalDate.of(2026, 5, 1) to .88,
+        )
+        val shown = DisplayLedger.of(buys, ops, DisplayLedger.Display("EUR", .9, LocalDate.of(2026, 6, 1)) { days[it] })
+        Formats.rates = mapOf("EUR" to .9)
+        try {
+            Formats.currency = "EUR"
+            fun ledger(coin: String): Map<String, LedgerLine> {
+                val m = model()
+                m.tab = AssetTab.OPERATIONS
+                m.show(coin, null, null, null, buys, ops, symbols, false, true, shown.purchases, shown.operations)
+                return m.state.value.ledger.associateBy { it.key }
+            }
+            val eth = ledger("ethereum")
+            assertEquals(setOf("p:b1", "p:swap_7", "p:swap_9", "p:g1", "o:s1", "o:i1", "o:f1"), eth.keys)
+            assertEquals("по €1${nb}840,00 · вложено €1${nb}849,20", eth.getValue("p:b1").detail.said(app))
+            assertEquals("из BTC · сделка €1${nb}395,00", eth.getValue("p:swap_7").detail.said(app))
+            assertEquals("сделка €564,20", eth.getValue("p:swap_9").detail.said(app))
+            assertEquals("по 2${nb}000,00 GBP · вложено 2${nb}004,00 GBP", eth.getValue("p:g1").detail.said(app))
+            assertEquals("по €2${nb}912,00 · получено €728,00", eth.getValue("o:s1").detail.said(app))
+            assertEquals("по €2${nb}728,00 · доход €272,80", eth.getValue("o:i1").detail.said(app))
+            assertEquals(UiText.Made("сеть"), eth.getValue("o:f1").detail)
+            assertEquals("в ETH · сделка €1${nb}395,00", ledger("bitcoin").getValue("o:swap_7").detail.said(app))
+            assertSame(buys[0], eth.getValue("p:b1").purchase)
+            assertSame(buys[1], eth.getValue("p:swap_7").purchase)
+            assertSame(ops[1], eth.getValue("o:s1").operation)
+            assertSame(ops[2], eth.getValue("o:i1").operation)
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
     }
 
     /** In English the page says its texts in English. */

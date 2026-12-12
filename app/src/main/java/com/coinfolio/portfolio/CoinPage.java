@@ -55,6 +55,14 @@ final class CoinPage {
         }
         List<Portfolio.Purchase> purchases();
         List<Portfolio.BalanceOperation> operations();
+        /** [purchases] as the pages show them, in their order: each at the rate of its day (DisplayLedger). */
+        default List<Portfolio.Purchase> shownPurchases() {
+            return purchases();
+        }
+        /** [operations] as the pages show them, in their order: each at the rate of its day (DisplayLedger). */
+        default List<Portfolio.BalanceOperation> shownOperations() {
+            return operations();
+        }
         AssetViewModel model();
         /** The control that shows or hides all amounts. */
         HeadingEye eye();
@@ -147,7 +155,7 @@ final class CoinPage {
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
-                host.amountsHidden(), ready);
+                host.amountsHidden(), ready, host.shownPurchases(), host.shownOperations());
         boolean operations = model.getTab() == AssetTab.OPERATIONS;
         String[] tabNames = {text(R.string.overview), text(R.string.operations)};
         PagePart tabs = kit.optionsPart(tabNames, operations ? 1 : 0, text(R.string.tab_said),

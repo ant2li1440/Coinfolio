@@ -4,10 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.domain.Deal
+import com.coinfolio.portfolio.domain.DisplayLedger
 import com.coinfolio.portfolio.domain.Portfolio
+import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -83,6 +86,44 @@ class PurchasesViewModelTest {
         for (line in hidden.take(2)) {
             assertEquals(listOf("••••", "••••", "••••"), listOf(line.price, line.quantity, line.invested))
         }
+    }
+
+    /**
+     * In euros each row says its purchase at the rate of its day (DisplayLedger), a purchase paid in another currency
+     * as typed; the rows keep the stored purchases, for editing, in the order of their dates. Today 0.9 euro for a
+     * dollar; 0.92 on 10 January, 0.91 on 5 March.
+     */
+    @Test fun eachRowSaysItsPurchaseAtTheRateOfItsDay() {
+        val deals = buys + Portfolio.Purchase("g", "ethereum", 2.0, "2024-02-16", Deal("GBP", 2000.0, 4004.5, 1.3))
+        val days = mapOf(
+            LocalDate.of(2024, 1, 10) to .92, LocalDate.of(2024, 3, 5) to .91, LocalDate.of(2024, 2, 16) to .5,
+        )
+        val display = DisplayLedger.Display("EUR", .9, LocalDate.of(2024, 6, 1)) { days[it] }
+        val shown = DisplayLedger.of(deals, emptyList(), display).purchases
+        Formats.rates = mapOf("EUR" to .9)
+        try {
+            Formats.currency = "EUR"
+            val lines = PurchasesViewModel.lines(deals, symbols, hidden = false, newestFirst = true, shown = shown)
+            assertEquals(listOf("a", "g", "b", "c"), lines.map { it.purchase.id })
+            for ((line, stored) in lines.zip(listOf(deals[1], deals[3], deals[0], deals[2]))) {
+                assertSame(stored, line.purchase)
+            }
+            val a = lines[0]
+            val g = lines[1]
+            val b = lines[2]
+            val c = lines[3]
+            assertEquals(listOf("€54\u202F600,00", "€13\u202F695,50"), listOf(a.price, a.invested))
+            assertEquals(listOf("2\u202F000,00 GBP", "4\u202F004,50 GBP"), listOf(g.price, g.invested))
+            assertEquals(listOf("€36\u202F800,00", "€18\u202F492,00"), listOf(b.price, b.invested))
+            assertEquals(listOf("€2\u202F300,00", "€9\u202F218,40"), listOf(c.price, c.invested))
+            val model = PurchasesViewModel(SavedStateHandle())
+            model.show(deals, symbols, hidden = false, ready = true, shown = shown)
+            assertEquals(lines, model.state.value.lines)
+            model.setNewestFirst(false)
+            assertEquals("€36\u202F800,00", model.state.value.lines.first().price)
+            val hidden = PurchasesViewModel.lines(deals, symbols, hidden = true, newestFirst = true, shown = shown)
+            assertTrue(hidden.all { listOf(it.price, it.quantity, it.invested) == listOf("••••", "••••", "••••") })
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
     }
 
     @Test fun inEnglishARowIsSaidInEnglish() {

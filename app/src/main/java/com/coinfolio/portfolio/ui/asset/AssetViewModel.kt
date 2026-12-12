@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.ShownRecords
 import com.coinfolio.portfolio.ui.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,18 +77,23 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
         val coin: String, val holding: Portfolio.Holding?, val quote: Double?, val value: Double?,
         val purchases: List<Portfolio.Purchase>, val operations: List<Portfolio.BalanceOperation>,
         val symbols: Symbols, val hidden: Boolean, val ready: Boolean,
+        val shownPurchases: List<Portfolio.Purchase>, val shownOperations: List<Portfolio.BalanceOperation>,
     )
 
     /**
      * New figures for [coin]: its [holding] (null while loading or without purchases), current
-     * [quote] and position [value] (null when unknown), and the whole ledger. Called on every
-     * rebuild, so formatting follows rounding, currency and the privacy switch.
+     * [quote] and position [value] (null when unknown), and the whole ledger: as stored, and as the pages show it
+     * ([shownPurchases] and [shownOperations], in the same order, each at the rate of its day), for the amounts of its
+     * lines. Called on every rebuild, so formatting follows rounding, currency and the privacy switch.
      */
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // the page's figures, its ledger twice, and how to say them
     fun show(coin: String, holding: Portfolio.Holding?, quote: Double?, value: Double?,
              purchases: List<Portfolio.Purchase>, operations: List<Portfolio.BalanceOperation>,
-             symbols: Symbols, hidden: Boolean, ready: Boolean) {
-        input = Input(coin, holding, quote, value, purchases, operations, symbols, hidden, ready)
+             symbols: Symbols, hidden: Boolean, ready: Boolean,
+             shownPurchases: List<Portfolio.Purchase> = purchases,
+             shownOperations: List<Portfolio.BalanceOperation> = operations) {
+        input = Input(coin, holding, quote, value, purchases, operations, symbols, hidden, ready,
+            shownPurchases, shownOperations)
         publish()
     }
 
@@ -102,7 +108,8 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
                 if (h != null) null else if (i.ready) R.string.asset_without_purchases else R.string.loading_portfolio,
                 emptyList())
         } else {
-            val ledger = ledger(i.coin, i.purchases, i.operations, i.symbols, i.hidden)
+            val ledger = ledger(i.coin, i.purchases, i.operations, i.symbols, i.hidden,
+                i.shownPurchases, i.shownOperations)
             AssetUiState(i.coin, tab, h?.let { totals(it, f) } ?: emptyList(), null,
                 if (ledger.isEmpty()) R.string.no_coin_operations else null, ledger)
         }
@@ -163,44 +170,62 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
                 Figure(R.string.adjustments, f.signedQuantity(h.adjustmentQuantity)),
         )
 
-        /** Every purchase and operation of [coin], newest first (the sort is stable: purchases first on a tie). */
-        @JvmStatic fun ledger(coin: String, purchases: List<Portfolio.Purchase>,
-                              operations: List<Portfolio.BalanceOperation>, symbols: Symbols,
-                              hidden: Boolean): List<LedgerLine> {
+        /**
+         * Every purchase and operation of [coin], newest first (the sort is stable: purchases first on a tie). Each
+         * line says the amounts of its record as the pages show it ([shownPurchases] and [shownOperations], in the
+         * order of [purchases] and [operations]: at the rate of its day) and keeps the stored record for editing.
+         */
+        @Suppress("LongParameterList") // the ledger twice, and how to say it
+        @JvmStatic
+        fun ledger(coin: String, purchases: List<Portfolio.Purchase>,
+                   operations: List<Portfolio.BalanceOperation>, symbols: Symbols,
+                   hidden: Boolean, shownPurchases: List<Portfolio.Purchase> = purchases,
+                   shownOperations: List<Portfolio.BalanceOperation> = operations): List<LedgerLine> {
             val f = Fmt(hidden)
+            val bought = ShownRecords(purchases, shownPurchases) { it.id }
+            val moved = ShownRecords(operations, shownOperations) { it.id }
             val lines = mutableListOf<Pair<String, LedgerLine>>()
             for (p in purchases) if (p.coin == coin) {
-                val swap = p.id.startsWith("swap_")
-                val detail = if (swap) {
-                    val from = operations.firstOrNull { it.id == p.id }?.let { symbols.of(it.coin) }
-                    if (from == null) UiText.Resource(R.string.trade_amount, listOf(f.money(p.invested)))
-                    else UiText.Resource(R.string.from_coin_trade, listOf(from, f.money(p.invested)))
-                } else {
-                    // A purchase paid in another currency is said in it, as typed.
-                    val deal = p.deal
-                    UiText.Resource(R.string.at_price_invested,
-                        if (deal == null) listOf(f.unitPrice(p.price), f.money(p.invested))
-                        else listOf(f.unitPriceIn(deal.price, deal.currency), f.moneyIn(deal.amount, deal.currency)))
-                }
-                lines += p.date to LedgerLine("p:" + p.id, if (swap) R.string.swap else R.string.purchase,
-                    Portfolio.displayDate(p.date), "+" + f.quantity(p.quantity), detail, Tone.TEXT, purchase = p)
+                val title = if (p.id.startsWith("swap_")) R.string.swap else R.string.purchase
+                lines += p.date to LedgerLine("p:" + p.id, title, Portfolio.displayDate(p.date),
+                    "+" + f.quantity(p.quantity), purchaseDetail(p, bought.of(p), operations, symbols, f), Tone.TEXT,
+                    purchase = p)
             }
             for (o in operations) if (o.coin == coin) {
-                val detail = when {
-                    // The note was written in Russian when the swap was made, and is kept so: said as written.
-                    o.id.startsWith("swap_") ->
-                        UiText.Resource(R.string.note_trade, listOf(UiText.Made(o.note), f.money(o.proceeds)))
-                    o.isSale() ->
-                        UiText.Resource(R.string.at_price_received, listOf(f.unitPrice(o.price), f.money(o.proceeds)))
-                    o.isIncome() ->
-                        UiText.Resource(R.string.at_price_income, listOf(f.unitPrice(o.price), f.money(o.proceeds)))
-                    else -> UiText.Made(if (o.note.isEmpty() || !hidden) o.note else HIDDEN)
-                }
                 lines += o.date to LedgerLine("o:" + o.id, title(o), Portfolio.displayDate(o.date),
-                    f.signedQuantity(o.quantity), detail, if (o.quantity < 0) Tone.MUTED else Tone.TEXT, operation = o)
+                    f.signedQuantity(o.quantity), operationDetail(o, moved.of(o), f),
+                    if (o.quantity < 0) Tone.MUTED else Tone.TEXT, operation = o)
             }
             return lines.sortedWith { a, b -> b.first.compareTo(a.first) }.map { it.second }
         }
+
+        /** What [p] cost, with the amounts of [shown], its record as the pages show it; a swap names the coin given. */
+        private fun purchaseDetail(p: Portfolio.Purchase, shown: Portfolio.Purchase,
+                                   operations: List<Portfolio.BalanceOperation>, symbols: Symbols, f: Fmt): UiText {
+            if (p.id.startsWith("swap_")) {
+                val from = operations.firstOrNull { it.id == p.id }?.let { symbols.of(it.coin) }
+                return if (from == null) UiText.Resource(R.string.trade_amount, listOf(f.money(shown.invested)))
+                else UiText.Resource(R.string.from_coin_trade, listOf(from, f.money(shown.invested)))
+            }
+            // A purchase paid in another currency is said in it, as typed.
+            val deal = p.deal
+            return UiText.Resource(R.string.at_price_invested,
+                if (deal == null) listOf(f.unitPrice(shown.price), f.money(shown.invested))
+                else listOf(f.unitPriceIn(deal.price, deal.currency), f.moneyIn(deal.amount, deal.currency)))
+        }
+
+        /** What [o] moved, with the amounts of [shown], its record as the pages show it. */
+        private fun operationDetail(o: Portfolio.BalanceOperation, shown: Portfolio.BalanceOperation, f: Fmt): UiText =
+            when {
+                // The note was written in Russian when the swap was made, and is kept so: said as written.
+                o.id.startsWith("swap_") ->
+                    UiText.Resource(R.string.note_trade, listOf(UiText.Made(o.note), f.money(shown.proceeds)))
+                o.isSale() -> UiText.Resource(R.string.at_price_received,
+                    listOf(f.unitPrice(shown.price), f.money(shown.proceeds)))
+                o.isIncome() -> UiText.Resource(R.string.at_price_income,
+                    listOf(f.unitPrice(shown.price), f.money(shown.proceeds)))
+                else -> UiText.Made(if (o.note.isEmpty() || !f.hidden) o.note else HIDDEN)
+            }
 
         /** The app's text that names [o]'s kind. */
         @StringRes
