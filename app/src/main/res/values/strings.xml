@@ -693,6 +693,10 @@
     <string name="sheet_sold">продана</string>
     <string name="sheet_swap">обмен</string>
     <string name="sheet_purchase">покупка</string>
+    <string name="sheet_deal_currency">Валюта сделки</string>
+    <string name="sheet_deal_price">Цена в валюте сделки</string>
+    <string name="sheet_deal_amount">Вложено в валюте сделки</string>
+    <string name="sheet_deal_rate">Курс: 1 единица в USD</string>
     <!-- «Анализ портфеля» (Insights): the risk profile (with conservative, aggressive), its paragraphs and their sentences. -->
     <string name="risk_no_data">нет данных</string>
     <string name="moderate">умеренный</string>

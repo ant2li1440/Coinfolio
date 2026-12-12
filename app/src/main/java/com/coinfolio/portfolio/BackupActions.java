@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner;
 import com.coinfolio.portfolio.data.BackupJson;
 import com.coinfolio.portfolio.data.FileCheck;
 import com.coinfolio.portfolio.data.XlsxExport;
+import com.coinfolio.portfolio.domain.Deal;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
@@ -230,7 +231,22 @@ final class BackupActions {
         return value == null ? null : new XlsxExport.Money(value);
     }
 
-    /** Workbook: positions, purchases, operations, other assets — real amounts in USD. */
+    /**
+     * A purchase as the sheet has it: in USD and its kind, then in the currency it was paid in — the code, the price
+     * and the amount in it and USD for one unit of it (a purchase in USD: USD, the same price and amount, 1).
+     */
+    private List<Object> purchaseRow(Portfolio.Purchase p, Portfolio.Asset a) {
+        Deal deal = p.deal;
+        return row(LocalDate.parse(p.date), a.name, a.symbol, p.quantity, usd(p.price), usd(p.invested),
+                text(p.id.startsWith("swap_") ? R.string.sheet_swap : R.string.sheet_purchase),
+                deal == null ? "USD" : deal.currency, usd(deal == null ? p.price : deal.price),
+                usd(deal == null ? p.invested : deal.amount), deal == null ? 1.0 : deal.usdRate);
+    }
+
+    /**
+     * Workbook: positions, purchases, operations, other assets — real amounts in USD; a purchase also in the currency
+     * it was paid in.
+     */
     void writeExcel(Uri uri) {
         BooleanSupplier session = host.session();
         PortfolioAnalytics.Snapshot data;
@@ -258,15 +274,12 @@ final class BackupActions {
         rows.clear();
         List<Portfolio.Purchase> buys = new ArrayList<>(host.purchases());
         buys.sort((x, y) -> x.date.compareTo(y.date));
-        for (Portfolio.Purchase p : buys) {
-            Portfolio.Asset a = host.asset(p.coin);
-            rows.add(row(LocalDate.parse(p.date), a.name, a.symbol, p.quantity, usd(p.price), usd(p.invested),
-                    text(p.id.startsWith("swap_") ? R.string.sheet_swap : R.string.sheet_purchase)));
-        }
+        for (Portfolio.Purchase p : buys) rows.add(purchaseRow(p, host.asset(p.coin)));
         sheets.add(new XlsxExport.Sheet(text(R.string.purchases),
                 texts(R.string.date, R.string.coin, R.string.ticker, R.string.quantity, R.string.price_usd,
-                        R.string.sheet_invested_usd, R.string.sheet_kind),
-                new ArrayList<>(rows), Arrays.asList(12, 22, 10, 16, 14, 16, 10)));
+                        R.string.sheet_invested_usd, R.string.sheet_kind, R.string.sheet_deal_currency,
+                        R.string.sheet_deal_price, R.string.sheet_deal_amount, R.string.sheet_deal_rate),
+                new ArrayList<>(rows), Arrays.asList(12, 22, 10, 16, 14, 16, 10, 12, 18, 18, 14)));
         rows.clear();
         List<Portfolio.BalanceOperation> ops = new ArrayList<>(host.operations());
         ops.sort((x, y) -> x.date.compareTo(y.date));

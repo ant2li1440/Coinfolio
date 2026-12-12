@@ -543,6 +543,10 @@
     <string name="sheet_sold">sold</string>
     <string name="sheet_swap">swap</string>
     <string name="sheet_purchase">purchase</string>
+    <string name="sheet_deal_currency">Deal currency</string>
+    <string name="sheet_deal_price">Price in deal currency</string>
+    <string name="sheet_deal_amount">Invested in deal currency</string>
+    <string name="sheet_deal_rate">Rate: 1 unit in USD</string>
     <string name="risk_no_data">no data</string>
     <string name="moderate">moderate</string>
     <string name="analysis_needs_quotes">The analysis needs quotes for every coin. Refresh prices and try again.</string>
