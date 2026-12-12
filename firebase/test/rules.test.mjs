@@ -67,6 +67,11 @@ function ownerOnly(path, data) {
 }
 
 const PURCHASE = { coin: 'bitcoin', quantity: 0.5, price: 60000, date: '2024-03-01', invested: 30000 };
+// The same purchase paid in euros: 55 000 EUR for one coin, 27 500 EUR in all, 1 EUR = 1.08 USD that day.
+const IN_EUR = {
+  coin: 'bitcoin', quantity: 0.5, date: '2024-03-01',
+  currency: 'EUR', dealPrice: 55000, dealAmount: 27500, usdRate: 1.08,
+};
 
 for (const [book, base] of BOOKS) {
   describe(`purchases in ${book}`, () => {
@@ -102,10 +107,43 @@ for (const [book, base] of BOOKS) {
       await assertFails(write(owner(), `${base}/purchases/p.1`, PURCHASE));
     });
 
-    test('a purchase in another currency without price and investment is refused by these rules', async () => {
-      const { price, invested, ...rest } = PURCHASE;
-      await assertFails(write(owner(), path,
-        { ...rest, currency: 'EUR', dealPrice: price, dealAmount: invested, usdRate: 1.08 }));
+    test('a purchase in another currency with its USD rate is accepted', async () => {
+      await assertSucceeds(write(owner(), path, IN_EUR));
+      await assertSucceeds(write(owner(), `${base}/purchases/p2`, { ...IN_EUR, currency: 'ILS', usdRate: 0.27 }));
+      await assertSucceeds(write(owner(), path, { ...IN_EUR, currency: 'IRR', usdRate: 0.0000238 }));
+      await assertSucceeds(write(owner(), path, { ...IN_EUR, dealPrice: 0, dealAmount: 0 }));
+      await assertSucceeds(write(owner(), path, { ...IN_EUR, dealPrice: 1e15, dealAmount: 1e30, usdRate: 1e6 }));
+      // A purchase written in USD can be changed to another currency and back.
+      await assertSucceeds(write(owner(), path, PURCHASE));
+      await assertSucceeds(write(owner(), path, IN_EUR));
+      await assertSucceeds(write(owner(), path, PURCHASE));
+    });
+
+    test('a purchase in another currency with a missing, extra or malformed field is refused', async () => {
+      await refusesEach(path, [
+        ...Object.keys(IN_EUR).map((field) => [`no ${field}`, without(IN_EUR, field)]),
+        ['a price in USD as well', { ...IN_EUR, price: 64800 }],
+        ['an amount in USD as well', { ...IN_EUR, invested: 32400 }],
+        ['both USD fields as well', { ...IN_EUR, price: 64800, invested: 32400 }],
+        ['a note', { ...IN_EUR, note: 'x' }],
+        ['USD named as the other currency', { ...IN_EUR, currency: 'USD' }],
+        ['a currency in small letters', { ...IN_EUR, currency: 'eur' }],
+        ['a currency of four letters', { ...IN_EUR, currency: 'EURO' }],
+        ['a currency of two letters', { ...IN_EUR, currency: 'EU' }],
+        ['a currency as a number', { ...IN_EUR, currency: 978 }],
+        ['a negative deal price', { ...IN_EUR, dealPrice: -1 }],
+        ['a deal price over 1e15', { ...IN_EUR, dealPrice: 2e15 }],
+        ['a deal price as text', { ...IN_EUR, dealPrice: '55000' }],
+        ['a negative deal amount', { ...IN_EUR, dealAmount: -1 }],
+        ['a deal amount over 1e30', { ...IN_EUR, dealAmount: 2e30 }],
+        ['a rate of 0', { ...IN_EUR, usdRate: 0 }],
+        ['a negative rate', { ...IN_EUR, usdRate: -1.08 }],
+        ['a rate over 1e6', { ...IN_EUR, usdRate: 2e6 }],
+        ['a rate as text', { ...IN_EUR, usdRate: '1.08' }],
+        ['quantity 0', { ...IN_EUR, quantity: 0 }],
+        ['a coin id in capitals', { ...IN_EUR, coin: 'Bitcoin' }],
+        ['a date without leading zeros', { ...IN_EUR, date: '2024-3-1' }],
+      ]);
     });
   });
 
