@@ -81,7 +81,6 @@ final class HomeGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
-            @Override public PortfolioAnalytics.Snapshot storedSnapshot(){return a.records.analyticsSnapshot();}
             @Override public int atTodaysRate(){return a.records.shownAtTodaysRate();}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}

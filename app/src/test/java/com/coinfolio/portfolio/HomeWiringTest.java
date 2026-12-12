@@ -161,7 +161,6 @@ public class HomeWiringTest {
         assertFalse(top.amountsHidden());
         assertTrue(top.ledgerReady());
         assertSame(a.records.shownSnapshot(), top.snapshot());
-        assertSame("the same in dollars", a.records.analyticsSnapshot(), top.storedSnapshot());
         assertEquals(a.models.quotes(), top.quotes());
         assertEquals(a.models.quotesModel().getTime(), top.quoteTime());
         assertEquals("BTC", top.asset("bitcoin").symbol);

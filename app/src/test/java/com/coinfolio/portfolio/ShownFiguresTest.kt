@@ -34,8 +34,8 @@ import org.robolectric.annotation.Config
 
 /**
  * In a display currency other than the dollar the pages count each record at the rate of its day (DisplayLedger),
- * with the rates of past days brought in the background (FxHistory); what is stored and what the widget and the
- * daily summary keep stays in dollars. The fixture's portfolio (ScreensVisualTest), 0.93 euro for a dollar today and
+ * with the rates of past days brought in the background (FxHistory), and the daily summary says the result so too;
+ * what is stored stays in dollars. The fixture's portfolio (ScreensVisualTest), 0.93 euro for a dollar today and
  * 0.8 on every past day: what was put in reads 0.8 / 0.93 of what it reads at today's rate.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -162,8 +162,7 @@ class ShownFiguresTest {
         val shown = a.records.shownSnapshot()
         val top: HomeSummary.Host = host(a.pages.homeSummary())
         assertSame(shown, top.snapshot())
-        assertSame(a.records.analyticsSnapshot(), top.storedSnapshot())
-        assertNotSame(top.snapshot(), top.storedSnapshot())
+        assertNotSame(a.records.analyticsSnapshot(), top.snapshot())
         assertSame(shown, host<PortfolioRows.Host>(a.pages.portfolioRows()).snapshot())
         assertSame(shown, host<OtherAssetsScreen.Host>(a.pages.others()).snapshot())
         assertSame(shown, host<AnalyticsPage.Host>(a.pages.analyticsPage()).snapshot())
@@ -206,17 +205,29 @@ class ShownFiguresTest {
         assertEquals(home.totalProfit!!, summary.profit!!, 1e-6)
     }
 
-    @Test fun theWidgetAndTheDailySummaryKeepDollars() {
+    /**
+     * In euros the daily summary says the result the home page says: what was put in and taken out at the rates of
+     * their days (0.8 / 0.93 of the stored dollars, kept with today's rate saved beside them). What the coins are
+     * worth is the same as in dollars.
+     */
+    @Test fun theDailySummarySaysTheResultOfTheHomePageInEuros() {
+        val dollars = DailySummary.evaluate(summaryCoins(), emptyMap())
         inEuros()
         show("portfolio")
         val prefs = a.getSharedPreferences("coinfolio_summary_v1", Context.MODE_PRIVATE)
         val saved = JSONObject(prefs.getString("snapshot", null)!!)
         assertEquals("EUR", saved.getString("currency"))
-        val coins = saved.getJSONArray("coins")
-        val bitcoin = (0 until coins.length()).map { coins.getJSONObject(it) }.first { it.getString("id") == "bitcoin" }
+        assertEquals(NOW, saved.getJSONObject("rates").getDouble("EUR"), 0.0)
+        val coins = summaryCoins()
+        val bitcoin = coins.first { it.id == "bitcoin" }
         val stored = a.records.holding("bitcoin")!!
-        assertEquals(stored.cost, bitcoin.getDouble("cost"), 1e-9)
-        assertEquals(stored.realized, bitcoin.getDouble("realized"), 1e-9)
+        assertEquals(stored.cost * PAST / NOW, bitcoin.cost, 1e-6)
+        assertEquals(stored.realized * PAST / NOW, bitcoin.realized, 1e-6)
+        val euros = DailySummary.evaluate(coins, emptyMap())
+        val shown = a.records.shownSnapshot()
+        assertEquals(shown.totalProfit!!, euros.profit!!, 1e-6)
+        assertEquals("worth the same", dollars.value!!, euros.value!!, 1e-9)
+        assertTrue("another result than in dollars", abs(dollars.profit!! - euros.profit!!) > 1)
     }
 
     @Test fun anEarlierRecordBringsTheRatesOfEarlierDays() {

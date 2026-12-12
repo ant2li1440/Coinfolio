@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.content.Context
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
@@ -40,11 +41,12 @@ class HomeSummaryTest {
     private var failing = false
     private var atTodaysRate = 0
     private var book = "Основной"
+    private var uid: String? = null // nothing is published for the widget unless a test signs in
     private val currencies = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
     private val quotes = mapOf("bitcoin" to 68400.0)
-    private val snapshot = PortfolioAnalytics.calculate(Portfolio.holdings(buys), quotes, emptyMap())
+    private var snapshot = PortfolioAnalytics.calculate(Portfolio.holdings(buys), quotes, emptyMap())
 
     private val home = HomeSummary(activity, kit, motion, object : HomeSummary.Host {
         override fun amountsHidden() = hidden
@@ -55,7 +57,7 @@ class HomeSummaryTest {
         override fun quotes() = quotes
         override fun quoteTime() = 0L
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
-        override fun uid(): String? = null // nothing is published for the widget
+        override fun uid(): String? = uid
         override fun now() = 1_770_000_000_000L
         override fun priceAt(coin: String, at: Long): Double? = null
         override fun portfolioAllTime(): PerformanceSeries.Frame? = null
@@ -105,6 +107,26 @@ class HomeSummaryTest {
 
     /** The control under [root] on screen described as starting with [start]: a View or a Compose node alike. */
     private fun control(root: View, start: String) = UiNodes.all(root).single { it.description.startsWith(start) }
+
+    /** What the page keeps for the widget and the daily summary, or null before it kept anything. */
+    private fun kept(): String? =
+        activity.getSharedPreferences("coinfolio_summary_v1", Context.MODE_PRIVATE).getString("snapshot", null)
+
+    /**
+     * The widget and the daily summary keep the last figures the page counted in full: figures with a coin held
+     * without a price leave what was kept as it was.
+     */
+    @Test fun theSummaryKeepsOnlyFiguresCountedInFull() {
+        uid = "u1"
+        today()
+        val full = kept()
+        assertTrue(full.toString(), full!!.contains("bitcoin"))
+        val ethereum = Portfolio.Purchase("p2", "ethereum", 1.0, 3000.0, "2025-10-02", 3000.0)
+        snapshot = PortfolioAnalytics.calculate(Portfolio.holdings(buys + ethereum), quotes, emptyMap())
+        assertFalse(snapshot.complete)
+        today()
+        assertEquals(full, kept())
+    }
 
     @Test fun valueResultAndFigures() {
         val (hero, content) = top()
