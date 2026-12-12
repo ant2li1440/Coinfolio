@@ -30,11 +30,13 @@ object Formats {
 
     private fun active(): String = if (rate() == null) "USD" else currency
 
+    /** [body] with the sign of [code]: `$`, `€`, `₽`, `₿`; any other currency (of a purchase) has its code after it. */
     private fun wrap(code: String, body: String): String = when (code) {
+        "USD" -> "$" + body
         "RUB" -> "$body ₽"
         "EUR" -> "€$body"
         "BTC" -> "₿$body"
-        else -> "$" + body
+        else -> "$body $code"
     }
 
     /** User setting "Округлять суммы"; read on the main thread when formatting. */
@@ -82,11 +84,15 @@ object Formats {
         return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
     }
 
-    /** An amount already in [code] (other assets), shown in that currency. */
+    /**
+     * An amount already in [code] (other assets, a purchase in its own currency), shown in that currency, a minus
+     * before it below zero.
+     */
     @JvmStatic
     fun moneyIn(value: Double, code: String): String {
         if (!value.isFinite()) return "—"
-        return wrap(code, digits(value, if (code == "BTC") 6 else moneyDecimals(value)))
+        val text = wrap(code, digits(value, if (code == "BTC") 6 else moneyDecimals(value)))
+        return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
     }
 
     @JvmStatic

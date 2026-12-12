@@ -48,6 +48,11 @@ final class FormParts {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.money(value);
     }
 
+    /** An amount already in [code] (a purchase in its own currency), hidden as the rest are. */
+    String moneyIn(double value, String code) {
+        return host.amountsHidden() ? PRIVATE_VALUE : Formats.moneyIn(value, code);
+    }
+
     String signedMoney(double value) {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.signedMoney(value);
     }
