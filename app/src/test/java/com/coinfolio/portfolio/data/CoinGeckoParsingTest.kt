@@ -23,7 +23,9 @@ class CoinGeckoParsingTest {
     private val invalid get() = UserTexts.get(R.string.coingecko_invalid_data)
 
     /** The 24-hour moves are kept for the whole app; the summary tests that run later must not see this one. */
-    @After fun forgetMarketMoves() { CoinGeckoClient.CHANGE_24H.remove("bitcoin") }
+    @After fun forgetMarketMoves() {
+        for (id in listOf("bitcoin", "unpriced-token")) CoinGeckoClient.CHANGE_24H.remove(id)
+    }
 
     private fun refused(read: () -> Unit): String? = try {
         read()
@@ -73,6 +75,19 @@ class CoinGeckoParsingTest {
         assertEquals(priced.associateWith { PriceSource.COINGECKO }, snapshot.sources)
         // A time that is not a readable date and time is no time; a coin without a price has neither.
         assertEquals(mapOf("bitcoin" to 1_797_070_530_123L, "ethereum" to 1_797_070_530_000L), snapshot.quotedAt)
+    }
+
+    @Test fun eachMarketsPriceComesWithItsMoveWhenThatIsANumber() {
+        val snapshot = CoinGeckoClient.parseMarkets(
+            """[{"id":"bitcoin","current_price":68400.12,"price_change_percentage_24h":-2.5},
+            {"id":"ethereum","current_price":3140,"price_change_percentage_24h":null},
+            {"id":"solana","current_price":152,"price_change_percentage_24h":"3.1"},
+            {"id":"dogecoin","current_price":0.4},
+            {"id":"unpriced-token","current_price":null,"price_change_percentage_24h":12}]""",
+            listOf("bitcoin", "ethereum", "solana", "dogecoin", "unpriced-token"),
+        )
+        // A move that is not a number is no move; a coin without a price has none either.
+        assertEquals(mapOf("bitcoin" to -2.5), snapshot.changes)
     }
 
     @Test fun aMarketsAnswerThatIsNotWhatWasAskedIsRefusedWhole() {

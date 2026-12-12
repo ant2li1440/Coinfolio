@@ -171,6 +171,8 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.13'
     testImplementation 'org.mockito:mockito-core:5.14.2'
     testImplementation 'androidx.test:core:1.6.1'
+    // Runs WorkManager's workers in the unit tests (the widget's background refresh).
+    testImplementation 'androidx.work:work-testing:2.9.1'
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'org.mockito:mockito-android:5.14.2'
