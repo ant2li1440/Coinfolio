@@ -161,6 +161,38 @@ class LedgerFlowTest {
         assertFalse("Once", fixture.activity.formMemory.waiting())
     }
 
+    /**
+     * The choice of the coin of a new purchase kept before a recreation opens again, on the coin chosen in it, once the
+     * portfolio has loaded; the coin chosen there opens the purchase form for it, as before the recreation.
+     */
+    @Test fun theCoinChoiceKeptOpensAgainAndLeadsToThePurchase() {
+        val form = Bundle().apply {
+            putString("kind", "coinChoice")
+            putBundle("args", Bundle().apply { putString("for", "purchase") })
+            putBundle("words", Bundle().apply { putStringArray("coin", arrayOf("ethereum")) })
+        }
+        fixture.activity.formMemory.restore(Bundle().apply { putBundle("openForm", form) })
+
+        deliver()
+
+        val choice = ShadowDialog.getLatestDialog()
+        assertTrue("The choice opens again", choice.isShowing)
+        assertEquals("Выберите монету", UiDialogs.title(choice))
+        WindowFrames.drawAfterLayout(choice.window!!)
+        compose.waitForIdleIfShown()
+        idle()
+        assertEquals(listOf("Ethereum · ETH"), UiDropDowns.find(choice.window!!.decorView).shown)
+        assertTrue(UiDialogs.positive(choice).press())
+        idle()
+        val purchase = ShadowDialog.getLatestDialog()
+        assertTrue("The purchase form opens", purchase !== choice && purchase.isShowing)
+        compose.waitForIdleIfShown()
+        idle()
+        val texts = UiNodes.texts(purchase.window!!.decorView).map { it.value }
+        purchase.dismiss()
+        assertTrue(texts.toString(), texts.any { "ETH" in it })
+    }
+
     @Test fun errorsReachTheStatusFields() {
         source.observer!!.onError("Нет доступа к данным")
         idle()

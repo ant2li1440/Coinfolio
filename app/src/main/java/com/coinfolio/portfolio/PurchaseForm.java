@@ -27,8 +27,10 @@ import java.util.function.BooleanSupplier;
 
 /** The full-screen purchase form and the confirmation that deletes a purchase. */
 final class PurchaseForm {
-    /** The purchase form in FormMemory. */
+    /** The purchase form in FormMemory; the choice of the coin of a new purchase is kept for it too. */
     static final String KIND = "purchase";
+    /** What the choice of a coin is kept for: [KIND]. */
+    private static final String FOR = "for";
 
     private final Activity activity;
     private final ViewKit kit;
@@ -58,7 +60,15 @@ final class PurchaseForm {
             showPurchaseFor(null, selected);
             return;
         }
-        host.chooseAsset(a -> showPurchaseFor(null, a.id));
+        Bundle kept = new Bundle();
+        kept.putString(FOR, KIND);
+        host.chooseAsset(kept, a -> showPurchaseFor(null, a.id));
+    }
+
+    /** Opens the choice of the coin of a new purchase [kind] kept before a recreation (FormMemory) again. */
+    void reopenChoice(String kind, Bundle args) {
+        if (KIND.equals(args.getString(FOR)) && parts.canEdit())
+            host.reopenChoice(kind, args, a -> showPurchaseFor(null, a.id));
     }
 
     /**

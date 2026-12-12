@@ -276,6 +276,7 @@ final class PageGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void show(Dialog dialog){a.dialogs().show(dialog);}
             @Override public void render(){a.render();}
+            @Override public FormMemory forms(){return a.formMemory;}
         });
         return coinPicker;
     }
