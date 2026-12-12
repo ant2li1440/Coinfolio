@@ -59,14 +59,15 @@ class QuoteControlsTest {
     /** Shows the dialogs as the app does: styled, and with what a button drawn by Compose needs to be drawn. */
     private val shower = AccountDialogs(activity, kit, motion) { false }
 
-    /** Prices [from] the sources named (none by default). */
+    /** Prices [from] the sources named and quoted [at] the times given (none by default). */
     private class Fake(var prices: Map<String, Double>) : QuoteSources {
         var calls = 0
         var from: Map<String, PriceSource> = emptyMap()
+        var at: Map<String, Long> = emptyMap()
         override val providers = listOf(
             PriceProvider { ids ->
                 calls++
-                CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, emptyMap(), from, emptyMap())
+                CoinGeckoClient.MarketSnapshot(prices.filterKeys { it in ids }, emptyMap(), from, at)
             },
         )
         override fun fiatRates(): Map<String, Double> = mapOf("EUR" to .92)
@@ -229,6 +230,25 @@ class QuoteControlsTest {
         assertTrue(said, said.matches(Regex("Цены: \\d\\d\\.\\d\\d \\d\\d:\\d\\d · CoinGecko, OKX")))
     }
 
+    @Test fun theSamePricesFromAnotherSourceOrQuotedLaterAreDrawnAgain() = quotes {
+        controls.refresh(true)
+        runCurrent()
+        // The same prices, now from OKX: the page is drawn again for the line that says where a price came from.
+        sources.from = mapOf("bitcoin" to PriceSource.OKX, "ethereum" to PriceSource.OKX)
+        controls.refresh(true)
+        runCurrent()
+        // The same prices from the same source, now with the time each was quoted.
+        sources.at = mapOf("bitcoin" to QUOTED_AT, "ethereum" to QUOTED_AT)
+        controls.refresh(true)
+        runCurrent()
+        // Nothing new at all: nothing to draw again.
+        controls.refresh(true)
+        runCurrent()
+        assertEquals(4, sources.calls)
+        assertEquals(listOf(true, true, true, false), shown)
+        assertEquals("the analytics are calculated again only for new prices", 1, changes)
+    }
+
     @Test fun aCoinWithoutAQuoteIsNamedUnlessAmountsAreHidden() = quotes {
         sources.prices = mapOf("bitcoin" to 68400.0)
         val panel = panel()
@@ -372,5 +392,8 @@ class QuoteControlsTest {
     private companion object {
         const val REFRESH = "↻ Обновить цены и историю"
         const val EVERY_5 = "Каждые 5 мин"
+
+        /** 12 December 2026, 10:15:30 UTC. */
+        const val QUOTED_AT = 1_797_070_530_123L
     }
 }

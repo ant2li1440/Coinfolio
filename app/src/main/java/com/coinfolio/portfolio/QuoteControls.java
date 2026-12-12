@@ -58,7 +58,7 @@ final class QuoteControls {
         String symbols(List<String> ids);
         /** Records the values just priced in the local history. */
         void saveFresh(Map<String, Double> prices, Set<String> requested, long at);
-        /** New prices are on screen; [changed]: they differ from the previous ones. */
+        /** New prices are on screen; [changed]: they, or where or when they were quoted, differ from the last. */
         void shown(boolean changed);
         /** The cached quotes were taken: redraw. */
         void render();
@@ -127,8 +127,12 @@ final class QuoteControls {
                 load();
                 return;
             }
+            Map<String, PriceSource> sourcesBefore = q.getSources();
+            Map<String, Long> quotedBefore = q.getQuotedAt();
             boolean changed = q.apply(result);
             if (changed) host.quotesChanged();
+            // The same prices from another source or at a later time: only the lines that say so are new.
+            boolean origins = !sourcesBefore.equals(q.getSources()) || !quotedBefore.equals(q.getQuotedAt());
             CoinGeckoClient.MarketSnapshot loaded = result.getSnapshot();
             if (loaded != null && !loaded.prices.isEmpty()) {
                 List<String> missing = host.missingQuotes();
@@ -139,7 +143,7 @@ final class QuoteControls {
             }
             updateStatus();
             if (priceLines != null) priceLines.usable(true);
-            host.shown(changed);
+            host.shown(changed || origins);
         });
         if (started) {
             updateStatus();
