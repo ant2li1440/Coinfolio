@@ -472,11 +472,21 @@
     <!-- How a date is typed. -->
     <string name="date_hint">ДД-ММ-ГГГГ</string>
     <string name="choose_date">Выбрать дату</string>
-    <!-- %1$s: the coin's ticker. -->
-    <string name="price_per_one">Цена за 1 %1$s (USD)</string>
+    <!-- %1$s: the coin's ticker; %2$s: the code of the currency the purchase is paid in. -->
+    <string name="price_per_one">Цена за 1 %1$s (%2$s)</string>
     <!-- %1$s: the coin's ticker. -->
     <string name="quantity_of">Количество (%1$s)</string>
-    <string name="invested_with_fee">Вложено с комиссией (USD)</string>
+    <!-- %1$s: the code of the currency the purchase is paid in. -->
+    <string name="invested_with_fee">Вложено с комиссией (%1$s)</string>
+    <!-- The currency the purchase is paid in, and the list it is chosen from. -->
+    <string name="deal_currency">Валюта сделки</string>
+    <string name="choose_deal_currency">Выбрать валюту сделки</string>
+    <!-- %1$s: the code of the currency the purchase is paid in. -->
+    <string name="deal_rate">Курс: 1 %1$s в USD</string>
+    <!-- %1$s: what was paid, in US dollars at the rate. -->
+    <string name="deal_in_usd">В долларах по курсу: %1$s</string>
+    <!-- %1$s: the code of the currency the purchase is paid in. -->
+    <string name="enter_deal_rate">Укажите курс: сколько долларов стоил 1 %1$s в день покупки.</string>
     <!-- %1$s: price × quantity; %2$s: what was invested less that. -->
     <string name="price_times_quantity">Цена × количество: %1$s\nРазница с вложенной суммой: %2$s</string>
     <string name="use_price_times_quantity">Подставить цену × количество</string>

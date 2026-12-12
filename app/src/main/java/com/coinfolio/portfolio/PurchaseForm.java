@@ -7,23 +7,30 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 
+import com.coinfolio.portfolio.domain.Deal;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
-import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.purchases.PurchaseButton;
+import com.coinfolio.portfolio.ui.purchases.PurchaseChoice;
 import com.coinfolio.portfolio.ui.purchases.PurchaseEnd;
 import com.coinfolio.portfolio.ui.purchases.PurchaseIcon;
+import com.coinfolio.portfolio.ui.purchases.PurchaseFormLine;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 import com.coinfolio.portfolio.ui.purchases.PurchaseParts;
 import com.coinfolio.portfolio.ui.purchases.PurchaseRow;
+import com.coinfolio.portfolio.ui.purchases.PurchaseShown;
+import com.coinfolio.portfolio.ui.purchases.PurchaseShownRow;
 import com.coinfolio.portfolio.ui.purchases.PurchaseTop;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Currency;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /** The full-screen purchase form and the confirmation that deletes a purchase. */
 final class PurchaseForm {
@@ -31,6 +38,8 @@ final class PurchaseForm {
     static final String KIND = "purchase";
     /** What the choice of a coin is kept for: [KIND]. */
     private static final String FOR = "for";
+    /** A purchase in US dollars: no deal, its price and amount as typed. */
+    private static final String USD = "USD";
 
     private final Activity activity;
     private final ViewKit kit;
@@ -72,8 +81,11 @@ final class PurchaseForm {
     }
 
     /**
-     * The full-screen purchase form, drawn by Compose (PurchasePageView): the coin, then the date, the price, the
-     * quantity and the amount paid with fees, each a row of an icon, a label and a field.
+     * The full-screen purchase form, drawn by Compose (PurchasePageView): the coin, then the date, the currency the
+     * purchase is paid in (USD unless chosen otherwise), the price, the quantity, the amount paid with fees and, for a
+     * purchase not in USD, the rate (USD for one unit of its currency on the purchase date), each a row of an icon, a
+     * label and a field (or what is chosen). The price and the amount are in the purchase's currency; one not in USD is
+     * written as a deal, which the ledger counts in USD at its rate.
      */
     void showPurchaseFor(Portfolio.Purchase existing, String coinId) {
         if (!parts.canEdit()) return;
@@ -85,19 +97,31 @@ final class PurchaseForm {
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         Portfolio.Asset definition = host.asset(coinId);
+        Deal deal = existing == null ? null : existing.deal;
         KitFieldState date = form.field("date",
                 Portfolio.displayDate(existing == null ? LocalDate.now().toString() : existing.date));
-        KitFieldState price = form.field("price", existing == null ? "" : Double.toString(existing.price));
+        KitFieldState price = form.field("price", existing == null ? ""
+                : Double.toString(deal != null ? deal.price : existing.price));
         KitFieldState qty = form.field("quantity", existing == null ? "" : Double.toString(existing.quantity));
-        KitFieldState amount = form.field("paid", existing == null ? "" : Double.toString(existing.invested));
-        List<PurchaseRow> rows = Arrays.asList(
-                row("calendar", text(R.string.purchase_date), text(R.string.date_hint), date, KitKeyboard.TEXT,
-                        new PurchaseIcon("calendar", text(R.string.choose_date), () -> parts.pickDate(date))),
-                row("currency", Texts.get(activity, R.string.price_per_one, definition.symbol), "", price,
-                        KitKeyboard.DECIMAL, null),
-                row("coins", Texts.get(activity, R.string.quantity_of, definition.symbol), "", qty,
-                        KitKeyboard.DECIMAL, null),
-                row("fee", text(R.string.invested_with_fee), "", amount, KitKeyboard.DECIMAL, null));
+        KitFieldState amount = form.field("paid", existing == null ? ""
+                : Double.toString(deal != null ? deal.amount : existing.invested));
+        KitFieldState rate = form.field("rate", deal == null ? "" : Double.toString(deal.usdRate));
+        // The currency the purchase is paid in, kept with the form.
+        String[] currency = form.words("currency", 1);
+        if (currency[0] == null) currency[0] = deal != null ? deal.currency : USD;
+        KitLineText chosen = new KitLineText(), priceLabel = new KitLineText(), paidLabel = new KitLineText();
+        KitLineText rateLabel = new KitLineText();
+        PurchaseShown rateShown = new PurchaseShown(false);
+        // The labels say the currency chosen; the rate's row is there only for one other than USD.
+        Runnable relabel = () -> {
+            String code = currency[0];
+            chosen.setText(code);
+            priceLabel.setText(Texts.get(activity, R.string.price_per_one, definition.symbol, code));
+            paidLabel.setText(Texts.get(activity, R.string.invested_with_fee, code));
+            rateLabel.setText(Texts.get(activity, R.string.deal_rate, code));
+            rateShown.show(!USD.equals(code));
+        };
+        relabel.run();
         KitLineText calculation = new KitLineText();
         // Whether what was paid is typed over, and no longer follows the price times the coins.
         final boolean[] manual = form.flag("typedOver", existing != null), programmatic = {false};
@@ -110,21 +134,35 @@ final class PurchaseForm {
                     amount.fill(Double.toString(nominal));
                     programmatic[0] = false;
                 }
-                double actual = FormParts.number(amount);
-                calculation.setText(Texts.get(activity, R.string.price_times_quantity, parts.money(nominal),
-                        parts.money(actual - nominal)));
+                calculation.setText(sums(currency[0], nominal, FormParts.number(amount), rate));
             } catch (IllegalArgumentException ignored) {
                 calculation.setText("");
             }
         };
         price.hear(typed -> recalculate.run());
         qty.hear(typed -> recalculate.run());
+        rate.hear(typed -> recalculate.run());
         amount.hear(typed -> {
             if (!programmatic[0]) {
                 manual[0] = true;
                 recalculate.run();
             }
         });
+        PurchaseIcon currencyList = new PurchaseIcon("chevron", text(R.string.choose_deal_currency),
+                () -> chooseCurrency(currency[0], code -> {
+                    currency[0] = code;
+                    relabel.run();
+                    recalculate.run();
+                }));
+        List<PurchaseFormLine> rows = Arrays.asList(
+                row("calendar", said(text(R.string.purchase_date)), text(R.string.date_hint), date, KitKeyboard.TEXT,
+                        new PurchaseIcon("calendar", text(R.string.choose_date), () -> parts.pickDate(date))),
+                new PurchaseChoice("globe", text(R.string.deal_currency), chosen, currencyList),
+                row("currency", priceLabel, "", price, KitKeyboard.DECIMAL, null),
+                row("coins", said(Texts.get(activity, R.string.quantity_of, definition.symbol)), "", qty,
+                        KitKeyboard.DECIMAL, null),
+                row("fee", paidLabel, "", amount, KitKeyboard.DECIMAL, null),
+                new PurchaseShownRow(row("exchange", rateLabel, "", rate, KitKeyboard.DECIMAL, null), rateShown));
         PurchaseButton follow = new PurchaseButton(text(R.string.use_price_times_quantity), () -> {
             manual[0] = false;
             recalculate.run();
@@ -140,8 +178,7 @@ final class PurchaseForm {
             }
             try {
                 String id = existing == null ? FormParts.newId() : existing.id;
-                Portfolio.Purchase purchase = new Portfolio.Purchase(id, coinId, FormParts.number(qty),
-                        FormParts.number(price), FormParts.date(date), FormParts.number(amount));
+                Portfolio.Purchase purchase = typed(id, coinId, currency[0], qty, price, date, amount, rate);
                 Portfolio.validate(purchase);
                 if (!host.requireLedgerReady()) return;
                 host.checkBalances(parts.changedPurchases(purchase, null), host.operations());
@@ -168,6 +205,80 @@ final class PurchaseForm {
     }
 
     /**
+     * The purchase typed, under [id]: in USD as typed, or in [code] as a deal at the rate typed. The numbers are read
+     * as the form had them read: the coins, the price, the date, what was paid, then the rate.
+     */
+    private Portfolio.Purchase typed(String id, String coinId, String code, KitFieldState qty, KitFieldState price,
+            KitFieldState date, KitFieldState amount, KitFieldState rate) {
+        double coins = FormParts.number(qty), each = FormParts.number(price);
+        String day = FormParts.date(date);
+        double paid = FormParts.number(amount);
+        if (USD.equals(code)) return new Portfolio.Purchase(id, coinId, coins, each, day, paid);
+        double usdRate;
+        try {
+            usdRate = FormParts.number(rate);
+        } catch (NumberFormatException noRate) {
+            throw new IllegalArgumentException(Texts.get(activity, R.string.enter_deal_rate, code), noRate);
+        }
+        return new Portfolio.Purchase(id, coinId, coins, day, new Deal(code, each, paid, usdRate));
+    }
+
+    /**
+     * What the form says under its rows: the price times the coins and the difference from what was paid, in [code];
+     * for a currency other than USD, with a rate typed, also what was paid in US dollars at that rate.
+     */
+    private String sums(String code, double nominal, double actual, KitFieldState rate) {
+        if (USD.equals(code)) return Texts.get(activity, R.string.price_times_quantity, parts.money(nominal),
+                parts.money(actual - nominal));
+        String sums = Texts.get(activity, R.string.price_times_quantity, parts.moneyIn(nominal, code),
+                parts.moneyIn(actual - nominal, code));
+        double usdRate;
+        try {
+            usdRate = FormParts.number(rate);
+        } catch (NumberFormatException noRate) {
+            return sums;
+        }
+        double usd = actual * usdRate;
+        if (!(usdRate > 0) || !Double.isFinite(usd)) return sums;
+        return sums + "\n" + Texts.get(activity, R.string.deal_in_usd, parts.moneyIn(usd, USD));
+    }
+
+    /**
+     * The list of the currencies a purchase can be paid in, [code] checked (none, for a currency not in it): the one
+     * tapped is handed to [chosen], and the list closes.
+     */
+    private void chooseCurrency(String code, Consumer<String> chosen) {
+        List<String> codes = currencies();
+        String[] rows = new String[codes.size()];
+        for (int i = 0; i < rows.length; i++) rows[i] = currencyRow(codes.get(i));
+        host.question().setTitle(text(R.string.deal_currency))
+                .setSingleChoiceItems(rows, codes.indexOf(code), (list, which) -> {
+                    list.dismiss();
+                    chosen.accept(codes.get(which));
+                })
+                .setNegativeButton(text(R.string.cancel), null).show();
+    }
+
+    /** The currencies a purchase can be paid in: USD first, then the others by code (Deal.CURRENCIES). */
+    static List<String> currencies() {
+        List<String> codes = new ArrayList<>();
+        codes.add(USD);
+        codes.addAll(Deal.CURRENCIES);
+        return codes;
+    }
+
+    /** A currency in the list: «EUR — евро», its code and its name in the app's language, or the code alone. */
+    static String currencyRow(String code) {
+        String name;
+        try {
+            name = Currency.getInstance(code).getDisplayName(Texts.locale());
+        } catch (IllegalArgumentException unknown) {
+            return code;
+        }
+        return name.equals(code) ? code : code + " — " + name;
+    }
+
+    /**
      * Opens the purchase form kept before a recreation (FormMemory) again, for what [args] says: the purchase it edited
      * (none if it was deleted since, on another device) or the coin of a new one.
      */
@@ -183,9 +294,16 @@ final class PurchaseForm {
      * A row of the form: icon [icon], its label [title] and its field holding [state], showing [hint] while it is
      * empty and called by its label by a screen reader, asking for [keyboard]; [beside] it, an icon button or none.
      */
-    private static PurchaseRow row(String icon, String title, String hint, KitFieldState state, KitKeyboard keyboard,
-            PurchaseIcon beside) {
-        return new PurchaseRow(icon, title, state, new KitFieldWords(hint, title), keyboard, beside);
+    private static PurchaseRow row(String icon, KitLineText title, String hint, KitFieldState state,
+            KitKeyboard keyboard, PurchaseIcon beside) {
+        return new PurchaseRow(icon, title, hint, state, keyboard, beside);
+    }
+
+    /** A label that says [text] and never changes. */
+    private static KitLineText said(String text) {
+        KitLineText label = new KitLineText();
+        label.setText(text);
+        return label;
     }
 
     void confirmDelete(Portfolio.Purchase p) {

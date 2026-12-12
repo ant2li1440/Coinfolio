@@ -369,9 +369,14 @@
     <string name="purchase_date">Purchase date</string>
     <string name="date_hint">DD-MM-YYYY</string>
     <string name="choose_date">Choose date</string>
-    <string name="price_per_one">Price per 1 %1$s (USD)</string>
+    <string name="price_per_one">Price per 1 %1$s (%2$s)</string>
     <string name="quantity_of">Quantity (%1$s)</string>
-    <string name="invested_with_fee">Invested incl. fee (USD)</string>
+    <string name="invested_with_fee">Invested incl. fee (%1$s)</string>
+    <string name="deal_currency">Deal currency</string>
+    <string name="choose_deal_currency">Choose deal currency</string>
+    <string name="deal_rate">Rate: 1 %1$s in USD</string>
+    <string name="deal_in_usd">In US dollars at the rate: %1$s</string>
+    <string name="enter_deal_rate">Enter the rate: how many US dollars 1 %1$s was worth on the purchase day.</string>
     <string name="price_times_quantity">Price × quantity: %1$s\nDifference from invested amount: %2$s</string>
     <string name="use_price_times_quantity">Use price × quantity</string>
     <string name="add_check">"✓  Add"</string>

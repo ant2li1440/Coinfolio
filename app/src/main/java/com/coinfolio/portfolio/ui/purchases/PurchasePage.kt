@@ -15,8 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -52,8 +55,9 @@ import java.util.function.BooleanSupplier
 
 /*
  * The purchase form (PurchaseForm.showPurchaseFor), all of the screen it fills drawn by Compose as its column of Views
- * was: the back arrow and the heading, the coin, the rows of the date, the price, the coins and what was paid, the
- * price times the coins, «Подставить цену × количество», what is wrong, «Отмена» and «✓  Добавить».
+ * was: the back arrow and the heading, the coin, the rows of the date, the currency the purchase is paid in, the price,
+ * the coins, what was paid and (for a purchase not in USD) the rate, the price times the coins,
+ * «Подставить цену × количество», what is wrong, «Отмена» and «✓  Добавить».
  */
 
 /**
@@ -85,17 +89,50 @@ class PurchaseButton(val title: String, val action: Runnable)
 class PurchaseTop(val title: String, val close: PurchaseIcon, val coin: KitCoinSignLook, val coinTitle: String)
 
 /**
- * A row of the form: its icon [icon], its [label], the field holding [state] (said by [words], asking for
- * [keyboard]) and, beside the field, the icon button [beside] (the date's calendar) or none.
+ * A row of the form under the coin: a field's ([PurchaseRow]), one on the form only at times ([PurchaseShownRow]) or a
+ * choice's ([PurchaseChoice]).
+ */
+sealed interface PurchaseFormLine
+
+/**
+ * Whether a row is on the form now (the rate's only while the purchase is not in USD): set from outside Compose, so
+ * written in a snapshot of its own and applied at once; drawn in the next frame.
+ */
+class PurchaseShown(shown: Boolean) {
+    private var on by mutableStateOf(shown)
+
+    /** Whether the row is shown. */
+    val shown: Boolean get() = on
+
+    /** Shows the row from now on, or hides it. */
+    fun show(shown: Boolean) {
+        Snapshot.withMutableSnapshot { on = shown }
+    }
+}
+
+/**
+ * A row of the form: its icon [icon], its [label] (which changes with the currency of the purchase), the field holding
+ * [state] (showing [hint] while it is empty, called by its label by a screen reader, asking for [keyboard]) and,
+ * beside the field, the icon button [beside] (the date's calendar) or none.
  */
 class PurchaseRow(
     val icon: String,
-    val label: String,
+    val label: KitLineText,
+    val hint: String,
     val state: KitFieldState,
-    val words: KitFieldWords,
     val keyboard: KitKeyboard,
     val beside: PurchaseIcon?,
-)
+) : PurchaseFormLine
+
+/** The field's [row], on the form only while [shown] says so (the rate's, while the purchase is not in USD). */
+class PurchaseShownRow(val row: PurchaseRow, val shown: PurchaseShown) : PurchaseFormLine
+
+/**
+ * A row of a choice: its icon [icon], its [label], what is chosen now ([value]) at its end and the icon button
+ * [choose] beside it, which a tap on the row runs too (the list of the currencies to choose from).
+ */
+class PurchaseChoice(val icon: String, val label: String, val value: KitLineText, val choose: PurchaseIcon) :
+    PurchaseFormLine
 
 /**
  * What the form says under its rows: the price times the coins ([sum]), the button that has what was paid follow
@@ -110,7 +147,7 @@ class PurchaseEnd(
 )
 
 /** The form's [top], its [rows] and its [end]. */
-class PurchaseParts(val top: PurchaseTop, val rows: List<PurchaseRow>, val end: PurchaseEnd)
+class PurchaseParts(val top: PurchaseTop, val rows: List<PurchaseFormLine>, val end: PurchaseEnd)
 
 private const val SIDE_DP = 12
 private const val TOP_DP = 6
@@ -128,6 +165,7 @@ private const val GLYPH_DP = 30
 private const val LABEL_SP = 13
 private const val LABEL_START_DP = 7
 private const val LABEL_END_DP = 3
+private const val VALUE_SP = 15
 private const val LABEL_WEIGHT = 1.15f
 private const val FIELD_WEIGHT = 1.3f
 private const val LINE_SP = 12
@@ -179,12 +217,19 @@ private fun PurchasePage(parts: PurchaseParts, look: PurchasePageLook, motion: B
         KitLinearColumn(inset) {
             Heading(parts.top, look, motion)
             FormRow(look, null, listOf(LinearShare.fixed(px(SIGN_DP)), LinearShare.weight(1f))) {
-                KitCoinSign(parts.top.coin.colored(look), SIGN_DP)
+                // The sign in the look's colours: its disc raised, its letter in the accent (ViewKit.coinSign).
+                KitCoinSign(parts.top.coin.recolored(look.raised, look.accent), SIGN_DP)
                 Slot(Modifier.padding(start = kitPixels(COIN_START_DP))) {
                     KitFormText(parts.top.coinTitle, COIN_SP, look.ink, true)
                 }
             }
-            parts.rows.forEach { FieldRow(it, look, motion) }
+            parts.rows.forEach { line ->
+                when (line) {
+                    is PurchaseRow -> FieldRow(line, look, motion)
+                    is PurchaseShownRow -> if (line.shown.shown) FieldRow(line.row, look, motion)
+                    is PurchaseChoice -> ChoiceRow(line, look, motion)
+                }
+            }
             End(parts.end, look, motion)
         }
     }
@@ -238,13 +283,39 @@ private fun FieldRow(row: PurchaseRow, look: PurchasePageLook, motion: BooleanSu
         LinearShare.weight(FIELD_WEIGHT),
         row.beside?.let { LinearShare.fixed(px(ICON_DP)) },
     )
+    val label = row.label.text
+    val words = remember(row.hint, label) { KitFieldWords(row.hint, label) }
     FormRow(look, edit, shares) {
         KitIcon(row.icon, look.accent, Modifier.size(kitPixels(GLYPH_DP)).clearAndSetSemantics { })
         Slot(Modifier.padding(start = kitPixels(LABEL_START_DP), end = kitPixels(LABEL_END_DP))) {
-            KitFormText(row.label, LABEL_SP, look.ink, false)
+            KitFormText(label, LABEL_SP, look.ink, false)
         }
-        Slot(Modifier) { KitFormField(null, row.state, row.words, look.field, row.keyboard) }
+        Slot(Modifier) { KitFormField(null, row.state, words, look.field, row.keyboard) }
         row.beside?.let { Icon(it, look, motion) }
+    }
+}
+
+/**
+ * A row of a choice, as a row of a field: its icon, its label, what is chosen (15sp, at the end of its place, as a
+ * field's value is) and the icon button that opens the list, which a tap on the row opens too.
+ */
+@Composable
+private fun ChoiceRow(choice: PurchaseChoice, look: PurchasePageLook, motion: BooleanSupplier) {
+    val shares = listOf(
+        LinearShare.fixed(px(GLYPH_DP)),
+        LinearShare.weight(LABEL_WEIGHT),
+        LinearShare.weight(FIELD_WEIGHT),
+        LinearShare.fixed(px(ICON_DP)),
+    )
+    FormRow(look, { choice.choose.action.run() }, shares) {
+        KitIcon(choice.icon, look.accent, Modifier.size(kitPixels(GLYPH_DP)).clearAndSetSemantics { })
+        Slot(Modifier.padding(start = kitPixels(LABEL_START_DP), end = kitPixels(LABEL_END_DP))) {
+            KitFormText(choice.label, LABEL_SP, look.ink, false)
+        }
+        Slot(Modifier) {
+            Box(contentAlignment = Alignment.CenterEnd) { KitFormText(choice.value.text, VALUE_SP, look.ink, false) }
+        }
+        Icon(choice.choose, look, motion)
     }
 }
 
@@ -288,9 +359,6 @@ private fun Icon(icon: PurchaseIcon, look: PurchasePageLook, motion: BooleanSupp
 private fun Slot(modifier: Modifier, content: @Composable () -> Unit) = Box(modifier, propagateMinConstraints = true) {
     content()
 }
-
-/** The sign in the [look]'s colours: its disc raised, its letter in the accent (ViewKit.coinSign). */
-private fun KitCoinSignLook.colored(look: PurchasePageLook) = recolored(look.raised, look.accent)
 
 /** [dp] in whole pixels, as ViewKit.dp gives it. */
 @Composable

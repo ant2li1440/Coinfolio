@@ -10,7 +10,9 @@ import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.coinfolio.portfolio.CoinForms.Companion.COIN
 import com.coinfolio.portfolio.CoinForms.Companion.PURCHASE
+import com.coinfolio.portfolio.domain.Deal
 import com.coinfolio.portfolio.domain.Portfolio
 import java.io.File
 import java.io.FileOutputStream
@@ -31,11 +33,13 @@ import org.robolectric.shadows.ShadowDialog
 
 /**
  * What the purchase form shows, pixel for pixel as the app shows it, all of the screen it fills: the back arrow and
- * the heading; the coin; the rows of the date (with its calendar), the price, the coins and what was paid, each an
- * icon, a label and a field; the price times the coins and the difference; «Подставить цену × количество»; the line
- * that says what is wrong; «Отмена» and «✓  Добавить» («✓  Сохранить»). A new purchase, one with $60,000 and 0.1 BTC
- * typed (what was paid following them), a saved one (0.1 BTC at $50,000, $5,010 paid), and a new purchase after
- * «✓  Добавить» with nothing typed. A new form's date is today's, so it is typed over with 15 March 2026 (the pictures
+ * the heading; the coin; the rows of the date (with its calendar), the currency the purchase is paid in (with the
+ * button that opens their list), the price, the coins, what was paid and, for a purchase not in USD, the rate, each an
+ * icon, a label and a field (or what is chosen); the price times the coins and the difference; «Подставить цену ×
+ * количество»; the line that says what is wrong; «Отмена» and «✓  Добавить» («✓  Сохранить»). A new purchase, one with
+ * $60,000 and 0.1 BTC typed (what was paid following them), a saved one (0.1 BTC at $50,000, $5,010 paid), a new
+ * purchase after «✓  Добавить» with nothing typed, and a saved one in euros (0.1 BTC at €48,000, €4,810 paid, $1.25 a
+ * euro). A new form's date is today's, so it is typed over with 15 March 2026 (the pictures
  * would differ by the day they are taken). In the light and dark themes, in English, after the theme changes under the
  * open form, and with the system's type made larger. No field has the cursor (a blinking cursor would make the
  * pictures differ by when they are taken). Each is recorded in purchase-form/, so the fields can be drawn another way
@@ -128,7 +132,8 @@ class PurchaseFormLookTest {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
-        assertEquals("No field has the cursor", List(FIELDS) { null }, UiFields.all(root).map { it.cursor })
+        val fields = UiFields.all(root)
+        assertEquals("No field has the cursor", List(fields.size) { null }, fields.map { it.cursor })
         val form = form(dialog)
         val drawn = drawn(root)
         val at = IntArray(2).also { form.getLocationInWindow(it) }
@@ -208,8 +213,7 @@ class PurchaseFormLookTest {
         val PNG = Bitmap.CompressFormat.PNG
         const val FULL = 100
 
-        /** The form's four fields: the date, the price, the coins and what was paid. */
-        const val FIELDS = 4
+        /** The form's fields: the date, the price, the coins, what was paid (and the rate, not in USD). */
         const val DATE = 0
         const val PRICE = 1
         const val COINS = 2
@@ -234,6 +238,7 @@ class PurchaseFormLookTest {
             Scene("typed", null, price = "60000", coins = "0.1"),
             Scene("saved", PURCHASE),
             Scene("wrong", null, saved = true),
+            Scene("deal", Portfolio.Purchase("buy2", COIN, 0.1, "2026-03-15", Deal("EUR", 48_000.0, 4_810.0, 1.25))),
         )
     }
 }

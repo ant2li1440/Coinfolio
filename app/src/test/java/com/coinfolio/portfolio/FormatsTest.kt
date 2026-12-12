@@ -19,6 +19,25 @@ class FormatsTest {
         assertEquals("—", Formats.money(Double.NaN))
     }
 
+    /**
+     * An amount in its own currency: `$`, `€`, `₽` and `₿` as before; any other currency of a purchase by its code
+     * after the amount. A minus before it below zero, none for what shows as zero.
+     */
+    @Test fun anAmountInItsOwnCurrencyHasItsSignOrCode() {
+        assertEquals("$1\u202F500,00", Formats.moneyIn(1500.0, "USD"))
+        assertEquals("€920,00", Formats.moneyIn(920.0, "EUR"))
+        assertEquals("1\u202F500,00 ₽", Formats.moneyIn(1500.0, "RUB"))
+        assertEquals("4\u202F120,50 ILS", Formats.moneyIn(4120.5, "ILS"))
+        assertEquals("−6,50 ILS", Formats.moneyIn(-6.5, "ILS"))
+        assertEquals("−€6,50", Formats.moneyIn(-6.5, "EUR"))
+        assertEquals("0,00 JPY", Formats.moneyIn(-0.0, "JPY"))
+        assertEquals("—", Formats.moneyIn(Double.NaN, "ILS"))
+        Formats.english = true
+        try {
+            assertEquals("12,000.00 JPY", Formats.moneyIn(12000.0, "JPY"))
+        } finally { Formats.english = false }
+    }
+
     @Test fun roundingDropsCentsAndDecimalsOnlyWhereTheyDoNotMatter() {
         Formats.rounded = true
         assertEquals("$12 836", Formats.money(12835.5))
