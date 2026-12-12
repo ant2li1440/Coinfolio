@@ -1,7 +1,11 @@
-// The price proxy without Cloudflare: CoinGecko, the Cache API and the clock are fakes. Run: node --test test/
+// The price proxy without Cloudflare: CoinGecko, the Cache API, App Check and the clock are fakes. Run: node --test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BAD, HEADER, OK, UNAVAILABLE } from '../src/appcheck.mjs';
 import { MAX_IDS, MEMORY_ROWS, TTL_SECONDS, coinIds, handle, keptRows, rowsOf } from '../src/worker.mjs';
+
+const PROJECT = '123456789012';
+const GOOD_TOKEN = 'a-good-token';
 
 const BITCOIN = {
   id: 'bitcoin', symbol: 'btc', name: 'Bitcoin', current_price: 64000.5, market_cap_rank: 1,
@@ -35,10 +39,15 @@ class Edge {
   }
 }
 
-/** A proxy instance with its own memory, CoinGecko answering [answer] (a function of the URL asked). */
-function proxy({ answer, clock = { now: 1_000_000 }, edge = new Edge(clock), env = {} } = {}) {
+/**
+ * A proxy instance with its own memory, CoinGecko answering [answer] (a function of the URL asked). Its App Check
+ * finds GOOD_TOKEN good and any other token bad, unless [verdict] says otherwise; [env] adds to a Worker set up for
+ * PROJECT.
+ */
+function proxy({ answer, clock = { now: 1_000_000 }, edge = new Edge(clock), env = {}, verdict } = {}) {
   const asked = [];
   const kept = [];
+  const checked = [];
   const tools = {
     fetch: async (url, init) => {
       asked.push({ url: new URL(url), headers: init.headers });
@@ -46,11 +55,19 @@ function proxy({ answer, clock = { now: 1_000_000 }, edge = new Edge(clock), env
     },
     rows: keptRows(new Map(), edge, () => clock.now),
     keep: (promise) => kept.push(promise),
+    appCheck: {
+      check: async (token, project) => {
+        checked.push({ token, project });
+        return verdict ?? (token === GOOD_TOKEN ? OK : BAD);
+      },
+    },
   };
+  const worker = { FIREBASE_PROJECT_NUMBER: PROJECT, ...env };
   return {
-    asked, clock, edge,
-    async get(path, method = 'GET') {
-      const response = await handle(new Request(`https://proxy.example${path}`, { method }), env, tools);
+    asked, checked, clock, edge,
+    async get(path, method = 'GET', headers = { [HEADER]: GOOD_TOKEN }) {
+      const request = new Request(`https://proxy.example${path}`, { method, headers });
+      const response = await handle(request, worker, tools);
       await Promise.all(kept.splice(0));
       return { status: response.status, body: await response.json(), headers: response.headers };
     },
@@ -185,6 +202,43 @@ test('a request that is not a list of coin ids is refused without asking CoinGec
   for (const [path, status] of refused) assert.equal((await p.get(path)).status, status, path);
   assert.equal((await p.get('/v1/markets?ids=bitcoin', 'POST')).status, 405);
   assert.equal(p.asked.length, 0);
+});
+
+test('the token the app sent and the project are what App Check is asked about', async () => {
+  const p = proxy({ answer: coingecko(BITCOIN) });
+  assert.equal((await p.get('/v1/markets?ids=bitcoin')).status, 200);
+  assert.deepEqual(p.checked, [{ token: GOOD_TOKEN, project: PROJECT }]);
+});
+
+test('without a good App Check token nothing is answered and CoinGecko is not asked', async () => {
+  const p = proxy({ answer: coingecko(BITCOIN) });
+  for (const headers of [{}, { [HEADER]: 'a-forged-token' }]) {
+    const answer = await p.get('/v1/markets?ids=bitcoin', 'GET', headers);
+    assert.equal(answer.status, 401);
+    assert.deepEqual(answer.body, { error: 'app-check' });
+  }
+  assert.equal(p.checked[0].token, null, 'no header: App Check is asked about no token');
+  assert.equal((await p.get('/v1/markets?ids=Bitcoin', 'GET', {})).status, 401, 'refused before the ids are read');
+  assert.equal(p.asked.length, 0);
+});
+
+test('when App Check cannot check the token, nothing is answered (503) and CoinGecko is not asked', async () => {
+  const p = proxy({ answer: coingecko(BITCOIN), verdict: UNAVAILABLE });
+  const answer = await p.get('/v1/markets?ids=bitcoin');
+  assert.equal(answer.status, 503);
+  assert.deepEqual(answer.body, { error: 'app-check-keys' });
+  assert.equal(p.asked.length, 0);
+});
+
+test('a Worker without its Firebase project answers nothing, whatever the token', async () => {
+  for (const project of [undefined, '', 'coinfolio-app']) {
+    const p = proxy({ answer: coingecko(BITCOIN), env: { FIREBASE_PROJECT_NUMBER: project } });
+    const answer = await p.get('/v1/markets?ids=bitcoin');
+    assert.equal(answer.status, 503, String(project));
+    assert.deepEqual(answer.body, { error: 'app-check-unset' });
+    assert.equal(p.checked.length, 0);
+    assert.equal(p.asked.length, 0);
+  }
 });
 
 test('coin ids: each once, in order; the most is one page of CoinGecko', () => {

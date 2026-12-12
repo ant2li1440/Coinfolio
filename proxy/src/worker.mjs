@@ -12,7 +12,13 @@
  * Rows are kept in the memory of the Worker's instance and in the Cache API of the Cloudflare location. The Cache API
  * works only when the Worker runs on its own domain or route; on a *.workers.dev address it keeps nothing, and only
  * the instance's memory is shared, by the requests the same instance answers.
+ *
+ * Only the app is answered: a request needs a good Firebase App Check token of the project FIREBASE_PROJECT_NUMBER
+ * (see appcheck.mjs), or it is refused (401) before anything else is done. Without FIREBASE_PROJECT_NUMBER the
+ * Worker answers nothing (503); when Firebase's keys cannot be had, nothing either (503).
  */
+
+import { HEADER, OK, UNAVAILABLE, appCheck, projectNumberOf } from './appcheck.mjs';
 
 /** How long a coin's row is kept before CoinGecko is asked again. */
 export const TTL_SECONDS = 60;
@@ -39,24 +45,35 @@ const TTL_MS = TTL_SECONDS * 1000;
 /** The rows this instance keeps between requests. */
 const MEMORY = new Map();
 
+/** The App Check of this instance, with the Firebase keys it keeps. */
+const APP_CHECK = appCheck((url, init) => fetch(url, init), Date.now);
+
 export default {
   async fetch(request, env, context) {
     return handle(request, env, {
       fetch: (url, init) => fetch(url, init),
       rows: keptRows(MEMORY, caches.default, Date.now),
       keep: (promise) => context.waitUntil(promise),
+      appCheck: APP_CHECK,
     });
   },
 };
 
 /**
  * Answers [request]. [tools]: fetch (to CoinGecko), rows (where rows are kept, see keptRows), keep (lets keeping a
- * row finish after the answer). [env]: COINGECKO_API_KEY, optional, a CoinGecko demo key sent with each request.
+ * row finish after the answer), appCheck (checks App Check tokens, see appcheck.mjs). [env]: FIREBASE_PROJECT_NUMBER,
+ * the Firebase project whose app is answered; COINGECKO_API_KEY, optional, a CoinGecko demo key sent with each
+ * request.
  */
 export async function handle(request, env, tools) {
   const url = new URL(request.url);
   if (request.method !== 'GET') return error(405, 'method');
   if (url.pathname !== '/v1/markets') return error(404, 'path');
+  const project = projectNumberOf(env);
+  if (project === null) return error(503, 'app-check-unset');
+  const verdict = await tools.appCheck.check(request.headers.get(HEADER), project);
+  if (verdict === UNAVAILABLE) return error(503, 'app-check-keys');
+  if (verdict !== OK) return error(401, 'app-check');
   const ids = coinIds(url.searchParams.get('ids'));
   if (ids === null) return error(400, 'ids');
   const rows = new Map();
