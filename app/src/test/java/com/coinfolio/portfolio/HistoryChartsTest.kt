@@ -7,10 +7,12 @@ import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.data.AutomaticHistory
+import com.coinfolio.portfolio.domain.DisplayLedger
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
+import java.time.LocalDate
 import java.util.function.BooleanSupplier
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
@@ -18,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -39,6 +42,8 @@ class HistoryChartsTest {
     private var hidden = false
     private var ready = true
     private var renders = 0
+    private var display = DisplayLedger.Display("USD", 1.0, LocalDate.now()) { null }
+    private var dayRates = 0
     private val purchases = mutableListOf(Portfolio.Purchase("p1", "bitcoin", 0.5, 60000.0, "2025-10-01", 30000.0))
     private val chartPanel = ChartPanel(activity, kit, motion, object : ChartPanel.Host {
         override fun amountsHidden() = hidden
@@ -64,6 +69,8 @@ class HistoryChartsTest {
         override fun render() { renders++ }
         override fun requestRender() { renders++ }
         override fun toast(message: String) {}
+        override fun display() = display
+        override fun dayRatesRevision() = dayRates
     }
     private val history = HistoryCharts(activity, kit, host)
 
@@ -205,6 +212,49 @@ class HistoryChartsTest {
         calculate()
         assertEquals(1, renders)
         assertNotNull(held.portfolioAllTime())
+    }
+
+    /** What was put in on the chart now, in euros at [rate] for a dollar today. */
+    private fun putIn(rate: Double) = held.portfolioAllTime()!!.points.last().invested * rate
+
+    /**
+     * The chart is counted again in another display currency, at another rate today, and with other rates of past
+     * days; meanwhile the one before stays on screen. 0.5 BTC bought for $30 000 on a day when a dollar was 0.8 euro
+     * is €24 000 at any rate today, once the rates of past days are had.
+     */
+    @Test fun aChartIsCountedAgainForAnotherCurrencyRateOrRatesOfPastDays() {
+        drawThePortfolioChart()
+        calculate()
+        val dollars = held.portfolioAllTime()
+        drawThePortfolioChart()
+        calculate()
+        assertEquals("Nothing changed: counted once", 1, renders)
+        assertSame(dollars, held.portfolioAllTime())
+        assertEquals(30_000.0, putIn(1.0), 0.005)
+
+        display = DisplayLedger.Display("EUR", 0.9, LocalDate.now()) { null }
+        assertFalse(texts(drawThePortfolioChart()).contains("Подготавливаем историю…"))
+        calculate()
+        assertEquals(2, renders)
+        assertEquals("Without the rates of past days, today's", 27_000.0, putIn(0.9), 0.005)
+
+        display = DisplayLedger.Display("EUR", 0.9, LocalDate.now()) { 0.8 }
+        dayRates++
+        drawThePortfolioChart()
+        calculate()
+        assertEquals(3, renders)
+        assertEquals(24_000.0, putIn(0.9), 0.005)
+
+        display = DisplayLedger.Display("EUR", 0.95, LocalDate.now()) { 0.8 }
+        drawThePortfolioChart()
+        calculate()
+        assertEquals(4, renders)
+        assertEquals(24_000.0, putIn(0.95), 0.005)
+
+        display = DisplayLedger.Display("GBP", 0.95, LocalDate.now()) { 0.8 }
+        drawThePortfolioChart()
+        calculate()
+        assertEquals("Another currency at the same numbers", 5, renders)
     }
 
     @Test fun aChartThatLeftTheScreenIsNotKept() {

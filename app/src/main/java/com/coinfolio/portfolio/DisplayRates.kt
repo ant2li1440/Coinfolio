@@ -24,6 +24,10 @@ class DisplayRates @JvmOverloads constructor(
     /** The rates last had; of the currency in use only while it has not changed since. Set on the main thread. */
     @Volatile private var days: FxDays = FxDays.none(USD)
 
+    /** Grows each time other rates are taken ([changed]), so that what was counted with the earlier is not kept. */
+    @Volatile var revision = 0
+        private set
+
     /** The display currency on [today]: its rate now and the rates of the past days known so far. */
     fun display(today: LocalDate): DisplayLedger.Display {
         val code = Formats.currency
@@ -57,7 +61,10 @@ class DisplayRates @JvmOverloads constructor(
         val had = days
         if (got.currency != Formats.currency || got.rates.isEmpty()) return
         days = got
-        if (got.currency != had.currency || got.rates != had.rates) changed.run()
+        if (got.currency != had.currency || got.rates != had.rates) {
+            revision++
+            changed.run()
+        }
     }
 
     companion object {
