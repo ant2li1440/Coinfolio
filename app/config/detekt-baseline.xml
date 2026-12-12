@@ -145,7 +145,7 @@
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$26</ID>
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$31</ID>
     <ID>MatchingDeclarationName:LoginScreen.kt$LoginHost</ID>
-    <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$private fun get(url: String): String</ID>
+    <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$internal fun get(url: String): String</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Binance$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Okx$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>

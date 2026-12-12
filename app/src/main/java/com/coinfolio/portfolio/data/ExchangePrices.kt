@@ -16,8 +16,9 @@ object ExchangePrices {
     private const val BINANCE = "https://data-api.binance.vision/api/v3/ticker/price"
     private const val OKX = "https://www.okx.com/api/v5/market/tickers?instType=SPOT"
 
-    /** Binance, then OKX: fallback price providers for the coins the main source did not price. */
-    @JvmStatic fun fallbacks(): List<PriceProvider> = fallbacks({ binanceUsdt(get(BINANCE)) }, { okxUsdt(get(OKX)) })
+    /** Coinbase (in dollars), then Binance, then OKX: fallback price providers for coins the main source missed. */
+    @JvmStatic fun fallbacks(): List<PriceProvider> =
+        listOf(CoinbasePrices.provider()) + fallbacks({ binanceUsdt(get(BINANCE)) }, { okxUsdt(get(OKX)) })
 
     /**
      * [fallbacks] that read the whole ticker lists from [binance] and [okx]; errors are passed on. Each price
@@ -69,7 +70,8 @@ object ExchangePrices {
         return usdt
     }
 
-    private fun get(url: String): String {
+    /** The body of a 200 answer from [url], at most 6 MB; any other answer is an error. */
+    internal fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 12_000; c.readTimeout = 12_000

@@ -26,7 +26,7 @@ interface QuoteSources {
 
 /**
  * The real sources: CoinGecko (through Coinfolio's price proxy first when the build has its address), then public
- * Binance and OKX tickers for the coins it did not price.
+ * Coinbase statistics and Binance and OKX tickers for the coins it did not price.
  */
 object LiveQuoteSources : QuoteSources {
     override val providers: List<PriceProvider> = listOf(
