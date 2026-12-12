@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.Texts
+import com.coinfolio.portfolio.domain.Deal
 import com.coinfolio.portfolio.domain.Portfolio
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -156,6 +157,41 @@ class AssetViewModelTest {
         assertEquals("1,5", s.figure("Куплено")!!.value)
         assertEquals("0,01", s.figure("Комиссии")!!.value)
         assertNull(s.note)
+    }
+
+    /** The operations tab of [coin] with [buys] and no operations. */
+    private fun operations(coin: String, buys: List<Portfolio.Purchase>, hidden: Boolean = false): AssetUiState {
+        val m = model()
+        m.tab = AssetTab.OPERATIONS
+        val h = Portfolio.holdings(buys, emptyList()).first { it.coin == coin }
+        m.show(coin, h, 1.0, h.quantity, buys, emptyList(), symbols, hidden, true)
+        return m.state.value
+    }
+
+    /**
+     * A purchase paid in another currency is said in it on the operations tab, as typed and with a coin price's
+     * precision, whatever the display currency; hidden like any amount.
+     */
+    @Test fun aPurchasePaidInAnotherCurrencyIsSaidInIt() {
+        val buys = listOf(
+            buy("u1", "dogecoin", 500.0, .0812, "2026-01-10", 40.6),
+            Portfolio.Purchase("g1", "dogecoin", 1000.0, "2026-02-10", Deal("GBP", .1234, 123.4, 1.3)),
+            Portfolio.Purchase("e1", "ethereum", 2.0, "2026-02-10", Deal("EUR", 2400.0, 4810.0, 1.1)),
+        )
+        val doge = operations("dogecoin", buys)
+        assertEquals(listOf("p:g1", "p:u1"), doge.ledger.map { it.key })
+        assertEquals("по 0,1234 GBP · вложено 123,40 GBP", doge.ledger[0].detail.said(app))
+        assertEquals("по $0,0812 · вложено $40,60", doge.ledger[1].detail.said(app))
+        val eth = "по €2${nb}400,00 · вложено €4${nb}810,00"
+        assertEquals(eth, operations("ethereum", buys).ledger.single().detail.said(app))
+        Formats.rates = mapOf("RUB" to 90.0)
+        try {
+            Formats.currency = "RUB"
+            assertEquals(eth, operations("ethereum", buys).ledger.single().detail.said(app))
+            assertEquals("по 0,1234 GBP · вложено 123,40 GBP", operations("dogecoin", buys).ledger[0].detail.said(app))
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+        assertEquals("по •••• · вложено ••••",
+            operations("ethereum", buys, hidden = true).ledger.single().detail.said(app))
     }
 
     /** In English the page says its texts in English. */

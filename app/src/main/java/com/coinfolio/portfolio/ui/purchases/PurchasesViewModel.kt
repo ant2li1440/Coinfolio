@@ -11,7 +11,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** One purchase as the table shows it; amounts are already formatted (or hidden). */
+/**
+ * One purchase as the table shows it; amounts are already formatted (or hidden). A purchase paid in another currency
+ * shows its price and what was paid in that currency, as typed.
+ */
 data class PurchaseLine(
     val purchase: Portfolio.Purchase,
     val symbol: String,
@@ -79,9 +82,13 @@ class PurchasesViewModel(private val saved: SavedStateHandle) : ViewModel() {
                 if (directed != 0) directed else a.id.compareTo(b.id)
             }
             fun money(v: Double) = if (hidden) HIDDEN else Formats.money(v)
+            fun paid(v: Double, code: String) = if (hidden) HIDDEN else Formats.moneyIn(v, code)
             return purchases.sortedWith(order).map { p ->
-                PurchaseLine(p, symbols[p.coin] ?: p.coin, Portfolio.displayDate(p.date), money(p.price),
-                    if (hidden) HIDDEN else Formats.quantity(p.quantity), money(p.invested))
+                val deal = p.deal
+                PurchaseLine(p, symbols[p.coin] ?: p.coin, Portfolio.displayDate(p.date),
+                    if (deal == null) money(p.price) else paid(deal.price, deal.currency),
+                    if (hidden) HIDDEN else Formats.quantity(p.quantity),
+                    if (deal == null) money(p.invested) else paid(deal.amount, deal.currency))
             }
         }
     }

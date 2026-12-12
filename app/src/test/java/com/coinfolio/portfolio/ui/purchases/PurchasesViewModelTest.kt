@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.ui.purchases
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Formats
+import com.coinfolio.portfolio.domain.Deal
 import com.coinfolio.portfolio.domain.Portfolio
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -51,6 +52,37 @@ class PurchasesViewModelTest {
         val hidden = PurchasesViewModel.lines(buys, symbols, hidden = true, newestFirst = true).first()
         assertEquals(listOf("••••", "••••", "••••"), listOf(hidden.price, hidden.quantity, hidden.invested))
         assertEquals("BTC", hidden.symbol)
+    }
+
+    /**
+     * A purchase paid in another currency shows its price and what was paid in that currency, as typed, whatever the
+     * display currency; a purchase in dollars is shown as before.
+     */
+    @Test fun aPurchasePaidInAnotherCurrencyShowsItsOwnCurrency() {
+        val deals = buys + listOf(
+            Portfolio.Purchase("d", "bitcoin", .1, "2026-03-15", Deal("EUR", 48000.0, 4810.0, 1.25)),
+            Portfolio.Purchase("g", "ethereum", 2.0, "2026-03-16", Deal("GBP", 2000.0, 4004.5, 1.3)),
+        )
+        val lines = PurchasesViewModel.lines(deals, symbols, hidden = false, newestFirst = true)
+        assertEquals(listOf("g", "d", "a", "b", "c"), lines.map { it.purchase.id })
+        val (g, d, a) = lines
+        assertEquals(listOf("€48\u202F000,00", "0,1", "€4\u202F810,00"), listOf(d.price, d.quantity, d.invested))
+        assertEquals(listOf("2\u202F000,00 GBP", "2", "4\u202F004,50 GBP"), listOf(g.price, g.quantity, g.invested))
+        assertEquals(listOf("$60\u202F000,00", "$15\u202F050,00"), listOf(a.price, a.invested))
+        assertEquals("BTC, 15-03-2026. Цена €48\u202F000,00. Количество 0,1. " +
+            "Фактически инвестировано €4\u202F810,00. Действия с покупкой", d.description(app))
+        Formats.rates = mapOf("RUB" to 90.0)
+        try {
+            Formats.currency = "RUB"
+            val inRoubles = PurchasesViewModel.lines(deals, symbols, hidden = false, newestFirst = true)
+            assertEquals(listOf(g.price, g.invested, d.price, d.invested),
+                listOf(inRoubles[0].price, inRoubles[0].invested, inRoubles[1].price, inRoubles[1].invested))
+            assertEquals("5\u202F400\u202F000,00 ₽", inRoubles[2].price)
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+        val hidden = PurchasesViewModel.lines(deals, symbols, hidden = true, newestFirst = true)
+        for (line in hidden.take(2)) {
+            assertEquals(listOf("••••", "••••", "••••"), listOf(line.price, line.quantity, line.invested))
+        }
     }
 
     @Test fun inEnglishARowIsSaidInEnglish() {
