@@ -270,23 +270,23 @@ class PriceStatusLookTest {
         val SCENES = listOf(
             Scene("none", "Цены не загружены"),
             Scene("busy", "Обновляем цены…", time = TIME, busy = true),
-            Scene("stale", "Цены устарели · 01.01 12:00", time = TIME),
+            Scene("stale", "Цены устарели · 01.01\u00A012:00", time = TIME),
             Scene("failed", NO_FRESH, error = NO_FRESH_ERROR),
-            Scene("failed priced", "$NO_FRESH · Цены: 01.01 12:00", time = TIME, error = NO_FRESH_ERROR),
-            Scene("missing", "$MISSING · Цены: 01.01 12:00", time = TIME, error = MISSING_ERROR),
+            Scene("failed priced", "$NO_FRESH · Цены: 01.01\u00A012:00", time = TIME, error = NO_FRESH_ERROR),
+            Scene("missing", "$MISSING · Цены: 01.01\u00A012:00", time = TIME, error = MISSING_ERROR),
             Scene(
                 "hidden",
-                "Не удалось обновить цены. · Цены: 01.01 12:00",
+                "Не удалось обновить цены. · Цены: 01.01\u00A012:00",
                 time = TIME,
                 error = MISSING_ERROR,
                 hidden = true,
             ),
-            Scene("one source", "Цены устарели · 01.01 12:00 · CoinGecko", time = TIME,
+            Scene("one source", "Цены устарели · 01.01\u00A012:00 · CoinGecko", time = TIME,
                 sources = listOf(PriceSource.COINGECKO)),
             // Said in the order the sources are asked in, whatever coins they priced.
-            Scene("three sources", "Цены устарели · 01.01 12:00 · CoinGecko, Binance, OKX", time = TIME,
+            Scene("three sources", "Цены устарели · 01.01\u00A012:00 · CoinGecko, Binance, OKX", time = TIME,
                 sources = listOf(PriceSource.OKX, PriceSource.COINGECKO, PriceSource.BINANCE)),
-            Scene("four sources", "Цены устарели · 01.01 12:00 · CoinGecko, Coinbase, Binance, OKX", time = TIME,
+            Scene("four sources", "Цены устарели · 01.01\u00A012:00 · CoinGecko, Coinbase, Binance, OKX", time = TIME,
                 sources = listOf(PriceSource.BINANCE, PriceSource.OKX, PriceSource.COINBASE, PriceSource.COINGECKO)),
         )
     }

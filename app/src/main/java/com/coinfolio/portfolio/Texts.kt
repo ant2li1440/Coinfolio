@@ -72,7 +72,14 @@ object Texts {
     @JvmStatic fun dates(context: Context, @StringRes pattern: Int): DateTimeFormatter =
         DateTimeFormatter.ofPattern(get(context, pattern), locale())
 
-    /** The moment [at] as a clock in [zone] tells it, written by [pattern] in the language the app shows. */
+    /**
+     * The moment [at] as a clock in [zone] tells it, written by [pattern] in the language the app shows, with
+     * no-break spaces: a line wraps before or after the date, never inside it («1» at the end of one line and
+     * «Jan 12:00» on the next).
+     */
     @JvmStatic fun date(context: Context, @StringRes pattern: Int, at: Long, zone: ZoneId): String =
-        dates(context, pattern).withZone(zone).format(Instant.ofEpochMilli(at))
+        dates(context, pattern).withZone(zone).format(Instant.ofEpochMilli(at)).replace(' ', NO_BREAK)
+
+    /** The no-break space that keeps a date in one piece. */
+    private const val NO_BREAK = '\u00A0'
 }
