@@ -760,6 +760,8 @@
     <string name="coingecko_timeout">CoinGecko did not respond in time. Check the internet connection and try again.</string>
     <string name="coingecko_no_connection">Could not connect to CoinGecko. Check the internet connection and try again.</string>
     <string name="coingecko_invalid_data">CoinGecko returned invalid data. Try again later.</string>
+    <string name="deal_rate_too_old">CoinGecko gives rates for free only for the last year. Enter the rate on the purchase date yourself.</string>
+    <string name="deal_rate_unknown">CoinGecko has no %1$s rate for this date. Enter the rate yourself.</string>
     <string name="binance_coin_not_mapped">Binance: coin is not mapped.</string>
     <string name="binance_invalid_quotes">Binance returned invalid historical quotes.</string>
     <string name="binance_duplicate_quotes">Binance returned duplicate quotes.</string>

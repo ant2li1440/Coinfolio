@@ -160,6 +160,15 @@ public final class CoinGeckoClient {
         return rates;
     }
 
+    /**
+     * CoinGecko's record of bitcoin on [day] at 00:00 UTC, with its price in USD and the other currencies it quotes
+     * (DealRates reads it). The free history covers only the last 365 days.
+     */
+    static String bitcoinOn(java.time.LocalDate day) throws IOException {
+        return get("/coins/bitcoin/history?localization=false&date="
+                + day.format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ROOT)));
+    }
+
     private static boolean usable(double rate) {
         return Double.isFinite(rate) && rate > 0;
     }
