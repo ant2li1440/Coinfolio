@@ -3,6 +3,7 @@ rules_version = '2';
 // Coinfolio 3.1 — publish in Firebase console: Firestore Database → Rules → Publish.
 // Each user reads and writes only users/{their uid}/…; every document is validated.
 // New in 2.1: balance operations of type "sale" with price and proceeds.
+// Also accepted: a purchase in another currency (currency, dealPrice, dealAmount, usdRate), see purchase().
 // Numbers are written out in full: the rules language has no 1e15 form and refuses to publish it.
 // Checked on the Firestore emulator by firebase/test/rules.test.mjs (npm test in firebase/).
 service cloud.firestore {
@@ -26,16 +27,33 @@ service cloud.firestore {
     function stamped() {
       return request.resource.data.updatedAt == request.time;
     }
-    // A purchase, the same in the main portfolio and in extra ones: the coin, how much of it, the
-    // price of one coin and the amount paid, in USD, and the date.
+    // A purchase, the same in the main portfolio and in extra ones: the coin, how much of it and the
+    // date, and what was paid in one of two forms.
     function purchase(d) {
-      return d.keys().hasOnly(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
-        && d.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
+      return (inUsd(d) || inDealCurrency(d))
         && isCoin(d.coin)
         && d.quantity is number && d.quantity > 0 && d.quantity <= 1000000000000000
-        && amount(d.price, 1000000000000000)
-        && amount(d.invested, 1000000000000000000000000000000.0)
         && isDate(d.date);
+    }
+    // In USD, as every version writes it: the price of one coin and the amount paid.
+    function inUsd(d) {
+      return d.keys().hasOnly(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
+        && d.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
+        && amount(d.price, 1000000000000000)
+        && amount(d.invested, 1000000000000000000000000000000.0);
+    }
+    // In another currency: its code, the price of one coin and the amount paid in it, and usdRate — USD
+    // for one unit of that currency on the purchase date. There is no price or invested, so versions that
+    // know only USD skip such a purchase as a malformed record instead of counting its amounts as dollars.
+    function inDealCurrency(d) {
+      return d.keys().hasOnly(['coin', 'quantity', 'date', 'currency', 'dealPrice', 'dealAmount', 'usdRate',
+          'updatedAt'])
+        && d.keys().hasAll(['coin', 'quantity', 'date', 'currency', 'dealPrice', 'dealAmount', 'usdRate',
+          'updatedAt'])
+        && d.currency is string && d.currency.matches('^[A-Z]{3}$') && d.currency != 'USD'
+        && amount(d.dealPrice, 1000000000000000)
+        && amount(d.dealAmount, 1000000000000000000000000000000.0)
+        && d.usdRate is number && d.usdRate > 0 && d.usdRate <= 1000000;
     }
 
     match /users/{uid}/purchases/{id} {
