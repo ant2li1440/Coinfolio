@@ -4,6 +4,7 @@ import android.app.Dialog
 import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
+import android.telephony.TelephonyManager
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -308,7 +309,16 @@ class PurchaseDealFormTest {
     @Test fun aCurrencyWithoutANameIsItsCode() {
         assertEquals("EUR — евро", PurchaseForm.currencyRow("EUR"))
         assertEquals("QQQ", PurchaseForm.currencyRow("QQQ"))
-        assertEquals("USD first", listOf("USD") + Deal.CURRENCIES, PurchaseForm.currencies())
+        assertEquals("USD first", listOf("USD") + Deal.CURRENCIES, PurchaseForm.currencies(null))
+        assertEquals("then the local one", listOf("USD", "ILS", "AED"), PurchaseForm.currencies("ILS").take(3))
+    }
+
+    /** A phone with a SIM card of Germany: the euro comes second in the list, right after USD, and only there. */
+    @Test fun theCurrencyOfTheCountryThePhoneIsInComesSecond() {
+        shadowOf(activity.getSystemService(TelephonyManager::class.java)).setSimCountryIso("de")
+        val rows = UiDialogs.items(currencies(open()))
+        assertEquals(listOf("USD — доллар США", "EUR — евро", "AED — дирхам ОАЭ"), rows.take(3))
+        assertEquals("Nothing more, nothing less", 45, rows.toSet().size)
     }
 
     private companion object {
