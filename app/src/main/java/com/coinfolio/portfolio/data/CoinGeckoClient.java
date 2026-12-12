@@ -137,7 +137,12 @@ public final class CoinGeckoClient {
      * (USDT tracks the dollar closely). Missing currencies are left out.
      */
     public static Map<String, Double> fiatRates() throws IOException {
-        JSONObject root = json(get("/simple/price?ids=tether,bitcoin&vs_currencies=usd,eur,rub"));
+        return parseFiatRates(get("/simple/price?ids=tether,bitcoin&vs_currencies=usd,eur,rub"));
+    }
+
+    /** {@link #fiatRates()} from CoinGecko's answer; no network is performed here. */
+    public static Map<String, Double> parseFiatRates(String raw) throws IOException {
+        JSONObject root = json(raw);
         Map<String, Double> rates = new LinkedHashMap<>();
         JSONObject usdt = root.optJSONObject("tether"), btc = root.optJSONObject("bitcoin");
         double usd = usdt == null ? Double.NaN : usdt.optDouble("usd", Double.NaN);

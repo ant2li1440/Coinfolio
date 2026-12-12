@@ -5,7 +5,6 @@
     <ID>CyclomaticComplexMethod:AnalyticsDetails.kt$@Composable private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions)</ID>
     <ID>CyclomaticComplexMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
     <ID>CyclomaticComplexMethod:AssetViewModel.kt$AssetViewModel.Companion$@JvmStatic fun ledger(coin: String, purchases: List&lt;Portfolio.Purchase&gt;, operations: List&lt;Portfolio.BalanceOperation&gt;, symbols: Symbols, hidden: Boolean): List&lt;LedgerLine&gt;</ID>
-    <ID>CyclomaticComplexMethod:ExchangePrices.kt$ExchangePrices$@JvmStatic fun prices(ids: Collection&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges$private fun explain(exchange: String, status: Int, body: String): ExchangeException</ID>
     <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges.Binance$fun balances(): Map&lt;String, Double&gt;</ID>
     <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(c: Context, f: Facts): Report</ID>
@@ -146,7 +145,6 @@
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$26</ID>
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$31</ID>
     <ID>MatchingDeclarationName:LoginScreen.kt$LoginHost</ID>
-    <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$@JvmStatic fun prices(ids: Collection&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$private fun get(url: String): String</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Binance$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
