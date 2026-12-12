@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.data
 
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.domain.Deal
 import com.coinfolio.portfolio.domain.UserTexts
 import java.io.IOException
 import org.junit.After
@@ -96,6 +97,27 @@ class CoinGeckoParsingTest {
         assertEquals(0.9204 / 1.0004, rates["EUR"]!!, 1e-12)
         assertEquals(92.04 / 1.0004, rates["RUB"]!!, 1e-12)
         assertEquals(1 / 68400.0, rates["BTC"]!!, 1e-18)
+    }
+
+    /** Every currency a purchase can be paid in gets its rate, and BTC; another code in the answer is not read. */
+    @Test fun everyCurrencyOfADealGetsItsRate() {
+        val tether = Deal.CURRENCIES.withIndex().joinToString(",") { (i, code) -> "\"${code.lowercase()}\":${i + 2}" }
+        val answer = """{"tether":{"usd":2,$tether,"xau":0.0004},"bitcoin":{"usd":50000}}"""
+        val rates = CoinGeckoClient.parseFiatRates(answer)
+        assertEquals(44, Deal.CURRENCIES.size)
+        assertEquals(Deal.CURRENCIES.toSet() + "BTC", rates.keys)
+        Deal.CURRENCIES.forEachIndexed { i, code -> assertEquals(code, (i + 2) / 2.0, rates[code]!!, 1e-12) }
+        assertEquals(1 / 50000.0, rates["BTC"]!!, 1e-18)
+        val israel = CoinGeckoClient.parseFiatRates("""{"tether":{"usd":1.0004,"ils":3.7015,"jpy":150.06}}""")
+        assertEquals(mapOf("ILS" to 3.7015 / 1.0004, "JPY" to 150.06 / 1.0004), israel)
+    }
+
+    /** The rates request asks for tether and bitcoin in USD and in every currency of a deal, in lower case. */
+    @Test fun theRatesRequestAsksForEveryCurrencyOfADeal() {
+        val path = CoinGeckoClient.fiatRatesPath()
+        assertEquals("/simple/price?ids=tether,bitcoin", path.substringBefore("&"))
+        val asked = path.substringAfter("&vs_currencies=").split(",")
+        assertEquals(listOf("usd") + Deal.CURRENCIES.map { it.lowercase() }, asked)
     }
 
     @Test fun aMissingRateIsLeftOut() {
