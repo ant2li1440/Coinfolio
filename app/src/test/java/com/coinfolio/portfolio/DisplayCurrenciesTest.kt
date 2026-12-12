@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import android.app.Dialog
 import android.os.Looper
+import android.telephony.TelephonyManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.Deal
@@ -21,7 +22,8 @@ import org.robolectric.shadows.ShadowDialog
 
 /**
  * The list of the display currencies, as «USD ▾» on the home page and «Внешний вид» open it: USD and BTC first, then
- * every currency a purchase can be paid in, by code, each with its name in the app's language.
+ * the currency of the country the phone is in (here none: a phone without a SIM card, set to the US), then every
+ * currency a purchase can be paid in, by code, each with its name in the app's language.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -53,16 +55,26 @@ class DisplayCurrenciesTest {
     }
 
     @Test fun usdAndBitcoinFirstThenEveryCurrencyOfADealByCode() {
-        assertEquals(listOf("USD", "BTC") + Deal.CURRENCIES, DisplayCurrencies.codes())
+        assertEquals(listOf("USD", "BTC") + Deal.CURRENCIES, DisplayCurrencies.codes(null))
         val list = open("USD")
         assertEquals("Валюта отображения", UiDialogs.title(list))
         val rows = UiDialogs.items(list)
         assertEquals("USD, BTC and 44 more", 46, rows.size)
         assertEquals(listOf("USD — доллар США", "BTC — биткоин", "AED — дирхам ОАЭ"), rows.take(3))
-        assertEquals(DisplayCurrencies.codes(), rows.map { it.substringBefore(" — ") })
+        assertEquals(DisplayCurrencies.codes(null), rows.map { it.substringBefore(" — ") })
         assertTrue(rows.toString(), rows.containsAll(listOf("EUR — евро", "RUB — российский рубль")))
         assertTrue(rows.toString(), rows.contains("ILS — новый израильский шекель"))
         assertEquals("USD is checked", 0, UiDialogs.chosen(list))
+    }
+
+    /** A phone with a SIM card of Israel: the shekel comes right after bitcoin, and only there. */
+    @Test fun theCurrencyOfTheCountryThePhoneIsInComesRightAfterBitcoin() {
+        shadowOf(activity.getSystemService(TelephonyManager::class.java)).setSimCountryIso("il")
+        val rows = UiDialogs.items(open("USD"))
+        val first = listOf("USD — доллар США", "BTC — биткоин", "ILS — новый израильский шекель", "AED — дирхам ОАЭ")
+        assertEquals(first, rows.take(4))
+        assertEquals("Nothing more, nothing less", 46, rows.toSet().size)
+        assertEquals(listOf("USD", "BTC", "ILS"), DisplayCurrencies.codes("ILS").take(3))
     }
 
     @Test fun theCurrencyShownIsCheckedAndTheOneTappedIsChosen() {

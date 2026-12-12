@@ -9,19 +9,20 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The currencies amounts can be shown in, and the list to choose one from: USD and BTC first, then every currency a
- * purchase can be paid in, by code (Deal.CURRENCIES); each row says the code and the currency's name.
+ * The currencies amounts can be shown in, and the list to choose one from: USD and BTC first, then the currency of the
+ * country the phone is in (LocalCurrency), then every other currency a purchase can be paid in, by code
+ * (Deal.CURRENCIES); each row says the code and the currency's name.
  */
 final class DisplayCurrencies {
     private DisplayCurrencies() {}
 
-    /** USD, BTC, then the currencies of a deal by code. */
-    static List<String> codes() {
+    /** USD, BTC, then [local] (none when null), then the other currencies of a deal by code. */
+    static List<String> codes(String local) {
         List<String> codes = new ArrayList<>();
         codes.add("USD");
         codes.add("BTC");
         codes.addAll(Deal.CURRENCIES);
-        return codes;
+        return LocalCurrency.offered(codes, 2, local);
     }
 
     /** A row of the list: «BTC — биткоин», «EUR — евро» (the name in the app's language), or the code alone. */
@@ -35,7 +36,7 @@ final class DisplayCurrencies {
      * tapped is handed to [chosen], and the list closes; «Отмена» closes it with nothing chosen.
      */
     static void choose(KitDialog.Builder question, Context context, String current, Consumer<String> chosen) {
-        List<String> codes = codes();
+        List<String> codes = codes(LocalCurrency.of(context));
         String[] rows = new String[codes.size()];
         for (int i = 0; i < rows.length; i++) rows[i] = row(context, codes.get(i));
         question.setTitle(Texts.get(context, R.string.display_currency))

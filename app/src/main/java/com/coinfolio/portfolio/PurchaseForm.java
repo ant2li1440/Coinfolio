@@ -259,7 +259,7 @@ final class PurchaseForm {
      * tapped is handed to [chosen], and the list closes.
      */
     private void chooseCurrency(String code, Consumer<String> chosen) {
-        List<String> codes = currencies();
+        List<String> codes = currencies(LocalCurrency.of(activity));
         String[] rows = new String[codes.size()];
         for (int i = 0; i < rows.length; i++) rows[i] = currencyRow(codes.get(i));
         host.question().setTitle(text(R.string.deal_currency))
@@ -270,12 +270,15 @@ final class PurchaseForm {
                 .setNegativeButton(text(R.string.cancel), null).show();
     }
 
-    /** The currencies a purchase can be paid in: USD first, then the others by code (Deal.CURRENCIES). */
-    static List<String> currencies() {
+    /**
+     * The currencies a purchase can be paid in: USD first, then [local], the currency of the country the phone is in
+     * (LocalCurrency; none when null), then the others by code (Deal.CURRENCIES).
+     */
+    static List<String> currencies(String local) {
         List<String> codes = new ArrayList<>();
         codes.add(USD);
         codes.addAll(Deal.CURRENCIES);
-        return codes;
+        return LocalCurrency.offered(codes, 1, local);
     }
 
     /** A currency in the list: «EUR — евро», its code and its name in the app's language, or the code alone. */
