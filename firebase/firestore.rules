@@ -26,18 +26,22 @@ service cloud.firestore {
     function stamped() {
       return request.resource.data.updatedAt == request.time;
     }
+    // A purchase, the same in the main portfolio and in extra ones: the coin, how much of it, the
+    // price of one coin and the amount paid, in USD, and the date.
+    function purchase(d) {
+      return d.keys().hasOnly(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
+        && d.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
+        && isCoin(d.coin)
+        && d.quantity is number && d.quantity > 0 && d.quantity <= 1000000000000000
+        && amount(d.price, 1000000000000000)
+        && amount(d.invested, 1000000000000000000000000000000.0)
+        && isDate(d.date);
+    }
 
     match /users/{uid}/purchases/{id} {
       allow read, delete: if signedIn(uid);
       allow create, update: if signedIn(uid) && isId(id) && stamped()
-        && request.resource.data.keys().hasOnly(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
-        && isCoin(request.resource.data.coin)
-        && request.resource.data.quantity is number
-        && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1000000000000000
-        && amount(request.resource.data.price, 1000000000000000)
-        && amount(request.resource.data.invested, 1000000000000000000000000000000.0)
-        && isDate(request.resource.data.date);
+        && purchase(request.resource.data);
     }
 
     match /users/{uid}/assets/{id} {
@@ -99,14 +103,7 @@ service cloud.firestore {
     match /users/{uid}/portfolios/{pid}/purchases/{id} {
       allow read, delete: if signedIn(uid);
       allow create, update: if signedIn(uid) && isId(pid) && isId(id) && stamped()
-        && request.resource.data.keys().hasOnly(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['coin', 'quantity', 'price', 'date', 'invested', 'updatedAt'])
-        && isCoin(request.resource.data.coin)
-        && request.resource.data.quantity is number
-        && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1000000000000000
-        && amount(request.resource.data.price, 1000000000000000)
-        && amount(request.resource.data.invested, 1000000000000000000000000000000.0)
-        && isDate(request.resource.data.date);
+        && purchase(request.resource.data);
     }
     match /users/{uid}/portfolios/{pid}/assets/{id} {
       allow read, delete: if signedIn(uid);
