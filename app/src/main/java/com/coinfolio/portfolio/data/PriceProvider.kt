@@ -15,6 +15,7 @@ fun interface PriceProvider {
 /** Where a coin's price came from; [key] names it in the device cache, [title] on screen (in every language). */
 enum class PriceSource(val key: String, val title: String) {
     COINGECKO("coingecko", "CoinGecko"),
+    COINBASE("coinbase", "Coinbase"),
     BINANCE("binance", "Binance"),
     OKX("okx", "OKX"),
     ;
