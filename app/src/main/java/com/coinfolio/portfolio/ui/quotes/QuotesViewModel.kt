@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.data.PriceSource
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuotesRepository
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
@@ -24,6 +25,8 @@ import kotlinx.coroutines.launch
 /**
  * The quotes on screen: coin prices and market ranks with the time of the last successful
  * refresh ([time], epoch ms; 0 before any), whether a refresh is running and its error, said by the screen.
+ * [sources] and [quotedAt] say where each price came from and when it was quoted (epoch ms), for the
+ * coins whose source said so.
  */
 data class QuoteState(
     val prices: Map<String, Double> = emptyMap(),
@@ -31,6 +34,8 @@ data class QuoteState(
     val time: Long = 0,
     val busy: Boolean = false,
     val error: UiText? = null,
+    val sources: Map<String, PriceSource> = emptyMap(),
+    val quotedAt: Map<String, Long> = emptyMap(),
 )
 
 /**
@@ -52,6 +57,8 @@ class QuotesViewModel(
 
     val prices: Map<String, Double> get() = mutable.value.prices
     val ranks: Map<String, Int> get() = mutable.value.ranks
+    val sources: Map<String, PriceSource> get() = mutable.value.sources
+    val quotedAt: Map<String, Long> get() = mutable.value.quotedAt
     val time: Long get() = mutable.value.time
     val busy: Boolean get() = mutable.value.busy
     val error: UiText? get() = mutable.value.error
@@ -71,9 +78,23 @@ class QuotesViewModel(
         lastIds = emptySet()
     }
 
-    /** Replaces the prices and ranks, as of [time]; the test fixtures seed them this way too. */
-    fun replace(prices: Map<String, Double>, ranks: Map<String, Int>, time: Long) {
-        mutable.update { it.copy(prices = LinkedHashMap(prices), ranks = LinkedHashMap(ranks), time = time) }
+    /**
+     * Replaces the prices and ranks, as of [time], with where and when each price was quoted (kept only
+     * for coins with a price); the test fixtures seed them this way too.
+     */
+    @JvmOverloads
+    fun replace(
+        prices: Map<String, Double>,
+        ranks: Map<String, Int>,
+        time: Long,
+        sources: Map<String, PriceSource> = emptyMap(),
+        quotedAt: Map<String, Long> = emptyMap(),
+    ) {
+        mutable.update {
+            it.copy(prices = LinkedHashMap(prices), ranks = LinkedHashMap(ranks), time = time,
+                sources = LinkedHashMap(sources.filterKeys(prices::containsKey)),
+                quotedAt = LinkedHashMap(quotedAt.filterKeys(prices::containsKey)))
+        }
     }
 
     /** A refresh is no longer running. */
@@ -96,7 +117,7 @@ class QuotesViewModel(
             if (!stillWanted.asBoolean) return@launch
             var taken = false
             if (saved != null && time <= 0 && saved.prices.isNotEmpty()) {
-                replace(saved.prices, saved.ranks, saved.time)
+                replace(saved.prices, saved.ranks, saved.time, saved.sources, saved.quotedAt)
                 taken = true
             }
             cachePending = false
@@ -148,8 +169,8 @@ class QuotesViewModel(
 
     /**
      * Takes a finished refresh: its error (or «no fresh quotes» for an empty answer) and, when
-     * it priced anything, the new prices as of now, also saved to the device cache. Returns
-     * true when the prices or ranks changed.
+     * it priced anything, the new prices as of now with their sources and quote times, also saved
+     * to the device cache. Returns true when the prices or ranks changed.
      */
     fun apply(result: QuoteFetch): Boolean {
         val loaded = result.snapshot
@@ -159,8 +180,8 @@ class QuotesViewModel(
         if (loaded == null || loaded.prices.isEmpty()) return false
         val changed = prices != loaded.prices || ranks != loaded.ranks
         val at = wall.asLong
-        replace(loaded.prices, loaded.ranks, at)
-        repository.saveCache(loaded.prices, loaded.ranks, at)
+        replace(loaded.prices, loaded.ranks, at, loaded.sources, loaded.quotedAt)
+        repository.saveCache(loaded.prices, loaded.ranks, at, loaded.sources, loaded.quotedAt)
         return changed
     }
 

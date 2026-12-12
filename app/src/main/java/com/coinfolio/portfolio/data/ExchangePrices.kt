@@ -19,11 +19,22 @@ object ExchangePrices {
     /** Binance, then OKX: fallback price providers for the coins the main source did not price. */
     @JvmStatic fun fallbacks(): List<PriceProvider> = fallbacks({ binanceUsdt(get(BINANCE)) }, { okxUsdt(get(OKX)) })
 
-    /** [fallbacks] that read the whole ticker lists from [binance] and [okx]; errors are passed on. */
-    @JvmStatic fun fallbacks(binance: () -> Map<String, Double>, okx: () -> Map<String, Double>): List<PriceProvider> =
-        listOf(binance, okx).map { tickers ->
-            PriceProvider { ids -> CoinGeckoClient.MarketSnapshot(curated(ids, tickers), emptyMap()) }
+    /**
+     * [fallbacks] that read the whole ticker lists from [binance] and [okx]; errors are passed on. Each price
+     * names its exchange, and its quote time is the [clock] when the tickers arrived: a ticker list is the
+     * exchange's prices of that moment.
+     */
+    @JvmStatic fun fallbacks(
+        binance: () -> Map<String, Double>,
+        okx: () -> Map<String, Double>,
+        clock: () -> Long = System::currentTimeMillis,
+    ): List<PriceProvider> = listOf(PriceSource.BINANCE to binance, PriceSource.OKX to okx).map { (source, tickers) ->
+        PriceProvider { ids ->
+            val prices = curated(ids, tickers)
+            val at = clock()
+            CoinGeckoClient.MarketSnapshot(prices, emptyMap(), prices.mapValues { source }, prices.mapValues { at })
         }
+    }
 
     /**
      * The curated coins among [ids] → the price of their ticker in [tickers] (base ticker → USDT price).

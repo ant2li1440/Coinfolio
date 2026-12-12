@@ -100,6 +100,34 @@ class QuotesRepositoryTest {
             repository.loadCache())
     }
 
+    @Test fun cacheKeepsWhereAndWhenEachPriceWasQuoted() = runTest {
+        val repository = QuotesRepository(context, Fake(), StandardTestDispatcher(testScheduler))
+        val prices = mapOf("bitcoin" to 68400.5, "ethereum" to 3140.0)
+        val sources = mapOf("bitcoin" to PriceSource.COINGECKO, "ethereum" to PriceSource.BINANCE)
+        val quotedAt = mapOf("bitcoin" to 1_797_070_530_123L)
+        repository.saveCache(prices, mapOf("bitcoin" to 1), 1_797_070_560_000L, sources, quotedAt)
+        val raw = context.getSharedPreferences("MainActivity", Context.MODE_PRIVATE).getString("quotes", null)!!
+        val json = org.json.JSONObject(raw)
+        // The keys earlier versions read are as before; the two new ones are beside them.
+        assertEquals(68400.5, json.getJSONObject("values").getDouble("bitcoin"), 0.0)
+        assertEquals("binance", json.getJSONObject("sources").getString("ethereum"))
+        assertEquals(1_797_070_530_123L, json.getJSONObject("quotedAt").getLong("bitcoin"))
+        assertEquals(QuoteCache(prices, mapOf("bitcoin" to 1), 1_797_070_560_000L, sources, quotedAt),
+            repository.loadCache())
+    }
+
+    @Test fun aSourceOrQuoteTimeThatCannotBeTrustedIsDropped() {
+        val cache = QuotesRepository.parseCache("""{"time":5,"values":{"bitcoin":68400,"ethereum":3140,"solana":152,
+            "tron":0.25,"dogecoin":0.4},"sources":{"bitcoin":"coingecko","ethereum":"kraken","solana":7,
+            "BAD ID":"okx","toncoin":"okx","dogecoin":"okx"},"quotedAt":{"bitcoin":1797070530123,"ethereum":-1,
+            "solana":1797070530.5,"tron":"1797070530123","dogecoin":1e300,"toncoin":1797070530123}}""")!!
+        // An unknown or misspelt source, a time that is not a whole positive number of ms, and either for a
+        // coin without a price are left out; the prices themselves stay.
+        assertEquals(5, cache.prices.size)
+        assertEquals(mapOf("bitcoin" to PriceSource.COINGECKO, "dogecoin" to PriceSource.OKX), cache.sources)
+        assertEquals(mapOf("bitcoin" to 1_797_070_530_123L), cache.quotedAt)
+    }
+
     @Test fun cacheFromEarlierVersionsIsReadAndCleaned() {
         // Written by 3.x MainActivity: invalid ids, prices and ranks are dropped, not fatal.
         val cache = QuotesRepository.parseCache("""{"time":5,"values":{"bitcoin":68400,"BAD ID":1,"eth":-3,
@@ -107,6 +135,9 @@ class QuotesRepositoryTest {
         assertEquals(mapOf("bitcoin" to 68400.0), cache.prices)
         assertEquals(mapOf("bitcoin" to 1), cache.ranks)
         assertEquals(5L, cache.time)
+        // Earlier versions did not say where a price came from: no source, no quote time.
+        assertEquals(emptyMap<String, PriceSource>(), cache.sources)
+        assertEquals(emptyMap<String, Long>(), cache.quotedAt)
         assertNull(QuotesRepository.parseCache("not json"))
         assertEquals(QuoteCache(emptyMap(), emptyMap(), 0), QuotesRepository.parseCache("{}"))
     }

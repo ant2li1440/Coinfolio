@@ -4,6 +4,7 @@ import android.content.Context
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.PriceProvider
+import com.coinfolio.portfolio.data.PriceSource
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
@@ -89,6 +90,28 @@ class QuotesViewModelTest {
         assertEquals(2, sources.calls)
         assertEquals("A new coin is fetched at once", true,
             model.refresh(false, ids + "solana", {}) { model.markIdle() })
+    }
+
+    @Test fun whereAndWhenEachPriceWasQuotedReachesTheScreenAndTheCache() = runTest(dispatcher) {
+        val snapshot = CoinGeckoClient.MarketSnapshot(
+            mapOf("bitcoin" to 68400.0, "ethereum" to 3140.0), emptyMap(),
+            mapOf("bitcoin" to PriceSource.COINGECKO, "ethereum" to PriceSource.OKX), mapOf("bitcoin" to now - 90_000L),
+        )
+        model.apply(QuoteFetch(snapshot, null, null))
+        assertEquals(snapshot.sources, model.sources)
+        assertEquals(snapshot.quotedAt, model.quotedAt)
+        assertEquals(snapshot.sources, repository.loadCache()!!.sources)
+
+        // The next start shows them from the cache, until its first refresh.
+        val next = QuotesViewModel(repository, auto = true, minutes = 5)
+        next.loadCache({ true }) {}
+        advanceUntilIdle()
+        assertEquals(snapshot.sources, next.sources)
+        assertEquals(snapshot.quotedAt, next.quotedAt)
+        // A fixture's prices without sources leave none behind.
+        next.replace(mapOf("bitcoin" to 1.0), emptyMap(), now)
+        assertEquals(emptyMap<String, PriceSource>(), next.sources)
+        assertEquals(emptyMap<String, Long>(), next.quotedAt)
     }
 
     @Test fun emptyAnswerKeepsThePricesAndSaysSo() = runTest(dispatcher) {

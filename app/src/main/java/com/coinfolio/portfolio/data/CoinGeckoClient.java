@@ -16,6 +16,8 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -162,14 +164,37 @@ public final class CoinGeckoClient {
         return Double.isFinite(rate) && rate > 0;
     }
 
-    /** One coherent refresh of USD prices and CoinGecko's global market-cap ranks. */
+    /**
+     * One coherent refresh of USD prices and CoinGecko's global market-cap ranks, with where each
+     * price came from and when it was quoted (epoch ms), for the priced coins whose source said so.
+     */
     public static final class MarketSnapshot {
         public final Map<String, Double> prices;
         public final Map<String, Integer> ranks;
+        public final Map<String, PriceSource> sources;
+        public final Map<String, Long> quotedAt;
 
         public MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks) {
+            this(prices, ranks, Collections.emptyMap(), Collections.emptyMap());
+        }
+
+        /** A source or quote time for a coin without a price is dropped. */
+        public MarketSnapshot(Map<String, Double> prices, Map<String, Integer> ranks,
+                              Map<String, PriceSource> sources, Map<String, Long> quotedAt) {
             this.prices = Collections.unmodifiableMap(new LinkedHashMap<>(prices));
             this.ranks = Collections.unmodifiableMap(new LinkedHashMap<>(ranks));
+            this.sources = Collections.unmodifiableMap(priced(sources));
+            this.quotedAt = Collections.unmodifiableMap(priced(quotedAt));
+        }
+
+        private <T> Map<String, T> priced(Map<String, T> values) {
+            Map<String, T> kept = new LinkedHashMap<>();
+            for (Map.Entry<String, T> entry : values.entrySet()) {
+                if (entry.getValue() != null && prices.containsKey(entry.getKey())) {
+                    kept.put(entry.getKey(), entry.getValue());
+                }
+            }
+            return kept;
         }
     }
 
@@ -182,6 +207,8 @@ public final class CoinGeckoClient {
         List<String> ordered = new ArrayList<>(validatedIds(ids));
         Map<String, Double> prices = new LinkedHashMap<>();
         Map<String, Integer> ranks = new LinkedHashMap<>();
+        Map<String, PriceSource> sources = new LinkedHashMap<>();
+        Map<String, Long> quotedAt = new LinkedHashMap<>();
         for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
             List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
             MarketSnapshot parsed = parseMarkets(get("/coins/markets?vs_currency=usd&ids="
@@ -189,11 +216,16 @@ public final class CoinGeckoClient {
                     + "&order=market_cap_desc&per_page=250&page=1&sparkline=false"), batch);
             prices.putAll(parsed.prices);
             ranks.putAll(parsed.ranks);
+            sources.putAll(parsed.sources);
+            quotedAt.putAll(parsed.quotedAt);
         }
-        return new MarketSnapshot(prices, ranks);
+        return new MarketSnapshot(prices, ranks, sources, quotedAt);
     }
 
-    /** Package-visible for offline parser fixtures; no network is performed here. */
+    /**
+     * Package-visible for offline parser fixtures; no network is performed here. Each price's source is
+     * CoinGecko and its quote time the row's last_updated, when that is a readable date and time.
+     */
     public static MarketSnapshot parseMarkets(String raw, Collection<String> ids) throws IOException {
         Set<String> requested = validatedIds(ids);
         final JSONArray rows;
@@ -204,6 +236,7 @@ public final class CoinGeckoClient {
         }
         Map<String, Double> prices = new LinkedHashMap<>();
         Map<String, Integer> ranks = new LinkedHashMap<>();
+        Map<String, Long> quotedAt = new LinkedHashMap<>();
         Map<String, String> logos = new LinkedHashMap<>();
         Set<String> seen = new LinkedHashSet<>();
         for (int index = 0; index < rows.length(); index++) {
@@ -218,6 +251,8 @@ public final class CoinGeckoClient {
                 double price = ((Number) rawPrice).doubleValue();
                 if (Double.isFinite(price) && price > 0) prices.put(id, price);
             }
+            Long at = epochMillis(row.opt("last_updated"));
+            if (at != null) quotedAt.put(id, at);
             Object rawRank = row.opt("market_cap_rank");
             if (rawRank instanceof Number) {
                 double rank = ((Number) rawRank).doubleValue();
@@ -234,7 +269,20 @@ public final class CoinGeckoClient {
         }
         // Do not retain URLs from a response whose later row failed ID validation.
         LOGOS.putAll(logos);
-        return new MarketSnapshot(prices, ranks);
+        Map<String, PriceSource> sources = new LinkedHashMap<>();
+        for (String id : prices.keySet()) sources.put(id, PriceSource.COINGECKO);
+        return new MarketSnapshot(prices, ranks, sources, quotedAt);
+    }
+
+    /** A date and time with its offset, such as CoinGecko's last_updated, as epoch ms; null when unreadable. */
+    static Long epochMillis(Object raw) {
+        if (!(raw instanceof String)) return null;
+        try {
+            long at = OffsetDateTime.parse((String) raw).toInstant().toEpochMilli();
+            return at > 0 ? at : null;
+        } catch (DateTimeParseException | ArithmeticException unreadable) {
+            return null;
+        }
     }
 
     private static Set<String> validatedIds(Collection<String> ids) throws IOException {
