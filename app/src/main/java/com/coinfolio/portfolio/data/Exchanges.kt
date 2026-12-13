@@ -291,7 +291,8 @@ object Exchanges {
         }
     }
 
-    private val STABLE = setOf("USDT", "USDC", "FDUSD", "TUSD", "DAI", "USD", "BUSD", "USDP", "PYUSD")
+    /** Tickers counted as US dollars, at 1: dollars themselves and the coins pegged to them. */
+    internal val STABLE = setOf("USDT", "USDC", "FDUSD", "TUSD", "DAI", "USD", "BUSD", "USDP", "PYUSD")
 
     private fun Double?.orZero() = this ?: 0.0
 
