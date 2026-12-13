@@ -1120,4 +1120,7 @@
     <string name="trades_column_price">Цена одной монеты</string>
     <string name="trades_column_total">Сумма сделки без комиссии</string>
     <string name="trades_column_unnamed">Колонка %1$d</string>
+    <!-- Asked when the user keeps several coins under a ticker of a trades file: which one the file means. -->
+    <string name="trades_coin_question">В файле есть %1$s, а у вас несколько монет с этим тикером. Какая из них в файле?</string>
+    <string name="trades_coin_leave_out">Пропустить сделки с %1$s</string>
 </resources>
