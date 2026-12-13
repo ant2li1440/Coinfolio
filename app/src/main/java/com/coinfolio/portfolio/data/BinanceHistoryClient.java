@@ -66,6 +66,14 @@ public final class BinanceHistoryClient {
 
     public static boolean hasMapping(String coinId) { return BASES.containsKey(coinId); }
 
+    /** The CoinGecko ID of the Binance base asset {@code base} (BTC: bitcoin); null when it is not one checked. */
+    public static String coinOf(String base) {
+        for (Map.Entry<String, String> entry : BASES.entrySet()) {
+            if (entry.getValue().equals(base)) return entry.getKey();
+        }
+        return null;
+    }
+
     public static String symbol(String coinId) {
         String base = BASES.get(coinId);
         return base == null ? null : base + "USDT";
