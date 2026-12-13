@@ -1,0 +1,79 @@
+package com.coinfolio.portfolio.data.imports
+
+import com.coinfolio.portfolio.data.imports.FileDates.Order
+import com.coinfolio.portfolio.domain.Portfolio
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** What the user said about a trades file the app could not read by itself; what is not said, the file tells. */
+data class FileChoices(
+    val columns: Columns? = null,
+    val mark: Char? = null,
+    val order: Order? = null,
+    val coins: Map<String, Leg> = emptyMap(),
+)
+
+/** What a trades file came to, before anything is written. */
+sealed class TradeFile {
+    /** The text is not a table: [problem], at [line] (0 when it is about the whole text). */
+    data class NotATable(val problem: CsvTable.Problem, val line: Int) : TradeFile()
+
+    /** No row of [table] names the columns of trades ([columns] null), or the one that does lacks some. */
+    data class NoColumns(val table: CsvTable, val columns: Columns?) : TradeFile()
+
+    /** The numbers disagree on the decimal mark ([mark] null), or the dates on the order of day and month ([order]). */
+    data class Unclear(val table: CsvTable, val columns: Columns, val mark: Char?, val order: Order?) : TradeFile()
+
+    /** What the file adds ([plan]), and why prices of a coin or currency were not all found ([problems]). */
+    data class Planned(val plan: ImportPlan, val problems: Map<Leg, String>) : TradeFile()
+}
+
+/**
+ * A trades file read into what it would add to the portfolio, step by step: the text into a table (CsvTable), the
+ * table's names into columns (Columns), its numbers and dates by the mark and order they are written in, its rows into
+ * trades (TradeRows) with the coins the user keeps ([read]'s own), the USD prices the trades need ([prices]), and the
+ * trades into the records the portfolio lacks (TradeImport). Days are the user's, in [zone]; sales carry [note]. A coin
+ * the user keeps is never added again.
+ *
+ * What the user said ([FileChoices]) is taken over what the file tells. Nothing is written here.
+ */
+class TradeFileReader(
+    private val prices: ImportPrices,
+    private val zone: ZoneId,
+    private val note: String,
+    private val work: CoroutineDispatcher = Dispatchers.Default,
+) {
+    /** What [text] would add to [ledger], whose user keeps the coins [own] (theirs and the app's they hold). */
+    suspend fun read(
+        text: String,
+        own: List<Portfolio.Asset>,
+        ledger: Ledger,
+        choices: FileChoices = FileChoices(),
+    ): TradeFile {
+        val table = try {
+            withContext(work) { CsvTable.parse(text) }
+        } catch (malformed: CsvTable.Malformed) {
+            return TradeFile.NotATable(malformed.problem, malformed.line)
+        }
+        val columns = choices.columns ?: Columns.guess(table)
+        val mark = columns?.let { choices.mark ?: TradeRows.markOf(table, it) }
+        val order = columns?.let { choices.order ?: TradeRows.orderOf(table, it) }
+        return when {
+            columns == null || columns.missing().isNotEmpty() -> TradeFile.NoColumns(table, columns)
+            mark == null || order == null -> TradeFile.Unclear(table, columns, mark, order)
+            else -> planned(
+                TradeRows(table, columns, Tickers(own), FileNumbers(mark), FileDates(zone, order), choices.coins),
+                Ledger(ledger.purchases, ledger.operations, ledger.coins + own.map { it.id }),
+            )
+        }
+    }
+
+    private suspend fun planned(trades: TradeRows, ledger: Ledger): TradeFile {
+        val rows = withContext(work) { trades.read() }
+        val found = prices.find(TradeImport.pricesNeeded(rows))
+        val plan = withContext(work) { TradeImport.plan(rows, TradeRecords(TradeImport.SOURCE, note, found), ledger) }
+        return TradeFile.Planned(plan, found.problems)
+    }
+}
