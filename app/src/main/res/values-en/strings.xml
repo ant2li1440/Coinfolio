@@ -908,4 +908,9 @@
     <string name="trades_column_unnamed">Column %1$d</string>
     <string name="trades_coin_question">The file has %1$s, and you keep several coins with this ticker. Which of them is in the file?</string>
     <string name="trades_coin_leave_out">Leave out the trades in %1$s</string>
+    <string name="trades_coin_searching">Searching CoinGecko for %1$s…</string>
+    <string name="trades_coin_unknown_question">The file has %1$s, and the app knows no such coin. Which coin is it?</string>
+    <string name="trades_coin_not_found">CoinGecko has no coin %1$s</string>
+    <string name="trades_coin_search_failed">The search for %1$s failed. %2$s</string>
+    <string name="trades_coin_search_again">Search again</string>
 </resources>

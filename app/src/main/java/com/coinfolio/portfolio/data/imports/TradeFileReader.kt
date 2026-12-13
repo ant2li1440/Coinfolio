@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 /**
  * What the user said about a trades file the app could not read by itself; what is not said, the file tells. The
  * trades in the tickers of [left] stay left out, as when nothing is said, but the user is not asked about them again.
+ * [names] are the names, by id, of the coins the user found by a search: the coins the import adds get them.
  */
 data class FileChoices(
     val columns: Columns? = null,
@@ -17,6 +18,7 @@ data class FileChoices(
     val order: Order? = null,
     val coins: Map<String, Leg> = emptyMap(),
     val left: Set<String> = emptySet(),
+    val names: Map<String, String> = emptyMap(),
 )
 
 /** What a trades file came to, before anything is written. */
@@ -89,14 +91,21 @@ class TradeFileReader(
                 table,
                 TradeRows(table, columns, Tickers(own), FileNumbers(mark), FileDates(zone, order), choices.coins),
                 Ledger(ledger.purchases, ledger.operations, ledger.coins + own.map { it.id }),
+                choices.names,
             )
         }
     }
 
-    private suspend fun planned(table: CsvTable, trades: TradeRows, ledger: Ledger): TradeFile {
+    private suspend fun planned(
+        table: CsvTable,
+        trades: TradeRows,
+        ledger: Ledger,
+        names: Map<String, String>,
+    ): TradeFile {
         val rows = withContext(work) { trades.read() }
         val found = prices.find(TradeImport.pricesNeeded(rows))
-        val plan = withContext(work) { TradeImport.plan(rows, TradeRecords(TradeImport.SOURCE, note, found), ledger) }
+        val records = TradeRecords(TradeImport.SOURCE, note, found)
+        val plan = withContext(work) { TradeImport.plan(rows, records, ledger, names) }
         return TradeFile.Planned(plan, found.problems, table)
     }
 }

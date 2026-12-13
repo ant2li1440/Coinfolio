@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CloudRepository
+import com.coinfolio.portfolio.data.CoinSearch
 import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.imports.CoinCloses
 import com.coinfolio.portfolio.data.imports.ImportPrices
@@ -14,6 +15,7 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.util.TimeZone
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -52,6 +54,12 @@ abstract class TradeFlowTest {
     /** The currencies whose rates were asked for. */
     protected val asked = mutableListOf<String>()
 
+    /** What the coin search finds for a term; unless a test says otherwise, it fails, as without a connection. */
+    protected var finder: (String) -> List<Portfolio.Asset> = { throw IOException("Нет связи с CoinGecko.") }
+
+    /** The terms the coin search was asked for. */
+    protected val searched = mutableListOf<String>()
+
     @Before fun start() {
         // The file's times are UTC; the days the trades get are the user's, here the same.
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
@@ -66,6 +74,8 @@ abstract class TradeFlowTest {
         }
         val noCoins = CoinCloses { _, _, _ -> throw IOException("no coin prices in this test") }
         AppContainer.of(app).replaceImportPrices(ImportPrices(euros, { listOf(noCoins) }))
+        val search = CoinSearch({ term -> finder(term.also { searched += it }) }, Dispatchers.Unconfined)
+        AppContainer.of(app).replaceCoinSearch(search)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller.get()
         fixture.seed()
@@ -116,13 +126,17 @@ abstract class TradeFlowTest {
     protected fun <T> captor() = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<T>>
 
     /** The purchases written after «Импортировать». */
-    protected fun purchasesOnYes(question: Dialog): List<Portfolio.Purchase> {
+    protected fun purchasesOnYes(question: Dialog): List<Portfolio.Purchase> = writtenOnYes(question).first
+
+    /** The purchases and the coins written after «Импортировать». */
+    protected fun writtenOnYes(question: Dialog): Pair<List<Portfolio.Purchase>, List<Portfolio.Asset>> {
         assertEquals("Импортировать сделки?", UiDialogs.title(question))
         UiDialogs.positive(question).press()
         idle()
         val buys = captor<Portfolio.Purchase>()
-        verify(cloud).importPortfolio(buys.capture(), any(), any(), any())
-        return buys.value
+        val assets = captor<Portfolio.Asset>()
+        verify(cloud).importPortfolio(buys.capture(), assets.capture(), any(), any())
+        return buys.value to assets.value
     }
 
     /** The purchases written after «Импортировать», as coin, day and quantity. */
@@ -135,6 +149,9 @@ abstract class TradeFlowTest {
         /** A purchase of bitcoin and one of ether, rows under [HEADER]. */
         const val BTC_ROW = "2024-03-10 15:00:00,BTCUSDT,BUY,60000,0.01,600,,,7"
         const val ETH_ROW = "2024-03-10 16:00:00,ETHUSDT,BUY,3000,1,3000,,,8"
+
+        /** A purchase of 100 XYZ, a coin the app does not know, under [HEADER]. */
+        const val XYZ_ROW = "2024-03-10 17:00:00,XYZUSDT,BUY,2,100,200,,,9"
 
         /** Two purchases of bitcoin (in USDT and in euros) and a sale of ether for USDT. */
         val TRADES = """
