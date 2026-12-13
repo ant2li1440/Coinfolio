@@ -8,7 +8,7 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye;
 /**
  * The eye that hides every amount: whether amounts are hidden, how a hidden amount reads,
  * and the refusals of actions that would show them. The choice is kept in the activity's
- * preferences under «balancesHidden».
+ * preferences under «balancesHidden»; the home-screen widget follows it at once.
  */
 final class AmountPrivacy {
     private static final String PRIVATE_VALUE = "••••";
@@ -71,6 +71,7 @@ final class AmountPrivacy {
             a.dialogs().dismissAll();
         }
         a.getPreferences(MainActivity.MODE_PRIVATE).edit().putBoolean(KEY, balancesHidden).apply();
+        DailySummary.setHidden(a, balancesHidden);
         a.render();
     }
 }
