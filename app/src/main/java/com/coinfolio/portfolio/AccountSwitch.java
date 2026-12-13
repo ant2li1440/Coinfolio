@@ -32,7 +32,7 @@ final class AccountSwitch {
         if (uid == null || (account.activeUid != null && !uid.equals(account.activeUid))) {
             DailySummary.clear(a);
             Exchanges.clearAll(a);
-            AppContainer.of(a).getWallets().forgetAll();
+            AppContainer.of(a).getWalletRepository().forgetAll();
         }
         a.motion.settle();
         a.tabs.reset(restoreUiPending && uid != null && uid.equals(restoredUiUid));

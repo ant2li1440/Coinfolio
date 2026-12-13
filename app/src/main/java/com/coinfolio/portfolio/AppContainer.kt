@@ -15,6 +15,7 @@ import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.PreferenceText
+import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
@@ -24,7 +25,10 @@ import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.data.StoredSignInLinkEmail
 import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
+import com.coinfolio.portfolio.data.wallets.AddressReader
+import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
 import com.coinfolio.portfolio.data.wallets.WalletBook
+import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -119,7 +123,20 @@ class AppContainer(context: Context) {
     val tradeColumns: ColumnMemory by lazy { ColumnMemory(PreferenceText(app, "trade_import", "columns")) }
 
     /** The public addresses followed on this phone and what they showed; forgotten when another account signs in. */
-    val wallets: WalletBook by lazy { WalletBook(PreferenceText(app, "coinfolio_wallets_v1", "book")) }
+    val wallets: WalletBook by lazy { WalletBook(PreferenceText(app, WALLETS, "book")) }
+
+    /**
+     * The followed addresses with their refresh: each network's public node is asked straight from the phone, and the
+     * coins' prices come from the providers the portfolio's prices come from.
+     */
+    val walletRepository: WalletRepository by lazy {
+        WalletRepository(
+            wallets,
+            PreferenceText(app, WALLETS, "prices"),
+            AddressReader(HttpWalletTransport())::read,
+            { ids -> PriceChain.ask(currentQuoteSources.providers, ids) },
+        )
+    }
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 
@@ -168,6 +185,9 @@ class AppContainer(context: Context) {
     val signInLinkEmail: SignInLinkEmail by lazy { StoredSignInLinkEmail(app) }
 
     companion object {
+        /** The preferences file of the followed addresses and their coins' prices, on this phone only. */
+        private const val WALLETS = "coinfolio_wallets_v1"
+
         /** The container of the running process. */
         @JvmStatic fun of(context: Context): AppContainer =
             (context.applicationContext as CoinfolioApplication).container
