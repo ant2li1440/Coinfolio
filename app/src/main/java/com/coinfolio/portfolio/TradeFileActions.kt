@@ -25,8 +25,9 @@ import kotlinx.coroutines.launch
  * (TradeCoinQuestions), and reading it again with the answers, says what it adds (TradePreview) and, after a
  * question, writes it to the cloud as a JSON copy is imported: only while the merged ledger keeps every coin's
  * balance. What it adds is said with «Колонки», what the columns were read as, for the user to correct
- * (TradeColumnReview); the file is read again with the correction. Nothing is written before the user agrees, and a
- * file read for an account no longer open is neither offered nor reported. TradeFileFlowTest pins it.
+ * (TradeColumnReview); the file is read again with the correction. The columns a file is imported with are kept for
+ * the next file named the same, which is read with them (ColumnMemory). Nothing is written before the user agrees,
+ * and a file read for an account no longer open is neither offered nor reported. TradeFileFlowTest pins it.
  */
 internal class TradeFileActions(private val activity: Activity, private val host: BackupActions.Host) {
     private val app: AppContainer get() = AppContainer.of(activity)
@@ -80,7 +81,8 @@ internal class TradeFileActions(private val activity: Activity, private val host
     ) {
         /** The user's own time zone, whose days the trades get. */
         private val zone = ZoneId.systemDefault()
-        private val reader = TradeFileReader(app.importPrices, zone, text(R.string.trades_sale_note))
+        private val reader =
+            TradeFileReader(app.importPrices, zone, text(R.string.trades_sale_note), app.tradeColumns::recall)
         private val questions = TradeFileQuestions(activity, zone) { host.question() }
         private val columns = TradeColumnQuestions(activity) { host.question() }
         private val columnReview = TradeColumnReview(activity, columns) { host.question() }
@@ -197,7 +199,10 @@ internal class TradeFileActions(private val activity: Activity, private val host
             .setNegativeButton(text(R.string.cancel), null)
             .setPositiveButton(text(R.string.do_import)) { _, _ ->
                 val open = session.asBoolean && host.requireRevealed() && host.requireLedgerReady()
-                if (open && keepsBalances(plan)) host.importPortfolio(plan.purchases, plan.assets, plan.operations)
+                if (open && keepsBalances(plan)) {
+                    host.importPortfolio(plan.purchases, plan.assets, plan.operations)
+                    app.tradeColumns.keep(file.table, file.columns)
+                }
             }.show()
     }
 

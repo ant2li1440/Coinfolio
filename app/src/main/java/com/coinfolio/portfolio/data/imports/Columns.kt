@@ -121,7 +121,7 @@ data class Columns(val header: Int, val roles: Map<Role, Int>, val fixed: Map<Ro
         fun namedIn(table: CsvTable, row: Int): Columns = Columns(row, rolesOf(table.rows[row]))
 
         /** How many rows from the top may come before the names of the columns: titles, dates of the export. */
-        private const val SEARCHED_ROWS = 20
+        const val SEARCHED_ROWS = 20
 
         /** A row is the names of the columns when at least this many of its cells are names known here. */
         private const val KNOWN_NAMES = 2

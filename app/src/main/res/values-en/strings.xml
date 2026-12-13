@@ -924,6 +924,7 @@
     <string name="trades_columns_all_purchases">all purchases</string>
     <string name="trades_columns_all_sales">all sales</string>
     <string name="trades_columns_all_in">all in %1$s</string>
+    <string name="trades_columns_recalled">The columns are read as you said when you last imported a file with the same column names; you can check them with “Columns”.</string>
     <string name="trades_coin_question">The file has %1$s, and you keep several coins with this ticker. Which of them is in the file?</string>
     <string name="trades_coin_leave_out">Leave out the trades in %1$s</string>
     <string name="trades_coin_searching">Searching CoinGecko for %1$s…</string>

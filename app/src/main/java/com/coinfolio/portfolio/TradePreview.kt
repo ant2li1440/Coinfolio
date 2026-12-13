@@ -25,7 +25,8 @@ internal class TradePreview(private val context: Context) {
 
     /**
      * What [file] adds and the new coins it brings, how many of its rows the portfolio has already, then the rows left
-     * out, one line for each reason in the order the file first gives it, with the lines of the file it is on.
+     * out, one line for each reason in the order the file first gives it, with the lines of the file it is on; last,
+     * that the columns are those the user said for a file named the same, when they are.
      */
     fun message(file: TradeFile.Planned): String {
         val plan = file.plan
@@ -47,6 +48,10 @@ internal class TradePreview(private val context: Context) {
         if (!addsNothing(file)) {
             said += ""
             said += text(R.string.trades_will_add)
+        }
+        if (file.recalled) {
+            if (said.isNotEmpty()) said += ""
+            said += text(R.string.trades_columns_recalled)
         }
         return said.joinToString("\n")
     }
