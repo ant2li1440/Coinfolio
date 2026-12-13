@@ -19,10 +19,11 @@ import kotlinx.coroutines.launch
 
 /**
  * «Импорт сделок (CSV)»: asks for a trades file, reads it into what it would add to the open ledger
- * (TradeFileReader), asking first what the file leaves unclear (TradeFileQuestions) and reading it again with the
- * answers, says what it adds (TradePreview) and, after a question, writes it to the cloud as a JSON copy is
- * imported: only while the merged ledger keeps every coin's balance. Nothing is written before the user agrees, and a
- * file read for an account no longer open is neither offered nor reported. TradeFileFlowTest pins it.
+ * (TradeFileReader), asking first which columns hold what the app does not know (TradeColumnQuestions) and what
+ * the file leaves unclear (TradeFileQuestions) and reading it again with the answers, says what it adds
+ * (TradePreview) and, after a question, writes it to the cloud as a JSON copy is imported: only while the merged
+ * ledger keeps every coin's balance. Nothing is written before the user agrees, and a file read for an account no
+ * longer open is neither offered nor reported. TradeFileFlowTest pins it.
  */
 internal class TradeFileActions(private val activity: Activity, private val host: BackupActions.Host) {
     private val app: AppContainer get() = AppContainer.of(activity)
@@ -78,6 +79,7 @@ internal class TradeFileActions(private val activity: Activity, private val host
         private val zone = ZoneId.systemDefault()
         private val reader = TradeFileReader(app.importPrices, zone, text(R.string.trades_sale_note))
         private val questions = TradeFileQuestions(activity, zone) { host.question() }
+        private val columns = TradeColumnQuestions(activity) { host.question() }
 
         /**
          * In the open account's work, reads the text [source] gives with what the user said ([choices]), then says
@@ -117,14 +119,22 @@ internal class TradeFileActions(private val activity: Activity, private val host
             if (!host.requireRevealed() || !host.requireLedgerReady()) return
             val preview = TradePreview(activity)
             when {
-                file is TradeFile.Unclear -> questions.ask(file, choices) { said ->
-                    host.toast(text(R.string.trades_reading))
-                    readWith(said) { content }
-                }
+                file is TradeFile.NoColumns && file.columns != null ->
+                    columns.ask(file.table, file.columns, choices, { said -> readAgain(said, content) }) { said ->
+                        val lacking = TradeFile.NoColumns(file.table, said)
+                        told(text(R.string.trades_not_read), preview.problem(lacking).orEmpty())
+                    }
+                file is TradeFile.Unclear -> questions.ask(file, choices) { said -> readAgain(said, content) }
                 file !is TradeFile.Planned -> told(text(R.string.trades_not_read), preview.problem(file).orEmpty())
                 preview.addsNothing(file) -> told(preview.title(file), preview.message(file))
                 keepsBalances(file.plan) -> ask(file, preview, session)
             }
+        }
+
+        /** Reads [content] again, with what the user said ([said]). */
+        private fun readAgain(said: FileChoices, content: String) {
+            host.toast(text(R.string.trades_reading))
+            readWith(said) { content }
         }
     }
 

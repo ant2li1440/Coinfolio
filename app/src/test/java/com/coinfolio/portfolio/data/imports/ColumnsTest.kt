@@ -129,4 +129,26 @@ class ColumnsTest {
             columns.with(Role.SIDE, 4),
         )
     }
+
+    /** What the user may choose from for a role missing: the columns named but holding nothing, and a value of each. */
+    @Test fun theColumnsLeftAndTheirFirstValues() {
+        val table = table(
+            listOf("Exported 2024-03-11"),
+            listOf("Date", "Pair", "Kurs", "", "Side"),
+            listOf("2024-03-10", "BTCUSDT", "", "  0.5 ", "BUY", "extra"),
+            listOf("2024-03-11", "ETHUSDT", "3000"),
+        )
+        val columns = Columns(1, mapOf(Role.TIME to 0, Role.PAIR to 1, Role.SIDE to 4))
+        // Columns past the names are not offered: the file does not name them.
+        assertEquals(listOf(2, 3), columns.free(table))
+        assertEquals(listOf(3), columns.with(Role.PRICE, 2).free(table))
+        assertEquals(listOf(0, 1, 2, 3, 4), Columns(1, emptyMap()).free(table))
+        // The first value below the names, trimmed; a blank cell or a short row is passed over.
+        assertEquals("3000", columns.sample(table, 2))
+        assertEquals("0.5", columns.sample(table, 3))
+        assertEquals("2024-03-10", columns.sample(table, 0))
+        assertEquals("extra", columns.sample(table, 5))
+        assertNull(columns.sample(table, 6))
+        assertNull(Columns(3, emptyMap()).sample(table, 0))
+    }
 }

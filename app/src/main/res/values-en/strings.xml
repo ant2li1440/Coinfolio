@@ -897,4 +897,13 @@
     <string name="trades_order_day">Day first</string>
     <string name="trades_order_month">Month first</string>
     <string name="trades_no_such_date">no such date</string>
+    <string name="trades_column_question">Which column of the file is “%1$s”?</string>
+    <string name="trades_pair_question">Which column of the file is the pair (such as BTCUSDT) or the coin?</string>
+    <string name="trades_price_question">Which column of the file is the price of one coin or the total of the trade?</string>
+    <string name="trades_column_what">What is in the column “%1$s”?</string>
+    <string name="trades_column_pair">A pair, such as BTCUSDT or BTC-USDT</string>
+    <string name="trades_column_base">Only the coin, such as BTC</string>
+    <string name="trades_column_price">The price of one coin</string>
+    <string name="trades_column_total">The total of the trade, without the fee</string>
+    <string name="trades_column_unnamed">Column %1$d</string>
 </resources>

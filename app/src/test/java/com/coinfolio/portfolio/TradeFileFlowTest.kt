@@ -250,15 +250,19 @@ class TradeFileFlowTest {
         verify(cloud, never()).importPortfolio(any(), any(), any(), any())
     }
 
-    /** The purchases written after «Импортировать», as coin, day and quantity. */
-    private fun importedOnYes(question: Dialog): List<Triple<String, String, Double>> {
+    /** The purchases written after «Импортировать». */
+    private fun purchasesOnYes(question: Dialog): List<Portfolio.Purchase> {
         assertEquals("Импортировать сделки?", UiDialogs.title(question))
         UiDialogs.positive(question).press()
         idle()
         val buys = captor<Portfolio.Purchase>()
         verify(cloud).importPortfolio(buys.capture(), any(), any(), any())
-        return buys.value.map { Triple(it.coin, it.date, it.quantity) }
+        return buys.value
     }
+
+    /** The purchases written after «Импортировать», as coin, day and quantity. */
+    private fun importedOnYes(question: Dialog): List<Triple<String, String, Double>> =
+        purchasesOnYes(question).map { Triple(it.coin, it.date, it.quantity) }
 
     /** «1,234» is a thousand and more with a point, a little over one with a comma: the user is asked which. */
     @Test fun aNumberReadEitherWayIsAskedAboutAndTheFileReadAsTheUserSays() {
@@ -341,6 +345,155 @@ class TradeFileFlowTest {
             UiDialogs.title(order),
         )
         assertEquals(listOf("Day first: 3 April 2024", "Month first: 4 March 2024"), UiDialogs.items(order))
+    }
+
+    /** A column the app does not know is offered for what the rows lack, with its first value. */
+    @Test fun aMissingPriceIsAskedForAmongTheColumnsLeft() {
+        read(file("Date(UTC),Pair,Side,Kurs,Executed\n2024-03-10 14:05:09,BTCUSDT,BUY,60000,0.01\n"))
+        val asked = next(null)
+        assertEquals("Какая колонка файла — это цена одной монеты или сумма сделки?", UiDialogs.title(asked))
+        assertEquals(listOf("Kurs: 60000"), UiDialogs.items(asked))
+        assertEquals("Отмена", UiDialogs.negative(asked).text)
+        UiDialogs.choose(asked, 0)
+        val what = next(asked)
+        assertEquals("Что в колонке «Kurs»?", UiDialogs.title(what))
+        assertEquals(listOf("Цена одной монеты", "Сумма сделки без комиссии"), UiDialogs.items(what))
+        assertEquals("Отмена", UiDialogs.negative(what).text)
+        val toasts = ShadowToast.shownToastCount()
+        UiDialogs.choose(what, 0)
+        val question = next(what)
+        assertEquals("Read again, said again", toasts + 1, ShadowToast.shownToastCount())
+        assertEquals("Читаю файл и ищу цены дней сделок…", ShadowToast.getTextOfLatestToast())
+        val bought = purchasesOnYes(question).single()
+        assertEquals(listOf("bitcoin", "2024-03-10"), listOf(bought.coin, bought.date))
+        assertEquals(listOf(0.01, 60_000.0), listOf(bought.quantity, bought.price))
+    }
+
+    @Test fun aColumnGivenForThePriceMayBeTheTotal() {
+        read(file("Date(UTC),Pair,Side,Kurs,Executed\n2024-03-10 14:05:09,BTCUSDT,BUY,600,0.01\n"))
+        val asked = next(null)
+        UiDialogs.choose(asked, 0)
+        val what = next(asked)
+        UiDialogs.choose(what, 1)
+        val bought = purchasesOnYes(next(what)).single()
+        assertEquals(listOf(0.01, 60_000.0), listOf(bought.quantity, bought.price))
+    }
+
+    /** A market given as only the coin leaves its currency to ask for, among the columns still left. */
+    @Test fun aColumnGivenForTheMarketMayBeOnlyTheCoinThenItsCurrencyIsAskedFor() {
+        read(file("Date(UTC),Ticker,Cur,Side,Price,Executed\n2024-03-10 14:05:09,BTC,USDT,BUY,60000,0.01\n"))
+        val market = next(null)
+        assertEquals("Какая колонка файла — это пара (например, BTCUSDT) или монета?", UiDialogs.title(market))
+        assertEquals(listOf("Ticker: BTC", "Cur: USDT"), UiDialogs.items(market))
+        val toasts = ShadowToast.shownToastCount()
+        UiDialogs.choose(market, 0)
+        val what = next(market)
+        assertEquals("Что в колонке «Ticker»?", UiDialogs.title(what))
+        assertEquals(
+            listOf("Пара, например BTCUSDT или BTC-USDT", "Только монета, например BTC"),
+            UiDialogs.items(what),
+        )
+        UiDialogs.choose(what, 1)
+        val currency = next(what)
+        assertEquals("Какая колонка файла — это «валюта сделки»?", UiDialogs.title(currency))
+        assertEquals(listOf("Cur: USDT"), UiDialogs.items(currency))
+        assertEquals("Not read again before the last answer", toasts, ShadowToast.shownToastCount())
+        UiDialogs.choose(currency, 0)
+        val question = next(currency)
+        assertEquals("Read again once, after the last answer", toasts + 1, ShadowToast.shownToastCount())
+        assertEquals(listOf(Triple("bitcoin", "2024-03-10", 0.01)), importedOnYes(question))
+    }
+
+    @Test fun aColumnWithoutANameIsCalledByItsNumber() {
+        read(file("Date(UTC),Pair,Side,Price,\n2024-03-10 14:05:09,BTCUSDT,BUY,60000,0.01\n"))
+        val asked = next(null)
+        assertEquals("Какая колонка файла — это «количество»?", UiDialogs.title(asked))
+        assertEquals(listOf("Колонка 5: 0.01"), UiDialogs.items(asked))
+        UiDialogs.choose(asked, 0)
+        assertEquals(listOf(Triple("bitcoin", "2024-03-10", 0.01)), importedOnYes(next(asked)))
+    }
+
+    /** With no column left for what the rows lack, before any question or after an answer, the file says so. */
+    @Test fun withNoColumnLeftTheFileSaysWhatItLacks() {
+        read(file("Date(UTC),Pair,Side,Price\n2024-03-10 14:05:09,BTCUSDT,BUY,60000\n"))
+        val told = next(null)
+        assertEquals(listOf("Файл сделок не прочитан", "В файле нет колонок: количество", null, "Закрыть"), said(told))
+        UiDialogs.positive(told).press()
+        read(file("Date(UTC),Ticker,Side,Price,Executed\n2024-03-10 14:05:09,BTC,BUY,60000,0.01\n"))
+        val market = next(told)
+        UiDialogs.choose(market, 0)
+        val what = next(market)
+        UiDialogs.choose(what, 1)
+        assertEquals(
+            listOf("Файл сделок не прочитан", "В файле нет колонок: валюта сделки", null, "Закрыть"),
+            said(next(what)),
+        )
+        verify(cloud, never()).importPortfolio(any(), any(), any(), any())
+    }
+
+    @Test fun cancellingAColumnQuestionLeavesTheFileUnread() {
+        read(file("Date(UTC),Pair,Side,Kurs,Executed\n2024-03-10 14:05:09,BTCUSDT,BUY,60000,0.01\n"))
+        val asked = next(null)
+        UiDialogs.choose(asked, 0)
+        val what = next(asked)
+        val toasts = ShadowToast.shownToastCount()
+        UiDialogs.negative(what).press()
+        val until = System.currentTimeMillis() + 1_000
+        while (System.currentTimeMillis() < until) {
+            idle()
+            Thread.sleep(10)
+        }
+        assertFalse(what.isShowing)
+        assertTrue("No other dialog", ShadowDialog.getLatestDialog() === what)
+        assertEquals("Not read again", toasts, ShadowToast.shownToastCount())
+        verify(cloud, never()).importPortfolio(any(), any(), any(), any())
+    }
+
+    /** The columns the user gave are kept while the numbers are asked about, and the file is read with both. */
+    @Test fun theColumnsGivenAreKeptWhenTheNumbersAreAskedAbout() {
+        read(file("Date(UTC);Pair;Side;Kurs;Executed\n2024-03-10 14:05:09;BTCUSDT;BUY;60000;1,234\n"))
+        val asked = next(null)
+        UiDialogs.choose(asked, 0)
+        val what = next(asked)
+        UiDialogs.choose(what, 0)
+        val mark = next(what)
+        assertEquals(
+            "В файле есть число «1,234». Что в числах файла отделяет дробную часть?",
+            UiDialogs.title(mark),
+        )
+        UiDialogs.choose(mark, 1)
+        val bought = purchasesOnYes(next(mark)).single()
+        assertEquals(listOf(1.234, 60_000.0), listOf(bought.quantity, bought.price))
+    }
+
+    @Test fun inEnglishTheColumnQuestionsAreInEnglish() {
+        AppLanguage.use(true)
+        read(file("Date(UTC),Ticker,Side,Kurs,\n2024-03-10 14:05:09,BTCUSDT,BUY,60000,0.01\n"))
+        val market = next(null)
+        assertEquals("Which column of the file is the pair (such as BTCUSDT) or the coin?", UiDialogs.title(market))
+        assertEquals(listOf("Ticker: BTCUSDT", "Kurs: 60000", "Column 5: 0.01"), UiDialogs.items(market))
+        assertEquals("Cancel", UiDialogs.negative(market).text)
+        UiDialogs.choose(market, 0)
+        val what = next(market)
+        assertEquals("What is in the column “Ticker”?", UiDialogs.title(what))
+        assertEquals(
+            listOf("A pair, such as BTCUSDT or BTC-USDT", "Only the coin, such as BTC"),
+            UiDialogs.items(what),
+        )
+        UiDialogs.choose(what, 0)
+        val quantity = next(what)
+        assertEquals("Which column of the file is “quantity”?", UiDialogs.title(quantity))
+        assertEquals(listOf("Kurs: 60000", "Column 5: 0.01"), UiDialogs.items(quantity))
+        UiDialogs.choose(quantity, 1)
+        val price = next(quantity)
+        assertEquals(
+            "Which column of the file is the price of one coin or the total of the trade?",
+            UiDialogs.title(price),
+        )
+        UiDialogs.choose(price, 0)
+        val kind = next(price)
+        assertEquals("What is in the column “Kurs”?", UiDialogs.title(kind))
+        assertEquals(listOf("The price of one coin", "The total of the trade, without the fee"), UiDialogs.items(kind))
     }
 
     @Test fun withAmountsHiddenNothingIsRead() {

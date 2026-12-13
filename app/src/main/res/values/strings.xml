@@ -1110,4 +1110,14 @@
     <string name="trades_order_day">Сначала день</string>
     <string name="trades_order_month">Сначала месяц</string>
     <string name="trades_no_such_date">такой даты нет</string>
+    <!-- Asked when a trades file lacks columns the rows need: which of its other columns holds each. -->
+    <string name="trades_column_question">Какая колонка файла — это «%1$s»?</string>
+    <string name="trades_pair_question">Какая колонка файла — это пара (например, BTCUSDT) или монета?</string>
+    <string name="trades_price_question">Какая колонка файла — это цена одной монеты или сумма сделки?</string>
+    <string name="trades_column_what">Что в колонке «%1$s»?</string>
+    <string name="trades_column_pair">Пара, например BTCUSDT или BTC-USDT</string>
+    <string name="trades_column_base">Только монета, например BTC</string>
+    <string name="trades_column_price">Цена одной монеты</string>
+    <string name="trades_column_total">Сумма сделки без комиссии</string>
+    <string name="trades_column_unnamed">Колонка %1$d</string>
 </resources>

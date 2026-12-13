@@ -73,6 +73,13 @@ data class Columns(val header: Int, val roles: Map<Role, Int>) {
         return Columns(header, if (column == null) kept else kept + (role to column))
     }
 
+    /** The columns named in [table]'s row [header] that hold no role, left to right. */
+    fun free(table: CsvTable): List<Int> = table.rows[header].indices.filter { it !in roles.values }
+
+    /** The first value [column] of [table] holds below the names, trimmed; null when it holds none. */
+    fun sample(table: CsvTable, column: Int): String? = table.rows.drop(header + 1)
+        .firstNotNullOfOrNull { cells -> cells.getOrNull(column)?.trim()?.takeIf { it.isNotEmpty() } }
+
     companion object {
         /** How many rows from the top may come before the names of the columns: titles, dates of the export. */
         private const val SEARCHED_ROWS = 20
