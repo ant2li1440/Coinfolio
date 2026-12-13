@@ -4,8 +4,22 @@ package com.coinfolio.portfolio.data.imports
  * A table read from CSV text as exchanges and spreadsheets write it (RFC 4180): fields split by [separator]; a field
  * in double quotes may hold the separator, line breaks and doubled quotes. Fields are kept as written, an unquoted one
  * without the spaces around it; lines with nothing in them are skipped. Nothing here knows what the columns mean.
+ *
+ * [lines] holds the line of the text each row starts on (from 1), as the user sees it in the file; a table made from
+ * its rows alone has no lines between them.
  */
-class CsvTable(val separator: Char, val rows: List<List<String>>) {
+class CsvTable(
+    val separator: Char,
+    val rows: List<List<String>>,
+    private val lines: List<Int> = List(rows.size) { it + 1 },
+) {
+    init {
+        require(lines.size == rows.size) { "${lines.size} lines for ${rows.size} rows" }
+    }
+
+    /** The line of the text that row [row] starts on (from 1). */
+    fun lineOf(row: Int): Int = lines[row]
+
     /** Why a text could not be read as a table. */
     enum class Problem { TOO_LARGE, TOO_MANY_ROWS, OPEN_QUOTE }
 
@@ -31,7 +45,9 @@ class CsvTable(val separator: Char, val rows: List<List<String>>) {
             if (text.length > MAX_CHARS) throw Malformed(Problem.TOO_LARGE, 0)
             val body = text.removePrefix("\uFEFF")
             val separator = separatorOf(body)
-            return CsvTable(separator, Reader(body, separator, Rows(MAX_ROWS, sample = false)).read())
+            val rows = Rows(MAX_ROWS, sample = false)
+            Reader(body, separator, rows).read()
+            return CsvTable(separator, rows.kept, rows.lines)
         }
 
         /**
@@ -69,6 +85,9 @@ class CsvTable(val separator: Char, val rows: List<List<String>>) {
         private var quoted = false
         private var wasQuoted = false
         private var line = 1
+
+        /** The line the row being read starts on. */
+        private var rowLine = 1
         private var quoteLine = 0
         private var at = 0
 
@@ -114,6 +133,7 @@ class CsvTable(val separator: Char, val rows: List<List<String>>) {
                     if (c == '\r' && next() == '\n') at++
                     done = endRow()
                     line++
+                    rowLine = line
                 }
                 // After a closing quote only the spaces before the separator are dropped.
                 wasQuoted && c.isWhitespace() -> Unit
@@ -132,21 +152,26 @@ class CsvTable(val separator: Char, val rows: List<List<String>>) {
 
         private fun endRow(): Boolean {
             endField()
-            val done = rows.add(row, line)
+            val done = rows.add(row, rowLine, line)
             row = ArrayList()
             return done
         }
     }
 
-    /** The rows read, at most [limit]: a [sample] stops there, a whole table with more is refused. */
+    /** The rows read and their lines, at most [limit]: a [sample] stops there, a whole table with more is refused. */
     private class Rows(private val limit: Int, private val sample: Boolean) {
         val kept = ArrayList<List<String>>()
+        val lines = ArrayList<Int>()
 
-        /** Keeps [row], which ends at [line], unless nothing is in it; true when a sample has all it needs. */
-        fun add(row: List<String>, line: Int): Boolean {
+        /**
+         * Keeps [row], which starts at line [start] and ends at [end], unless nothing is in it; true when a sample
+         * has all it needs.
+         */
+        fun add(row: List<String>, start: Int, end: Int): Boolean {
             if (row.any { it.isNotEmpty() }) {
-                if (kept.size == limit) throw Malformed(Problem.TOO_MANY_ROWS, line)
+                if (kept.size == limit) throw Malformed(Problem.TOO_MANY_ROWS, end)
                 kept.add(row)
+                lines.add(start)
             }
             return sample && kept.size == limit
         }

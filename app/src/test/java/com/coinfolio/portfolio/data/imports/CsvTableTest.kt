@@ -34,6 +34,25 @@ class CsvTableTest {
         )
     }
 
+    /** Each row knows the line of the file it starts on: lines with nothing in them and quoted line breaks count. */
+    @Test fun eachRowKnowsTheLineItStartsOn() {
+        for (end in listOf("\n", "\r\n", "\r")) {
+            val lines = listOf("Exported", "", "Date,Note", "2024-03-10,\"two", "lines\"", " , ", "", "2024-03-11,x")
+            val table = CsvTable.parse(lines.joinToString(end))
+            assertEquals(4, table.rows.size)
+            val starts = table.rows.indices.map(table::lineOf)
+            assertEquals("lines ending in ${end.map { it.code }}", listOf(1, 3, 4, 8), starts)
+        }
+        assertEquals(listOf(1, 2), CsvTable.parse("\uFEFFa,b\nc,d\n").let { t -> t.rows.indices.map(t::lineOf) })
+    }
+
+    /** A table made from its rows alone has a row on each line; it cannot be given lines for other rows. */
+    @Test fun aTableMadeFromRowsHasOneOnEachLine() {
+        val rows = listOf(listOf("a"), listOf("b"))
+        assertEquals(listOf(1, 2), CsvTable(',', rows).let { t -> t.rows.indices.map(t::lineOf) })
+        assertThrows(IllegalArgumentException::class.java) { CsvTable(',', rows, listOf(1)) }
+    }
+
     @Test fun spacesAroundAFieldAreDroppedButNotInsideQuotes() {
         val table = CsvTable.parse("a , b,\" c \" ,  \"d\"\n")
         assertEquals(listOf(listOf("a", "b", " c ", "d")), table.rows)
