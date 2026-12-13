@@ -1123,6 +1123,13 @@
     <string name="trades_names_question">В файле не нашлось строки с названиями колонок, которые знает приложение. Какая строка — названия?</string>
     <string name="trades_names_row">Строка %1$d: %2$s</string>
     <string name="trades_names_none">Названий нет — выбрать колонки по номерам</string>
+    <string name="trades_side_question">Где в файле сказано, покупка это или продажа?</string>
+    <string name="trades_side_buys">Все сделки в файле — покупки</string>
+    <string name="trades_side_sells">Все сделки в файле — продажи</string>
+    <string name="trades_quote_question">Где в файле валюта сделки?</string>
+    <string name="trades_quote_usd">Все цены и суммы — в долларах (USD)</string>
+    <string name="trades_quote_other">Все цены и суммы — в другой валюте…</string>
+    <string name="trades_currency_question">В какой валюте все цены и суммы файла?</string>
     <!-- Asked when the user keeps several coins under a ticker of a trades file: which one the file means. -->
     <string name="trades_coin_question">В файле есть %1$s, а у вас несколько монет с этим тикером. Какая из них в файле?</string>
     <string name="trades_coin_leave_out">Пропустить сделки с %1$s</string>

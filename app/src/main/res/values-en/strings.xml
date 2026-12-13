@@ -909,6 +909,13 @@
     <string name="trades_names_question">No row of the file names columns the app knows. Which row names the columns?</string>
     <string name="trades_names_row">Line %1$d: %2$s</string>
     <string name="trades_names_none">No names: choose the columns by number</string>
+    <string name="trades_side_question">Where does the file say whether a trade is a purchase or a sale?</string>
+    <string name="trades_side_buys">Every trade in the file is a purchase</string>
+    <string name="trades_side_sells">Every trade in the file is a sale</string>
+    <string name="trades_quote_question">Where in the file is the currency of the trade?</string>
+    <string name="trades_quote_usd">Every price and total is in US dollars (USD)</string>
+    <string name="trades_quote_other">Every price and total is in another currency…</string>
+    <string name="trades_currency_question">Which currency is every price and total of the file in?</string>
     <string name="trades_coin_question">The file has %1$s, and you keep several coins with this ticker. Which of them is in the file?</string>
     <string name="trades_coin_leave_out">Leave out the trades in %1$s</string>
     <string name="trades_coin_searching">Searching CoinGecko for %1$s…</string>
