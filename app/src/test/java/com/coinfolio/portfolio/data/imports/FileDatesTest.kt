@@ -104,14 +104,31 @@ class FileDatesTest {
         assertEquals(Order.DAY_FIRST, FileDates.orderOf(listOf(" 13-01-2024 "), Order.MONTH_FIRST))
     }
 
-    @Test fun datesWrittenEitherWayLeaveTheOrderToTheFallback() {
+    /**
+     * 05/05/2024 is the same day in either order, and 00/05/2024 no day in either: the order matters to no date, so
+     * the fallback is taken.
+     */
+    @Test fun datesTheSameDayEitherWayLeaveTheOrderToTheFallback() {
+        val alike = listOf("05/05/2024", "12-12-2024", "00/05/2024", "2024-03-25", "1710079509", "BUY")
+        assertEquals(Order.MONTH_FIRST, FileDates.orderOf(alike, Order.MONTH_FIRST))
+        assertEquals(Order.DAY_FIRST, FileDates.orderOf(alike, Order.DAY_FIRST))
+    }
+
+    /** 01/02/2024 is the 1st of February day first, the 2nd of January month first: only the user knows which. */
+    @Test fun aDateThatIsAnotherDayByEachOrderLeavesTheOrderToTheUser() {
         val either = listOf("01/02/2024", "12/11/2024", "2024-03-25", "1710079509", "BUY")
-        assertEquals(Order.MONTH_FIRST, FileDates.orderOf(either, Order.MONTH_FIRST))
-        assertEquals(Order.DAY_FIRST, FileDates.orderOf(either, Order.DAY_FIRST))
+        assertNull(FileDates.orderOf(either, Order.MONTH_FIRST))
+        assertNull(FileDates.orderOf(either, Order.DAY_FIRST))
+        assertEquals(
+            "One date that tells decides",
+            Order.DAY_FIRST,
+            FileDates.orderOf(listOf("01/02/2024", "13/02/2024"), Order.MONTH_FIRST),
+        )
     }
 
     @Test fun datesWithPointsDoNotCountForTheOrder() {
-        assertEquals(Order.MONTH_FIRST, FileDates.orderOf(listOf("25.03.2024", "03/04/2024"), Order.MONTH_FIRST))
+        assertEquals(Order.MONTH_FIRST, FileDates.orderOf(listOf("25.03.2024", "04/04/2024"), Order.MONTH_FIRST))
+        assertNull(FileDates.orderOf(listOf("25.03.2024", "03/04/2024"), Order.MONTH_FIRST))
     }
 
     @Test fun datesThatDisagreeHaveNoOrder() {

@@ -215,6 +215,8 @@ class TradeRowsTest {
         assertEquals(Amount(Leg.Usd, 640.005), trade(rows.single()).paid)
         val disagree = CsvTable(',', listOf(names, listOf("", "", "", "1.5", "0,25", "")))
         assertNull(TradeRows.markOf(disagree, columns))
+        val either = CsvTable(';', listOf(names, listOf("2024-03-10", "BTCUSDT", "BUY", "64000", "1,234", "")))
+        assertNull(TradeRows.markOf(either, columns))
     }
 
     @Test fun theOrderOfDayAndMonthIsTheFilesOwn() {
@@ -224,7 +226,8 @@ class TradeRowsTest {
         }
         assertEquals(Order.DAY_FIRST, orderOf("10/03/2024", "25/03/2024"))
         assertEquals(Order.MONTH_FIRST, orderOf("03/10/2024", "03/25/2024 14:00"))
-        assertEquals(Order.DAY_FIRST, orderOf("10/03/2024"))
+        assertEquals(Order.DAY_FIRST, orderOf("10/10/2024"))
+        assertNull(orderOf("10/03/2024"))
         assertNull(orderOf("25/03/2024", "03/25/2024"))
     }
 

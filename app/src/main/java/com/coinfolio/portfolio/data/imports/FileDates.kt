@@ -123,24 +123,29 @@ class FileDates(private val zone: ZoneId, private val order: Order = Order.DAY_F
 
         /**
          * The order [cells] write their dates with the year last in: day first when one of them has a day over 12
-         * first (25/03/2024), month first when one has it second (03/25/2024); [fallback] when none tells, null when
-         * they disagree. Dates written with points are day first and do not count.
+         * first (25/03/2024), month first when one has it second (03/25/2024); null when they disagree. When none
+         * tells, [fallback] if either order gives each date the same day (05/05/2024), and null if a date is another
+         * day by each (03/04/2024 is the 3rd of April day first, the 4th of March month first): only the user knows
+         * which. Dates written with points are day first and do not count.
          */
         fun orderOf(cells: Iterable<String>, fallback: Order): Order? {
-            var dayFirst = false
-            var monthFirst = false
-            for (cell in cells) {
-                val found = YEAR_LAST.find(cell.trim())?.groupValues
-                if (found == null || found[SEPARATOR] == ".") continue
-                dayFirst = dayFirst || found.number(A) > MONTHS
-                monthFirst = monthFirst || found.number(B) > MONTHS
-            }
+            val dates = cells.mapNotNull { yearLastOf(it) }
+            val dayFirst = dates.any { (a, _) -> a > MONTHS }
+            val monthFirst = dates.any { (_, b) -> b > MONTHS }
+            val twoWays = dates.any { (a, b) -> a != b && a in 1..MONTHS && b in 1..MONTHS }
             return when {
                 dayFirst && monthFirst -> null
                 dayFirst -> Order.DAY_FIRST
                 monthFirst -> Order.MONTH_FIRST
+                twoWays -> null
                 else -> fallback
             }
+        }
+
+        /** The first two numbers of [cell] when it is a date with its year last, not written with points. */
+        private fun yearLastOf(cell: String): Pair<Int, Int>? {
+            val found = YEAR_LAST.find(cell.trim())?.groupValues ?: return null
+            return if (found[SEPARATOR] == ".") null else found.number(A) to found.number(B)
         }
     }
 }

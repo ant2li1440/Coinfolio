@@ -868,7 +868,7 @@
     <string name="trades_open_quote">The quote on line %1$d is not closed</string>
     <string name="trades_no_header">The file has no row naming the columns of trades</string>
     <string name="trades_missing_columns">The file lacks columns: %1$s</string>
-    <string name="trades_unclear_mark">Numbers in the file are written in different ways: it is not clear whether a point or a comma separates the fraction.</string>
+    <string name="trades_unclear_mark">The file\'s numbers do not tell whether a point or a comma separates the fraction.</string>
     <string name="trades_unclear_order">Dates in the file do not tell which is the day and which the month.</string>
     <!-- What a column of a trades file holds. -->
     <string name="trades_role_time">date and time</string>

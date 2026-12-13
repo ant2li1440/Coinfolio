@@ -89,11 +89,19 @@ class FileNumbersTest {
         assertEquals(',', FileNumbers.markOf(listOf("0,123"), '.'))
     }
 
-    /** 1,234 is a thousand and more with a point, a little over one with a comma: the file's own habit decides. */
-    @Test fun numbersReadEitherWayLeaveTheMarkToTheFallback() {
-        assertEquals(',', FileNumbers.markOf(listOf("1,234", "12", "1 000"), ','))
-        assertEquals('.', FileNumbers.markOf(listOf("1,234", "12", "1 000"), '.'))
+    /** 12 and 1 000 are the same numbers with either mark: the mark matters to none, so the file's habit is taken. */
+    @Test fun numbersReadAlikeEitherWayLeaveTheMarkToTheFallback() {
+        assertEquals(',', FileNumbers.markOf(listOf("12", "1 000", "-3"), ','))
+        assertEquals('.', FileNumbers.markOf(listOf("12", "1 000", "-3"), '.'))
         assertEquals(',', FileNumbers.markOf(emptyList(), ','))
+    }
+
+    /** 1,234 is a thousand and more with a point, a little over one with a comma: only the user knows which. */
+    @Test fun aNumberReadIntoAnotherByEachMarkLeavesTheMarkToTheUser() {
+        assertNull(FileNumbers.markOf(listOf("1,234", "12", "1 000"), ','))
+        assertNull(FileNumbers.markOf(listOf("1,234", "12", "1 000"), '.'))
+        assertNull(FileNumbers.markOf(listOf("2", "1.500"), '.'))
+        assertEquals("One number that tells decides", '.', FileNumbers.markOf(listOf("1,234", "0.5"), ','))
     }
 
     @Test fun numbersThatDisagreeHaveNoMark() {

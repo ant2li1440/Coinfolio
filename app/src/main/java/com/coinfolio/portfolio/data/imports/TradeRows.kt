@@ -153,13 +153,18 @@ class TradeRows(
 
         /**
          * The decimal mark of the numbers in [table] under [columns], as [FileNumbers.markOf] tells it; when no number
-         * tells, a comma for a file whose cells are parted by semicolons (as spreadsheets save them where the comma is
-         * the mark), a point for any other. Null when the numbers disagree.
+         * tells and either mark reads them alike, a comma for a file whose cells are parted by semicolons (as
+         * spreadsheets save them where the comma is the mark), a point for any other. Null when the numbers disagree,
+         * or when none tells and the mark changes one.
          */
         fun markOf(table: CsvTable, columns: Columns): Char? =
             FileNumbers.markOf(cellsOf(table, columns, NUMBERS), if (table.separator == ';') ',' else '.')
 
-        /** The order of day and month in [table]'s dates, as [FileDates.orderOf] tells it; day first when none does. */
+        /**
+         * The order of day and month in [table]'s dates, as [FileDates.orderOf] tells it; day first when none does and
+         * either order gives each date the same day. Null when the dates disagree, or when none tells and the order
+         * changes a day.
+         */
         fun orderOf(table: CsvTable, columns: Columns): Order? =
             FileDates.orderOf(cellsOf(table, columns, listOf(Role.TIME)), Order.DAY_FIRST)
 
