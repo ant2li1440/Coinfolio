@@ -1,0 +1,341 @@
+package com.coinfolio.portfolio.data.wallets
+
+import java.math.BigDecimal
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The addresses followed on this phone: only what [WalletAddresses] takes for a public address is ever written, and
+ * the book comes back from its text as it was written. The addresses are those of [WalletAddressesTest].
+ */
+class WalletBookTest {
+    /** A store kept in memory, counting its writes. */
+    private class Memory(var text: String? = null) : WalletBook.Store {
+        var writes = 0
+
+        override fun read(): String? = text
+
+        override fun write(text: String) {
+            this.text = text
+            writes++
+        }
+    }
+
+    private fun followed(id: String, name: String, address: String, kind: AddressKind) =
+        WalletBook.Follow.Followed(FollowedAddress(id, name, address, kind))
+
+    private fun holding(ticker: String, priceId: String, decimals: Int, amount: String) =
+        Holding(Coin(ticker, priceId, decimals), BigDecimal(amount))
+
+    @Test fun anAddressIsFollowedAsItsCheckWritesItUnderATrimmedName() {
+        val book = WalletBook(Memory())
+
+        val results = listOf(
+            book.follow(" $EVM_LOWER \n", "  Ledger  "),
+            book.follow(SEGWIT_UPPER, ""),
+            book.follow(SOLANA, "Phantom"),
+        )
+
+        assertEquals(
+            listOf(
+                followed("1", "Ledger", EVM, AddressKind.EVM),
+                followed("2", "", SEGWIT, AddressKind.BITCOIN),
+                followed("3", "Phantom", SOLANA, AddressKind.SOLANA),
+            ),
+            results,
+        )
+        assertEquals(results.map { (it as WalletBook.Follow.Followed).address }, book.addresses())
+    }
+
+    /** Recovery words, a private key, an xpub, nothing: refused before anything is written. */
+    @Test fun whatIsNotAPublicAddressIsNeverWritten() {
+        val store = Memory()
+        val book = WalletBook(store)
+
+        val results = listOf(
+            book.follow((List(11) { "abandon" } + "about").joinToString(" "), "Seed"),
+            book.follow(PRIVATE_KEY, "Key"),
+            book.follow(XPUB, ""),
+            book.follow("  ", ""),
+            book.follow("vitalik.eth", ""),
+        )
+
+        assertEquals(
+            listOf(Refusal.SECRET_WORDS, Refusal.PRIVATE_KEY, Refusal.EXTENDED_KEY, Refusal.EMPTY, Refusal.UNKNOWN)
+                .map { WalletBook.Follow.NotAnAddress(it) },
+            results,
+        )
+        assertEquals(0, store.writes)
+        assertNull(store.text)
+        assertEquals(emptyList<FollowedAddress>(), book.addresses())
+    }
+
+    /** The same address typed in another letter case is the same address. */
+    @Test fun anAddressIsNotFollowedTwice() {
+        val store = Memory()
+        val book = WalletBook(store)
+        val evm = (book.follow(EVM_LOWER, "One") as WalletBook.Follow.Followed).address
+        val segwit = (book.follow(SEGWIT_UPPER, "Two") as WalletBook.Follow.Followed).address
+
+        assertEquals(
+            listOf(
+                WalletBook.Follow.AlreadyFollowed(evm),
+                WalletBook.Follow.AlreadyFollowed(evm),
+                WalletBook.Follow.AlreadyFollowed(segwit),
+            ),
+            listOf(book.follow(EVM_UPPER, "Again"), book.follow(EVM, ""), book.follow(SEGWIT, "Again")),
+        )
+        assertEquals(listOf(evm, segwit), book.addresses())
+        assertEquals(2, store.writes)
+    }
+
+    @Test fun aNameIsAtMostFortyCharacters() {
+        val store = Memory()
+        val book = WalletBook(store)
+        val forty = "n".repeat(NAME_LIMIT)
+
+        assertEquals(WalletBook.Follow.NameTooLong, book.follow(EVM, forty + "n"))
+        assertEquals(0, store.writes)
+        assertEquals(followed("1", forty, EVM, AddressKind.EVM), book.follow(EVM, " $forty "))
+        assertFalse(book.rename("1", forty + "n"))
+        assertFalse(book.rename("2", "Other"))
+        assertEquals(listOf(forty), book.addresses().map { it.name })
+        assertEquals(1, store.writes)
+        assertTrue(book.rename("1", "  Cold  "))
+        assertTrue(book.rename("1", forty))
+        assertTrue(book.rename("1", " "))
+        assertEquals(listOf(FollowedAddress("1", "", EVM, AddressKind.EVM)), book.addresses())
+    }
+
+    @Test fun atMostTwentyAddressesAreFollowed() {
+        val book = WalletBook(Memory())
+        val twenty = (1..ADDRESS_LIMIT).map { book.follow(evm(it), "") }
+
+        assertTrue(twenty.all { it is WalletBook.Follow.Followed })
+        assertEquals(WalletBook.Follow.TooMany, book.follow(SOLANA, ""))
+        book.forget("5")
+        assertEquals(followed("21", "", SOLANA, AddressKind.SOLANA), book.follow(SOLANA, ""))
+        assertEquals(WalletBook.Follow.TooMany, book.follow(SEGWIT, ""))
+        assertEquals(ADDRESS_LIMIT, book.addresses().size)
+    }
+
+    /**
+     * A reading is kept for the address it was read for. Forgotten with it, it is not given to another address
+     * followed later under the same id, even when the reading of the old one arrives after.
+     */
+    @Test fun aReadingIsKeptOnlyForTheAddressItWasReadFor() {
+        val store = Memory()
+        val book = WalletBook(store)
+        book.follow(EVM, "")
+        val old = (book.follow(SOLANA, "") as WalletBook.Follow.Followed).address
+        val first = AddressReading(AT, listOf(NetworkReading.Failed(Network.SOLANA, "Too many requests")))
+
+        book.keep(old, first)
+        assertEquals(first, book.reading("2"))
+        assertNull(book.reading("1"))
+        book.forget("2")
+        assertNull(book.reading("2"))
+        val newer = (book.follow(SEGWIT, "") as WalletBook.Follow.Followed).address
+        assertEquals("2", newer.id)
+        val writes = store.writes
+        book.keep(old, first)
+        assertNull(book.reading("2"))
+        assertEquals(writes, store.writes)
+        val second = AddressReading(AT + 1, listOf(NetworkReading.Read(Network.BITCOIN, emptyList())))
+        book.keep(newer.copy(name = "Renamed since"), second)
+        assertEquals(second, book.reading("2"))
+    }
+
+    /** Amounts come back to the last digit and with their decimals, as the node gave them. */
+    @Test fun theBookComesBackFromItsText() {
+        val store = Memory()
+        val book = WalletBook(store)
+        val evm = (book.follow(EVM, "Ledger") as WalletBook.Follow.Followed).address
+        val solana = (book.follow(SOLANA, "") as WalletBook.Follow.Followed).address
+        book.follow(SEGWIT, "Never read")
+        val evmReading = AddressReading(
+            AT,
+            listOf(
+                NetworkReading.Read(
+                    Network.ETHEREUM,
+                    listOf(
+                        holding("ETH", "ethereum", ETH_DECIMALS, LARGEST_ETH),
+                        holding("USDC", "usd-coin", USDC_DECIMALS, "0.000000"),
+                    ),
+                ),
+                NetworkReading.Read(Network.ARBITRUM, emptyList()),
+                NetworkReading.Failed(Network.BASE, "The node refused a call: \"quoted\"\nand a line"),
+                NetworkReading.Read(Network.BSC, listOf(holding("BNB", "binancecoin", ETH_DECIMALS, "0E-18"))),
+            ),
+        )
+        val solanaReading = AddressReading(
+            AT,
+            listOf(NetworkReading.Read(Network.SOLANA, listOf(holding("SOL", "solana", SOL_DECIMALS, "0.000000000")))),
+        )
+        book.keep(evm, evmReading)
+        book.keep(solana, solanaReading)
+
+        val again = WalletBook(Memory(store.text))
+
+        assertEquals(book.addresses(), again.addresses())
+        assertEquals(evmReading, again.reading(evm.id))
+        assertEquals(solanaReading, again.reading(solana.id))
+        assertNull(again.reading("3"))
+        val bnb = (again.reading(evm.id)?.networks?.get(3) as NetworkReading.Read).holdings.single().amount
+        assertEquals("0.000000000000000000", bnb.toPlainString())
+    }
+
+    /** A text written by this version is read by every later one: the same addresses and readings come back. */
+    @Test fun aBookOfVersionOneIsRead() {
+        val book = WalletBook(Memory(VERSION_ONE))
+
+        assertEquals(
+            listOf(
+                FollowedAddress("1", "Ledger", SEGWIT, AddressKind.BITCOIN),
+                FollowedAddress("3", "", EVM, AddressKind.EVM),
+            ),
+            book.addresses(),
+        )
+        assertEquals(
+            AddressReading(
+                AT,
+                listOf(
+                    NetworkReading.Read(Network.BITCOIN, listOf(holding("BTC", "bitcoin", BTC_DECIMALS, "0.00000001"))),
+                ),
+            ),
+            book.reading("1"),
+        )
+        assertEquals(
+            AddressReading(
+                AT + MINUTE,
+                listOf(
+                    NetworkReading.Read(
+                        Network.ETHEREUM,
+                        listOf(
+                            holding("ETH", "ethereum", ETH_DECIMALS, "1.500000000000000000"),
+                            holding("USDC", "usd-coin", USDC_DECIMALS, "10.000000"),
+                        ),
+                    ),
+                    NetworkReading.Failed(Network.BSC, "The node did not answer"),
+                ),
+            ),
+            book.reading("3"),
+        )
+        assertEquals(followed("4", "", SOLANA, AddressKind.SOLANA), book.follow(SOLANA, ""))
+    }
+
+    /**
+     * The text is written in version 1's form: [aBookOfVersionOneIsRead]'s text, read and written again, is that text,
+     * amounts included (one satoshi as `0.00000001`, not `1E-8`).
+     */
+    @Test fun aBookIsWrittenInVersionOne() {
+        val text = WalletBookText.encode(WalletBookText.decode(VERSION_ONE))
+
+        assertTrue(text, JSONObject(VERSION_ONE).similar(JSONObject(text)))
+    }
+
+    /** Only public addresses are lost with a damaged text; the user can follow them again, and the book is used. */
+    @Test fun aDamagedBookIsReadAsEmpty() {
+        val damaged = listOf(
+            null,
+            "",
+            "nonsense",
+            "[]",
+            VERSION_ONE.replace("\"version\": 1", "\"version\": 2"),
+            VERSION_ONE.replace("\"version\": 1,", ""),
+            VERSION_ONE.replace("\"0.00000001\"", "\"0,00000001\""),
+            VERSION_ONE.replace("\"name\": \"Ledger\", ", ""),
+            """{"version": 1, "addresses": []}""",
+        )
+
+        for (text in damaged) {
+            val store = Memory(text)
+            val book = WalletBook(store)
+            assertEquals(text, emptyList<FollowedAddress>(), book.addresses())
+            assertEquals(text, followed("1", "", EVM, AddressKind.EVM), book.follow(EVM, ""))
+            assertEquals(text, book.addresses(), WalletBook(Memory(store.text)).addresses())
+        }
+    }
+
+    /** An address of a kind, or a network, that a later version added is left out, with what it showed. */
+    @Test fun whatThisVersionDoesNotKnowIsLeftOut() {
+        val later = VERSION_ONE
+            .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"LITECOIN\"")
+            .replace("\"network\": \"BSC\"", "\"network\": \"TRON\"")
+            .replace("\"readings\": {", "\"readings\": {\"7\": {\"at\": 0, \"networks\": []}, ")
+        val book = WalletBook(Memory(later))
+
+        assertEquals(listOf(FollowedAddress("3", "", EVM, AddressKind.EVM)), book.addresses())
+        assertNull(book.reading("1"))
+        assertNull(book.reading("7"))
+        assertEquals(listOf(Network.ETHEREUM), book.reading("3")?.networks?.map { it.network })
+    }
+
+    @Test fun forgetAllForgetsEveryAddressAndReading() {
+        val store = Memory(VERSION_ONE)
+        val book = WalletBook(store)
+
+        book.forgetAll()
+
+        assertEquals(emptyList<FollowedAddress>(), book.addresses())
+        assertNull(book.reading("1"))
+        val again = WalletBook(Memory(store.text))
+        assertEquals(emptyList<FollowedAddress>(), again.addresses())
+        assertNull(again.reading("3"))
+    }
+
+    private fun evm(n: Int) = "0x%040x".format(n)
+
+    private companion object {
+        const val NAME_LIMIT = 40
+        const val ADDRESS_LIMIT = 20
+        const val BTC_DECIMALS = 8
+        const val SOL_DECIMALS = 9
+        const val USDC_DECIMALS = 6
+        const val ETH_DECIMALS = 18
+        const val AT = 1_765_584_000_000L
+        const val MINUTE = 60_000L
+
+        const val EVM = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+        const val EVM_LOWER = "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed"
+        const val EVM_UPPER = "0X5AAEB6053F3E94C9B9A09F33669435E7EF1BEAED"
+        const val SEGWIT = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
+        const val SEGWIT_UPPER = "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4"
+        const val SOLANA = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        const val PRIVATE_KEY = "0c28fca386c7a227600b2fe50b7cae11ec86d3bf1fbe471be89827e19d72aa1d"
+        const val XPUB = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8" +
+            "YtGqsefD265TMg7usUDFdp6W1EGMcet8"
+
+        /** 2^256 − 1 wei: the most a node can answer. */
+        const val LARGEST_ETH = "115792089237316195423570985008687907853269984665640564039457.584007913129639935"
+
+        /** A book of version 1, written by hand from its description in [WalletBookText]. */
+        val VERSION_ONE = """
+            {
+              "version": 1,
+              "addresses": [
+                {"id": "1", "name": "Ledger", "address": "$SEGWIT", "kind": "BITCOIN"},
+                {"id": "3", "name": "", "address": "$EVM", "kind": "EVM"}
+              ],
+              "readings": {
+                "1": {"at": $AT, "networks": [
+                  {"network": "BITCOIN", "holdings": [
+                    {"ticker": "BTC", "priceId": "bitcoin", "decimals": 8, "amount": "0.00000001"}
+                  ]}
+                ]},
+                "3": {"at": ${AT + MINUTE}, "networks": [
+                  {"network": "ETHEREUM", "holdings": [
+                    {"ticker": "ETH", "priceId": "ethereum", "decimals": 18, "amount": "1.500000000000000000"},
+                    {"ticker": "USDC", "priceId": "usd-coin", "decimals": 6, "amount": "10.000000"}
+                  ]},
+                  {"network": "BSC", "failure": "The node did not answer"}
+                ]}
+              }
+            }
+        """.trimIndent()
+    }
+}
