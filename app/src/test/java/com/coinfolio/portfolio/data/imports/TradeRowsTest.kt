@@ -231,6 +231,25 @@ class TradeRowsTest {
         assertNull(orderOf("25/03/2024", "03/25/2024"))
     }
 
+    /** What the user is shown when asked: the first number and date the answer changes, as the file writes them. */
+    @Test fun theNumberAndDateToAskAboutAreTheFirstTheAnswerChanges() {
+        fun table(vararg rows: List<String>) = CsvTable(',', listOf(names) + rows.toList())
+        val columns = requireNotNull(Columns.guess(table()))
+        val either = table(
+            listOf("2024-03-10", "BTCUSDT", "BUY", "64000", "12", "1 000", "0"),
+            listOf("05/05/2024", "BTCUSDT", "BUY", "64000", "1", "", " 1,234 "),
+            listOf("03/04/2024", "BTCUSDT", "BUY", "1.5", "1", "", ""),
+        )
+        assertEquals("1,234", TradeRows.twoWayNumber(either, columns))
+        assertEquals("03/04/2024", TradeRows.twoWayDate(either, columns))
+        val oneWay = table(listOf("13/04/2024", "BTCUSDT", "BUY", "64000", "0,5", "", ""))
+        assertEquals("0,5", TradeRows.twoWayNumber(oneWay, columns))
+        assertEquals("13/04/2024", TradeRows.twoWayDate(oneWay, columns))
+        val plain = table(listOf("05/05/2024", "BTCUSDT", "BUY", "64000", "1 000", "", "2024-03-10"))
+        assertNull(TradeRows.twoWayNumber(plain, columns))
+        assertNull(TradeRows.twoWayDate(plain, columns))
+    }
+
     @Test fun columnsMissingForTradesAreNotRead() {
         val table = CsvTable(',', listOf(listOf("Date", "Pair", "Side")))
         val columns = requireNotNull(Columns.guess(table))

@@ -250,6 +250,99 @@ class TradeFileFlowTest {
         verify(cloud, never()).importPortfolio(any(), any(), any(), any())
     }
 
+    /** The purchases written after «Импортировать», as coin, day and quantity. */
+    private fun importedOnYes(question: Dialog): List<Triple<String, String, Double>> {
+        assertEquals("Импортировать сделки?", UiDialogs.title(question))
+        UiDialogs.positive(question).press()
+        idle()
+        val buys = captor<Portfolio.Purchase>()
+        verify(cloud).importPortfolio(buys.capture(), any(), any(), any())
+        return buys.value.map { Triple(it.coin, it.date, it.quantity) }
+    }
+
+    /** «1,234» is a thousand and more with a point, a little over one with a comma: the user is asked which. */
+    @Test fun aNumberReadEitherWayIsAskedAboutAndTheFileReadAsTheUserSays() {
+        read(file("Date(UTC);Pair;Side;Price;Executed\n2024-03-10 14:05:09;BTCUSDT;BUY;60000;1,234\n"))
+        val asked = next(null)
+        assertEquals(
+            "В файле есть число «1,234». Что в числах файла отделяет дробную часть?",
+            UiDialogs.title(asked),
+        )
+        assertEquals(listOf("Точка, как в 1,234.56", "Запятая, как в 1\u00A0234,56"), UiDialogs.items(asked))
+        assertEquals("Отмена", UiDialogs.negative(asked).text)
+        val toasts = ShadowToast.shownToastCount()
+        UiDialogs.choose(asked, 1)
+        val question = next(asked)
+        assertEquals("Read again, said again", toasts + 1, ShadowToast.shownToastCount())
+        assertEquals("Читаю файл и ищу цены дней сделок…", ShadowToast.getTextOfLatestToast())
+        assertEquals(listOf(Triple("bitcoin", "2024-03-10", 1.234)), importedOnYes(question))
+    }
+
+    /** 03/04/2024 is the 3rd of April day first, the 4th of March month first: each answer says its day. */
+    @Test fun aDateReadEitherWayIsAskedAboutWithTheDayEachAnswerMakes() {
+        read(file("$HEADER\n03/04/2024 15:00:00,BTCUSDT,BUY,60000,0.01,600,,,7\n"))
+        val asked = next(null)
+        assertEquals(
+            "В файле есть дата «03/04/2024 15:00:00». Что в датах файла идёт первым?",
+            UiDialogs.title(asked),
+        )
+        assertEquals(listOf("Сначала день: 3 апреля 2024", "Сначала месяц: 4 марта 2024"), UiDialogs.items(asked))
+        UiDialogs.choose(asked, 1)
+        assertEquals(listOf(Triple("bitcoin", "2024-03-04", 0.01)), importedOnYes(next(asked)))
+    }
+
+    @Test fun aFileUnclearInBothIsAskedAboutBothInTurn() {
+        read(file("Date(UTC);Pair;Side;Price;Executed\n03/04/2024;BTCUSDT;BUY;60000;1,234\n"))
+        val mark = next(null)
+        UiDialogs.choose(mark, 0)
+        val order = next(mark)
+        assertEquals("В файле есть дата «03/04/2024». Что в датах файла идёт первым?", UiDialogs.title(order))
+        UiDialogs.choose(order, 0)
+        assertEquals(listOf(Triple("bitcoin", "2024-04-03", 1234.0)), importedOnYes(next(order)))
+    }
+
+    /** Dates that disagree: one is a day only day first, and the answer that makes it none says so. */
+    @Test fun anAnswerThatMakesADateNoDaySaysSo() {
+        read(file("$HEADER\n25/03/2024,BTCUSDT,BUY,60000,0.01,600,,,7\n03/25/2024,BTCUSDT,BUY,60000,0.02,1200,,,8\n"))
+        val asked = next(null)
+        assertEquals(listOf("Сначала день: 25 марта 2024", "Сначала месяц: такой даты нет"), UiDialogs.items(asked))
+        UiDialogs.choose(asked, 0)
+        assertEquals(listOf(Triple("bitcoin", "2024-03-25", 0.01)), importedOnYes(next(asked)))
+    }
+
+    @Test fun cancellingAQuestionLeavesTheFileUnread() {
+        read(file("$HEADER\n03/04/2024,BTCUSDT,BUY,60000,0.01,600,,,7\n"))
+        val asked = next(null)
+        UiDialogs.negative(asked).press()
+        val until = System.currentTimeMillis() + 1_000
+        while (System.currentTimeMillis() < until) {
+            idle()
+            Thread.sleep(10)
+        }
+        assertFalse(asked.isShowing)
+        assertTrue("No other dialog", ShadowDialog.getLatestDialog() === asked)
+        verify(cloud, never()).importPortfolio(any(), any(), any(), any())
+    }
+
+    @Test fun inEnglishTheQuestionsAreInEnglish() {
+        AppLanguage.use(true)
+        read(file("Date(UTC);Pair;Side;Price;Executed\n03/04/2024;BTCUSDT;BUY;60000;1,234\n"))
+        val mark = next(null)
+        assertEquals(
+            "The file has the number “1,234”. What separates the fraction in the file's numbers?",
+            UiDialogs.title(mark),
+        )
+        assertEquals(listOf("A point, as in 1,234.56", "A comma, as in 1\u00A0234,56"), UiDialogs.items(mark))
+        assertEquals("Cancel", UiDialogs.negative(mark).text)
+        UiDialogs.choose(mark, 1)
+        val order = next(mark)
+        assertEquals(
+            "The file has the date “03/04/2024”. Which comes first in the file's dates?",
+            UiDialogs.title(order),
+        )
+        assertEquals(listOf("Day first: 3 April 2024", "Month first: 4 March 2024"), UiDialogs.items(order))
+    }
+
     @Test fun withAmountsHiddenNothingIsRead() {
         fixture.set("balancesHidden", true)
         read(file(TRADES))

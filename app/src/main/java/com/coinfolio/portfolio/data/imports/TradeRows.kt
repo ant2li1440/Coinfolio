@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.data.imports
 
 import com.coinfolio.portfolio.data.imports.FileDates.Order
 import java.math.BigDecimal
+import java.time.ZoneOffset
 import java.util.Locale
 
 /** Why a row of a trades file is not a trade. */
@@ -167,6 +168,31 @@ class TradeRows(
          */
         fun orderOf(table: CsvTable, columns: Columns): Order? =
             FileDates.orderOf(cellsOf(table, columns, listOf(Role.TIME)), Order.DAY_FIRST)
+
+        /**
+         * The first number of [table] under [columns] that a point and a comma read differently (1,234; 1.5, read
+         * only with a point), to ask the user about; null when the mark changes no number.
+         */
+        fun twoWayNumber(table: CsvTable, columns: Columns): String? {
+            val point = FileNumbers('.')
+            val comma = FileNumbers(',')
+            return cellsOf(table, columns, NUMBERS).map { it.trim() }.firstOrNull { cell ->
+                val byPoint = point.of(cell)
+                val byComma = comma.of(cell)
+                if (byPoint == null || byComma == null) byPoint != byComma else byPoint.compareTo(byComma) != 0
+            }
+        }
+
+        /**
+         * The first date of [table] that is another day day first than month first (03/04/2024; 25/03/2024, a day
+         * only day first), to ask the user about; null when the order changes no day.
+         */
+        fun twoWayDate(table: CsvTable, columns: Columns): String? {
+            val dayFirst = FileDates(ZoneOffset.UTC, Order.DAY_FIRST)
+            val monthFirst = FileDates(ZoneOffset.UTC, Order.MONTH_FIRST)
+            return cellsOf(table, columns, listOf(Role.TIME)).map { it.trim() }
+                .firstOrNull { dayFirst.dayOf(it) != monthFirst.dayOf(it) }
+        }
 
         private fun cellsOf(table: CsvTable, columns: Columns, roles: List<Role>): List<String> {
             val at = roles.mapNotNull { columns.of(it) }

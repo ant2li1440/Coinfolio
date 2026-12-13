@@ -1099,4 +1099,15 @@
     <string name="trades_check_file">проверьте файл сделок</string>
     <!-- The note a sale read from a trades file carries. -->
     <string name="trades_sale_note">Из файла сделок</string>
+    <!-- Asked when the numbers of a trades file can be read both ways: «В файле есть число «1,234».» first. -->
+    <string name="trades_example_number">В файле есть число «%1$s».</string>
+    <string name="trades_mark_question">Что в числах файла отделяет дробную часть?</string>
+    <string name="trades_mark_point">Точка, как в 1,234.56</string>
+    <string name="trades_mark_comma">Запятая, как в 1\u00A0234,56</string>
+    <!-- Asked when the dates of a trades file can be read both ways; each answer ends with the day it makes. -->
+    <string name="trades_example_date">В файле есть дата «%1$s».</string>
+    <string name="trades_order_question">Что в датах файла идёт первым?</string>
+    <string name="trades_order_day">Сначала день</string>
+    <string name="trades_order_month">Сначала месяц</string>
+    <string name="trades_no_such_date">такой даты нет</string>
 </resources>
