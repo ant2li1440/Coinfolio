@@ -39,8 +39,8 @@ enum class Role {
 }
 
 /**
- * Which column of a trades file holds what: the file names its columns in row [header] of its table, and each role
- * of [roles] is in one column, each column holding one role at most.
+ * Which column of a trades file holds what: the file names its columns in row [header] of its table, or names none
+ * ([NONE]: every row is a trade's), and each role of [roles] is in one column, each column holding one role at most.
  */
 data class Columns(val header: Int, val roles: Map<Role, Int>) {
     /** The column of [role]; null when none holds it. */
@@ -73,14 +73,32 @@ data class Columns(val header: Int, val roles: Map<Role, Int>) {
         return Columns(header, if (column == null) kept else kept + (role to column))
     }
 
-    /** The columns named in [table]'s row [header] that hold no role, left to right. */
-    fun free(table: CsvTable): List<Int> = table.rows[header].indices.filter { it !in roles.values }
+    /** The names [table] gives its columns in row [header]; none when it names none. */
+    fun names(table: CsvTable): List<String> = table.rows.getOrNull(header).orEmpty()
+
+    /**
+     * The columns of [table] that hold no role, left to right: of those named in row [header], or, when the file
+     * names none, of its widest row.
+     */
+    fun free(table: CsvTable): List<Int> {
+        val count = if (header == NONE) table.rows.maxOfOrNull { it.size } ?: 0 else table.rows[header].size
+        return (0 until count).filter { it !in roles.values }
+    }
 
     /** The first value [column] of [table] holds below the names, trimmed; null when it holds none. */
     fun sample(table: CsvTable, column: Int): String? = table.rows.drop(header + 1)
         .firstNotNullOfOrNull { cells -> cells.getOrNull(column)?.trim()?.takeIf { it.isNotEmpty() } }
 
     companion object {
+        /** The [header] of a file that names none of its columns. */
+        const val NONE = -1
+
+        /** The columns of a file that names none of them, before the user says what any holds. */
+        val UNNAMED = Columns(NONE, emptyMap())
+
+        /** The columns [table] names in its row [row], with the roles the names known here say. */
+        fun namedIn(table: CsvTable, row: Int): Columns = Columns(row, rolesOf(table.rows[row]))
+
         /** How many rows from the top may come before the names of the columns: titles, dates of the export. */
         private const val SEARCHED_ROWS = 20
 

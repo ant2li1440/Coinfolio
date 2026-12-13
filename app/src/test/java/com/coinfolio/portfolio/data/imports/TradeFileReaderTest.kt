@@ -159,6 +159,16 @@ class TradeFileReaderTest {
         assertEquals(listOf("bitcoin"), file.plan.purchases.map { it.coin })
     }
 
+    /** A file naming no column, read with the columns the user said: its first row is a trade too. */
+    @Test fun aFileNamingNoColumnIsReadWithTheColumnsTheUserSaid() {
+        val text = "2024-03-10 14:05:09,ETHUSDT,BUY,3000,0.5\n2024-03-10 15:00:00,ETHUSDT,BUY,3000,0.25"
+        assertEquals(null, (read(text) as TradeFile.NoColumns).columns)
+        val roles = mapOf(Role.TIME to 0, Role.PAIR to 1, Role.SIDE to 2, Role.PRICE to 3, Role.QUANTITY to 4)
+        val file = planned(read(text, choices = FileChoices(Columns(Columns.NONE, roles))))
+        assertEquals(listOf(1500.0, 750.0), file.plan.purchases.map { it.invested })
+        assertEquals(emptyList<LeftOut>(), file.plan.leftOut)
+    }
+
     /** What the user is asked about: each ticker whose coin is not known, or is one of several kept, once. */
     @Test fun theTickersWhoseCoinTheUserSaysAreListedOnceInFileOrder() {
         val own = listOf(

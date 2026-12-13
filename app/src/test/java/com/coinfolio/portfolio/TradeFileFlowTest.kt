@@ -114,8 +114,9 @@ class TradeFileFlowTest : TradeFlowTest() {
         assertNull(ShadowDialog.getLatestDialog())
     }
 
+    /** An empty file: no row of it can name the columns (a file with rows is asked about, see TradeColumnFlowTest). */
     @Test fun aFileThatIsNotATableOfTradesSaysWhy() {
-        read(file("hello,world\n1,2\n"))
+        read(file(""))
         val told = next(null)
         assertEquals(
             listOf("Файл сделок не прочитан", "В файле нет строки с названиями колонок сделок", null, "Закрыть"),
