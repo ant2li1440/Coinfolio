@@ -51,24 +51,25 @@ class FileNumbers(val mark: Char) {
 
         /**
          * The decimal mark [cells] are written with: the one each number that can be read only one way is written
-         * with (1.5 and 1,234,567 are written with a point; 1,5 and 0,123 with a comma); [fallback] when none can
-         * (1,234 and 12 are read with either), null when they disagree.
+         * with (1.5 and 1,234,567 are written with a point; 1,5 and 0,123 with a comma). Null when they disagree.
+         * When none can be read only one way, [fallback] if either mark reads each number alike (12, 1 000), and null
+         * if a number is not the same by both (1,234 is a thousand and more with a point, a little over one with a
+         * comma): only the user knows which.
          */
         fun markOf(cells: Iterable<String>, fallback: Char): Char? {
             val point = FileNumbers('.')
             val comma = FileNumbers(',')
-            var points = false
-            var commas = false
-            for (cell in cells) {
-                val byPoint = point.of(cell) != null
-                val byComma = comma.of(cell) != null
-                points = points || byPoint && !byComma
-                commas = commas || byComma && !byPoint
+            val read = cells.map { point.of(it) to comma.of(it) }
+            val points = read.any { (byPoint, byComma) -> byPoint != null && byComma == null }
+            val commas = read.any { (byPoint, byComma) -> byComma != null && byPoint == null }
+            val twoWays = read.any { (byPoint, byComma) ->
+                byPoint != null && byComma != null && byPoint.compareTo(byComma) != 0
             }
             return when {
                 points && commas -> null
                 points -> '.'
                 commas -> ','
+                twoWays -> null
                 else -> fallback
             }
         }

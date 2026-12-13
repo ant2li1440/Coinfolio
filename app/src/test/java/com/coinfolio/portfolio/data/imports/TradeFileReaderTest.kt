@@ -117,9 +117,18 @@ class TradeFileReaderTest {
         assertEquals(listOf<Any?>(null, null), (file as TradeFile.Unclear).let { listOf(it.mark, it.order) })
     }
 
-    @Test fun theOrderAndCoinsTheUserSaidAreTakenOverWhatTheFileTells() {
+    @Test fun numbersOrDatesThatCanBeReadEitherWayAreLeftToTheUser() {
+        val text = "Time;Pair;Side;Price;Quantity\n10/03/2024;BTCUSDT;BUY;1,234;1"
+        val file = read(text)
+        assertTrue("$file", file is TradeFile.Unclear)
+        assertEquals(listOf<Any?>(null, null), (file as TradeFile.Unclear).let { listOf(it.mark, it.order) })
+    }
+
+    @Test fun theOrderAndCoinsTheUserSaidAreTaken() {
         val text = "Time;Pair;Side;Price;Quantity\n10/03/2024;BTCUSDT;BUY;1,5;1\n03/11/2024;XYZUSDT;BUY;1,5;2"
-        val own = planned(read(text))
+        val unclear = read(text)
+        assertEquals(listOf<Any?>(',', null), (unclear as TradeFile.Unclear).let { listOf(it.mark, it.order) })
+        val own = planned(read(text, choices = FileChoices(order = Order.DAY_FIRST)))
         assertEquals(listOf("2024-03-10"), own.plan.purchases.map { it.date })
         assertEquals(listOf(LeftOut.NotATrade(2, RowProblem.Unmatched(Ticker.Unknown("XYZ")))), own.plan.leftOut)
         val xyz = Leg.Coin("xyz-token", "XYZ")
@@ -132,9 +141,13 @@ class TradeFileReaderTest {
         assertEquals(listOf("xyz-token"), file.plan.assets.map { it.id })
     }
 
-    @Test fun theMarkAndColumnsTheUserSaidAreTakenOverWhatTheFileTells() {
+    @Test fun theMarkAndColumnsTheUserSaidAreTaken() {
         val text = "Time,Pair,Side,Price,Quantity\n2024-03-10,BTCUSDT,BUY,\"1,234\",1"
-        assertEquals(listOf(1234.0), planned(read(text)).plan.purchases.map { it.invested })
+        assertEquals(null, (read(text) as TradeFile.Unclear).mark)
+        assertEquals(
+            listOf(1234.0),
+            planned(read(text, choices = FileChoices(mark = '.'))).plan.purchases.map { it.invested },
+        )
         assertEquals(
             listOf(1.234),
             planned(read(text, choices = FileChoices(mark = ','))).plan.purchases.map { it.invested },

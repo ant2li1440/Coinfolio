@@ -188,7 +188,7 @@ class TradePreviewTest {
             preview.problem(TradeFile.NoColumns(table, some)),
         )
         val columns = Columns(0, mapOf(Role.TIME to 0, Role.PAIR to 1, Role.SIDE to 2, Role.QUANTITY to 3))
-        val mark = "Числа в файле записаны по-разному: не понять, что отделяет дробную часть — точка или запятая."
+        val mark = "По числам файла не понять, что отделяет в них дробную часть — точка или запятая."
         val order = "Даты в файле не дают понять, где день, а где месяц."
         assertEquals(mark, preview.problem(TradeFile.Unclear(table, columns, null, Order.DAY_FIRST)))
         assertEquals(order, preview.problem(TradeFile.Unclear(table, columns, '.', null)))
@@ -205,6 +205,12 @@ class TradePreviewTest {
         assertEquals(
             "The file lacks columns: date and time, pair (such as BTCUSDT), buy or sell, quantity, price",
             preview.problem(TradeFile.NoColumns(table, Columns(0, emptyMap()))),
+        )
+        val columns = Columns(0, mapOf(Role.TIME to 0, Role.PAIR to 1, Role.SIDE to 2, Role.QUANTITY to 3))
+        assertEquals(
+            "The file's numbers do not tell whether a point or a comma separates the fraction. " +
+                "Dates in the file do not tell which is the day and which the month.",
+            preview.problem(TradeFile.Unclear(table, columns, null, null)),
         )
     }
 

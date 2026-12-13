@@ -23,7 +23,10 @@ sealed class TradeFile {
     /** No row of [table] names the columns of trades ([columns] null), or the one that does lacks some. */
     data class NoColumns(val table: CsvTable, val columns: Columns?) : TradeFile()
 
-    /** The numbers disagree on the decimal mark ([mark] null), or the dates on the order of day and month ([order]). */
+    /**
+     * The file does not tell its decimal mark ([mark] null) or the order of day and month in its dates ([order] null):
+     * its numbers or dates disagree, or can be read either way into different ones.
+     */
     data class Unclear(val table: CsvTable, val columns: Columns, val mark: Char?, val order: Order?) : TradeFile()
 
     /**

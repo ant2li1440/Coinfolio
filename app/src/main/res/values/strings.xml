@@ -1077,7 +1077,7 @@
     <string name="trades_open_quote">Кавычка в строке %1$d не закрыта</string>
     <string name="trades_no_header">В файле нет строки с названиями колонок сделок</string>
     <string name="trades_missing_columns">В файле нет колонок: %1$s</string>
-    <string name="trades_unclear_mark">Числа в файле записаны по-разному: не понять, что отделяет дробную часть — точка или запятая.</string>
+    <string name="trades_unclear_mark">По числам файла не понять, что отделяет в них дробную часть — точка или запятая.</string>
     <string name="trades_unclear_order">Даты в файле не дают понять, где день, а где месяц.</string>
     <!-- What a column of a trades file holds. -->
     <string name="trades_role_time">дата и время</string>
