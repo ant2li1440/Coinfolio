@@ -72,6 +72,23 @@ class TradeFileReaderTest {
         assertEquals(listOf(LeftOut.Known(2), LeftOut.Known(3), LeftOut.Known(4)), again.leftOut)
     }
 
+    /** Rows left out are told by the line of the file they are on, past lines with nothing in them. */
+    @Test fun rowsLeftOutAreToldByTheLineOfTheFileTheyAreOn() {
+        val text = listOf(
+            "Exported 2024-03-12",
+            "",
+            "Date(UTC),Pair,Side,Price,Executed,Total,Fee,Fee Asset,Trade ID",
+            "2024-03-10 14:05:09,BTCUSDT,BUY,60000,0.01,600,0.6,USDT,1",
+            "",
+            "2024-03-10 16:00:00,XYZUSDT,BUY,1,3,3,,,2",
+        ).joinToString("\n")
+        val file = planned(read(text))
+        assertEquals(listOf(6), file.plan.leftOut.map(file::lineOf))
+        val ledger = Ledger(file.plan.purchases.map { it.id }.toSet(), emptySet(), emptySet())
+        val again = planned(read(text, ledger = ledger))
+        assertEquals(listOf(4, 6), again.plan.leftOut.map(again::lineOf))
+    }
+
     @Test fun daysAreTheUsersAndPricesNotFoundSayWhy() {
         val late = "Time,Pair,Side,Price,Quantity\n2024-03-09 22:30:00,BTCEUR,BUY,50000,0.02"
         val file = planned(read(late, reader(noEuros, ZoneId.of("Europe/Moscow"))))

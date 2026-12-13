@@ -26,8 +26,18 @@ sealed class TradeFile {
     /** The numbers disagree on the decimal mark ([mark] null), or the dates on the order of day and month ([order]). */
     data class Unclear(val table: CsvTable, val columns: Columns, val mark: Char?, val order: Order?) : TradeFile()
 
-    /** What the file adds ([plan]), and why prices of a coin or currency were not all found ([problems]). */
-    data class Planned(val plan: ImportPlan, val problems: Map<Leg, String>) : TradeFile()
+    /**
+     * What the file adds ([plan]), and why prices of a coin or currency were not all found ([problems]); [table] is
+     * the file's, for the lines its rows are on.
+     */
+    data class Planned(
+        val plan: ImportPlan,
+        val problems: Map<Leg, String>,
+        private val table: CsvTable,
+    ) : TradeFile() {
+        /** The line of the file that [row] is on (from 1), as the user sees it there. */
+        fun lineOf(row: LeftOut): Int = table.lineOf(row.line)
+    }
 }
 
 /**
@@ -64,16 +74,17 @@ class TradeFileReader(
             columns == null || columns.missing().isNotEmpty() -> TradeFile.NoColumns(table, columns)
             mark == null || order == null -> TradeFile.Unclear(table, columns, mark, order)
             else -> planned(
+                table,
                 TradeRows(table, columns, Tickers(own), FileNumbers(mark), FileDates(zone, order), choices.coins),
                 Ledger(ledger.purchases, ledger.operations, ledger.coins + own.map { it.id }),
             )
         }
     }
 
-    private suspend fun planned(trades: TradeRows, ledger: Ledger): TradeFile {
+    private suspend fun planned(table: CsvTable, trades: TradeRows, ledger: Ledger): TradeFile {
         val rows = withContext(work) { trades.read() }
         val found = prices.find(TradeImport.pricesNeeded(rows))
         val plan = withContext(work) { TradeImport.plan(rows, TradeRecords(TradeImport.SOURCE, note, found), ledger) }
-        return TradeFile.Planned(plan, found.problems)
+        return TradeFile.Planned(plan, found.problems, table)
     }
 }
