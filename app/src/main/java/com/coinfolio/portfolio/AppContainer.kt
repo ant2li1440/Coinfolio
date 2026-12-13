@@ -24,6 +24,7 @@ import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.data.StoredSignInLinkEmail
 import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
+import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -116,6 +117,9 @@ class AppContainer(context: Context) {
 
     /** The columns the user said trades files hold, for the next file named the same; on this device only. */
     val tradeColumns: ColumnMemory by lazy { ColumnMemory(PreferenceText(app, "trade_import", "columns")) }
+
+    /** The public addresses followed on this phone and what they showed; forgotten when another account signs in. */
+    val wallets: WalletBook by lazy { WalletBook(PreferenceText(app, "coinfolio_wallets_v1", "book")) }
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 
