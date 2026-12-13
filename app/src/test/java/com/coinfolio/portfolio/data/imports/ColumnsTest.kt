@@ -170,6 +170,21 @@ class ColumnsTest {
         assertEquals(Columns(0, columns.roles, sold), given.fixing(Role.SIDE, "sell"))
     }
 
+    /** All the columns of a file; a market given one way leaves the way it was given before. */
+    @Test fun allTheColumnsAndTheMarketGivenOneWayOnly() {
+        val table = table(listOf("Date", "Symbol", "Quote", "Side"), listOf("2024-03-10", "BTC", "USDT", "BUY", "x"))
+        val pair = Columns(0, mapOf(Role.TIME to 0, Role.PAIR to 1, Role.QUOTE to 2))
+        assertEquals(listOf(0, 1, 2, 3), pair.all(table))
+        assertEquals(listOf(0, 1, 2, 3, 4), Columns.UNNAMED.all(table))
+        // Only the coin in the pair's column: the pair leaves, the quote stays.
+        assertEquals(Columns(0, mapOf(Role.TIME to 0, Role.QUOTE to 2, Role.BASE to 1)), pair.with(Role.BASE, 1))
+        // A pair leaves the coin and its quote, in a column or for every row.
+        val coin = Columns(0, mapOf(Role.TIME to 0, Role.BASE to 1), mapOf(Role.QUOTE to "USD"))
+        assertEquals(Columns(0, mapOf(Role.TIME to 0, Role.PAIR to 2)), coin.with(Role.PAIR, 2))
+        // The quote for every row leaves a pair.
+        assertEquals(Columns(0, mapOf(Role.TIME to 0), mapOf(Role.QUOTE to "EUR")), pair.fixing(Role.QUOTE, "EUR"))
+    }
+
     /**
      * A file naming no column: each column of its widest row may be chosen, with its value from the first row on. A row
      * the user says names the columns is read as the names found are.

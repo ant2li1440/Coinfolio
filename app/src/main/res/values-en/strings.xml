@@ -916,6 +916,14 @@
     <string name="trades_quote_usd">Every price and total is in US dollars (USD)</string>
     <string name="trades_quote_other">Every price and total is in another currency…</string>
     <string name="trades_currency_question">Which currency is every price and total of the file in?</string>
+    <string name="trades_column_none">No such column</string>
+    <string name="trades_columns">Columns</string>
+    <string name="trades_columns_title">What the file\'s columns hold. Tap a line to change it.</string>
+    <string name="trades_columns_line">%1$s — %2$s</string>
+    <string name="trades_columns_none">none</string>
+    <string name="trades_columns_all_purchases">all purchases</string>
+    <string name="trades_columns_all_sales">all sales</string>
+    <string name="trades_columns_all_in">all in %1$s</string>
     <string name="trades_coin_question">The file has %1$s, and you keep several coins with this ticker. Which of them is in the file?</string>
     <string name="trades_coin_leave_out">Leave out the trades in %1$s</string>
     <string name="trades_coin_searching">Searching CoinGecko for %1$s…</string>

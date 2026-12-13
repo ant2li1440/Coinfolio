@@ -24,8 +24,9 @@ import kotlinx.coroutines.launch
  * file leaves unclear (TradeFileQuestions) and which coins its tickers are, the user's or found in CoinGecko
  * (TradeCoinQuestions), and reading it again with the answers, says what it adds (TradePreview) and, after a
  * question, writes it to the cloud as a JSON copy is imported: only while the merged ledger keeps every coin's
- * balance. Nothing is written before the user agrees, and a file read for an account no longer open is neither
- * offered nor reported. TradeFileFlowTest pins it.
+ * balance. What it adds is said with «Колонки», what the columns were read as, for the user to correct
+ * (TradeColumnReview); the file is read again with the correction. Nothing is written before the user agrees, and a
+ * file read for an account no longer open is neither offered nor reported. TradeFileFlowTest pins it.
  */
 internal class TradeFileActions(private val activity: Activity, private val host: BackupActions.Host) {
     private val app: AppContainer get() = AppContainer.of(activity)
@@ -82,6 +83,7 @@ internal class TradeFileActions(private val activity: Activity, private val host
         private val reader = TradeFileReader(app.importPrices, zone, text(R.string.trades_sale_note))
         private val questions = TradeFileQuestions(activity, zone) { host.question() }
         private val columns = TradeColumnQuestions(activity) { host.question() }
+        private val columnReview = TradeColumnReview(activity, columns) { host.question() }
         private val coins = TradeCoinQuestions(activity, own.associate { it.id to it.name }, ::find) {
             host.question()
         }
@@ -132,8 +134,20 @@ internal class TradeFileActions(private val activity: Activity, private val host
                     if (said.coins == choices.coins) show(file, content, said) else readAgain(said, content)
                 }
                 file !is TradeFile.Planned -> told(text(R.string.trades_not_read), preview.problem(file).orEmpty())
-                preview.addsNothing(file) -> told(preview.title(file), preview.message(file))
-                keepsBalances(file.plan) -> ask(file, preview, session)
+                preview.addsNothing(file) -> told(preview.title(file), preview.message(file)) {
+                    review(file, content, choices)
+                }
+                keepsBalances(file.plan) -> ask(file, preview, session) { review(file, content, choices) }
+            }
+        }
+
+        /**
+         * Shows what the columns of [file], read from [content] with [choices], were read as; reads it again with the
+         * columns the user corrects, or says it again as it was on «Назад».
+         */
+        private fun review(file: TradeFile.Planned, content: String, choices: FileChoices) {
+            columnReview.show(file.table, file.columns, { said -> readAgain(choices.copy(columns = said), content) }) {
+                show(file, content, choices)
             }
         }
 
@@ -172,10 +186,14 @@ internal class TradeFileActions(private val activity: Activity, private val host
         }
     }
 
-    /** Asks whether to add what [file] adds; on yes, writes it, if the ledger still keeps every balance with it. */
-    private fun ask(file: TradeFile.Planned, preview: TradePreview, session: BooleanSupplier) {
+    /**
+     * Asks whether to add what [file] adds; on yes, writes it, if the ledger still keeps every balance with it.
+     * «Колонки» gives [columns] the turn.
+     */
+    private fun ask(file: TradeFile.Planned, preview: TradePreview, session: BooleanSupplier, columns: () -> Unit) {
         val plan = file.plan
         host.question().setTitle(preview.title(file)).setMessage(preview.message(file))
+            .setNeutralButton(text(R.string.trades_columns)) { _, _ -> columns() }
             .setNegativeButton(text(R.string.cancel), null)
             .setPositiveButton(text(R.string.do_import)) { _, _ ->
                 val open = session.asBoolean && host.requireRevealed() && host.requireLedgerReady()
@@ -192,9 +210,14 @@ internal class TradeFileActions(private val activity: Activity, private val host
         false
     }
 
-    /** A message with nothing to choose: [title] and [message], and a button that closes it. */
-    private fun told(title: String, message: String) {
-        host.question().setTitle(title).setMessage(message).setPositiveButton(text(R.string.close), null).show()
+    /**
+     * A message with nothing to choose: [title] and [message], and a button that closes it; with [columns], also
+     * «Колонки», which gives it the turn.
+     */
+    private fun told(title: String, message: String, columns: (() -> Unit)? = null) {
+        val told = host.question().setTitle(title).setMessage(message)
+        if (columns != null) told.setNeutralButton(text(R.string.trades_columns)) { _, _ -> columns() }
+        told.setPositiveButton(text(R.string.close), null).show()
     }
 
     /** The import is not made, for [reason]; neutral while amounts are hidden. */

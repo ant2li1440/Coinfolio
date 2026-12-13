@@ -14,9 +14,10 @@ import com.coinfolio.portfolio.data.imports.TradeRows
  * names a column and the first value in it. A column given for the market or the price is asked about once more: a
  * pair or only the coin, a price or the total. For the side and the currency of the trades, the user may say instead
  * what every row holds: all purchases or all sales, every price in dollars or in another currency. When no row of the
- * file names columns the app knows, which row names them, or that none does, is asked first. «Отмена» leaves the file
- * unread. The questions are lists made by [question]. TradeFileFlowTest, TradeColumnFlowTest and
- * TradeWholeFileFlowTest pin them.
+ * file names columns the app knows, which row names them, or that none does, is asked first. A column read wrong is
+ * corrected the same way ([change]), any column of the file offered. «Отмена» leaves the file unread. The questions
+ * are lists made by [question]. TradeFileFlowTest, TradeColumnFlowTest, TradeWholeFileFlowTest and
+ * TradeColumnReviewFlowTest pin them.
  */
 internal class TradeColumnQuestions(
     private val context: Context,
@@ -46,6 +47,14 @@ internal class TradeColumnQuestions(
     }
 
     /**
+     * Which column of [table] holds [role] instead of what [columns] say, any of them, or what every row holds, or
+     * that none does when the file is read without it (a fee, the number of a trade); gives [answered] [columns] with
+     * the answer. The coin is asked about as the market is: a pair, or only the coin.
+     */
+    fun change(table: CsvTable, columns: Columns, role: Role, answered: (Columns) -> Unit) =
+        askFor(if (role == Role.BASE) Role.PAIR else role, table, columns, columns.all(table), answered)
+
+    /**
      * Which of [table]'s first rows names its columns, or that none does; gives [answered] the columns that row names,
      * with the roles of the names known here, or none named. Gives [unanswerable] nothing when [table] has no row.
      */
@@ -59,10 +68,10 @@ internal class TradeColumnQuestions(
     }
 
     /**
-     * Which of [free], columns of [table], holds [role], or, for a role every row may share ([VALUES]), what every row
-     * holds; gives [answered] [columns] with the answer.
+     * Which of [offered], columns of [table], holds [role], or, for a role every row may share ([VALUES]), what every
+     * row holds, or, for a role the file is read without, none; gives [answered] [columns] with the answer.
      */
-    private fun askFor(role: Role, table: CsvTable, columns: Columns, free: List<Int>, answered: (Columns) -> Unit) {
+    private fun askFor(role: Role, table: CsvTable, columns: Columns, offered: List<Int>, answered: (Columns) -> Unit) {
         val names = columns.names(table)
         val title = when (role) {
             Role.PAIR -> text(R.string.trades_pair_question)
@@ -71,15 +80,21 @@ internal class TradeColumnQuestions(
             Role.PRICE -> text(R.string.trades_price_question)
             else -> text(R.string.trades_column_question, TradePreview(context).role(role))
         }
-        val labels = free.map { column ->
+        val labels = offered.map { column ->
             val name = nameOf(names, column)
             columns.sample(table, column)?.let { "$name: $it" } ?: name
         }
         val values = VALUES[role].orEmpty()
-        list(title, labels + values.map { text(it.label) }) { which ->
-            val column = free.getOrNull(which)
-            if (column == null) fix(role, values[which - free.size], columns, answered)
-            else given(role, column, names, columns, answered)
+        val none = role in columns.roles && columns.with(role, null).missing().isEmpty()
+        val nothing = if (none) listOf(text(R.string.trades_column_none)) else emptyList()
+        list(title, labels + values.map { text(it.label) } + nothing) { which ->
+            val column = offered.getOrNull(which)
+            val value = values.getOrNull(which - offered.size)
+            when {
+                column != null -> given(role, column, names, columns, answered)
+                value != null -> fix(role, value, columns, answered)
+                else -> answered(columns.with(role, null))
+            }
         }
     }
 
@@ -111,7 +126,7 @@ internal class TradeColumnQuestions(
     }
 
     /** What the file calls [column] in [names]; its number when the file leaves it unnamed. */
-    private fun nameOf(names: List<String>, column: Int): String =
+    fun nameOf(names: List<String>, column: Int): String =
         names.getOrNull(column)?.trim()?.takeIf { it.isNotEmpty() } ?: text(R.string.trades_column_unnamed, column + 1)
 
     /** A question titled [title] whose answers are [rows]; a tap on one tells [answered] which, «Отмена» nothing. */
