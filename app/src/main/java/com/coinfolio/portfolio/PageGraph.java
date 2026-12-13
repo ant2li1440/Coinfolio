@@ -37,6 +37,7 @@ final class PageGraph {
     OtherAssetsScreen others() { return home.others(); }
     InsightsScreen insights() { return home.insights(); }
     ExchangesScreen exchanges() { return home.exchanges(); }
+    WalletsScreen wallets() { return home.wallets(); }
 
     /** The top of each page; created with the activity. */
     private PageHeader header;

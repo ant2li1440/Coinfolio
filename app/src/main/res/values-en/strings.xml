@@ -294,6 +294,47 @@
     <string name="checking_key">Checking the key…</string>
     <string name="keys_not_kept">Keys are not kept when the screen is made again: paste them once more.</string>
 
+    <string name="wallets_title">Addresses</string>
+    <string name="wallets_read_only">Read only</string>
+    <string name="wallets_intro">Public addresses on Bitcoin, Ethereum, Arbitrum, Base, BSC and Solana. Coinfolio reads their balances from the networks\' public nodes, straight from this phone — no keys, no signing. The addresses are kept on this phone only.</string>
+    <string name="wallets_footer">Address balances are shown for checking and are not added to the portfolio value.</string>
+    <string name="follow_address">Add address</string>
+    <string name="wallets_refreshing">Refreshing addresses…</string>
+    <string name="wallets_prices_failed">Prices were not refreshed: the earlier ones are shown.</string>
+    <string name="networks_not_read">Could not read: %1$s</string>
+    <string name="address_not_read_yet">Not read yet</string>
+    <string name="then_empty">" · no coins"</string>
+    <string name="rename">Rename</string>
+    <string name="stop_following">Unfollow</string>
+    <string name="follow">Follow</string>
+    <string name="address_hint">Address</string>
+    <string name="address_name_hint">Name, if you like</string>
+    <string name="follow_address_steps">Paste a public address on Bitcoin, Ethereum (the same one serves Arbitrum, Base and BSC) or Solana.</string>
+    <string name="never_secret">Never type a recovery phrase or a private key: whoever knows them owns the wallet. Coinfolio will not take them.</string>
+    <string name="address_not_kept">Paste the address once more: what is typed in this field is not kept when the screen is made again.</string>
+    <string name="refused_empty">Paste an address.</string>
+    <string name="refused_secret_words">This is a recovery phrase, not an address: whoever knows it owns the wallet. The field was cleared — clear the phrase from the clipboard too.</string>
+    <string name="refused_private_key">This is a private key, not an address: whoever knows it owns the wallet. The field was cleared — clear the key from the clipboard too.</string>
+    <string name="refused_extended_key">This is an extended key (xpub), not supported yet. Paste a single address.</string>
+    <string name="refused_test_network">This is a test network address: its coins are worth nothing.</string>
+    <string name="refused_checksum">The address has a typo: its checksum does not match.</string>
+    <string name="refused_unknown">This is not a Bitcoin, Ethereum-compatible or Solana address.</string>
+    <string name="already_followed">This address is already on the list.</string>
+    <plurals name="address_name_too_long">
+        <item quantity="one">The name can be at most %1$d character long.</item>
+        <item quantity="other">The name can be at most %1$d characters long.</item>
+    </plurals>
+    <plurals name="too_many_addresses">
+        <item quantity="one">You can follow at most %1$d address.</item>
+        <item quantity="other">You can follow at most %1$d addresses.</item>
+    </plurals>
+    <string name="address_name">Address name</string>
+    <string name="stop_following_address">Unfollow “%1$s”?</string>
+    <string name="stop_following_message">The address and its last balances will be removed from this phone. The wallet itself is not affected.</string>
+    <string name="refresh_addresses">Refresh addresses</string>
+    <string name="rename_named">Rename “%1$s”</string>
+    <string name="stop_following_named">Unfollow “%1$s”</string>
+
     <string name="all_assets_in_one_place">All your assets in one place</string>
     <string name="sign_in_to_open_portfolio">Sign in to open your portfolio, purchases and value history.</string>
     <string name="sign_in_with_google">Sign in with Google</string>

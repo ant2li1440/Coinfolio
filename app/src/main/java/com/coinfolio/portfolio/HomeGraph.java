@@ -1,5 +1,8 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
+import com.coinfolio.portfolio.ui.kit.ButtonLook;
+import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
@@ -11,8 +14,8 @@ import java.util.*;
 
 /**
  * Builds the home page and the parts reached from it once, for PageGraph: the page, its top, the coin rows,
- * «Другие активы», «Сегодня» and «Анализ портфеля», «Биржи». Each is wired to the activity through its Host,
- * as in PageGraph; the rest of the app gets them from PageGraph under the same names.
+ * «Другие активы», «Сегодня» and «Анализ портфеля», «Биржи» and the addresses under them. Each is wired to the
+ * activity through its Host, as in PageGraph; the rest of the app gets them from PageGraph under the same names.
  */
 final class HomeGraph {
     private final MainActivity a;
@@ -71,6 +74,29 @@ final class HomeGraph {
             @Override public FormMemory forms(){return a.formMemory;}
         });
         return exchangesScreen;
+    }
+
+    /** The «Адреса» part of the «Биржи» page, under the exchanges; created with the activity. */
+    private WalletsScreen walletsScreen;
+
+    WalletsScreen wallets(){
+        if(walletsScreen==null)walletsScreen=new WalletsScreen(a,new WalletsHost(){
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public ExchangesColors colors(){
+                ViewKit kit=a.kit;
+                return new ExchangesColors(kit.ink,kit.muted,kit.line,kit.positive,
+                        a.amounts.balancesHidden?kit.muted:kit.negative);
+            }
+            @Override public ButtonLook buttonLook(){return a.kit.pageButtonLook(0);}
+            @Override public FormLook formLook(){return a.kit.formLook();}
+            @Override public java.util.function.BooleanSupplier motion(){return a.kit.motion();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
+            @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
+            @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
+            @Override public void redraw(){if("exchanges".equals(a.nav.selectedSection))a.requestRender();}
+            @Override public FormMemory forms(){return a.formMemory;}
+        });
+        return walletsScreen;
     }
 
     /** The top of the home page and the coins' 24-hour moves; created with the activity. */

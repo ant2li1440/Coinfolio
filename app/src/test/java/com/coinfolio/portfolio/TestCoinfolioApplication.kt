@@ -5,11 +5,15 @@ import android.view.Choreographer
 import android.view.View
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import com.coinfolio.portfolio.data.FxHistory
+import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.SaidCrashReports
+import com.coinfolio.portfolio.data.wallets.AddressReader
+import com.coinfolio.portfolio.data.wallets.WalletTransport
 import java.io.File
 import java.io.IOException
 import java.lang.reflect.Method
 import kotlin.coroutines.ContinuationInterceptor
+import kotlinx.coroutines.Dispatchers
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.TestLifecycleApplication
 import org.robolectric.util.ReflectionHelpers
@@ -32,12 +36,18 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplication {
     /**
      * Crashlytics is not told the settings' choice: a stand-in is, which the tests read (CrashReportsTest). The daily
-     * rates of the display currency are not asked of Frankfurter: there are none unless a test puts its own.
+     * rates of the display currency are not asked of Frankfurter: there are none unless a test puts its own. The
+     * followed addresses are not read from the networks' nodes nor priced: each network fails to answer.
      */
     override fun onCreate() {
         container.replaceCrashReports(SaidCrashReports())
         val offline = FxHistory.Source { _, _, _ -> throw IOException("no network in unit tests") }
         container.replaceFxHistory(FxHistory(File(cacheDir, "fx-rates"), offline))
+        container.replaceWalletNetwork(
+            AddressReader(OfflineNodes)::read,
+            { PriceChain.Answer(null, "no network in unit tests") },
+            Dispatchers.IO,
+        )
         super.onCreate()
     }
 
@@ -73,6 +83,13 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
             ?.takeIf { it.javaClass.name == "$ANIMATORS\$MyFrameCallbackProvider" }
             ?.let { ReflectionHelpers.getField<Choreographer>(it, "mChoreographer") }
         return listOfNotNull(compose, animators).distinct()
+    }
+
+    /** The networks' nodes as a test without the network finds them: none answers. */
+    private object OfflineNodes : WalletTransport {
+        override fun get(url: String): String = throw IOException("no network in unit tests")
+
+        override fun post(url: String, json: String): String = throw IOException("no network in unit tests")
     }
 
     private companion object {

@@ -105,6 +105,7 @@ final class AccountSwitch {
         if (OtherAssetsScreen.KIND.equals(kind)) a.pages.others().reopen(args);
         else if (BooksScreen.KIND.equals(kind)) a.pages.booksScreen().reopen(args);
         else if (ExchangesScreen.KIND.equals(kind)) a.pages.exchanges().reopen(args);
+        else if (WalletForms.KIND.equals(kind)) a.pages.wallets().reopen(args);
         else a.services.forms().reopen(kind, args);
     }
 
