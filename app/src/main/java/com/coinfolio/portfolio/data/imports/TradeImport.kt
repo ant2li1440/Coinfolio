@@ -69,13 +69,21 @@ object TradeImport {
         return legs.map { it to trade.date }
     }
 
-    /** What [rows] add to [ledger], their trades made into records by [records]. */
-    fun plan(rows: List<FileRow>, records: TradeRecords, ledger: Ledger): ImportPlan {
+    /**
+     * What [rows] add to [ledger], their trades made into records by [records]; a coin added gets its name from
+     * [names] (by id), or its symbol.
+     */
+    fun plan(
+        rows: List<FileRow>,
+        records: TradeRecords,
+        ledger: Ledger,
+        names: Map<String, String> = emptyMap(),
+    ): ImportPlan {
         val reads = rows.filterIsInstance<FileRow.Read>()
         val outcomes = reads.map { it.line }.zip(records.of(reads.map { it.trade })).toMap()
         val symbols = reads.flatMap { listOf(it.trade.paid.leg, it.trade.received.leg) }
             .filterIsInstance<Leg.Coin>().associate { it.id to it.symbol }
-        val plan = Plan(ledger, symbols)
+        val plan = Plan(ledger, symbols, names)
         for (row in rows) {
             when (row) {
                 is FileRow.Skipped -> plan.leftOut += LeftOut.NotATrade(row.line, row.problem)
@@ -85,7 +93,11 @@ object TradeImport {
         return ImportPlan(plan.purchases, plan.operations, plan.assets.values.toList(), plan.leftOut)
     }
 
-    private class Plan(private val ledger: Ledger, private val symbols: Map<String, String>) {
+    private class Plan(
+        private val ledger: Ledger,
+        private val symbols: Map<String, String>,
+        private val names: Map<String, String>,
+    ) {
         val purchases = mutableListOf<Purchase>()
         val operations = mutableListOf<BalanceOperation>()
         val assets = LinkedHashMap<String, Portfolio.Asset>()
@@ -130,7 +142,7 @@ object TradeImport {
         private fun coin(id: String) {
             if (id in ledger.coins || id in assets || Portfolio.ASSETS.any { it.id == id }) return
             val symbol = symbols[id] ?: id.uppercase(Locale.ROOT)
-            assets[id] = Portfolio.Asset(id, symbol, symbol, GLYPH)
+            assets[id] = Portfolio.Asset(id, symbol, names[id] ?: symbol, GLYPH)
         }
     }
 }

@@ -73,6 +73,20 @@ class TradeImportTest {
         assertEquals(4, plan.purchases.size)
     }
 
+    /** A coin the user found by a search keeps the name found; one the file names alone gets its symbol. */
+    @Test fun aCoinAddedGetsTheNameFoundForIt() {
+        val rows = listOf(
+            read(1, Amount(Leg.Usd, 10.0), Amount(xyz, 100.0)),
+            read(2, Amount(Leg.Usd, 5.0), Amount(Leg.Coin("abc-coin", "ABC"), 50.0)),
+        )
+        val plan = TradeImport.plan(rows, records(), empty, mapOf("xyz-token" to "XYZ Token", "other" to "Other"))
+        assertEquals(
+            listOf(listOf("xyz-token", "XYZ", "XYZ Token"), listOf("abc-coin", "ABC", "ABC")),
+            plan.assets.map { listOf(it.id, it.symbol, it.name) },
+        )
+        plan.assets.forEach(Portfolio::validateAsset)
+    }
+
     @Test fun aCoinOnlyPaidAFeeInIsNotAdded() {
         val rows = listOf(
             read(1, Amount(Leg.Usd, 600.0), Amount(bitcoin, 0.01), Amount(xyz, 10.0), date = "2024-03-11"),

@@ -1123,4 +1123,10 @@
     <!-- Asked when the user keeps several coins under a ticker of a trades file: which one the file means. -->
     <string name="trades_coin_question">В файле есть %1$s, а у вас несколько монет с этим тикером. Какая из них в файле?</string>
     <string name="trades_coin_leave_out">Пропустить сделки с %1$s</string>
+    <!-- Asked when no coin the app knows has a ticker of a trades file: which of the coins CoinGecko finds it is. -->
+    <string name="trades_coin_searching">Ищу монету %1$s в CoinGecko…</string>
+    <string name="trades_coin_unknown_question">В файле есть %1$s, а в приложении такой монеты нет. Какая это монета?</string>
+    <string name="trades_coin_not_found">В CoinGecko нет монеты %1$s</string>
+    <string name="trades_coin_search_failed">Поиск монеты %1$s не удался. %2$s</string>
+    <string name="trades_coin_search_again">Искать снова</string>
 </resources>

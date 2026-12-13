@@ -179,6 +179,20 @@ class TradeFileReaderTest {
         assertEquals(emptyList<Ticker>(), planned(read(trades)).unmatched())
     }
 
+    @Test fun aCoinTheUserFoundIsAddedUnderTheNameFound() {
+        val text = "Time,Pair,Side,Price,Quantity\n2024-03-10,XYZUSDT,BUY,2,100"
+        val choices = FileChoices(
+            coins = mapOf("XYZ" to Leg.Coin("xyz-token", "XYZ")),
+            names = mapOf("xyz-token" to "XYZ Token"),
+        )
+        val file = planned(read(text, choices = choices))
+        assertEquals(listOf("xyz-token"), file.plan.purchases.map { it.coin })
+        assertEquals(
+            listOf(listOf("xyz-token", "XYZ", "XYZ Token")),
+            file.plan.assets.map { listOf(it.id, it.symbol, it.name) },
+        )
+    }
+
     @Test fun theCoinsTheUserKeepsNameTheTickers() {
         val mine = Portfolio.Asset("my-btc", "BTC", "My bitcoin", "B")
         val text = "Time,Pair,Side,Price,Quantity\n2024-03-10,BTCUSDT,BUY,60000,0.01"
