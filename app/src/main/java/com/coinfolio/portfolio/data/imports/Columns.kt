@@ -41,37 +41,47 @@ enum class Role {
 /**
  * Which column of a trades file holds what: the file names its columns in row [header] of its table, or names none
  * ([NONE]: every row is a trade's), and each role of [roles] is in one column, each column holding one role at most.
+ * A role no column holds may be [fixed]: the user said what it is in every row (every trade a purchase, every price
+ * in dollars).
  */
-data class Columns(val header: Int, val roles: Map<Role, Int>) {
+data class Columns(val header: Int, val roles: Map<Role, Int>, val fixed: Map<Role, String> = emptyMap()) {
     /** The column of [role]; null when none holds it. */
     fun of(role: Role): Int? = roles[role]
 
     /**
      * What rows still need to become trades, in the order of [Role]: the time, the market (a pair, or both its
-     * tickers), the side, the quantity, and a price or a total (missing, it is asked for as a price). Empty when
-     * nothing is missing.
+     * tickers), the side, the quantity, and a price or a total (missing, it is asked for as a price). A role is there
+     * when a column holds it or it is [fixed]. Empty when nothing is missing.
      */
     fun missing(): List<Role> {
         val needed = mutableListOf<Role>()
-        for (role in listOf(Role.TIME, Role.SIDE, Role.QUANTITY)) if (role !in roles) needed += role
-        val base = Role.BASE in roles
-        val quote = Role.QUOTE in roles
+        for (role in listOf(Role.TIME, Role.SIDE, Role.QUANTITY)) if (!has(role)) needed += role
+        val base = has(Role.BASE)
+        val quote = has(Role.QUOTE)
         val market = when {
-            Role.PAIR in roles || base && quote -> null
+            has(Role.PAIR) || base && quote -> null
             base -> Role.QUOTE
             quote -> Role.BASE
             else -> Role.PAIR
         }
         if (market != null) needed += market
-        if (Role.PRICE !in roles && Role.TOTAL !in roles) needed += Role.PRICE
+        if (!has(Role.PRICE) && !has(Role.TOTAL)) needed += Role.PRICE
         return needed.sortedBy { it.ordinal }
     }
 
-    /** These columns with [role] in [column], or in none when [column] is null; a role that was there leaves. */
+    private fun has(role: Role): Boolean = role in roles || role in fixed
+
+    /**
+     * These columns with [role] in [column], or in none when [column] is null; a role that was there leaves, and
+     * [role] is no longer fixed.
+     */
     fun with(role: Role, column: Int?): Columns {
         val kept = roles.filter { (other, at) -> other != role && at != column }
-        return Columns(header, if (column == null) kept else kept + (role to column))
+        return Columns(header, if (column == null) kept else kept + (role to column), fixed - role)
     }
+
+    /** These columns with [role] [value] in every row, in no column. */
+    fun fixing(role: Role, value: String): Columns = Columns(header, roles - role, fixed + (role to value))
 
     /** The names [table] gives its columns in row [header]; none when it names none. */
     fun names(table: CsvTable): List<String> = table.rows.getOrNull(header).orEmpty()

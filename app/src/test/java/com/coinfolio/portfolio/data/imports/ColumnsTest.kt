@@ -152,6 +152,24 @@ class ColumnsTest {
         assertNull(Columns(3, emptyMap()).sample(table, 0))
     }
 
+    /** A role the user says is the same in every row is not missing, and leaves once a column is given for it. */
+    @Test fun aRoleFixedForEveryRowIsNotMissing() {
+        val columns = Columns(0, mapOf(Role.TIME to 0, Role.BASE to 1, Role.PRICE to 2, Role.QUANTITY to 3))
+        assertEquals(listOf(Role.QUOTE, Role.SIDE), columns.missing())
+        val fixed = columns.fixing(Role.QUOTE, "USD").fixing(Role.SIDE, "buy")
+        assertEquals(emptyList<Role>(), fixed.missing())
+        assertEquals(mapOf(Role.QUOTE to "USD", Role.SIDE to "buy"), fixed.fixed)
+        assertNull(fixed.of(Role.SIDE))
+        // The quote alone fixed: the coin is still missing.
+        val sides = mapOf(Role.TIME to 0, Role.SIDE to 1, Role.PRICE to 2, Role.QUANTITY to 3)
+        assertEquals(listOf(Role.BASE), Columns(0, sides).fixing(Role.QUOTE, "EUR").missing())
+        // A column given for a fixed role takes its place; fixed again, the role leaves its column.
+        val given = fixed.with(Role.SIDE, 4)
+        assertEquals(Columns(0, columns.roles + (Role.SIDE to 4), mapOf(Role.QUOTE to "USD")), given)
+        val sold = mapOf(Role.QUOTE to "USD", Role.SIDE to "sell")
+        assertEquals(Columns(0, columns.roles, sold), given.fixing(Role.SIDE, "sell"))
+    }
+
     /**
      * A file naming no column: each column of its widest row may be chosen, with its value from the first row on. A row
      * the user says names the columns is read as the names found are.

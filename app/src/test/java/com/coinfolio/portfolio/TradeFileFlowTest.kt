@@ -249,7 +249,10 @@ class TradeFileFlowTest : TradeFlowTest() {
         assertEquals(listOf(0.01, 60_000.0), listOf(bought.quantity, bought.price))
     }
 
-    /** A market given as only the coin leaves its currency to ask for, among the columns still left. */
+    /**
+     * A market given as only the coin leaves its currency to ask for, among the columns still left, or as what every
+     * price is in (TradeWholeFileFlowTest).
+     */
     @Test fun aColumnGivenForTheMarketMayBeOnlyTheCoinThenItsCurrencyIsAskedFor() {
         read(file("Date(UTC),Ticker,Cur,Side,Price,Executed\n2024-03-10 14:05:09,BTC,USDT,BUY,60000,0.01\n"))
         val market = next(null)
@@ -265,8 +268,11 @@ class TradeFileFlowTest : TradeFlowTest() {
         )
         UiDialogs.choose(what, 1)
         val currency = next(what)
-        assertEquals("Какая колонка файла — это «валюта сделки»?", UiDialogs.title(currency))
-        assertEquals(listOf("Cur: USDT"), UiDialogs.items(currency))
+        assertEquals("Где в файле валюта сделки?", UiDialogs.title(currency))
+        assertEquals(
+            listOf("Cur: USDT", "Все цены и суммы — в долларах (USD)", "Все цены и суммы — в другой валюте…"),
+            UiDialogs.items(currency),
+        )
         assertEquals("Not read again before the last answer", toasts, ShadowToast.shownToastCount())
         UiDialogs.choose(currency, 0)
         val question = next(currency)
@@ -289,13 +295,14 @@ class TradeFileFlowTest : TradeFlowTest() {
         val told = next(null)
         assertEquals(listOf("Файл сделок не прочитан", "В файле нет колонок: количество", null, "Закрыть"), said(told))
         UiDialogs.positive(told).press()
-        read(file("Date(UTC),Ticker,Side,Price,Executed\n2024-03-10 14:05:09,BTC,BUY,60000,0.01\n"))
+        // Ticker, a pair, takes the last column: none is left for the quantity.
+        read(file("Date(UTC),Ticker,Side,Price\n2024-03-10 14:05:09,BTCUSDT,BUY,60000\n"))
         val market = next(told)
         UiDialogs.choose(market, 0)
         val what = next(market)
-        UiDialogs.choose(what, 1)
+        UiDialogs.choose(what, 0)
         assertEquals(
-            listOf("Файл сделок не прочитан", "В файле нет колонок: валюта сделки", null, "Закрыть"),
+            listOf("Файл сделок не прочитан", "В файле нет колонок: количество", null, "Закрыть"),
             said(next(what)),
         )
         verify(cloud, never()).importPortfolio(any(), any(), any(), any())

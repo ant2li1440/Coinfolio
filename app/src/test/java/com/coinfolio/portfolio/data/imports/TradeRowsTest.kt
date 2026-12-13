@@ -279,6 +279,34 @@ class TradeRowsTest {
         )
     }
 
+    /** A role no column holds is what the user said for every row: the side, the quote (a fee without an asset too). */
+    @Test fun aRoleNoColumnHoldsIsWhatTheUserSaidForEveryRow() {
+        val table = CsvTable(
+            ',',
+            listOf(
+                listOf("Date", "Coin", "Price", "Quantity", "Fee"),
+                listOf("2024-03-10 12:00:00", "BTC", "60000", "0.01", "6"),
+                listOf("2024-03-11 09:30:00", "eth", "3000", "0.5", ""),
+            ),
+        )
+        val guessed = requireNotNull(Columns.guess(table))
+        assertEquals(listOf(Role.QUOTE, Role.SIDE), guessed.missing())
+        val euro = Leg.Money("EUR")
+        val sold = guessed.fixing(Role.QUOTE, "eur").fixing(Role.SIDE, TradeRows.SELL)
+        val sales = TradeRows(table, sold, Tickers(emptyList()), FileNumbers('.'), FileDates(ZoneOffset.UTC)).read()
+        assertEquals(
+            listOf("2024-03-10", Amount(bitcoin, 0.01), Amount(euro, 600.0), Amount(euro, 6.0)),
+            figures(trade(sales[0])),
+        )
+        assertEquals(listOf("2024-03-11", Amount(ether, 0.5), Amount(euro, 1500.0), null), figures(trade(sales[1])))
+        val bought = guessed.fixing(Role.QUOTE, "USD").fixing(Role.SIDE, TradeRows.BUY)
+        val buys = TradeRows(table, bought, Tickers(emptyList()), FileNumbers('.'), FileDates(ZoneOffset.UTC)).read()
+        assertEquals(
+            listOf("2024-03-10", Amount(Leg.Usd, 600.0), Amount(bitcoin, 0.01), Amount(Leg.Usd, 6.0)),
+            figures(trade(buys[0])),
+        )
+    }
+
     @Test fun columnsMissingForTradesAreNotRead() {
         val table = CsvTable(',', listOf(listOf("Date", "Pair", "Side")))
         val columns = requireNotNull(Columns.guess(table))

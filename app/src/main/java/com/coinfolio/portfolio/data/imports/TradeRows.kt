@@ -44,7 +44,8 @@ sealed class FileRow {
  * - a fee whose asset is not written is in the quote, and a fee of 0 or of nothing written is none;
  * - the signs of figures are not looked at: the side says which way the trade went;
  * - a market in a pair column is split into its tickers; without one, the coin and its quote have columns of their own;
- * - a ticker is the coin [chosen] gives for its symbol (in upper case), the user's choice, else what [tickers] says.
+ * - a ticker is the coin [chosen] gives for its symbol (in upper case), the user's choice, else what [tickers] says;
+ * - a role no column holds is what the user said for every row ([Columns.fixed]): a side of [BUY] or [SELL], a quote.
  *
  * A trade's key is the exchange's number of it with its market, when the file has one, else the cells of its row:
  * both are the same each time the file is read. Empty rows and rows repeating the names are left out.
@@ -134,8 +135,8 @@ class TradeRows(
         private fun filled(role: Role): Boolean = columns.of(role)?.let { cells.getOrNull(it) }.orEmpty().isNotBlank()
 
         private fun text(role: Role): String {
-            val text = columns.of(role)?.let { cells.getOrNull(it) }.orEmpty().trim()
-            return text.ifEmpty { throw Skip(RowProblem.Empty(role)) }
+            val text = columns.of(role)?.let { cells.getOrNull(it) } ?: columns.fixed[role]
+            return text.orEmpty().trim().ifEmpty { throw Skip(RowProblem.Empty(role)) }
         }
     }
 
@@ -146,8 +147,14 @@ class TradeRows(
         /** Between the parts of a key: a character no file's cell has. */
         private const val KEY_SEPARATOR = "\u0000"
 
-        private val BUYS = setOf("buy", "b", "bought", "покупка", "купля", "купить", "куплено")
-        private val SELLS = setOf("sell", "s", "sold", "продажа", "продать", "продано")
+        /** The side of a purchase, as the user gives it for every row of a file without a side. */
+        const val BUY = "buy"
+
+        /** The side of a sale, as the user gives it for every row of a file without a side. */
+        const val SELL = "sell"
+
+        private val BUYS = setOf(BUY, "b", "bought", "покупка", "купля", "купить", "куплено")
+        private val SELLS = setOf(SELL, "s", "sold", "продажа", "продать", "продано")
 
         /** The columns whose cells are numbers. */
         private val NUMBERS = listOf(Role.QUANTITY, Role.PRICE, Role.TOTAL, Role.FEE)

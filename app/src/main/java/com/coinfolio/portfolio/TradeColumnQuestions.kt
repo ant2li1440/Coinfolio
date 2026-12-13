@@ -6,14 +6,17 @@ import com.coinfolio.portfolio.data.imports.Columns
 import com.coinfolio.portfolio.data.imports.CsvTable
 import com.coinfolio.portfolio.data.imports.FileChoices
 import com.coinfolio.portfolio.data.imports.Role
+import com.coinfolio.portfolio.data.imports.TradeRows
 
 /**
  * The columns a trades file names but the app does not know, asked of the user one question after another: for
  * each thing the rows still need ([Columns.missing]), which of the columns holding nothing yet holds it. Each answer
  * names a column and the first value in it. A column given for the market or the price is asked about once more: a
- * pair or only the coin, a price or the total. When no row of the file names columns the app knows, which row names
- * them, or that none does, is asked first. «Отмена» leaves the file unread. The questions are lists made by
- * [question]. TradeFileFlowTest and TradeColumnFlowTest pin them.
+ * pair or only the coin, a price or the total. For the side and the currency of the trades, the user may say instead
+ * what every row holds: all purchases or all sales, every price in dollars or in another currency. When no row of the
+ * file names columns the app knows, which row names them, or that none does, is asked first. «Отмена» leaves the file
+ * unread. The questions are lists made by [question]. TradeFileFlowTest, TradeColumnFlowTest and
+ * TradeWholeFileFlowTest pin them.
  */
 internal class TradeColumnQuestions(
     private val context: Context,
@@ -21,7 +24,8 @@ internal class TradeColumnQuestions(
 ) {
     /**
      * Asks which columns of [table] hold what [columns] still miss and gives [answered] what the user said, added to
-     * [choices]; gives [unanswerable] the columns as they are when no column is left for what they miss.
+     * [choices]; gives [unanswerable] the columns as they are when no column is left and something they miss can only
+     * be in a column.
      */
     fun ask(
         table: CsvTable,
@@ -30,12 +34,14 @@ internal class TradeColumnQuestions(
         answered: (FileChoices) -> Unit,
         unanswerable: (Columns) -> Unit,
     ) {
-        val role = columns.missing().firstOrNull()
+        val missing = columns.missing()
         val free = columns.free(table)
         when {
-            role == null -> answered(choices.copy(columns = columns))
-            free.isEmpty() -> unanswerable(columns)
-            else -> askFor(role, table, columns, free) { said -> ask(table, said, choices, answered, unanswerable) }
+            missing.isEmpty() -> answered(choices.copy(columns = columns))
+            free.isEmpty() && missing.any { it !in VALUES } -> unanswerable(columns)
+            else -> askFor(missing.first(), table, columns, free) { said ->
+                ask(table, said, choices, answered, unanswerable)
+            }
         }
     }
 
@@ -52,11 +58,16 @@ internal class TradeColumnQuestions(
         }
     }
 
-    /** Which of [free], columns of [table], holds [role]; gives [answered] [columns] with the answer. */
+    /**
+     * Which of [free], columns of [table], holds [role], or, for a role every row may share ([VALUES]), what every row
+     * holds; gives [answered] [columns] with the answer.
+     */
     private fun askFor(role: Role, table: CsvTable, columns: Columns, free: List<Int>, answered: (Columns) -> Unit) {
         val names = columns.names(table)
         val title = when (role) {
             Role.PAIR -> text(R.string.trades_pair_question)
+            Role.QUOTE -> text(R.string.trades_quote_question)
+            Role.SIDE -> text(R.string.trades_side_question)
             Role.PRICE -> text(R.string.trades_price_question)
             else -> text(R.string.trades_column_question, TradePreview(context).role(role))
         }
@@ -64,15 +75,38 @@ internal class TradeColumnQuestions(
             val name = nameOf(names, column)
             columns.sample(table, column)?.let { "$name: $it" } ?: name
         }
-        list(title, labels) { which ->
-            val column = free[which]
-            val kinds = KINDS[role]
-            if (kinds == null) {
-                answered(columns.with(role, column))
-            } else {
-                val what = text(R.string.trades_column_what, nameOf(names, column))
-                list(what, kinds.map { text(it.second) }) { kind -> answered(columns.with(kinds[kind].first, column)) }
-            }
+        val values = VALUES[role].orEmpty()
+        list(title, labels + values.map { text(it.label) }) { which ->
+            val column = free.getOrNull(which)
+            if (column == null) fix(role, values[which - free.size], columns, answered)
+            else given(role, column, names, columns, answered)
+        }
+    }
+
+    /**
+     * Gives [answered] [columns] with [role] in [column], named in [names]; a column that may hold either of two roles
+     * ([KINDS]) is asked about once more.
+     */
+    private fun given(role: Role, column: Int, names: List<String>, columns: Columns, answered: (Columns) -> Unit) {
+        val kinds = KINDS[role] ?: return answered(columns.with(role, column))
+        val what = text(R.string.trades_column_what, nameOf(names, column))
+        list(what, kinds.map { text(it.second) }) { kind -> answered(columns.with(kinds[kind].first, column)) }
+    }
+
+    /** Gives [answered] [columns] with [role] [value] in every row; a value of none is a currency the user chooses. */
+    private fun fix(role: Role, value: Value, columns: Columns, answered: (Columns) -> Unit) {
+        val fixed = value.value ?: return askCurrency { code -> answered(columns.fixing(role, code)) }
+        answered(columns.fixing(role, fixed))
+    }
+
+    /**
+     * Which currency, other than dollars, every price of the file is in, the phone's country's first
+     * ([PurchaseForm.currencies]); gives [chosen] its code.
+     */
+    private fun askCurrency(chosen: (String) -> Unit) {
+        val codes = PurchaseForm.currencies(LocalCurrency.of(context)).filter { it != USD }
+        list(text(R.string.trades_currency_question), codes.map { PurchaseForm.currencyRow(it) }) { which ->
+            chosen(codes[which])
         }
     }
 
@@ -90,7 +124,21 @@ internal class TradeColumnQuestions(
 
     private fun text(@StringRes id: Int, vararg args: Any): String = Texts.get(context, id, *args)
 
+    /** An answer saying what every row holds, in no column: [value], or, when null, a currency the user chooses. */
+    private class Value(@StringRes val label: Int, val value: String?)
+
     private companion object {
+        const val USD = "USD"
+
+        /** What every row may hold instead of a column, for the roles a file may leave out, in the answers' order. */
+        val VALUES: Map<Role, List<Value>> = mapOf(
+            Role.QUOTE to listOf(Value(R.string.trades_quote_usd, USD), Value(R.string.trades_quote_other, null)),
+            Role.SIDE to listOf(
+                Value(R.string.trades_side_buys, TradeRows.BUY),
+                Value(R.string.trades_side_sells, TradeRows.SELL),
+            ),
+        )
+
         /** How many of a file's first rows are offered as the names of its columns. */
         const val ROWS_SHOWN = 8
 
