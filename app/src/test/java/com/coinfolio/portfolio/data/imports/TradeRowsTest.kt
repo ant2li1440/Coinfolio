@@ -250,6 +250,35 @@ class TradeRowsTest {
         assertNull(TradeRows.twoWayDate(plain, columns))
     }
 
+    /**
+     * A file naming no column, with the columns the user said: every row is read, the first one too, and its numbers
+     * and dates tell their mark and order.
+     */
+    @Test fun aFileNamingNoColumnHasATradeInEveryRow() {
+        val table = CsvTable(
+            ',',
+            listOf(
+                listOf("25/03/2024 12:00", "ETHUSDT", "BUY", "3000", "0,5"),
+                listOf("10/04/2024 09:30", "ETHUSDT", "SELL", "3200", "1"),
+            ),
+        )
+        val roles = mapOf(Role.TIME to 0, Role.PAIR to 1, Role.SIDE to 2, Role.PRICE to 3, Role.QUANTITY to 4)
+        val columns = Columns(Columns.NONE, roles)
+        assertEquals(',', TradeRows.markOf(table, columns))
+        assertEquals(Order.DAY_FIRST, TradeRows.orderOf(table, columns))
+        val dates = FileDates(ZoneOffset.UTC, Order.DAY_FIRST)
+        val rows = TradeRows(table, columns, Tickers(emptyList()), FileNumbers(','), dates).read()
+        assertEquals(listOf(0, 1), rows.map { it.line })
+        assertEquals(
+            listOf("2024-03-25", Amount(Leg.Usd, 1500.0), Amount(ether, 0.5)),
+            figures(trade(rows[0])).take(3),
+        )
+        assertEquals(
+            listOf("2024-04-10", Amount(ether, 1.0), Amount(Leg.Usd, 3200.0)),
+            figures(trade(rows[1])).take(3),
+        )
+    }
+
     @Test fun columnsMissingForTradesAreNotRead() {
         val table = CsvTable(',', listOf(listOf("Date", "Pair", "Side")))
         val columns = requireNotNull(Columns.guess(table))

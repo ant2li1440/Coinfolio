@@ -61,9 +61,9 @@ class TradeRows(
         require(columns.missing().isEmpty()) { "columns missing: ${columns.missing()}" }
     }
 
-    /** Each row under the names, in the order of the file. */
+    /** Each row under the names (each row, when the file names no column), in the order of the file. */
     fun read(): List<FileRow> {
-        val names = table.rows[columns.header]
+        val names = columns.names(table)
         return table.rows.withIndex().drop(columns.header + 1)
             .filter { (_, cells) -> cells.any { it.isNotBlank() } && cells != names }
             .map { (line, cells) -> Cells(cells).row(line) }

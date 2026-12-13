@@ -151,4 +151,29 @@ class ColumnsTest {
         assertNull(columns.sample(table, 6))
         assertNull(Columns(3, emptyMap()).sample(table, 0))
     }
+
+    /**
+     * A file naming no column: each column of its widest row may be chosen, with its value from the first row on. A row
+     * the user says names the columns is read as the names found are.
+     */
+    @Test fun theColumnsOfAFileNamingNoneOrNamingThemInARowTheUserSays() {
+        val table = table(
+            listOf("2024-03-10", "BTCUSDT", "BUY"),
+            listOf("2024-03-11", "ETHUSDT", "SELL", "0.5", "1500"),
+            listOf("Zeit", "Date", "Kurs", "Side"),
+        )
+        val unnamed = Columns.UNNAMED
+        assertEquals(Columns(Columns.NONE, emptyMap()), unnamed)
+        assertEquals(emptyList<String>(), unnamed.names(table))
+        assertEquals(listOf(0, 1, 2, 3, 4), unnamed.free(table))
+        assertEquals(listOf(0, 2, 3, 4), unnamed.with(Role.PAIR, 1).free(table))
+        assertEquals("2024-03-10", unnamed.sample(table, 0))
+        assertEquals("0.5", unnamed.sample(table, 3))
+        val named = Columns.namedIn(table, 2)
+        assertEquals(Columns(2, mapOf(Role.TIME to 1, Role.SIDE to 3)), named)
+        assertEquals(listOf("Zeit", "Date", "Kurs", "Side"), named.names(table))
+        assertEquals(listOf(0, 2), named.free(table))
+        assertEquals(Columns(0, emptyMap()), Columns.namedIn(table, 0))
+        assertEquals(emptyList<Int>(), unnamed.free(CsvTable(',', emptyList())))
+    }
 }

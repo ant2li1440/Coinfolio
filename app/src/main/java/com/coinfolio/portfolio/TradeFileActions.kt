@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
 import com.coinfolio.portfolio.data.BackupFiles
+import com.coinfolio.portfolio.data.imports.Columns
 import com.coinfolio.portfolio.data.imports.FileChoices
 import com.coinfolio.portfolio.data.imports.ImportPlan
 import com.coinfolio.portfolio.data.imports.Ledger
@@ -124,11 +125,7 @@ internal class TradeFileActions(private val activity: Activity, private val host
             val preview = TradePreview(activity)
             val unasked = (file as? TradeFile.Planned)?.let { coins.unasked(it, choices) }.orEmpty()
             when {
-                file is TradeFile.NoColumns && file.columns != null ->
-                    columns.ask(file.table, file.columns, choices, { said -> readAgain(said, content) }) { said ->
-                        val lacking = TradeFile.NoColumns(file.table, said)
-                        told(text(R.string.trades_not_read), preview.problem(lacking).orEmpty())
-                    }
+                file is TradeFile.NoColumns -> askColumns(file, content, choices)
                 file is TradeFile.Unclear -> questions.ask(file, choices) { said -> readAgain(said, content) }
                 unasked.isNotEmpty() -> coins.ask(unasked, choices) { said ->
                     // Only trades left out: the file as read already says so, and nothing is asked again.
@@ -138,6 +135,23 @@ internal class TradeFileActions(private val activity: Activity, private val host
                 preview.addsNothing(file) -> told(preview.title(file), preview.message(file))
                 keepsBalances(file.plan) -> ask(file, preview, session)
             }
+        }
+
+        /**
+         * Asks which row of [file] names its columns, when it names none the app knows, then which columns hold what
+         * its rows still miss; reads [content] again with the answers, added to [choices].
+         */
+        private fun askColumns(file: TradeFile.NoColumns, content: String, choices: FileChoices) {
+            val unread = { lacking: TradeFile.NoColumns ->
+                told(text(R.string.trades_not_read), TradePreview(activity).problem(lacking).orEmpty())
+            }
+            val named = { given: Columns ->
+                columns.ask(file.table, given, choices, { said -> readAgain(said, content) }) { said ->
+                    unread(TradeFile.NoColumns(file.table, said))
+                }
+            }
+            val found = file.columns
+            if (found == null) columns.askNames(file.table, named) { unread(file) } else named(found)
         }
 
         /**
