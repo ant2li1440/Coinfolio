@@ -386,6 +386,8 @@
     <string name="address_not_read_yet">Ещё не прочитан</string>
     <!-- After «обновлено …»: the address holds no coins. -->
     <string name="then_empty">" · монет нет"</string>
+    <!-- After «обновлено …» on the home page: some network of the address could not be read. -->
+    <string name="then_networks_missing">" · прочитаны не все сети"</string>
     <string name="rename">Переименовать</string>
     <string name="stop_following">Не следить</string>
     <string name="follow">Следить</string>

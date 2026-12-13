@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.ui.portfolio
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -37,26 +38,33 @@ class SectionRow(val line: LedgerLine, val open: Runnable)
 class SoldCoins(val link: String, val toggle: Runnable, val rows: List<SectionRow>)
 
 /**
- * The sections under the coins on the home page, drawn by Compose as one part of the page: «Проданные монеты» and
- * «Биржи». The part goes under the coins, or, under a long portfolio's list, is the list's last item.
+ * The sections under the coins on the home page, drawn by Compose as one part of the page: «Проданные монеты»,
+ * «Биржи» and «Адреса». The part goes under the coins, or, under a long portfolio's list, is the list's last item.
  */
 object HomeSections {
     /**
      * «Проданные монеты» with its link and, opened, the coins, when there are coins sold out ([sold] is not null);
-     * then «Биржи» with a row for each connected exchange, when there is one ([exchanges] is not empty). With
-     * neither it is empty. [press] shrinks what is held.
+     * then «Биржи» with a row for each connected exchange, when there is one ([exchanges] is not empty); then
+     * «Адреса» with a row for each followed address, when there is one ([addresses] is not empty). With none of them
+     * it is empty. [press] shrinks what is held.
      */
     @JvmStatic
-    fun part(sold: SoldCoins?, exchanges: List<SectionRow>, colors: KitColors, press: Boolean): PagePart =
-        object : PagePart {
-            @Composable
-            override fun Content() {
-                Column(Modifier.fillMaxWidth()) {
-                    if (sold != null) Sold(sold, colors, press)
-                    if (exchanges.isNotEmpty()) Exchanges(exchanges, colors, press)
-                }
+    fun part(
+        sold: SoldCoins?,
+        exchanges: List<SectionRow>,
+        addresses: List<SectionRow>,
+        colors: KitColors,
+        press: Boolean,
+    ): PagePart = object : PagePart {
+        @Composable
+        override fun Content() {
+            Column(Modifier.fillMaxWidth()) {
+                if (sold != null) Sold(sold, colors, press)
+                if (exchanges.isNotEmpty()) Rows(R.string.exchanges, exchanges, colors, press)
+                if (addresses.isNotEmpty()) Rows(R.string.wallets_title, addresses, colors, press)
             }
         }
+    }
 }
 
 /** A section's heading is 22dp below what is above it (a View's top margin). */
@@ -97,10 +105,11 @@ private fun Link(text: String, c: KitColors, press: Boolean, tap: () -> Unit) {
     KitLabel(text, kitType(13.sp, bold = true), c.accent, held)
 }
 
+/** A section of rows under its heading [title]: «Биржи» or «Адреса». */
 @Composable
-private fun Exchanges(rows: List<SectionRow>, c: KitColors, press: Boolean) {
+private fun Rows(@StringRes title: Int, rows: List<SectionRow>, c: KitColors, press: Boolean) {
     Column(Modifier.fillMaxWidth()) {
-        KitLabel(appText(R.string.exchanges), kitType(19.sp), c.ink, Modifier.padding(top = HEADING_GAP_DP.dp))
+        KitLabel(appText(title), kitType(19.sp), c.ink, Modifier.padding(top = HEADING_GAP_DP.dp))
         for (row in rows) KitLedgerRow(row.line, c, press) { row.open.run() }
     }
 }

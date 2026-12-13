@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
 import com.coinfolio.portfolio.ui.kit.ButtonLook
 import com.coinfolio.portfolio.ui.kit.FormLook
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.portfolio.SectionRow
 import com.coinfolio.portfolio.ui.wallets.WalletsPage
 import com.coinfolio.portfolio.ui.wallets.WalletsTop
 import java.util.function.BooleanSupplier
@@ -41,7 +42,7 @@ internal interface WalletsHost {
     /** The open account's work: ended, and a refresh with it, when another account opens. */
     fun sessionScope(): CoroutineScope
 
-    /** Draws the «Биржи» page again soon, if it is on screen. */
+    /** Draws the page again soon, if it shows the addresses: the «Биржи» page, or the home page with their rows. */
     fun redraw()
 
     /** The open form and what is typed in it, kept across a recreation. */
@@ -50,9 +51,9 @@ internal interface WalletsHost {
 
 /**
  * The «Адреса» part of the «Биржи» page: the public addresses followed on this phone, what each holds and is worth at
- * the last prices (WalletBlocks), and the buttons that follow, rename, forget (WalletForms) and refresh them. What they
- * are worth is shown beside the portfolio and is never added to it. A refresh runs in the open account's work: signing
- * out or opening another account stops it.
+ * the last prices (WalletBlocks), and the buttons that follow, rename, forget (WalletForms) and refresh them; and
+ * their rows on the home page. What they are worth is shown beside the portfolio and is never added to it. A refresh
+ * runs in the open account's work: signing out or opening another account stops it.
  */
 internal class WalletsScreen @JvmOverloads constructor(
     private val activity: Activity,
@@ -100,6 +101,15 @@ internal class WalletsScreen @JvmOverloads constructor(
             }
         }
         host.redraw()
+    }
+
+    /**
+     * A row for each followed address under «Биржи» on the home page, with what it was worth when last read; tapping
+     * one runs [open]. The home page does not read the addresses again: the «Биржи» page does.
+     */
+    fun homeRows(open: Runnable): List<SectionRow> {
+        val state = repository.state.value
+        return state.addresses.map { SectionRow(blocks.line(it, state.readings[it.id], state.prices), open) }
     }
 
     /** Opens the form kept before a recreation (FormMemory) again. */

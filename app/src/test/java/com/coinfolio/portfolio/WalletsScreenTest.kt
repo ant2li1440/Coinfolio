@@ -37,7 +37,8 @@ import org.robolectric.shadows.ShadowDialog
 /**
  * The «Адреса» part of the «Биржи» page on its own, with the networks' nodes and the prices replaced by fakes: what a
  * followed address shows, when it is read again, what hidden amounts hide, and the forms that follow, rename and forget
- * an address (drawn by Compose, KitDialog, and read as a person sees them, UiNodes and UiDialogs).
+ * an address (drawn by Compose, KitDialog, and read as a person sees them, UiNodes and UiDialogs); and the rows the
+ * home page has for the addresses.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -388,6 +389,54 @@ class WalletsScreenTest {
         answer()
         assertTrue("At most the first address", read.size <= 1)
         assertFalse(repository.state.value.refreshing)
+    }
+
+    /** On the home page each address has a row: its title, what it is worth, when it was read; a tap opens «Биржи». */
+    @Test fun eachAddressHasAHomeRowWithItsWorthAndWhenItWasRead() {
+        follow(GENESIS, "Cold")
+        follow(EVM, "Ledger")
+        follow(SOLANA)
+        shown()
+        answer()
+        var opened = 0
+        val rows = screen.homeRows { opened++ }.map { it.line }
+        val read = "обновлено ${ExchangesScreen.clock(AT)}"
+        assertEquals(listOf("Cold", "Ledger", "EPjFWd…Dt1v"), rows.map { it.title })
+        val worth = listOf(Formats.money(0.5 * BTC_USD), Formats.money(1.75 * ETH_USD), Formats.money(0.0))
+        assertEquals(worth, rows.map { it.amount })
+        assertEquals("Base was not read", listOf(read, "$read · прочитаны не все сети", read), rows.map { it.date })
+        assertEquals("Cold: ${worth[0]}. $read", rows[0].description)
+        assertEquals(kit.ink, rows[0].tone)
+        screen.homeRows { opened++ }[1].open.run()
+        assertEquals(1, opened)
+    }
+
+    /**
+     * An address not read yet has a row without a sum, and the home page does not have it read; nor has an address
+     * whose every network failed: its sum would say nothing.
+     */
+    @Test fun anAddressNotReadOrReadNowhereHasAHomeRowWithoutASum() {
+        follow(GENESIS, "Cold")
+        assertEquals("Cold: —. ещё не загружено", screen.homeRows {}.single().line.description)
+        answer()
+        assertEquals("Not read for the home page", emptyList<String>(), read)
+        solanaFails = true
+        follow(SOLANA, "Phantom")
+        shown()
+        answer()
+        val phantom = screen.homeRows {}.last().line
+        assertEquals("—", phantom.amount)
+        assertEquals("обновлено ${ExchangesScreen.clock(AT)} · прочитаны не все сети", phantom.date)
+    }
+
+    @Test fun homeRowsHideTheirSumsWithTheAmounts() {
+        follow(GENESIS, "Cold")
+        shown()
+        answer()
+        hidden = true
+        val line = screen.homeRows {}.single().line
+        assertEquals(ExchangesScreen.PRIVATE_VALUE, line.amount)
+        assertEquals("Cold: ••••. обновлено ${ExchangesScreen.clock(AT)}", line.description)
     }
 
     private companion object {

@@ -304,6 +304,7 @@
     <string name="networks_not_read">Could not read: %1$s</string>
     <string name="address_not_read_yet">Not read yet</string>
     <string name="then_empty">" · no coins"</string>
+    <string name="then_networks_missing">" · some networks not read"</string>
     <string name="rename">Rename</string>
     <string name="stop_following">Unfollow</string>
     <string name="follow">Follow</string>

@@ -24,7 +24,8 @@ import java.util.List;
 
 /**
  * The home page: the picture header with the balance, today's move, other assets, the asset list
- * with its search and sort, and below the rows the closed other assets and the connected exchanges.
+ * with its search and sort, and below the rows the closed other assets, the connected exchanges and the followed
+ * addresses.
  * Drawn by Compose, as parts of a page: one Compose view, or, for a long portfolio, the frame's list
  * of rows with the parts on top. Keeps what is typed in the search and its cursor, so a rebuild shows
  * the field as it was.
@@ -49,6 +50,8 @@ final class HomePage {
         Rect padding();
         /** Analytics are prepared in the background while the home page is read. */
         void warmAnalytics();
+        /** A row per followed address, as WalletsScreen.homeRows has it, opening «Биржи». */
+        List<SectionRow> addresses();
         void openExchanges();
         void render();
     }
@@ -95,7 +98,7 @@ final class HomePage {
 
     /**
      * The page's [parts]: the top, the figures, today's card, other assets, «Активы» with the search, and the rows;
-     * under them «Проданные монеты» and «Биржи», or, under a long portfolio's list, as its footer.
+     * under them «Проданные монеты», «Биржи» and «Адреса», or, under a long portfolio's list, as its footer.
      */
     void addTo(List<PagePart> parts) {
         addTop(parts);
@@ -107,8 +110,8 @@ final class HomePage {
         if (host.model().getSearchShown()) addSearch(parts);
         host.rows().addTo(parts);
         // Sections after the assets, as one part: below the rows, also when a long portfolio uses a list.
-        PagePart footer = HomeSections.part(host.others().closed(), exchanges(), KitColors.from(kit.palette),
-                kit.motion().getAsBoolean());
+        PagePart footer = HomeSections.part(host.others().closed(), exchanges(), addresses(),
+                KitColors.from(kit.palette), kit.motion().getAsBoolean());
         host.warmAnalytics();
         RowsList list = host.list();
         if (list != null) {
@@ -191,6 +194,14 @@ final class HomePage {
             rows.add(new SectionRow(line, host::openExchanges));
         }
         return rows;
+    }
+
+    /**
+     * One row per followed address with what it was worth when last read; none until the ledger is ready, as the
+     * exchanges. Never added to the portfolio's value.
+     */
+    private List<SectionRow> addresses() {
+        return host.ledgerReady() ? host.addresses() : new ArrayList<>();
     }
 
     /** The app's text [id] in the language it shows ([Texts]). */
