@@ -12,9 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.RequiresApi;
 
 /**
- * Screens the app starts for an answer — the backup folder picker, the file pickers for export, import and Excel — and
- * the notification permission, through the Activity Result API. Each has its own launcher, and its answer goes to the
- * part that asked. (Google sign-in asks through Credential Manager: see GoogleAccounts.)
+ * Screens the app starts for an answer — the backup folder picker, the file pickers for export, import, Excel and a
+ * trades file — and the notification permission, through the Activity Result API. Each has its own launcher, and its
+ * answer goes to the part that asked. (Google sign-in asks through Credential Manager: see GoogleAccounts.)
  *
  * The launchers are registered as the activity is made, always in the same order: an answer that comes after the
  * screen was recreated (or after the process was killed while the picker was open) is handed to the launcher
@@ -27,6 +27,7 @@ final class ActivityResults {
     private final ActivityResultLauncher<Intent> imports;
     private final ActivityResultLauncher<Intent> excel;
     private final ActivityResultLauncher<String> notifications;
+    private final ActivityResultLauncher<Intent> trades;
 
     ActivityResults(MainActivity a) {
         this.a = a;
@@ -36,6 +37,8 @@ final class ActivityResults {
         excel = file(FileRequests.EXCEL);
         notifications = a.registerForActivityResult(new ActivityResultContracts.RequestPermission(),
                 granted -> a.pages.settingsPage().notificationsAnswered());
+        // Last: added after the others, so theirs keep their places.
+        trades = file(FileRequests.TRADES);
     }
 
     /** Opens the folder picker [intent]; its answer goes to [BackupFolder]. */
@@ -44,13 +47,14 @@ final class ActivityResults {
     }
 
     /**
-     * Opens the file picker [intent] for [kind] (FileRequests.EXPORT, IMPORT or EXCEL); the answer goes to
+     * Opens the file picker [intent] for [kind] (FileRequests.EXPORT, IMPORT, EXCEL or TRADES); the answer goes to
      * [FileRequests].
      */
     void pickFile(int kind, Intent intent) {
         if (kind == FileRequests.EXPORT) export.launch(intent);
         else if (kind == FileRequests.IMPORT) imports.launch(intent);
         else if (kind == FileRequests.EXCEL) excel.launch(intent);
+        else if (kind == FileRequests.TRADES) trades.launch(intent);
         else throw new IllegalArgumentException("Unknown file request " + kind);
     }
 

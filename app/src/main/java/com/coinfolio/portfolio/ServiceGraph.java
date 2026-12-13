@@ -55,6 +55,7 @@ final class ServiceGraph {
             @Override public void writeExport(Uri uri){a.services.backupActions().writeExport(uri);}
             @Override public void readImport(Uri uri){a.services.backupActions().readImport(uri,null);}
             @Override public void writeExcel(Uri uri){a.services.backupActions().writeExcel(uri);}
+            @Override public void readTrades(Uri uri){a.services.backupActions().trades.read(uri);}
             @Override public void keepAccess(Uri uri,int flags){a.results.keepAccess(uri,flags);}
             @Override public void toast(String message){a.toast(message);}
         });

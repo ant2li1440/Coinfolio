@@ -61,6 +61,7 @@ class PageHeaderTest {
         override fun exportExcel() { calls += "excel" }
         override fun exportJson() { calls += "export" }
         override fun importJson() { calls += "import" }
+        override fun importTrades() { calls += "trades" }
         override fun openSettings() { calls += "settings" }
         override fun back() { calls += "back" }
     })
@@ -182,7 +183,7 @@ class PageHeaderTest {
     }
 
     @Test fun theMenuRunsTheChosenActionForTheSameSession() {
-        val expected = listOf("history", "refresh", "excel", "export", "import", "settings")
+        val expected = listOf("history", "refresh", "excel", "export", "import", "trades", "settings")
         for (index in expected.indices) {
             val menu = menu()
             choose(menu, index)
@@ -205,7 +206,7 @@ class PageHeaderTest {
         assertEquals("drawn by Compose", "KitDialog", menu.javaClass.simpleName)
         assertEquals(
             listOf("Портфель", listOf("История портфеля", "Обновить цены", "Экспорт в Excel", "Экспорт JSON",
-                "Импорт JSON", "Настройки"), "Закрыть", false),
+                "Импорт JSON", "Импорт сделок (CSV)", "Настройки"), "Закрыть", false),
             offered(menu),
         )
         assertTrue(UiDialogs.negative(menu).press())
@@ -219,7 +220,7 @@ class PageHeaderTest {
 
         assertEquals(
             listOf("Portfolio", listOf("Portfolio history", "Refresh prices", "Export to Excel", "Export JSON",
-                "Import JSON", "Settings"), "Close", false),
+                "Import JSON", "Import trades (CSV)", "Settings"), "Close", false),
             offered(menu()),
         )
     }

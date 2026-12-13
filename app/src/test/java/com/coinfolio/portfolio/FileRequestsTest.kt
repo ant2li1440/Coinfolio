@@ -47,6 +47,7 @@ class FileRequestsTest {
         override fun writeExport(uri: Uri) { done += "export $uri" }
         override fun readImport(uri: Uri) { done += "import $uri" }
         override fun writeExcel(uri: Uri) { done += "excel $uri" }
+        override fun readTrades(uri: Uri) { done += "trades $uri" }
         override fun keepAccess(uri: Uri, flags: Int) { keptFlags = flags }
         override fun toast(message: String) { toasts += message }
     }
@@ -118,6 +119,28 @@ class FileRequestsTest {
         assertTrue(done.isEmpty())
         assertTrue(toasts[0].startsWith("Сначала покажите суммы"))
         assertTrue(toasts[1].startsWith("Данные загружены с ошибкой"))
+    }
+
+    @Test fun aTradesFileIsReadOnceTheLedgerIsReady() {
+        ready = false
+        files.asked(FileRequests.TRADES)
+        assertTrue(files.answered(FileRequests.TRADES, Activity.RESULT_OK, chosen()))
+        assertTrue(done.isEmpty())
+        ready = true
+        files.resume()
+        assertEquals(listOf("trades $file"), done)
+        assertTrue(toasts.isEmpty())
+    }
+
+    @Test fun aTradesFileWithHiddenAmountsIsDropped() {
+        hidden = true
+        files.asked(FileRequests.TRADES)
+        files.answered(FileRequests.TRADES, Activity.RESULT_OK, chosen())
+        hidden = false
+        files.resume()
+        assertTrue(done.isEmpty())
+        assertNull(files.deferredFileUri)
+        assertTrue(toasts.single().startsWith("Сначала покажите суммы"))
     }
 
     @Test fun anExportAfterAFailedSaveIsNotWritten() {

@@ -7,7 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 
 /**
- * A JSON export, a JSON import or an Excel export asked of the system file picker. The request
+ * A JSON export, a JSON import, an Excel export or a trades file asked of the system file picker. The request
  * remembers the account that asked; the chosen file waits until that account's ledger is fully
  * loaded, because the picker can return after the screen was recreated and before Firebase has
  * delivered a complete snapshot. Both survive recreation in the saved state.
@@ -16,6 +16,7 @@ final class FileRequests {
     static final int EXPORT = BackupActions.EXPORT;
     static final int IMPORT = BackupActions.IMPORT;
     static final int EXCEL = BackupActions.EXCEL;
+    static final int TRADES = BackupActions.TRADES;
 
     interface Host {
         /** The account whose ledger is open, or null. */
@@ -34,6 +35,7 @@ final class FileRequests {
         void writeExport(Uri uri);
         void readImport(Uri uri);
         void writeExcel(Uri uri);
+        void readTrades(Uri uri);
         /** Keeps access to [uri] with the read/write grants in [flags]. */
         void keepAccess(Uri uri, int flags);
         void toast(String message);
@@ -69,7 +71,7 @@ final class FileRequests {
 
     /** The picker answered [request]; false when it is not a file request. */
     boolean answered(int request, int result, Intent data) {
-        if (request != EXPORT && request != IMPORT && request != EXCEL) return false;
+        if (request != EXPORT && request != IMPORT && request != EXCEL && request != TRADES) return false;
         String uid = fileRequestUid;
         int kind = fileRequestKind;
         fileRequestUid = null;
@@ -108,7 +110,7 @@ final class FileRequests {
             host.toast(text(R.string.file_request_read_failed));
             return;
         }
-        if (deferredFileKind == IMPORT && host.amountsHidden()) {
+        if ((deferredFileKind == IMPORT || deferredFileKind == TRADES) && host.amountsHidden()) {
             forgetChosen();
             host.toast(text(R.string.file_request_amounts_hidden));
             return;
@@ -127,6 +129,8 @@ final class FileRequests {
             host.readImport(uri);
         } else if (kind == EXCEL) {
             host.writeExcel(uri);
+        } else if (kind == TRADES) {
+            host.readTrades(uri);
         }
     }
 

@@ -22,6 +22,7 @@
     <string name="export_excel">Export to Excel</string>
     <string name="export_json">Export JSON</string>
     <string name="import_json">Import JSON</string>
+    <string name="import_trades">Import trades (CSV)</string>
 
     <string name="portfolio_value">Portfolio value</string>
     <string name="display_currency_change">Display currency: %1$s. Change</string>
@@ -881,4 +882,10 @@
     <string name="trades_role_fee">fee</string>
     <string name="trades_role_fee_asset">currency of the fee</string>
     <string name="trades_role_id">trade number</string>
+
+    <string name="trades_reading">Reading the file and finding the prices of the trades\' days…</string>
+    <string name="trades_file_over_10mb">The file is larger than 10 MB</string>
+    <string name="trades_not_read">The trades file was not read</string>
+    <string name="trades_check_file">check the trades file</string>
+    <string name="trades_sale_note">From a trades file</string>
 </resources>

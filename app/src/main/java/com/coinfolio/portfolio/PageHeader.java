@@ -39,6 +39,7 @@ final class PageHeader {
         void exportExcel();
         void exportJson();
         void importJson();
+        void importTrades();
         void openSettings();
         void back();
     }
@@ -91,7 +92,8 @@ final class PageHeader {
         String uid = host.uid();
         long generation = host.generation();
         String[] items = {text(R.string.portfolio_history), text(R.string.refresh_prices), text(R.string.export_excel),
-                text(R.string.export_json), text(R.string.import_json), text(R.string.settings)};
+                text(R.string.export_json), text(R.string.import_json), text(R.string.import_trades),
+                text(R.string.settings)};
         host.question().setTitle(text(R.string.portfolio)).setItems(items, (d, index) -> {
             if (!host.sameSession(uid, generation)) return;
             if (index == 0) host.openHistory();
@@ -99,6 +101,7 @@ final class PageHeader {
             else if (index == 2) host.exportExcel();
             else if (index == 3) host.exportJson();
             else if (index == 4) host.importJson();
+            else if (index == 5) host.importTrades();
             else host.openSettings();
         }).setNegativeButton(text(R.string.close), null).show();
     }

@@ -28,6 +28,7 @@
     <string name="export_excel">Экспорт в Excel</string>
     <string name="export_json">Экспорт JSON</string>
     <string name="import_json">Импорт JSON</string>
+    <string name="import_trades">Импорт сделок (CSV)</string>
 
     <!-- The home page. -->
     <string name="portfolio_value">Стоимость портфеля</string>
@@ -1090,4 +1091,12 @@
     <string name="trades_role_fee">комиссия</string>
     <string name="trades_role_fee_asset">валюта комиссии</string>
     <string name="trades_role_id">номер сделки</string>
+
+    <!-- Reading a trades file: while it is read, a file over the size limit, a file that could not be read. -->
+    <string name="trades_reading">Читаю файл и ищу цены дней сделок…</string>
+    <string name="trades_file_over_10mb">Файл больше 10 МБ</string>
+    <string name="trades_not_read">Файл сделок не прочитан</string>
+    <string name="trades_check_file">проверьте файл сделок</string>
+    <!-- The note a sale read from a trades file carries. -->
+    <string name="trades_sale_note">Из файла сделок</string>
 </resources>

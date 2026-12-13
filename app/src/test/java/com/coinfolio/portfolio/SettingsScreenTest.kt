@@ -76,7 +76,7 @@ class SettingsScreenTest {
         val dialog = shown()
         assertEquals("Резервная копия", UiDialogs.title(dialog))
         assertEquals(listOf("Локальные версии", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON",
-            "Выбрать папку для копий"), UiDialogs.items(dialog))
+            "Импорт сделок (CSV)", "Выбрать папку для копий"), UiDialogs.items(dialog))
         assertEquals("Закрыть", UiDialogs.negative(dialog).text)
     }
 
@@ -86,7 +86,7 @@ class SettingsScreenTest {
         val dialog = shown()
         assertEquals("Backup", UiDialogs.title(dialog))
         assertEquals(listOf("Local versions", "Export to Excel", "Export JSON", "Import JSON",
-            "Choose a backup folder"), UiDialogs.items(dialog))
+            "Import trades (CSV)", "Choose a backup folder"), UiDialogs.items(dialog))
         assertEquals("Close", UiDialogs.negative(dialog).text)
     }
 

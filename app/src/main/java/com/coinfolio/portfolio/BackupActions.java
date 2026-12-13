@@ -35,7 +35,8 @@ import kotlinx.coroutines.Dispatchers;
  * Copies of the portfolio: the JSON backup (export, import, local versions, a chosen folder) and
  * the Excel workbook. The activity starts the system file pickers and brings their answers back
  * to [writeExport], [writeExcel] and [readImport]; the import is written to the cloud only after
- * the merged ledger keeps every coin's balance. BackupFlowTest pins the files and the import.
+ * the merged ledger keeps every coin's balance. A trades file is read by [trades]. BackupFlowTest pins the files and
+ * the import.
  */
 final class BackupActions {
     /** What the copies need from the activity. */
@@ -80,12 +81,14 @@ final class BackupActions {
         String privateMessage(String message);
     }
 
-    static final int EXPORT = 11, IMPORT = 12, EXCEL = 15;
+    static final int EXPORT = 11, IMPORT = 12, EXCEL = 15, TRADES = 16;
 
     private final Activity activity;
     private final Host host;
     /** Where the local versions are read. */
     private final CoroutineDispatcher disk;
+    /** «Импорт сделок (CSV)». */
+    final TradeFileActions trades;
 
     BackupActions(Activity activity, Host host) {
         this(activity, host, Dispatchers.getIO());
@@ -96,6 +99,7 @@ final class BackupActions {
         this.activity = activity;
         this.host = host;
         this.disk = disk;
+        trades = new TradeFileActions(activity, host);
     }
 
     private AppContainer app() {
@@ -120,9 +124,9 @@ final class BackupActions {
                 : R.string.choose_backup_folder);
         host.showActions(text(R.string.backup), backups == null ? null : backups.error(),
                 new String[]{text(R.string.local_versions), text(R.string.export_excel), text(R.string.export_json),
-                        text(R.string.import_json), folderAction},
+                        text(R.string.import_json), text(R.string.import_trades), folderAction},
                 new Runnable[]{this::showLocalVersions, this::exportExcel, this::exportJson, this::importJson,
-                        this::chooseFolder});
+                        trades::choose, this::chooseFolder});
     }
 
     /** «Экспорт» on the purchases page: Excel to look at, JSON to import later. */
@@ -317,8 +321,12 @@ final class BackupActions {
         });
     }
 
-    /** The ledger with the imported records added or replacing those with the same id must keep every balance. */
-    private void checkMerged(List<Portfolio.Purchase> imported, List<Portfolio.BalanceOperation> importedOperations) {
+    /**
+     * The ledger of [host] with the imported records added or replacing those with the same id must keep every
+     * balance; a JSON copy and a trades file alike.
+     */
+    static void checkMerged(Host host, List<Portfolio.Purchase> imported,
+                            List<Portfolio.BalanceOperation> importedOperations) {
         Map<String, Portfolio.Purchase> merged = new LinkedHashMap<>();
         for (Portfolio.Purchase p : host.purchases()) merged.put(p.id, p);
         for (Portfolio.Purchase p : imported) merged.put(p.id, p);
@@ -349,7 +357,7 @@ final class BackupActions {
             List<Portfolio.BalanceOperation> importedOperations = decoded.operations;
             if (!host.requireRevealed() || !host.requireLedgerReady()) return;
             try {
-                checkMerged(imported, importedOperations);
+                checkMerged(host, imported, importedOperations);
             } catch (IllegalArgumentException ex) {
                 host.toast(host.privateMessage(text(R.string.import_failed, ex.getMessage())));
                 return;
@@ -360,7 +368,7 @@ final class BackupActions {
                     .setPositiveButton(text(R.string.do_import), (d, w) -> {
                         if (!session.getAsBoolean() || !host.requireRevealed() || !host.requireLedgerReady()) return;
                         try {
-                            checkMerged(imported, importedOperations);
+                            checkMerged(host, imported, importedOperations);
                             host.importPortfolio(imported, importedAssets, importedOperations);
                         } catch (IllegalArgumentException ex) {
                             host.toast(host.privateMessage(text(R.string.import_failed, ex.getMessage())));

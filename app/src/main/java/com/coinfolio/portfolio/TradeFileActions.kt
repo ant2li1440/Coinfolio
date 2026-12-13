@@ -1,0 +1,134 @@
+package com.coinfolio.portfolio
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.annotation.StringRes
+import com.coinfolio.portfolio.data.BackupFiles
+import com.coinfolio.portfolio.data.imports.ImportPlan
+import com.coinfolio.portfolio.data.imports.Ledger
+import com.coinfolio.portfolio.data.imports.TradeFile
+import com.coinfolio.portfolio.data.imports.TradeFileReader
+import com.coinfolio.portfolio.domain.Portfolio
+import java.io.IOException
+import java.time.ZoneId
+import java.util.function.BooleanSupplier
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * «Импорт сделок (CSV)»: asks for a trades file, reads it into what it would add to the open ledger
+ * (TradeFileReader), says that (TradePreview) and, after a question, writes it to the cloud as a JSON copy is
+ * imported: only while the merged ledger keeps every coin's balance. Nothing is written before the user agrees, and a
+ * file read for an account no longer open is neither offered nor reported. TradeFileFlowTest pins it.
+ */
+internal class TradeFileActions(private val activity: Activity, private val host: BackupActions.Host) {
+    private val app: AppContainer get() = AppContainer.of(activity)
+
+    /** Opens the system picker for a trades file; the file chosen comes back to [read]. */
+    fun choose() {
+        if (!host.requireRevealed() || !host.requireLedgerReady()) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, MIME_TYPES)
+        host.requestFile(BackupActions.TRADES, intent)
+    }
+
+    /**
+     * Reads [uri] in the open account's work, finding the USD prices its trades need, then says what it would add to
+     * the ledger as it is now; a file read for an account no longer open is dropped.
+     */
+    fun read(uri: Uri) {
+        if (!host.requireRevealed() || !host.requireLedgerReady()) return
+        val session = host.session()
+        val own = own()
+        val ledger = Ledger(
+            host.purchases().mapTo(HashSet()) { it.id },
+            host.operations().mapTo(HashSet()) { it.id },
+            host.customAssets().mapTo(HashSet()) { it.id },
+        )
+        val reader = TradeFileReader(app.importPrices, ZoneId.systemDefault(), text(R.string.trades_sale_note))
+        val files = app.files
+        host.toast(text(R.string.trades_reading))
+        host.sessionScope().launch {
+            var reason: String? = null
+            val file = try {
+                reader.read(files.readText(uri, BackupFiles.TRADES_LIMIT, R.string.trades_file_over_10mb), own, ledger)
+            } catch (failure: IOException) {
+                reason = failure.message
+                null
+            } catch (failure: SecurityException) {
+                reason = failure.message
+                null
+            }
+            if (!isActive || !session.asBoolean) return@launch
+            if (file == null) refused(reason ?: text(R.string.trades_check_file)) else show(file, session)
+        }
+    }
+
+    /** The coins the user keeps: their own and the app's they have records of. */
+    private fun own(): List<Portfolio.Asset> {
+        val coins = LinkedHashMap<String, Portfolio.Asset>()
+        for (asset in host.customAssets()) coins[asset.id] = asset
+        val held = host.purchases().map { it.coin } + host.operations().map { it.coin }
+        for (coin in held) if (coin !in coins) coins[coin] = host.asset(coin)
+        return coins.values.toList()
+    }
+
+    /** Says what [file] came to: why it was not read, that it adds nothing, or what it adds, with a question. */
+    private fun show(file: TradeFile, session: BooleanSupplier) {
+        if (!host.requireRevealed() || !host.requireLedgerReady()) return
+        val preview = TradePreview(activity)
+        when {
+            file !is TradeFile.Planned -> told(text(R.string.trades_not_read), preview.problem(file).orEmpty())
+            preview.addsNothing(file) -> told(preview.title(file), preview.message(file))
+            keepsBalances(file.plan) -> ask(file, preview, session)
+        }
+    }
+
+    /** Asks whether to add what [file] adds; on yes, writes it, if the ledger still keeps every balance with it. */
+    private fun ask(file: TradeFile.Planned, preview: TradePreview, session: BooleanSupplier) {
+        val plan = file.plan
+        host.question().setTitle(preview.title(file)).setMessage(preview.message(file))
+            .setNegativeButton(text(R.string.cancel), null)
+            .setPositiveButton(text(R.string.do_import)) { _, _ ->
+                val open = session.asBoolean && host.requireRevealed() && host.requireLedgerReady()
+                if (open && keepsBalances(plan)) host.importPortfolio(plan.purchases, plan.assets, plan.operations)
+            }.show()
+    }
+
+    /** Whether the ledger with [plan]'s records keeps every coin's balance; says why not when it does not. */
+    private fun keepsBalances(plan: ImportPlan): Boolean = try {
+        BackupActions.checkMerged(host, plan.purchases, plan.operations)
+        true
+    } catch (refusal: IllegalArgumentException) {
+        refused(refusal.message)
+        false
+    }
+
+    /** A message with nothing to choose: [title] and [message], and a button that closes it. */
+    private fun told(title: String, message: String) {
+        host.question().setTitle(title).setMessage(message).setPositiveButton(text(R.string.close), null).show()
+    }
+
+    /** The import is not made, for [reason]; neutral while amounts are hidden. */
+    private fun refused(reason: String?) {
+        host.toast(host.privateMessage(text(R.string.import_failed, reason ?: text(R.string.trades_check_file))))
+    }
+
+    private fun text(@StringRes id: Int, vararg args: Any): String = Texts.get(activity, id, *args)
+
+    private companion object {
+        /** What exchanges call a CSV file; some pickers grey out a file whose type is not asked for. */
+        val MIME_TYPES = arrayOf(
+            "text/csv",
+            "text/comma-separated-values",
+            "text/tab-separated-values",
+            "text/plain",
+            "application/csv",
+            "application/vnd.ms-excel",
+            "application/octet-stream",
+        )
+    }
+}
