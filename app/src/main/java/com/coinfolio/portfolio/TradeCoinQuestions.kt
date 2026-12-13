@@ -9,7 +9,7 @@ import com.coinfolio.portfolio.data.imports.TradeFile
 /**
  * The tickers of a trades file under which the user keeps several coins, asked about one after another: which of
  * those coins the file's ticker is, by name and id ([names]), or to leave its trades out. «Отмена» leaves the file
- * unread. The questions are lists made by [question]. TradeFileFlowTest pins them.
+ * unread. The questions are lists made by [question]. TradeCoinFlowTest pins them.
  */
 internal class TradeCoinQuestions(
     private val context: Context,
