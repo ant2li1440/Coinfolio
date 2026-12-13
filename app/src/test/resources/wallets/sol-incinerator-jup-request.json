@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":3,"method":"getTokenAccountsByOwner","params":["1nc1nerator11111111111111111111111111111111",{"mint":"JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"},{"encoding":"jsonParsed","commitment":"confirmed"}]}
