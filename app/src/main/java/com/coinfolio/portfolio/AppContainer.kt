@@ -14,6 +14,7 @@ import com.coinfolio.portfolio.data.FirebaseCrashReports
 import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.LiveQuoteSources
+import com.coinfolio.portfolio.data.PreferenceText
 import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
@@ -21,6 +22,7 @@ import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SignInLinkAddress
 import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.data.StoredSignInLinkEmail
+import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
@@ -111,6 +113,9 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach the network put prices of their own here before a trades file is read. */
     @VisibleForTesting fun replaceImportPrices(prices: ImportPrices) { importPricesOverride = prices }
+
+    /** The columns the user said trades files hold, for the next file named the same; on this device only. */
+    val tradeColumns: ColumnMemory by lazy { ColumnMemory(PreferenceText(app, "trade_import", "columns")) }
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 

@@ -132,6 +132,31 @@ class TradePreviewTest {
         assertEquals("Импортировать сделки?", preview.title(sold))
     }
 
+    /** A file read with the columns the user said for a file named the same says so last, in either language. */
+    @Test fun aFileReadWithTheColumnsKeptSaysSo() {
+        val recalled = planned(purchases = listOf(bitcoin)).copy(recalled = true)
+        assertEquals(
+            "Покупок: 1. Продаж: 0.\n\n" +
+                "Записи из файла добавятся в портфель; то, что в нём уже есть, не изменится.\n\n" +
+                "Колонки прочитаны так, как вы указали при прошлом импорте файла с такими же названиями колонок; " +
+                "проверить их можно кнопкой «Колонки».",
+            preview.message(recalled),
+        )
+        val nothing = planned().copy(recalled = true)
+        assertEquals(
+            "Колонки прочитаны так, как вы указали при прошлом импорте файла с такими же названиями колонок; " +
+                "проверить их можно кнопкой «Колонки».",
+            preview.message(nothing),
+        )
+        AppLanguage.use(true)
+        assertTrue(
+            preview.message(recalled).endsWith(
+                "\n\nThe columns are read as you said when you last imported a file with the same column names; " +
+                    "you can check them with “Columns”.",
+            ),
+        )
+    }
+
     /**
      * A coin under a symbol the user keeps for several, and a record the app refuses, say which and why; with nothing
      * said before them the rows left out come first.

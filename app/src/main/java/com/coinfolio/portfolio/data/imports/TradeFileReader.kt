@@ -37,13 +37,15 @@ sealed class TradeFile {
 
     /**
      * What the file adds ([plan]), and why prices of a coin or currency were not all found ([problems]); [table] is
-     * the file's, for the lines its rows are on, and [columns] what its columns were read as, for the user to correct.
+     * the file's, for the lines its rows are on, and [columns] what its columns were read as, for the user to correct;
+     * [recalled] when they are those kept for a file named the same ([ColumnMemory]).
      */
     data class Planned(
         val plan: ImportPlan,
         val problems: Map<Leg, String>,
         val table: CsvTable,
         val columns: Columns,
+        val recalled: Boolean = false,
     ) : TradeFile() {
         /** The line of the file that [row] is on (from 1), as the user sees it there. */
         fun lineOf(row: LeftOut): Int = table.lineOf(row.line)
@@ -62,12 +64,14 @@ sealed class TradeFile {
  * trades into the records the portfolio lacks (TradeImport). Days are the user's, in [zone]; sales carry [note]. A coin
  * the user keeps is never added again.
  *
- * What the user said ([FileChoices]) is taken over what the file tells. Nothing is written here.
+ * What the user said ([FileChoices]) is taken over what the file tells; then the columns the user said for a file
+ * named the same ([recall], ColumnMemory), then the app's own guess. Nothing is written here.
  */
 class TradeFileReader(
     private val prices: ImportPrices,
     private val zone: ZoneId,
     private val note: String,
+    private val recall: (CsvTable) -> Columns? = { null },
     private val work: CoroutineDispatcher = Dispatchers.Default,
 ) {
     /** What [text] would add to [ledger], whose user keeps the coins [own] (theirs and the app's they hold). */
@@ -82,7 +86,8 @@ class TradeFileReader(
         } catch (malformed: CsvTable.Malformed) {
             return TradeFile.NotATable(malformed.problem, malformed.line)
         }
-        val columns = choices.columns ?: Columns.guess(table)
+        val recalled = if (choices.columns == null) recall(table) else null
+        val columns = choices.columns ?: recalled ?: Columns.guess(table)
         val mark = columns?.let { choices.mark ?: TradeRows.markOf(table, it) }
         val order = columns?.let { choices.order ?: TradeRows.orderOf(table, it) }
         return when {
@@ -94,7 +99,7 @@ class TradeFileReader(
                 TradeRows(table, columns, Tickers(own), FileNumbers(mark), FileDates(zone, order), choices.coins),
                 Ledger(ledger.purchases, ledger.operations, ledger.coins + own.map { it.id }),
                 choices.names,
-            )
+            ).copy(recalled = recalled != null)
         }
     }
 
@@ -104,7 +109,7 @@ class TradeFileReader(
         trades: TradeRows,
         ledger: Ledger,
         names: Map<String, String>,
-    ): TradeFile {
+    ): TradeFile.Planned {
         val rows = withContext(work) { trades.read() }
         val found = prices.find(TradeImport.pricesNeeded(rows))
         val records = TradeRecords(TradeImport.SOURCE, note, found)

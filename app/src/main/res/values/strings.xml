@@ -1138,6 +1138,7 @@
     <string name="trades_columns_all_purchases">все покупки</string>
     <string name="trades_columns_all_sales">все продажи</string>
     <string name="trades_columns_all_in">все в %1$s</string>
+    <string name="trades_columns_recalled">Колонки прочитаны так, как вы указали при прошлом импорте файла с такими же названиями колонок; проверить их можно кнопкой «Колонки».</string>
     <!-- Asked when the user keeps several coins under a ticker of a trades file: which one the file means. -->
     <string name="trades_coin_question">В файле есть %1$s, а у вас несколько монет с этим тикером. Какая из них в файле?</string>
     <string name="trades_coin_leave_out">Пропустить сделки с %1$s</string>

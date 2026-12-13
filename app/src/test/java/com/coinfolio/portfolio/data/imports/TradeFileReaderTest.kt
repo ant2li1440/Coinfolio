@@ -21,10 +21,15 @@ class TradeFileReaderTest {
     private val euros = FxHistory.Source { _, _, _ -> mapOf(LocalDate.parse("2024-03-10") to 0.5) }
     private val noEuros = FxHistory.Source { _, _, _ -> throw IOException("Frankfurter не отвечает") }
 
-    private fun reader(currencies: FxHistory.Source = euros, zone: ZoneId = ZoneOffset.UTC) = TradeFileReader(
+    private fun reader(
+        currencies: FxHistory.Source = euros,
+        zone: ZoneId = ZoneOffset.UTC,
+        recall: (CsvTable) -> Columns? = { null },
+    ) = TradeFileReader(
         ImportPrices(currencies, { emptyList() }, { LocalDate.parse("2024-03-12") }, Dispatchers.Unconfined),
         zone,
         "из файла",
+        recall,
         Dispatchers.Unconfined,
     )
 
@@ -173,6 +178,34 @@ class TradeFileReaderTest {
         val corrected = planned(read(trades, choices = FileChoices(said)))
         assertEquals(said, corrected.columns)
         assertEquals(listOf(600.0, 2000.0), corrected.plan.purchases.map { it.invested })
+    }
+
+    /**
+     * The columns kept for a file named the same (ColumnMemory) are read with over the app's guess, and said to be;
+     * what the user says now is taken over them, without asking what is kept.
+     */
+    @Test fun theColumnsKeptForAFileNamedTheSameAreReadWith() {
+        val roles = mapOf(
+            Role.TIME to 0, Role.PAIR to 1, Role.SIDE to 2, Role.PRICE to 3, Role.QUANTITY to 4, Role.TOTAL to 5,
+            Role.FEE to 6, Role.FEE_ASSET to 7, Role.ID to 8,
+        )
+        val asked = mutableListOf<CsvTable>()
+        val kept = Columns(1, roles - Role.FEE)
+        val reader = reader(recall = { table -> kept.also { asked += table } })
+        val file = planned(read(trades, reader))
+        assertEquals(listOf(listOf("Exported 2024-03-12")), asked.map { it.rows.first() })
+        assertEquals(kept, file.columns)
+        assertTrue(file.recalled)
+        assertEquals(listOf(600.0, 2000.0), file.plan.purchases.map { it.invested })
+        val said = Columns(1, roles)
+        val corrected = planned(read(trades, reader, choices = FileChoices(said)))
+        assertEquals(said, corrected.columns)
+        assertEquals(false, corrected.recalled)
+        assertEquals(1, asked.size)
+        // Nothing kept: the app's own guess, not said to be kept.
+        val guessed = planned(read(trades))
+        assertEquals(Columns(1, roles), guessed.columns)
+        assertEquals(false, guessed.recalled)
     }
 
     /** A file naming no column, read with the columns the user said: its first row is a trade too. */
