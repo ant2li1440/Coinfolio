@@ -1130,6 +1130,14 @@
     <string name="trades_quote_usd">Все цены и суммы — в долларах (USD)</string>
     <string name="trades_quote_other">Все цены и суммы — в другой валюте…</string>
     <string name="trades_currency_question">В какой валюте все цены и суммы файла?</string>
+    <string name="trades_column_none">Нет такой колонки</string>
+    <string name="trades_columns">Колонки</string>
+    <string name="trades_columns_title">Что в колонках файла. Нажмите строку, чтобы поправить.</string>
+    <string name="trades_columns_line">%1$s — %2$s</string>
+    <string name="trades_columns_none">нет</string>
+    <string name="trades_columns_all_purchases">все покупки</string>
+    <string name="trades_columns_all_sales">все продажи</string>
+    <string name="trades_columns_all_in">все в %1$s</string>
     <!-- Asked when the user keeps several coins under a ticker of a trades file: which one the file means. -->
     <string name="trades_coin_question">В файле есть %1$s, а у вас несколько монет с этим тикером. Какая из них в файле?</string>
     <string name="trades_coin_leave_out">Пропустить сделки с %1$s</string>

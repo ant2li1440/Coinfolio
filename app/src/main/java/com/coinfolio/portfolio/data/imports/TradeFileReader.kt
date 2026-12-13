@@ -37,12 +37,13 @@ sealed class TradeFile {
 
     /**
      * What the file adds ([plan]), and why prices of a coin or currency were not all found ([problems]); [table] is
-     * the file's, for the lines its rows are on.
+     * the file's, for the lines its rows are on, and [columns] what its columns were read as, for the user to correct.
      */
     data class Planned(
         val plan: ImportPlan,
         val problems: Map<Leg, String>,
-        private val table: CsvTable,
+        val table: CsvTable,
+        val columns: Columns,
     ) : TradeFile() {
         /** The line of the file that [row] is on (from 1), as the user sees it there. */
         fun lineOf(row: LeftOut): Int = table.lineOf(row.line)
@@ -89,6 +90,7 @@ class TradeFileReader(
             mark == null || order == null -> TradeFile.Unclear(table, columns, mark, order)
             else -> planned(
                 table,
+                columns,
                 TradeRows(table, columns, Tickers(own), FileNumbers(mark), FileDates(zone, order), choices.coins),
                 Ledger(ledger.purchases, ledger.operations, ledger.coins + own.map { it.id }),
                 choices.names,
@@ -98,6 +100,7 @@ class TradeFileReader(
 
     private suspend fun planned(
         table: CsvTable,
+        columns: Columns,
         trades: TradeRows,
         ledger: Ledger,
         names: Map<String, String>,
@@ -106,6 +109,6 @@ class TradeFileReader(
         val found = prices.find(TradeImport.pricesNeeded(rows))
         val records = TradeRecords(TradeImport.SOURCE, note, found)
         val plan = withContext(work) { TradeImport.plan(rows, records, ledger, names) }
-        return TradeFile.Planned(plan, found.problems, table)
+        return TradeFile.Planned(plan, found.problems, table, columns)
     }
 }

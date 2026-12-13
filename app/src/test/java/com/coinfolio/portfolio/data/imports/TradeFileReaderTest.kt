@@ -159,6 +159,22 @@ class TradeFileReaderTest {
         assertEquals(listOf("bitcoin"), file.plan.purchases.map { it.coin })
     }
 
+    /** What a file adds carries its table and the columns it was read with, guessed or said, to be corrected. */
+    @Test fun whatAFileAddsCarriesTheColumnsItWasReadWith() {
+        val file = planned(read(trades))
+        val roles = mapOf(
+            Role.TIME to 0, Role.PAIR to 1, Role.SIDE to 2, Role.PRICE to 3, Role.QUANTITY to 4, Role.TOTAL to 5,
+            Role.FEE to 6, Role.FEE_ASSET to 7, Role.ID to 8,
+        )
+        assertEquals(Columns(1, roles), file.columns)
+        assertEquals(listOf("Exported 2024-03-12"), file.table.rows.first())
+        assertEquals(5, file.table.rows.size)
+        val said = Columns(1, roles - Role.FEE)
+        val corrected = planned(read(trades, choices = FileChoices(said)))
+        assertEquals(said, corrected.columns)
+        assertEquals(listOf(600.0, 2000.0), corrected.plan.purchases.map { it.invested })
+    }
+
     /** A file naming no column, read with the columns the user said: its first row is a trade too. */
     @Test fun aFileNamingNoColumnIsReadWithTheColumnsTheUserSaid() {
         val text = "2024-03-10 14:05:09,ETHUSDT,BUY,3000,0.5\n2024-03-10 15:00:00,ETHUSDT,BUY,3000,0.25"

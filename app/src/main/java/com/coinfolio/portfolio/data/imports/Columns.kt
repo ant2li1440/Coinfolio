@@ -72,28 +72,39 @@ data class Columns(val header: Int, val roles: Map<Role, Int>, val fixed: Map<Ro
     private fun has(role: Role): Boolean = role in roles || role in fixed
 
     /**
-     * These columns with [role] in [column], or in none when [column] is null; a role that was there leaves, and
-     * [role] is no longer fixed.
+     * These columns with [role] in [column], or in none when [column] is null; a role that was there leaves, [role] is
+     * no longer fixed, and the market leaves the way it was given before ([replacedBy]).
      */
     fun with(role: Role, column: Int?): Columns {
-        val kept = roles.filter { (other, at) -> other != role && at != column }
-        return Columns(header, if (column == null) kept else kept + (role to column), fixed - role)
+        val gone = replacedBy(role)
+        val kept = roles.filter { (other, at) -> other !in gone && at != column }
+        return Columns(header, if (column == null) kept else kept + (role to column), fixed - gone)
     }
 
-    /** These columns with [role] [value] in every row, in no column. */
-    fun fixing(role: Role, value: String): Columns = Columns(header, roles - role, fixed + (role to value))
+    /** These columns with [role] [value] in every row, in no column; the market as in [with]. */
+    fun fixing(role: Role, value: String): Columns {
+        val gone = replacedBy(role)
+        return Columns(header, roles - gone, fixed - gone + (role to value))
+    }
+
+    /** [role] and what it takes the place of: a pair, the coin and its quote; the coin or its quote, a pair. */
+    private fun replacedBy(role: Role): Set<Role> = when (role) {
+        Role.PAIR -> setOf(Role.PAIR, Role.BASE, Role.QUOTE)
+        Role.BASE, Role.QUOTE -> setOf(role, Role.PAIR)
+        else -> setOf(role)
+    }
 
     /** The names [table] gives its columns in row [header]; none when it names none. */
     fun names(table: CsvTable): List<String> = table.rows.getOrNull(header).orEmpty()
 
-    /**
-     * The columns of [table] that hold no role, left to right: of those named in row [header], or, when the file
-     * names none, of its widest row.
-     */
-    fun free(table: CsvTable): List<Int> {
+    /** The columns of [table], left to right: those named in row [header], or, when it names none, its widest row's. */
+    fun all(table: CsvTable): List<Int> {
         val count = if (header == NONE) table.rows.maxOfOrNull { it.size } ?: 0 else table.rows[header].size
-        return (0 until count).filter { it !in roles.values }
+        return (0 until count).toList()
     }
+
+    /** The columns of [table] that hold no role, left to right, of [all]. */
+    fun free(table: CsvTable): List<Int> = all(table).filter { it !in roles.values }
 
     /** The first value [column] of [table] holds below the names, trimmed; null when it holds none. */
     fun sample(table: CsvTable, column: Int): String? = table.rows.drop(header + 1)

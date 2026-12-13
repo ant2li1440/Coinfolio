@@ -48,7 +48,7 @@ class TradePreviewTest {
         assets: List<Portfolio.Asset> = emptyList(),
         leftOut: List<LeftOut> = emptyList(),
         problems: Map<Leg, String> = emptyMap(),
-    ) = TradeFile.Planned(ImportPlan(purchases, operations, assets, leftOut), problems, table)
+    ) = TradeFile.Planned(ImportPlan(purchases, operations, assets, leftOut), problems, table, Columns.UNNAMED)
 
     /** Every reason a row is left out for, the rows already in the portfolio and a price whose source said why. */
     private val mixed = planned(
