@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
 import com.coinfolio.portfolio.data.BackupFiles
+import com.coinfolio.portfolio.data.imports.FileChoices
 import com.coinfolio.portfolio.data.imports.ImportPlan
 import com.coinfolio.portfolio.data.imports.Ledger
 import com.coinfolio.portfolio.data.imports.TradeFile
@@ -18,7 +19,8 @@ import kotlinx.coroutines.launch
 
 /**
  * «Импорт сделок (CSV)»: asks for a trades file, reads it into what it would add to the open ledger
- * (TradeFileReader), says that (TradePreview) and, after a question, writes it to the cloud as a JSON copy is
+ * (TradeFileReader), asking first what the file leaves unclear (TradeFileQuestions) and reading it again with the
+ * answers, says what it adds (TradePreview) and, after a question, writes it to the cloud as a JSON copy is
  * imported: only while the merged ledger keeps every coin's balance. Nothing is written before the user agrees, and a
  * file read for an account no longer open is neither offered nor reported. TradeFileFlowTest pins it.
  */
@@ -37,33 +39,16 @@ internal class TradeFileActions(private val activity: Activity, private val host
 
     /**
      * Reads [uri] in the open account's work, finding the USD prices its trades need, then says what it would add to
-     * the ledger as it is now; a file read for an account no longer open is dropped.
+     * the ledger as it is now; what the file leaves unclear is asked first. A file read for an account no longer open
+     * is dropped.
      */
     fun read(uri: Uri) {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return
-        val session = host.session()
-        val own = own()
-        val ledger = Ledger(
-            host.purchases().mapTo(HashSet()) { it.id },
-            host.operations().mapTo(HashSet()) { it.id },
-            host.customAssets().mapTo(HashSet()) { it.id },
-        )
-        val reader = TradeFileReader(app.importPrices, ZoneId.systemDefault(), text(R.string.trades_sale_note))
+        val reading = Reading(host.session(), own(), ledger())
         val files = app.files
         host.toast(text(R.string.trades_reading))
-        host.sessionScope().launch {
-            var reason: String? = null
-            val file = try {
-                reader.read(files.readText(uri, BackupFiles.TRADES_LIMIT, R.string.trades_file_over_10mb), own, ledger)
-            } catch (failure: IOException) {
-                reason = failure.message
-                null
-            } catch (failure: SecurityException) {
-                reason = failure.message
-                null
-            }
-            if (!isActive || !session.asBoolean) return@launch
-            if (file == null) refused(reason ?: text(R.string.trades_check_file)) else show(file, session)
+        reading.readWith(FileChoices()) {
+            files.readText(uri, BackupFiles.TRADES_LIMIT, R.string.trades_file_over_10mb)
         }
     }
 
@@ -76,14 +61,70 @@ internal class TradeFileActions(private val activity: Activity, private val host
         return coins.values.toList()
     }
 
-    /** Says what [file] came to: why it was not read, that it adds nothing, or what it adds, with a question. */
-    private fun show(file: TradeFile, session: BooleanSupplier) {
-        if (!host.requireRevealed() || !host.requireLedgerReady()) return
-        val preview = TradePreview(activity)
-        when {
-            file !is TradeFile.Planned -> told(text(R.string.trades_not_read), preview.problem(file).orEmpty())
-            preview.addsNothing(file) -> told(preview.title(file), preview.message(file))
-            keepsBalances(file.plan) -> ask(file, preview, session)
+    /** What the ledger has: the ids of its records and of the user's own coins. */
+    private fun ledger() = Ledger(
+        host.purchases().mapTo(HashSet()) { it.id },
+        host.operations().mapTo(HashSet()) { it.id },
+        host.customAssets().mapTo(HashSet()) { it.id },
+    )
+
+    /** A trades file read for the account open at the time ([session]), whose user keeps [own] and has [ledger]. */
+    private inner class Reading(
+        private val session: BooleanSupplier,
+        private val own: List<Portfolio.Asset>,
+        private val ledger: Ledger,
+    ) {
+        /** The user's own time zone, whose days the trades get. */
+        private val zone = ZoneId.systemDefault()
+        private val reader = TradeFileReader(app.importPrices, zone, text(R.string.trades_sale_note))
+        private val questions = TradeFileQuestions(activity, zone) { host.question() }
+
+        /**
+         * In the open account's work, reads the text [source] gives with what the user said ([choices]), then says
+         * what it came to; dropped when the account is no longer open by then.
+         */
+        fun readWith(choices: FileChoices, source: suspend () -> String) {
+            host.sessionScope().launch {
+                var reason: String? = null
+                var read: String? = null
+                val file = try {
+                    source().let { content ->
+                        read = content
+                        reader.read(content, own, ledger, choices)
+                    }
+                } catch (failure: IOException) {
+                    reason = failure.message
+                    null
+                } catch (failure: SecurityException) {
+                    reason = failure.message
+                    null
+                }
+                if (!isActive || !session.asBoolean) return@launch
+                val content = read
+                if (file == null || content == null) {
+                    refused(reason ?: text(R.string.trades_check_file))
+                } else {
+                    show(file, content, choices)
+                }
+            }
+        }
+
+        /**
+         * Says what [file], read from [content] with [choices], came to: asks what it leaves unclear and reads it
+         * again with the answer, says why it was not read or that it adds nothing, or asks whether to add what it adds.
+         */
+        private fun show(file: TradeFile, content: String, choices: FileChoices) {
+            if (!host.requireRevealed() || !host.requireLedgerReady()) return
+            val preview = TradePreview(activity)
+            when {
+                file is TradeFile.Unclear -> questions.ask(file, choices) { said ->
+                    host.toast(text(R.string.trades_reading))
+                    readWith(said) { content }
+                }
+                file !is TradeFile.Planned -> told(text(R.string.trades_not_read), preview.problem(file).orEmpty())
+                preview.addsNothing(file) -> told(preview.title(file), preview.message(file))
+                keepsBalances(file.plan) -> ask(file, preview, session)
+            }
         }
     }
 

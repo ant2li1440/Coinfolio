@@ -888,4 +888,13 @@
     <string name="trades_not_read">The trades file was not read</string>
     <string name="trades_check_file">check the trades file</string>
     <string name="trades_sale_note">From a trades file</string>
+    <string name="trades_example_number">The file has the number “%1$s”.</string>
+    <string name="trades_mark_question">What separates the fraction in the file\'s numbers?</string>
+    <string name="trades_mark_point">A point, as in 1,234.56</string>
+    <string name="trades_mark_comma">A comma, as in 1\u00A0234,56</string>
+    <string name="trades_example_date">The file has the date “%1$s”.</string>
+    <string name="trades_order_question">Which comes first in the file\'s dates?</string>
+    <string name="trades_order_day">Day first</string>
+    <string name="trades_order_month">Month first</string>
+    <string name="trades_no_such_date">no such date</string>
 </resources>
