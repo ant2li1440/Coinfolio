@@ -849,7 +849,8 @@
     <string name="trades_reason_lines">• %1$s — %2$s</string>
     <string name="trades_line">line %1$s</string>
     <string name="trades_lines">lines %1$s</string>
-    <string name="trades_lines_more">%1$s and %2$d more</string>
+    <!-- "N more" is said alike for any count, as «ещё N» is in Russian: not a plural. -->
+    <string name="trades_lines_more" tools:ignore="PluralsCandidate">%1$s and %2$d more</string>
     <string name="trades_unreadable">Could not be read</string>
     <string name="trades_not_a_trade">Not a purchase or a sale (a deposit, a withdrawal, a reward)</string>
     <string name="trades_unknown_coin">Coin %1$s is not found</string>
