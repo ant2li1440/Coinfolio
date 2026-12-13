@@ -1048,4 +1048,46 @@
     <string name="date_day">dd.MM.yyyy</string>
     <!-- A DateTimeFormatter pattern: a day with its time, as the time of prices and an hourly chart point («01.03 23:30»). -->
     <string name="date_day_time">dd.MM HH:mm</string>
+    <!-- Importing a trades file (CSV from an exchange): the question shown before anything is written (TradePreview). -->
+    <string name="trades_question">Импортировать сделки?</string>
+    <string name="trades_nothing_new">Добавлять нечего</string>
+    <string name="trades_adds">Покупок: %1$d. Продаж: %2$d.</string>
+    <string name="trades_new_coins">Новые монеты: %1$s.</string>
+    <string name="trades_known">Уже есть в портфеле — строк: %1$d.</string>
+    <string name="trades_left_out">Пропущено:</string>
+    <!-- A reason a row of the file was left out, then the lines of the file it is on. -->
+    <string name="trades_reason_lines">• %1$s — %2$s</string>
+    <string name="trades_line">строка %1$s</string>
+    <string name="trades_lines">строки %1$s</string>
+    <string name="trades_lines_more">%1$s и ещё %2$d</string>
+    <string name="trades_unreadable">Не удалось прочитать</string>
+    <string name="trades_not_a_trade">Не покупка и не продажа (ввод, вывод, награда)</string>
+    <string name="trades_unknown_coin">Монета %1$s не найдена</string>
+    <string name="trades_ambiguous_coin">Под %1$s у вас несколько монет</string>
+    <string name="trades_unpriced">Нет цены %1$s в долларах</string>
+    <string name="trades_unpriced_why">Нет цены %1$s в долларах (%2$s)</string>
+    <string name="trades_invalid">Не похоже на сделку</string>
+    <string name="trades_invalid_why">Не похоже на сделку (%1$s)</string>
+    <string name="trades_no_coin">Без монеты: валюта на доллары или стейблкоин на стейблкоин</string>
+    <string name="trades_will_add">Записи из файла добавятся в портфель; то, что в нём уже есть, не изменится.</string>
+    <!-- Why a trades file could not be read. -->
+    <string name="trades_too_large">Файл слишком большой: больше 10 миллионов знаков</string>
+    <string name="trades_too_many_rows">В файле больше 100 000 строк</string>
+    <string name="trades_open_quote">Кавычка в строке %1$d не закрыта</string>
+    <string name="trades_no_header">В файле нет строки с названиями колонок сделок</string>
+    <string name="trades_missing_columns">В файле нет колонок: %1$s</string>
+    <string name="trades_unclear_mark">Числа в файле записаны по-разному: не понять, что отделяет дробную часть — точка или запятая.</string>
+    <string name="trades_unclear_order">Даты в файле не дают понять, где день, а где месяц.</string>
+    <!-- What a column of a trades file holds. -->
+    <string name="trades_role_time">дата и время</string>
+    <string name="trades_role_pair">пара (например, BTCUSDT)</string>
+    <string name="trades_role_base">монета</string>
+    <string name="trades_role_quote">валюта сделки</string>
+    <string name="trades_role_side">покупка или продажа</string>
+    <string name="trades_role_quantity">количество</string>
+    <string name="trades_role_price">цена</string>
+    <string name="trades_role_total">сумма</string>
+    <string name="trades_role_fee">комиссия</string>
+    <string name="trades_role_fee_asset">валюта комиссии</string>
+    <string name="trades_role_id">номер сделки</string>
 </resources>

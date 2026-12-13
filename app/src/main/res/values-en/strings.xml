@@ -838,4 +838,46 @@
     <string name="date_utc_time">d MMM yyyy HH:mm \'UTC\'</string>
     <string name="date_day">d MMM yyyy</string>
     <string name="date_day_time">d MMM HH:mm</string>
+    <!-- Importing a trades file (CSV from an exchange): the question shown before anything is written (TradePreview). -->
+    <string name="trades_question">Import the trades?</string>
+    <string name="trades_nothing_new">Nothing to add</string>
+    <string name="trades_adds">Purchases: %1$d. Sales: %2$d.</string>
+    <string name="trades_new_coins">New coins: %1$s.</string>
+    <string name="trades_known">Already in the portfolio — rows: %1$d.</string>
+    <string name="trades_left_out">Left out:</string>
+    <!-- A reason a row of the file was left out, then the lines of the file it is on. -->
+    <string name="trades_reason_lines">• %1$s — %2$s</string>
+    <string name="trades_line">line %1$s</string>
+    <string name="trades_lines">lines %1$s</string>
+    <string name="trades_lines_more">%1$s and %2$d more</string>
+    <string name="trades_unreadable">Could not be read</string>
+    <string name="trades_not_a_trade">Not a purchase or a sale (a deposit, a withdrawal, a reward)</string>
+    <string name="trades_unknown_coin">Coin %1$s is not found</string>
+    <string name="trades_ambiguous_coin">You keep several coins as %1$s</string>
+    <string name="trades_unpriced">No price of %1$s in dollars</string>
+    <string name="trades_unpriced_why">No price of %1$s in dollars (%2$s)</string>
+    <string name="trades_invalid">Does not look like a trade</string>
+    <string name="trades_invalid_why">Does not look like a trade (%1$s)</string>
+    <string name="trades_no_coin">No coin: a currency for dollars or one stablecoin for another</string>
+    <string name="trades_will_add">The records from the file are added to the portfolio; what it already has does not change.</string>
+    <!-- Why a trades file could not be read. -->
+    <string name="trades_too_large">The file is too large: over 10 million characters</string>
+    <string name="trades_too_many_rows">The file has over 100,000 rows</string>
+    <string name="trades_open_quote">The quote on line %1$d is not closed</string>
+    <string name="trades_no_header">The file has no row naming the columns of trades</string>
+    <string name="trades_missing_columns">The file lacks columns: %1$s</string>
+    <string name="trades_unclear_mark">Numbers in the file are written in different ways: it is not clear whether a point or a comma separates the fraction.</string>
+    <string name="trades_unclear_order">Dates in the file do not tell which is the day and which the month.</string>
+    <!-- What a column of a trades file holds. -->
+    <string name="trades_role_time">date and time</string>
+    <string name="trades_role_pair">pair (such as BTCUSDT)</string>
+    <string name="trades_role_base">coin</string>
+    <string name="trades_role_quote">currency of the trade</string>
+    <string name="trades_role_side">buy or sell</string>
+    <string name="trades_role_quantity">quantity</string>
+    <string name="trades_role_price">price</string>
+    <string name="trades_role_total">total</string>
+    <string name="trades_role_fee">fee</string>
+    <string name="trades_role_fee_asset">currency of the fee</string>
+    <string name="trades_role_id">trade number</string>
 </resources>
