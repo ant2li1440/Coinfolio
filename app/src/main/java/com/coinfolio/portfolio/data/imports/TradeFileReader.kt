@@ -7,12 +7,16 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** What the user said about a trades file the app could not read by itself; what is not said, the file tells. */
+/**
+ * What the user said about a trades file the app could not read by itself; what is not said, the file tells. The
+ * trades in the tickers of [left] stay left out, as when nothing is said, but the user is not asked about them again.
+ */
 data class FileChoices(
     val columns: Columns? = null,
     val mark: Char? = null,
     val order: Order? = null,
     val coins: Map<String, Leg> = emptyMap(),
+    val left: Set<String> = emptySet(),
 )
 
 /** What a trades file came to, before anything is written. */
@@ -40,6 +44,11 @@ sealed class TradeFile {
     ) : TradeFile() {
         /** The line of the file that [row] is on (from 1), as the user sees it there. */
         fun lineOf(row: LeftOut): Int = table.lineOf(row.line)
+
+        /** The tickers whose rows are left out until the user says which coin they are, each once, in file order. */
+        fun unmatched(): List<Ticker> = plan.leftOut
+            .mapNotNull { ((it as? LeftOut.NotATrade)?.problem as? RowProblem.Unmatched)?.ticker }
+            .distinct()
     }
 }
 

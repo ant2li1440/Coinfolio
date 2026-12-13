@@ -906,4 +906,6 @@
     <string name="trades_column_price">The price of one coin</string>
     <string name="trades_column_total">The total of the trade, without the fee</string>
     <string name="trades_column_unnamed">Column %1$d</string>
+    <string name="trades_coin_question">The file has %1$s, and you keep several coins with this ticker. Which of them is in the file?</string>
+    <string name="trades_coin_leave_out">Leave out the trades in %1$s</string>
 </resources>

@@ -159,6 +159,26 @@ class TradeFileReaderTest {
         assertEquals(listOf("bitcoin"), file.plan.purchases.map { it.coin })
     }
 
+    /** What the user is asked about: each ticker whose coin is not known, or is one of several kept, once. */
+    @Test fun theTickersWhoseCoinTheUserSaysAreListedOnceInFileOrder() {
+        val own = listOf(
+            Portfolio.Asset("pepe", "PEPE", "Pepe", "P"),
+            Portfolio.Asset("pepe-eth", "pepe", "Pepe on Ethereum", "P"),
+        )
+        val text = """
+            Date(UTC),Pair,Side,Price,Executed,Total,Fee,Fee Asset,Trade ID
+            2024-03-10 14:05:09,XYZUSDT,BUY,1,10,10,,,1
+            2024-03-10 15:00:00,PEPEUSDT,BUY,0.00001,1000000,10,,,2
+            2024-03-10 16:00:00,XYZUSDT,BUY,1,5,5,,,3
+            2024-03-10 17:00:00,BTCUSDT,BUY,60000,0.01,600,,,4
+        """.trimIndent()
+        val pepe = Ticker.Ambiguous("PEPE", listOf(Leg.Coin("pepe", "PEPE"), Leg.Coin("pepe-eth", "PEPE")))
+        assertEquals(listOf(Ticker.Unknown("XYZ"), pepe), planned(read(text, own = own)).unmatched())
+        val xyz = FileChoices(coins = mapOf("XYZ" to Leg.Coin("xyz-token", "XYZ")))
+        assertEquals(listOf(pepe), planned(read(text, own = own, choices = xyz)).unmatched())
+        assertEquals(emptyList<Ticker>(), planned(read(trades)).unmatched())
+    }
+
     @Test fun theCoinsTheUserKeepsNameTheTickers() {
         val mine = Portfolio.Asset("my-btc", "BTC", "My bitcoin", "B")
         val text = "Time,Pair,Side,Price,Quantity\n2024-03-10,BTCUSDT,BUY,60000,0.01"
