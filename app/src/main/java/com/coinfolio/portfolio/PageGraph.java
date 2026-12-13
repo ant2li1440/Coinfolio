@@ -67,6 +67,7 @@ final class PageGraph {
             @Override public void exportExcel(){a.services.backupActions().exportExcel();}
             @Override public void exportJson(){a.services.backupActions().exportJson();}
             @Override public void importJson(){a.services.backupActions().importJson();}
+            @Override public void importTrades(){a.services.backupActions().trades.choose();}
             @Override public void openSettings(){a.go.navigate("settings");}
             @Override public void back(){a.go.returnToPreviousScreen();}
         });

@@ -175,7 +175,7 @@ class BackupQuestionsTest {
     /** «Резервная копия» → «Выбрать папку для копий». */
     private fun chooseFolder() {
         copies.showSettings()
-        actions[4].run()
+        actions[5].run()
     }
 
     /** The copy is chosen with «Импорт JSON» and read. */
@@ -204,6 +204,14 @@ class BackupQuestionsTest {
         val access = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
         assertEquals("The folder is read, written and kept", access, intent.flags and access)
+    }
+
+    @Test fun theTradesRowAsksForATradesFileAtOnce() {
+        copies.showSettings()
+        actions[4].run()
+        val (what, intent) = asked.single()
+        assertEquals("file ${BackupActions.TRADES}", what)
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
     }
 
     @Test fun exportingJsonWarnsOfRealAmountsAndAsksWhereToSaveOnlyOnYes() {

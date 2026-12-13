@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.data
 
 import android.content.ContentResolver
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.coinfolio.portfolio.R
@@ -46,7 +47,7 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
     /** Reads and decodes a backup of any supported version; [check] runs first when given. */
     suspend fun readJson(uri: Uri, check: FileCheck? = null): BackupJson = withContext(io) {
         check?.run()
-        BackupJson.decode(readText(uri))
+        BackupJson.decode(readText(uri, LIMIT, R.string.backup_file_over_5mb))
     }
 
     /**
@@ -86,7 +87,11 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
 
     private fun open(uri: Uri): OutputStream = resolver.openOutputStream(uri, "wt") ?: throw IOException()
 
-    private fun readText(uri: Uri): String {
+    /**
+     * The text of [uri], as UTF-8, read on [io]; past [limit] bytes it stops unread, with the text [tooLarge] as the
+     * reason: a trades file is read with [TRADES_LIMIT].
+     */
+    suspend fun readText(uri: Uri, limit: Int, @StringRes tooLarge: Int): String = withContext(io) {
         val stream = resolver.openInputStream(uri) ?: throw IOException()
         stream.use {
             val out = ByteArrayOutputStream()
@@ -94,10 +99,10 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
             while (true) {
                 val n = it.read(buffer)
                 if (n == -1) break
-                if (out.size() + n > LIMIT) throw IOException(UserTexts.get(R.string.backup_file_over_5mb))
+                if (out.size() + n > limit) throw IOException(UserTexts.get(tooLarge))
                 out.write(buffer, 0, n)
             }
-            return out.toString("UTF-8")
+            out.toString("UTF-8")
         }
     }
 
@@ -114,5 +119,8 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
     companion object {
         /** Larger files are refused before they are decoded. */
         const val LIMIT = 5_000_000
+
+        /** Larger trades files are refused before they are read into a table: as many characters as it takes. */
+        const val TRADES_LIMIT = 10_000_000
     }
 }

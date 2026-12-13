@@ -21,6 +21,7 @@ import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SignInLinkAddress
 import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.data.StoredSignInLinkEmail
+import com.coinfolio.portfolio.data.imports.ImportPrices
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -101,6 +102,15 @@ class AppContainer(context: Context) {
 
     /** The unit tests' app puts one without the network here; a test may put its own rates. */
     @VisibleForTesting fun replaceFxHistory(history: FxHistory) { fxHistoryOverride = history }
+
+    private val liveImportPrices: ImportPrices by lazy { ImportPrices.live() }
+    private var importPricesOverride: ImportPrices? = null
+
+    /** The USD prices of the days a trades file's trades were made; asked for each file, nothing kept. */
+    val importPrices: ImportPrices get() = importPricesOverride ?: liveImportPrices
+
+    /** Tests that must not reach the network put prices of their own here before a trades file is read. */
+    @VisibleForTesting fun replaceImportPrices(prices: ImportPrices) { importPricesOverride = prices }
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 
