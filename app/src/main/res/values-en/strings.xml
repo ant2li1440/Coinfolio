@@ -644,6 +644,17 @@
     <string name="value_is">Value %1$s</string>
     <string name="result_part">" · result %1$s"</string>
     <string name="daily_summary_ready">Your daily summary is ready</string>
+    <string name="alerts_channel">Alerts</string>
+    <string name="alerts_channel_about">When a coin\'s price or the portfolio reaches the level you set</string>
+    <string name="alert_price_above">%1$s is above %2$s</string>
+    <string name="alert_price_below">%1$s is below %2$s</string>
+    <string name="alert_day_move">%1$s: %2$s in 24 h</string>
+    <string name="alert_drawdown">The portfolio is %1$s below its peak</string>
+    <string name="alert_price_now">Price now: %1$s</string>
+    <string name="alert_day_move_set">Level: a move of %1$s in 24 h</string>
+    <string name="alert_drawdown_set">Level: %1$s from the peak since the alert was set</string>
+    <string name="alert_quiet_day">This alert will not notify again for a day</string>
+    <string name="alert_went_off">An alert went off</string>
     <string name="summary_24h">Daily summary</string>
     <string name="portfolio_caps">PORTFOLIO</string>
     <string name="open_and_sign_in">Open Coinfolio and sign in</string>

@@ -219,6 +219,31 @@ object DailySummary {
         return snap to evaluate(snap.coins, changes)
     }
 
+    /**
+     * The coins of the portfolio last shown in the app and the rates it had then, for checks made in the background
+     * (price alerts); null before the app has shown a portfolio on this phone.
+     */
+    @JvmStatic fun held(c: Context): Held? = load(c)?.let { snap ->
+        val r = snap.json.optJSONObject("rates")
+        Held(snap.coins, r?.keys()?.asSequence()?.associateWith { r.getDouble(it) } ?: emptyMap())
+    }
+
+    /** See [held]; [rates] are units of a currency per USD. */
+    class Held(private val coins: List<Coin>, val rates: Map<String, Double>) {
+        val ids: Set<String> get() = coins.mapTo(HashSet()) { it.id }
+
+        /**
+         * The portfolio's value in USD at [fresh] prices ({price, change}; a coin without one keeps its stored price),
+         * as the widget counts it; null without fresh prices, or while a coin held has no price at all.
+         */
+        fun valueAt(fresh: Map<String, DoubleArray>?): Double? = fresh?.let { f ->
+            val priced = coins.map { coin ->
+                f[coin.id]?.let { Coin(coin.id, coin.symbol, coin.quantity, coin.cost, coin.realized, it[0]) } ?: coin
+            }
+            evaluate(priced, emptyMap()).value
+        }
+    }
+
     // ---- notification
 
     /** "Портфель +$50,00 (+2,5%) · больше всего BTC +10%", or percentages only in hidden mode. */

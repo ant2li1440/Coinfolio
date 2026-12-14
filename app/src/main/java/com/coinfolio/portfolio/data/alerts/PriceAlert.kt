@@ -29,7 +29,8 @@ enum class AlertKind {
  * An alert set on this phone: its [kind], the [coin] it watches (a CoinGecko id; none for [AlertKind.DRAWDOWN]), its
  * [threshold] (a price in [currency], or percent), when it was set ([createdAt]) and when it last fired ([firedAt]),
  * in milliseconds since 1970. [peak] is, for a drawdown alert, the highest value of the portfolio seen since the alert
- * was set, in USD.
+ * was set, in USD. [symbol] is the coin's ticker as the app showed it when the alert was set (BTC), for the
+ * notification; empty when not known.
  */
 data class PriceAlert(
     val id: String,
@@ -40,4 +41,5 @@ data class PriceAlert(
     val createdAt: Long,
     val peak: Double? = null,
     val firedAt: Long? = null,
+    val symbol: String = "",
 )

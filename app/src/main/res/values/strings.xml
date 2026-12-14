@@ -826,6 +826,17 @@
     <!-- %1$s: the portfolio's result. -->
     <string name="result_part">" · результат %1$s"</string>
     <string name="daily_summary_ready">Ежедневная сводка готова</string>
+    <string name="alerts_channel">Алерты</string>
+    <string name="alerts_channel_about">Когда цена монеты или портфель доходят до заданного порога</string>
+    <string name="alert_price_above">%1$s выше %2$s</string>
+    <string name="alert_price_below">%1$s ниже %2$s</string>
+    <string name="alert_day_move">%1$s: %2$s за 24 ч</string>
+    <string name="alert_drawdown">Портфель ниже пика на %1$s</string>
+    <string name="alert_price_now">Цена сейчас: %1$s</string>
+    <string name="alert_day_move_set">Порог: движение от %1$s за 24 ч</string>
+    <string name="alert_drawdown_set">Порог: %1$s от пика с момента создания алерта</string>
+    <string name="alert_quiet_day">Следующее уведомление по этому алерту — не раньше чем через сутки</string>
+    <string name="alert_went_off">Сработал алерт</string>
     <string name="summary_24h">Сводка за сутки</string>
     <string name="portfolio_caps">ПОРТФЕЛЬ</string>
     <string name="open_and_sign_in">Откройте Coinfolio и войдите</string>

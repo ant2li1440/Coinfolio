@@ -87,6 +87,7 @@ class AlertBookTest {
             draft(AlertKind.DAY_MOVE, AlertBook.MAX_MOVE + 1),
             draft(AlertKind.DRAWDOWN, 0.0, coin = null),
             draft(AlertKind.DRAWDOWN, 100.0, coin = null),
+            AlertBook.Draft(AlertKind.PRICE_ABOVE, "bitcoin", 100.0, "USD", "B".repeat(AlertBook.MAX_SYMBOL + 1)),
         )
 
         for (d in invalid) assertEquals("$d", AlertBook.Add.Invalid, book.add(d, NOW, 1000.0))
@@ -102,6 +103,19 @@ class AlertBookTest {
         assertTrue(book.add(draft(AlertKind.PRICE_ABOVE, AlertBook.MAX_PRICE), NOW, null) is AlertBook.Add.Added)
         assertTrue(book.add(draft(AlertKind.DAY_MOVE, AlertBook.MAX_MOVE), NOW, null) is AlertBook.Add.Added)
         assertTrue(book.add(draft(AlertKind.DRAWDOWN, 99.9, null), NOW, null) is AlertBook.Add.Added)
+    }
+
+    /** The ticker is kept trimmed for the notification; a drawdown is about no coin and keeps none. */
+    @Test fun anAlertKeepsTheTickerOfItsCoin() {
+        val book = AlertBook(Memory())
+        val longest = "B".repeat(AlertBook.MAX_SYMBOL)
+
+        val btc = added(book, AlertBook.Draft(AlertKind.PRICE_ABOVE, "bitcoin", 100.0, "USD", " BTC "))
+        val long = added(book, AlertBook.Draft(AlertKind.PRICE_BELOW, "bitcoin", 100.0, "USD", " $longest "))
+        val drawdown = added(book, AlertBook.Draft(AlertKind.DRAWDOWN, null, 10.0, "USD", "BTC"), value = 1000.0)
+
+        assertEquals(listOf("BTC", longest, ""), listOf(btc.symbol, long.symbol, drawdown.symbol))
+        assertEquals(book.alerts(), AlertBook(Memory(AlertBookText.encode(book.alerts()))).alerts())
     }
 
     @Test fun noMoreThanTheMostAlertsAreSet() {
@@ -178,6 +192,9 @@ class AlertBookTest {
         )
         assertEquals("DRAWDOWN", alert.getString("kind"))
         assertEquals(NOW + 1, alert.getLong("firedAt"))
+
+        book.add(AlertBook.Draft(AlertKind.PRICE_ABOVE, "bitcoin", 100.0, "USD", "BTC"), NOW, null)
+        assertEquals("BTC", JSONObject(store.text).getJSONArray("alerts").getJSONObject(1).getString("symbol"))
     }
 
     /** No text, a damaged text, another version: no alerts, which the user can set again. */
