@@ -23,6 +23,8 @@ import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -76,10 +78,16 @@ final class CoinPage {
         OperationForms forms();
         KitDialog.Builder question();
         void render();
+        /** The alert forms; none where the page is drawn without them. */
+        default AlertForms alerts() {
+            return null;
+        }
     }
 
     static final String PRIVATE_VALUE = "••••";
     /** How far each part is under what is over it, in dp, as the column's Views had it. */
+    /** «Уведомить о цене», after the five operations of the menu. */
+    private static final int ALERT_ITEM = 5;
     private static final int TABS_TOP = 20, HISTORY_TOP = 20, ACTIONS_TOP = 16, STATEMENT_TOP = 16,
             LEDGER_ACTIONS_TOP = 12, LEDGER_ACTIONS_BOTTOM = 6;
 
@@ -215,16 +223,21 @@ final class CoinPage {
         return CoinActions.part(buy, more, kit.motion());
     }
 
-    /** Sale, swap, income, fee or the actual balance for the coin. */
+    /** Sale, swap, income, fee or the actual balance for the coin, and an alert on its price. */
     void showOperationMenu(String id) {
-        String[] items = {text(R.string.sell), text(R.string.swap_for_another_coin),
-                text(R.string.income_staking_airdrop), text(R.string.deduct_fee), text(R.string.set_actual_balance)};
-        host.question().setTitle(Texts.get(activity, R.string.coin_operation_title, host.asset(id).symbol))
+        AlertForms alerts = host.alerts();
+        List<String> shown = new ArrayList<>(Arrays.asList(text(R.string.sell), text(R.string.swap_for_another_coin),
+                text(R.string.income_staking_airdrop), text(R.string.deduct_fee), text(R.string.set_actual_balance)));
+        if (alerts != null) shown.add(text(R.string.alert_on_price));
+        String[] items = shown.toArray(new String[0]);
+        String symbol = host.asset(id).symbol;
+        host.question().setTitle(Texts.get(activity, R.string.coin_operation_title, symbol))
                 .setItems(items, (d, index) -> {
                     OperationForms forms = host.forms();
                     if (index == 0) forms.showSale(null, id);
                     else if (index == 1) forms.showSwap(id);
                     else if (index == 2) forms.showIncome(null, id);
+                    else if (index == ALERT_ITEM && alerts != null) alerts.showCoin(id, symbol, host.quotes().get(id));
                     else forms.showBalanceOperation(null, id, index == 3);
                 })
                 .setNegativeButton(text(R.string.close), null).show();
