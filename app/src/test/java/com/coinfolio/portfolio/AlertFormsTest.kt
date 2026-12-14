@@ -172,6 +172,7 @@ class AlertFormsTest {
         val drawdown = book.alerts().single()
         assertEquals(AlertKind.DRAWDOWN, drawdown.kind)
         assertEquals(30_000.0, drawdown.peak)
+        assertEquals(mapOf("bitcoin" to 0.5), drawdown.held)
         assertEquals(1, scheduled().size)
 
         forms.showList()

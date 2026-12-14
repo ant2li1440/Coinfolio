@@ -47,15 +47,16 @@ class AlertBook(private val store: Store) {
     @Synchronized fun alerts(): List<PriceAlert> = book
 
     /**
-     * Sets the alert [draft] at [now]. A drawdown alert is measured from the portfolio's [value] then (in USD), if it
-     * is known, or else from its value at the first check.
+     * Sets the alert [draft] at [now]. A drawdown alert is measured from the portfolio's [value] then (in USD) with
+     * the coins it [held] then, if they are known, or else from its value at the first check.
      */
-    @Synchronized fun add(draft: Draft, now: Long, value: Double?): Add = when {
+    @Synchronized fun add(draft: Draft, now: Long, value: Double?, held: Map<String, Double>? = null): Add = when {
         !valid(draft) -> Add.Invalid
         book.size >= MAX_ALERTS -> Add.TooMany
         else -> {
             val id = ((book.maxOfOrNull { it.id.toLongOrNull() ?: 0L } ?: 0L) + 1).toString()
             val drawdown = draft.kind == AlertKind.DRAWDOWN
+            val peak = if (drawdown) value?.takeIf { it.isFinite() && it > 0 } else null
             val alert = PriceAlert(
                 id = id,
                 kind = draft.kind,
@@ -63,8 +64,9 @@ class AlertBook(private val store: Store) {
                 threshold = draft.threshold,
                 currency = if (draft.kind.priced) draft.currency else USD,
                 createdAt = now,
-                peak = if (drawdown) value?.takeIf { it.isFinite() && it > 0 } else null,
+                peak = peak,
                 symbol = if (drawdown) "" else draft.symbol.trim(),
+                held = held?.takeIf { peak != null },
             )
             save(book + alert)
             Add.Added(alert)

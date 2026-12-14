@@ -12,6 +12,12 @@ interface AlertMarket {
 
     /** The value of the portfolio, in USD. */
     fun portfolio(): Double?
+
+    /** How much of each coin the portfolio holds, by coin id. */
+    fun holdings(): Map<String, Double>? = null
+
+    /** What [holdings] (as [AlertMarket.holdings] gives them) are worth now, in USD. */
+    fun valueOf(holdings: Map<String, Double>): Double? = null
 }
 
 /**
@@ -34,7 +40,7 @@ object AlertRules {
 
     fun check(alert: PriceAlert, market: AlertMarket, now: Long): AlertCheck {
         val watched = if (alert.kind == AlertKind.DRAWDOWN) {
-            alert.copy(peak = peak(alert.peak, positive(market.portfolio())))
+            watch(alert, market)
         } else {
             alert
         }
@@ -51,7 +57,31 @@ object AlertRules {
     /** Whether an alert that last fired at [firedAt] is quiet at [now]; not if the clock went back since. */
     private fun quiet(firedAt: Long?, now: Long) = firedAt != null && now >= firedAt && now - firedAt < QUIET_MS
 
-    private fun peak(peak: Double?, value: Double?): Double? = if (value == null) peak else maxOf(peak ?: value, value)
+    /**
+     * A drawdown alert after its peak met the portfolio's value now. When the coins held changed since the peak was
+     * last measured (a sale, a purchase, another portfolio shown), the peak is first scaled by what the coins held now
+     * are worth against what those held before are worth, both at today's prices, so that a change of holdings is not
+     * taken for a fall or a rise of prices. If what was held before cannot be valued now, the peak starts over.
+     */
+    private fun watch(alert: PriceAlert, market: AlertMarket): PriceAlert {
+        val value = positive(market.portfolio()) ?: return alert
+        val held = market.holdings()
+        val peak = alert.peak?.let { scaled(it, alert.held, held, market, value) }
+        return alert.copy(peak = maxOf(peak ?: value, value), held = held)
+    }
+
+    /** [peak] for the coins [held] now, worth [value], rather than those held [before]; null if that is not known. */
+    private fun scaled(
+        peak: Double,
+        before: Map<String, Double>?,
+        held: Map<String, Double>?,
+        market: AlertMarket,
+        value: Double,
+    ): Double? = if (before == null || held == null || before == held) {
+        peak
+    } else {
+        positive(market.valueOf(before))?.let { peak * value / it }
+    }
 
     private fun seen(alert: PriceAlert, market: AlertMarket): Double? {
         val coin = alert.coin

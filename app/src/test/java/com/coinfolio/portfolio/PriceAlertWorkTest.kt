@@ -221,6 +221,45 @@ class PriceAlertWorkTest {
         assertEquals(1, shown.size())
     }
 
+    /**
+     * Ether falls to 2 400 and is then sold: the app shows half a bitcoin only (and a coin sold out long ago). The
+     * fall of ether so far stays in the peak, the sale itself is no fall; a fall of bitcoin after it is.
+     */
+    @Test fun aSaleIsNotTakenForAFallOfThePortfolio() {
+        set(AlertKind.DRAWDOWN, null, 10.0)
+        assertTrue(check(prices("bitcoin" to 60_000.0, "ethereum" to 3_000.0), NOW))
+        assertEquals(mapOf("bitcoin" to 0.5, "ethereum" to 2.0), book.alerts().single().held)
+        val coins = listOf(
+            DailySummary.Coin("bitcoin", "BTC", 0.5, 25000.0, 0.0, 60000.0),
+            DailySummary.Coin("ripple", "XRP", 0.0, 0.0, 50.0, null),
+        )
+        DailySummary.save(app, "uid-1", coins, emptyMap(), false, 2_000L)
+
+        val sold = Recording(mapOf("bitcoin" to 60_000.0, "ethereum" to 2_400.0, "ripple" to 0.5))
+        assertTrue(check(Sources(sold), NOW + MINUTE))
+
+        // Ether is still asked for: it was held at the peak.
+        assertEquals(listOf(setOf("bitcoin", "ripple", "ethereum")), sold.asked)
+        assertEquals(0, shown.size())
+        val alert = book.alerts().single()
+        assertEquals(36_000.0 * 30_000.0 / 34_800.0, alert.peak)
+        assertEquals(mapOf("bitcoin" to 0.5), alert.held)
+
+        assertTrue(check(prices("bitcoin" to 54_000.0, "ripple" to 0.5), NOW + 2 * MINUTE))
+        val fall = (36_000.0 * 30_000.0 / 34_800.0 - 27_000.0) * 100 / (36_000.0 * 30_000.0 / 34_800.0)
+        assertEquals(Texts.get(app, R.string.alert_drawdown, Formats.percent(fall)), title(notification("1")))
+    }
+
+    /** Coins held at an earlier peak are valued at fresh prices, or else at the last ones shown, or not at all. */
+    @Test fun coinsHeldAreValuedAtFreshPricesOrTheLastShown() {
+        val held = requireNotNull(DailySummary.held(app))
+        val fresh = mapOf("bitcoin" to doubleArrayOf(70_000.0, 0.0))
+
+        assertEquals(mapOf("bitcoin" to 0.5, "ethereum" to 2.0), held.quantities)
+        assertEquals(70_000.0 + 3_000.0, held.valueOf(mapOf("bitcoin" to 1.0, "ethereum" to 1.0), fresh))
+        assertNull(held.valueOf(mapOf("bitcoin" to 1.0, "solana" to 1.0), fresh))
+    }
+
     /** No alert, or only a drawdown before the app has shown a portfolio: no price is asked for. */
     @Test fun nothingToCheckAsksForNoPrices() {
         val market = Recording(mapOf("bitcoin" to 70_000.0))

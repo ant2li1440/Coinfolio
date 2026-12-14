@@ -34,8 +34,12 @@ class AlertBookTest {
     private fun draft(kind: AlertKind, threshold: Double, coin: String? = "bitcoin", currency: String = "USD") =
         AlertBook.Draft(kind, coin, threshold, currency)
 
-    private fun added(book: AlertBook, draft: AlertBook.Draft, value: Double? = null) =
-        (book.add(draft, NOW, value) as AlertBook.Add.Added).alert
+    private fun added(
+        book: AlertBook,
+        draft: AlertBook.Draft,
+        value: Double? = null,
+        held: Map<String, Double>? = null,
+    ) = (book.add(draft, NOW, value, held) as AlertBook.Add.Added).alert
 
     @Test fun eachKindIsSetAsItsDraftSays() {
         val book = AlertBook(Memory())
@@ -116,6 +120,22 @@ class AlertBookTest {
 
         assertEquals(listOf("BTC", longest, ""), listOf(btc.symbol, long.symbol, drawdown.symbol))
         assertEquals(book.alerts(), AlertBook(Memory(AlertBookText.encode(book.alerts()))).alerts())
+    }
+
+    /** A drawdown keeps the coins held when its peak was measured; without a peak, or for a price, there are none. */
+    @Test fun aDrawdownKeepsTheCoinsHeldAtItsPeak() {
+        val store = Memory()
+        val book = AlertBook(store)
+        val held = mapOf("bitcoin" to 0.5, "ethereum" to 2.0)
+
+        val drawdown = added(book, draft(AlertKind.DRAWDOWN, 20.0, null), value = 36_000.0, held = held)
+        val unknown = added(book, draft(AlertKind.DRAWDOWN, 20.0, null), value = null, held = held)
+        val price = added(book, draft(AlertKind.PRICE_ABOVE, 100.0), value = 36_000.0, held = held)
+
+        assertEquals(listOf(held, null, null), listOf(drawdown.held, unknown.held, price.held))
+        val json = JSONObject(store.text).getJSONArray("alerts").getJSONObject(0).getJSONObject("held")
+        assertEquals(held, json.keySet().associateWith { json.getDouble(it) })
+        assertEquals(book.alerts(), AlertBook(Memory(store.text)).alerts())
     }
 
     @Test fun noMoreThanTheMostAlertsAreSet() {
