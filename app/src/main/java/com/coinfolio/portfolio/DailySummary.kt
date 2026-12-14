@@ -124,6 +124,16 @@ object DailySummary {
         } catch (ignored: org.json.JSONException) {}
     }
 
+    /**
+     * The eye, from whichever page it is tapped: the widget hides its amounts, or shows them again, at once, not only
+     * once the home page is drawn again. Without a snapshot (signed out) there is nothing to hide.
+     */
+    @JvmStatic fun setHidden(c: Context, hidden: Boolean) {
+        val snap = load(c) ?: return
+        prefs(c).edit().putString("snapshot", snap.json.put("hidden", hidden).toString()).apply()
+        PortfolioWidget.updateAll(c)
+    }
+
     /** Sign-out: forget the holdings and show the signed-out widget. */
     @JvmStatic fun clear(c: Context) {
         val p = prefs(c)
