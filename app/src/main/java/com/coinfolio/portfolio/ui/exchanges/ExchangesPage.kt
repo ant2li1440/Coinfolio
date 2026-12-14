@@ -127,9 +127,12 @@ private fun HoldingsPart(holdings: Holdings, c: ExchangesColors, motion: Boolean
     for (line in holdings.balances) Balance(line, c)
 }
 
-/** A balance and a rule under it; a screen reader stops on the whole row and hears [BalanceLine.spoken]. */
+/**
+ * A balance and a rule under it; a screen reader stops on the whole row and hears [BalanceLine.spoken]. The followed
+ * addresses' coins are drawn so too (WalletsPage).
+ */
 @Composable
-private fun Balance(line: BalanceLine, c: ExchangesColors) {
+internal fun Balance(line: BalanceLine, c: ExchangesColors) {
     Row(
         Modifier.fillMaxWidth()
             .semantics(mergeDescendants = true) { contentDescription = line.spoken }

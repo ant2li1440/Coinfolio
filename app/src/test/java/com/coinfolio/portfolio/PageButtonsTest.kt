@@ -42,7 +42,8 @@ import org.robolectric.shadows.ShadowDialog
  * screen meet them: the portfolio's «Анализ портфеля» and, when the sync failed, «Аккаунт и синхронизация»; the
  * coin's «Купить» and «Операция»; «Добавить покупку»; the history's «Повторить загрузку», «Обновить цены и
  * историю» (unusable while prices load) and, when a history is damaged, «Начать историю заново» and «Начать
- * историю актива заново»; the exchanges' «Обновить», «Отключить» and «Подключить OKX». Each is said as a button by
+ * историю актива заново»; the exchanges' «Обновить», «Отключить» and «Подключить OKX», and under them the addresses'
+ * «Добавить адрес» and «Обновить» (said «Обновить адреса»; unusable with no address). Each is said as a button by
  * its text (or its description), is 48dp high, can be used or not, does what it says when tapped, is in English in
  * English, and is drawn in the light and dark themes and in English, at rest, held under a finger and after it,
  * and unusable, exactly as recorded in buttons/buttons.png.
@@ -535,12 +536,24 @@ class PageButtonsTest {
         val EXCHANGES = Scene(
             "exchanges",
             "exchanges",
-            listOf(PageButton("Обновить"), PageButton("Отключить"), PageButton("Подключить OKX")),
+            listOf(
+                PageButton("Обновить"),
+                PageButton("Отключить"),
+                PageButton("Подключить OKX"),
+                PageButton("Добавить адрес"),
+                PageButton("Обновить адреса", "Обновить", used = false),
+            ),
         )
         val LOADING = Scene(
             "exchanges loading",
             "exchanges",
-            listOf(PageButton("Обновить", used = false), PageButton("Отключить"), PageButton("Подключить OKX")),
+            listOf(
+                PageButton("Обновить", used = false),
+                PageButton("Отключить"),
+                PageButton("Подключить OKX"),
+                PageButton("Добавить адрес"),
+                PageButton("Обновить адреса", "Обновить", used = false),
+            ),
             state = State.EXCHANGE_LOADING,
         )
         val SCENES = listOf(
@@ -555,8 +568,8 @@ class PageButtonsTest {
             listOf("↻ Refresh prices and history"),
             listOf("Restart history", "↻ Refresh prices and history"),
             listOf("Restart asset history", "↻ Refresh prices and history"),
-            listOf("Refresh", "Disconnect", "Connect OKX"),
-            listOf("Refresh", "Disconnect", "Connect OKX"),
+            listOf("Refresh", "Disconnect", "Connect OKX", "Add address", "Refresh addresses"),
+            listOf("Refresh", "Disconnect", "Connect OKX", "Add address", "Refresh addresses"),
         )
     }
 }

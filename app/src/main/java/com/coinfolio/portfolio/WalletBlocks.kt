@@ -1,0 +1,116 @@
+package com.coinfolio.portfolio
+
+import android.content.Context
+import androidx.annotation.StringRes
+import com.coinfolio.portfolio.data.wallets.AddressReading
+import com.coinfolio.portfolio.data.wallets.FollowedAddress
+import com.coinfolio.portfolio.data.wallets.Holding
+import com.coinfolio.portfolio.data.wallets.Network
+import com.coinfolio.portfolio.data.wallets.NetworkReading
+import com.coinfolio.portfolio.data.wallets.WalletPrices
+import com.coinfolio.portfolio.ui.exchanges.BalanceLine
+import com.coinfolio.portfolio.ui.kit.ButtonLabel
+import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.wallets.AddressBlock
+import com.coinfolio.portfolio.ui.wallets.AddressHead
+import com.coinfolio.portfolio.ui.wallets.AddressWorth
+
+/**
+ * What a followed address shows on the «Биржи» page, worked out from what it showed when last read and the last
+ * prices: its title, networks and address, the networks that could not be read, what it is worth, when it was read,
+ * its buttons (WalletForms) and its coins. While amounts are hidden, no quantity or value is shown.
+ */
+internal class WalletBlocks(
+    private val context: Context,
+    private val host: WalletsHost,
+    private val forms: WalletForms,
+) {
+    /** What [address] shows: its last [reading], if it was read, at [prices]; [busy] while a refresh is under way. */
+    fun block(address: FollowedAddress, reading: AddressReading?, prices: WalletPrices?, busy: Boolean): AddressBlock {
+        val priced = prices ?: NO_PRICES
+        return AddressBlock(
+            AddressHead(address.title(), Network.of(address.kind).joinToString(" · ") { it.title }, address.address),
+            AddressWorth(
+                failed(reading).takeIf { it.isNotEmpty() }
+                    ?.let { failed -> text(R.string.networks_not_read, failed.joinToString(", ") { it.title }) },
+                reading?.let { total(it, priced) },
+                note(reading, priced, busy),
+            ),
+            action(R.string.rename, true, text(R.string.rename_named, address.title())) { forms.rename(address) },
+            action(R.string.stop_following, true, text(R.string.stop_following_named, address.title())) {
+                forms.forget(address)
+            },
+            held(reading).map { (network, holding) -> balance(network, holding, priced) },
+        )
+    }
+
+    /**
+     * A page button titled [title], which runs [tap]; greyed out unless [usable]. A screen reader says it as [said],
+     * or by its title: «Обновить» of the addresses is told from an exchange's, an address's buttons by its name.
+     */
+    fun action(@StringRes title: Int, usable: Boolean, said: String? = null, tap: () -> Unit) =
+        PageAction(ButtonLabel(text(title), said), host.buttonLook(), usable) { tap() }
+
+    /**
+     * What [reading] is worth at [prices]: shown when some coin it holds has a price, or when it holds none and every
+     * network was read. A sum of only coins without a price, or of no network at all, would say nothing.
+     */
+    private fun total(reading: AddressReading, prices: WalletPrices): String? {
+        val held = held(reading)
+        val priced = held.any { prices.usd.containsKey(it.second.coin.priceId) }
+        if (!priced && (held.isNotEmpty() || failed(reading).isNotEmpty())) return null
+        return if (host.amountsHidden()) ExchangesScreen.PRIVATE_VALUE else Formats.money(prices.worth(reading).usd)
+    }
+
+    /** When [reading] was taken, and the coins it holds without a price; or that the address is still to be read. */
+    private fun note(reading: AddressReading?, prices: WalletPrices, busy: Boolean): String {
+        if (reading == null) return text(if (busy) R.string.loading_balances else R.string.address_not_read_yet)
+        val unpriced = prices.worth(reading).unpriced
+        val empty = held(reading).isEmpty() && failed(reading).isEmpty()
+        return (if (busy) text(R.string.refreshing_then) else "") +
+            text(R.string.updated_at, ExchangesScreen.clock(reading.at)) +
+            (if (unpriced.isEmpty()) "" else text(R.string.then_no_price, unpriced.joinToString(", "))) +
+            (if (empty) text(R.string.then_empty) else "")
+    }
+
+    /** A coin [holding] on [network] at [prices]; a screen reader hears its ticker and network first. */
+    private fun balance(network: Network, holding: Holding, prices: WalletPrices): BalanceLine {
+        val hidden = host.amountsHidden()
+        val price = prices.usd[holding.coin.priceId]
+        val amount = holding.amount.toDouble()
+        val quantity = if (hidden) ExchangesScreen.PRIVATE_VALUE else Formats.quantity(amount)
+        val value = when {
+            hidden -> ExchangesScreen.PRIVATE_VALUE
+            price == null -> text(R.string.no_price)
+            else -> Formats.money(amount * price)
+        }
+        val ticker = holding.coin.ticker
+        val spoken = "$ticker, ${network.title}: " + if (hidden) ExchangesScreen.PRIVATE_VALUE else "$quantity, $value"
+        return BalanceLine(ticker, quantity, value, network.title, spoken)
+    }
+
+    private fun text(@StringRes id: Int, vararg args: Any): String = Texts.get(context, id, *args)
+
+    private companion object {
+        /** The prices before any were fetched. */
+        val NO_PRICES = WalletPrices(0, emptyMap())
+
+        /** The coins [reading] holds, more than nothing of each, with their networks, in the order they were read. */
+        fun held(reading: AddressReading?): List<Pair<Network, Holding>> =
+            reading?.networks.orEmpty().filterIsInstance<NetworkReading.Read>().flatMap { read ->
+                read.holdings.filter { it.amount.signum() > 0 }.map { read.network to it }
+            }
+
+        /** The networks [reading] could not read. */
+        fun failed(reading: AddressReading?): List<Network> =
+            reading?.networks.orEmpty().filterIsInstance<NetworkReading.Failed>().map { it.network }
+    }
+}
+
+private const val HEAD = 6
+private const val TAIL = 4
+
+/** The address's name, or the address cut to its first six and last four characters, as wallets show one. */
+internal fun FollowedAddress.title(): String = name.ifEmpty {
+    if (address.length <= HEAD + TAIL + 1) address else address.take(HEAD) + "…" + address.takeLast(TAIL)
+}

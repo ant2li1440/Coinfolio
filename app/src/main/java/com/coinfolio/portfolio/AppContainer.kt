@@ -26,11 +26,14 @@ import com.coinfolio.portfolio.data.StoredSignInLinkEmail
 import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
 import com.coinfolio.portfolio.data.wallets.AddressReader
+import com.coinfolio.portfolio.data.wallets.AddressSource
 import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
 import com.coinfolio.portfolio.data.wallets.WalletBook
+import com.coinfolio.portfolio.data.wallets.WalletPricing
 import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +42,7 @@ import kotlinx.coroutines.SupervisorJob
  * The app's shared objects, created once per process and handed to screens and workers.
  * Kept by hand instead of a DI framework while the app is small.
  */
+@Suppress("TooManyFunctions") // each but one is a test's way to replace one shared object; that one builds two alike
 class AppContainer(context: Context) {
     private val app = context.applicationContext
 
@@ -125,18 +129,30 @@ class AppContainer(context: Context) {
     /** The public addresses followed on this phone and what they showed; forgotten when another account signs in. */
     val wallets: WalletBook by lazy { WalletBook(PreferenceText(app, WALLETS, "book")) }
 
+    private val liveWalletRepository: WalletRepository by lazy {
+        walletRepository(AddressReader(HttpWalletTransport())::read, { ids ->
+            PriceChain.ask(currentQuoteSources.providers, ids)
+        }, Dispatchers.IO)
+    }
+    private var walletRepositoryOverride: WalletRepository? = null
+
     /**
      * The followed addresses with their refresh: each network's public node is asked straight from the phone, and the
      * coins' prices come from the providers the portfolio's prices come from.
      */
-    val walletRepository: WalletRepository by lazy {
-        WalletRepository(
-            wallets,
-            PreferenceText(app, WALLETS, "prices"),
-            AddressReader(HttpWalletTransport())::read,
-            { ids -> PriceChain.ask(currentQuoteSources.providers, ids) },
-        )
+    val walletRepository: WalletRepository get() = walletRepositoryOverride ?: liveWalletRepository
+
+    /**
+     * Tests that must not reach the nodes or the price providers: the followed addresses, as this phone keeps them,
+     * are read by [source] and priced by [pricing], on [io].
+     */
+    @VisibleForTesting
+    fun replaceWalletNetwork(source: AddressSource, pricing: WalletPricing, io: CoroutineDispatcher) {
+        walletRepositoryOverride = walletRepository(source, pricing, io)
     }
+
+    private fun walletRepository(source: AddressSource, pricing: WalletPricing, io: CoroutineDispatcher) =
+        WalletRepository(wallets, PreferenceText(app, WALLETS, "prices"), source, pricing, io = io)
 
     @Volatile private var quoteSources: QuoteSources = LiveQuoteSources
 

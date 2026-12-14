@@ -149,6 +149,7 @@ final class ScreenRenderer {
         } else if ("exchanges".equals(section)) {
             header.addBack(parts, text(R.string.exchanges));
             parts.add(pages.exchanges().part());
+            parts.add(pages.wallets().part());
         } else if ("other".equals(section)) {
             header.addBack(parts, text(R.string.other_assets));
             PagePart others = pages.others().part();

@@ -373,6 +373,57 @@
     <string name="checking_key">Проверяем ключ…</string>
     <string name="keys_not_kept">Ключи не сохраняются, когда экран создаётся заново: вставьте их ещё раз.</string>
 
+    <!-- «Адреса» on the «Биржи» page: the followed public addresses and their forms. -->
+    <string name="wallets_title">Адреса</string>
+    <string name="wallets_read_only">Только чтение</string>
+    <string name="wallets_intro">Публичные адреса Bitcoin, Ethereum, Arbitrum, Base, BSC и Solana. Coinfolio читает их балансы в открытых узлах сетей прямо с телефона — без ключей и подписей. Адреса хранятся только на этом телефоне.</string>
+    <string name="wallets_footer">Балансы адресов показаны для сверки и не прибавляются к стоимости портфеля.</string>
+    <string name="follow_address">Добавить адрес</string>
+    <string name="wallets_refreshing">Обновляем адреса…</string>
+    <string name="wallets_prices_failed">Цены не обновились: показаны прежние.</string>
+    <!-- The networks of an address that could not be read (%1$s: their names). -->
+    <string name="networks_not_read">Не удалось прочитать: %1$s</string>
+    <string name="address_not_read_yet">Ещё не прочитан</string>
+    <!-- After «обновлено …»: the address holds no coins. -->
+    <string name="then_empty">" · монет нет"</string>
+    <string name="rename">Переименовать</string>
+    <string name="stop_following">Не следить</string>
+    <string name="follow">Следить</string>
+    <string name="address_hint">Адрес</string>
+    <string name="address_name_hint">Название, если нужно</string>
+    <string name="follow_address_steps">Вставьте публичный адрес Bitcoin, Ethereum (он же для Arbitrum, Base и BSC) или Solana.</string>
+    <string name="never_secret">Никогда не вводите секретную фразу или приватный ключ: кто их знает, владеет кошельком. Coinfolio их не примет.</string>
+    <string name="address_not_kept">Вставьте адрес ещё раз: введённое в это поле не сохраняется, когда экран создаётся заново.</string>
+    <string name="refused_empty">Вставьте адрес.</string>
+    <string name="refused_secret_words">Это секретная фраза, а не адрес: кто её знает, владеет кошельком. Поле очищено — уберите фразу и из буфера обмена.</string>
+    <string name="refused_private_key">Это приватный ключ, а не адрес: кто его знает, владеет кошельком. Поле очищено — уберите ключ и из буфера обмена.</string>
+    <string name="refused_extended_key">Это расширенный ключ (xpub): он пока не поддерживается. Вставьте один адрес.</string>
+    <string name="refused_test_network">Это адрес тестовой сети: её монеты ничего не стоят.</string>
+    <string name="refused_checksum">В адресе опечатка: не сходится контрольная сумма.</string>
+    <string name="refused_unknown">Это не адрес Bitcoin, Ethereum-совместимой сети или Solana.</string>
+    <string name="already_followed">Этот адрес уже в списке.</string>
+    <!-- %1$d: the longest name allowed. -->
+    <plurals name="address_name_too_long">
+        <item quantity="one">Название — не длиннее %1$d знака.</item>
+        <item quantity="few">Название — не длиннее %1$d знаков.</item>
+        <item quantity="many">Название — не длиннее %1$d знаков.</item>
+        <item quantity="other">Название — не длиннее %1$d знака.</item>
+    </plurals>
+    <!-- %1$d: how many addresses can be followed. -->
+    <plurals name="too_many_addresses">
+        <item quantity="one">Можно следить не больше чем за %1$d адресом.</item>
+        <item quantity="few">Можно следить не больше чем за %1$d адресами.</item>
+        <item quantity="many">Можно следить не больше чем за %1$d адресами.</item>
+        <item quantity="other">Можно следить не больше чем за %1$d адреса.</item>
+    </plurals>
+    <string name="address_name">Название адреса</string>
+    <!-- %1$s: the address's name. -->
+    <string name="stop_following_address">Не следить за «%1$s»?</string>
+    <string name="stop_following_message">Адрес и его последние балансы удалятся с этого телефона. Сам кошелёк это не затронет.</string>
+    <string name="refresh_addresses">Обновить адреса</string>
+    <string name="rename_named">Переименовать «%1$s»</string>
+    <string name="stop_following_named">Не следить за «%1$s»</string>
+
     <!-- The sign-in page and what it says when signing in fails. -->
     <string name="all_assets_in_one_place">Все ваши активы в одном месте</string>
     <string name="sign_in_to_open_portfolio">Войдите, чтобы открыть личный портфель, покупки и историю стоимости.</string>
