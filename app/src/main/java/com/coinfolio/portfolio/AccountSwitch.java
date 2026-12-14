@@ -33,6 +33,8 @@ final class AccountSwitch {
             DailySummary.clear(a);
             Exchanges.clearAll(a);
             AppContainer.of(a).getWalletRepository().forgetAll();
+            AppContainer.of(a).getAlerts().forgetAll();
+            PriceAlertWork.schedule(a);
         }
         a.motion.settle();
         a.tabs.reset(restoreUiPending && uid != null && uid.equals(restoredUiUid));

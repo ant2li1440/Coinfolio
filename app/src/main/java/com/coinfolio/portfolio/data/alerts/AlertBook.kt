@@ -13,7 +13,13 @@ class AlertBook(private val store: Store) {
     }
 
     /** What an alert to be set says (see [PriceAlert]); the currency of an alert in percent is not used. */
-    data class Draft(val kind: AlertKind, val coin: String?, val threshold: Double, val currency: String)
+    data class Draft(
+        val kind: AlertKind,
+        val coin: String?,
+        val threshold: Double,
+        val currency: String,
+        val symbol: String = "",
+    )
 
     /** What came of asking to set an alert. */
     sealed interface Add {
@@ -21,7 +27,8 @@ class AlertBook(private val store: Store) {
         data class Added(val alert: PriceAlert) : Add
 
         /**
-         * Not set: a coin alert without a coin id, a price in something that is not a currency code, or a threshold
+         * Not set: a coin alert without a coin id, a ticker longer than [MAX_SYMBOL] characters, a price in something
+         * that is not a currency code, or a threshold
          * that is not a positive number: a price above [MAX_PRICE], a move above [MAX_MOVE] percent, a drawdown of
          * 100 percent or more.
          */
@@ -57,6 +64,7 @@ class AlertBook(private val store: Store) {
                 currency = if (draft.kind.priced) draft.currency else USD,
                 createdAt = now,
                 peak = if (drawdown) value?.takeIf { it.isFinite() && it > 0 } else null,
+                symbol = if (drawdown) "" else draft.symbol.trim(),
             )
             save(book + alert)
             Add.Added(alert)
@@ -99,6 +107,9 @@ class AlertBook(private val store: Store) {
         /** The largest move over 24 hours an alert can wait for, in percent. */
         const val MAX_MOVE = 1000.0
 
+        /** The longest ticker of a coin, as for a coin's own record. */
+        const val MAX_SYMBOL = 24
+
         /** The currency of alerts in percent and of a drawdown's peak. */
         const val USD = "USD"
 
@@ -114,7 +125,7 @@ class AlertBook(private val store: Store) {
                 AlertKind.DRAWDOWN -> t < ALL
             }
             val coin = !draft.kind.aboutCoin || draft.coin?.let { COIN.matches(it) } == true
-            return limit && coin && t > 0
+            return limit && coin && t > 0 && draft.symbol.trim().length <= MAX_SYMBOL
         }
     }
 }

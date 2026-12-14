@@ -6,8 +6,8 @@ import org.json.JSONObject
 
 /**
  * The text an [AlertBook] is kept as, version 1:
- * `{"version":1,"alerts":[{"id","kind","coin","threshold","currency","createdAt","peak","firedAt"}…]}`, where
- * `coin`, `peak` and `firedAt` are left out when there are none.
+ * `{"version":1,"alerts":[{"id","kind","coin","threshold","currency","createdAt","peak","firedAt","symbol"}…]}`,
+ * where `coin`, `peak`, `firedAt` and `symbol` are left out when there are none.
  */
 internal object AlertBookText {
     private const val VERSION = 1
@@ -40,6 +40,7 @@ internal object AlertBookText {
         a.coin?.let { json.put("coin", it) }
         a.peak?.let { json.put("peak", it) }
         a.firedAt?.let { json.put("firedAt", it) }
+        if (a.symbol.isNotEmpty()) json.put("symbol", a.symbol)
         return json
     }
 
@@ -54,6 +55,7 @@ internal object AlertBookText {
             createdAt = json.getLong("createdAt"),
             peak = if (json.has("peak")) json.getDouble("peak") else null,
             firedAt = if (json.has("firedAt")) json.getLong("firedAt") else null,
+            symbol = if (json.has("symbol")) json.getString("symbol") else "",
         )
     }
 }

@@ -23,6 +23,7 @@ import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SignInLinkAddress
 import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.data.StoredSignInLinkEmail
+import com.coinfolio.portfolio.data.alerts.AlertBook
 import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
 import com.coinfolio.portfolio.data.wallets.AddressReader
@@ -129,6 +130,9 @@ class AppContainer(context: Context) {
     /** The public addresses followed on this phone and what they showed; forgotten when another account signs in. */
     val wallets: WalletBook by lazy { WalletBook(PreferenceText(app, WALLETS, "book")) }
 
+    /** The price and portfolio alerts set on this phone (checked by [PriceAlertWork]); forgotten with the account. */
+    val alerts: AlertBook by lazy { AlertBook(PreferenceText(app, ALERTS, "book")) }
+
     private val liveWalletRepository: WalletRepository by lazy {
         walletRepository(AddressReader(HttpWalletTransport())::read, { ids ->
             PriceChain.ask(currentQuoteSources.providers, ids)
@@ -203,6 +207,9 @@ class AppContainer(context: Context) {
     companion object {
         /** The preferences file of the followed addresses and their coins' prices, on this phone only. */
         private const val WALLETS = "coinfolio_wallets_v1"
+
+        /** The preferences file of the alerts, on this phone only. */
+        private const val ALERTS = "coinfolio_alerts_v1"
 
         /** The container of the running process. */
         @JvmStatic fun of(context: Context): AppContainer =
