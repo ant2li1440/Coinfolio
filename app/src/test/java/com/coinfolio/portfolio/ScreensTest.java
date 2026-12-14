@@ -180,9 +180,9 @@ public class ScreensTest {
         assertNotNull("operation menu", menu);
         assertEquals("drawn by Compose", "KitDialog", menu.getClass().getSimpleName());
         assertEquals("BTC · Операция", UiDialogs.title(menu));
-        assertEquals("sale, swap, income, fee, actual balance", java.util.Arrays.asList("Продать",
+        assertEquals("sale, swap, income, fee, actual balance, price alert", java.util.Arrays.asList("Продать",
                 "Обменять на другую монету", "Начисление (стейкинг, аирдроп)", "Списать комиссию",
-                "Указать фактический остаток"), UiDialogs.items(menu));
+                "Указать фактический остаток", "Уведомить о цене"), UiDialogs.items(menu));
         assertEquals("Закрыть", UiDialogs.negative(menu).getText());
         assertTrue(UiDialogs.negative(menu).press());
         idle();

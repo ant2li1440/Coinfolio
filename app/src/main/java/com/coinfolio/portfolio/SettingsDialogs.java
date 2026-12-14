@@ -47,6 +47,10 @@ final class SettingsDialogs {
         /** Rounding changed: amounts are formatted anew. */
         void formatChanged();
         String versionName();
+        /** The alert forms; none where the settings are drawn without them. */
+        default AlertForms alerts() {
+            return null;
+        }
     }
 
     private final Activity activity;
@@ -99,11 +103,17 @@ final class SettingsDialogs {
             time.setTitle(summaryTime());
             host.render();
         }, DailySummary.time(activity).getHour(), DailySummary.time(activity).getMinute(), true).show());
-        List<FormPart> form = Arrays.asList(
+        List<FormPart> form = new ArrayList<>(Arrays.asList(
                 KitFormControls.toggle(daily),
                 KitForm.remark(text(R.string.daily_summary_note), 12, FormTone.MUTED, false),
-                KitForm.button(time));
-        host.question().setTitle(text(R.string.notifications))
+                KitForm.button(time)));
+        AlertForms alerts = host.alerts();
+        KitDialog[] shown = new KitDialog[1];
+        if (alerts != null) form.add(KitForm.button(new FormButton(text(R.string.alerts_channel), false, () -> {
+            shown[0].dismiss();
+            alerts.showList();
+        })));
+        shown[0] = host.question().setTitle(text(R.string.notifications))
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
                 .setPositiveButton(text(R.string.done), null).show();
     }

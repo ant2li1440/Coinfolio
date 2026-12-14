@@ -52,6 +52,10 @@ final class SettingsPage {
         /** Asks Android for the permission to show notifications; the answer comes to [notificationsAnswered]. */
         @RequiresApi(33)
         void askNotifications();
+        /** The alert forms, opened from «Уведомления»; none where the settings are drawn without them. */
+        default AlertForms alerts() {
+            return null;
+        }
     }
 
     private final ComponentActivity activity;
@@ -127,6 +131,7 @@ final class SettingsPage {
             @Override public void setDisplayCurrency(String code) { host.setDisplayCurrency(code); }
             @Override public void formatChanged() { host.formatChanged(); }
             @Override public String versionName() { return SettingsPage.this.versionName(); }
+            @Override public AlertForms alerts() { return host.alerts(); }
         });
         return dialogs;
     }

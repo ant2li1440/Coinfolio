@@ -193,8 +193,22 @@ final class PageGraph {
             }
             @androidx.annotation.RequiresApi(33)
             @Override public void askNotifications() { a.results.askNotifications(); }
+            @Override public AlertForms alerts() { return PageGraph.this.alerts(); }
         });
         return settingsPage;
+    }
+
+    /** The alert forms (a coin's from its page, the list from «Уведомления»); created with the activity. */
+    private AlertForms alertForms;
+
+    AlertForms alerts(){
+        if(alertForms==null)alertForms=new AlertForms(a,a.kit::formLook,new AlertForms.Host(){
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
+            @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
+            @androidx.annotation.RequiresApi(33)
+            @Override public void askNotifications(){a.results.askNotifications();}
+        });
+        return alertForms;
     }
 
     /** «Аналитика»; created with the activity. */
@@ -261,6 +275,7 @@ final class PageGraph {
             @Override public OperationForms forms(){return a.services.forms();}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void render(){a.render();}
+            @Override public AlertForms alerts(){return PageGraph.this.alerts();}
         });
         return coinPage;
     }
