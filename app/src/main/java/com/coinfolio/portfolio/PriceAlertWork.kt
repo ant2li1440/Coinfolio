@@ -58,21 +58,27 @@ object PriceAlertWork {
         val alerts = book.alerts()
         val held = DailySummary.held(c)
         val ids = alerts.mapNotNullTo(HashSet()) { it.coin }
-        if (held != null && alerts.any { it.kind == AlertKind.DRAWDOWN }) ids += held.ids
+        val drawdowns = alerts.filter { it.kind == AlertKind.DRAWDOWN }
+        // A drawdown also needs the coins held at its peak, to value them now if some were sold since.
+        if (held != null && drawdowns.isNotEmpty()) ids += held.ids + drawdowns.flatMap { it.held?.keys.orEmpty() }
         if (ids.isEmpty() || !DailySummary.permitted(c)) return true
         val fetched = BackgroundPrices.fetch(AppContainer.of(c).priceProviders, ids, mayRetry)
         if (!fetched.retry) {
             val rates = held?.rates?.takeIf { it.isNotEmpty() } ?: Formats.rates
-            val market = Market(fetched.fresh.orEmpty(), rates, held?.valueAt(fetched.fresh))
+            val market = Market(fetched.fresh.orEmpty(), rates, held, held?.valueAt(fetched.fresh))
             for (check in book.check(market, now)) if (check.fired) notify(c, check)
         }
         return !fetched.retry
     }
 
-    /** Fresh prices in USD ({price, change}), [rates] in units of a currency per USD, the portfolio's [value]. */
+    /**
+     * Fresh prices in USD ({price, change}), [rates] in units of a currency per USD, the coins [held] in the portfolio
+     * and its [value].
+     */
     private class Market(
         private val fresh: Map<String, DoubleArray>,
         private val rates: Map<String, Double>,
+        private val held: DailySummary.Held?,
         private val value: Double?,
     ) : AlertMarket {
         override fun price(coin: String, currency: String): Double? {
@@ -84,6 +90,10 @@ object PriceAlertWork {
         override fun dayMove(coin: String): Double? = fresh[coin]?.get(1)?.takeUnless { it.isNaN() }
 
         override fun portfolio(): Double? = value
+
+        override fun holdings(): Map<String, Double>? = held?.quantities
+
+        override fun valueOf(holdings: Map<String, Double>): Double? = held?.valueOf(holdings, fresh)
     }
 
     private fun title(c: Context, a: PriceAlert, seen: Double): String {

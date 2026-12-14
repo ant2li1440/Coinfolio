@@ -115,28 +115,28 @@ class AlertForms(private val activity: Activity, private val look: Supplier<Form
             KitForm.remark(text(R.string.alert_drawdown_note), SMALL, FormTone.MUTED, false),
         )
         // The peak starts from the value the app last showed; without one, from the first check.
-        val value = DailySummary.held(activity)?.valueAt(emptyMap())
-        form(text(R.string.alert_drawdown_add), parts, error, value) {
+        form(text(R.string.alert_drawdown_add), parts, error, DailySummary.held(activity)) {
             AlertBook.Draft(AlertKind.DRAWDOWN, null, ViewKit.number(level.text), AlertBook.USD)
         }
     }
 
     /**
-     * A form that sets the alert [draft] reads when «Поставить» is pressed, with the portfolio's [value] (USD) for a
-     * drawdown; it stays open, saying what is wrong, until an alert is set.
+     * A form that sets the alert [draft] reads when «Поставить» is pressed, with the coins [held] in the portfolio for
+     * a drawdown; it stays open, saying what is wrong, until an alert is set.
      */
     private fun form(
         title: String,
         parts: List<FormPart>,
         error: KitLineText,
-        value: Double?,
+        held: DailySummary.Held?,
         draft: () -> AlertBook.Draft,
     ) {
         val dialog = host.question().setTitle(title).setForm(DialogForm(activity, parts, look.get()))
             .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.alert_set), null).create()
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE) {
             val read = try { draft() } catch (ignored: NumberFormatException) { null }
-            when (read?.let { book.add(it, System.currentTimeMillis(), value) }) {
+            val now = System.currentTimeMillis()
+            when (read?.let { book.add(it, now, held?.valueAt(emptyMap()), held?.quantities) }) {
                 is AlertBook.Add.Added -> {
                     dialog.dismiss()
                     PriceAlertWork.schedule(activity)

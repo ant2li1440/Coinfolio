@@ -232,6 +232,20 @@ object DailySummary {
     class Held(private val coins: List<Coin>, val rates: Map<String, Double>) {
         val ids: Set<String> get() = coins.mapTo(HashSet()) { it.id }
 
+        /** How much of each coin is held, by coin id; coins sold out are left out. */
+        val quantities: Map<String, Double> get() = coins.filter { it.quantity > 0 }.associate { it.id to it.quantity }
+
+        /**
+         * What [quantities] (such as [Held.quantities] of an earlier snapshot) are worth in USD at [fresh] prices, a
+         * coin without one at its stored price; null while a coin of them has no price at all.
+         */
+        fun valueOf(quantities: Map<String, Double>, fresh: Map<String, DoubleArray>): Double? {
+            val stored = coins.associate { it.id to it.price }
+            var value = 0.0
+            for ((id, quantity) in quantities) value += quantity * (fresh[id]?.get(0) ?: stored[id] ?: return null)
+            return value
+        }
+
         /**
          * The portfolio's value in USD at [fresh] prices ({price, change}; a coin without one keeps its stored price),
          * as the widget counts it; null without fresh prices, or while a coin held has no price at all.
