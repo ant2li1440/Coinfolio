@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.data.wallets.WalletPrices
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
+import com.coinfolio.portfolio.ui.kit.LedgerLine
 import com.coinfolio.portfolio.ui.kit.PageAction
 import com.coinfolio.portfolio.ui.wallets.AddressBlock
 import com.coinfolio.portfolio.ui.wallets.AddressHead
@@ -18,7 +19,8 @@ import com.coinfolio.portfolio.ui.wallets.AddressWorth
 /**
  * What a followed address shows on the «Биржи» page, worked out from what it showed when last read and the last
  * prices: its title, networks and address, the networks that could not be read, what it is worth, when it was read,
- * its buttons (WalletForms) and its coins. While amounts are hidden, no quantity or value is shown.
+ * its buttons (WalletForms) and its coins; and its row on the home page. While amounts are hidden, no quantity or
+ * value is shown.
  */
 internal class WalletBlocks(
     private val context: Context,
@@ -42,6 +44,23 @@ internal class WalletBlocks(
             },
             held(reading).map { (network, holding) -> balance(network, holding, priced) },
         )
+    }
+
+    /**
+     * The home page's row for [address], from its last [reading] at [prices]: its title, when it was read (and that
+     * some network was not) or that it is still to be read, and what it was worth, or «—» when that would say nothing.
+     * A screen reader hears the title, the worth, then when, as an exchange's row.
+     */
+    fun line(address: FollowedAddress, reading: AddressReading?, prices: WalletPrices?): LedgerLine {
+        val title = address.title()
+        val amount = reading?.let { total(it, prices ?: NO_PRICES) } ?: NO_WORTH
+        val read = if (reading == null) {
+            text(R.string.not_loaded_yet)
+        } else {
+            text(R.string.updated_at, ExchangesScreen.clock(reading.at)) +
+                (if (failed(reading).isEmpty()) "" else text(R.string.then_networks_missing))
+        }
+        return LedgerLine(title, read, amount, "", host.colors().ink, "$title: $amount. $read")
     }
 
     /**
@@ -94,6 +113,9 @@ internal class WalletBlocks(
     private companion object {
         /** The prices before any were fetched. */
         val NO_PRICES = WalletPrices(0, emptyMap())
+
+        /** What a row says an address is worth when it cannot say. */
+        const val NO_WORTH = "—"
 
         /** The coins [reading] holds, more than nothing of each, with their networks, in the order they were read. */
         fun held(reading: AddressReading?): List<Pair<Network, Holding>> =

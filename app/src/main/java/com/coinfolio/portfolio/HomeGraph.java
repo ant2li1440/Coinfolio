@@ -7,6 +7,7 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
+import com.coinfolio.portfolio.ui.portfolio.SectionRow;
 import android.app.Dialog;
 import android.graphics.Rect;
 import android.widget.*;
@@ -43,6 +44,7 @@ final class HomeGraph {
             @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
+            @Override public List<SectionRow> addresses(){return wallets().homeRows(this::openExchanges);}
             @Override public void openExchanges(){a.nav.selectedSection="exchanges";render();}
             @Override public void render(){a.render();}
         });
@@ -93,7 +95,9 @@ final class HomeGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
-            @Override public void redraw(){if("exchanges".equals(a.nav.selectedSection))a.requestRender();}
+            @Override public void redraw(){
+                if("exchanges".equals(a.nav.selectedSection)||a.nav.home())a.requestRender();
+            }
             @Override public FormMemory forms(){return a.formMemory;}
         });
         return walletsScreen;
