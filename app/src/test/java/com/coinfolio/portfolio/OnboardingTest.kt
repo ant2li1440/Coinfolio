@@ -3,12 +3,15 @@ package com.coinfolio.portfolio
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.coinfolio.portfolio.data.SaidUsageStats
 import com.coinfolio.portfolio.ui.login.Onboarding
 import com.google.firebase.FirebaseApp
 import org.junit.After
@@ -94,6 +97,8 @@ class OnboardingTest {
         press("onboarding.next")
         compose.onNodeWithText("3 из 3").assertExists()
         compose.onNodeWithText("Приватно").assertExists()
+        compose.onNodeWithText("Подключать кошельки и биржи не обязательно. Без рекламы и продажи данных; отчёты о " +
+            "сбоях и статистика — только с вашего согласия.").assertExists()
         compose.onNodeWithText("Удалить аккаунт и все данные можно в «Настройки» → «Аккаунт и синхронизация».")
             .assertExists()
         compose.onNodeWithTag("onboarding.skip").assertDoesNotExist()
@@ -141,9 +146,55 @@ class OnboardingTest {
         compose.onNodeWithText("How to add trades").assertExists()
         press("onboarding.next")
         compose.onNodeWithText("Private").assertExists()
+        compose.onNodeWithText("Send usage statistics").assertIsOff()
+        compose.onNodeWithText("Only which screens are opened and at which field adding a purchase was left, with no " +
+            "amounts or coins. To change: “Settings” → “Usage statistics”.").assertExists()
         compose.onNodeWithTag("onboarding.privacy").assertTextEquals("Privacy policy")
         compose.onNodeWithTag("onboarding.next").assertTextEquals("Start")
     }
+
+    /**
+     * The last card asks for usage statistics with a check box left unchecked: nothing is sent until the user checks
+     * it; checked, the settings keep it at once, and unchecked again, it is turned off.
+     */
+    @Test fun theLastCardAsksForUsageStatisticsUnchecked() {
+        val settings = AppContainer.of(app).settings
+        open()
+        press("onboarding.next")
+        press("onboarding.next")
+        val check = compose.onNodeWithText("Отправлять статистику использования")
+        check.performScrollTo().assertIsOff()
+        compose.onNodeWithText("Только какие экраны открываются и на каком поле брошено добавление покупки — без " +
+            "сумм и монет. Изменить: «Настройки» → «Статистика использования».").assertExists()
+        assertFalse(settings.usageStatsOn())
+
+        check.performClick()
+        idle()
+        check.assertIsOn()
+        assertTrue("Kept at once", settings.usageStatsOn())
+        check.performClick()
+        idle()
+        check.assertIsOff()
+        assertFalse(settings.usageStatsOn())
+        assertEquals(listOf("keep off", "choose on", "choose off"), said())
+
+        check.performClick()
+        idle()
+        press("onboarding.next")
+        assertTrue(seen())
+        assertTrue("Kept as chosen once the cards are passed", settings.usageStatsOn())
+    }
+
+    /** «Пропустить» passes the check box by: usage statistics stay off. */
+    @Test fun skippingLeavesUsageStatisticsOff() {
+        open()
+        press("onboarding.skip")
+        assertFalse(AppContainer.of(app).settings.usageStatsOn())
+        assertEquals(listOf("keep off"), said())
+    }
+
+    /** What the statistics of the running app were told, in turn. */
+    private fun said() = (AppContainer.of(app).usageStats as SaidUsageStats).said
 
     @Test fun theCardsAreKeptSeenOnThePhone() {
         val prefs = app.getSharedPreferences(Onboarding.PREFS, Context.MODE_PRIVATE)

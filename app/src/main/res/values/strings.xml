@@ -459,8 +459,9 @@
     <string name="onboarding_add_3">По адресу кошелька: «Настройки» → «Биржи» → «Адреса». Только чтение, без ключей; для сверки, в итог не входит.</string>
     <string name="onboarding_private_title">Приватно</string>
     <string name="onboarding_private_1">Портфель хранится в вашем аккаунте. Ключи бирж, адреса и настройки — только на этом телефоне.</string>
-    <string name="onboarding_private_2">Подключать кошельки и биржи не обязательно. Без рекламы и продажи данных; отчёты о сбоях — только с вашего согласия.</string>
+    <string name="onboarding_private_2">Подключать кошельки и биржи не обязательно. Без рекламы и продажи данных; отчёты о сбоях и статистика — только с вашего согласия.</string>
     <string name="onboarding_private_3">Удалить аккаунт и все данные можно в «Настройки» → «Аккаунт и синхронизация».</string>
+    <string name="onboarding_usage_note">Только какие экраны открываются и на каком поле брошено добавление покупки — без сумм и монет. Изменить: «Настройки» → «Статистика использования».</string>
     <string name="onboarding_next">Далее</string>
     <string name="onboarding_start">Начать</string>
     <string name="onboarding_skip">Пропустить</string>
