@@ -152,10 +152,13 @@ final class SignIn {
         a.dialogs().question().setTitle(text(R.string.sign_out_question))
                 .setMessage(text(R.string.sign_out_message))
                 .setNegativeButton(text(R.string.cancel), null)
-                .setPositiveButton(text(R.string.do_sign_out), (d, w) -> {
-                    loginModel().signedOut();
-                    a.auth.signOut();
-                }).show();
+                .setPositiveButton(text(R.string.do_sign_out), (d, w) -> signOutNow()).show();
+    }
+
+    /** Signs out at once, without asking: deleting the account asks for a fresh sign-in this way. */
+    void signOutNow() {
+        loginModel().signedOut();
+        a.auth.signOut();
     }
 
     /** The app's text [id] in the language it shows ([Texts]), with [args] in its places. */

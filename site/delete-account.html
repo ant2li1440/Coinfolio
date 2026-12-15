@@ -14,16 +14,22 @@
 <p class="muted">Приложение Coinfolio (пакет <code>com.coinfolio.portfolio</code>).</p>
 
 <h2>Как удалить</h2>
-<p>Напишите с почты, с которой входите в Coinfolio, на
+<p><b>В приложении:</b> Настройки → «Аккаунт и синхронизация» → «Удалить аккаунт и все данные». Приложение покажет,
+что будет удалено, и предложит сначала сохранить копию портфеля в файл. Для подтверждения введите слово УДАЛИТЬ.
+Удалить аккаунт можно только сразу после входа: если вы входили давно, приложение попросит выйти и войти заново.
+После удаления приложение закроется.</p>
+<p><b>Без приложения:</b> напишите с почты, с которой входите в Coinfolio, на
 <a href="mailto:ant2li1440@gmail.com?subject=Coinfolio%3A%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B8%D1%82%D1%8C%20%D0%B0%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82">ant2li1440@gmail.com</a>
 письмо с темой «Coinfolio: удалить аккаунт». Аккаунт и все его данные будут удалены в течение 30 дней,
 о чём придёт ответ на ту же почту. Письмо с другой почты не подходит: так никто не удалит чужой аккаунт.</p>
-<p>Данные на телефоне удаляются вместе с приложением.</p>
+<p>Данные на телефоне удаляются при удалении в приложении или вместе с самим приложением.</p>
 
 <h2>Что удаляется</h2>
 <ul>
 <li>Аккаунт: адрес почты и идентификатор в Firebase Authentication.</li>
 <li>Все портфели и их записи в Cloud Firestore: покупки, продажи, обмены, начисления, комиссии, другие активы.</li>
+<li>При удалении в приложении — и всё, что Coinfolio хранит на этом телефоне: ключи бирж, адреса, настройки, история
+стоимости, сохранённые цены, локальные копии.</li>
 </ul>
 
 <h2>Что остаётся</h2>
@@ -40,17 +46,23 @@
 <p class="muted">The Coinfolio app (package <code>com.coinfolio.portfolio</code>).</p>
 
 <h2>How to delete</h2>
-<p>From the email address you sign in to Coinfolio with, write to
+<p><b>In the app:</b> Settings → “Account and sync” → “Delete account and all data”. The app shows what will be
+deleted and offers to save a copy of the portfolio to a file first. To confirm, type the word DELETE. An account can be
+deleted only right after signing in: if you signed in long ago, the app asks you to sign out and in again. The app
+closes after the deletion.</p>
+<p><b>Without the app:</b> from the email address you sign in to Coinfolio with, write to
 <a href="mailto:ant2li1440@gmail.com?subject=Coinfolio%3A%20delete%20my%20account">ant2li1440@gmail.com</a>
 with the subject “Coinfolio: delete my account”. The account and all its data will be deleted within 30 days, and you
 will get a reply to the same address. A request from another address is not accepted, so that no one can delete
 someone else’s account.</p>
-<p>Data on the phone is removed together with the app.</p>
+<p>Data on the phone is removed by the deletion in the app, or together with the app itself.</p>
 
 <h2>What is deleted</h2>
 <ul>
 <li>The account: your email address and account ID in Firebase Authentication.</li>
 <li>All portfolios and their records in Cloud Firestore: purchases, sales, swaps, income, fees, other assets.</li>
+<li>When deleted in the app, also everything Coinfolio keeps on this phone: exchange keys, addresses, settings, value
+history, saved prices, local copies.</li>
 </ul>
 
 <h2>What is kept</h2>

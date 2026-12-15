@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
+import com.coinfolio.portfolio.data.AccountDeletion
 import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.CoinSearch
@@ -189,6 +190,15 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach Firebase put a fake here before the screen asks for it. */
     @VisibleForTesting fun replaceAuth(gateway: AuthGateway) { authOverride = gateway }
+
+    private val liveAccountDeletion: AccountDeletion by lazy { AccountDeletion.live(app) }
+    private var accountDeletionOverride: AccountDeletion? = null
+
+    /** Deleting the account: Firebase is reached only when a deletion starts. */
+    val accountDeletion: AccountDeletion get() = accountDeletionOverride ?: liveAccountDeletion
+
+    /** Tests put a deletion over fakes here, so nothing is deleted and the test's process is not wiped. */
+    @VisibleForTesting fun replaceAccountDeletion(deletion: AccountDeletion) { accountDeletionOverride = deletion }
 
     private val credentialAccounts: GoogleAccounts by lazy {
         CredentialGoogleAccounts(app, app.getString(R.string.default_web_client_id))

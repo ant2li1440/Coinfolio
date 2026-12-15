@@ -38,6 +38,8 @@ final class SettingsPage {
         /** The signed-in account's e-mail, or null. */
         String email();
         void signOut();
+        /** «Удалить аккаунт и все данные» (AccountDeletionDialogs). */
+        void deleteAccount();
         /** True while the account that opened a dialog is still the signed-in one. */
         BooleanSupplier session();
         /** A question (a title, a text and buttons) or a form, drawn by Compose (AccountDialogs.question). */
@@ -157,11 +159,12 @@ final class SettingsPage {
         host.render();
     }
 
-    /** «Аккаунт и синхронизация»: the e-mail and «Выйти из аккаунта». */
+    /** «Аккаунт и синхронизация»: the e-mail, «Выйти из аккаунта» and «Удалить аккаунт и все данные». */
     private void showAccount() {
         String email = host.email();
         showActions(text(R.string.account_and_sync), email == null ? text(R.string.personal_account) : email,
-                new String[]{text(R.string.sign_out)}, new Runnable[]{host::signOut});
+                new String[]{text(R.string.sign_out), text(R.string.delete_account)},
+                new Runnable[]{host::signOut, host::deleteAccount});
     }
 
     /**

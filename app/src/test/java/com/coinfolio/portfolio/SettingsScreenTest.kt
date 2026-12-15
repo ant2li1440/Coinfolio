@@ -8,6 +8,10 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.coinfolio.portfolio.data.AccountDeletion
+import com.coinfolio.portfolio.data.AccountGateway
+import com.coinfolio.portfolio.data.CloudEraser
+import com.coinfolio.portfolio.data.CloudTree
 import com.google.firebase.FirebaseApp
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -130,13 +134,13 @@ class SettingsScreenTest {
         compose.onNodeWithText("◷ Сохраняем…").assertExists()
     }
 
-    @Test fun accountRowShowsTheAccountAndSignOut() {
+    @Test fun accountRowShowsTheAccountSignOutAndDeletion() {
         compose.onNodeWithTag("settings.account").performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val dialog = shown()
         // The fixture signs in as visual@example.invalid.
         assertEquals("Аккаунт и синхронизация\nvisual@example.invalid", UiDialogs.title(dialog))
-        assertEquals(listOf("Выйти из аккаунта"), UiDialogs.items(dialog))
+        assertEquals(listOf("Выйти из аккаунта", "Удалить аккаунт и все данные"), UiDialogs.items(dialog))
         assertEquals("Закрыть", UiDialogs.negative(dialog).text)
         assertFalse("Nothing to agree to", UiDialogs.positive(dialog).shown)
     }
@@ -148,6 +152,29 @@ class SettingsScreenTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse("The list closed", dialog.isShowing)
         assertEquals("Nothing more was asked", dialog, shown())
+    }
+
+    /** «Удалить аккаунт и все данные» opens the deletion form; nothing is deleted before it is confirmed. */
+    @Test fun deletingFromTheAccountListAsksFirst() {
+        val steps = mutableListOf<String>()
+        val gateway = object : AccountGateway {
+            override fun uid() = "u"
+            override fun lastSignIn() = System.currentTimeMillis()
+            override suspend fun deleteUser() { steps += "delete user" }
+        }
+        val tree = object : CloudTree {
+            override suspend fun ids(path: String) = emptyList<String>()
+            override suspend fun delete(paths: List<String>) { steps += "erase" }
+        }
+        AppContainer.of(fixture.activity)
+            .replaceAccountDeletion(AccountDeletion(gateway, CloudEraser(tree), { steps += "wipe" }))
+        compose.onNodeWithTag("settings.account").performClick()
+        val dialog = shown()
+        assertTrue(UiDialogs.choose(dialog, 1))
+        val form = shown()
+        assertFalse("The list closed", dialog.isShowing)
+        assertEquals("Удаление аккаунта", UiDialogs.title(form))
+        assertEquals(emptyList<String>(), steps)
     }
 
     @Test fun signingOutFromTheAccountListAsksFirst() {
@@ -178,7 +205,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag("settings.account").performClick()
         val dialog = shown()
         assertEquals("Account and sync\nvisual@example.invalid", UiDialogs.title(dialog))
-        assertEquals(listOf("Sign out"), UiDialogs.items(dialog))
+        assertEquals(listOf("Sign out", "Delete account and all data"), UiDialogs.items(dialog))
         assertEquals("Close", UiDialogs.negative(dialog).text)
     }
 
