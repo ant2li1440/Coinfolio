@@ -146,7 +146,8 @@ class ExchangesScreenTest {
         assertTrue(shown.contains("Подключить Binance"))
         assertTrue(shown.contains("Подключить OKX"))
         assertTrue(shown.contains("Подключить Bybit"))
-        assertEquals(3, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
+        assertTrue(shown.contains("Подключить Coinbase"))
+        assertEquals(4, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
         assertTrue(shown.first().startsWith("Подключение только для чтения"))
         assertTrue(shown.last().startsWith("Балансы бирж показаны для сверки"))
     }

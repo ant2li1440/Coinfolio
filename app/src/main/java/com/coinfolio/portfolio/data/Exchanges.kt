@@ -18,7 +18,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Read-only exchange connections (Binance, OKX, Bybit).
+ * Read-only exchange connections (Binance, OKX, Bybit, Coinbase).
  *
  * The API keys never leave this phone: they are encrypted with a key held by the Android
  * Keystore, are not synced to the cloud and are not part of any backup. A key that allows
@@ -29,12 +29,14 @@ object Exchanges {
     const val BINANCE = "binance"
     const val OKX = "okx"
     const val BYBIT = "bybit"
+    const val COINBASE = "coinbase"
 
-    @JvmField val ALL = arrayOf(BINANCE, OKX, BYBIT)
+    @JvmField val ALL = arrayOf(BINANCE, OKX, BYBIT, COINBASE)
 
     @JvmStatic fun title(id: String) = when (id) {
         OKX -> "OKX"
         BYBIT -> "Bybit"
+        COINBASE -> "Coinbase"
         else -> "Binance"
     }
 
@@ -148,18 +150,21 @@ object Exchanges {
         }
     }
 
-    /** Bybit's codes for too many requests, and for a key it does not take (invalid, mis-signed, other IP, expired). */
-    private val BYBIT_BUSY = setOf("10006", "10018")
-
     /** Exchanges that answer a request from a region they do not serve with a bare HTTP 403. */
     private val BLOCKED_BY_403 = setOf(BINANCE, BYBIT)
+
+    /** Bybit's codes for too many requests, and for a key it does not take (invalid, mis-signed, other IP, expired). */
+    private val BYBIT_BUSY = setOf("10006", "10018")
     private val BYBIT_REFUSED = setOf("10003", "10004", "10007", "10010", "33004")
+
+    /** Coinbase's answers to a token it cannot check, or of a key unknown or without "View": 401 and 403. */
+    private val COINBASE_REFUSED = setOf(HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN)
 
     internal fun explain(exchange: String, status: Int, body: String): ExchangeException {
         val json = try { JSONObject(body) } catch (e: JSONException) { null }
-        // Bybit names them "retCode" and "retMsg".
+        // Bybit names them "retCode" and "retMsg"; Coinbase says "message".
         val code = (json?.opt("code") ?: json?.opt("retCode"))?.toString() ?: ""
-        val text = (json?.optString("msg")?.ifEmpty { null }) ?: json?.optString("retMsg")?.ifEmpty { null }
+        val text = listOf("msg", "retMsg", "message").firstNotNullOfOrNull { json?.optString(it)?.ifEmpty { null } }
         return when {
             status == 451 || status == 403 && exchange in BLOCKED_BY_403 && code.isEmpty() ->
                 ExchangeException(UserTexts.get(R.string.exchange_region, title(exchange)))
@@ -169,6 +174,8 @@ object Exchanges {
                 exchange == OKX && code in setOf("50111", "50113", "50119") ||
                 exchange == BYBIT && code in BYBIT_REFUSED ->
                 ExchangeException(UserTexts.get(R.string.exchange_key_refused))
+            exchange == COINBASE && status in COINBASE_REFUSED ->
+                ExchangeException(UserTexts.get(R.string.exchange_coinbase_key_refused))
             exchange == OKX && code == "50105" ->
                 ExchangeException(UserTexts.get(R.string.exchange_okx_passphrase))
             exchange == BINANCE && code == "-1021" || exchange == OKX && code == "50102" ||
@@ -199,6 +206,7 @@ object Exchanges {
         when (exchange) {
             OKX -> OkxClient(credentials)
             BYBIT -> BybitClient(credentials)
+            COINBASE -> CoinbaseClient(credentials)
             else -> BinanceClient(credentials)
         }
 

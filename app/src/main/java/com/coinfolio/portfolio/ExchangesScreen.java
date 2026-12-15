@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The «Биржи» page: Binance and OKX connected read-only, their balances next to what the
+ * The «Биржи» page: the exchanges connected read-only, their balances next to what the
  * portfolio records, and the connect / refresh / disconnect actions. Never part of the total.
  * Compose draws the page ([ExchangesPage]); the forms for connecting and disconnecting are Views.
  * The connect form is kept across a recreation (FormMemory) without its keys, which are never kept.
@@ -185,15 +185,19 @@ final class ExchangesScreen {
         args.putString("exchange", exchange);
         FormMemory.Form kept = host.forms().open(KIND, args);
         boolean okx = Exchanges.OKX.equals(exchange);
+        boolean coinbase = Exchanges.COINBASE.equals(exchange);
         List<FormPart> form = new ArrayList<>();
-        int steps = okx ? R.string.okx_key_steps
-                : Exchanges.BYBIT.equals(exchange) ? R.string.bybit_key_steps : R.string.binance_key_steps;
+        int steps = okx ? R.string.okx_key_steps : Exchanges.BYBIT.equals(exchange) ? R.string.bybit_key_steps
+                : coinbase ? R.string.coinbase_key_steps : R.string.binance_key_steps;
         form.add(KitForm.note(text(steps), 13, FormTone.INK));
         form.add(KitForm.note(text(R.string.read_only_key_only), 12, FormTone.MUTED));
         KitFieldState key = new KitFieldState("");
-        form.add(KitForm.field("API Key", key, FormParts.NO_WORDS, KitKeyboard.VISIBLE_PASSWORD));
+        // Coinbase calls its two parts the key's name and its private key.
+        form.add(KitForm.field(coinbase ? "API Key Name" : "API Key", key, FormParts.NO_WORDS,
+                KitKeyboard.VISIBLE_PASSWORD));
         KitFieldState secret = new KitFieldState("");
-        form.add(KitForm.field("Secret Key", secret, FormParts.NO_WORDS, KitKeyboard.PASSWORD));
+        form.add(KitForm.field(coinbase ? "Private Key" : "Secret Key", secret, FormParts.NO_WORDS,
+                KitKeyboard.PASSWORD));
         KitFieldState pass = okx ? new KitFieldState("") : null;
         if (pass != null) form.add(KitForm.field("Passphrase", pass, FormParts.NO_WORDS, KitKeyboard.PASSWORD));
         // What is wrong in the loss colour; the key being checked, muted.
