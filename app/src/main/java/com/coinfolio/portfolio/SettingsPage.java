@@ -117,6 +117,7 @@ final class SettingsPage {
             case ACCOUNT: showAccount(); break;
             case CRASH_REPORTS: dialogs().showCrashReports(); break;
             case ABOUT: dialogs().showAbout(); break;
+            case FEEDBACK: dialogs().sendFeedback(); break;
         }
     }
 

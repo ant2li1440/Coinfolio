@@ -4,6 +4,8 @@ import android.app.Dialog
 import android.app.TimePickerDialog
 import android.content.DialogInterface
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -168,6 +170,57 @@ class SettingsDialogsTest {
 
         val message = "Не удалось открыть ссылку: на телефоне нет браузера. Адрес: $PRIVACY_PAGE"
         assertEquals(listOf("Конфиденциальность", message, "Закрыть"), said(shown()))
+        assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    /**
+     * «Отзыв и предложения» opens a letter to the developer in a mail app: the address, the subject, and under the
+     * place to write the app's version and build, Android and the phone.
+     */
+    @Test fun feedbackIsALetterWithTheVersionAndThePhone() {
+        dialogs.sendFeedback()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val letter = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_SENDTO, letter.action)
+        val body = "Напишите здесь, что случилось или что стоит улучшить.\n\n—\n" +
+            "Coinfolio ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
+            "Телефон: ${Build.MANUFACTURER} ${Build.MODEL}"
+        val mailto = letter.dataString.orEmpty()
+        assertEquals("mailto", Uri.parse(mailto).scheme)
+        assertEquals(FEEDBACK_ADDRESS, mailto.removePrefix("mailto:").substringBefore('?'))
+        assertFalse("Spaces and line breaks are encoded", mailto.any { it == ' ' || it == '\n' })
+        // A mailto address is not hierarchical: its query is read by hand.
+        val query = mailto.substringAfter('?').split('&')
+            .associate { it.substringBefore('=') to Uri.decode(it.substringAfter('=')) }
+        assertEquals("Coinfolio: отзыв", query["subject"])
+        assertEquals(body, query["body"])
+        assertEquals(listOf(FEEDBACK_ADDRESS), letter.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList())
+        assertEquals("Coinfolio: отзыв", letter.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals(body, letter.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    /** In English the subject and the lines are English; the version lines are the same. */
+    @Test fun feedbackInEnglish() {
+        AppLanguage.use(true)
+        dialogs.sendFeedback()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val letter = shadowOf(activity).nextStartedActivity
+        assertEquals("Coinfolio: feedback", letter.getStringExtra(Intent.EXTRA_SUBJECT))
+        val body = letter.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+        assertTrue(body, body.startsWith("Write here what happened or what could be better.\n\n—\nCoinfolio "))
+        assertTrue(body, body.endsWith("\nPhone: ${Build.MANUFACTURER} ${Build.MODEL}"))
+    }
+
+    /** With no mail app on the phone, the address is shown instead of nothing happening. */
+    @Test fun feedbackAddressIsShownWithoutAMailApp() {
+        shadowOf(activity.application).checkActivities(true)
+        dialogs.sendFeedback()
+
+        val message = "На телефоне нет почтового приложения. Напишите на адрес: $FEEDBACK_ADDRESS"
+        assertEquals(listOf("Отзыв и предложения", message, "Закрыть"), said(shown()))
         assertNull(shadowOf(activity).nextStartedActivity)
     }
 
@@ -452,6 +505,7 @@ class SettingsDialogsTest {
 
         /** The privacy policy on GitHub Pages (site/privacy.html in the repository). */
         const val PRIVACY_PAGE = "https://ant2li1440.github.io/Coinfolio/privacy.html"
+        const val FEEDBACK_ADDRESS = "ant2li1440@gmail.com"
 
         /** What «Внешний вид» offers at first, each with its kind, «✓» where it is on (see appearanceOffers…). */
         val APPEARANCE_RU = listOf(

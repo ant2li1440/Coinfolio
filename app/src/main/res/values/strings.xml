@@ -460,6 +460,13 @@
     <string name="onboarding_start">Начать</string>
     <string name="onboarding_skip">Пропустить</string>
     <string name="privacy_policy_full">Политика конфиденциальности</string>
+    <!-- «Отзыв и предложения» в настройках (FeedbackLetter) -->
+    <string name="feedback">Отзыв и предложения</string>
+    <string name="feedback_summary">Письмо разработчику</string>
+    <string name="feedback_subject">Coinfolio: отзыв</string>
+    <string name="feedback_prompt">Напишите здесь, что случилось или что стоит улучшить.</string>
+    <string name="feedback_phone">Телефон: %1$s</string>
+    <string name="feedback_no_mail">На телефоне нет почтового приложения. Напишите на адрес: %1$s</string>
     <string name="email_link_title">Вход по ссылке</string>
     <string name="email_link_about">Пришлём письмо со ссылкой. Откройте её на этом телефоне — и вы войдёте без пароля.</string>
     <string name="email_address">Почта</string>
