@@ -460,6 +460,13 @@
     <string name="main_portfolio">Основной</string>
     <string name="books_total_signed_out">Войдите в аккаунт Google, чтобы посчитать итог всех портфелей.</string>
     <string name="books_total_read_failed">Не удалось прочитать портфели. Проверьте подключение.</string>
+    <string name="books_total">Итого по всем портфелям</string>
+    <string name="books_total_counting">Считаем…</string>
+    <string name="books_total_line">%1$s: %2$s · %3$s</string>
+    <string name="books_total_value">Стоимость: %1$s</string>
+    <string name="books_total_invested">Вложено: %1$s</string>
+    <string name="books_total_result">Результат: %1$s</string>
+    <string name="books_total_missing">Нет цены: %1$s. Без неё стоимость и результат не считаются.</string>
     <string name="portfolios">Портфели</string>
     <!-- %1$d: how many portfolios are in the archive. -->
     <string name="archive_count">Архив · %1$d</string>

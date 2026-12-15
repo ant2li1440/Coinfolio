@@ -359,6 +359,13 @@
     <string name="main_portfolio">Main</string>
     <string name="books_total_signed_out">Sign in with Google to count the total of all portfolios.</string>
     <string name="books_total_read_failed">Could not read the portfolios. Check the connection.</string>
+    <string name="books_total">Total of all portfolios</string>
+    <string name="books_total_counting">Counting…</string>
+    <string name="books_total_line">%1$s: %2$s · %3$s</string>
+    <string name="books_total_value">Value: %1$s</string>
+    <string name="books_total_invested">Invested: %1$s</string>
+    <string name="books_total_result">Result: %1$s</string>
+    <string name="books_total_missing">No price for: %1$s. Without it the value and the result are not counted.</string>
     <string name="portfolios">Portfolios</string>
     <string name="archive_count">Archive · %1$d</string>
     <string name="new_portfolio">New portfolio</string>
