@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.data.DealRateSearch
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
 import com.coinfolio.portfolio.data.FirebaseCrashReports
+import com.coinfolio.portfolio.data.FirebaseUsageStats
 import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.LiveQuoteSources
@@ -24,6 +25,8 @@ import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SignInLinkAddress
 import com.coinfolio.portfolio.data.SignInLinkEmail
 import com.coinfolio.portfolio.data.StoredSignInLinkEmail
+import com.coinfolio.portfolio.data.UsageLog
+import com.coinfolio.portfolio.data.UsageStats
 import com.coinfolio.portfolio.data.alerts.AlertBook
 import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
@@ -48,7 +51,7 @@ import kotlinx.coroutines.SupervisorJob
 class AppContainer(context: Context) {
     private val app = context.applicationContext
 
-    val settings: SettingsRepository by lazy { SettingsRepository(app) { crashReports } }
+    val settings: SettingsRepository by lazy { SettingsRepository(app, { crashReports }, { usageStats }) }
 
     private val firebaseCrashReports: CrashReports by lazy { FirebaseCrashReports(app) }
     private var crashReportsOverride: CrashReports? = null
@@ -58,6 +61,18 @@ class AppContainer(context: Context) {
 
     /** The unit tests' app puts a stand-in here before the app tells it the settings' choice. */
     @VisibleForTesting fun replaceCrashReports(reports: CrashReports) { crashReportsOverride = reports }
+
+    private val firebaseUsageStats: UsageStats by lazy { FirebaseUsageStats(app) }
+    private var usageStatsOverride: UsageStats? = null
+
+    /** Where statistics of the app's use go once the user agrees in the settings: Google Analytics for Firebase. */
+    val usageStats: UsageStats get() = usageStatsOverride ?: firebaseUsageStats
+
+    /** The unit tests' app puts a stand-in here before the app tells it the settings' choice. */
+    @VisibleForTesting fun replaceUsageStats(stats: UsageStats) { usageStatsOverride = stats }
+
+    /** What the screens tell about the app's use: nothing until the user agrees. */
+    val usage: UsageLog by lazy { UsageLog({ usageStats }) { settings.usageStatsOn() } }
 
     /** Work that must finish even when the screen that started it is closed; answers on the main thread. */
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

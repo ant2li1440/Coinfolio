@@ -137,6 +137,15 @@ class SettingsScreenTest {
         assertEquals("KitDialog", dialog.javaClass.simpleName)
     }
 
+    /** «Статистика использования» opens its switch the same way: off until the user turns it on. */
+    @Test fun usageStatsRowOpensItsSwitch() {
+        compose.onNodeWithTag("settings.usage_stats").performScrollTo().performClick()
+        val dialog = shown()
+        assertEquals("Статистика использования", UiDialogs.title(dialog))
+        assertFalse(UiToggles.find(dialog.window!!.decorView, "Отправлять статистику использования").on)
+        assertEquals("Готово", UiDialogs.positive(dialog).text)
+    }
+
     @Test fun exchangesRowOpensExchangesPage() {
         compose.onNodeWithTag("settings.exchanges").performClick()
         shadowOf(Looper.getMainLooper()).idle()

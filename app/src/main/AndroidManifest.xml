@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Analytics never reads the advertising ID: its library's permission is taken out. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <application
         android:name=".CoinfolioApplication"
         android:allowBackup="false"
@@ -15,6 +17,13 @@
         tools:targetApi="33">
         <!-- Crashlytics sends nothing until the user agrees in the settings (data/CrashReports.kt). -->
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
+        <!-- Analytics collects nothing until the user agrees in the settings (data/UsageStats.kt), and then no
+             advertising ID, no Android ID and no ad signals; screens are told by the app, not watched by Analytics. -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_ssaid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
+        <meta-data android:name="google_analytics_automatic_screen_reporting_enabled" android:value="false" />
         <provider android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false" tools:node="merge">

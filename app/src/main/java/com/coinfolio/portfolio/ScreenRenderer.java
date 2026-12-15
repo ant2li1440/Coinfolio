@@ -82,6 +82,8 @@ final class ScreenRenderer {
         if (position == null && samePage && frame.rowsList != null) position = a.tabs.current(frame.rowsList);
         if (position == null) position = new int[3];
         nav.rendered();
+        // Told only while the user agrees to send statistics of use; the same page drawn again is told once.
+        a.services.usage().screen(a.auth.getCurrentUser() == null ? "sign_in" : nav.screenName());
         // Android has to know before a back gesture whether the app takes it: it does while it has somewhere to go.
         a.backs.update();
         FirebaseUser user = a.auth.getCurrentUser();

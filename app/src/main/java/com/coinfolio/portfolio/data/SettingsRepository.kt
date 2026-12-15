@@ -23,14 +23,20 @@ data class SettingsSnapshot(
     val version: String,
     /** The user agreed to send crash reports («Отчёты о сбоях»); off until they do. */
     val crashReports: Boolean = false,
+    /** The user agreed to send statistics of the app's use («Статистика использования»); off until they do. */
+    val usageStats: Boolean = false,
 )
 
 /**
  * Device settings: reads and writes them in the stores the app has always used, with the
- * same file names and keys, so existing installs keep every choice. [crashReports] is told of the
- * choice about crash reports.
+ * same file names and keys, so existing installs keep every choice. [crashReports] and [usageStats] are told of
+ * the choices about crash reports and statistics of use.
  */
-open class SettingsRepository(private val context: Context, private val crashReports: () -> CrashReports) {
+open class SettingsRepository(
+    private val context: Context,
+    private val crashReports: () -> CrashReports,
+    private val usageStats: () -> UsageStats,
+) {
     private val device get() = context.getSharedPreferences(DEVICE_PREFS, Context.MODE_PRIVATE)
 
     open fun snapshot(): SettingsSnapshot = SettingsSnapshot(
@@ -41,6 +47,7 @@ open class SettingsRepository(private val context: Context, private val crashRep
         connectedExchanges = Exchanges.ALL.filter { Exchanges.connected(context, it) }.map { Exchanges.title(it) },
         version = versionName(),
         crashReports = crashReportsOn(),
+        usageStats = usageStatsOn(),
     )
 
     // ------------------------------------------------------------------ display
@@ -106,6 +113,20 @@ open class SettingsRepository(private val context: Context, private val crashRep
     /** At every start of the app: the crash reports are told the choice kept here. */
     open fun applyCrashReports() = crashReports().keep(crashReportsOn())
 
+    // ------------------------------------------------------------------ statistics of use
+
+    /** Whether the user agreed to send statistics of the app's use; no one has until they turn them on. */
+    open fun usageStatsOn(): Boolean = device.getBoolean(KEY_USAGE_STATS, false)
+
+    /** The user's choice: kept, then told to the statistics, which forget what they kept when turned off. */
+    open fun setUsageStats(on: Boolean) {
+        device.edit().putBoolean(KEY_USAGE_STATS, on).apply()
+        usageStats().choose(on)
+    }
+
+    /** At every start of the app: the statistics are told the choice kept here. */
+    open fun applyUsageStats() = usageStats().keep(usageStatsOn())
+
     private fun versionName(): String = try {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
     } catch (ignored: PackageManager.NameNotFoundException) {
@@ -124,5 +145,6 @@ open class SettingsRepository(private val context: Context, private val crashRep
         const val KEY_PRICE_MINUTES = "priceMinutes"
         const val KEY_PORTFOLIO_SORT = "portfolioSort"
         const val KEY_CRASH_REPORTS = "sendCrashReports"
+        const val KEY_USAGE_STATS = "sendUsageStats"
     }
 }

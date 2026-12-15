@@ -18,6 +18,19 @@ class NavigatorTest {
         assertFalse(nav.roomy())
     }
 
+    /** The statistics of use are told the kind of page, never which coin. */
+    @Test fun theScreenNameIsTheSectionOrTheKindOfCoinPage() {
+        assertEquals("portfolio", nav.screenName())
+        nav.open("settings")
+        assertEquals("settings", nav.screenName())
+        nav.openCoin("bitcoin")
+        assertEquals("coin", nav.screenName())
+        nav.assetHistoryCoin = "bitcoin"
+        assertEquals("coin_history", nav.screenName())
+        nav.back()
+        assertEquals("coin", nav.screenName())
+    }
+
     @Test fun aTabTapOpensAnotherTabButNotTheSameOneOrAPage() {
         assertFalse("Already on display", nav.tab("portfolio"))
         assertFalse("Not a bottom tab", nav.tab("history"))

@@ -163,6 +163,18 @@ final class SettingsDialogs {
                 .setPositiveButton(text(R.string.done), null).show();
     }
 
+    /** «Статистика использования»: sent to Google Analytics for Firebase only once the user turns it on here. */
+    void showUsageStats() {
+        FormSwitch send = new FormSwitch(text(R.string.send_usage_stats), host.settings().usageStats(),
+                on -> host.settings().setUsageStats(on));
+        List<FormPart> form = Arrays.asList(
+                KitFormControls.toggle(send),
+                KitForm.remark(text(R.string.usage_stats_note), 12, FormTone.MUTED, false));
+        host.question().setTitle(text(R.string.usage_stats))
+                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
+                .setPositiveButton(text(R.string.done), null).show();
+    }
+
     /** «Внешний вид»: theme, motion, rounding, display currency and the artworks. */
     void showAppearance() {
         String[] modes = {"light", "dark", "system"};
