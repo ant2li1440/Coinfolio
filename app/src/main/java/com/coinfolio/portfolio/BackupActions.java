@@ -71,6 +71,10 @@ final class BackupActions {
         LocalBackups backups();
         /** Opens the system file picker [intent]; its answer comes back as [kind]. */
         void requestFile(int kind, Intent intent);
+        /** Opens the system file picker [intent] for [detail] (a gains report's year and method) as [kind]. */
+        default void requestFile(int kind, Intent intent, String detail) {
+            requestFile(kind, intent);
+        }
         /** Opens the system folder picker for automatic copies. */
         void requestFolder(Intent intent);
         /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
@@ -86,7 +90,7 @@ final class BackupActions {
         }
     }
 
-    static final int EXPORT = 11, IMPORT = 12, EXCEL = 15, TRADES = 16;
+    static final int EXPORT = 11, IMPORT = 12, EXCEL = 15, TRADES = 16, GAINS_CSV = 17, GAINS_XLSX = 18;
 
     private final Activity activity;
     private final Host host;

@@ -28,10 +28,11 @@ fun interface FileCheck {
 }
 
 /**
- * The user's copies on disk: the JSON backup (same format and versions as [BackupJson]) and the
- * Excel workbook. Reading and writing happen on [io]; the `*In` variants run in an activity's
- * scope, are cancelled with it, and report back on the main thread.
+ * The user's copies on disk: the JSON backup (same format and versions as [BackupJson]), the
+ * Excel workbook and a text such as a CSV report. Reading and writing happen on [io]; the `*In`
+ * variants run in an activity's scope, are cancelled with it, and report back on the main thread.
  */
+@Suppress("TooManyFunctions") // each public one writes or reads one kind of copy, in a suspend form or an activity's
 class BackupFiles(private val resolver: ContentResolver, private val io: CoroutineDispatcher = Dispatchers.IO) {
 
     /** Writes [backup] as indented UTF-8 JSON, replacing what [uri] held. */
@@ -80,6 +81,10 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
             val error = attempt { backup = readJson(uri, check) }
             done.accept(backup, error)
         }
+
+    /** Writes [text] as UTF-8, replacing what [uri] held; [done] gets null after the write, the error otherwise. */
+    fun writeTextIn(owner: LifecycleOwner, uri: Uri, text: String, done: Consumer<Exception?>): Job =
+        owner.lifecycleScope.launch { done.accept(attempt { writeText(uri, text) }) }
 
     private suspend fun writeText(uri: Uri, text: String) = withContext(io) {
         open(uri).use { it.write(text.toByteArray(Charsets.UTF_8)) }

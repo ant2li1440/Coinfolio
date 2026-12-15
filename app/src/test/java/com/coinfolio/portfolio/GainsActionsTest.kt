@@ -2,22 +2,28 @@ package com.coinfolio.portfolio
 
 import android.app.Dialog
 import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.domain.DisplayLedger
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.google.firebase.auth.FirebaseUser
+import java.io.File
 import java.time.LocalDate
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
@@ -30,13 +36,16 @@ import org.robolectric.shadows.ShadowDialog
 /**
  * «Экспорт» → «Отчёт о прибыли для налогов»: the years that had a sale or an income, newest first, then the cost
  * method, then the year's totals in the display currency at each deal's day rate and in USD, with what the report is
- * not. Nothing is asked while amounts are hidden, and a choice made after another account opened does nothing. The
- * amounts are worked out by hand (as in GainsReportTest).
+ * not; «Сохранить» asks for Excel or CSV, then for where, and the file gets the report counted again. Nothing is asked
+ * while amounts are hidden, and a choice made after another account opened does nothing. The amounts are worked out by
+ * hand (as in GainsReportTest).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
 class GainsActionsTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    @get:Rule val folder = TemporaryFolder()
 
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
@@ -68,7 +77,11 @@ class GainsActionsTest {
     )
     private var code = "EUR"
     private var revealed = true
+    private var book: String? = null
     private val toasts = mutableListOf<String>()
+
+    /** Each picker asked for: its kind, type and file name, and the year and method it is for. */
+    private val asked = mutableListOf<List<Any?>>()
 
     private val host = object : BackupActions.Host {
         override fun requireRevealed() = revealed
@@ -77,13 +90,13 @@ class GainsActionsTest {
         override fun session() = session.session()
         override fun sessionScope() = session.scope()
         override fun amountsHidden() = !revealed
-        override fun bookName(): String? = null
+        override fun bookName(): String? = book
         override fun purchases() = purchases
         override fun operations() = operations
         override fun customAssets() = emptyList<Portfolio.Asset>()
         override fun otherAssets() = emptyList<Portfolio.OtherAsset>()
         override fun snapshot(): PortfolioAnalytics.Snapshot = error("not used here")
-        override fun asset(coin: String): Portfolio.Asset = error("not used here")
+        override fun asset(coin: String) = Portfolio.Asset(coin, TICKERS.getValue(coin), coin, "")
         override fun quote(coin: String): Double? = null
         override fun checkBalances(
             purchases: List<Portfolio.Purchase>,
@@ -96,6 +109,9 @@ class GainsActionsTest {
         ) = error("not used here")
         override fun backups(): LocalBackups? = null
         override fun requestFile(kind: Int, intent: Intent) = error("not used here")
+        override fun requestFile(kind: Int, intent: Intent, detail: String?) {
+            asked += listOf(kind, intent.action, intent.type, intent.getStringExtra(Intent.EXTRA_TITLE), detail)
+        }
         override fun requestFolder(intent: Intent) = error("not used here")
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) =
@@ -111,8 +127,12 @@ class GainsActionsTest {
 
     private val copies = BackupActions(activity, host)
 
+    /** Where the files are written: nothing is until the test runs it. */
+    private val disk = StandardTestDispatcher()
+
     @Before fun russian() {
         AppLanguage.use(false)
+        AppContainer.of(activity).replaceFiles(BackupFiles(activity.contentResolver, disk))
     }
 
     @After fun close() {
@@ -140,6 +160,14 @@ class GainsActionsTest {
         UiDialogs.choose(shown()!!, year)
         UiDialogs.choose(shown()!!, method)
         return shown()
+    }
+
+    /** Writes the report [choice] as [kind] to a new [file] and runs the write; the file's lines. */
+    private fun written(kind: Int, choice: String?, file: File = File(folder.root, "gains")): List<String> {
+        copies.gains.files.write(Uri.fromFile(file), kind, choice)
+        disk.scheduler.runCurrent()
+        settle()
+        return if (file.isFile) file.readLines() else emptyList()
     }
 
     private fun lines(code: String, amounts: List<Double>) = listOf(
@@ -256,5 +284,92 @@ class GainsActionsTest {
             listOf("FIFO — the earliest purchases are sold first", "EUR at the rate of each deal's day"),
             UiDialogs.message(totals).orEmpty().lines().filter { it.isNotEmpty() }.take(2),
         )
+    }
+
+    @Test fun saveAsksForExcelOrCsvThenWhereForTheYearAndMethodShown() {
+        val totals = totals()!!
+        assertEquals("Сохранить", UiDialogs.positive(totals).text)
+        UiDialogs.positive(totals).press()
+        val formats = shown()!!
+
+        assertEquals(
+            listOf(
+                "Сохранить отчёт за 2024",
+                listOf("Excel — сделки и итоги на двух листах", "CSV — сделки для налоговой программы"),
+            ),
+            list(formats),
+        )
+        assertEquals("Отмена", UiDialogs.negative(formats).text)
+        UiDialogs.choose(formats, 1)
+        settle()
+        book = "Мой портфель №2"
+        UiDialogs.positive(totals(year = 0, method = 2)).press()
+        UiDialogs.choose(shown(), 0)
+        settle()
+
+        assertEquals(
+            listOf(
+                listOf(BackupActions.GAINS_CSV, Intent.ACTION_CREATE_DOCUMENT, "text/csv",
+                    "Coinfolio-gains-2024-fifo.csv", "2024:FIFO"),
+                listOf(BackupActions.GAINS_XLSX, Intent.ACTION_CREATE_DOCUMENT,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "Coinfolio-Мой_портфель_2-gains-2025-average.xlsx", "2025:AVERAGE"),
+            ),
+            asked,
+        )
+    }
+
+    @Test fun theFileGetsTheReportCountedForTheYearAndMethodAsked() {
+        val lines = written(BackupActions.GAINS_CSV, "2024:LIFO")
+
+        assertEquals(
+            listOf(
+                "Дата,Вид,Монета,Количество,Выручка (EUR),Стоимость монет (EUR),Прибыль (EUR),Доход (EUR)," +
+                    "Выручка (USD),Стоимость монет (USD),Прибыль (USD),Доход (USD)",
+                "2024-02-01,Доход,SOL,5,,,,558.00,,,,600.00",
+                "2024-03-01,Продажа,BTC,1,47500.00,36000.00,11500.00,,50000.00,40000.00,10000.00,",
+            ),
+            lines,
+        )
+        assertEquals(listOf("Отчёт о прибыли сохранён"), toasts)
+    }
+
+    @Test fun aChoiceThatCannotBeReadWritesNothing() {
+        for (choice in listOf(null, "2024", "x:FIFO", "2024:FIFO2")) {
+            assertEquals(choice, emptyList<String>(), written(BackupActions.GAINS_CSV, choice))
+        }
+
+        assertEquals(List(4) { "Не удалось записать отчёт. Выберите другой файл." }, toasts)
+    }
+
+    @Test fun aFileThatCannotBeWrittenSaysSo() {
+        // A folder cannot be written as a file.
+        written(BackupActions.GAINS_CSV, "2024:FIFO", folder.newFolder("taken"))
+
+        assertEquals(listOf("Не удалось записать отчёт. Выберите другой файл."), toasts)
+    }
+
+    @Test fun aReportWrittenAfterAnotherAccountOpenedSaysNothing() {
+        val file = File(folder.root, "gains")
+        copies.gains.files.write(Uri.fromFile(file), BackupActions.GAINS_CSV, "2024:FIFO")
+        session.next()
+        disk.scheduler.runCurrent()
+        settle()
+
+        assertFalse("the file was written", file.readText().isEmpty())
+        assertEquals(emptyList<String>(), toasts)
+    }
+
+    @Test fun saveDoesNothingForAnotherAccount() {
+        val shown = totals()!!
+        session.next()
+        UiDialogs.positive(shown).press()
+
+        assertSame("the totals stay the last dialog", shown, shown())
+        assertEquals(emptyList<List<Any?>>(), asked)
+    }
+
+    private companion object {
+        val TICKERS = mapOf("bitcoin" to "BTC", "solana" to "SOL")
     }
 }

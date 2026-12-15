@@ -1041,4 +1041,9 @@
     <string name="gains_choose_method">Which coins count as sold</string>
     <string name="gains_title">Gains for %1$d</string>
     <string name="gains_at_day_rate">%1$s at the rate of each deal\'s day</string>
+    <string name="gains_save_title">Save the report for %1$d</string>
+    <string name="gains_save_xlsx">Excel — deals and totals on two sheets</string>
+    <string name="gains_save_csv">CSV — deals for a tax program</string>
+    <string name="gains_saved">Gains report saved</string>
+    <string name="gains_write_failed">Could not write the report. Choose another file.</string>
 </resources>
