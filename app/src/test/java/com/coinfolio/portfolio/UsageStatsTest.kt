@@ -158,12 +158,14 @@ class UsageStatsTest {
         const val SWITCH = "Отправлять статистику использования"
         const val KEY = SettingsRepository.KEY_USAGE_STATS
         const val NOTE = "Если включить, в Google Analytics для Firebase уходит, какие экраны открываются: только " +
-            "название экрана, например portfolio или settings, без сумм, монет, портфелей и адресов. Вместе с этим " +
+            "название экрана, например portfolio или settings, и как прошло добавление покупки: сохранена она или " +
+            "форма закрыта, и на каком поле. Без сумм, монет, дат, портфелей и адресов. Вместе с этим " +
             "Google получает модель телефона, версии Android и приложения, язык, страну по сети и идентификатор " +
             "установки приложения. Рекламный идентификатор не собирается. Пока выключено, ничего не собирается; при " +
             "выключении собранное на телефоне удаляется, а идентификатор установки сбрасывается."
         const val NOTE_EN = "When this is on, Google Analytics for Firebase is told which screens are opened: only " +
-            "the screen's name, such as portfolio or settings, with no amounts, coins, portfolios or addresses. With " +
+            "the screen's name, such as portfolio or settings, and how adding a purchase went: saved, or the form " +
+            "closed and at which field. No amounts, coins, dates, portfolios or addresses. With " +
             "it Google receives the phone model, the Android and app versions, the language, the country from the " +
             "network and the app's install ID. The advertising ID is not collected. While this is off nothing is " +
             "collected; turning it off deletes what was collected on the phone and resets the install ID."

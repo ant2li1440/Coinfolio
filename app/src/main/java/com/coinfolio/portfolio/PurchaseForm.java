@@ -29,7 +29,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Currency;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -95,6 +97,11 @@ final class PurchaseForm {
         args.putString("coin", coinId);
         if (existing != null) args.putString("purchase", existing.id);
         FormMemory.Form form = host.forms().open(KIND, args);
+        // What the usage statistics hear: the form opening, saved, or closed without it, and where it stopped.
+        PurchaseFormStats stats = new PurchaseFormStats(AppContainer.of(activity).getUsage(),
+                existing == null ? PurchaseFormStats.NEW : PurchaseFormStats.EDIT);
+        if (!form.reopened()) stats.opened();
+        final boolean[] triedSave = form.flag("triedSave", false);
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         Portfolio.Asset definition = host.asset(coinId);
@@ -186,6 +193,7 @@ final class PurchaseForm {
                 dialog.dismiss();
                 return;
             }
+            triedSave[0] = true;
             try {
                 String id = existing == null ? FormParts.newId() : existing.id;
                 Portfolio.Purchase purchase = typed(id, coinId, currency[0], qty, price, date, amount, rate);
@@ -193,6 +201,7 @@ final class PurchaseForm {
                 if (!host.requireLedgerReady()) return;
                 host.checkBalances(parts.changedPurchases(purchase, null), host.operations());
                 host.savePurchase(purchase);
+                stats.saved();
                 dialog.dismiss();
             } catch (IllegalArgumentException ex) {
                 error.setText(ex instanceof NumberFormatException
@@ -209,6 +218,16 @@ final class PurchaseForm {
         Window window = dialog.getWindow();
         if (window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        // Closed (not by a recreation: the window then goes without closing the form, which opens again as it was).
+        dialog.setOnDismissListener(closed -> {
+            Map<String, KitFieldState> fields = new LinkedHashMap<>();
+            fields.put(PurchaseFormStats.DATE, date);
+            fields.put("price", price);
+            fields.put("quantity", qty);
+            fields.put("paid", amount);
+            if (!USD.equals(currency[0])) fields.put("rate", rate);
+            stats.closed(fields, triedSave[0]);
+        });
         host.show(dialog);
         form.shown(dialog);
         rates.shownIn(dialog);

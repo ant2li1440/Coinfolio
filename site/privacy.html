@@ -58,7 +58,9 @@ Firebase App Check и Google Play Integrity: Google проверяет, что �
 <h2>Статистика использования</h2>
 <p>Статистика отправляется в Google Analytics для Firebase, <b>только если вы включили</b> «Статистику использования»
 в настройках. По умолчанию она выключена, и до включения ничего не собирается. Приложение сообщает только, какие экраны
-открываются: название экрана, например portfolio или settings. Сумм, монет, портфелей, адресов и почты в статистике нет.
+открываются: название экрана, например portfolio или settings, и как прошло добавление покупки: форма открыта, покупка
+сохранена или форма закрыта без сохранения, и тогда на каком поле она остановилась (например, «количество») и пробовали
+ли сохранить. Сумм, монет, дат, портфелей, адресов и почты в статистике нет.
 Вместе с этим Google получает модель телефона, версии Android и приложения, язык, страну, определённую по сети,
 и идентификатор установки приложения. Рекламный идентификатор не собирается, сигналы для рекламы выключены.
 Если выключить статистику, собранное на телефоне удаляется, а идентификатор установки сбрасывается. Отправленное
@@ -139,8 +141,9 @@ though the error text may hold the value it failed on. Google keeps Crashlytics 
 <h2>Usage statistics</h2>
 <p>Statistics are sent to Google Analytics for Firebase <b>only if you turn on</b> “Usage statistics” in the settings.
 They are off by default, and nothing is collected until you turn them on. The app tells only which screens are opened:
-the screen’s name, such as portfolio or settings. There are no amounts, coins, portfolios, addresses or email addresses
-in them. With them Google receives the phone model, the Android and app versions, the language, the country found from
+the screen’s name, such as portfolio or settings, and how adding a purchase went: the form was opened, the purchase was
+saved, or the form was closed without saving, and then the field it stopped at (such as “quantity”) and whether saving
+was tried. There are no amounts, coins, dates, portfolios, addresses or email addresses in them. With them Google receives the phone model, the Android and app versions, the language, the country found from
 the network and the app’s install ID. The advertising ID is not collected, and ad signals are off. Turning the
 statistics off deletes what was collected on the phone and resets the install ID. What was sent is kept in Google
 Analytics for 2 months (the default period).</p>
