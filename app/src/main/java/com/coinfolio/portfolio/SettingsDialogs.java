@@ -3,6 +3,9 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 
 import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormButton;
@@ -26,7 +29,8 @@ import java.util.Set;
 
 /**
  * The settings dialogs that only change device preferences: «Внешний вид» with the artworks,
- * «Язык», «Уведомления», «Отчёты о сбоях» and «О приложении». Writes go through the settings ViewModel; the
+ * «Язык», «Уведомления», «Отчёты о сбоях» and «О приложении» with
+ * the privacy policy. Writes go through the settings ViewModel; the
  * activity redraws, recreates or asks Android for permission when a dialog says so.
  */
 final class SettingsDialogs {
@@ -69,7 +73,22 @@ final class SettingsDialogs {
         host.question().setTitle("Coinfolio")
                 .setMessage("Coinfolio 3.2 — Vogue Edition\n" + text(R.string.about_version, host.versionName())
                         + "\n\n" + text(R.string.about_text) + "\n\nFinance meets Art.")
+                .setNeutralButton(text(R.string.privacy_policy), (d, w) -> openPrivacyPolicy())
                 .setPositiveButton(text(R.string.close), null).show();
+    }
+
+    /**
+     * The privacy policy in the browser, in the app's language (the page on GitHub Pages, site/ in the repository).
+     * With no browser on the phone, its address is shown instead, to be typed elsewhere.
+     */
+    void openPrivacyPolicy() {
+        String url = text(R.string.privacy_policy_url);
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException ignored) {
+            host.question().setTitle(text(R.string.privacy_policy)).setMessage(text(R.string.link_not_opened, url))
+                    .setPositiveButton(text(R.string.close), null).show();
+        }
     }
 
     /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */

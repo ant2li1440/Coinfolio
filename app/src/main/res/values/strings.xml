@@ -92,6 +92,9 @@
     <!-- «О приложении». %1$s: the app's version, "3.2.2". -->
     <string name="about_version">Версия %1$s</string>
     <string name="about_text">Личный портфель: криптовалюта и другие активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.</string>
+    <string name="privacy_policy">Конфиденциальность</string>
+    <string name="privacy_policy_url">https://ant2li1440.github.io/Coinfolio/privacy.html</string>
+    <string name="link_not_opened">Не удалось открыть ссылку: на телефоне нет браузера. Адрес: %1$s</string>
 
     <!-- «Язык». -->
     <string name="interface_language">Язык интерфейса</string>
