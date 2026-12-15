@@ -51,6 +51,11 @@ public final class CloudRepository implements LedgerSource {
         }
     }
 
+    /** What {@link #readAllBooks} gives: the portfolios' records, or else (null) the error to show. */
+    public interface BooksRead {
+        public void read(List<com.coinfolio.portfolio.domain.BooksTotal.Book> books, String error);
+    }
+
     public interface Completion {
         /** Null on success. For writes, success means server acknowledgement. */
         public void done(String error);
@@ -64,6 +69,7 @@ public final class CloudRepository implements LedgerSource {
     private final CollectionReference balanceOperations;
     private final CollectionReference otherAssets;
     private final CloudBooks bookWrites;
+    private final CloudBookReads bookReads;
     private final CloudListeners listeners;
 
     public CloudRepository(String uid) {
@@ -97,8 +103,17 @@ public final class CloudRepository implements LedgerSource {
         balanceOperations = base.collection("balanceOperations");
         otherAssets = base.collection("otherAssets");
         bookWrites = new CloudBooks(database, books, this::finish);
+        bookReads = new CloudBookReads(user, books, this::isSignedIn);
         listeners = new CloudListeners(auth, this::isSignedIn, purchases, assets, balanceOperations, otherAssets,
                 books);
+    }
+
+    /**
+     * Reads, once, the main portfolio and those of [books] that are not archived, for the total of all portfolios;
+     * [done] hears back on the main thread.
+     */
+    public void readAllBooks(List<Book> books, BooksRead done) {
+        bookReads.read(books, done);
     }
 
     public void upsertBook(String id, String name, Completion completion) {

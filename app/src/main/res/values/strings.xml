@@ -458,6 +458,8 @@
     <string name="no_value" translatable="false">—</string>
     <!-- «Портфели»: the list of portfolios, a new one, the archive (BooksScreen). -->
     <string name="main_portfolio">Основной</string>
+    <string name="books_total_signed_out">Войдите в аккаунт Google, чтобы посчитать итог всех портфелей.</string>
+    <string name="books_total_read_failed">Не удалось прочитать портфели. Проверьте подключение.</string>
     <string name="portfolios">Портфели</string>
     <!-- %1$d: how many portfolios are in the archive. -->
     <string name="archive_count">Архив · %1$d</string>
