@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.data
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.domain.UserTexts
 import java.io.ByteArrayOutputStream
@@ -87,7 +88,34 @@ object Exchanges {
     private const val TIMEOUT = 15_000
     private const val MAX_BYTES = 4 * 1024 * 1024
 
+    /** One request to an exchange, answered with its status and body (read up to MAX_BYTES). */
+    fun interface Http {
+        @Throws(IOException::class)
+        fun send(url: String, method: String, headers: Map<String, String>): Reply
+    }
+
+    class Reply(val status: Int, val body: String)
+
+    /** How the requests leave the phone; tests answer them themselves. */
+    @VisibleForTesting
+    @JvmStatic
+    var http: Http = Http(::send)
+
     private fun request(url: String, method: String, headers: Map<String, String>, exchange: String): String {
+        val reply = try {
+            http.send(url, method, headers)
+        } catch (e: SocketTimeoutException) {
+            throw ExchangeException(UserTexts.get(R.string.exchange_timeout, title(exchange)))
+        } catch (e: ExchangeException) {
+            throw e
+        } catch (e: IOException) {
+            throw ExchangeException(UserTexts.get(R.string.exchange_no_connection, title(exchange)))
+        }
+        if (reply.status in 200..299) return reply.body
+        throw explain(exchange, reply.status, reply.body)
+    }
+
+    private fun send(url: String, method: String, headers: Map<String, String>): Reply {
         var connection: HttpURLConnection? = null
         try {
             connection = URL(url).openConnection() as HttpURLConnection
@@ -112,14 +140,7 @@ object Exchanges {
                 }
                 out.toString("UTF-8")
             } ?: ""
-            if (status in 200..299) return body
-            throw explain(exchange, status, body)
-        } catch (e: SocketTimeoutException) {
-            throw ExchangeException(UserTexts.get(R.string.exchange_timeout, title(exchange)))
-        } catch (e: ExchangeException) {
-            throw e
-        } catch (e: IOException) {
-            throw ExchangeException(UserTexts.get(R.string.exchange_no_connection, title(exchange)))
+            return Reply(status, body)
         } finally {
             connection?.disconnect()
         }
@@ -153,11 +174,32 @@ object Exchanges {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
+    /** What the app asks of an exchange with a key: is it read-only, what is held, at what USD prices. */
+    internal interface Client {
+        /** Throws an ExchangeException the user can act on when the key is refused or allows more than reading. */
+        fun verify()
+        fun balances(): Map<String, Double>
+        fun prices(assets: Set<String>): Map<String, Double>
+    }
+
+    /** The client of [exchange] with [credentials]. */
+    internal fun client(exchange: String, credentials: Credentials): Client =
+        if (exchange == OKX) Okx(credentials) else Binance(credentials)
+
+    /** What [client] holds, priced where it can be, the largest value first and the unpriced last. */
+    internal fun load(exchange: String, client: Client): Snapshot {
+        val balances = client.balances()
+        val prices = client.prices(balances.keys)
+        return Snapshot(exchange, System.currentTimeMillis(),
+            balances.map { (asset, quantity) -> Balance(asset, quantity, prices[asset]) }
+                .sortedByDescending { it.value ?: -1.0 })
+    }
+
     // ---- Binance
 
     private const val BINANCE_API = "https://api.binance.com"
 
-    private class Binance(private val c: Credentials) {
+    private class Binance(private val c: Credentials) : Client {
         private var offset = 0L
 
         private fun syncClock() {
@@ -173,7 +215,7 @@ object Exchanges {
             return request(url, method, mapOf("X-MBX-APIKEY" to c.key), BINANCE)
         }
 
-        fun verify() {
+        override fun verify() {
             syncClock()
             val restrictions = JSONObject(signed("GET", "/sapi/v1/account/apiRestrictions"))
             if (!binanceReadOnly(restrictions)) {
@@ -181,7 +223,7 @@ object Exchanges {
             }
         }
 
-        fun balances(): Map<String, Double> {
+        override fun balances(): Map<String, Double> {
             if (offset == 0L) syncClock()
             val out = LinkedHashMap<String, Double>()
             fun add(asset: String, amount: Double) {
@@ -218,7 +260,7 @@ object Exchanges {
         }
 
         /** USD prices from public USDT pairs (stablecoins at 1). */
-        fun prices(assets: Set<String>): Map<String, Double> {
+        override fun prices(assets: Set<String>): Map<String, Double> {
             val all = JSONArray(request("$BINANCE_API/api/v3/ticker/price", "GET", emptyMap(), BINANCE))
             val usdt = HashMap<String, Double>()
             for (i in 0 until all.length()) {
@@ -236,7 +278,7 @@ object Exchanges {
     private const val OKX_API = "https://www.okx.com"
     private val OKX_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
 
-    private class Okx(private val c: Credentials) {
+    private class Okx(private val c: Credentials) : Client {
         private fun signed(path: String): JSONArray {
             val stamp = OKX_TIME.format(Instant.now())
             val body = request("$OKX_API$path", "GET", mapOf(
@@ -248,14 +290,14 @@ object Exchanges {
             return json.optJSONArray("data") ?: JSONArray()
         }
 
-        fun verify() {
+        override fun verify() {
             val perm = signed("/api/v5/account/config").optJSONObject(0)?.optString("perm") ?: ""
             if (!okxReadOnly(perm)) {
                 throw ExchangeException(UserTexts.get(R.string.exchange_okx_not_read_only))
             }
         }
 
-        fun balances(): Map<String, Double> {
+        override fun balances(): Map<String, Double> {
             val out = LinkedHashMap<String, Double>()
             fun add(asset: String, amount: Double) {
                 if (amount > 0 && amount.isFinite()) out[asset] = (out[asset] ?: 0.0) + amount
@@ -277,7 +319,7 @@ object Exchanges {
             return out
         }
 
-        fun prices(assets: Set<String>): Map<String, Double> {
+        override fun prices(assets: Set<String>): Map<String, Double> {
             val json = JSONObject(request("$OKX_API/api/v5/market/tickers?instType=SPOT", "GET", emptyMap(), OKX))
             val data = json.optJSONArray("data") ?: JSONArray()
             val usdt = HashMap<String, Double>()
@@ -305,7 +347,7 @@ object Exchanges {
             exchange == OKX && credentials.passphrase.isBlank()
         if (incomplete)
             throw ExchangeException(UserTexts.get(R.string.exchange_fill_key))
-        if (exchange == OKX) Okx(credentials).verify() else Binance(credentials).verify()
+        client(exchange, credentials).verify()
         ExchangeKeys.save(c, exchange, credentials)
         return refresh(c, exchange)
     }
@@ -313,20 +355,7 @@ object Exchanges {
     @JvmStatic fun refresh(c: Context, exchange: String): Snapshot {
         val credentials = ExchangeKeys.load(c, exchange)
             ?: throw ExchangeException(UserTexts.get(R.string.exchange_not_connected, title(exchange)))
-        val balances: Map<String, Double>
-        val prices: Map<String, Double>
-        if (exchange == OKX) {
-            val okx = Okx(credentials)
-            balances = okx.balances()
-            prices = okx.prices(balances.keys)
-        } else {
-            val binance = Binance(credentials)
-            balances = binance.balances()
-            prices = binance.prices(balances.keys)
-        }
-        val snapshot = Snapshot(exchange, System.currentTimeMillis(),
-            balances.map { (asset, quantity) -> Balance(asset, quantity, prices[asset]) }
-                .sortedByDescending { it.value ?: -1.0 })
+        val snapshot = load(exchange, client(exchange, credentials))
         store(c, snapshot)
         return snapshot
     }
