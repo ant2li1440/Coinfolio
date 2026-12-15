@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coinfolio — политика конфиденциальности</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p class="lang"><a href="#en">English version below</a></p>
+
+<h1>Политика конфиденциальности Coinfolio</h1>
+<p class="muted">Действует с 15 декабря 2026 года.</p>
+
+<p>Coinfolio — Android-приложение для личного учёта криптопортфеля (пакет <code>com.coinfolio.portfolio</code>).
+Его разрабатывает частное лицо. По любым вопросам о ваших данных пишите на
+<a href="mailto:ant2li1440@gmail.com">ant2li1440@gmail.com</a>.</p>
+
+<h2>Какие данные есть у приложения и где они хранятся</h2>
+<ul>
+<li><b>Аккаунт.</b> Вы входите через Google или по ссылке, присланной на почту. Firebase Authentication (сервис Google)
+хранит адрес вашей почты и идентификатор аккаунта.</li>
+<li><b>Портфель.</b> Покупки, продажи, обмены, начисления, комиссии, другие активы и названия портфелей хранятся
+в Cloud Firestore (сервис Google Firebase) под вашим аккаунтом. Правила базы разрешают читать и менять их только
+вошедшему владельцу аккаунта.</li>
+<li><b>Только на телефоне</b> и никуда не отправляются:
+  <ul>
+  <li>ключи API бирж (зашифрованы ключом из Android Keystore);</li>
+  <li>последние остатки на подключённых биржах;</li>
+  <li>публичные адреса кошельков, которые вы добавили, и их остатки;</li>
+  <li>настройки, уведомления, история стоимости портфеля, сохранённые цены и локальные резервные копии.</li>
+  </ul>
+  Эти данные удаляются вместе с приложением.</li>
+</ul>
+
+<h2>Куда приложение обращается по сети</h2>
+<ul>
+<li><b>Цены и курсы валют:</b> прокси цен Coinfolio (Cloudflare), CoinGecko, публичные рыночные данные Binance,
+Coinbase, OKX и Kraken, курсы валют frankfurter.dev. Им передаётся только список монет или валют. Как любой сайт,
+они видят IP-адрес телефона. Значки монет загружаются с CoinGecko.</li>
+<li><b>Биржи, которые вы подключили.</b> Запросы с вашим ключом идут с телефона прямо на биржу. Разработчик
+Coinfolio их не видит. Приложение принимает только ключи без права торговли и вывода.</li>
+<li><b>Публичные адреса.</b> Чтобы узнать остаток, адрес отправляется публичному сервису своей сети: mempool.space
+(биткоин), узлам Ethereum, Arbitrum, Base, BNB Chain (publicnode.com, arbitrum.io, base.org, bnbchain.org)
+и Solana (solana.com).</li>
+<li><b>Проверка подлинности приложения.</b> Прокси цен отвечает только настоящему приложению. Для этого используются
+Firebase App Check и Google Play Integrity: Google проверяет, что запрос пришёл от приложения из Google Play
+на настоящем устройстве.</li>
+</ul>
+
+<h2>Отчёты о сбоях</h2>
+<p>Отчёты о сбоях отправляются в Firebase Crashlytics, <b>только если вы включили</b> «Отчёты о сбоях» в настройках.
+По умолчанию они выключены. Сбои, записанные до вашего согласия, удаляются неотправленными. В отчёте —
+модель телефона, версия Android и приложения, место сбоя в коде и идентификатор установки Crashlytics.
+Записи портфеля приложение в отчёт не добавляет, но в тексте ошибки может оказаться значение, на котором она произошла. Google хранит отчёты Crashlytics 90 дней.</p>
+
+<h2>Чего нет</h2>
+<ul>
+<li>Рекламы и рекламных идентификаторов.</li>
+<li>Продажи данных и передачи их кому-либо, кроме сервисов, перечисленных выше.</li>
+<li>Аналитики использования. Если она появится, то только с вашего согласия, и эта страница будет обновлена
+заранее.</li>
+</ul>
+
+<h2>Хранение и удаление</h2>
+<p>Данные аккаунта и портфеля хранятся, пока вы их не удалите. Как удалить аккаунт и все данные, описано на странице
+<a href="delete-account.html">«Удаление аккаунта и данных»</a>. Отдельные записи и портфели можно удалить
+в приложении в любой момент.</p>
+
+<h2>Безопасность</h2>
+<p>Все соединения идут по HTTPS. Доступ к базе ограничен правилами: каждый пользователь видит только свои данные.</p>
+
+<h2>Дети</h2>
+<p>Приложение не предназначено для детей младше 13 лет.</p>
+
+<h2>Изменения</h2>
+<p>Новая редакция политики публикуется на этой странице с новой датой вверху.</p>
+
+<hr>
+
+<section id="en" lang="en">
+<h1>Coinfolio privacy policy</h1>
+<p class="muted">Effective December 15, 2026.</p>
+
+<p>Coinfolio is an Android app for tracking your own crypto portfolio (package
+<code>com.coinfolio.portfolio</code>). It is made by a private individual. For any question about your data, write to
+<a href="mailto:ant2li1440@gmail.com">ant2li1440@gmail.com</a>.</p>
+
+<h2>What data the app has and where it is kept</h2>
+<ul>
+<li><b>Account.</b> You sign in with Google or with a link sent to your email. Firebase Authentication (a Google service)
+keeps your email address and account ID.</li>
+<li><b>Portfolio.</b> Purchases, sales, swaps, income, fees, other assets and portfolio names are kept in Cloud Firestore
+(a Google Firebase service) under your account. The database rules let only the signed-in account owner read and
+change them.</li>
+<li><b>On the phone only</b>, never sent anywhere:
+  <ul>
+  <li>exchange API keys (encrypted with a key from the Android Keystore);</li>
+  <li>the last balances read from connected exchanges;</li>
+  <li>public wallet addresses you added and their balances;</li>
+  <li>settings, notifications, portfolio value history, saved prices and local backups.</li>
+  </ul>
+  This data is removed together with the app.</li>
+</ul>
+
+<h2>What the app connects to</h2>
+<ul>
+<li><b>Prices and exchange rates:</b> the Coinfolio price proxy (Cloudflare), CoinGecko, public market data from
+Binance, Coinbase, OKX and Kraken, currency rates from frankfurter.dev. They receive only the list of coins or
+currencies. Like any website, they see the phone's IP address. Coin icons are loaded from CoinGecko.</li>
+<li><b>Exchanges you connect.</b> Requests signed with your key go from the phone straight to the exchange. The
+Coinfolio developer never sees them. The app accepts only keys that can neither trade nor withdraw.</li>
+<li><b>Public addresses.</b> To read a balance, the address is sent to a public service of its network: mempool.space
+(bitcoin), Ethereum, Arbitrum, Base and BNB Chain nodes (publicnode.com, arbitrum.io, base.org, bnbchain.org) and
+Solana (solana.com).</li>
+<li><b>App authenticity check.</b> The price proxy answers only the genuine app. For this the app uses Firebase App
+Check with Google Play Integrity: Google checks that the request comes from the app installed from Google Play on a
+real device.</li>
+</ul>
+
+<h2>Crash reports</h2>
+<p>Crash reports are sent to Firebase Crashlytics <b>only if you turn on</b> “Crash reports” in the settings. They are
+off by default. Crashes recorded before you agree are deleted unsent. A report holds the phone model, the Android and
+app versions, where in the code the crash happened and the Crashlytics installation ID. The app adds none of your portfolio records to it,
+though the error text may hold the value it failed on. Google keeps Crashlytics reports for 90 days.</p>
+
+<h2>What the app does not do</h2>
+<ul>
+<li>No ads and no advertising IDs.</li>
+<li>No selling of data and no sharing with anyone except the services listed above.</li>
+<li>No usage analytics. If it is ever added, it will be only with your consent, and this page will be updated
+first.</li>
+</ul>
+
+<h2>Retention and deletion</h2>
+<p>Account and portfolio data are kept until you delete them. How to delete your account and all data is described on
+the <a href="delete-account.html#en">“Delete your account and data”</a> page. Single records and portfolios can be
+deleted in the app at any time.</p>
+
+<h2>Security</h2>
+<p>All connections use HTTPS. Database rules limit access: each user sees only their own data.</p>
+
+<h2>Children</h2>
+<p>The app is not meant for children under 13.</p>
+
+<h2>Changes</h2>
+<p>A new version of this policy is published on this page with a new date at the top.</p>
+</section>
+</main>
+</body>
+</html>

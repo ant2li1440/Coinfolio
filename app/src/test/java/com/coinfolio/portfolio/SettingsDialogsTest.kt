@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.app.TimePickerDialog
 import android.content.DialogInterface
+import android.content.Intent
 import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -131,6 +132,43 @@ class SettingsDialogsTest {
         val about = "Coinfolio 3.2 — Vogue Edition\nVersion 9.9.9\n\nA personal portfolio of crypto and other " +
             "assets. Data stays in your account; exchange keys stay on this phone.\n\nFinance meets Art."
         assertEquals(listOf("Coinfolio", about, "Close"), said(shown()))
+    }
+
+    /** «Конфиденциальность» in «О приложении» opens the privacy policy in the browser and keeps the dialog. */
+    @Test fun aboutOpensThePrivacyPolicy() {
+        dialogs.showAbout()
+        val about = shown()
+        assertEquals(listOf(null, "Закрыть", "Конфиденциальность"), buttons(about))
+
+        UiDialogs.neutral(about).press()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val opened = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals(PRIVACY_PAGE, opened.dataString)
+    }
+
+    /** In English the button opens the English half of the same page. */
+    @Test fun privacyPolicyOpensInEnglish() {
+        AppLanguage.use(true)
+        dialogs.showAbout()
+        val about = shown()
+        assertEquals("Privacy", UiDialogs.neutral(about).text)
+
+        UiDialogs.neutral(about).press()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("$PRIVACY_PAGE#en", shadowOf(activity).nextStartedActivity.dataString)
+    }
+
+    /** With no browser on the phone, the page's address is shown instead of nothing happening. */
+    @Test fun privacyPolicyAddressIsShownWithoutABrowser() {
+        shadowOf(activity.application).checkActivities(true)
+        dialogs.openPrivacyPolicy()
+
+        val message = "Не удалось открыть ссылку: на телефоне нет браузера. Адрес: $PRIVACY_PAGE"
+        assertEquals(listOf("Конфиденциальность", message, "Закрыть"), said(shown()))
+        assertNull(shadowOf(activity).nextStartedActivity)
     }
 
     /** The labels of [dialog]'s buttons in their places: negative, positive, neutral; null where none is. */
@@ -411,6 +449,9 @@ class SettingsDialogsTest {
         /** What «О приложении» says, with the version the host gives. */
         const val ABOUT = "Coinfolio 3.2 — Vogue Edition\nВерсия 9.9.9\n\nЛичный портфель: криптовалюта и другие " +
             "активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.\n\nFinance meets Art."
+
+        /** The privacy policy on GitHub Pages (site/privacy.html in the repository). */
+        const val PRIVACY_PAGE = "https://ant2li1440.github.io/Coinfolio/privacy.html"
 
         /** What «Внешний вид» offers at first, each with its kind, «✓» where it is on (see appearanceOffers…). */
         val APPEARANCE_RU = listOf(
