@@ -6,7 +6,7 @@
     <ID>CyclomaticComplexMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
     <ID>CyclomaticComplexMethod:AssetViewModel.kt$AssetViewModel.Companion$@JvmStatic fun ledger(coin: String, purchases: List&lt;Portfolio.Purchase&gt;, operations: List&lt;Portfolio.BalanceOperation&gt;, symbols: Symbols, hidden: Boolean): List&lt;LedgerLine&gt;</ID>
     <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges$private fun explain(exchange: String, status: Int, body: String): ExchangeException</ID>
-    <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges.Binance$fun balances(): Map&lt;String, Double&gt;</ID>
+    <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges.Binance$override fun balances(): Map&lt;String, Double&gt;</ID>
     <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(c: Context, f: Facts): Report</ID>
     <ID>CyclomaticComplexMethod:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:AccountDialogsTest.kt$AccountDialogsTest$val (loss, gain, plain, field) = views</ID>
@@ -146,9 +146,9 @@
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$31</ID>
     <ID>MatchingDeclarationName:LoginScreen.kt$LoginHost</ID>
     <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$internal fun get(url: String): String</ID>
-    <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
-    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Binance$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
-    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Okx$fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun send(url: String, method: String, headers: Map&lt;String, String&gt;): Reply</ID>
+    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Binance$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Okx$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>ReturnCount:DailySummary.kt$DailySummary.SummaryWorker$override fun doWork(): Result</ID>
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun compact(raw: Double): String</ID>
