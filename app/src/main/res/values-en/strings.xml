@@ -348,6 +348,24 @@
     <string name="sign_in_error">Sign-in error: %1$s</string>
     <string name="google_sign_in_failed">Could not sign in with Google: %1$s</string>
     <string name="sign_in_by_email_link">Sign in with a link by email</string>
+    <!-- Cards before the first sign-in (ui/login/Onboarding.kt) -->
+    <string name="onboarding_card_of">%1$d of %2$d</string>
+    <string name="onboarding_what_title">Honest cost basis</string>
+    <string name="onboarding_what_1">What you really put into each coin, fees included.</string>
+    <string name="onboarding_what_2">Profit for each coin and for the whole portfolio, in the currency you choose.</string>
+    <string name="onboarding_what_3">Sales, swaps and staking; realized profit for the year by FIFO, LIFO or average cost.</string>
+    <string name="onboarding_add_title">How to add trades</string>
+    <string name="onboarding_add_1">By hand: the “Add” button at the bottom — coin, amount, price and fee.</string>
+    <string name="onboarding_add_2">From a file: the “Portfolio” menu → “Import trades (CSV)”. Before importing you see what will be added.</string>
+    <string name="onboarding_add_3">By wallet address: “Settings” → “Exchanges” → “Addresses”. Read only, no keys; for checking, not counted in the total.</string>
+    <string name="onboarding_private_title">Private</string>
+    <string name="onboarding_private_1">Your portfolio is kept in your account. Exchange keys, addresses and settings stay on this phone.</string>
+    <string name="onboarding_private_2">Connecting wallets and exchanges is optional. No ads, no selling of data; crash reports only with your consent.</string>
+    <string name="onboarding_private_3">You can delete your account and all data in “Settings” → “Account and sync”.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Start</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="privacy_policy_full">Privacy policy</string>
     <string name="email_link_title">Sign in with a link</string>
     <string name="email_link_about">We will email you a link. Open it on this phone to sign in, no password needed.</string>
     <string name="email_address">Email</string>

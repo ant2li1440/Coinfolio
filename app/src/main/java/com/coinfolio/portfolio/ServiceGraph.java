@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.ui.login.LoginHost;
+import com.coinfolio.portfolio.ui.login.Onboarding;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 import android.content.Intent;
@@ -94,8 +95,21 @@ final class ServiceGraph {
                     a.signIn.askEmail();
                     return kotlin.Unit.INSTANCE;
                 },
-                message -> { a.toast(message); return kotlin.Unit.INSTANCE; });
+                message -> { a.toast(message); return kotlin.Unit.INSTANCE; },
+                onboarding(),
+                () -> {
+                    a.pages.settingsPage().dialogs().openPrivacyPolicy();
+                    return kotlin.Unit.INSTANCE;
+                });
         return loginHost;
+    }
+
+    private Onboarding onboarding;
+
+    /** The cards shown before the first sign-in on this phone (ui/login/Onboarding.kt). */
+    Onboarding onboarding() {
+        if (onboarding == null) onboarding = Onboarding.of(a);
+        return onboarding;
     }
 
     /** Sync state of the open portfolio's ledger; created with the activity. */
