@@ -28,12 +28,13 @@ class BooksScreenTest {
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
         .apply { setPalette(AuroraTheme.palette(activity)) }
-    private val books = listOf(CloudRepository.Book("trade", "Трейдинг"),
+    private var books = listOf(CloudRepository.Book("trade", "Трейдинг"),
         CloudRepository.Book("old", "Старый", true))
     private var active: String? = null
     private var revealed = true
     private var repository: CloudRepository? = null
     private val opened = mutableListOf<String?>()
+    private var totals = 0
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
     private val screen = BooksScreen(activity, kit, object : BooksScreen.Host {
         override fun books() = books
@@ -46,6 +47,9 @@ class BooksScreenTest {
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun toast(message: String) {}
         override fun post(action: Runnable) = action.run()
+        override fun showTotal() {
+            totals++
+        }
     })
 
     @Before fun setUp() {
@@ -93,14 +97,14 @@ class BooksScreenTest {
         screen.showList()
         val list = latest()
         assertEquals("Portfolios", UiDialogs.title(list))
-        assertEquals(listOf("Main", "Трейдинг", "Archive · 1"), UiDialogs.items(list))
+        assertEquals(listOf("Main", "Трейдинг", "Archive · 1", "Total of all portfolios"), UiDialogs.items(list))
         assertEquals("New portfolio", UiDialogs.positive(list).text)
     }
 
     @Test fun theListHidesArchivedBooksBehindTheArchiveAndSwitchesOnTap() {
         screen.showList()
         val list = latest()
-        assertEquals(listOf("Основной", "Трейдинг", "Архив · 1"), UiDialogs.items(list))
+        assertEquals(listOf("Основной", "Трейдинг", "Архив · 1", "Итого по всем портфелям"), UiDialogs.items(list))
         // The main portfolio is open: nothing to rename.
         assertFalse(UiDialogs.neutral(list).shown)
         choose(list, 1)
@@ -114,7 +118,7 @@ class BooksScreenTest {
         val list = latest()
 
         assertEquals(
-            listOf("Портфели", listOf("Основной", "Трейдинг", "Архив · 1"), 1,
+            listOf("Портфели", listOf("Основной", "Трейдинг", "Архив · 1", "Итого по всем портфелям"), 1,
                 listOf("Новый портфель", "Изменить текущий", null)),
             offered(list),
         )
@@ -129,7 +133,7 @@ class BooksScreenTest {
         screen.showList()
 
         assertEquals(
-            listOf("Portfolios", listOf("Main", "Трейдинг", "Archive · 1"), 1,
+            listOf("Portfolios", listOf("Main", "Трейдинг", "Archive · 1", "Total of all portfolios"), 1,
                 listOf("New portfolio", "Edit current", null)),
             offered(latest()),
         )
@@ -184,6 +188,33 @@ class BooksScreenTest {
             listOf("Старый", listOf("Restore", "Delete forever"), -1, listOf(null, null, "Close")),
             offered(latest()),
         )
+    }
+
+    /** The last row counts all portfolios; it opens nothing and, like an edit, waits while amounts are hidden. */
+    @Test fun theTotalRowShowsTheTotalUnlessAmountsAreHidden() {
+        screen.showList()
+        val list = latest()
+        choose(list, 3)
+        assertEquals(1, totals)
+        assertFalse("A choice closes the list", list.isShowing)
+        assertTrue(opened.isEmpty())
+
+        revealed = false
+        screen.showList()
+        choose(latest(), 3)
+        assertEquals(1, totals)
+    }
+
+    /** With no other portfolio open the total would be the main one again: no row for it. */
+    @Test fun noTotalRowWithoutAnotherOpenPortfolio() {
+        books = listOf(CloudRepository.Book("old", "Старый", true))
+        screen.showList()
+        assertEquals(listOf("Основной", "Архив · 1"), UiDialogs.items(latest()))
+        dialogs.dismissAll()
+
+        books = emptyList()
+        screen.showList()
+        assertEquals(listOf("Основной"), UiDialogs.items(latest()))
     }
 
     @Test fun nothingOpensWithoutAnAccountOrWhileAmountsAreHidden() {

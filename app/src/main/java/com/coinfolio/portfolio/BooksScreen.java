@@ -48,9 +48,14 @@ final class BooksScreen {
         default FormMemory forms() {
             return new FormMemory();
         }
+        /** «Итого по всем портфелям» (BooksTotalDialog); by default nothing. */
+        default void showTotal() {
+        }
     }
 
     static final String ARCHIVE = "~archive";
+    /** The row of the total of all portfolios, shown when there is more than one. */
+    static final String TOTAL = "~total";
     /** The form of a portfolio's name in FormMemory. */
     static final String KIND = "portfolio";
 
@@ -82,7 +87,7 @@ final class BooksScreen {
         return Texts.get(activity, id);
     }
 
-    /** The list: the main portfolio, the others, the archive when it is not empty. */
+    /** The list: the main portfolio, the others, the archive when it is not empty, the total of several. */
     void showList() {
         if (host.repository() == null) return;
         List<String> labels = new ArrayList<>();
@@ -98,9 +103,14 @@ final class BooksScreen {
             labels.add(b.name);
             ids.add(b.id);
         }
+        boolean several = labels.size() > 1;
         if (!archived.isEmpty()) {
             labels.add(Texts.get(activity, R.string.archive_count, archived.size()));
             ids.add(ARCHIVE);
+        }
+        if (several) {
+            labels.add(text(R.string.books_total));
+            ids.add(TOTAL);
         }
         String active = host.activeBook();
         int checked = Math.max(0, ids.indexOf(active));
@@ -108,6 +118,9 @@ final class BooksScreen {
                 .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, index) -> {
                     d.dismiss();
                     if (ARCHIVE.equals(ids.get(index))) showArchive(archived);
+                    else if (TOTAL.equals(ids.get(index))) {
+                        if (host.requireRevealed()) host.showTotal();
+                    }
                     else if (index != checked) host.open(ids.get(index));
                 })
                 .setPositiveButton(text(R.string.new_portfolio), (d, w) -> edit(null));
