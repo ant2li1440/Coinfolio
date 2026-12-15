@@ -82,13 +82,15 @@ class ExchangeConnectFieldsTest {
         override fun post(action: Runnable) = Unit
     })
 
-    /** Binance and OKX as the test has them answer: each key they were sent, refused with [failure] if set. */
+    /** The exchanges as the test has them answer: each key they were sent, refused with [failure] if set. */
     private class Gateway : ExchangeGateway {
         val sent = mutableListOf<Exchanges.Credentials>()
+        val exchanges = mutableListOf<String>()
         var failure: String? = null
 
         override fun connect(context: Context, exchange: String, credentials: Exchanges.Credentials) {
             sent += credentials
+            exchanges += exchange
             failure?.let { throw Exchanges.ExchangeException(it) }
         }
 
@@ -220,6 +222,27 @@ class ExchangeConnectFieldsTest {
             tap(form, at, 3)
             assertEquals("The keyboard of field $at", expected, keyboard(form))
         }
+    }
+
+    @Test fun bybitAsksForItsKeyAndSecretWithItsOwnSteps() {
+        val form = form("Bybit")
+        assertEquals("Подключить Bybit", UiDialogs.title(form))
+        val said = listOf(
+            "На Bybit: Профиль → API → Создать новый ключ → Системный ключ API. " +
+                "Разрешения: «Только чтение» (Read-Only).",
+            "Ключ с правом торговли или вывода Coinfolio не примет.",
+            "API Key",
+            "Secret Key",
+        )
+        assertTrue(texts(form).toString(), texts(form).containsAll(said))
+        assertFalse("Bybit has no passphrase", texts(form).contains("Passphrase"))
+        assertEquals("The secret is hidden", listOf(false, true), fields(form, 2).map { it.hidden })
+        fill(form, listOf(" key-3 ", " secret-3 "), 2)
+        connect(form)
+        answer()
+        assertEquals(listOf("bybit"), gateway.exchanges)
+        val sent = gateway.sent.single()
+        assertEquals(listOf("key-3", "secret-3", ""), listOf(sent.key, sent.secret, sent.passphrase))
     }
 
     @Test fun theKeyAndSecretAreSentWithoutTheSpacesAroundThemAndThePassphraseAsTyped() {

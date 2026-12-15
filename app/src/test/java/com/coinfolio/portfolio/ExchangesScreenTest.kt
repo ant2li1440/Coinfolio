@@ -145,7 +145,8 @@ class ExchangesScreenTest {
         val shown = shown(page())
         assertTrue(shown.contains("Подключить Binance"))
         assertTrue(shown.contains("Подключить OKX"))
-        assertEquals(2, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
+        assertTrue(shown.contains("Подключить Bybit"))
+        assertEquals(3, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
         assertTrue(shown.first().startsWith("Подключение только для чтения"))
         assertTrue(shown.last().startsWith("Балансы бирж показаны для сверки"))
     }
