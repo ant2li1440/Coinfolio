@@ -357,6 +357,8 @@
     <string name="already_signed_in">You are already signed in. To sign in with a link to another account, sign out first.</string>
     <string name="portfolio_value_caps">PORTFOLIO VALUE</string>
     <string name="main_portfolio">Main</string>
+    <string name="books_total_signed_out">Sign in with Google to count the total of all portfolios.</string>
+    <string name="books_total_read_failed">Could not read the portfolios. Check the connection.</string>
     <string name="portfolios">Portfolios</string>
     <string name="archive_count">Archive · %1$d</string>
     <string name="new_portfolio">New portfolio</string>
