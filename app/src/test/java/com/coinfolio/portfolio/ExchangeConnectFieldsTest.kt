@@ -271,6 +271,32 @@ class ExchangeConnectFieldsTest {
         )
     }
 
+    @Test fun krakenAsksForItsApiKeyAndPrivateKeyWithItsOwnSteps() {
+        val form = form("Kraken")
+        assertEquals("Подключить Kraken", UiDialogs.title(form))
+        val said = listOf(
+            "На Kraken: Настройки → API → Создать ключ API (Create API key). Разрешения: только «Query Funds» " +
+                "(просмотр средств). Вставьте API Key и Private Key целиком. " +
+                "Для Coinfolio лучше создать отдельный ключ.",
+            "Ключ с правом торговли или вывода Coinfolio не примет.",
+            "API Key",
+            "Private Key",
+        )
+        assertTrue(texts(form).toString(), texts(form).containsAll(said))
+        assertFalse("Kraken has no passphrase", texts(form).contains("Passphrase"))
+        assertFalse("Kraken names its secret its own way", texts(form).contains("Secret Key"))
+        assertEquals("The private key is hidden", listOf(false, true), fields(form, 2).map { it.hidden })
+        fill(form, listOf(" kraken-key ", " a3Jha2Vu+c2VjcmV0/w== "), 2)
+        connect(form)
+        answer()
+        assertEquals(listOf("kraken"), gateway.exchanges)
+        val sent = gateway.sent.single()
+        assertEquals(
+            listOf("kraken-key", "a3Jha2Vu+c2VjcmV0/w==", ""),
+            listOf(sent.key, sent.secret, sent.passphrase),
+        )
+    }
+
     @Test fun theKeyAndSecretAreSentWithoutTheSpacesAroundThemAndThePassphraseAsTyped() {
         val form = form("OKX")
         fill(form, listOf(" key-1 ", " secret-1 ", " pass 1 "), 3)

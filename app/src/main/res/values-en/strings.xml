@@ -290,6 +290,7 @@
     <string name="okx_key_steps">On OKX: Profile → API → Create API key. Permissions: only “Read”. Set a passphrase and save the key.</string>
     <string name="bybit_key_steps">On Bybit: Profile → API → Create New Key → System-generated API Keys. Permissions: “Read-Only”.</string>
     <string name="coinbase_key_steps">On Coinbase: the CDP developer portal (portal.cdp.coinbase.com) → API Keys → Create API key. Permissions: “View” only. An Ed25519 key (the default) or an ECDSA one will do. Paste the key ID (or its name for ECDSA) and the whole secret; for ECDSA, with its BEGIN and END lines.</string>
+    <string name="kraken_key_steps">On Kraken: Settings → API → Create API key. Permissions: “Query Funds” only. Paste the API Key and the whole Private Key. A separate key for Coinfolio works best.</string>
     <string name="binance_key_steps">On Binance: Profile → API Management → Create API (system-generated). Leave only “Enable Reading” turned on.</string>
     <string name="read_only_key_only">Coinfolio will not accept a key that can trade or withdraw.</string>
     <string name="connect">Connect</string>
@@ -920,6 +921,10 @@
     <string name="exchange_coinbase_not_read_only">The Coinbase key allows more than viewing. Create a key with the “View” permission only.</string>
     <string name="exchange_coinbase_key_refused">Coinbase did not accept the key. Check the key ID or name and its secret: a key with the “View” permission is needed.</string>
     <string name="exchange_coinbase_key_format">The Coinbase key secret was not recognised. Paste all of it: for Ed25519, the line from the key file (privateKey); for ECDSA, with the lines “-----BEGIN EC PRIVATE KEY-----” and “-----END EC PRIVATE KEY-----”.</string>
+    <string name="exchange_kraken_not_read_only">The Kraken key allows more than viewing: trading or withdrawals. Create a key with the “Query Funds” permission only.</string>
+    <string name="exchange_kraken_key_refused">Kraken did not accept the key. Check the API Key and the Private Key: a key with the “Query Funds” permission is needed.</string>
+    <string name="exchange_kraken_key_format">The Kraken Private Key was not recognised. Paste all of it, as Kraken showed it.</string>
+    <string name="exchange_kraken_nonce">Kraken refused the request (Invalid nonce): the key seems to be used by another program too. Create a separate key for Coinfolio.</string>
     <string name="exchange_okx_not_read_only">This OKX key allows more than reading. Create a key with only the “Read” permission.</string>
     <string name="exchange_fill_key">Fill in every key field.</string>
     <string name="exchange_not_connected">%1$s is not connected.</string>

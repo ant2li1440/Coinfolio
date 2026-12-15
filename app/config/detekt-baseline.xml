@@ -146,7 +146,7 @@
     <ID>MagicNumber:XlsxExport.kt$XlsxExport$31</ID>
     <ID>MatchingDeclarationName:LoginScreen.kt$LoginHost</ID>
     <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$internal fun get(url: String): String</ID>
-    <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun send(url: String, method: String, headers: Map&lt;String, String&gt;): Reply</ID>
+    <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun send(url: String, method: String, headers: Map&lt;String, String&gt;, sent: String): Reply</ID>
     <ID>NestedBlockDepth:BinanceClient.kt$BinanceClient$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:OkxClient.kt$OkxClient$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
@@ -171,7 +171,7 @@
     <ID>SwallowedException:Exchanges.kt$Exchanges$e: SocketTimeoutException</ID>
     <ID>SwallowedException:QuotesRepository.kt$QuotesRepository$e: IOException</ID>
     <ID>SwallowedException:QuotesRepository.kt$QuotesRepository.Companion$damaged: JSONException</ID>
-    <ID>ThrowsCount:Exchanges.kt$Exchanges$internal fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
+    <ID>ThrowsCount:Exchanges.kt$Exchanges$internal fun request( url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String, body: String = "", ): String</ID>
     <ID>TooGenericExceptionCaught:BackupFiles.kt$BackupFiles$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExchangeKeys.kt$ExchangeKeys$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExchangeRepository.kt$ExchangeRepository$e: Exception</ID>
