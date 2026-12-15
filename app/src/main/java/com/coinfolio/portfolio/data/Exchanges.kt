@@ -11,9 +11,6 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import org.json.JSONArray
@@ -101,7 +98,7 @@ object Exchanges {
     @JvmStatic
     var http: Http = Http(::send)
 
-    private fun request(url: String, method: String, headers: Map<String, String>, exchange: String): String {
+    internal fun request(url: String, method: String, headers: Map<String, String>, exchange: String): String {
         val reply = try {
             http.send(url, method, headers)
         } catch (e: SocketTimeoutException) {
@@ -146,7 +143,7 @@ object Exchanges {
         }
     }
 
-    private fun explain(exchange: String, status: Int, body: String): ExchangeException {
+    internal fun explain(exchange: String, status: Int, body: String): ExchangeException {
         val json = try { JSONObject(body) } catch (e: JSONException) { null }
         val code = json?.opt("code")?.toString() ?: ""
         val text = json?.optString("msg")?.ifEmpty { null }
@@ -184,7 +181,7 @@ object Exchanges {
 
     /** The client of [exchange] with [credentials]. */
     internal fun client(exchange: String, credentials: Credentials): Client =
-        if (exchange == OKX) Okx(credentials) else Binance(credentials)
+        if (exchange == OKX) OkxClient(credentials) else BinanceClient(credentials)
 
     /** What [client] holds, priced where it can be, the largest value first and the unpriced last. */
     internal fun load(exchange: String, client: Client): Snapshot {
@@ -195,151 +192,8 @@ object Exchanges {
                 .sortedByDescending { it.value ?: -1.0 })
     }
 
-    // ---- Binance
-
-    private const val BINANCE_API = "https://api.binance.com"
-
-    private class Binance(private val c: Credentials) : Client {
-        private var offset = 0L
-
-        private fun syncClock() {
-            val time = request("$BINANCE_API/api/v3/time", "GET", emptyMap(), BINANCE)
-            val server = JSONObject(time).optLong("serverTime")
-            if (server > 0) offset = server - System.currentTimeMillis()
-        }
-
-        private fun signed(method: String, path: String, params: String = ""): String {
-            val query = (if (params.isEmpty()) "" else "$params&") +
-                "recvWindow=10000&timestamp=${System.currentTimeMillis() + offset}"
-            val url = "$BINANCE_API$path?$query&signature=${binanceSignature(query, c.secret)}"
-            return request(url, method, mapOf("X-MBX-APIKEY" to c.key), BINANCE)
-        }
-
-        override fun verify() {
-            syncClock()
-            val restrictions = JSONObject(signed("GET", "/sapi/v1/account/apiRestrictions"))
-            if (!binanceReadOnly(restrictions)) {
-                throw ExchangeException(UserTexts.get(R.string.exchange_binance_not_read_only))
-            }
-        }
-
-        override fun balances(): Map<String, Double> {
-            if (offset == 0L) syncClock()
-            val out = LinkedHashMap<String, Double>()
-            fun add(asset: String, amount: Double) {
-                if (amount > 0 && amount.isFinite()) out[asset] = (out[asset] ?: 0.0) + amount
-            }
-            val account = JSONObject(signed("GET", "/api/v3/account", "omitZeroBalances=true"))
-            val spot = account.optJSONArray("balances") ?: JSONArray()
-            for (i in 0 until spot.length()) {
-                val b = spot.getJSONObject(i)
-                val asset = b.optString("asset")
-                // "LD…" are flexible-earn receipts; the earn positions below count those coins.
-                if (asset.isEmpty() || asset.startsWith("LD")) continue
-                add(asset, b.number("free") + b.number("locked"))
-            }
-            val funding = JSONArray(signed("POST", "/sapi/v1/asset/get-funding-asset"))
-            for (i in 0 until funding.length()) {
-                val b = funding.getJSONObject(i)
-                add(b.optString("asset"), listOf("free", "locked", "freeze").sumOf { b.number(it) })
-            }
-            // Simple Earn is optional: an account without it simply has no positions.
-            try {
-                val flexible = JSONObject(signed("GET", "/sapi/v1/simple-earn/flexible/position", "size=100"))
-                    .optJSONArray("rows") ?: JSONArray()
-                for (i in 0 until flexible.length()) {
-                    flexible.getJSONObject(i).let { add(it.optString("asset"), it.number("totalAmount")) }
-                }
-                val locked = JSONObject(signed("GET", "/sapi/v1/simple-earn/locked/position", "size=100"))
-                    .optJSONArray("rows") ?: JSONArray()
-                for (i in 0 until locked.length()) {
-                    locked.getJSONObject(i).let { add(it.optString("asset"), it.number("amount")) }
-                }
-            } catch (ignored: ExchangeException) {}
-            return out
-        }
-
-        /** USD prices from public USDT pairs (stablecoins at 1). */
-        override fun prices(assets: Set<String>): Map<String, Double> {
-            val all = JSONArray(request("$BINANCE_API/api/v3/ticker/price", "GET", emptyMap(), BINANCE))
-            val usdt = HashMap<String, Double>()
-            for (i in 0 until all.length()) {
-                val t = all.getJSONObject(i); val symbol = t.optString("symbol")
-                if (symbol.endsWith("USDT")) {
-                    t.optString("price").toDoubleOrNull()?.let { if (it > 0) usdt[symbol.removeSuffix("USDT")] = it }
-                }
-            }
-            return assets.mapNotNull { a -> (if (a in STABLE) 1.0 else usdt[a])?.let { a to it } }.toMap()
-        }
-    }
-
-    // ---- OKX
-
-    private const val OKX_API = "https://www.okx.com"
-    private val OKX_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
-
-    private class Okx(private val c: Credentials) : Client {
-        private fun signed(path: String): JSONArray {
-            val stamp = OKX_TIME.format(Instant.now())
-            val body = request("$OKX_API$path", "GET", mapOf(
-                "OK-ACCESS-KEY" to c.key, "OK-ACCESS-SIGN" to okxSignature(stamp, "GET", path, "", c.secret),
-                "OK-ACCESS-TIMESTAMP" to stamp, "OK-ACCESS-PASSPHRASE" to c.passphrase), OKX)
-            val json = JSONObject(body)
-            val code = json.optString("code")
-            if (code != "0") throw explain(OKX, 200, body)
-            return json.optJSONArray("data") ?: JSONArray()
-        }
-
-        override fun verify() {
-            val perm = signed("/api/v5/account/config").optJSONObject(0)?.optString("perm") ?: ""
-            if (!okxReadOnly(perm)) {
-                throw ExchangeException(UserTexts.get(R.string.exchange_okx_not_read_only))
-            }
-        }
-
-        override fun balances(): Map<String, Double> {
-            val out = LinkedHashMap<String, Double>()
-            fun add(asset: String, amount: Double) {
-                if (amount > 0 && amount.isFinite()) out[asset] = (out[asset] ?: 0.0) + amount
-            }
-            val trading = signed("/api/v5/account/balance").optJSONObject(0)?.optJSONArray("details") ?: JSONArray()
-            for (i in 0 until trading.length()) {
-                trading.getJSONObject(i).let { add(it.optString("ccy"), it.number("cashBal")) }
-            }
-            val funding = signed("/api/v5/asset/balances")
-            for (i in 0 until funding.length()) {
-                funding.getJSONObject(i).let { add(it.optString("ccy"), it.number("bal")) }
-            }
-            try {
-                val savings = signed("/api/v5/finance/savings/balance")
-                for (i in 0 until savings.length()) {
-                    savings.getJSONObject(i).let { add(it.optString("ccy"), it.number("amt")) }
-                }
-            } catch (ignored: ExchangeException) {}
-            return out
-        }
-
-        override fun prices(assets: Set<String>): Map<String, Double> {
-            val json = JSONObject(request("$OKX_API/api/v5/market/tickers?instType=SPOT", "GET", emptyMap(), OKX))
-            val data = json.optJSONArray("data") ?: JSONArray()
-            val usdt = HashMap<String, Double>()
-            for (i in 0 until data.length()) {
-                val t = data.getJSONObject(i); val id = t.optString("instId")
-                if (id.endsWith("-USDT")) {
-                    t.optString("last").toDoubleOrNull()?.let { if (it > 0) usdt[id.removeSuffix("-USDT")] = it }
-                }
-            }
-            return assets.mapNotNull { a -> (if (a in STABLE) 1.0 else usdt[a])?.let { a to it } }.toMap()
-        }
-    }
-
     /** Tickers counted as US dollars, at 1: dollars themselves and the coins pegged to them. */
     internal val STABLE = setOf("USDT", "USDC", "FDUSD", "TUSD", "DAI", "USD", "BUSD", "USDP", "PYUSD")
-
-    private fun Double?.orZero() = this ?: 0.0
-
-    /** A decimal sent as text; missing or unreadable counts as zero. */
-    private fun JSONObject.number(name: String) = optString(name).toDoubleOrNull().orZero()
 
     /** Checks the key is valid and read-only, saves it encrypted, and loads balances. */
     @JvmStatic fun connect(c: Context, exchange: String, credentials: Credentials): Snapshot {
@@ -397,3 +251,6 @@ object Exchanges {
         } catch (e: JSONException) { null }
     }
 }
+
+/** A decimal sent as text; missing or unreadable counts as zero. */
+internal fun JSONObject.number(name: String) = optString(name).toDoubleOrNull() ?: 0.0

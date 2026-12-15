@@ -5,8 +5,8 @@
     <ID>CyclomaticComplexMethod:AnalyticsDetails.kt$@Composable private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, actions: AnalyticsActions)</ID>
     <ID>CyclomaticComplexMethod:AnalyticsScreen.kt$@Composable internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel)</ID>
     <ID>CyclomaticComplexMethod:AssetViewModel.kt$AssetViewModel.Companion$@JvmStatic fun ledger(coin: String, purchases: List&lt;Portfolio.Purchase&gt;, operations: List&lt;Portfolio.BalanceOperation&gt;, symbols: Symbols, hidden: Boolean): List&lt;LedgerLine&gt;</ID>
-    <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges$private fun explain(exchange: String, status: Int, body: String): ExchangeException</ID>
-    <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges.Binance$override fun balances(): Map&lt;String, Double&gt;</ID>
+    <ID>CyclomaticComplexMethod:Exchanges.kt$Exchanges$internal fun explain(exchange: String, status: Int, body: String): ExchangeException</ID>
+    <ID>CyclomaticComplexMethod:BinanceClient.kt$BinanceClient$override fun balances(): Map&lt;String, Double&gt;</ID>
     <ID>CyclomaticComplexMethod:Insights.kt$Insights$@JvmStatic fun analyze(c: Context, f: Facts): Report</ID>
     <ID>CyclomaticComplexMethod:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:AccountDialogsTest.kt$AccountDialogsTest$val (loss, gain, plain, field) = views</ID>
@@ -68,7 +68,7 @@
     <ID>MagicNumber:Exchanges.kt$Exchanges$418</ID>
     <ID>MagicNumber:Exchanges.kt$Exchanges$429</ID>
     <ID>MagicNumber:Exchanges.kt$Exchanges$451</ID>
-    <ID>MagicNumber:Exchanges.kt$Exchanges.Okx$200</ID>
+    <ID>MagicNumber:OkxClient.kt$OkxClient$200</ID>
     <ID>MagicNumber:Formats.kt$Formats$.01</ID>
     <ID>MagicNumber:Formats.kt$Formats$0.01</ID>
     <ID>MagicNumber:Formats.kt$Formats$10</ID>
@@ -147,8 +147,8 @@
     <ID>MatchingDeclarationName:LoginScreen.kt$LoginHost</ID>
     <ID>NestedBlockDepth:ExchangePrices.kt$ExchangePrices$internal fun get(url: String): String</ID>
     <ID>NestedBlockDepth:Exchanges.kt$Exchanges$private fun send(url: String, method: String, headers: Map&lt;String, String&gt;): Reply</ID>
-    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Binance$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
-    <ID>NestedBlockDepth:Exchanges.kt$Exchanges.Okx$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>NestedBlockDepth:BinanceClient.kt$BinanceClient$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
+    <ID>NestedBlockDepth:OkxClient.kt$OkxClient$override fun prices(assets: Set&lt;String&gt;): Map&lt;String, Double&gt;</ID>
     <ID>NestedBlockDepth:QuotesRepository.kt$QuotesRepository.Companion$@JvmStatic fun parseCache(raw: String): QuoteCache?</ID>
     <ID>ReturnCount:DailySummary.kt$DailySummary.SummaryWorker$override fun doWork(): Result</ID>
     <ID>ReturnCount:Formats.kt$Formats$@JvmStatic fun compact(raw: Double): String</ID>
@@ -171,7 +171,7 @@
     <ID>SwallowedException:Exchanges.kt$Exchanges$e: SocketTimeoutException</ID>
     <ID>SwallowedException:QuotesRepository.kt$QuotesRepository$e: IOException</ID>
     <ID>SwallowedException:QuotesRepository.kt$QuotesRepository.Companion$damaged: JSONException</ID>
-    <ID>ThrowsCount:Exchanges.kt$Exchanges$private fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
+    <ID>ThrowsCount:Exchanges.kt$Exchanges$internal fun request(url: String, method: String, headers: Map&lt;String, String&gt;, exchange: String): String</ID>
     <ID>TooGenericExceptionCaught:BackupFiles.kt$BackupFiles$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExchangeKeys.kt$ExchangeKeys$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExchangeRepository.kt$ExchangeRepository$e: Exception</ID>
