@@ -80,6 +80,11 @@
     <!-- «Отчёты о сбоях»: the switch and what it sends. -->
     <string name="send_crash_reports">Отправлять отчёты о сбоях</string>
     <string name="crash_reports_note">Если приложение упадёт, отчёт уйдёт в Google Firebase Crashlytics: где в коде случился сбой, текст ошибки, модель телефона, версия Android и идентификатор установки приложения. Записи портфеля и ключи бирж приложение в отчёт не добавляет. Отправляются только сбои после включения; пока выключено, ничего не отправляется, а сохранённые на телефоне отчёты удаляются.</string>
+    <string name="usage_stats">Статистика использования</string>
+    <string name="usage_stats_off">Не отправляется</string>
+    <string name="usage_stats_on">Отправляется в Google Analytics</string>
+    <string name="send_usage_stats">Отправлять статистику использования</string>
+    <string name="usage_stats_note">Если включить, в Google Analytics для Firebase уходит, какие экраны открываются: только название экрана, например portfolio или settings, без сумм, монет, портфелей и адресов. Вместе с этим Google получает модель телефона, версии Android и приложения, язык, страну по сети и идентификатор установки приложения. Рекламный идентификатор не собирается. Пока выключено, ничего не собирается; при выключении собранное на телефоне удаляется, а идентификатор установки сбрасывается.</string>
 
     <!-- The «Настройки» page: its back button, a refusal of notifications, the account. -->
     <string name="to_portfolio">К портфелю</string>

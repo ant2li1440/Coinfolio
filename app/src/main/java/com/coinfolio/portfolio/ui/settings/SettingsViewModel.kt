@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Entries of the settings list, in display order. */
 enum class SettingsItem {
-    APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, ABOUT, FEEDBACK
+    APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, USAGE_STATS, ABOUT, FEEDBACK
 }
 
 /** Colour role of a subtitle; the screen maps it to the palette. */
@@ -57,6 +57,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun setDailySummaryTime(hour: Int, minute: Int) { repository.setDailySummaryTime(hour, minute); refresh() }
     fun crashReports(): Boolean = repository.crashReportsOn()
     fun setCrashReports(on: Boolean) { repository.setCrashReports(on); refresh() }
+    fun usageStats(): Boolean = repository.usageStatsOn()
+    fun setUsageStats(on: Boolean) { repository.setUsageStats(on); refresh() }
 
     companion object {
         /** The list exactly as the View version built it, its texts in the app's resources. */
@@ -79,6 +81,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 else UiText.Resource(R.string.notifications_off)
             val crashReports =
                 UiText.Resource(if (s.crashReports) R.string.crash_reports_on else R.string.crash_reports_off)
+            val usageStats = UiText.Resource(if (s.usageStats) R.string.usage_stats_on else R.string.usage_stats_off)
             return SettingsUiState(listOf(
                 SettingsRow(SettingsItem.APPEARANCE, "sun", R.string.appearance, UiText.Resource(theme)),
                 SettingsRow(SettingsItem.DATA, "coins", R.string.data_and_sources,
@@ -91,6 +94,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 SettingsRow(SettingsItem.ACCOUNT, "check", R.string.account_and_sync, UiText.Made(cloud.text),
                     cloud.tone),
                 SettingsRow(SettingsItem.CRASH_REPORTS, "upload", R.string.crash_reports, crashReports),
+                SettingsRow(SettingsItem.USAGE_STATS, "chart", R.string.usage_stats, usageStats),
                 SettingsRow(SettingsItem.ABOUT, "info", R.string.about, UiText.Made("Coinfolio " + s.version)),
                 SettingsRow(SettingsItem.FEEDBACK, "receipt", R.string.feedback,
                     UiText.Resource(R.string.feedback_summary)),

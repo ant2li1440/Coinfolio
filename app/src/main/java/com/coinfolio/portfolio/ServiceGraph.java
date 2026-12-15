@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.ui.login.LoginHost;
 import com.coinfolio.portfolio.ui.login.Onboarding;
+import com.coinfolio.portfolio.data.UsageLog;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 import android.content.Intent;
@@ -105,6 +106,11 @@ final class ServiceGraph {
     }
 
     private Onboarding onboarding;
+
+    /** What the screens tell about the app's use: nothing until the user agrees (AppContainer.usage). */
+    UsageLog usage() {
+        return AppContainer.of(a).getUsage();
+    }
 
     /** The cards shown before the first sign-in on this phone (ui/login/Onboarding.kt). */
     Onboarding onboarding() {

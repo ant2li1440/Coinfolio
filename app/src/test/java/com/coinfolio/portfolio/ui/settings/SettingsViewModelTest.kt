@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.ui.settings
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.data.SaidCrashReports
+import com.coinfolio.portfolio.data.SaidUsageStats
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SettingsSnapshot
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,7 @@ class SettingsViewModelTest {
     private val base = SettingsSnapshot("light", AppLanguage.RU, false, "09:00", emptyList(), "3.2.2")
 
     private class FakeRepository(var next: SettingsSnapshot) :
-        SettingsRepository(android.app.Application(), ::SaidCrashReports) {
+        SettingsRepository(android.app.Application(), ::SaidCrashReports, ::SaidUsageStats) {
         override fun snapshot() = next
     }
 
@@ -45,24 +46,27 @@ class SettingsViewModelTest {
         val rows = SettingsViewModel.rows(base, CloudStatus("✓ Синхронизировано", Tone.POSITIVE)).rows
         assertEquals(SettingsItem.values().toList(), rows.map { it.item })
         assertEquals(listOf("Внешний вид", "Данные и источники", "Биржи", "Язык", "Уведомления", "Резервная копия",
-            "Аккаунт и синхронизация", "Отчёты о сбоях", "О приложении", "Отзыв и предложения"),
+            "Аккаунт и синхронизация", "Отчёты о сбоях", "Статистика использования", "О приложении",
+            "Отзыв и предложения"),
             titles(SettingsUiState(rows)))
         assertEquals(listOf("Светлая", "Текущие котировки, история", "Binance, OKX · только чтение", "Русский",
-            "Выключены", "Автокопии и JSON", "✓ Синхронизировано", "Не отправляются", "Coinfolio 3.2.2",
-            "Письмо разработчику"),
+            "Выключены", "Автокопии и JSON", "✓ Синхронизировано", "Не отправляются", "Не отправляется",
+            "Coinfolio 3.2.2", "Письмо разработчику"),
             rows.map { it.subtitle.said(app) })
         assertEquals(Tone.POSITIVE, rows.single { it.item == SettingsItem.ACCOUNT }.tone)
     }
 
     @Test fun subtitlesFollowTheSettings() {
         val settings = base.copy(theme = "system", language = AppLanguage.EN, dailySummary = true,
-            dailySummaryTime = "21:30", connectedExchanges = listOf("Binance", "OKX"), crashReports = true)
+            dailySummaryTime = "21:30", connectedExchanges = listOf("Binance", "OKX"), crashReports = true,
+            usageStats = true)
         val s = subtitles(SettingsViewModel.rows(settings, CloudStatus("", Tone.MUTED)))
         assertEquals("Авто · системная тема", s[SettingsItem.APPEARANCE])
         assertEquals("English", s[SettingsItem.LANGUAGE])
         assertEquals("Ежедневная сводка в 21:30", s[SettingsItem.NOTIFICATIONS])
         assertEquals("Подключено: Binance, OKX", s[SettingsItem.EXCHANGES])
         assertEquals("Отправляются в Firebase Crashlytics", s[SettingsItem.CRASH_REPORTS])
+        assertEquals("Отправляется в Google Analytics", s[SettingsItem.USAGE_STATS])
         val none = CloudStatus("", Tone.MUTED)
         val dark = subtitles(SettingsViewModel.rows(base.copy(theme = "dark"), none))
         assertEquals("Тёмная", dark[SettingsItem.APPEARANCE])
@@ -88,7 +92,8 @@ class SettingsViewModelTest {
     @Test fun inEnglishTheRowsSayTheirTextsInEnglish() {
         val sync = CloudStatus("✓ Синхронизировано", Tone.POSITIVE)
         val snapshots = listOf(base, base.copy(theme = "dark", language = AppLanguage.EN, dailySummary = true,
-            dailySummaryTime = "21:30", connectedExchanges = listOf("Binance", "OKX"), crashReports = true),
+            dailySummaryTime = "21:30", connectedExchanges = listOf("Binance", "OKX"), crashReports = true,
+            usageStats = true),
             base.copy(theme = "system", language = AppLanguage.SYSTEM))
         for (snapshot in snapshots) {
             AppLanguage.use(false)
@@ -101,10 +106,10 @@ class SettingsViewModelTest {
         // The cloud's status is a text said when it changes, in the language the app shows then.
         val state = SettingsViewModel.rows(snapshots[1], CloudStatus("✓ Synced", Tone.POSITIVE))
         assertEquals(listOf("Appearance", "Data and sources", "Exchanges", "Language", "Notifications", "Backup",
-            "Account and sync", "Crash reports", "About", "Feedback"), titles(state))
+            "Account and sync", "Crash reports", "Usage statistics", "About", "Feedback"), titles(state))
         assertEquals(listOf("Dark", "Current quotes, history", "Connected: Binance, OKX", "English",
             "Daily summary at 21:30", "Auto backups and JSON", "✓ Synced", "Sent to Firebase Crashlytics",
-            "Coinfolio 3.2.2", "Email the developer"),
+            "Sent to Google Analytics", "Coinfolio 3.2.2", "Email the developer"),
             subtitles(state).values.toList())
     }
 }

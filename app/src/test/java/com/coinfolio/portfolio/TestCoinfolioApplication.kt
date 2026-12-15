@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.AndroidUiDispatcher
 import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.SaidCrashReports
+import com.coinfolio.portfolio.data.SaidUsageStats
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.WalletTransport
 import com.coinfolio.portfolio.ui.login.Onboarding
@@ -44,6 +45,7 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
      */
     override fun onCreate() {
         container.replaceCrashReports(SaidCrashReports())
+        container.replaceUsageStats(SaidUsageStats())
         val offline = FxHistory.Source { _, _, _ -> throw IOException("no network in unit tests") }
         container.replaceFxHistory(FxHistory(File(cacheDir, "fx-rates"), offline))
         container.replaceWalletNetwork(

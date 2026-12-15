@@ -55,6 +55,15 @@ Firebase App Check и Google Play Integrity: Google проверяет, что �
 модель телефона, версия Android и приложения, место сбоя в коде и идентификатор установки Crashlytics.
 Записи портфеля приложение в отчёт не добавляет, но в тексте ошибки может оказаться значение, на котором она произошла. Google хранит отчёты Crashlytics 90 дней.</p>
 
+<h2>Статистика использования</h2>
+<p>Статистика отправляется в Google Analytics для Firebase, <b>только если вы включили</b> «Статистику использования»
+в настройках. По умолчанию она выключена, и до включения ничего не собирается. Приложение сообщает только, какие экраны
+открываются: название экрана, например portfolio или settings. Сумм, монет, портфелей, адресов и почты в статистике нет.
+Вместе с этим Google получает модель телефона, версии Android и приложения, язык, страну, определённую по сети,
+и идентификатор установки приложения. Рекламный идентификатор не собирается, сигналы для рекламы выключены.
+Если выключить статистику, собранное на телефоне удаляется, а идентификатор установки сбрасывается. Отправленное
+хранится в Google Analytics 2 месяца (срок по умолчанию).</p>
+
 <h2>Отзывы</h2>
 <p>«Настройки» → «Отзыв и предложения» открывает письмо разработчику в вашем почтовом приложении. В письмо заранее
 вписаны версия приложения, версия Android и модель телефона; больше ничего. Вы видите письмо целиком и отправляете его сами.</p>
@@ -63,8 +72,6 @@ Firebase App Check и Google Play Integrity: Google проверяет, что �
 <ul>
 <li>Рекламы и рекламных идентификаторов.</li>
 <li>Продажи данных и передачи их кому-либо, кроме сервисов, перечисленных выше.</li>
-<li>Аналитики использования. Если она появится, то только с вашего согласия, и эта страница будет обновлена
-заранее.</li>
 </ul>
 
 <h2>Хранение и удаление</h2>
@@ -129,6 +136,15 @@ off by default. Crashes recorded before you agree are deleted unsent. A report h
 app versions, where in the code the crash happened and the Crashlytics installation ID. The app adds none of your portfolio records to it,
 though the error text may hold the value it failed on. Google keeps Crashlytics reports for 90 days.</p>
 
+<h2>Usage statistics</h2>
+<p>Statistics are sent to Google Analytics for Firebase <b>only if you turn on</b> “Usage statistics” in the settings.
+They are off by default, and nothing is collected until you turn them on. The app tells only which screens are opened:
+the screen’s name, such as portfolio or settings. There are no amounts, coins, portfolios, addresses or email addresses
+in them. With them Google receives the phone model, the Android and app versions, the language, the country found from
+the network and the app’s install ID. The advertising ID is not collected, and ad signals are off. Turning the
+statistics off deletes what was collected on the phone and resets the install ID. What was sent is kept in Google
+Analytics for 2 months (the default period).</p>
+
 <h2>Feedback</h2>
 <p>“Settings” → “Feedback” opens a letter to the developer in your mail app. The app fills in its version, the Android
 version and the phone model, and nothing else. You see the whole letter and send it yourself.</p>
@@ -137,8 +153,6 @@ version and the phone model, and nothing else. You see the whole letter and send
 <ul>
 <li>No ads and no advertising IDs.</li>
 <li>No selling of data and no sharing with anyone except the services listed above.</li>
-<li>No usage analytics. If it is ever added, it will be only with your consent, and this page will be updated
-first.</li>
 </ul>
 
 <h2>Retention and deletion</h2>

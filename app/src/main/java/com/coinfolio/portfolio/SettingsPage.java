@@ -116,6 +116,7 @@ final class SettingsPage {
             case BACKUP: host.openBackups(); break;
             case ACCOUNT: showAccount(); break;
             case CRASH_REPORTS: dialogs().showCrashReports(); break;
+            case USAGE_STATS: dialogs().showUsageStats(); break;
             case ABOUT: dialogs().showAbout(); break;
             case FEEDBACK: dialogs().sendFeedback(); break;
         }

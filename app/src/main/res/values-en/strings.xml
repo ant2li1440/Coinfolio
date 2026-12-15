@@ -64,6 +64,11 @@
     <string name="crash_reports_on">Sent to Firebase Crashlytics</string>
     <string name="send_crash_reports">Send crash reports</string>
     <string name="crash_reports_note">If the app crashes, a report goes to Google Firebase Crashlytics: where in the code it failed, the error text, the phone model, the Android version and the app\'s installation ID. The app adds no portfolio records or exchange keys to it. Only crashes after you turn this on are sent; while it is off, nothing is sent and reports kept on the phone are deleted.</string>
+    <string name="usage_stats">Usage statistics</string>
+    <string name="usage_stats_off">Not sent</string>
+    <string name="usage_stats_on">Sent to Google Analytics</string>
+    <string name="send_usage_stats">Send usage statistics</string>
+    <string name="usage_stats_note">When this is on, Google Analytics for Firebase is told which screens are opened: only the screen\'s name, such as portfolio or settings, with no amounts, coins, portfolios or addresses. With it Google receives the phone model, the Android and app versions, the language, the country from the network and the app\'s install ID. The advertising ID is not collected. While this is off nothing is collected; turning it off deletes what was collected on the phone and resets the install ID.</string>
 
     <string name="to_portfolio">To portfolio</string>
     <string name="notifications_refused">Notifications are off</string>

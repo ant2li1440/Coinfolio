@@ -23,6 +23,8 @@ public class CoinfolioApplication extends Application implements Configuration.P
         UserTexts.use((id, args) -> args.length == 0 ? Texts.get(this, id) : Texts.get(this, id, args));
         // Crashlytics sends nothing until the user agrees in the settings (the manifest keeps it off).
         getContainer().getSettings().applyCrashReports();
+        // Analytics collects nothing until the user agrees in the settings (the manifest keeps it off).
+        getContainer().getSettings().applyUsageStats();
     }
 
     @Override public Configuration getWorkManagerConfiguration() {
