@@ -8,10 +8,13 @@ plugins {
     id 'com.github.triplet.play'
 }
 
+// On GitHub Actions the CI debug key must be given, so that no APK is signed with a key made on the runner. The
+// Release workflow gives the release key instead and builds only the release build, which that key signs.
 def ciDebugKeystore = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PATH')
 def ciDebugPassword = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PASSWORD')
-if ((System.getenv('GITHUB_ACTIONS') == 'true' || ciDebugKeystore || ciDebugPassword)
-        && (!ciDebugKeystore || !ciDebugPassword)) {
+def githubWithoutReleaseKey = System.getenv('GITHUB_ACTIONS') == 'true' &&
+    !System.getenv('COINFOLIO_RELEASE_KEYSTORE_PATH')
+if ((githubWithoutReleaseKey || ciDebugKeystore || ciDebugPassword) && (!ciDebugKeystore || !ciDebugPassword)) {
     throw new GradleException('CI debug signing requires a keystore path and password.')
 }
 

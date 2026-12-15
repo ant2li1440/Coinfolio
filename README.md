@@ -64,6 +64,7 @@ Android-приложение для личного учёта криптопор
 
 На Windows — `gradlew.bat` с теми же задачами, подробнее в [docs/build-windows.md](docs/build-windows.md).
 Подпись сборок в GitHub Actions — [docs/ci-debug-signing.md](docs/ci-debug-signing.md).
+Выпуск: ключ выпуска, номер сборки и выкладка в Google Play — [docs/release.md](docs/release.md).
 Правила Firestore — [firebase/](firebase/).
 
 ## Тесты
