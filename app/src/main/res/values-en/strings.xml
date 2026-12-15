@@ -741,6 +741,22 @@
     <string name="sign_out_question">Sign out?</string>
     <string name="sign_out_message">The portfolio stays in your account. Signing in again requires the internet.</string>
     <string name="do_sign_out">Sign out</string>
+    <!-- «Удалить аккаунт и все данные» (AccountDeletionDialogs). -->
+    <string name="delete_account">Delete account and all data</string>
+    <string name="delete_account_title">Delete account</string>
+    <string name="delete_account_what">This deletes for good: the account %1$s, all portfolios and records in the cloud, and everything Coinfolio keeps on this phone: exchange keys, addresses, settings, local copies. The app closes afterwards.</string>
+    <string name="delete_account_backup">To keep your portfolio, first save a copy to a file: “Save a copy”.</string>
+    <string name="delete_confirm_word">DELETE</string>
+    <string name="delete_confirm_label">Type %1$s</string>
+    <string name="delete_word_wrong">To confirm, type %1$s.</string>
+    <string name="delete_save_copy">Save a copy</string>
+    <string name="deleting">Deleting…</string>
+    <string name="delete_cloud_failed">Could not delete the data in the cloud (%1$s). Check the connection and try again.</string>
+    <string name="delete_user_failed">The data in the cloud is deleted, but the account itself could not be (%1$s). Try again.</string>
+    <string name="wait_before_delete">Wait until the changes are saved, then delete again.</string>
+    <string name="sign_in_again_title">Sign in again</string>
+    <string name="sign_in_again_message">An account can be deleted only right after signing in. Sign out, sign in again and within 4 minutes choose “Delete account and all data”. Nothing was deleted.</string>
+    <string name="sign_in_again_erased">The data in the cloud is deleted, but the account itself can be deleted only right after signing in. Sign out, sign in again and delete again.</string>
     <string name="check_portfolio_data">Check the portfolio data. Details are available after showing amounts.</string>
     <string name="show_amounts_first">Show amounts first.</string>
     <string name="currency_rate_not_loaded">Rate %1$s is not loaded yet — amounts are in USD for now.</string>

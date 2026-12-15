@@ -161,6 +161,25 @@ final class PageGraph {
     }
 
     private SettingsPage settingsPage;
+    private AccountDeletionDialogs accountDeletion;
+
+    /** «Удалить аккаунт и все данные», made when first chosen. */
+    private AccountDeletionDialogs accountDeletion() {
+        if (accountDeletion != null) return accountDeletion;
+        accountDeletion = new AccountDeletionDialogs(a, a.kit, new AccountDeletionDialogs.Host() {
+            @Override public KitDialog.Builder question() { return a.dialogs().question(); }
+            @Override public void showForm(Dialog dialog) { a.dialogs().showForm(dialog); }
+            @Override public boolean saving() { return a.services.sync().saving(); }
+            @Override public String email() {
+                FirebaseUser user = a.auth.getCurrentUser();
+                return user == null ? null : user.getEmail();
+            }
+            @Override public void signOut() { a.signIn.signOutNow(); }
+            @Override public void openBackups() { a.services.backupActions().showSettings(); }
+            @Override public kotlinx.coroutines.CoroutineScope sessionScope() { return a.account.scope(); }
+        }, AppContainer.of(a).getAccountDeletion());
+        return accountDeletion;
+    }
 
     SettingsPage settingsPage() {
         if (settingsPage != null) return settingsPage;
@@ -180,6 +199,7 @@ final class PageGraph {
                 return user == null ? null : user.getEmail();
             }
             @Override public void signOut() { a.signIn.signOut(); }
+            @Override public void deleteAccount() { accountDeletion().start(); }
             @Override public java.util.function.BooleanSupplier session() {
                 return a.account.session();
             }

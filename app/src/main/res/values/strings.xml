@@ -932,6 +932,22 @@
     <string name="sign_out_question">Выйти из аккаунта?</string>
     <string name="sign_out_message">Портфель останется в вашем аккаунте. Для следующего входа потребуется интернет.</string>
     <string name="do_sign_out">Выйти</string>
+    <!-- «Удалить аккаунт и все данные» (AccountDeletionDialogs). -->
+    <string name="delete_account">Удалить аккаунт и все данные</string>
+    <string name="delete_account_title">Удаление аккаунта</string>
+    <string name="delete_account_what">Будут удалены навсегда: аккаунт %1$s, все портфели и записи в облаке, а также всё, что Coinfolio хранит на этом телефоне: ключи бирж, адреса, настройки, локальные копии. После удаления приложение закроется.</string>
+    <string name="delete_account_backup">Чтобы портфель остался у вас, сначала сохраните копию в файл: «Сохранить копию».</string>
+    <string name="delete_confirm_word">УДАЛИТЬ</string>
+    <string name="delete_confirm_label">Введите %1$s</string>
+    <string name="delete_word_wrong">Чтобы подтвердить удаление, введите %1$s.</string>
+    <string name="delete_save_copy">Сохранить копию</string>
+    <string name="deleting">Удаляем…</string>
+    <string name="delete_cloud_failed">Не удалось удалить данные из облака (%1$s). Проверьте связь и попробуйте ещё раз.</string>
+    <string name="delete_user_failed">Данные из облака удалены, но сам аккаунт удалить не удалось (%1$s). Попробуйте ещё раз.</string>
+    <string name="wait_before_delete">Дождитесь, пока изменения сохранятся, и повторите удаление.</string>
+    <string name="sign_in_again_title">Войдите заново</string>
+    <string name="sign_in_again_message">Удалить аккаунт можно только сразу после входа. Выйдите, войдите снова и в течение 4 минут выберите «Удалить аккаунт и все данные». Ничего не удалено.</string>
+    <string name="sign_in_again_erased">Данные из облака удалены, но сам аккаунт можно удалить только сразу после входа. Выйдите, войдите снова и повторите удаление.</string>
     <string name="check_portfolio_data">Проверьте данные портфеля. Подробности доступны после показа сумм.</string>
     <string name="show_amounts_first">Сначала покажите суммы.</string>
     <!-- %1$s: the currency's code, «EUR». -->
