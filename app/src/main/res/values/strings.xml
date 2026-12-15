@@ -1241,4 +1241,26 @@
     <string name="trades_coin_not_found">В CoinGecko нет монеты %1$s</string>
     <string name="trades_coin_search_failed">Поиск монеты %1$s не удался. %2$s</string>
     <string name="trades_coin_search_again">Искать снова</string>
+    <!-- The realized gains report: its table and totals for CSV and XLSX. %1$s: a currency code; %1$d: the year. -->
+    <string name="gains_sale">Продажа</string>
+    <string name="gains_income">Доход</string>
+    <string name="gains_proceeds">Выручка (%1$s)</string>
+    <string name="gains_cost">Стоимость монет (%1$s)</string>
+    <string name="gains_gain">Прибыль (%1$s)</string>
+    <string name="gains_income_in">Доход (%1$s)</string>
+    <string name="gains_sheet">Сделки %1$d</string>
+    <string name="gains_totals">Итоги</string>
+    <string name="gains_method">Метод</string>
+    <string name="gains_year">Год</string>
+    <string name="gains_fifo">FIFO — первыми продаются ранние покупки</string>
+    <string name="gains_lifo">LIFO — первыми продаются поздние покупки</string>
+    <string name="gains_average">Средняя стоимость — как в приложении</string>
+    <string name="gains_only_calculation">Только расчёт, не налоговая и не юридическая консультация.</string>
+    <!-- %1$d: how many records took today's rate as their day's rate was not known. -->
+    <plurals name="gains_todays_rate">
+        <item quantity="one">%1$d запись по сегодняшнему курсу: курс её дня неизвестен.</item>
+        <item quantity="few">%1$d записи по сегодняшнему курсу: курс их дня неизвестен.</item>
+        <item quantity="many">%1$d записей по сегодняшнему курсу: курс их дня неизвестен.</item>
+        <item quantity="other">%1$d записи по сегодняшнему курсу: курс их дня неизвестен.</item>
+    </plurals>
 </resources>

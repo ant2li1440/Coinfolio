@@ -1014,4 +1014,24 @@
     <string name="trades_coin_not_found">CoinGecko has no coin %1$s</string>
     <string name="trades_coin_search_failed">The search for %1$s failed. %2$s</string>
     <string name="trades_coin_search_again">Search again</string>
+    <!-- The realized gains report: its table and totals for CSV and XLSX. %1$s: a currency code; %1$d: the year. -->
+    <string name="gains_sale">Sale</string>
+    <string name="gains_income">Income</string>
+    <string name="gains_proceeds">Proceeds (%1$s)</string>
+    <string name="gains_cost">Cost of coins (%1$s)</string>
+    <string name="gains_gain">Gain (%1$s)</string>
+    <string name="gains_income_in">Income (%1$s)</string>
+    <string name="gains_sheet">Deals %1$d</string>
+    <string name="gains_totals">Totals</string>
+    <string name="gains_method">Method</string>
+    <string name="gains_year">Year</string>
+    <string name="gains_fifo">FIFO — the earliest purchases are sold first</string>
+    <string name="gains_lifo">LIFO — the latest purchases are sold first</string>
+    <string name="gains_average">Average cost — as in the app</string>
+    <string name="gains_only_calculation">Only a calculation, not tax or legal advice.</string>
+    <!-- %1$d: how many records took today's rate as their day's rate was not known. -->
+    <plurals name="gains_todays_rate">
+        <item quantity="one">%1$d record at today\'s rate: its day\'s rate is not known.</item>
+        <item quantity="other">%1$d records at today\'s rate: their day\'s rate is not known.</item>
+    </plurals>
 </resources>
