@@ -186,7 +186,9 @@ final class ExchangesScreen {
         FormMemory.Form kept = host.forms().open(KIND, args);
         boolean okx = Exchanges.OKX.equals(exchange);
         List<FormPart> form = new ArrayList<>();
-        form.add(KitForm.note(text(okx ? R.string.okx_key_steps : R.string.binance_key_steps), 13, FormTone.INK));
+        int steps = okx ? R.string.okx_key_steps
+                : Exchanges.BYBIT.equals(exchange) ? R.string.bybit_key_steps : R.string.binance_key_steps;
+        form.add(KitForm.note(text(steps), 13, FormTone.INK));
         form.add(KitForm.note(text(R.string.read_only_key_only), 12, FormTone.MUTED));
         KitFieldState key = new KitFieldState("");
         form.add(KitForm.field("API Key", key, FormParts.NO_WORDS, KitKeyboard.VISIBLE_PASSWORD));

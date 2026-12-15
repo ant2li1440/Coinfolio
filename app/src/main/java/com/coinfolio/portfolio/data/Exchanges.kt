@@ -18,7 +18,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Read-only exchange connections (Binance, OKX).
+ * Read-only exchange connections (Binance, OKX, Bybit).
  *
  * The API keys never leave this phone: they are encrypted with a key held by the Android
  * Keystore, are not synced to the cloud and are not part of any backup. A key that allows
@@ -28,10 +28,15 @@ import org.json.JSONObject
 object Exchanges {
     const val BINANCE = "binance"
     const val OKX = "okx"
+    const val BYBIT = "bybit"
 
-    @JvmField val ALL = arrayOf(BINANCE, OKX)
+    @JvmField val ALL = arrayOf(BINANCE, OKX, BYBIT)
 
-    @JvmStatic fun title(id: String) = if (id == OKX) "OKX" else "Binance"
+    @JvmStatic fun title(id: String) = when (id) {
+        OKX -> "OKX"
+        BYBIT -> "Bybit"
+        else -> "Binance"
+    }
 
     class Credentials(val key: String, val secret: String, val passphrase: String = "")
 
@@ -143,21 +148,31 @@ object Exchanges {
         }
     }
 
+    /** Bybit's codes for too many requests, and for a key it does not take (invalid, mis-signed, other IP, expired). */
+    private val BYBIT_BUSY = setOf("10006", "10018")
+
+    /** Exchanges that answer a request from a region they do not serve with a bare HTTP 403. */
+    private val BLOCKED_BY_403 = setOf(BINANCE, BYBIT)
+    private val BYBIT_REFUSED = setOf("10003", "10004", "10007", "10010", "33004")
+
     internal fun explain(exchange: String, status: Int, body: String): ExchangeException {
         val json = try { JSONObject(body) } catch (e: JSONException) { null }
-        val code = json?.opt("code")?.toString() ?: ""
-        val text = json?.optString("msg")?.ifEmpty { null }
+        // Bybit names them "retCode" and "retMsg".
+        val code = (json?.opt("code") ?: json?.opt("retCode"))?.toString() ?: ""
+        val text = (json?.optString("msg")?.ifEmpty { null }) ?: json?.optString("retMsg")?.ifEmpty { null }
         return when {
-            status == 451 || status == 403 && exchange == BINANCE && code.isEmpty() ->
+            status == 451 || status == 403 && exchange in BLOCKED_BY_403 && code.isEmpty() ->
                 ExchangeException(UserTexts.get(R.string.exchange_region, title(exchange)))
-            status == 429 || status == 418 || code == "50011" ->
+            status == 429 || status == 418 || code == "50011" || exchange == BYBIT && code in BYBIT_BUSY ->
                 ExchangeException(UserTexts.get(R.string.exchange_rate_limited, title(exchange)))
             exchange == BINANCE && code == "-2015" || exchange == BINANCE && code == "-2014" ||
-                exchange == OKX && code in setOf("50111", "50113", "50119") ->
+                exchange == OKX && code in setOf("50111", "50113", "50119") ||
+                exchange == BYBIT && code in BYBIT_REFUSED ->
                 ExchangeException(UserTexts.get(R.string.exchange_key_refused))
             exchange == OKX && code == "50105" ->
                 ExchangeException(UserTexts.get(R.string.exchange_okx_passphrase))
-            exchange == BINANCE && code == "-1021" || exchange == OKX && code == "50102" ->
+            exchange == BINANCE && code == "-1021" || exchange == OKX && code == "50102" ||
+                exchange == BYBIT && code == "10002" ->
                 ExchangeException(UserTexts.get(R.string.exchange_clock))
             else -> ExchangeException(
                 (if (code.isEmpty()) {
@@ -181,7 +196,11 @@ object Exchanges {
 
     /** The client of [exchange] with [credentials]. */
     internal fun client(exchange: String, credentials: Credentials): Client =
-        if (exchange == OKX) OkxClient(credentials) else BinanceClient(credentials)
+        when (exchange) {
+            OKX -> OkxClient(credentials)
+            BYBIT -> BybitClient(credentials)
+            else -> BinanceClient(credentials)
+        }
 
     /** What [client] holds, priced where it can be, the largest value first and the unpriced last. */
     internal fun load(exchange: String, client: Client): Snapshot {

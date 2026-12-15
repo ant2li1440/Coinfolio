@@ -367,6 +367,7 @@
     <string name="disconnect_exchange">Отключить %1$s?</string>
     <string name="disconnect_exchange_message">Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.</string>
     <string name="okx_key_steps">На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». Задайте фразу-пароль (passphrase) и сохраните ключ.</string>
+    <string name="bybit_key_steps">На Bybit: Профиль → API → Создать новый ключ → Системный ключ API. Разрешения: «Только чтение» (Read-Only).</string>
     <string name="binance_key_steps">На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).</string>
     <string name="read_only_key_only">Ключ с правом торговли или вывода Coinfolio не примет.</string>
     <string name="connect">Подключить</string>
@@ -1130,6 +1131,7 @@
     <!-- %1$s — the exchange (Binance, OKX), %2$d — the HTTP status code, %3$s — the exchange's error code. -->
     <string name="exchange_http_error_code">%1$s вернула ошибку (HTTP %2$d, код %3$s)</string>
     <string name="exchange_binance_not_read_only">Ключ Binance разрешает не только чтение. Создайте ключ, где включено только «Включить чтение» (Enable Reading).</string>
+    <string name="exchange_bybit_not_read_only">Ключ Bybit разрешает не только чтение. Создайте ключ с разрешением «Только чтение» (Read-Only).</string>
     <string name="exchange_okx_not_read_only">Ключ OKX разрешает не только чтение. Создайте ключ только с разрешением «Чтение» (Read).</string>
     <string name="exchange_fill_key">Заполните все поля ключа.</string>
     <!-- %1$s — the exchange: Binance or OKX. -->
