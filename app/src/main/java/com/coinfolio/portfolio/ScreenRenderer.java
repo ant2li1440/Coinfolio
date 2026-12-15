@@ -103,6 +103,8 @@ final class ScreenRenderer {
             frame.showColumn(parts, false, 0);
             return;
         }
+        // Someone has signed in on this phone: the cards before the first sign-in are not for it.
+        services.onboarding().finish();
         addPage(parts);
         services.history().afterRender();
         if (!"settings".equals(nav.selectedSection) && services.sync().needsStatus()) addSyncLine(parts);

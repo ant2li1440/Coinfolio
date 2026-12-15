@@ -9,6 +9,7 @@ import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.SaidCrashReports
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.WalletTransport
+import com.coinfolio.portfolio.ui.login.Onboarding
 import java.io.File
 import java.io.IOException
 import java.lang.reflect.Method
@@ -37,7 +38,9 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
     /**
      * Crashlytics is not told the settings' choice: a stand-in is, which the tests read (CrashReportsTest). The daily
      * rates of the display currency are not asked of Frankfurter: there are none unless a test puts its own. The
-     * followed addresses are not read from the networks' nodes nor priced: each network fails to answer.
+     * followed addresses are not read from the networks' nodes nor priced: each network fails to answer. The cards
+     * before the first sign-in were seen: a signed-out page shows its sign-in card, unless a test clears them
+     * (OnboardingTest).
      */
     override fun onCreate() {
         container.replaceCrashReports(SaidCrashReports())
@@ -49,6 +52,7 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
             Dispatchers.IO,
         )
         super.onCreate()
+        Onboarding.of(this).finish()
     }
 
     override fun beforeTest(method: Method) = Unit

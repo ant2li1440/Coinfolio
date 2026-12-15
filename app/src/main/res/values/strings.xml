@@ -442,6 +442,24 @@
     <string name="google_sign_in_failed">Не удалось войти через Google: %1$s</string>
     <!-- Sign-in by a link sent by email: the button, the form asking for the address, what is said after. -->
     <string name="sign_in_by_email_link">Войти по ссылке на почту</string>
+    <!-- Карточки перед первым входом (ui/login/Onboarding.kt) -->
+    <string name="onboarding_card_of">%1$d из %2$d</string>
+    <string name="onboarding_what_title">Честный учёт вложений</string>
+    <string name="onboarding_what_1">Сколько вы на самом деле вложили в каждую монету — вместе с комиссиями.</string>
+    <string name="onboarding_what_2">Прибыль по каждой монете и по всему портфелю в выбранной валюте.</string>
+    <string name="onboarding_what_3">Продажи, обмены и стейкинг; реализованная прибыль за год — FIFO, LIFO или по средней.</string>
+    <string name="onboarding_add_title">Как добавить сделки</string>
+    <string name="onboarding_add_1">Вручную: кнопка «Добавить» внизу экрана — монета, количество, цена и комиссия.</string>
+    <string name="onboarding_add_2">Из файла: меню «Портфель» → «Импорт сделок (CSV)». Перед импортом видно, что добавится.</string>
+    <string name="onboarding_add_3">По адресу кошелька: «Настройки» → «Биржи» → «Адреса». Только чтение, без ключей; для сверки, в итог не входит.</string>
+    <string name="onboarding_private_title">Приватно</string>
+    <string name="onboarding_private_1">Портфель хранится в вашем аккаунте. Ключи бирж, адреса и настройки — только на этом телефоне.</string>
+    <string name="onboarding_private_2">Подключать кошельки и биржи не обязательно. Без рекламы и продажи данных; отчёты о сбоях — только с вашего согласия.</string>
+    <string name="onboarding_private_3">Удалить аккаунт и все данные можно в «Настройки» → «Аккаунт и синхронизация».</string>
+    <string name="onboarding_next">Далее</string>
+    <string name="onboarding_start">Начать</string>
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="privacy_policy_full">Политика конфиденциальности</string>
     <string name="email_link_title">Вход по ссылке</string>
     <string name="email_link_about">Пришлём письмо со ссылкой. Откройте её на этом телефоне — и вы войдёте без пароля.</string>
     <string name="email_address">Почта</string>
