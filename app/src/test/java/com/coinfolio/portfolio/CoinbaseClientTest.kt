@@ -26,8 +26,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * What the app asks Coinbase with a read-only ECDSA key and what it makes of the answers, from a fake
- * [Exchanges.Http]: the private key as Coinbase gives it, the signed token, the permissions check, balances over
+ * What the app asks Coinbase with a read-only key (Ed25519 or ECDSA) and what it makes of the answers, from a fake
+ * [Exchanges.Http]: the key's secret as Coinbase gives it, the signed token, the permissions check, balances over
  * pages, prices and errors. The keys are made anew by each run: no real key is in the tests.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -40,6 +40,7 @@ class CoinbaseClientTest {
     private val answers = HashMap<String, (String) -> Exchanges.Reply>()
     private val pair: KeyPair =
         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+    private val edPair: KeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
     private val name = "organizations/org-1/apiKeys/key-1"
     private val key get() = Exchanges.Credentials(name, pem(pair))
     private val client get() = Exchanges.client(Exchanges.COINBASE, key)
@@ -77,7 +78,7 @@ class CoinbaseClientTest {
 
     @Test fun theTokenIsSignedWithTheKeyAndNamesItsRequest() {
         val uri = "GET api.coinbase.com/api/v3/brokerage/accounts"
-        val token = CoinbaseClient.token(name, CoinbaseClient.privateKey(pem(pair)), uri, 1_700_000_000, "n0")
+        val token = CoinbaseClient.token(name, CoinbaseClient.signingKey(pem(pair)), uri, 1_700_000_000, "n0")
 
         val header = JSONObject(String(part(token, 0)))
         assertEquals("ES256", header.getString("alg"))
@@ -99,27 +100,55 @@ class CoinbaseClientTest {
         assertTrue(check.verify(part(token, 2)))
     }
 
-    @Test fun theKeyIsReadHoweverItsLinesWerePasted() {
-        val pem = pem(pair)
-        val value = (pair.private as ECPrivateKey).s
-        for (pasted in listOf(pem, pem.replace("\n", ""), pem.replace("\n", " "), pem.replace("\n", "\\n"),
-            "  \n$pem\n  ")) {
-            assertEquals(pasted, value, (CoinbaseClient.privateKey(pasted) as ECPrivateKey).s)
+    @Test fun anEd25519KeySignsTheTokenAsCoinbaseChecksIt() {
+        val uri = "GET api.coinbase.com/api/v3/brokerage/accounts"
+        val id = "3f6a2c1e-0b7d-4e59-9a21-5c8d7e6f1a20"
+        for (secret in listOf(ed25519(edPair), Base64.getEncoder().encodeToString(seed(edPair)))) {
+            val token = CoinbaseClient.token(id, CoinbaseClient.signingKey(secret), uri, 1_700_000_000, "n1")
+
+            val header = JSONObject(String(part(token, 0)))
+            assertEquals("EdDSA", header.getString("alg"))
+            assertEquals(id, header.getString("kid"))
+            assertEquals("n1", header.getString("nonce"))
+            assertEquals(id, claims(token).getString("sub"))
+            assertEquals(uri, claims(token).getString("uri"))
+            assertTrue(secret, signedBy(edPair, token))
         }
     }
 
-    @Test fun onlyCoinbasesEcdsaKeyIsTaken() {
-        val format = "Закрытый ключ Coinbase не распознан. Вставьте его целиком, вместе со строками " +
-            "«-----BEGIN EC PRIVATE KEY-----» и «-----END EC PRIVATE KEY-----»."
-        val ed25519 = "Это ключ Ed25519, а Coinfolio пока принимает ключи Coinbase только типа ECDSA. " +
-            "Создайте новый ключ и в «Advanced Settings» выберите алгоритм подписи ECDSA."
-        for (size in listOf(64, 32)) {
-            val raw = Base64.getEncoder().encodeToString(Random.nextBytes(size))
-            assertEquals(ed25519, said { CoinbaseClient.privateKey(raw) })
+    @Test fun theKeyIsReadHoweverItsLinesWerePasted() {
+        val data = "signed part".toByteArray()
+        val pem = pem(pair)
+        for (pasted in listOf(pem, pem.replace("\n", ""), pem.replace("\n", " "), pem.replace("\n", "\\n"),
+            "  \n$pem\n  ")) {
+            val key = CoinbaseClient.signingKey(pasted)
+            assertEquals(pasted, "ES256", key.algorithm)
+            val check = Signature.getInstance("SHA256withECDSAinP1363Format")
+            check.initVerify(pair.public)
+            check.update(data)
+            assertTrue(pasted, check.verify(key.sign(data)))
         }
+        val ed = ed25519(edPair)
+        for (pasted in listOf(ed, " $ed\n", ed.chunked(16).joinToString("\n"), ed.chunked(16).joinToString(" "))) {
+            val key = CoinbaseClient.signingKey(pasted)
+            assertEquals(pasted, "EdDSA", key.algorithm)
+            val check = Signature.getInstance("Ed25519")
+            check.initVerify(edPair.public)
+            check.update(data)
+            assertTrue(pasted, check.verify(key.sign(data)))
+        }
+    }
+
+    @Test fun onlyACoinbaseKeyIsTaken() {
+        val format = "Секрет ключа Coinbase не распознан. Вставьте его целиком: у Ed25519 — строку из файла ключа " +
+            "(privateKey), у ECDSA — вместе со строками «-----BEGIN EC PRIVATE KEY-----» и " +
+            "«-----END EC PRIVATE KEY-----»."
         // Another curve with a value just as long (secp256k1), a key in another form, and no key at all.
         val k1 = byteArrayOf(0x30, 0x2e, 0x02, 0x01, 0x01, 0x04, 0x20) + ByteArray(32) { 7 } +
             byteArrayOf(0xa0.toByte(), 0x07, 0x06, 0x05, 0x2b, 0x81.toByte(), 0x04, 0x00, 0x0a)
+        // An Ed25519 key whose public half is not its own: cut, mistyped, or another key's.
+        val whole = Base64.getDecoder().decode(ed25519(edPair))
+        val mistyped = whole.copyOf().also { it[63] = (it[63].toInt() xor 1).toByte() }
         val others = listOf(
             armour(k1),
             armour(sec1(pair).also { it[0] = 0x31 }),
@@ -127,9 +156,15 @@ class CoinbaseClientTest {
             armour(pair.private.encoded),
             "-----BEGIN EC PRIVATE KEY-----не ключ-----END EC PRIVATE KEY-----",
             "secret",
+            Base64.getEncoder().encodeToString(mistyped),
+            Base64.getEncoder().encodeToString(whole.copyOf(63)),
+            Base64.getEncoder().encodeToString(whole.copyOf(31)),
+            Base64.getEncoder().encodeToString(whole.copyOf(33)),
+            Base64.getEncoder().encodeToString(seed(edPair) + Random.nextBytes(32)),
             Base64.getEncoder().encodeToString(Random.nextBytes(48)),
+            "",
         )
-        for (other in others) assertEquals(other, format, said { CoinbaseClient.privateKey(other) })
+        for (other in others) assertEquals(other, format, said { CoinbaseClient.signingKey(other) })
         // Refused before anything is sent.
         assertEquals(format, said { Exchanges.client(Exchanges.COINBASE, Exchanges.Credentials(name, "secret")) })
         assertTrue(sent.isEmpty())
@@ -163,6 +198,20 @@ class CoinbaseClientTest {
         val claims = claims(bearer.removePrefix("Bearer "))
         assertTrue(claims.toString(), claims.getLong("nbf") - 1_700_000_000 in 0..5)
         assertEquals("GET api.coinbase.com/api/v3/brokerage/key_permissions", claims.getString("uri"))
+    }
+
+    @Test fun anEd25519KeyIsCheckedTheSameWay() {
+        time()
+        answer("/key_permissions", """{"can_view":true,"can_trade":false,"can_transfer":false}""")
+        val id = "3f6a2c1e-0b7d-4e59-9a21-5c8d7e6f1a20"
+
+        Exchanges.client(Exchanges.COINBASE, Exchanges.Credentials(id, ed25519(edPair))).verify()
+
+        val token = sent[1].third.getValue("Authorization").removePrefix("Bearer ")
+        assertEquals("EdDSA", JSONObject(String(part(token, 0))).getString("alg"))
+        assertEquals(id, claims(token).getString("sub"))
+        assertEquals("GET api.coinbase.com/api/v3/brokerage/key_permissions", claims(token).getString("uri"))
+        assertTrue(signedBy(edPair, token))
     }
 
     @Test fun aKeyThatCanDoMoreThanViewIsRefused() {
@@ -261,8 +310,8 @@ class CoinbaseClientTest {
     }
 
     @Test fun errorsSayWhatTheUserCanDo() {
-        val refused = "Coinbase не приняла ключ. Проверьте имя ключа (API Key Name) и закрытый ключ (Private Key): " +
-            "нужен ключ ECDSA с разрешением «View»."
+        val refused = "Coinbase не приняла ключ. Проверьте ID или имя ключа и его секрет: " +
+            "нужен ключ с разрешением «View»."
         val cases = listOf(
             Exchanges.Reply(401, "Unauthorized\n") to refused,
             Exchanges.Reply(403, """{"error":"PERMISSION_DENIED","code":7,"message":"Missing required scopes"}""") to
@@ -280,6 +329,21 @@ class CoinbaseClientTest {
     }
 
     companion object {
+        /** [keys]'s secret as Coinbase gives an Ed25519 key: base64 of its private and its public part. */
+        fun ed25519(keys: KeyPair): String =
+            Base64.getEncoder().encodeToString(seed(keys) + keys.public.encoded.takeLast(32).toByteArray())
+
+        /** The private part of an Ed25519 key, which Java puts last in its PKCS#8 form. */
+        private fun seed(keys: KeyPair) = keys.private.encoded.takeLast(32).toByteArray()
+
+        /** True when [token]'s signature is [keys]'s Ed25519 signature of what it signs. */
+        private fun signedBy(keys: KeyPair, token: String): Boolean {
+            val check = Signature.getInstance("Ed25519")
+            check.initVerify(keys.public)
+            check.update(token.substringBeforeLast('.').toByteArray())
+            return check.verify(Base64.getUrlDecoder().decode(token.substringAfterLast('.')))
+        }
+
         /** [keys]'s private key as Coinbase gives it: SEC1 "EC PRIVATE KEY" with the curve and the public point. */
         fun pem(keys: KeyPair) = armour(sec1(keys))
 

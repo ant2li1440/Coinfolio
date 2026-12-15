@@ -245,21 +245,21 @@ class ExchangeConnectFieldsTest {
         assertEquals(listOf("key-3", "secret-3", ""), listOf(sent.key, sent.secret, sent.passphrase))
     }
 
-    @Test fun coinbaseAsksForItsKeyNameAndPrivateKeyWithItsOwnSteps() {
+    @Test fun coinbaseAsksForItsKeyIdAndSecretWithItsOwnSteps() {
         val form = form("Coinbase")
         assertEquals("Подключить Coinbase", UiDialogs.title(form))
         val said = listOf(
             "На Coinbase: портал разработчика CDP (portal.cdp.coinbase.com) → API Keys → Create API key. " +
-                "Разрешения: только «View». В «Advanced Settings» выберите алгоритм подписи ECDSA. " +
-                "Вставьте имя ключа (API Key Name) и закрытый ключ (Private Key) целиком, со строками BEGIN и END.",
+                "Разрешения: только «View». Подходит ключ Ed25519 (по умолчанию) или ECDSA. " +
+                "Вставьте ID ключа (или его имя у ECDSA) и секрет целиком; у ECDSA — со строками BEGIN и END.",
             "Ключ с правом торговли или вывода Coinfolio не примет.",
-            "API Key Name",
-            "Private Key",
+            "API Key ID",
+            "API Key Secret",
         )
         assertTrue(texts(form).toString(), texts(form).containsAll(said))
         assertFalse("Coinbase has no passphrase", texts(form).contains("Passphrase"))
         assertFalse("Coinbase names its fields its own way", texts(form).contains("Secret Key"))
-        assertEquals("The private key is hidden", listOf(false, true), fields(form, 2).map { it.hidden })
+        assertEquals("The secret is hidden", listOf(false, true), fields(form, 2).map { it.hidden })
         fill(form, listOf(" organizations/o/apiKeys/k ", " -----BEGIN EC PRIVATE KEY----- "), 2)
         connect(form)
         answer()
