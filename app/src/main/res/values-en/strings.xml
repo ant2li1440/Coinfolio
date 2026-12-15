@@ -1034,4 +1034,11 @@
         <item quantity="one">%1$d record at today\'s rate: its day\'s rate is not known.</item>
         <item quantity="other">%1$d records at today\'s rate: their day\'s rate is not known.</item>
     </plurals>
+    <!-- «Экспорт» → the gains report: the row, the year and method lists, the totals. %1$d: a year; %1$s: a code. -->
+    <string name="export_gains_about">Gains report for taxes — FIFO, LIFO or average</string>
+    <string name="gains_report">Gains report for the year</string>
+    <string name="gains_nothing">No sales or income yet: the report has nothing to count.</string>
+    <string name="gains_choose_method">Which coins count as sold</string>
+    <string name="gains_title">Gains for %1$d</string>
+    <string name="gains_at_day_rate">%1$s at the rate of each deal\'s day</string>
 </resources>
