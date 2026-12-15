@@ -35,7 +35,7 @@ class ExchangeClientsTest {
 
     @Before fun fake() {
         AppLanguage.use(false)
-        Exchanges.http = Exchanges.Http { url, method, headers ->
+        Exchanges.http = Exchanges.Http { url, method, headers, _ ->
             sent += Triple(method, url, headers)
             val path = URI(url).path
             answers[path]?.invoke() ?: throw AssertionError("nothing answers $method $path")

@@ -186,9 +186,11 @@ final class ExchangesScreen {
         FormMemory.Form kept = host.forms().open(KIND, args);
         boolean okx = Exchanges.OKX.equals(exchange);
         boolean coinbase = Exchanges.COINBASE.equals(exchange);
+        boolean kraken = Exchanges.KRAKEN.equals(exchange);
         List<FormPart> form = new ArrayList<>();
         int steps = okx ? R.string.okx_key_steps : Exchanges.BYBIT.equals(exchange) ? R.string.bybit_key_steps
-                : coinbase ? R.string.coinbase_key_steps : R.string.binance_key_steps;
+                : coinbase ? R.string.coinbase_key_steps
+                : kraken ? R.string.kraken_key_steps : R.string.binance_key_steps;
         form.add(KitForm.note(text(steps), 13, FormTone.INK));
         form.add(KitForm.note(text(R.string.read_only_key_only), 12, FormTone.MUTED));
         KitFieldState key = new KitFieldState("");
@@ -196,7 +198,9 @@ final class ExchangesScreen {
         form.add(KitForm.field(coinbase ? "API Key ID" : "API Key", key, FormParts.NO_WORDS,
                 KitKeyboard.VISIBLE_PASSWORD));
         KitFieldState secret = new KitFieldState("");
-        form.add(KitForm.field(coinbase ? "API Key Secret" : "Secret Key", secret, FormParts.NO_WORDS,
+        // Kraken calls the secret its private key.
+        String secretLabel = coinbase ? "API Key Secret" : kraken ? "Private Key" : "Secret Key";
+        form.add(KitForm.field(secretLabel, secret, FormParts.NO_WORDS,
                 KitKeyboard.PASSWORD));
         KitFieldState pass = okx ? new KitFieldState("") : null;
         if (pass != null) form.add(KitForm.field("Passphrase", pass, FormParts.NO_WORDS, KitKeyboard.PASSWORD));

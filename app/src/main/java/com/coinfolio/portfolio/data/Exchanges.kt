@@ -18,7 +18,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Read-only exchange connections (Binance, OKX, Bybit, Coinbase).
+ * Read-only exchange connections (Binance, OKX, Bybit, Coinbase, Kraken).
  *
  * The API keys never leave this phone: they are encrypted with a key held by the Android
  * Keystore, are not synced to the cloud and are not part of any backup. A key that allows
@@ -30,13 +30,15 @@ object Exchanges {
     const val OKX = "okx"
     const val BYBIT = "bybit"
     const val COINBASE = "coinbase"
+    const val KRAKEN = "kraken"
 
-    @JvmField val ALL = arrayOf(BINANCE, OKX, BYBIT, COINBASE)
+    @JvmField val ALL = arrayOf(BINANCE, OKX, BYBIT, COINBASE, KRAKEN)
 
     @JvmStatic fun title(id: String) = when (id) {
         OKX -> "OKX"
         BYBIT -> "Bybit"
         COINBASE -> "Coinbase"
+        KRAKEN -> "Kraken"
         else -> "Binance"
     }
 
@@ -92,10 +94,10 @@ object Exchanges {
     private const val TIMEOUT = 15_000
     private const val MAX_BYTES = 4 * 1024 * 1024
 
-    /** One request to an exchange, answered with its status and body (read up to MAX_BYTES). */
+    /** One request to an exchange, with what a POST sends, answered with its status and body (read up to MAX_BYTES). */
     fun interface Http {
         @Throws(IOException::class)
-        fun send(url: String, method: String, headers: Map<String, String>): Reply
+        fun send(url: String, method: String, headers: Map<String, String>, body: String): Reply
     }
 
     class Reply(val status: Int, val body: String)
@@ -105,9 +107,15 @@ object Exchanges {
     @JvmStatic
     var http: Http = Http(::send)
 
-    internal fun request(url: String, method: String, headers: Map<String, String>, exchange: String): String {
+    internal fun request(
+        url: String,
+        method: String,
+        headers: Map<String, String>,
+        exchange: String,
+        body: String = "",
+    ): String {
         val reply = try {
-            http.send(url, method, headers)
+            http.send(url, method, headers, body)
         } catch (e: SocketTimeoutException) {
             throw ExchangeException(UserTexts.get(R.string.exchange_timeout, title(exchange)))
         } catch (e: ExchangeException) {
@@ -119,7 +127,7 @@ object Exchanges {
         throw explain(exchange, reply.status, reply.body)
     }
 
-    private fun send(url: String, method: String, headers: Map<String, String>): Reply {
+    private fun send(url: String, method: String, headers: Map<String, String>, sent: String): Reply {
         var connection: HttpURLConnection? = null
         try {
             connection = URL(url).openConnection() as HttpURLConnection
@@ -127,7 +135,10 @@ object Exchanges {
             connection.connectTimeout = TIMEOUT; connection.readTimeout = TIMEOUT
             connection.setRequestProperty("Accept", "application/json")
             for ((k, v) in headers) connection.setRequestProperty(k, v)
-            if (method == "POST") { connection.doOutput = true; connection.outputStream.close() }
+            if (method == "POST") {
+                connection.doOutput = true
+                connection.outputStream.use { it.write(sent.toByteArray(StandardCharsets.UTF_8)) }
+            }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.use { input ->
@@ -207,6 +218,7 @@ object Exchanges {
             OKX -> OkxClient(credentials)
             BYBIT -> BybitClient(credentials)
             COINBASE -> CoinbaseClient(credentials)
+            KRAKEN -> KrakenClient(credentials)
             else -> BinanceClient(credentials)
         }
 

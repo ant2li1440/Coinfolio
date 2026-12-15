@@ -47,7 +47,7 @@ class CoinbaseClientTest {
 
     @Before fun fake() {
         AppLanguage.use(false)
-        Exchanges.http = Exchanges.Http { url, method, headers ->
+        Exchanges.http = Exchanges.Http { url, method, headers, _ ->
             sent += Triple(method, url, headers)
             val uri = URI(url)
             answers[uri.path]?.invoke(uri.rawQuery ?: "") ?: throw AssertionError("nothing answers $method $url")
