@@ -252,6 +252,7 @@ final class ServiceGraph {
             }
             @Override public void toast(String message){a.toast(message);}
             @Override public String privateMessage(String message){return a.amounts.privateMessage(message);}
+            @Override public DisplayLedger.Display display(){return a.currency.display();}
         });
         return backupActions;
     }

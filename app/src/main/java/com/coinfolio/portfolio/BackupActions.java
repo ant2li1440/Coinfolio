@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.data.BackupJson;
 import com.coinfolio.portfolio.data.FileCheck;
 import com.coinfolio.portfolio.data.XlsxExport;
 import com.coinfolio.portfolio.domain.Deal;
+import com.coinfolio.portfolio.domain.DisplayLedger;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
@@ -79,6 +80,10 @@ final class BackupActions {
         void toast(String message);
         /** [message], or a neutral one while amounts are hidden. */
         String privateMessage(String message);
+        /** The display currency and its day rates; USD alone unless the app says otherwise. */
+        default DisplayLedger.Display display() {
+            return new DisplayLedger.Display("USD", null, LocalDate.now(), day -> null);
+        }
     }
 
     static final int EXPORT = 11, IMPORT = 12, EXCEL = 15, TRADES = 16;
@@ -89,6 +94,8 @@ final class BackupActions {
     private final CoroutineDispatcher disk;
     /** «Импорт сделок (CSV)». */
     final TradeFileActions trades;
+    /** «Отчёт о прибыли для налогов». */
+    final GainsActions gains;
 
     BackupActions(Activity activity, Host host) {
         this(activity, host, Dispatchers.getIO());
@@ -100,6 +107,7 @@ final class BackupActions {
         this.host = host;
         this.disk = disk;
         trades = new TradeFileActions(activity, host);
+        gains = new GainsActions(activity, host);
     }
 
     private AppContainer app() {
@@ -129,13 +137,14 @@ final class BackupActions {
                         trades::choose, this::chooseFolder});
     }
 
-    /** «Экспорт» on the purchases page: Excel to look at, JSON to import later. */
+    /** «Экспорт» on the purchases page: Excel to look at, JSON to import later, the gains report for taxes. */
     void chooseExport() {
         host.question().setTitle(text(R.string.export)).setItems(new String[]{text(R.string.export_excel_about),
-                        text(R.string.export_json_about)},
+                        text(R.string.export_json_about), text(R.string.export_gains_about)},
                 (d, index) -> {
                     if (index == 0) exportExcel();
-                    else exportJson();
+                    else if (index == 1) exportJson();
+                    else gains.choose();
                 }).setNegativeButton(text(R.string.cancel), null).show();
     }
 

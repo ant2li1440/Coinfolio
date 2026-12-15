@@ -272,11 +272,11 @@ class BackupQuestionsTest {
         assertEquals(listOf("KitDialog", "KitDialog", "KitDialog"), kinds)
     }
 
-    @Test fun theExportListOffersExcelOrJsonAndClosesOnAChoiceOrOnCancel() {
+    @Test fun theExportListOffersExcelJsonOrTheGainsReportAndClosesOnAChoiceOrOnCancel() {
         val list = exportList()
 
         assertEquals("drawn by Compose", "KitDialog", list.javaClass.simpleName)
-        assertEquals(listOf("Экспорт", listOf(EXCEL_ROW, JSON_ROW), "Отмена", false), offered(list))
+        assertEquals(listOf("Экспорт", listOf(EXCEL_ROW, JSON_ROW, GAINS_ROW), "Отмена", false), offered(list))
         press(UiDialogs.negative(list))
         assertFalse("«Отмена» closes the list", list.isShowing)
         assertEquals("«Отмена» asks for no file", emptyList<String>(), asked.map { it.first })
@@ -291,7 +291,11 @@ class BackupQuestionsTest {
     @Test fun theExportListIsOfferedInEnglish() {
         AppLanguage.use(true)
 
-        val rows = listOf("Excel (.xlsx) — spreadsheets to view", "JSON — a backup to import")
+        val rows = listOf(
+            "Excel (.xlsx) — spreadsheets to view",
+            "JSON — a backup to import",
+            "Gains report for taxes — FIFO, LIFO or average",
+        )
         assertEquals(listOf("Export", rows, "Cancel", false), offered(exportList()))
     }
 
@@ -327,6 +331,7 @@ class BackupQuestionsTest {
         const val SAVED_AT = "2026-06-02T00:00:00Z"
         const val EXCEL_ROW = "Excel (.xlsx) — таблицы для просмотра"
         const val JSON_ROW = "JSON — резервная копия для импорта"
+        const val GAINS_ROW = "Отчёт о прибыли для налогов — FIFO, LIFO или средняя"
 
         val BUY = Portfolio.Purchase("buy1", "bitcoin", 0.1, 50_000.0, "2026-03-15", 5_000.0)
         val SECOND_BUY = Portfolio.Purchase("buy2", "bitcoin", 0.2, 60_000.0, "2026-04-15", 12_000.0)
