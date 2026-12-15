@@ -48,6 +48,7 @@ class FileRequestsTest {
         override fun readImport(uri: Uri) { done += "import $uri" }
         override fun writeExcel(uri: Uri) { done += "excel $uri" }
         override fun readTrades(uri: Uri) { done += "trades $uri" }
+        override fun writeGains(uri: Uri, kind: Int, choice: String?) { done += "gains $kind $choice $uri" }
         override fun keepAccess(uri: Uri, flags: Int) { keptFlags = flags }
         override fun toast(message: String) { toasts += message }
     }
@@ -191,15 +192,45 @@ class FileRequestsTest {
 
     @Test fun forgettingDropsBothTheRequestAndTheFile() {
         ready = false
-        files.asked(FileRequests.EXPORT)
-        files.answered(FileRequests.EXPORT, Activity.RESULT_OK, chosen())
-        files.asked(FileRequests.IMPORT)
+        files.asked(FileRequests.GAINS_CSV, "2024:FIFO")
+        files.answered(FileRequests.GAINS_CSV, Activity.RESULT_OK, chosen())
+        files.asked(FileRequests.GAINS_XLSX, "2025:LIFO")
         files.forget()
         assertNull(files.fileRequestUid)
         assertEquals(0, files.fileRequestKind)
+        assertNull(files.fileRequestDetail)
         assertNull(files.deferredFileUri)
+        assertNull(files.deferredFileDetail)
         ready = true
         files.resume()
         assertTrue(done.isEmpty())
+    }
+
+    @Test fun aGainsReportIsWrittenAsItsKindForTheYearAndMethodAsked() {
+        files.asked(FileRequests.GAINS_CSV, "2024:FIFO")
+        assertTrue(files.answered(FileRequests.GAINS_CSV, Activity.RESULT_OK, chosen()))
+        assertNull(files.fileRequestDetail)
+        files.asked(FileRequests.GAINS_XLSX, "2025:LIFO")
+        assertTrue(files.answered(FileRequests.GAINS_XLSX, Activity.RESULT_OK, chosen()))
+
+        assertEquals(listOf("gains 17 2024:FIFO $file", "gains 18 2025:LIFO $file"), done)
+        assertTrue(toasts.isEmpty())
+    }
+
+    @Test fun theGainsReportsYearAndMethodSurviveRecreation() {
+        ready = false
+        files.asked(FileRequests.GAINS_XLSX, "2024:AVERAGE")
+        files.answered(FileRequests.GAINS_XLSX, Activity.RESULT_OK, chosen())
+        files.asked(FileRequests.GAINS_CSV, "2023:LIFO")
+        val state = Bundle()
+        files.save(state)
+        val restored = FileRequests(RuntimeEnvironment.getApplication(), host)
+        restored.restore(state)
+
+        ready = true
+        restored.resume()
+        restored.answered(FileRequests.GAINS_CSV, Activity.RESULT_OK, chosen())
+
+        assertEquals(listOf("gains 18 2024:AVERAGE $file", "gains 17 2023:LIFO $file"), done)
     }
 }

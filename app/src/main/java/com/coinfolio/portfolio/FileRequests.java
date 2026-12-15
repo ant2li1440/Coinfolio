@@ -7,8 +7,9 @@ import android.net.Uri;
 import android.os.Bundle;
 
 /**
- * A JSON export, a JSON import, an Excel export or a trades file asked of the system file picker. The request
- * remembers the account that asked; the chosen file waits until that account's ledger is fully
+ * A JSON export, a JSON import, an Excel export, a trades file or a gains report (CSV or Excel) asked of the system
+ * file picker. The request remembers the account that asked, and what was chosen before (a gains report's year and
+ * method); the chosen file waits until that account's ledger is fully
  * loaded, because the picker can return after the screen was recreated and before Firebase has
  * delivered a complete snapshot. Both survive recreation in the saved state.
  */
@@ -17,6 +18,8 @@ final class FileRequests {
     static final int IMPORT = BackupActions.IMPORT;
     static final int EXCEL = BackupActions.EXCEL;
     static final int TRADES = BackupActions.TRADES;
+    static final int GAINS_CSV = BackupActions.GAINS_CSV;
+    static final int GAINS_XLSX = BackupActions.GAINS_XLSX;
 
     interface Host {
         /** The account whose ledger is open, or null. */
@@ -36,6 +39,8 @@ final class FileRequests {
         void readImport(Uri uri);
         void writeExcel(Uri uri);
         void readTrades(Uri uri);
+        /** Writes the gains report of [choice] (its year and method) as [kind]: GAINS_CSV or GAINS_XLSX. */
+        void writeGains(Uri uri, int kind, String choice);
         /** Keeps access to [uri] with the read/write grants in [flags]. */
         void keepAccess(Uri uri, int flags);
         void toast(String message);
@@ -46,10 +51,13 @@ final class FileRequests {
     /** The picker is open for this account and kind. */
     String fileRequestUid;
     int fileRequestKind;
+    /** What the request is for besides its kind (a gains report's year and method), or null. */
+    String fileRequestDetail;
     /** A file was chosen and waits for this account's ledger. */
     String deferredFileUid;
     int deferredFileKind;
     Uri deferredFileUri;
+    String deferredFileDetail;
 
     FileRequests(Context context, Host host) {
         this.context = context;
@@ -58,24 +66,33 @@ final class FileRequests {
 
     /** The picker for [kind] is about to open for the open account. */
     void asked(int kind) {
+        asked(kind, null);
+    }
+
+    /** The picker for [kind] is about to open for the open account, for [detail] (see fileRequestDetail). */
+    void asked(int kind, String detail) {
         fileRequestUid = host.openUid();
         fileRequestKind = kind;
+        fileRequestDetail = detail;
     }
 
     /** Another account: nothing asked or chosen before still applies. */
     void forget() {
         fileRequestUid = null;
         fileRequestKind = 0;
+        fileRequestDetail = null;
         forgetChosen();
     }
 
     /** The picker answered [request]; false when it is not a file request. */
     boolean answered(int request, int result, Intent data) {
-        if (request != EXPORT && request != IMPORT && request != EXCEL && request != TRADES) return false;
+        if (!isFile(request)) return false;
         String uid = fileRequestUid;
         int kind = fileRequestKind;
+        String detail = fileRequestDetail;
         fileRequestUid = null;
         fileRequestKind = 0;
+        fileRequestDetail = null;
         if (result != Activity.RESULT_OK || data == null || data.getData() == null) return true;
         if (uid == null || kind != request) {
             host.toast(text(R.string.file_request_lost));
@@ -91,6 +108,7 @@ final class FileRequests {
         deferredFileUid = uid;
         deferredFileKind = request;
         deferredFileUri = uri;
+        deferredFileDetail = detail;
         resume();
         return true;
     }
@@ -118,6 +136,7 @@ final class FileRequests {
         if (!host.ledgerReady()) return;
         Uri uri = deferredFileUri;
         int kind = deferredFileKind;
+        String detail = deferredFileDetail;
         forgetChosen();
         if (kind == EXPORT) {
             if (!host.exportReady()) {
@@ -131,24 +150,36 @@ final class FileRequests {
             host.writeExcel(uri);
         } else if (kind == TRADES) {
             host.readTrades(uri);
+        } else if (kind == GAINS_CSV || kind == GAINS_XLSX) {
+            host.writeGains(uri, kind, detail);
         }
     }
 
     void save(Bundle state) {
         state.putString("fileRequestUid", fileRequestUid);
         state.putInt("fileRequestKind", fileRequestKind);
+        state.putString("fileRequestDetail", fileRequestDetail);
         state.putString("deferredFileUid", deferredFileUid);
         state.putInt("deferredFileKind", deferredFileKind);
         if (deferredFileUri != null) state.putString("deferredFileUri", deferredFileUri.toString());
+        state.putString("deferredFileDetail", deferredFileDetail);
     }
 
     void restore(Bundle state) {
         fileRequestUid = state.getString("fileRequestUid");
         fileRequestKind = state.getInt("fileRequestKind", 0);
+        fileRequestDetail = state.getString("fileRequestDetail");
         deferredFileUid = state.getString("deferredFileUid");
         deferredFileKind = state.getInt("deferredFileKind", 0);
         String uri = state.getString("deferredFileUri");
         if (uri != null) deferredFileUri = Uri.parse(uri);
+        deferredFileDetail = state.getString("deferredFileDetail");
+    }
+
+    /** [request] is one of the file kinds above. */
+    private static boolean isFile(int request) {
+        return request == EXPORT || request == IMPORT || request == EXCEL || request == TRADES
+                || request == GAINS_CSV || request == GAINS_XLSX;
     }
 
     private String text(int id) {
@@ -159,5 +190,6 @@ final class FileRequests {
         deferredFileUid = null;
         deferredFileKind = 0;
         deferredFileUri = null;
+        deferredFileDetail = null;
     }
 }

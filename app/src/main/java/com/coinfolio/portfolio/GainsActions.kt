@@ -8,10 +8,14 @@ import java.util.function.BooleanSupplier
 /**
  * «Отчёт о прибыли для налогов» from «Экспорт»: asks for a year that had sales or income, then for the cost method,
  * and shows what the open portfolio realised that year (GainsReport) in the display currency at each deal's day rate
- * and in USD. Only a calculation, and it says so. The choices act only for the account that asked, while amounts are
- * shown. GainsActionsTest pins it.
+ * and in USD. Only a calculation, and it says so. «Сохранить» asks for Excel (deals and totals) or CSV (deals), then
+ * where to save it ([files]). The choices act only for the account that asked, while amounts are shown.
+ * GainsActionsTest pins it.
  */
 internal class GainsActions(private val activity: Activity, private val host: BackupActions.Host) {
+    /** Where the report is saved. */
+    val files = GainsFiles(activity, host)
+
     /** Lists the years with a sale or an income, newest first; none says there is nothing to count. */
     fun choose() {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return
@@ -33,18 +37,30 @@ internal class GainsActions(private val activity: Activity, private val host: Ba
         val methods = CostMethod.values()
         host.question().setTitle(text(R.string.gains_choose_method))
             .setItems(methods.map { text(METHODS.getValue(it)) }.toTypedArray()) { _, index ->
-                if (still(session)) show(year, methods[index])
+                if (still(session)) show(year, methods[index], session)
             }
             .setNegativeButton(text(R.string.cancel), null)
             .show()
     }
 
     /** The year's totals by [method]: the method, each amount in the display currency and in USD, and the notes. */
-    private fun show(year: Int, method: CostMethod) {
-        val report = GainsReport.of(host.purchases(), host.operations(), display(), method, year)
+    private fun show(year: Int, method: CostMethod, session: BooleanSupplier) {
+        val report = GainsReport.of(host.purchases(), host.operations(), host.reportDisplay(), method, year)
         host.question().setTitle(Texts.get(activity, R.string.gains_title, year))
             .setMessage(describe(report))
+            .setPositiveButton(text(R.string.save)) { _, _ -> if (still(session)) chooseFile(year, method, session) }
             .setNegativeButton(text(R.string.close), null)
+            .show()
+    }
+
+    /** Excel or CSV, then the system picker for where to save it; FileRequests keeps the year and the method. */
+    private fun chooseFile(year: Int, method: CostMethod, session: BooleanSupplier) {
+        val kinds = intArrayOf(BackupActions.GAINS_XLSX, BackupActions.GAINS_CSV)
+        host.question().setTitle(Texts.get(activity, R.string.gains_save_title, year))
+            .setItems(arrayOf(text(R.string.gains_save_xlsx), text(R.string.gains_save_csv))) { _, index ->
+                if (still(session)) files.ask(kinds[index], year, method)
+            }
+            .setNegativeButton(text(R.string.cancel), null)
             .show()
     }
 
@@ -68,12 +84,6 @@ internal class GainsActions(private val activity: Activity, private val host: Ba
             .joinToString("\n\n")
     }
 
-    /** The display currency, or USD alone for bitcoin: a tax report is in money. */
-    private fun display(): DisplayLedger.Display {
-        val shown = host.display()
-        return if (shown.code == BTC) DisplayLedger.Display(USD, null, shown.today, shown.days) else shown
-    }
-
     private fun years(): List<Int> = host.operations()
         .filter { it.isSale || it.isIncome }
         .mapNotNull { it.date.take(YEAR_DIGITS).toIntOrNull() }
@@ -85,8 +95,6 @@ internal class GainsActions(private val activity: Activity, private val host: Ba
     private fun text(id: Int): String = Texts.get(activity, id)
 
     private companion object {
-        const val USD = "USD"
-        const val BTC = "BTC"
         const val YEAR_DIGITS = 4
 
         /** Date, kind, coin and quantity come before the amounts in the report's columns. */
@@ -100,4 +108,12 @@ internal class GainsActions(private val activity: Activity, private val host: Ba
             CostMethod.AVERAGE to R.string.gains_average,
         )
     }
+}
+
+private const val USD = "USD"
+
+/** The display currency of a tax report: the app's, or USD alone for bitcoin, as a tax report is in money. */
+internal fun BackupActions.Host.reportDisplay(): DisplayLedger.Display {
+    val shown = display()
+    return if (shown.code == "BTC") DisplayLedger.Display(USD, null, shown.today, shown.days) else shown
 }

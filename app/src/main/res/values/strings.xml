@@ -1270,4 +1270,9 @@
     <string name="gains_choose_method">Какие монеты считать проданными</string>
     <string name="gains_title">Прибыль за %1$d</string>
     <string name="gains_at_day_rate">%1$s — по курсу дня каждой сделки</string>
+    <string name="gains_save_title">Сохранить отчёт за %1$d</string>
+    <string name="gains_save_xlsx">Excel — сделки и итоги на двух листах</string>
+    <string name="gains_save_csv">CSV — сделки для налоговой программы</string>
+    <string name="gains_saved">Отчёт о прибыли сохранён</string>
+    <string name="gains_write_failed">Не удалось записать отчёт. Выберите другой файл.</string>
 </resources>

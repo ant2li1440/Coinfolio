@@ -56,6 +56,9 @@ final class ServiceGraph {
             @Override public void readImport(Uri uri){a.services.backupActions().readImport(uri,null);}
             @Override public void writeExcel(Uri uri){a.services.backupActions().writeExcel(uri);}
             @Override public void readTrades(Uri uri){a.services.backupActions().trades.read(uri);}
+            @Override public void writeGains(Uri uri,int kind,String choice){
+                a.services.backupActions().gains.getFiles().write(uri,kind,choice);
+            }
             @Override public void keepAccess(Uri uri,int flags){a.results.keepAccess(uri,flags);}
             @Override public void toast(String message){a.toast(message);}
         });
@@ -242,6 +245,9 @@ final class ServiceGraph {
             @Override public LocalBackups backups(){return a.account.backups;}
             @Override public void requestFile(int kind,Intent intent){
                 files().asked(kind);a.results.pickFile(kind,intent);
+            }
+            @Override public void requestFile(int kind,Intent intent,String detail){
+                files().asked(kind,detail);a.results.pickFile(kind,intent);
             }
             @Override public void requestFolder(Intent intent){
                 a.folder.request(intent);
