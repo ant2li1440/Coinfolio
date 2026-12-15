@@ -365,8 +365,9 @@
     <string name="onboarding_add_3">By wallet address: “Settings” → “Exchanges” → “Addresses”. Read only, no keys; for checking, not counted in the total.</string>
     <string name="onboarding_private_title">Private</string>
     <string name="onboarding_private_1">Your portfolio is kept in your account. Exchange keys, addresses and settings stay on this phone.</string>
-    <string name="onboarding_private_2">Connecting wallets and exchanges is optional. No ads, no selling of data; crash reports only with your consent.</string>
+    <string name="onboarding_private_2">Connecting wallets and exchanges is optional. No ads, no selling of data; crash reports and statistics only with your consent.</string>
     <string name="onboarding_private_3">You can delete your account and all data in “Settings” → “Account and sync”.</string>
+    <string name="onboarding_usage_note">Only which screens are opened and at which field adding a purchase was left, with no amounts or coins. To change: “Settings” → “Usage statistics”.</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Start</string>
     <string name="onboarding_skip">Skip</string>
