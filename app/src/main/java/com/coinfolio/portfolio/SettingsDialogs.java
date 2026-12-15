@@ -91,6 +91,20 @@ final class SettingsDialogs {
         }
     }
 
+    /**
+     * «Отзыв и предложения»: a letter to the developer in the phone's mail app (FeedbackLetter). With no mail app on
+     * the phone, the address is shown instead.
+     */
+    void sendFeedback() {
+        try {
+            activity.startActivity(FeedbackLetter.intent(activity));
+        } catch (ActivityNotFoundException ignored) {
+            host.question().setTitle(text(R.string.feedback))
+                    .setMessage(text(R.string.feedback_no_mail, FeedbackLetter.ADDRESS))
+                    .setPositiveButton(text(R.string.close), null).show();
+        }
+    }
+
     /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
     void showLanguage() {
         String[] modes = {AppLanguage.RU, AppLanguage.EN, AppLanguage.SYSTEM};

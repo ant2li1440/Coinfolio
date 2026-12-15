@@ -366,6 +366,13 @@
     <string name="onboarding_start">Start</string>
     <string name="onboarding_skip">Skip</string>
     <string name="privacy_policy_full">Privacy policy</string>
+    <!-- Feedback in settings (FeedbackLetter) -->
+    <string name="feedback">Feedback</string>
+    <string name="feedback_summary">Email the developer</string>
+    <string name="feedback_subject">Coinfolio: feedback</string>
+    <string name="feedback_prompt">Write here what happened or what could be better.</string>
+    <string name="feedback_phone">Phone: %1$s</string>
+    <string name="feedback_no_mail">There is no email app on this phone. Write to: %1$s</string>
     <string name="email_link_title">Sign in with a link</string>
     <string name="email_link_about">We will email you a link. Open it on this phone to sign in, no password needed.</string>
     <string name="email_address">Email</string>

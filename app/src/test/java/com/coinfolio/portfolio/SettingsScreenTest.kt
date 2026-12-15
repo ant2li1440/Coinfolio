@@ -2,12 +2,15 @@ package com.coinfolio.portfolio
 
 import android.Manifest
 import android.app.Dialog
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.coinfolio.portfolio.data.AccountDeletion
 import com.coinfolio.portfolio.data.AccountGateway
 import com.coinfolio.portfolio.data.CloudEraser
@@ -65,7 +68,8 @@ class SettingsScreenTest {
 
     @Test fun listShowsEverySectionWithItsCurrentValue() {
         for (title in listOf("Внешний вид", "Данные и источники", "Биржи", "Язык", "Уведомления",
-                "Резервная копия", "Аккаунт и синхронизация", "Отчёты о сбоях", "О приложении"))
+                "Резервная копия", "Аккаунт и синхронизация", "Отчёты о сбоях", "О приложении",
+                "Отзыв и предложения"))
             compose.onNodeWithText(title).assertExists()
         compose.onNodeWithText("Светлая").assertExists()
         compose.onNodeWithText("Не отправляются").assertExists()
@@ -110,6 +114,17 @@ class SettingsScreenTest {
         assertEquals("Уведомления", UiDialogs.title(dialog))
         assertEquals("Готово", UiDialogs.positive(dialog).text)
         assertEquals("KitDialog", dialog.javaClass.simpleName)
+    }
+
+    /** «Отзыв и предложения», the last row, opens a letter to the developer in a mail app (SettingsDialogsTest). */
+    @Test fun feedbackRowOpensALetter() {
+        compose.onNodeWithText("Письмо разработчику").assertExists()
+        compose.onNodeWithTag("settings.feedback").performScrollTo().performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val letter = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(Intent.ACTION_SENDTO, letter.action)
+        assertEquals("mailto", Uri.parse(letter.dataString).scheme)
+        assertEquals("Coinfolio: отзыв", letter.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 
     /** «Отчёты о сбоях» opens its switch in a dialog drawn by Compose: off until the user turns it on. */

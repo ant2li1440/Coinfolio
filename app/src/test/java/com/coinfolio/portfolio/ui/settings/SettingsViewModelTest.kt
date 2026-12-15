@@ -45,9 +45,11 @@ class SettingsViewModelTest {
         val rows = SettingsViewModel.rows(base, CloudStatus("✓ Синхронизировано", Tone.POSITIVE)).rows
         assertEquals(SettingsItem.values().toList(), rows.map { it.item })
         assertEquals(listOf("Внешний вид", "Данные и источники", "Биржи", "Язык", "Уведомления", "Резервная копия",
-            "Аккаунт и синхронизация", "Отчёты о сбоях", "О приложении"), titles(SettingsUiState(rows)))
+            "Аккаунт и синхронизация", "Отчёты о сбоях", "О приложении", "Отзыв и предложения"),
+            titles(SettingsUiState(rows)))
         assertEquals(listOf("Светлая", "Текущие котировки, история", "Binance, OKX · только чтение", "Русский",
-            "Выключены", "Автокопии и JSON", "✓ Синхронизировано", "Не отправляются", "Coinfolio 3.2.2"),
+            "Выключены", "Автокопии и JSON", "✓ Синхронизировано", "Не отправляются", "Coinfolio 3.2.2",
+            "Письмо разработчику"),
             rows.map { it.subtitle.said(app) })
         assertEquals(Tone.POSITIVE, rows.single { it.item == SettingsItem.ACCOUNT }.tone)
     }
@@ -99,10 +101,10 @@ class SettingsViewModelTest {
         // The cloud's status is a text said when it changes, in the language the app shows then.
         val state = SettingsViewModel.rows(snapshots[1], CloudStatus("✓ Synced", Tone.POSITIVE))
         assertEquals(listOf("Appearance", "Data and sources", "Exchanges", "Language", "Notifications", "Backup",
-            "Account and sync", "Crash reports", "About"), titles(state))
+            "Account and sync", "Crash reports", "About", "Feedback"), titles(state))
         assertEquals(listOf("Dark", "Current quotes, history", "Connected: Binance, OKX", "English",
             "Daily summary at 21:30", "Auto backups and JSON", "✓ Synced", "Sent to Firebase Crashlytics",
-            "Coinfolio 3.2.2"),
+            "Coinfolio 3.2.2", "Email the developer"),
             subtitles(state).values.toList())
     }
 }

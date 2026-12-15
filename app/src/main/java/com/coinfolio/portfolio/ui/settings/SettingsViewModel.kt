@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /** Entries of the settings list, in display order. */
-enum class SettingsItem { APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, ABOUT }
+enum class SettingsItem {
+    APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, ABOUT, FEEDBACK
+}
 
 /** Colour role of a subtitle; the screen maps it to the palette. */
 enum class Tone { MUTED, ACCENT, POSITIVE, NEGATIVE }
@@ -90,6 +92,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                     cloud.tone),
                 SettingsRow(SettingsItem.CRASH_REPORTS, "upload", R.string.crash_reports, crashReports),
                 SettingsRow(SettingsItem.ABOUT, "info", R.string.about, UiText.Made("Coinfolio " + s.version)),
+                SettingsRow(SettingsItem.FEEDBACK, "receipt", R.string.feedback,
+                    UiText.Resource(R.string.feedback_summary)),
             ))
         }
 
