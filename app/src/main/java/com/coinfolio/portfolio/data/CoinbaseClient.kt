@@ -34,13 +34,13 @@ private const val SEQUENCE: Byte = 0x30
 private val PKCS8_START = bytes("3041020100301306072a8648ce3d020106082a8648ce3d030107042730250201010420")
 
 /**
- * Coinbase (Advanced Trade) with a read-only CDP key of the ECDSA kind: every account of the key's portfolio, at USD
- * prices of the public spot products. Each request carries its own token (a JWT, ES256) signed on the phone and good
- * for two minutes; the key itself never leaves the phone.
+ * Coinbase (Advanced Trade) with a read-only CDP key, of the Ed25519 or the ECDSA kind: every account of the key's
+ * portfolio, at USD prices of the public spot products. Each request carries its own token (a JWT, EdDSA or ES256)
+ * signed on the phone and good for two minutes; the key itself never leaves the phone.
  */
 internal class CoinbaseClient(private val c: Credentials) : Exchanges.Client {
-    /** Read before anything is sent: a key that is not Coinbase's ECDSA key is refused without a request. */
-    private val key = privateKey(c.secret)
+    /** Read before anything is sent: what is not a Coinbase key is refused without a request. */
+    private val key = signingKey(c.secret)
     private var offset = 0L
     private var synced = false
 
@@ -133,16 +133,20 @@ internal class CoinbaseClient(private val c: Credentials) : Exchanges.Client {
             !permissions.optBoolean("can_trade") && !permissions.optBoolean("can_transfer")
 
         /**
-         * The private key of an ECDSA key as Coinbase gives it ("-----BEGIN EC PRIVATE KEY-----" and the lines after),
-         * also when pasted with its lines run together, split by spaces, or with "\n" written out.
+         * The key in [secret] as Coinbase gives it: an Ed25519 key (base64 of 64 bytes, or of its first 32) or an ECDSA
+         * one ("-----BEGIN EC PRIVATE KEY-----" and the lines after), also when pasted with its lines run together,
+         * split by spaces, or with "\n" written out.
          */
-        fun privateKey(pem: String): PrivateKey {
-            val text = pem.replace("\\n", "\n")
-            val body = PEM.find(text)?.groupValues?.get(1)
-            val value = body?.let { decode(it.filter { c -> !c.isWhitespace() }) }?.let(::p256Value)
-            // It may be the other kind of key Coinbase gives: say so.
-            val why = if (ed25519(text)) R.string.exchange_coinbase_ed25519 else R.string.exchange_coinbase_key_format
-            return value?.let(::p256Key) ?: throw ExchangeException(UserTexts.get(why))
+        fun signingKey(secret: String): CoinbaseKey {
+            val text = secret.replace("\\n", "\n")
+            val ecdsa = PEM.find(text)?.groupValues?.get(1)?.let { decode(it.filter { c -> !c.isWhitespace() }) }
+                ?.let(::p256Value)?.let(::p256Key)
+            val seed = ed25519Seed(text)
+            return when {
+                ecdsa != null -> CoinbaseKey("ES256") { raw(ecdsaSignature(ecdsa, it)) }
+                seed != null -> CoinbaseKey("EdDSA") { Ed25519.sign(seed, it) }
+                else -> throw ExchangeException(UserTexts.get(R.string.exchange_coinbase_key_format))
+            }
         }
 
         /**
@@ -157,23 +161,25 @@ internal class CoinbaseClient(private val c: Credentials) : Exchanges.Client {
             return if (curve != null && curve.contentEquals(P256)) der.copyOfRange(head, head + PART) else null
         }
 
-        /** Coinbase's Ed25519 keys are base64 of 64 bytes (or 32), with no BEGIN line. */
-        private fun ed25519(text: String): Boolean {
-            val raw = decode(text.filter { !it.isWhitespace() })
-            return raw != null && (raw.size == PART || raw.size == 2 * PART)
+        /**
+         * The private part (32 bytes) of an Ed25519 key: base64 of it alone, or of it and its public key, which must
+         * then be the one it makes (so that a key cut or mistyped is refused here, not by Coinbase).
+         */
+        private fun ed25519Seed(text: String): ByteArray? {
+            val raw = decode(text.filter { !it.isWhitespace() }) ?: return null
+            val seed = raw.copyOfRange(0, minOf(PART, raw.size))
+            val whole = raw.size == 2 * PART && Ed25519.publicKey(seed).contentEquals(raw.copyOfRange(PART, raw.size))
+            return if (raw.size == PART || whole) seed else null
         }
 
         /** A CDP token for one request to [uri] ("GET host/path"), good from [now] for two minutes. */
-        fun token(name: String, key: PrivateKey, uri: String, now: Long, nonce: String): String {
-            val header = JSONObject().put("alg", "ES256").put("kid", name).put("nonce", nonce).put("typ", "JWT")
+        fun token(name: String, key: CoinbaseKey, uri: String, now: Long, nonce: String): String {
+            val header = JSONObject().put("alg", key.algorithm).put("kid", name).put("nonce", nonce).put("typ", "JWT")
             val claims = JSONObject().put("sub", name).put("iss", "cdp").put("nbf", now)
                 .put("exp", now + TOKEN_SECONDS).put("uri", uri)
             val signedPart = url(header.toString().toByteArray(StandardCharsets.UTF_8)) + "." +
                 url(claims.toString().toByteArray(StandardCharsets.UTF_8))
-            val signer = Signature.getInstance("SHA256withECDSA")
-            signer.initSign(key)
-            signer.update(signedPart.toByteArray(StandardCharsets.US_ASCII))
-            return signedPart + "." + url(raw(signer.sign()))
+            return signedPart + "." + url(key.sign(signedPart.toByteArray(StandardCharsets.US_ASCII)))
         }
 
         /**
@@ -196,6 +202,17 @@ internal class CoinbaseClient(private val c: Credentials) : Exchanges.Client {
         private fun nonce() =
             ByteArray(NONCE_BYTES).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
     }
+}
+
+/** A Coinbase key ready to sign tokens: the JWT name of its algorithm, and how it signs. */
+internal class CoinbaseKey(val algorithm: String, val sign: (ByteArray) -> ByteArray)
+
+/** The DER signature (SHA-256 with ECDSA) of [data] with [key]. */
+private fun ecdsaSignature(key: PrivateKey, data: ByteArray): ByteArray {
+    val signer = Signature.getInstance("SHA256withECDSA")
+    signer.initSign(key)
+    signer.update(data)
+    return signer.sign()
 }
 
 /** A P-256 private key made of its private [value] (32 bytes), or null when this phone cannot make one. */

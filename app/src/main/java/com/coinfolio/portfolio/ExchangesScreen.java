@@ -192,11 +192,11 @@ final class ExchangesScreen {
         form.add(KitForm.note(text(steps), 13, FormTone.INK));
         form.add(KitForm.note(text(R.string.read_only_key_only), 12, FormTone.MUTED));
         KitFieldState key = new KitFieldState("");
-        // Coinbase calls its two parts the key's name and its private key.
-        form.add(KitForm.field(coinbase ? "API Key Name" : "API Key", key, FormParts.NO_WORDS,
+        // Coinbase calls its two parts the key's ID (an ECDSA key's name) and its secret.
+        form.add(KitForm.field(coinbase ? "API Key ID" : "API Key", key, FormParts.NO_WORDS,
                 KitKeyboard.VISIBLE_PASSWORD));
         KitFieldState secret = new KitFieldState("");
-        form.add(KitForm.field(coinbase ? "Private Key" : "Secret Key", secret, FormParts.NO_WORDS,
+        form.add(KitForm.field(coinbase ? "API Key Secret" : "Secret Key", secret, FormParts.NO_WORDS,
                 KitKeyboard.PASSWORD));
         KitFieldState pass = okx ? new KitFieldState("") : null;
         if (pass != null) form.add(KitForm.field("Passphrase", pass, FormParts.NO_WORDS, KitKeyboard.PASSWORD));

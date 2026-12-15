@@ -368,7 +368,7 @@
     <string name="disconnect_exchange_message">Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.</string>
     <string name="okx_key_steps">На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». Задайте фразу-пароль (passphrase) и сохраните ключ.</string>
     <string name="bybit_key_steps">На Bybit: Профиль → API → Создать новый ключ → Системный ключ API. Разрешения: «Только чтение» (Read-Only).</string>
-    <string name="coinbase_key_steps">На Coinbase: портал разработчика CDP (portal.cdp.coinbase.com) → API Keys → Create API key. Разрешения: только «View». В «Advanced Settings» выберите алгоритм подписи ECDSA. Вставьте имя ключа (API Key Name) и закрытый ключ (Private Key) целиком, со строками BEGIN и END.</string>
+    <string name="coinbase_key_steps">На Coinbase: портал разработчика CDP (portal.cdp.coinbase.com) → API Keys → Create API key. Разрешения: только «View». Подходит ключ Ed25519 (по умолчанию) или ECDSA. Вставьте ID ключа (или его имя у ECDSA) и секрет целиком; у ECDSA — со строками BEGIN и END.</string>
     <string name="binance_key_steps">На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).</string>
     <string name="read_only_key_only">Ключ с правом торговли или вывода Coinfolio не примет.</string>
     <string name="connect">Подключить</string>
@@ -1134,9 +1134,8 @@
     <string name="exchange_binance_not_read_only">Ключ Binance разрешает не только чтение. Создайте ключ, где включено только «Включить чтение» (Enable Reading).</string>
     <string name="exchange_bybit_not_read_only">Ключ Bybit разрешает не только чтение. Создайте ключ с разрешением «Только чтение» (Read-Only).</string>
     <string name="exchange_coinbase_not_read_only">Ключ Coinbase разрешает не только просмотр. Создайте ключ только с разрешением «View».</string>
-    <string name="exchange_coinbase_key_refused">Coinbase не приняла ключ. Проверьте имя ключа (API Key Name) и закрытый ключ (Private Key): нужен ключ ECDSA с разрешением «View».</string>
-    <string name="exchange_coinbase_key_format">Закрытый ключ Coinbase не распознан. Вставьте его целиком, вместе со строками «-----BEGIN EC PRIVATE KEY-----» и «-----END EC PRIVATE KEY-----».</string>
-    <string name="exchange_coinbase_ed25519">Это ключ Ed25519, а Coinfolio пока принимает ключи Coinbase только типа ECDSA. Создайте новый ключ и в «Advanced Settings» выберите алгоритм подписи ECDSA.</string>
+    <string name="exchange_coinbase_key_refused">Coinbase не приняла ключ. Проверьте ID или имя ключа и его секрет: нужен ключ с разрешением «View».</string>
+    <string name="exchange_coinbase_key_format">Секрет ключа Coinbase не распознан. Вставьте его целиком: у Ed25519 — строку из файла ключа (privateKey), у ECDSA — вместе со строками «-----BEGIN EC PRIVATE KEY-----» и «-----END EC PRIVATE KEY-----».</string>
     <string name="exchange_okx_not_read_only">Ключ OKX разрешает не только чтение. Создайте ключ только с разрешением «Чтение» (Read).</string>
     <string name="exchange_fill_key">Заполните все поля ключа.</string>
     <!-- %1$s — the exchange: Binance or OKX. -->
