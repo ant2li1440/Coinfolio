@@ -5,6 +5,7 @@ plugins {
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'jacoco'
+    id 'com.github.triplet.play'
 }
 
 def ciDebugKeystore = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PATH')
@@ -12,6 +13,25 @@ def ciDebugPassword = System.getenv('COINFOLIO_DEBUG_KEYSTORE_PASSWORD')
 if ((System.getenv('GITHUB_ACTIONS') == 'true' || ciDebugKeystore || ciDebugPassword)
         && (!ciDebugKeystore || !ciDebugPassword)) {
     throw new GradleException('CI debug signing requires a keystore path and password.')
+}
+
+// The release key (docs/release.md): the keystore file, its password, the key's alias and the key's password, all
+// four or none. Given (by the Release workflow, from GitHub Secrets), the release build is signed with it: the build
+// sent to Google Play and the APK people install. Not given, the release build is signed as before.
+def releaseKeystore = System.getenv('COINFOLIO_RELEASE_KEYSTORE_PATH')
+def releaseSigning = [releaseKeystore, System.getenv('COINFOLIO_RELEASE_KEYSTORE_PASSWORD'),
+    System.getenv('COINFOLIO_RELEASE_KEY_ALIAS'), System.getenv('COINFOLIO_RELEASE_KEY_PASSWORD')]
+if (releaseSigning.any() && !releaseSigning.every()) {
+    throw new GradleException(
+        'Release signing requires the keystore path, its password, the key alias and the key password.')
+}
+
+// The version code: the last one set by hand, plus the number of the Release workflow's run (COINFOLIO_BUILD_NUMBER)
+// when the build is made by it, so that each build sent to Google Play has a greater code than the one before.
+def lastHandVersionCode = 35
+def buildNumber = (System.getenv('COINFOLIO_BUILD_NUMBER') ?: '').trim()
+if (!(buildNumber ==~ /([1-9][0-9]{0,6})?/)) {
+    throw new GradleException('COINFOLIO_BUILD_NUMBER must be a whole number from 1, or empty.')
 }
 
 // The Firebase project's own Hosting domain: a sign-in link sent by email opens the app from it
@@ -40,7 +60,7 @@ android {
         applicationId 'com.coinfolio.portfolio'
         minSdk 26
         targetSdk 35
-        versionCode 35
+        versionCode lastHandVersionCode + (buildNumber ? buildNumber.toInteger() : 0)
         versionName '3.2.2'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
         buildConfigField 'String', 'PRICE_PROXY_URL', "\"$priceProxyUrl\""
@@ -53,6 +73,16 @@ android {
                 storePassword ciDebugPassword
                 keyAlias 'androiddebugkey'
                 keyPassword ciDebugPassword
+            }
+        }
+    }
+    if (releaseKeystore) {
+        signingConfigs {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword releaseSigning[1]
+                keyAlias releaseSigning[2]
+                keyPassword releaseSigning[3]
             }
         }
     }
@@ -72,7 +102,8 @@ android {
             // Crashlytics by every build: a crash's stack is read back with it when needed.
             firebaseCrashlytics { mappingFileUploadEnabled false }
             manifestPlaceholders = [signInLinkHost: signInLinkHost('release')]
-            if (ciDebugKeystore) signingConfig signingConfigs.debug
+            if (releaseKeystore) signingConfig signingConfigs.release
+            else if (ciDebugKeystore) signingConfig signingConfigs.debug
         }
     }
     lint {
@@ -116,6 +147,26 @@ android {
             test.maxHeapSize = '1g'
         }
     }
+}
+
+// Google Play (Gradle Play Publisher, docs/release.md): publishReleaseBundle sends the release AAB to the internal
+// testing track. The service account's key file comes from COINFOLIO_PLAY_SERVICE_ACCOUNT_PATH (the Release workflow
+// writes it from GitHub Secrets); without it the plugin is off and nothing is sent. A new app's first AAB is uploaded
+// by hand in Play Console; while the app is a draft there, COINFOLIO_PLAY_RELEASE_STATUS=draft keeps each release a
+// draft, as Play then requires.
+def playKey = System.getenv('COINFOLIO_PLAY_SERVICE_ACCOUNT_PATH')
+def playReleaseStatus = (System.getenv('COINFOLIO_PLAY_RELEASE_STATUS') ?: 'completed').trim()
+if (!(playReleaseStatus in ['completed', 'draft'])) {
+    throw new GradleException('COINFOLIO_PLAY_RELEASE_STATUS must be completed or draft.')
+}
+play {
+    enabled.set(playKey != null)
+    if (playKey) serviceAccountCredentials.set(file(playKey))
+    track.set('internal')
+    defaultToAppBundles.set(true)
+    releaseStatus.set(playReleaseStatus == 'draft'
+        ? com.github.triplet.gradle.androidpublisher.ReleaseStatus.DRAFT
+        : com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
 }
 
 // Two versions of one artifact: separate configurations, or Gradle keeps only the newer one.
