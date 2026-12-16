@@ -38,6 +38,7 @@ import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.kit.KitWholeWords
 import com.coinfolio.portfolio.ui.kit.PagePart
 
 /** Colours of the coin page; the activity passes its current palette. */
@@ -102,7 +103,7 @@ fun Statement(state: AssetUiState, c: AssetColors) {
 @Composable
 private fun FigureCell(figure: Figure, c: AssetColors, modifier: Modifier) {
     Column(modifier.padding(top = 10.dp, bottom = 10.dp, end = 8.dp)) {
-        Text(appText(figure.label).uppercase(Texts.locale()), style = VogueType.overline(), color = Color(c.muted))
+        KitWholeWords(appText(figure.label).uppercase(Texts.locale()), VogueType.overline(), c.muted)
         Text(figure.value, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(c.of(figure.tone)),
             modifier = Modifier.padding(top = 4.dp))
     }

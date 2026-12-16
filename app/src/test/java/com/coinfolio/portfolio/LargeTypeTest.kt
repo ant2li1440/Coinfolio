@@ -29,8 +29,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The app's pages with the system's type at 200%, the largest Android offers, in Russian and in English: no text is
  * cut (a line wider than its box, lines past the most it shows, a last line mostly below its box), no word or number
- * is broken across two lines, and no amount is shortened with «…». So far the home page, «Что произошло сегодня»,
- * «Другие активы» and «Настройки»; the other pages join as they are made to read whole at this size.
+ * is broken across two lines, and no amount is shortened with «…». So far the home page, a coin's page, «История»,
+ * «Что произошло сегодня», «Другие активы» and «Настройки»; the other pages join as they are made to read whole at
+ * this size.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi", fontScale = LargeTypeTest.LARGEST_TYPE)
@@ -165,8 +166,12 @@ class LargeTypeTest {
         /** How far down a page each picture kept in SCREENS_OUT is from the last: most of a screen. */
         private const val PAGE_PART = 0.7f
 
-        /** The pages opened as HistoryScreen opens them: the home page. */
-        private val PANELS = listOf<Pair<Page, String?>>(Page.HOME to null)
+        /** The pages opened as HistoryScreen opens them: the home page, a coin's page and «История». */
+        private val PANELS = listOf(
+            Page.HOME to null,
+            Page.COIN to HistoryScreen.COIN,
+            Page.HISTORY to null,
+        )
 
         /** The other pages, as the navigation names them. */
         private val SECTIONS = listOf("today", "other", "settings")
