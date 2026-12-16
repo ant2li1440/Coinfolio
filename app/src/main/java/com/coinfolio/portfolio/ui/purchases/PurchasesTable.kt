@@ -75,7 +75,7 @@ private fun Table(state: PurchasesTableState, c: KitColors, motion: BooleanSuppl
         if (state.empty) {
             KitSpaced(appText(R.string.no_purchases_yet), 14.sp, c.muted)
         } else {
-            Labels(c)
+            if (purchasesStacked()) StackedLabels(c) else Labels(c)
             KitHairline(c.line)
         }
         state.add?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
@@ -99,6 +99,24 @@ private fun Labels(c: KitColors) {
                 if (index == 0) TextAlign.Left else TextAlign.Right,
             )
         }
+    }
+}
+
+/** «Вложено» over the first line of each purchase, «Дата» and «Цена, USD × Кол-во» over its second. */
+@Composable
+private fun StackedLabels(c: KitColors) {
+    val locale = Texts.locale()
+    val putIn = appText(R.string.put_in).uppercase(locale)
+    val date = appText(R.string.date).uppercase(locale)
+    val priceQty = appText(R.string.price_usd).uppercase(locale) + " × " + appText(R.string.qty).uppercase(locale)
+    val room = Modifier.padding(horizontal = kitPixels(LABEL_SIDE_DP), vertical = kitPixels(LABEL_DP))
+    Column(Modifier.fillMaxWidth().padding(horizontal = kitPixels(LABELS_SIDE_DP), vertical = kitPixels(LABELS_DP))) {
+        KitOneLine(putIn, KitOverlineType, c.muted, room.fillMaxWidth(), TextAlign.Right)
+        Ends(
+            { KitOneLine(date, KitOverlineType, c.muted) },
+            { KitOneLine(priceQty, KitOverlineType, c.muted) },
+            room,
+        )
     }
 }
 

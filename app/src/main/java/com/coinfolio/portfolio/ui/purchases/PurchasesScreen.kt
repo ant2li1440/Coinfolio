@@ -148,7 +148,10 @@ private const val SIDE_DP = 12
 /** Space above and below the button to add a purchase (dp). */
 private const val BUTTON_MARGIN_DP = 4
 
-/** One purchase: coin and date, then price, quantity and invested, aligned right. */
+/**
+ * One purchase: coin and date, then price, quantity and invested, aligned right; in two lines when the system's
+ * type is large ([purchasesStacked]).
+ */
 @Composable
 fun Line(line: PurchaseLine, c: PurchasesColors, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -168,14 +171,18 @@ fun Line(line: PurchaseLine, c: PurchasesColors, modifier: Modifier = Modifier, 
                 .padding(horizontal = 4.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Each on one line, shrunk to fit when the system's type is much larger: four narrow columns.
-            Column(Modifier.weight(1.1f).padding(horizontal = 2.dp, vertical = 6.dp)) {
-                KitOneLine(line.symbol, VogueType.text(14.sp, FontWeight.SemiBold), c.text)
-                KitOneLine(line.date, VogueType.text(12.sp), c.muted)
+            if (purchasesStacked()) {
+                StackedCells(line, c)
+            } else {
+                // Each on one line, shrunk to fit when the system's type is larger: four narrow columns.
+                Column(Modifier.weight(1.1f).padding(horizontal = 2.dp, vertical = 6.dp)) {
+                    KitOneLine(line.symbol, VogueType.text(14.sp, FontWeight.SemiBold), c.text)
+                    KitOneLine(line.date, VogueType.text(12.sp), c.muted)
+                }
+                Cell(line.price, c)
+                Cell(line.quantity, c)
+                Cell(line.invested, c)
             }
-            Cell(line.price, c)
-            Cell(line.quantity, c)
-            Cell(line.invested, c)
         }
         Box(Modifier.fillMaxWidth().height(0.75.dp).background(Color(c.line)))
     }
