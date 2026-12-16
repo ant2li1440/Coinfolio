@@ -22,6 +22,14 @@ import androidx.compose.ui.unit.sp
 fun KitFormText(value: String, size: Int, color: Int, bold: Boolean, modifier: Modifier = Modifier) =
     Box(Modifier.width(IntrinsicSize.Max)) { KitLabel(value, kitFormType(size, bold), color, modifier) }
 
+/**
+ * [value] as KitFormText draws it, but broken only between its words (KitWholeWords): a form's label in a narrow
+ * column, which with the system's type made much larger would otherwise break mid-word («Колич / ество»).
+ */
+@Composable
+fun KitFormWords(value: String, size: Int, color: Int, bold: Boolean) =
+    Box(Modifier.width(IntrinsicSize.Max)) { KitWholeWords(value, kitFormType(size, bold), color) }
+
 /** The type of a dialog's or form's text at [size] (KitFormText), semi-bold when [bold]. */
 @Composable
 fun kitFormType(size: Int, bold: Boolean): TextStyle =
