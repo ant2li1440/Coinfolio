@@ -21,7 +21,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.LivingArt
 import com.coinfolio.portfolio.LivingArtPicture
@@ -29,6 +33,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitLabel
+import com.coinfolio.portfolio.ui.kit.KitOneLine
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PagePart
@@ -37,6 +42,7 @@ import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
+import kotlin.math.ceil
 
 /** A coin that moved the portfolio today, as «Что произошло сегодня» lists it: texts and colour as shown. */
 class TodayMover(val symbol: String, val percent: String, val tone: Int, val change: String)
@@ -115,6 +121,23 @@ private fun Card(look: TodayLook, frame: TodayFrame, motion: BooleanSupplier) {
 private const val TICKER_DP = 64
 private const val PERCENT_DP = 72
 
+/** The least room between a mover's column and the next. */
+private const val COLUMN_GAP_DP = 8
+
+/**
+ * The width of a column of the movers' [texts] in [style]: [least] dp as ViewKit had it, or wider when one of them
+ * needs more (with the system's type made larger), so a percent is never broken before its «%».
+ */
+@Composable
+private fun columnWidth(texts: List<String>, style: TextStyle, least: Int): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val widest = remember(texts, style, measurer, density) {
+        texts.maxOfOrNull { ceil(measurer.measure(it, style, softWrap = false).size.width.toFloat()) } ?: 0f
+    }
+    return with(density) { max(least.dp, widest.toDp() + COLUMN_GAP_DP.dp) }
+}
+
 /**
  * As the card's column of Views was: the overline, the title (2dp above, 6dp below), then the day's change and
  * percent side by side, centred on each other, and a row for each mover 6dp below the last; or the note.
@@ -137,11 +160,15 @@ private fun TodayText(look: TodayLook) {
             KitLabel(change, kitType(17.sp, bold = true), look.tone, Modifier.width(IntrinsicSize.Max))
             look.percent?.let { KitLabel(it, kitType(13.sp, bold = true), look.tone) }
         }
+        val ticker = kitType(13.sp, bold = true)
+        val figure = kitType(13.sp)
+        val tickers = columnWidth(look.movers.map { it.symbol }, ticker, TICKER_DP)
+        val percents = columnWidth(look.movers.map { it.percent }, figure, PERCENT_DP)
         for (mover in look.movers) {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = KitCenterVertically) {
-                KitLabel(mover.symbol, kitType(13.sp, bold = true), look.ink, Modifier.width(TICKER_DP.dp))
-                KitLabel(mover.percent, kitType(13.sp), mover.tone, Modifier.width(PERCENT_DP.dp))
-                KitLabel(mover.change, kitType(13.sp), look.muted)
+                KitLabel(mover.symbol, ticker, look.ink, Modifier.width(tickers))
+                KitLabel(mover.percent, figure, mover.tone, Modifier.width(percents))
+                KitOneLine(mover.change, figure, look.muted)
             }
         }
     }

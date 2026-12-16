@@ -1,0 +1,174 @@
+package com.coinfolio.portfolio
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import com.coinfolio.portfolio.HistoryScreen.Page
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Duration
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The app's pages with the system's type at 200%, the largest Android offers, in Russian and in English: no text is
+ * cut (a line wider than its box, lines past the most it shows, a last line mostly below its box), no word or number
+ * is broken across two lines, and no amount is shortened with «…». So far the home page, «Что произошло сегодня»,
+ * «Другие активы» and «Настройки»; the other pages join as they are made to read whole at this size.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi", fontScale = LargeTypeTest.LARGEST_TYPE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LargeTypeTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val screen = HistoryScreen { compose.mainClock.advanceTimeByFrame() }
+    private val fixture get() = screen.fixture
+
+    @After fun stop() = screen.stop()
+
+    /** Runs what is due, with the clock moved on so a page's motion ends. */
+    private fun settle() {
+        repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
+        compose.waitForIdleIfShown()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** Opens [section] as the navigation does. */
+    private fun show(section: String) {
+        fixture.set("selectedCoinId", null)
+        fixture.set("assetHistoryCoin", null)
+        fixture.set("selectedSection", section)
+        fixture.invoke("render")
+        settle()
+    }
+
+    /**
+     * The texts Compose has laid out in the views shown in the window: the whole of a page that scrolls, not what is
+     * composed unseen (the analytics page composed ahead while the home page is shown).
+     */
+    private fun laidOut(): List<TextLayoutResult> {
+        val laid = mutableListOf<TextLayoutResult>()
+        fun walk(node: SemanticsNode) {
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+            node.children.forEach(::walk)
+        }
+        fun views(view: View) {
+            if (!view.isShown) return
+            if (view is ViewRootForTest) walk(view.semanticsOwner.unmergedRootSemanticsNode)
+            if (view is ViewGroup) for (i in 0 until view.childCount) views(view.getChildAt(i))
+        }
+        views(fixture.activity.window.decorView)
+        return laid
+    }
+
+    /** What is wrong with the texts of the page called [name]: each text cut or with a word broken. */
+    private fun faults(name: String): List<String> = laidOut().mapNotNull { text ->
+        val count = text.lineCount
+        val lines = (0 until count).map { text.layoutInput.text.substring(text.getLineStart(it), text.getLineEnd(it)) }
+        val shortened = (0 until count).any(text::isLineEllipsized)
+        // Cut: a line wider than the text's box, lines past the most it shows, or a last line mostly below its box
+        // (a sliver of a line's own space below the letters is no cut).
+        val wide = (0 until count).any {
+            !text.isLineEllipsized(it) && text.getLineRight(it) - text.getLineLeft(it) > text.size.width + SLACK_PX
+        }
+        val lost = text.multiParagraph.didExceedMaxLines && !shortened
+        val last = count - 1
+        val hidden = text.getLineBottom(last) - text.size.height
+        val below = hidden > (text.getLineBottom(last) - text.getLineTop(last)) * PART_BELOW
+        // A line ends where a word does: at a space, never inside a word or a number.
+        val broken = lines.dropLast(1).any { it.lastOrNull()?.isWhitespace() != true }
+        // An amount shortened with «…» says another amount.
+        val number = shortened && text.layoutInput.text.any(Char::isDigit)
+        val shown = lines.joinToString(" | ")
+        when {
+            wide || lost || below -> "$name: cut «$shown»"
+            broken -> "$name: broken «$shown»"
+            number -> "$name: shortened «$shown»"
+            else -> null
+        }
+    }
+
+    /** The window as it is drawn, kept in SCREENS_OUT (when it is set) to be looked at. */
+    private fun keep(name: String) {
+        val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File) ?: return
+        val root: View = fixture.activity.window.decorView
+        val scroll = runCatching { fixture.get("columnScroll") as ScrollState? }.getOrNull()
+        var part = 0
+        do {
+            val drawn = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(drawn))
+            FileOutputStream(File(out, "large-$name-$part.png")).use {
+                drawn.compress(Bitmap.CompressFormat.PNG, FULL, it)
+            }
+            part++
+            val more = scroll != null && scroll.value < scroll.maxValue
+            scroll?.takeIf { more }?.let {
+                it.dispatchRawDelta(root.height * PAGE_PART)
+                settle()
+            }
+        } while (more)
+        scroll?.dispatchRawDelta(-scroll.value.toFloat())
+        settle()
+    }
+
+    @Test fun everyPageReadsWholeAtTheLargestType() {
+        val wrong = mutableListOf<String>()
+        for (english in listOf(false, true)) {
+            val language = if (english) "en" else "ru"
+            screen.start("light", english)
+            for ((page, coin) in PANELS) {
+                screen.open(page, coin, emptyMap(), false, ::settle)
+                val name = "$language-${page.name.lowercase()}"
+                keep(name)
+                wrong += faults(name)
+            }
+            for (section in SECTIONS) {
+                show(section)
+                keep("$language-$section")
+                wrong += faults("$language-$section")
+            }
+        }
+        assertEquals("Texts cut or broken at the largest type", emptyList<String>(), wrong)
+    }
+
+    companion object {
+        /** The largest type Android's settings offer: 200%. */
+        const val LARGEST_TYPE = 2f
+
+        private const val SETTLE_STEPS = 20
+        private const val STEP_MS = 100L
+        private const val FULL = 100
+
+        /** A pixel's rounding between a line and its box. */
+        private const val SLACK_PX = 1f
+
+        /** How much of a last line may be below the text's box: the space under its letters. */
+        private const val PART_BELOW = 0.25f
+
+        /** How far down a page each picture kept in SCREENS_OUT is from the last: most of a screen. */
+        private const val PAGE_PART = 0.7f
+
+        /** The pages opened as HistoryScreen opens them: the home page. */
+        private val PANELS = listOf<Pair<Page, String?>>(Page.HOME to null)
+
+        /** The other pages, as the navigation names them. */
+        private val SECTIONS = listOf("today", "other", "settings")
+    }
+}
