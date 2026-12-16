@@ -12,6 +12,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +58,8 @@ private const val SIGN_DP = 64
 internal fun Hero(look: CoinHeroLook, colors: KitColors, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().testTag(COIN_HERO_TAG), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            KitOverline(look.name, colors.muted)
+            // The coin's page has no title in its heading row: its name is the heading TalkBack goes to.
+            KitOverline(look.name, colors.muted, Modifier.semantics { heading() })
             Text(
                 look.ticker,
                 Modifier.clipToBounds().fillMaxWidth(),
