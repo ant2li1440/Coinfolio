@@ -91,6 +91,9 @@ fun KitSpaced(value: String, size: TextUnit, color: Int, bold: Boolean = false) 
     KitLabel(value, kitType(size, bold), color, Modifier.padding(vertical = 5.dp))
 
 private const val OVERLINE_SP = 10
+
+/** The least a fitted overline shrinks to, when even its own smallest size is too large. */
+private const val FITTED_FLOOR_SP = 3
 private val OVERLINE = kitType(OVERLINE_SP.sp, bold = true).copy(letterSpacing = 0.16.em)
 
 /** The overline's type: 10sp semi-bold spaced capitals, for an overline drawn other than by KitOverline. */
@@ -124,7 +127,8 @@ fun KitOverline(
 /**
  * An overline on one line that shrinks to fit, as a TextView with uniform auto-size from [smallest] sp up to its
  * 10sp: the text at the size chosen (kitFittedSize), centred in the height its line has at 10sp (the TextView kept
- * the height it measured before shrinking its text), and only its first line when even [smallest] is too large.
+ * the height it measured before shrinking its text). When even [smallest] is too large (the system's type made
+ * much larger) it goes on shrinking down to 3sp, where the TextView showed only its first line: a word cut short.
  */
 @Composable
 fun KitFittedOverline(value: String, color: Int, smallest: Int, align: TextAlign? = null) {
@@ -132,7 +136,12 @@ fun KitFittedOverline(value: String, color: Int, smallest: Int, align: TextAlign
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
-        val size = kitFittedSize(text, OVERLINE, smallest, OVERLINE_SP, Constraints(maxWidth = width))
+        val room = Constraints(maxWidth = width)
+        val usual = kitFittedSize(text, OVERLINE, smallest, OVERLINE_SP, room)
+        val whole = remember(text, usual, width, measurer) {
+            measurer.measure(text, OVERLINE.copy(fontSize = usual), constraints = room).lineCount == 1
+        }
+        val size = if (whole) usual else kitFittedSize(text, OVERLINE, FITTED_FLOOR_SP, smallest, room)
         val full = remember(text, width, measurer) {
             measurer.measure(text, OVERLINE, maxLines = 1, constraints = Constraints(maxWidth = width)).size.height
         }
