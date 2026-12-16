@@ -45,11 +45,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,7 @@ import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.kit.KitOneLine
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -197,8 +200,8 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
             Text(slice.label, style = VogueType.text(14.sp, FontWeight.SemiBold), color = Color(p.text),
                 modifier = Modifier.padding(start = 10.dp).weight(1f), maxLines = 1)
             Text(Formats.percent(slice.target.toDouble()), style = VogueType.text(13.sp), color = Color(p.muted))
-            Text(profit?.let { Formats.signedMoney(it) } ?: "—", style = VogueType.text(13.sp, FontWeight.SemiBold),
-                color = tone(profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(96.dp))
+            KitOneLine(profit?.let { Formats.signedMoney(it) } ?: "—", VogueType.text(13.sp, FontWeight.SemiBold),
+                tone(profit, false, p).toArgb(), Modifier.width(96.dp), TextAlign.End)
         }
         if (slice.id == "others") AnimatedVisibility(m.othersOpen, enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()) {
@@ -210,9 +213,8 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
                             modifier = Modifier.weight(1f))
                         Text(Formats.percent(share(c).toDouble()), style = VogueType.text(12.sp),
                             color = Color(p.muted))
-                        Text(c.profit?.let { Formats.signedMoney(it) } ?: "—", style = VogueType.text(12.sp),
-                            color = tone(c.profit, false, p), textAlign = TextAlign.End,
-                            modifier = Modifier.width(96.dp))
+                        KitOneLine(c.profit?.let { Formats.signedMoney(it) } ?: "—", VogueType.text(12.sp),
+                            tone(c.profit, false, p).toArgb(), Modifier.width(96.dp), TextAlign.End)
                     }
                 }
             }
@@ -286,8 +288,7 @@ private fun ContributionBar(
         Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = "${coin.name}: $label" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(coin.symbol, style = VogueType.text(13.sp, FontWeight.SemiBold), color = Color(p.text),
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(58.dp))
+        KitOneLine(coin.symbol, VogueType.text(13.sp, FontWeight.SemiBold), p.text, Modifier.width(58.dp))
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
             val full = maxWidth
             Box(Modifier.offset(x = full * zero).width(1.dp).fillMaxHeight().background(Color(p.border)))
@@ -297,8 +298,8 @@ private fun ContributionBar(
                 .clip(RoundedCornerShape(3.dp))
                 .background(Color(if (profit < 0) p.negative else p.positive).copy(alpha = .85f)))
         }
-        Text(label, style = VogueType.text(12.sp, FontWeight.SemiBold),
-            color = tone(profit, false, p), textAlign = TextAlign.End, modifier = Modifier.width(90.dp))
+        KitOneLine(label, VogueType.text(12.sp, FontWeight.SemiBold), tone(profit, false, p).toArgb(),
+            Modifier.width(90.dp), TextAlign.End)
     }
 }
 
@@ -330,22 +331,41 @@ private fun CoinTable(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVie
 
 @Composable
 private fun CoinRow(c: AnalyticsCoin, p: AuroraTheme.Palette, actions: AnalyticsActions) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable { actions.openCoin(c.id) }.padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Logo(c, p, actions)
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(c.symbol, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.text), maxLines = 1)
-            Text(appText(R.string.name_and_share, c.name, c.share?.let { Formats.percent(it) } ?: "—"),
-                style = VogueType.text(12.sp), color = Color(p.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val value = c.value?.let { Formats.money(it) } ?: "—"
+    val result = (c.profit?.let { Formats.signedMoney(it) } ?: "—") +
+        (c.profitPercent?.let { " · " + Formats.signedPercent(it) } ?: "")
+    val valueStyle = VogueType.text(15.sp, FontWeight.SemiBold)
+    val resultStyle = VogueType.text(12.sp)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        // With the system's type much larger, amounts beside the name would leave it a few letters a line: when they
+        // take more than half the row, they go under it.
+        val under = remember(value, result, constraints.maxWidth, measurer) {
+            val widest = maxOf(measurer.measure(value, valueStyle, softWrap = false).size.width,
+                measurer.measure(result, resultStyle, softWrap = false).size.width)
+            widest > constraints.maxWidth / 2
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(c.value?.let { Formats.money(it) } ?: "—", style = VogueType.text(15.sp, FontWeight.SemiBold),
-                color = Color(p.text))
-            Text((c.profit?.let { Formats.signedMoney(it) } ?: "—") +
-                (c.profitPercent?.let { " · " + Formats.signedPercent(it) } ?: ""),
-                style = VogueType.text(12.sp), color = tone(c.profit, false, p))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable { actions.openCoin(c.id) }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Logo(c, p, actions)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(c.symbol, style = VogueType.text(15.sp, FontWeight.SemiBold), color = Color(p.text), maxLines = 1)
+                // Two lines, so that with the system's type much larger the share is still read whole.
+                Text(appText(R.string.name_and_share, c.name, c.share?.let { Formats.percent(it) } ?: "—"),
+                    style = resultStyle, color = Color(p.muted), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (under) {
+                    Text(value, style = valueStyle, color = Color(p.text))
+                    Text(result, style = resultStyle, color = tone(c.profit, false, p))
+                }
+            }
+            if (!under) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(value, style = valueStyle, color = Color(p.text))
+                    Text(result, style = resultStyle, color = tone(c.profit, false, p))
+                }
+            }
         }
     }
 }

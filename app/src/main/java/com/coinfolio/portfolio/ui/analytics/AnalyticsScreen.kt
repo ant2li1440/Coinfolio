@@ -39,13 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
@@ -55,6 +55,8 @@ import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.CoinfolioTheme
+import com.coinfolio.portfolio.ui.kit.KitOneLine
+import com.coinfolio.portfolio.ui.kit.KitWholeWords
 import com.coinfolio.portfolio.ui.kit.PagePart
 
 interface AnalyticsActions {
@@ -219,8 +221,8 @@ internal fun Segmented(options: List<String>, current: Int, p: AuroraTheme.Palet
                     contentAlignment = Alignment.Center,
                 ) {
                     val weight = if (i == current) FontWeight.SemiBold else FontWeight.Medium
-                    Text(label, style = VogueType.text(12.sp, weight),
-                        color = Color(if (i == current) p.primaryText else p.muted), maxLines = 1)
+                    // Shrunk rather than cut when the system's type is much larger.
+                    KitOneLine(label, VogueType.text(12.sp, weight), if (i == current) p.primaryText else p.muted)
                 }
             }
         }
@@ -235,7 +237,7 @@ internal fun Section(title: String, p: AuroraTheme.Palette) {
 
 @Composable
 internal fun Overline(text: String, p: AuroraTheme.Palette) =
-    Text(text.uppercase(Texts.locale()), style = VogueType.overline(), color = Color(p.muted))
+    KitWholeWords(text.uppercase(Texts.locale()), VogueType.overline(), p.muted)
 
 @Composable
 internal fun Rule(p: AuroraTheme.Palette) = Box(Modifier.fillMaxWidth().height(0.75.dp).background(Color(p.border)))
@@ -249,8 +251,8 @@ internal fun Figure(label: String, value: String, p: AuroraTheme.Palette, modifi
                    valueColor: Color = Color(p.text), hint: String? = null) {
     Column(modifier) {
         Overline(label, p)
-        Text(value, style = VogueType.text(17.sp, FontWeight.SemiBold), color = valueColor, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        KitOneLine(value, VogueType.text(17.sp, FontWeight.SemiBold), valueColor.toArgb(),
+            Modifier.padding(top = 4.dp))
         if (hint != null) Text(hint, style = VogueType.text(11.sp), color = Color(p.muted))
     }
 }
