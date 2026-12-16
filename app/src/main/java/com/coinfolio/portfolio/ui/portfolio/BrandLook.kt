@@ -17,22 +17,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
-import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.IconLook
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
@@ -66,7 +61,6 @@ private const val NAME_START_DP = 10
 private const val NAME_END_DP = 6
 private const val NAME_ENDS_DP = 12
 private const val ARROW = " ▾"
-private const val BRAND = "Coinfolio"
 
 /**
  * FrameLayout's Gravity.END | CENTER_VERTICAL: at the end, an odd pixel of free height below (Compose's
@@ -83,30 +77,14 @@ private val EndCenterVertically = Alignment { size, space, _ ->
 @Composable
 internal fun HomeBrandRow(look: BrandLook, colors: KitColors, motion: BooleanSupplier, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = kitPixels(ENDS_DP)), verticalAlignment = KitCenterVertically) {
-        val logo = logoType()
-        // As wide as the TextView: its letters are spaced too, so Compose would make it a pixel wider.
-        Text(BRAND, Modifier.width(textWidth(BRAND, logo)), Color(colors.ink), style = logo)
+        // As wide as the text was: the width of its letters and their spacing, rounded up.
+        val logoWidth = brandLogoWidth(LOGO_SP.sp, LOGO_SPACING_EM)
+        BrandLogo(Color(colors.ink), LOGO_SP.sp, LOGO_SPACING_EM, Modifier.width(logoWidth))
         Box(Modifier.weight(1f), contentAlignment = EndCenterVertically) { Book(look, colors, motion) }
         val icon = IconLook(if (look.dark) "sun" else "moon", colors.accent, colors.raised)
         val label = appText(if (look.dark) R.string.to_light_theme else R.string.to_dark_theme)
         KitIconButton(icon, label, motion) { look.theme.run() }
     }
-}
-
-/**
- * The Bodoni logotype as ViewKit gave it: 28sp with lining figures and letters a hundredth of an em closer
- * (the View version's type for its first size of 27), or at [size] with its letters [spacing] apart.
- */
-@Composable
-internal fun logoType(size: TextUnit = LOGO_SP.sp, spacing: TextUnit = LOGO_SPACING_EM.em): TextStyle {
-    val context = LocalContext.current
-    val family = remember(context) { FontFamily(VogueTheme.logo(context)) }
-    return TextStyle(
-        fontFamily = family,
-        fontSize = size,
-        letterSpacing = spacing,
-        fontFeatureSettings = "lnum",
-    )
 }
 
 /**

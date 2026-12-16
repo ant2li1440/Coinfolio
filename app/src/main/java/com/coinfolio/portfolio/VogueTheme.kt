@@ -61,9 +61,6 @@ object VogueTheme {
     @JvmStatic fun displayItalic(context: Context): Typeface =
         Typeface.create(display(context), Typeface.ITALIC)
 
-    /** Bodoni Moda: the Coinfolio logotype only (Latin). */
-    @JvmStatic fun logo(context: Context): Typeface = font(context, 3, R.font.bodoni_moda_medium)
-
     private fun font(context: Context, slot: Int, id: Int): Typeface {
         cache[slot]?.let { return it }
         val loaded = ResourcesCompat.getFont(context.applicationContext, id) ?: Typeface.DEFAULT
