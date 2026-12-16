@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Texts
+import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.appText
@@ -49,7 +50,7 @@ data class AssetColors(val text: Int, val muted: Int, val line: Int, val pressed
     companion object {
         /** Same colours the View version used (Appearance.updatePalette). */
         @JvmStatic fun from(p: AuroraTheme.Palette) = AssetColors(
-            text = p.text, muted = if (p.dark) p.muted else 0xff5f6880.toInt(), line = p.border,
+            text = p.text, muted = if (p.dark) p.muted else VogueTheme.LIGHT_MUTED, line = p.border,
             pressed = p.raised, positive = p.positiveText, negative = p.negativeText,
         )
     }

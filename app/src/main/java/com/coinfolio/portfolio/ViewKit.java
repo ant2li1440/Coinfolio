@@ -68,7 +68,7 @@ final class ViewKit {
     void setPalette(AuroraTheme.Palette p) {
         palette = p;
         ink = p.text;
-        muted = p.dark ? p.muted : 0xff5f6880;
+        muted = p.dark ? p.muted : VogueTheme.LIGHT_MUTED;
         accent = p.accent;
         page = p.background;
         line = p.border;

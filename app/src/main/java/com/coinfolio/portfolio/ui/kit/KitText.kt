@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.Texts
+import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import kotlin.math.ceil
 import kotlin.math.max
@@ -42,9 +43,6 @@ import kotlin.math.roundToInt
 private const val DISPLAY_FROM = 20f
 private const val DISPLAY_SCALE = 1.25f
 
-/** The light theme's secondary text, darker than the palette's so it clears 4.5:1 (ViewKit.setPalette). */
-private const val LIGHT_MUTED = 0xff5f6880
-
 /** A hairline is three quarters of a whole dp. */
 private const val HAIRLINE_QUARTERS = 3
 private const val QUARTERS = 4
@@ -53,7 +51,7 @@ private const val QUARTERS = 4
 fun kitShownSp(size: Int): Int = if (size >= DISPLAY_FROM) (size * DISPLAY_SCALE).roundToInt() else size
 
 /** ViewKit.setPalette's secondary text colour for [dark] and the palette's own [muted]. */
-fun kitMuted(dark: Boolean, muted: Int): Int = if (dark) muted else LIGHT_MUTED.toInt()
+fun kitMuted(dark: Boolean, muted: Int): Int = if (dark) muted else VogueTheme.LIGHT_MUTED
 
 /** The type ViewKit.text gave a [size] (the View's sp): Cormorant from 20 up, Manrope with tabular figures below. */
 fun kitType(size: TextUnit, bold: Boolean = false): TextStyle =

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
+import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.KitPageAction
@@ -61,7 +62,7 @@ data class PurchasesColors(val text: Int, val muted: Int, val line: Int, val pre
     companion object {
         /** Same colours the View table used (Appearance.updatePalette). */
         @JvmStatic fun from(p: AuroraTheme.Palette) = PurchasesColors(
-            text = p.text, muted = if (p.dark) p.muted else 0xff5f6880.toInt(), line = p.border,
+            text = p.text, muted = if (p.dark) p.muted else VogueTheme.LIGHT_MUTED, line = p.border,
             pressed = p.raised, page = p.background,
         )
     }

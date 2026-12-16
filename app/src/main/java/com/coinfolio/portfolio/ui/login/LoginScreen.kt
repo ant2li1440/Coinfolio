@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.PagePart
@@ -88,7 +89,7 @@ fun LoginCard(state: LoginUiState, p: AuroraTheme.Palette, signIn: () -> Unit, e
 }
 
 /** The muted text colour of the sign-in page's cards. */
-internal fun loginMuted(p: AuroraTheme.Palette): Int = if (p.dark) p.muted else 0xff5f6880.toInt()
+internal fun loginMuted(p: AuroraTheme.Palette): Int = if (p.dark) p.muted else VogueTheme.LIGHT_MUTED
 
 /** The card of the sign-in page: the sign-in card or, before it, the onboarding cards. */
 @Composable

@@ -9,8 +9,8 @@
         <item name="android:datePickerStyle">@style/AuroraDatePickerLight</item>
         <item name="android:datePickerDialogTheme">@style/AuroraDatePickerDialogLight</item>
         <item name="android:textColorPrimary">#191713</item>
-        <item name="android:textColorSecondary">#756D63</item>
-        <item name="android:textColorHint">#756D63</item>
+        <item name="android:textColorSecondary">#6C655C</item>
+        <item name="android:textColorHint">#6C655C</item>
         <item name="android:colorBackground">#F5EFE5</item>
         <item name="android:windowBackground">#F5EFE5</item>
         <item name="android:statusBarColor">#F5EFE5</item>
@@ -51,7 +51,7 @@
         <item name="android:colorAccent">#781E2D</item>
         <item name="android:colorBackground">#FAF6EE</item>
         <item name="android:textColorPrimary">#191713</item>
-        <item name="android:textColorSecondary">#756D63</item>
+        <item name="android:textColorSecondary">#6C655C</item>
         <item name="android:textColorPrimaryInverse">#FAF6EE</item>
     </style>
     <style name="AuroraDatePickerDialogDark" parent="android:style/Theme.Material.Dialog.Alert">

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.Texts
+import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import com.coinfolio.portfolio.ui.kit.PagePart
@@ -46,7 +47,7 @@ data class SettingsColors(val text: Int, val muted: Int, val accent: Int, val li
     companion object {
         /** Same colours the View version used (Appearance.updatePalette). */
         @JvmStatic fun from(p: AuroraTheme.Palette) = SettingsColors(
-            text = p.text, muted = if (p.dark) p.muted else 0xff5f6880.toInt(), accent = p.accent, line = p.border,
+            text = p.text, muted = if (p.dark) p.muted else VogueTheme.LIGHT_MUTED, accent = p.accent, line = p.border,
             pressed = p.raised, positive = p.positiveText, negative = p.negativeText,
         )
     }
