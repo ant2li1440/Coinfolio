@@ -249,7 +249,7 @@ private fun Paragraph(p: Insights.Paragraph, index: Int, animate: Boolean, c: In
             }
         }
         val style = kitLineSpaced(kitType(if (note) 12.sp else 14.sp), 3.dp)
-        KitLabel(p.text, style, if (note) c.muted else c.ink, Modifier.padding(top = 4.dp))
+        KitLabel(joinSigns(p.text), style, if (note) c.muted else c.ink, Modifier.padding(top = 4.dp))
     }
 }
 

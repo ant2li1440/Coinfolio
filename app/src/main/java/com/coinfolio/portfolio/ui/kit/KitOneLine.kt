@@ -34,7 +34,9 @@ private const val ONE_LINE_SMALLEST_SP = 6
 /**
  * [value] in [style] and [color] on one line, never broken: as it is when it fits the room [modifier] gives it; when
  * it does not (with the system's type made much larger), shrunk step by step until it does, down to 6sp, and only
- * then shortened with «…». For an amount, a percent or a ticker: broken in two it reads as two numbers.
+ * then shortened with «…». For an amount, a percent or a ticker: broken in two it reads as two numbers. With [align]
+ * the text fills that room and is placed in it as KitLabel places its text; without, it is as wide as its letters and
+ * its parent places it.
  */
 @Composable
 fun KitOneLine(value: String, style: TextStyle, color: Int, modifier: Modifier = Modifier, align: TextAlign? = null) {
@@ -49,7 +51,7 @@ fun KitOneLine(value: String, style: TextStyle, color: Int, modifier: Modifier =
             val size = if (fits) style.fontSize else kitFittedSize(value, style, ONE_LINE_SMALLEST_SP, largest, room)
             Text(
                 value,
-                Modifier.clipToBounds().fillMaxWidth(),
+                Modifier.clipToBounds().then(if (align == null) Modifier else Modifier.fillMaxWidth()),
                 color = Color(color),
                 textAlign = align,
                 overflow = TextOverflow.Ellipsis,
