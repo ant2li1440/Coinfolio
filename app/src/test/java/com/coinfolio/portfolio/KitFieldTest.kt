@@ -155,7 +155,7 @@ class KitFieldTest {
         const val CHINESE = "密码密码"
         val WORDS = KitFieldWords("Название или тикер", "Поиск по названию или тикеру актива")
         val INK = 0xff191713.toInt()
-        val MUTED = 0xff5f6880.toInt()
+        val MUTED = VogueTheme.LIGHT_MUTED
         val ACCENT = 0xff781e2d.toInt()
         val SURFACE = 0xfffaf6ee.toInt()
 

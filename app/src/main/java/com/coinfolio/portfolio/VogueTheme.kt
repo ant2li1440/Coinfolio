@@ -21,14 +21,14 @@ object VogueTheme {
 
     @JvmField val LIGHT = Tokens(
         background = 0xFFF5EFE5.toInt(), surface = 0xFFFAF6EE.toInt(), surfaceSecondary = 0xFFEDE5D9.toInt(),
-        textPrimary = 0xFF191713.toInt(), textSecondary = 0xFF756D63.toInt(), divider = 0xFFDCD2C4.toInt(),
+        textPrimary = 0xFF191713.toInt(), textSecondary = 0xFF6C655C.toInt(), divider = 0xFFDCD2C4.toInt(),
         primary = 0xFF781E2D.toInt(), primaryPressed = 0xFF58131F.toInt(), onPrimary = 0xFFFAF6EE.toInt(),
         gold = 0xFFB39A5B.toInt(), goldSoft = 0xFFDDD0AC.toInt(),
         burgundy = 0xFF781E2D.toInt(), emerald = 0xFF32634C.toInt(),
         success = 0xFF32634C.toInt(), danger = 0xFFA33445.toInt(),
         successBackground = 0xFFE3EBE1.toInt(), dangerBackground = 0xFFF0DFDF.toInt(),
         chartPrimary = 0xFF781E2D.toInt(), chartSecondary = 0xFFB39A5B.toInt(), chartGrid = 0xFFE1D8CB.toInt(),
-        warning = 0xFF96691F.toInt(), disabled = 0xFFA79E91.toInt(),
+        warning = 0xFF875E1C.toInt(), disabled = 0xFFA79E91.toInt(),
     )
 
     @JvmField val DARK = Tokens(
@@ -42,6 +42,12 @@ object VogueTheme {
         chartPrimary = 0xFFD2B47C.toInt(), chartSecondary = 0xFF8CB69B.toInt(), chartGrid = 0xFF37332C.toInt(),
         warning = 0xFFD4A95F.toInt(), disabled = 0xFF706A60.toInt(),
     )
+
+    /**
+     * The light theme's secondary text where Views and forms show it: a cooler grey than [Tokens.textSecondary]
+     * (ViewKit.setPalette, Appearance, kitMuted). Like every text colour, it clears 4.5:1 on each light surface.
+     */
+    @JvmField val LIGHT_MUTED = 0xFF5C657C.toInt()
 
     /** Allocation colours: one per coin, from the brand palette (burgundy, gold, rose, slate …). */
     @JvmField val LIGHT_SERIES = intArrayOf(0xFF781E2D.toInt(), 0xFFB39A5B.toInt(), 0xFFB87A7A.toInt(),

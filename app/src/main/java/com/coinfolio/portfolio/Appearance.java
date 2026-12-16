@@ -26,7 +26,7 @@ final class Appearance {
         if (a.kit != null) a.kit.setPalette(palette);
         KitTheme.setPalette(palette);
         // Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces.
-        MUTED = palette.dark ? palette.muted : 0xff5f6880;
+        MUTED = palette.dark ? palette.muted : VogueTheme.LIGHT_MUTED;
         PURPLE = palette.accent;
         POSITIVE = palette.positiveText;
         NEGATIVE = palette.negativeText;
