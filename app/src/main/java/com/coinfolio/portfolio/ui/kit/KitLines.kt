@@ -11,6 +11,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import kotlin.math.roundToInt
 
 /* TextView's text size and extra space between the lines of a text, for texts moved from Views to Compose. */
@@ -51,15 +52,22 @@ fun kitLineSpaced(style: TextStyle, extra: Dp): TextStyle {
 fun kitLineScaled(style: TextStyle, multiplier: Float): TextStyle =
     kitLines(style) { natural -> (natural * (multiplier - 1) + HALF).toInt() }
 
-/** [style] with every line but the last [added] pixels taller, given the line's natural height in pixels. */
+/**
+ * [style] with every line but the last [added] pixels taller, given the line's natural height in pixels.
+ *
+ * The height is given as a share of the type's size (em), not in sp: with the system's type much larger the
+ * type grows less than linearly, and Compose then reads a line height in sp as that share of the sp size,
+ * which made the lines here about half as far apart again as they should be.
+ */
 @Composable
 private fun kitLines(style: TextStyle, added: (Int) -> Int): TextStyle {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return remember(style, density) {
         val natural = measurer.measure("Ag", style).size.height
+        val size = with(density) { style.fontSize.toPx() }
         style.copy(
-            lineHeight = with(density) { (natural + added(natural)).toSp() },
+            lineHeight = ((natural + added(natural)) / size).em,
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.LastLineBottom),
         )
     }
