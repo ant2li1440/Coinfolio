@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import java.util.function.BooleanSupplier
 
@@ -56,7 +58,10 @@ fun KitHeading(heading: Heading, colors: HeadingColors, motion: BooleanSupplier)
             KitIcon(it, colors.accent, Modifier.size(kitPixels(GLYPH_WIDTH_DP), kitPixels(GLYPH_HEIGHT_DP)))
         }
         val room = Modifier.weight(1f)
-        heading.title?.let { KitLabel(it, kitType(heading.size.sp, bold = true), colors.ink, room) } ?: Spacer(room)
+        // TalkBack goes from heading to heading: the page's title is one.
+        heading.title?.let {
+            KitLabel(it, kitType(heading.size.sp, bold = true), colors.ink, room.semantics { heading() })
+        } ?: Spacer(room)
         heading.eye?.let { eye -> KitEye(eye.look, motion) { eye.toggle.run() } }
         for (button in heading.buttons) HeadingIcon(button, colors, motion)
     }

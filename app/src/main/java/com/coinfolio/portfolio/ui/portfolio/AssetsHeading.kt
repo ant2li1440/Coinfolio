@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.ui.appText
@@ -54,7 +56,7 @@ private const val GAP_DP = 8
 private fun Heading(look: AssetsHeadingLook, actions: AssetsHeadingActions, motion: BooleanSupplier) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
         val title = kitType(TITLE_SP.sp).copy(fontSize = kitViewSize(TITLE_SP))
-        KitLabel(appText(R.string.assets), title, look.ink, Modifier.weight(1f))
+        KitLabel(appText(R.string.assets), title, look.ink, Modifier.weight(1f).semantics { heading() })
         Box(Modifier.size(kitPixels(BUTTON_DP))) {
             KitIconButton(look.search, appText(R.string.search_portfolio), motion) { actions.search.run() }
         }
