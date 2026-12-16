@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +45,7 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.KitOneLine
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.PageAction
 import com.coinfolio.portfolio.ui.kit.PageContent
@@ -168,9 +168,10 @@ fun Line(line: PurchaseLine, c: PurchasesColors, modifier: Modifier = Modifier, 
                 .padding(horizontal = 4.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Each on one line, shrunk to fit when the system's type is much larger: four narrow columns.
             Column(Modifier.weight(1.1f).padding(horizontal = 2.dp, vertical = 6.dp)) {
-                Text(line.symbol, style = VogueType.text(14.sp, FontWeight.SemiBold), color = Color(c.text))
-                Text(line.date, style = VogueType.text(12.sp), color = Color(c.muted))
+                KitOneLine(line.symbol, VogueType.text(14.sp, FontWeight.SemiBold), c.text)
+                KitOneLine(line.date, VogueType.text(12.sp), c.muted)
             }
             Cell(line.price, c)
             Cell(line.quantity, c)
@@ -182,6 +183,6 @@ fun Line(line: PurchaseLine, c: PurchasesColors, modifier: Modifier = Modifier, 
 
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Cell(value: String, c: PurchasesColors) {
-    Text(value, style = VogueType.text(13.sp), color = Color(c.text), textAlign = TextAlign.End,
-        modifier = Modifier.weight(1f).padding(horizontal = 2.dp, vertical = 6.dp))
+    KitOneLine(value, VogueType.text(13.sp), c.text, Modifier.weight(1f).padding(horizontal = 2.dp, vertical = 6.dp),
+        TextAlign.End)
 }

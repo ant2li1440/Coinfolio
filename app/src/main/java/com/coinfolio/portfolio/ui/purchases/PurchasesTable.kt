@@ -10,10 +10,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitHairline
+import com.coinfolio.portfolio.ui.kit.KitOneLine
 import com.coinfolio.portfolio.ui.kit.KitOverline
+import com.coinfolio.portfolio.ui.kit.KitOverlineType
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PageAction
@@ -87,11 +90,13 @@ private fun Labels(c: KitColors) {
         Modifier.padding(horizontal = kitPixels(LABELS_SIDE_DP), vertical = kitPixels(LABELS_DP)),
     ) {
         COLUMNS.forEachIndexed { index, (label, _) ->
-            KitOverline(
-                appText(label),
+            // One line that shrinks rather than a word broken («КОЛ-В / О») when the system's type is much larger.
+            KitOneLine(
+                appText(label).uppercase(Texts.locale()),
+                KitOverlineType,
                 c.muted,
                 Modifier.padding(horizontal = kitPixels(LABEL_SIDE_DP), vertical = kitPixels(LABEL_DP)),
-                align = if (index == 0) TextAlign.Left else TextAlign.Right,
+                if (index == 0) TextAlign.Left else TextAlign.Right,
             )
         }
     }

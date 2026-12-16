@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.ui.exchanges
 
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -9,18 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
+import com.coinfolio.portfolio.ui.kit.KitOverlineType
 import com.coinfolio.portfolio.ui.kit.KitPageAction
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PageAction
@@ -100,17 +105,43 @@ private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSuppl
     Column(Modifier.fillMaxWidth().padding(top = kitPixels(BLOCK_DP))) {
         KitHairline(c.line)
         val connected = block.holdings != null
-        Row(Modifier.fillMaxWidth().padding(top = kitPixels(HEAD_DP)), verticalAlignment = KitCenterVertically) {
-            KitLabel(block.title, kitType(24.sp), c.ink, Modifier.weight(1f))
-            KitOverline(
-                appText(if (connected) R.string.connected_read_only else R.string.not_connected),
-                if (connected) c.positive else c.muted,
-                wrapped = true,
-            )
-        }
+        Head(
+            block.title,
+            appText(if (connected) R.string.connected_read_only else R.string.not_connected),
+            if (connected) c.positive else c.muted,
+            c,
+        )
         block.error?.let { KitSpaced(it, 12.sp, c.error) }
         block.connect?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
         block.holdings?.let { HoldingsPart(it, c, motion) }
+    }
+}
+
+/**
+ * The exchange's [title] with whether it is connected ([state], in [color]) at the end of its line; under it when the
+ * two do not fit side by side (with the system's type much larger, the title would get a letter a line).
+ */
+@Composable
+private fun Head(title: String, state: String, color: Int, c: ExchangesColors) {
+    val titleType = kitType(24.sp)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = kitPixels(HEAD_DP))) {
+        val measurer = rememberTextMeasurer()
+        val side = remember(title, state, constraints.maxWidth, measurer) {
+            val stateWidth = measurer.measure(state.uppercase(Texts.locale()), KitOverlineType, softWrap = false)
+            measurer.measure(title, titleType, softWrap = false).size.width + stateWidth.size.width <=
+                constraints.maxWidth
+        }
+        if (side) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
+                KitLabel(title, titleType, c.ink, Modifier.weight(1f))
+                KitOverline(state, color, wrapped = true)
+            }
+        } else {
+            Column(Modifier.fillMaxWidth()) {
+                KitLabel(title, titleType, c.ink)
+                KitOverline(state, color)
+            }
+        }
     }
 }
 
