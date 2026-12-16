@@ -7,14 +7,12 @@ import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.em
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.HeadingColors
@@ -38,7 +36,6 @@ import kotlin.math.roundToInt
  * font spaces them.
  */
 private const val LOGO_SP = 27
-private const val BRAND = "Coinfolio"
 
 /**
  * What the row shows: the theme switch for a [dark] page, which runs [theme]; the search, which runs [search], and the
@@ -65,7 +62,7 @@ internal fun InnerBrandRow(
     placed: (Rect) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
-        Text(BRAND, Modifier.weight(1f), Color(colors.ink), style = logoType(kitViewSize(LOGO_SP), 0.em))
+        BrandLogo(Color(colors.ink), kitViewSize(LOGO_SP), 0f, Modifier.weight(1f))
         val icon = IconLook(if (brand.dark) "sun" else "moon", colors.accent, colors.raised)
         val label = appText(if (brand.dark) R.string.to_light_theme else R.string.to_dark_theme)
         val switch = Modifier.onGloballyPositioned { at ->
