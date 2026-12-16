@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.ComposeView
+import com.coinfolio.portfolio.ui.kit.CoinfolioTheme
 import com.coinfolio.portfolio.ui.kit.DialogForm
 import com.coinfolio.portfolio.ui.kit.KitDialogButton
 import com.coinfolio.portfolio.ui.kit.KitDialogChoices
@@ -151,7 +152,9 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
         ownWindowByActivity(window.decorView)
         val narrowest = narrowest(context)
         val frame = ComposeView(context).apply {
-            setContent { KitDialogFrame(parts(), look, motion, KitDialogWindow(narrowest, wraps.value)) }
+            setContent {
+                CoinfolioTheme { KitDialogFrame(parts(), look, motion, KitDialogWindow(narrowest, wraps.value)) }
+            }
         }
         setContentView(frame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }

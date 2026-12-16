@@ -145,7 +145,7 @@ internal class DropDownWindow(private val anchor: View, private val composition:
             setViewTreeLifecycleOwner(anchor.findViewTreeLifecycleOwner())
             setViewTreeViewModelStoreOwner(anchor.findViewTreeViewModelStoreOwner())
             setViewTreeSavedStateRegistryOwner(anchor.findViewTreeSavedStateRegistryOwner())
-            setContent { rows(open::dismiss) }
+            setContent { CoinfolioTheme { rows(open::dismiss) } }
         }
         open.width = sizes.width
         open.height = height(open, sizes)

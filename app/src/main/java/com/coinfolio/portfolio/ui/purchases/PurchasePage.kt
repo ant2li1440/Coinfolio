@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.ButtonLook
+import com.coinfolio.portfolio.ui.kit.CoinfolioTheme
 import com.coinfolio.portfolio.ui.kit.IconLook
 import com.coinfolio.portfolio.ui.kit.KitCoinSign
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook
@@ -205,7 +206,7 @@ class PurchasePageView(
     override fun onCheckIsTextEditor(): Boolean = true
 
     @Composable
-    override fun Content() = PurchasePage(parts, look, motion)
+    override fun Content() = CoinfolioTheme { PurchasePage(parts, look, motion) }
 }
 
 /**
