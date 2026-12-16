@@ -42,6 +42,7 @@ import com.coinfolio.portfolio.ui.kit.KitFieldWords
 import com.coinfolio.portfolio.ui.kit.KitFormField
 import com.coinfolio.portfolio.ui.kit.KitFormFieldLook
 import com.coinfolio.portfolio.ui.kit.KitFormText
+import com.coinfolio.portfolio.ui.kit.KitFormWords
 import com.coinfolio.portfolio.ui.kit.KitIcon
 import com.coinfolio.portfolio.ui.kit.KitIconButton
 import com.coinfolio.portfolio.ui.kit.KitKeyboard
@@ -302,7 +303,7 @@ private fun FieldRow(row: PurchaseRow, look: PurchasePageLook, motion: BooleanSu
     FormRow(look, edit, shares) {
         KitIcon(row.icon, look.accent, Modifier.size(kitPixels(GLYPH_DP)).clearAndSetSemantics { })
         Slot(Modifier.padding(start = kitPixels(LABEL_START_DP), end = kitPixels(LABEL_END_DP))) {
-            KitFormText(label, LABEL_SP, look.ink, false)
+            KitFormWords(label, LABEL_SP, look.ink, false)
         }
         Slot(Modifier) { KitFormField(null, row.state, words, look.field, row.keyboard) }
         row.beside?.let { Icon(it, look, motion) }
@@ -324,7 +325,7 @@ private fun ChoiceRow(choice: PurchaseChoice, look: PurchasePageLook, motion: Bo
     FormRow(look, { choice.choose.action.run() }, shares) {
         KitIcon(choice.icon, look.accent, Modifier.size(kitPixels(GLYPH_DP)).clearAndSetSemantics { })
         Slot(Modifier.padding(start = kitPixels(LABEL_START_DP), end = kitPixels(LABEL_END_DP))) {
-            KitFormText(choice.label, LABEL_SP, look.ink, false)
+            KitFormWords(choice.label, LABEL_SP, look.ink, false)
         }
         Slot(Modifier) {
             Box(contentAlignment = Alignment.CenterEnd) { KitFormText(choice.value.text, VALUE_SP, look.ink, false) }
