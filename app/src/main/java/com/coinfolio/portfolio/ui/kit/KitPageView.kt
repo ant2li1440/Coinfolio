@@ -122,15 +122,17 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
     override fun Content() {
         // The page's place first, always, so the page is not composed anew as the tabs come and go; what slides in it
         // is not drawn over the tabs, as the page's View in the window's column of Views was not.
-        themeReveal.Motion()
-        Layout(
-            content = {
-                Box(Modifier.clipToBounds().testTag(PAGE_TAG), propagateMinConstraints = true) { Page() }
-                under.value?.Content()
-            },
-            modifier = themeReveal.over.keptClearOf(bars),
-            measurePolicy = PageOverTabs,
-        )
+        CoinfolioTheme {
+            themeReveal.Motion()
+            Layout(
+                content = {
+                    Box(Modifier.clipToBounds().testTag(PAGE_TAG), propagateMinConstraints = true) { Page() }
+                    under.value?.Content()
+                },
+                modifier = themeReveal.over.keptClearOf(bars),
+                measurePolicy = PageOverTabs,
+            )
+        }
     }
 
     /** The page shown, as the graph draws it; nothing before the page is given any. */

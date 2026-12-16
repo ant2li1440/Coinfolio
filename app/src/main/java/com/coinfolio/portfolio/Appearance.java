@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import android.view.ViewGroup;
 
+import com.coinfolio.portfolio.ui.kit.KitTheme;
 import com.coinfolio.portfolio.ui.kit.PageView;
 
 
@@ -23,6 +24,7 @@ final class Appearance {
     void updatePalette() {
         palette = AuroraTheme.palette(a);
         if (a.kit != null) a.kit.setPalette(palette);
+        KitTheme.setPalette(palette);
         // Darker derived Light secondary text also clears 4.5:1 on raised input and table surfaces.
         MUTED = palette.dark ? palette.muted : 0xff5f6880;
         PURPLE = palette.accent;

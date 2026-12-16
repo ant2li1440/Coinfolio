@@ -54,6 +54,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.kit.CoinfolioTheme
 import com.coinfolio.portfolio.ui.kit.PagePart
 
 interface AnalyticsActions {
@@ -111,10 +112,12 @@ class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: 
     fun ahead(context: Context): ComposeView = ComposeView(context).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
         setContent {
-            model.data?.let { s ->
-                Column {
-                    Summary(s, palette.value, model)
-                    Details(s, palette.value, model, actions, bars)
+            CoinfolioTheme(palette.value) {
+                model.data?.let { s ->
+                    Column {
+                        Summary(s, palette.value, model)
+                        Details(s, palette.value, model, actions, bars)
+                    }
                 }
             }
         }
