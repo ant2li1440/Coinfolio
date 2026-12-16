@@ -144,7 +144,8 @@ private fun Option(row: OptionRow, index: Int, colors: OptionColors, motion: Boo
             },
     ) {
         val color = if (chosen) colors.chosenText else colors.text
-        KitLabel(label, kitType(LABEL_SP.sp, bold = chosen), color, Modifier.align(KitCenter), align = TextAlign.Center)
+        // One line, shrunk rather than broken: the option is 40dp high, a second line would be cut off.
+        KitOneLine(label, kitType(LABEL_SP.sp, bold = chosen), color, Modifier.align(KitCenter), TextAlign.Center)
     }
 }
 

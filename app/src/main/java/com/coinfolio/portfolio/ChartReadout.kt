@@ -3,7 +3,7 @@ package com.coinfolio.portfolio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,14 +38,16 @@ class ChartReadout(private val muted: Int, ink: Int) {
     var at: Long? = null
 
     /**
-     * The readout: a 48dp line with the date, 12sp semi-bold and centred in its height, and the [calendar] (if the
-     * chart has one) at its end; under it the chart's figure in Cormorant, then the facts of the date, one to a
-     * line, with a little more air between lines.
+     * The readout: a line of at least 48dp with the date, 12sp semi-bold and centred in its height, and the
+     * [calendar] (if the chart has one) at its end; under it the chart's figure in Cormorant, then the facts of the
+     * date, one to a line, with a little more air between lines.
      */
     @Composable
     fun Content(calendar: ReadoutCalendar?) {
         Column(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().height(kitPixels(HEADING_DP)), verticalAlignment = KitCenterVertically) {
+            // At least 48dp: taller when the date takes two lines (with the system's type made much larger).
+            val heading = Modifier.fillMaxWidth().heightIn(min = kitPixels(HEADING_DP))
+            Row(heading, verticalAlignment = KitCenterVertically) {
                 KitLabel(date.value, kitType(STAMP.sp, bold = true), muted, Modifier.weight(1f))
                 calendar?.let { picker ->
                     KitIconButton(picker.look, picker.label, picker.motion) { picker.opens.run() }
