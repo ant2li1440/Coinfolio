@@ -712,7 +712,9 @@
     <string name="period_24h">24ч</string>
     <string name="period_7d">7д</string>
     <string name="period_1m">1м</string>
+    <string name="period_3m">3м</string>
     <string name="period_1y">1г</string>
+    <string name="period_3y">3г</string>
     <string name="period_all">Всё</string>
     <string name="history_hidden">История скрыта</string>
     <string name="preparing_history">Подготавливаем историю…</string>

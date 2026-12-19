@@ -380,14 +380,14 @@ class OptionRowsTest {
         val COIN_HISTORY = Scene("coin history", "portfolio", null, "bitcoin")
         val PREFIXES = listOf("Вкладка: ", "Период: ", "График: ", "Единицы прибыли: ")
         val PREFIXES_EN = listOf("Tab: ", "Period: ", "Chart: ", "Profit units: ")
-        val PERIOD_LABELS = listOf("24ч", "7д", "1м", "1г", "Всё")
+        val PERIOD_LABELS = listOf("24ч", "7д", "1м", "3м", "1г", "3г", "Всё")
         val TABS = Row("Вкладка: ", listOf("Обзор", "Операции"), 0)
-        val PERIODS = Row("Период: ", PERIOD_LABELS, 4)
+        val PERIODS = Row("Период: ", PERIOD_LABELS, 6)
         val PORTFOLIO_CHARTS = Row("График: ", listOf("Стоимость", "Прибыль"), 0)
         val COIN_CHARTS = Row("График: ", listOf("Цена", "Стоимость", "Прибыль"), 0)
         const val SELECTED_EN = ", selected"
         val TABS_EN = Row("Tab: ", listOf("Overview", "Operations"), 0, SELECTED_EN)
-        val PERIODS_EN = Row("Period: ", listOf("24h", "7d", "1m", "1y", "All"), 4, SELECTED_EN)
+        val PERIODS_EN = Row("Period: ", listOf("24h", "7d", "1m", "3m", "1y", "3y", "All"), 6, SELECTED_EN)
         val COIN_CHARTS_EN = Row("Chart: ", listOf("Price", "Value", "Profit"), 0, SELECTED_EN)
     }
 }

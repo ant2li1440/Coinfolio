@@ -64,9 +64,9 @@ final class HistoryCharts {
         }
     }
 
-    static final String[] HISTORY_HORIZONS = {"1d", "7d", "1m", "1y", "all"};
+    static final String[] HISTORY_HORIZONS = {"1d", "7d", "1m", "3m", "1y", "3y", "all"};
     private static final int[] HISTORY_LABELS = {R.string.period_24h, R.string.period_7d, R.string.period_1m,
-        R.string.period_1y, R.string.period_all};
+        R.string.period_3m, R.string.period_1y, R.string.period_3y, R.string.period_all};
     /** Chart styles the user can choose; the choice is remembered separately for portfolio and coins. */
     static final ChartType[] PORTFOLIO_CHARTS = {ChartType.VALUE,
             ChartType.PROFIT};

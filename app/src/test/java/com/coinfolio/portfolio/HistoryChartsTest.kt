@@ -125,7 +125,7 @@ class HistoryChartsTest {
         val p = panel()
         p.addView(drawn(history.card(null, emptyList())))
         assertTrue(texts(p).contains("История скрыта"))
-        assertTrue("Periods stay available", shownTexts(p).containsAll(listOf("24ч", "7д", "1м", "1г", "Всё")))
+        assertTrue("Periods stay available", shownTexts(p).containsAll(PERIODS))
         assertTrue("Portfolio chart types", shownTexts(p).containsAll(listOf("Стоимость", "Прибыль")))
         assertFalse(history.inView())
         hidden = false
@@ -186,6 +186,24 @@ class HistoryChartsTest {
         assertEquals("The finished calculation asks for one redraw", 1, renders)
         assertNotNull(held.portfolioAllTime())
         assertFalse(texts(drawThePortfolioChart()).contains("Подготавливаем историю…"))
+    }
+
+    /** Three months and three years are offered like the other periods: chosen, each is drawn from its own frame. */
+    @Test fun threeMonthsAndThreeYearsAreChosenAndDrawn() {
+        drawThePortfolioChart()
+        calculate()
+        for ((label, horizon) in listOf("3м" to "3m", "3г" to "3y")) {
+            assertTrue(UiNodes.find(shown(drawThePortfolioChart()), "Период: $label")!!.click())
+            assertEquals(horizon, held.horizon())
+            val drawn = shown(drawThePortfolioChart())
+            assertNotNull("$label is chosen", UiNodes.find(drawn, "Период: $label, выбрано"))
+            val words = UiNodes.texts(drawn).map { it.value }
+            assertFalse("$label has a frame", words.contains("Не удалось рассчитать историю"))
+            assertFalse("Counted with the others", words.contains("Подготавливаем историю…"))
+            val chart = UiNodes.all(drawn).lastOrNull()?.description.orEmpty()
+            assertTrue("$label draws the chart: $chart", chart.startsWith("График стоимости"))
+        }
+        assertEquals("Counted once, with the others: only the two choices redraw", 3, renders)
     }
 
     @Test fun aChartOfTheLedgerBeforeItChangedIsNotShownAndTheNewOneIsCalculated() {
@@ -318,5 +336,10 @@ class HistoryChartsTest {
         history.resetAccount()
         assertTrue("Another account starts without the limit", downloads.retry())
         assertTrue(downloads.daily().isEmpty())
+    }
+
+    private companion object {
+        /** The periods offered, in order. */
+        val PERIODS = listOf("24ч", "7д", "1м", "3м", "1г", "3г", "Всё")
     }
 }

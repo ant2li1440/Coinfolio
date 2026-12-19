@@ -564,7 +564,9 @@
     <string name="period_24h">24h</string>
     <string name="period_7d">7d</string>
     <string name="period_1m">1m</string>
+    <string name="period_3m">3m</string>
     <string name="period_1y">1y</string>
+    <string name="period_3y">3y</string>
     <string name="period_all">All</string>
     <string name="history_hidden">History hidden</string>
     <string name="preparing_history">Preparing history…</string>
