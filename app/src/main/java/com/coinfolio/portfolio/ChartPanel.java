@@ -14,6 +14,7 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntPredicate;
 
 /**
  * One frame of the value history on screen: the touched point's date, figure and facts above the
@@ -121,11 +122,18 @@ final class ChartPanel {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.unitPrice(quote);
     }
 
+    /** [frame] as a [type] chart (as the other render), whose period two fingers do not step. */
+    ChartBlock render(PerformanceSeries.Frame frame, String coin, String selectionKey, ChartType type) {
+        return render(frame, coin, selectionKey, type, steps -> false);
+    }
+
     /**
      * [frame] as a [type] chart, with the readout above it and the explanation under it (ChartBlock), for the history
-     * panel to draw. [selectionKey] names the chart (scope and period) for its chosen date.
+     * panel to draw. [selectionKey] names the chart (scope and period) for its chosen date. Two fingers spread or
+     * pinched over it [step] its period (-1 a shorter one, 1 a longer one).
      */
-    ChartBlock render(PerformanceSeries.Frame frame, String coin, String selectionKey, ChartType type) {
+    ChartBlock render(PerformanceSeries.Frame frame, String coin, String selectionKey, ChartType type,
+                      IntPredicate step) {
         ChartReadout readout = new ChartReadout(kit.muted, kit.ink);
         long selected = dates.getOrDefault(selectionKey, 0L);
         String symbol = coin == null ? "" : " " + host.symbol(coin);
@@ -163,7 +171,7 @@ final class ChartPanel {
         ChartBlock block = new ChartBlock(chart, readout, calendar, explanation(activity, type), kit.tone(kit.muted),
                 () -> motion.finishChart(chart), () -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
-        });
+        }, step);
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);
         displayedSignature = signature;

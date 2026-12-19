@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.ui.kit
 import android.animation.TimeInterpolator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
@@ -22,10 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -116,6 +122,9 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
     /** How a change of theme spreads over the view, the system bars' strips too. */
     val themeReveal = ThemeReveal()
 
+    /** Two fingers over the page's chart step its period: followed here, above the page drawn anew at each step. */
+    val pinch = PinchSteps()
+
     override val shouldCreateCompositionOnAttachedToWindow: Boolean get() = false
 
     @Composable
@@ -126,7 +135,17 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
             themeReveal.Motion()
             Layout(
                 content = {
-                    Box(Modifier.clipToBounds().testTag(PAGE_TAG), propagateMinConstraints = true) { Page() }
+                    val view = LocalView.current
+                    Box(
+                        Modifier.clipToBounds().testTag(PAGE_TAG)
+                            .onGloballyPositioned { pinch.origin = it.positionInWindow() }
+                            .pointerInput(pinch) {
+                                pinch.follow(this) { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+                            },
+                        propagateMinConstraints = true,
+                    ) {
+                        CompositionLocalProvider(LocalPinchSteps provides pinch) { Page() }
+                    }
                     under.value?.Content()
                 },
                 modifier = themeReveal.over.keptClearOf(bars),

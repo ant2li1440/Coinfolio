@@ -315,8 +315,22 @@ final class HistoryCharts {
         ChartType type = coin == null ? portfolioChart : coinChart;
         if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
         ChartBlock block = frame.firstValued() == null ? null
-                : host.chart().render(frame, coin, scope + "/" + historicalHorizon, type);
+                : host.chart().render(frame, coin, scope + "/" + historicalHorizon, type, this::step);
         panel.chart(block, downloads.status(frame, frame.hourly));
+    }
+
+    /**
+     * The period [steps] shorter (negative) or longer than the one shown, as far as the periods go, and the page drawn
+     * again with it, as a chosen period draws it. False when the period stays: the shortest or the longest is shown.
+     */
+    boolean step(int steps) {
+        int last = HISTORY_HORIZONS.length - 1;
+        int now = Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon);
+        int next = Math.max(0, Math.min(last, (now < 0 ? last : now) + steps));
+        if (next == now) return false;
+        historicalHorizon = HISTORY_HORIZONS[next];
+        host.render();
+        return true;
     }
 
     /** The periods and the chart types at the head of the panel. */
