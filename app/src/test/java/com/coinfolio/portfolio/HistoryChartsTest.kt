@@ -206,6 +206,24 @@ class HistoryChartsTest {
         assertEquals("Counted once, with the others: only the two choices redraw", 3, renders)
     }
 
+    /** Two fingers step the period one at a time, as far as the periods go; each step draws the page again. */
+    @Test fun aStepTakesTheNextPeriodAsFarAsThePeriodsGo() {
+        assertEquals(PerformanceSeries.H_ALL, history.horizon())
+        assertFalse("Nothing longer than All", history.step(1))
+        assertEquals("Nothing drawn again", 0, renders)
+        val shorter = List(PERIODS.size - 1) {
+            assertTrue(history.step(-1))
+            history.horizon()
+        }
+        assertEquals(listOf("3y", "1y", "3m", "1m", "7d", "1d"), shorter)
+        assertFalse("Nothing shorter than 24h", history.step(-1))
+        assertEquals("Each step drew the page again", PERIODS.size - 1, renders)
+        assertTrue(history.step(2))
+        assertEquals("Two steps at once", "1m", history.horizon())
+        assertTrue("As far as the periods go", history.step(PERIODS.size))
+        assertEquals(PerformanceSeries.H_ALL, history.horizon())
+    }
+
     @Test fun aChartOfTheLedgerBeforeItChangedIsNotShownAndTheNewOneIsCalculated() {
         drawThePortfolioChart()
         held.invalidate()

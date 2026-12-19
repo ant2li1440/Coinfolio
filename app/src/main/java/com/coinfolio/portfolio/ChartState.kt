@@ -11,12 +11,15 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -32,12 +35,16 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.domain.PerformanceSeries
+import com.coinfolio.portfolio.ui.kit.LocalPinchSteps
+import com.coinfolio.portfolio.ui.kit.PinchSteps
 import com.coinfolio.portfolio.ui.kit.Settles
 import kotlin.math.abs
 import kotlin.math.pow
@@ -163,11 +170,27 @@ private val Decelerate = Easing { 1f - (1f - it).pow(DECELERATION) }
  * drag or a tap picks the date under the finger (the page keeps still meanwhile); a lifted finger and a screen
  * reader's click [click] it. It takes the keyboard's focus, as one control, under Android's focus highlight (drawn
  * at full strength while the chart fades in, as over a View), and the left and right arrows step through the
- * dates.
+ * dates. On a page, two fingers spread or pinched over it [step] its period (PinchSteps): -1 a shorter one, 1 a
+ * longer one.
  */
 @Composable
-internal fun HistoryChart(chart: ChartState, modifier: Modifier, fingerDown: () -> Unit, click: () -> Boolean) {
+internal fun HistoryChart(
+    chart: ChartState,
+    modifier: Modifier,
+    fingerDown: () -> Unit,
+    step: (Int) -> Boolean = { false },
+    click: () -> Boolean,
+) {
     chart.scope = rememberCoroutineScope()
+    val pinch = LocalPinchSteps.current
+    val stepNow by rememberUpdatedState(step)
+    val target = remember { PinchSteps.Target { stepNow(it) } }
+    if (pinch != null) {
+        DisposableEffect(pinch, target) {
+            pinch.hold(target)
+            onDispose { pinch.release(target) }
+        }
+    }
     val request = chart.drawIn
     LaunchedEffect(request) {
         if (request == null) return@LaunchedEffect
@@ -179,6 +202,7 @@ internal fun HistoryChart(chart: ChartState, modifier: Modifier, fingerDown: () 
     Canvas(
         modifier
             .onSizeChanged { chart.layout(it.width, it.height) }
+            .onGloballyPositioned { target.place = it.boundsInWindow() }
             .focusHighlight()
             .graphicsLayer { alpha = chart.opacity }
             .semantics {
@@ -217,14 +241,16 @@ private const val SLOP = 8
 /**
  * A finger moving sideways picks the dates under it ([pick] hears where) and keeps the page from
  * scrolling; lifted, it picks the date where it is and [click]s the chart. A touch the page takes over
- * picks nothing.
+ * picks nothing, nor does one that a second finger joins (a pinch, PinchSteps, takes it).
  */
 private suspend fun PointerInputScope.followFinger(click: () -> Unit, pick: (x: Float) -> Unit) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
     val slop = SLOP.dp.toPx()
     var sideways = false
     while (true) {
-        val finger = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+        val event = awaitPointerEvent()
+        val finger = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+        if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
         if (!finger.pressed) {
             if (!finger.isConsumed) {
                 pick(finger.position.x)

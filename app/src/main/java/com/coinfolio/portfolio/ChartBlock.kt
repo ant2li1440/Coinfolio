@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.kitPixels
+import java.util.function.IntPredicate
 import kotlin.math.roundToInt
 
 /**
@@ -23,7 +24,8 @@ import kotlin.math.roundToInt
  * out as ChartPanel laid it out with a view for each: the [readout] of the date picked (with the [calendar], if the
  * chart has one), 6dp under it the chart ([HistoryChart] of [state]), 220dp tall, and under the chart its
  * [explanation], an 11sp note in [muted]. Every finger that comes down on the chart is told to [fingerDown] first; a
- * tap on the chart clicks as a view does and tells [click].
+ * tap on the chart clicks as a view does and tells [click]. Two fingers spread or pinched over the chart [step] its
+ * period: -1 a shorter one, 1 a longer one (true: the period changed).
  */
 @Suppress("LongParameterList") // what ChartPanel gave its views one by one
 internal class ChartBlock(
@@ -34,6 +36,7 @@ internal class ChartBlock(
     private val muted: Int,
     private val fingerDown: Runnable,
     private val click: Runnable,
+    private val step: IntPredicate,
 ) {
     /** The view that draws the block, once the block is laid out in it. */
     private var host: View? = null
@@ -72,6 +75,7 @@ internal class ChartBlock(
                     chart = placed.boundsInRoot().pixels()
                 },
                 { fingerDown.run() },
+                { step.test(it) },
             ) {
                 // A tap on the chart sounds as a view's click does.
                 view.playSoundEffect(SoundEffectConstants.CLICK)
