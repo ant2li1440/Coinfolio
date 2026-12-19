@@ -3,6 +3,8 @@ package com.coinfolio.portfolio
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.roundToLong
 
 /**
  * One number style for the whole app: `$12 835,50`, `−$838,53`, `+12,5%`.
@@ -194,6 +196,43 @@ object Formats {
 
     /** One decimal, dropped when it is zero: 75 → "75", 12.8 → "12,8". */
     private fun short(value: Double): String = digits(value, 1).removeSuffix(DECIMAL + "0")
+
+    /** At most this many decimals in an axis mark. */
+    private const val MARK_DECIMALS = 8
+
+    /** How far from a whole number of its last decimal an axis' step may be, as a share of it. */
+    private const val MARK_SLACK = 1e-6
+
+    /** Thousands, millions and billions, as an axis mark counts in them when its step needs at most two decimals. */
+    private val MARK_UNITS = listOf(1e9 to "B", 1e6 to "M", 1e3 to "K")
+    private const val MARK_UNIT_DECIMALS = 2
+
+    /** The decimals that show every multiple of [step] exactly: 0 for 25, 1 for 2.5, 2 for 0.25. */
+    @JvmStatic
+    fun markDecimals(step: Double): Int = (0..MARK_DECIMALS).firstOrNull { decimals ->
+        val shifted = abs(step) * 10.0.pow(decimals)
+        abs(shifted - shifted.roundToLong()) <= MARK_SLACK * shifted
+    } ?: MARK_DECIMALS
+
+    /**
+     * The axis mark [raw] (USD) shortened as [compact] shortens an amount, with the decimals the axis' [step] (USD)
+     * needs: marks a quarter of a thousand apart read `$1K`, `$1,25K`, `$1,5K`, not two of them `$1,2K`; marks $5
+     * apart read `$1 005`, not `$1,005K`.
+     */
+    @JvmStatic
+    fun compactMark(raw: Double, step: Double): String {
+        if (!raw.isFinite()) return "—"
+        val code = active()
+        val rate = rate() ?: 1.0
+        val value = raw * rate
+        val a = abs(value)
+        val (unit, suffix) = MARK_UNITS.takeIf { code != "BTC" }?.firstOrNull { (unit, _) ->
+            a >= unit && markDecimals(step * rate / unit) <= MARK_UNIT_DECIMALS
+        } ?: (1.0 to "")
+        val text = digits(a / unit, markDecimals(step * rate / unit))
+        val body = (if (DECIMAL in text) text.trimEnd('0').trimEnd(DECIMAL) else text) + suffix
+        return (if (value < 0) "$MINUS" else "") + wrap(code, body)
+    }
 
     /** Short axis-style amount: `$12,8K`, `$1,2M`. */
     @JvmStatic

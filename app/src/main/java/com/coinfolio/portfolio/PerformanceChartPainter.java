@@ -4,9 +4,12 @@ import com.coinfolio.portfolio.domain.*;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Shader;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -23,6 +26,13 @@ import java.util.Locale;
 final class PerformanceChartPainter {
     private interface Series { Double of(PerformanceSeries.Point p); }
 
+    /** The least span of a chart's axis, as a share of the largest amount it shows (or of the money put in). */
+    private static final double LEAST_SHARE = 0.02;
+    /** The least span of the return chart's axis, in percentage points. */
+    private static final double RETURN_LEAST_SPAN = 2;
+    /** The opacity of an area's fill along the zero line, fading in to its full opacity at the line's farthest. */
+    private static final int FADED = 0x10;
+
     private final Context context;
     private final PerformanceSeries.Frame frame;
     private final ChartType type;
@@ -33,7 +43,10 @@ final class PerformanceChartPainter {
     private final float density;
     private final DateTimeFormatter dateFormat;
     private float left, right, top, bottom;
+    private ChartScale scale;
     private double low, high, step;
+    /** Units of the currency shown per USD (1 for return, in percent): the axis is marked at its round amounts. */
+    private double perUsd = 1;
 
     PerformanceChartPainter(Context context, PerformanceSeries.Frame frame, ChartType type,
                             AuroraTheme.Palette palette) {
@@ -74,34 +87,42 @@ final class PerformanceChartPainter {
         }
     }
 
+    /**
+     * The value axis (ChartScale): the values drawn with room to spare; a profit's chart through zero, a return's
+     * never below -100% and a value's or price's never below 0; never spanning less than 2% of the largest amount
+     * shown (of the money put in, for profit), or 2 percentage points for return.
+     */
     private void computeRange() {
-        double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY;
+        double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY, putIn = 0;
         List<Series> series = new ArrayList<>();
         switch (type) {
-            case VALUE: series.add(this::value); series.add(this::invested); min = 0; break;
-            case PROFIT: series.add(this::profit); min = 0; max = 0; break;
-            case RETURN: series.add(this::roi); min = 0; max = 0; break;
+            case VALUE: series.add(this::value); series.add(this::invested); break;
+            case PROFIT: series.add(this::profit); break;
+            case RETURN: series.add(this::roi); break;
             case PRICE: series.add(this::price); series.add(this::breakEven); break;
         }
-        for (PerformanceSeries.Point p : points)
+        for (PerformanceSeries.Point p : points) {
             for (Series s : series) {
                 Double v = s.of(p);
                 if (v != null && Double.isFinite(v)) { min = Math.min(min, v); max = Math.max(max, v); }
             }
+            Double in = invested(p);
+            if (in != null && Double.isFinite(in)) putIn = Math.max(putIn, Math.abs(in));
+        }
         if (type == ChartType.PRICE) for (PerformanceSeries.Trade t : frame.trades) {
             if (t.price > 0) { min = Math.min(min, t.price); max = Math.max(max, t.price); }
         }
-        if (!Double.isFinite(min) || !Double.isFinite(max)) { min = 0; max = 1; }
-        if (max - min < 1e-12) {
-            double pad = Math.max(Math.abs(max) * .1, type == ChartType.RETURN ? 1 : 1e-6);
-            min = type == ChartType.VALUE ? 0 : min - pad;
-            max = max + pad;
-        }
-        if (type == ChartType.PRICE) { double pad = (max - min) * .06; min = Math.max(0, min - pad); max += pad; }
-        step = niceStep(max - min, 4);
-        low = Math.floor(min / step) * step;
-        high = Math.ceil(max / step) * step;
-        if (high - low < step) high = low + step;
+        boolean aroundZero = type == ChartType.PROFIT || type == ChartType.RETURN;
+        double largest = Double.isFinite(min) && Double.isFinite(max) ? Math.max(Math.abs(min), Math.abs(max)) : 0;
+        double least = type == ChartType.RETURN ? RETURN_LEAST_SPAN
+                : LEAST_SHARE * (type == ChartType.PROFIT && putIn > 0 ? putIn : largest);
+        double floor = type == ChartType.RETURN ? -100 : aroundZero ? Double.NEGATIVE_INFINITY : 0;
+        Double rate = type == ChartType.RETURN ? null : Formats.rate();
+        perUsd = rate != null && rate > 0 ? rate : 1;
+        scale = ChartScale.of(min * perUsd, max * perUsd, aroundZero, floor * perUsd, least * perUsd);
+        low = scale.getLow() / perUsd;
+        high = scale.getHigh() / perUsd;
+        step = scale.getStep() / perUsd;
     }
 
     static double niceStep(double range, int count) {
@@ -118,7 +139,7 @@ final class PerformanceChartPainter {
     /** Places the plot inside a chart of [width] by [height] pixels. */
     void layout(int width, int height) {
         float widest = 0;
-        for (double v = low; v <= high + step / 2; v += step) widest = Math.max(widest, label.measureText(axis(v)));
+        for (double v : marks()) widest = Math.max(widest, label.measureText(axis(v)));
         left = Math.min(widest + 10 * density, width * .3f);
         right = width - 6 * density;
         top = 22 * density;
@@ -158,7 +179,7 @@ final class PerformanceChartPainter {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(density * .75f);
         paint.setPathEffect(null);
-        for (double v = low; v <= high + step / 2; v += step) {
+        for (double v : marks()) {
             float gy = y(v);
             boolean zero = Math.abs(v) < step / 1e6 && type != ChartType.VALUE && type != ChartType.PRICE;
             paint.setColor(zero ? palette.muted : palette.chartGrid);
@@ -254,12 +275,13 @@ final class PerformanceChartPainter {
     }
 
     /**
-     * [series] as a line over an area to zero, green above and red below at [fill] opacity, with a
-     * one-line legend [name] in [legendColor].
+     * [series] as a line over an area to zero, green above and red below, faint along zero and at [fill]
+     * opacity at the line's highest and lowest points, with a one-line legend [name] in [legendColor].
      */
     private void aroundZero(Canvas canvas, Series series, int fill, float width, String name, int legendColor) {
         Path area = new Path();
         float zero = y(0);
+        float highest = zero, lowest = zero;
         boolean open = false;
         float lastX = 0;
         for (PerformanceSeries.Point p : points) {
@@ -268,21 +290,37 @@ final class PerformanceChartPainter {
                 if (open) { area.lineTo(lastX, zero); area.close(); open = false; }
                 continue;
             }
-            float px = x(p.at);
+            float px = x(p.at), py = y(v);
             if (!open) { area.moveTo(px, zero); open = true; }
-            area.lineTo(px, y(v));
+            area.lineTo(px, py);
+            highest = Math.min(highest, py);
+            lowest = Math.max(lowest, py);
             lastX = px;
         }
         if (open) { area.lineTo(lastX, zero); area.close(); }
         paint.setStyle(Paint.Style.FILL);
-        canvas.save(); canvas.clipRect(left, top, right, zero);
-        paint.setColor(alpha(palette.positive, fill)); canvas.drawPath(area, paint);
-        canvas.restore();
-        canvas.save(); canvas.clipRect(left, zero, right, bottom);
-        paint.setColor(alpha(palette.negative, fill)); canvas.drawPath(area, paint);
-        canvas.restore();
+        paint.setColor(Color.BLACK);
+        if (highest < zero) {
+            canvas.save(); canvas.clipRect(left, top, right, zero);
+            paint.setShader(fade(palette.positive, fill, zero, highest)); canvas.drawPath(area, paint);
+            canvas.restore();
+        }
+        if (lowest > zero) {
+            canvas.save(); canvas.clipRect(left, zero, right, bottom);
+            paint.setShader(fade(palette.negative, fill, zero, lowest)); canvas.drawPath(area, paint);
+            canvas.restore();
+        }
+        paint.setShader(null);
         stroke(canvas, path(series, false), palette.chartLine, width, false);
         legend(canvas, new String[]{name}, new int[]{legendColor}, new boolean[]{false});
+    }
+
+    /**
+     * [color] faint along the zero line at [from] and at [fill] opacity at the line's farthest point [to]: a deep
+     * fall (or a large gain) reads as the colour deepening towards the line, not as a block of colour.
+     */
+    private Shader fade(int color, int fill, float from, float to) {
+        return new LinearGradient(0, from, 0, to, alpha(color, FADED), alpha(color, fill), Shader.TileMode.CLAMP);
     }
 
     private void drawPrice(Canvas canvas) {
@@ -337,10 +375,16 @@ final class PerformanceChartPainter {
     private String dateLabel(long at) { return dateFormat.format(Instant.ofEpochMilli(at)); }
 
     private String axis(double v) {
-        if (type == ChartType.RETURN) return String.format(Locale.US, step < 1 ? "%+.1f%%" : "%+.0f%%", v);
-        if (v == 0) return Formats.compact(0);
-        String text = Formats.compact(v);
+        if (type == ChartType.RETURN) return String.format(Locale.US, "%+." + Formats.markDecimals(step) + "f%%", v);
+        String text = Formats.compactMark(v, step);
         return type == ChartType.PROFIT && v > 0 ? "+" + text : text;
+    }
+
+    /** The values the axis is marked at, in USD (percent for return): round amounts of the currency shown. */
+    private double[] marks() {
+        double[] marks = scale.marks();
+        for (int i = 0; i < marks.length; i++) marks[i] /= perUsd;
+        return marks;
     }
 
     // ------------------------------------------------------------------ selection

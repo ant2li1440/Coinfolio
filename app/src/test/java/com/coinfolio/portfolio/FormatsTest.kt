@@ -147,6 +147,30 @@ class FormatsTest {
         assertEquals("$950", Formats.compact(950.0))
     }
 
+    /** A chart's axis mark shows every decimal its step needs and no more: `$1,25K`, not `$1,2K`. */
+    @Test fun axisMarksShowTheDecimalsTheirStepNeeds() {
+        assertEquals("$1K", Formats.compactMark(1000.0, 250.0))
+        assertEquals("$1,25K", Formats.compactMark(1250.0, 250.0))
+        assertEquals("$750", Formats.compactMark(750.0, 250.0))
+        assertEquals("$102,5K", Formats.compactMark(102_500.0, 2_500.0))
+        assertEquals("−$1,5M", Formats.compactMark(-1_500_000.0, 500_000.0))
+        assertEquals("$10,5", Formats.compactMark(10.5, 0.5))
+        assertEquals("$1\u202F005", Formats.compactMark(1005.0, 5.0))
+        assertEquals("$0", Formats.compactMark(0.0, 0.25))
+        assertEquals(0, Formats.markDecimals(25.0))
+        assertEquals(1, Formats.markDecimals(2.5))
+        assertEquals(2, Formats.markDecimals(0.25))
+    }
+
+    /** In another currency an axis is marked at its round amounts, worked out from dollars. */
+    @Test fun axisMarksInAnotherCurrency() {
+        Formats.rates = mapOf("RUB" to 92.5)
+        try {
+            Formats.currency = "RUB"
+            assertEquals("1,25M ₽", Formats.compactMark(1_250_000 / 92.5, 250_000 / 92.5))
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+    }
+
     @Test fun displayCurrenciesConvertFromUsd() {
         Formats.rates = mapOf("RUB" to 90.0, "EUR" to 0.9, "BTC" to 1 / 50000.0)
         try {
