@@ -3,14 +3,16 @@ package com.coinfolio.portfolio
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.coinfolio.portfolio.ui.purchases.Ends
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,21 +42,28 @@ class StackedLineTest {
         controller.pause().stop().destroy()
     }
 
-    /** Where [left] and [right] are put by Ends in a line [width] dp wide. */
+    /**
+     * Where [left] and [right] are put by Ends in a line [width] dp wide, in the line. The line is that wide whatever
+     * room the window gives it, and the places are read in the line, not clipped to the window: in a long run of
+     * tests the window sometimes lays the line out with no room at all, and every place in it was then 0.
+     */
     private fun ends(left: String, right: String, width: Int): Pair<Rect, Rect> {
         var start: Rect? = null
         var end: Rect? = null
         activity.setContent {
-            Box(Modifier.width(width.dp)) {
+            Box(Modifier.requiredWidth(width.dp)) {
                 Ends(
-                    { Text(left, Modifier.onGloballyPositioned { start = it.boundsInRoot() }, softWrap = false) },
-                    { Text(right, Modifier.onGloballyPositioned { end = it.boundsInRoot() }, softWrap = false) },
+                    { Text(left, Modifier.onGloballyPositioned { start = it.inLine() }, softWrap = false) },
+                    { Text(right, Modifier.onGloballyPositioned { end = it.inLine() }, softWrap = false) },
                 )
             }
         }
         compose.waitForIdle()
         return checkNotNull(start) { "The left text was placed" } to checkNotNull(end) { "The right one was" }
     }
+
+    /** Where this text is in the line that holds it. */
+    private fun LayoutCoordinates.inLine() = Rect(positionInParent(), size.toSize())
 
     @Test fun twoThatFitStandAtTheEndsAtTheirOwnWidth() {
         val (alone, _) = ends(DATE, "", WIDE)
