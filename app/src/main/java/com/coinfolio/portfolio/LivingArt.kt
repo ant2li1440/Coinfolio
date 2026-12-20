@@ -60,14 +60,18 @@ object LivingArt {
     class Art(val name: String, val category: String, val res: Int)
 
     private const val PREFS = "coinfolio_living_art_v1"
-    private val catalog: List<Art> by lazy {
-        R.drawable::class.java.fields.mapNotNull { field ->
-            val name = field.name
-            if (!name.startsWith("art_")) return@mapNotNull null
-            val category = name.removePrefix("art_").substringBeforeLast('_')
-            if (category !in CATEGORIES) null else Art(name, category, field.getInt(null))
-        }.sortedBy { it.name }
-    }
+
+    /**
+     * Every artwork (res/drawable-nodpi/art_<category>_<n>), by name. Listed here, not looked up among R.drawable's
+     * fields at run time: the release build (R8) drops those fields, and the app then found no artwork at all.
+     */
+    private val catalog: List<Art> = listOf(
+        "art_granite_black_1" to R.drawable.art_granite_black_1,
+        "art_marble_burgundy_1" to R.drawable.art_marble_burgundy_1,
+        "art_marble_emerald_1" to R.drawable.art_marble_emerald_1,
+        "art_marble_white_1" to R.drawable.art_marble_white_1,
+        "art_marble_white_2" to R.drawable.art_marble_white_2,
+    ).map { (name, res) -> Art(name, name.removePrefix("art_").substringBeforeLast('_'), res) }
     private val chosen = HashMap<String, Pair<String?, Art>>()
 
     @JvmStatic fun all(): List<Art> = catalog
@@ -250,18 +254,25 @@ object HeroArt {
         val focus: Float,
     )
 
-    private val focus = mapOf(
-        "hero_light_1" to .78f, "hero_light_2" to .32f, "hero_light_3" to .30f,
-        "hero_light_4" to .38f, "hero_light_5" to .66f,
-        "hero_dark_1" to .36f, "hero_dark_2" to .70f, "hero_dark_3" to .50f,
-        "hero_dark_4" to .50f, "hero_dark_5" to .62f,
+    /**
+     * Every header picture (res/drawable-nodpi/hero_<theme>_<n>), by name, with where its subject is. Listed here,
+     * not looked up among R.drawable's fields at run time: the release build (R8) drops those fields.
+     */
+    private val catalog: List<Hero> = listOf(
+        Hero("hero_dark_1", R.drawable.hero_dark_1, .36f),
+        Hero("hero_dark_2", R.drawable.hero_dark_2, .70f),
+        Hero("hero_dark_3", R.drawable.hero_dark_3, .50f),
+        Hero("hero_dark_4", R.drawable.hero_dark_4, .50f),
+        Hero("hero_dark_5", R.drawable.hero_dark_5, .62f),
+        Hero("hero_light_1", R.drawable.hero_light_1, .78f),
+        Hero("hero_light_2", R.drawable.hero_light_2, .32f),
+        Hero("hero_light_3", R.drawable.hero_light_3, .30f),
+        Hero("hero_light_4", R.drawable.hero_light_4, .38f),
+        Hero("hero_light_5", R.drawable.hero_light_5, .66f),
     )
 
-    private val catalog: List<Hero> by lazy {
-        R.drawable::class.java.fields.mapNotNull { f ->
-            if (!f.name.startsWith("hero_")) null else Hero(f.name, f.getInt(null), focus[f.name] ?: .5f)
-        }.sortedBy { it.name }
-    }
+    /** Every header picture, in name order. */
+    @JvmStatic fun all(): List<Hero> = catalog
     private var chosen: Pair<String, Hero>? = null
 
     /** The artwork for this theme, following the Living Art settings (off, per launch, daily, fixed). */
