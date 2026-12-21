@@ -122,8 +122,8 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
     /** How a change of theme spreads over the view, the system bars' strips too. */
     val themeReveal = ThemeReveal()
 
-    /** Two fingers over the page's chart step its period: followed here, above the page drawn anew at each step. */
-    val pinch = PinchSteps()
+    /** Two fingers over the page's chart stretch it: followed here, above the chart and the page drawn anew. */
+    val pinch = PinchZoom()
 
     override val shouldCreateCompositionOnAttachedToWindow: Boolean get() = false
 
@@ -144,7 +144,7 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
                             },
                         propagateMinConstraints = true,
                     ) {
-                        CompositionLocalProvider(LocalPinchSteps provides pinch) { Page() }
+                        CompositionLocalProvider(LocalPinchZoom provides pinch) { Page() }
                     }
                     under.value?.Content()
                 },

@@ -14,11 +14,14 @@ import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
 import java.time.LocalDate
 import java.util.function.BooleanSupplier
+import java.util.function.LongSupplier
+import kotlin.math.roundToInt
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -206,22 +209,97 @@ class HistoryChartsTest {
         assertEquals("Counted once, with the others: only the two choices redraw", 3, renders)
     }
 
-    /** Two fingers step the period one at a time, as far as the periods go; each step draws the page again. */
-    @Test fun aStepTakesTheNextPeriodAsFarAsThePeriodsGo() {
-        assertEquals(PerformanceSeries.H_ALL, history.horizon())
-        assertFalse("Nothing longer than All", history.step(1))
-        assertEquals("Nothing drawn again", 0, renders)
-        val shorter = List(PERIODS.size - 1) {
-            assertTrue(history.step(-1))
-            history.horizon()
-        }
-        assertEquals(listOf("3y", "1y", "3m", "1m", "7d", "1d"), shorter)
-        assertFalse("Nothing shorter than 24h", history.step(-1))
-        assertEquals("Each step drew the page again", PERIODS.size - 1, renders)
-        assertTrue(history.step(2))
-        assertEquals("Two steps at once", "1m", history.horizon())
-        assertTrue("As far as the periods go", history.step(PERIODS.size))
-        assertEquals(PerformanceSeries.H_ALL, history.horizon())
+    /** [held] counts its charts at noon of [STRETCH_DAY], whatever the day the test runs on. */
+    private fun holdTheClock() {
+        val noon = LocalDate.parse(STRETCH_DAY).toEpochDay() * DAY_MS + NOON_MS
+        HistoryCharts::class.java.getDeclaredField("chartClock").apply { isAccessible = true }
+            .set(held, LongSupplier { noon })
+    }
+
+    /** The period chosen in the row of periods of [page]; null when none is. */
+    private fun chosen(page: View) = PERIODS.firstOrNull { UiNodes.find(page, "Период: $it, выбрано") != null }
+
+    /**
+     * Two fingers stretch the chart on screen in its place: twice as far apart they leave a quarter of the days,
+     * none of the periods is the chosen one, and the page is not drawn again. A period chosen shows it again.
+     */
+    @Test fun twoFingersStretchTheChartInItsPlace() {
+        holdTheClock()
+        assertFalse("No chart on screen to stretch", held.zoom(2f))
+        drawThePortfolioChart()
+        calculate()
+        val card = held.card(null, emptyList())
+        val page = shown(panel().apply { addView(drawn(card)) })
+        val whole = held.portfolioAllTime()!!.days()
+        val before = card.block
+        assertNotNull(before)
+        assertEquals("Всё", chosen(page))
+        assertFalse("Nothing longer than all", held.zoom(.5f))
+        assertSame("The chart stays", before, card.block)
+
+        renders = 0
+        held.zoom(2f)
+        assertEquals("A quarter of the days", (whole / 4.0).roundToInt(), held.window())
+        assertEquals("The period chosen before is kept for later", PerformanceSeries.H_ALL, held.horizon())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotSame("Another chart in the panel", before, card.block)
+        assertNull("No period is the chosen one", chosen(page))
+        assertTrue("The chart is drawn", UiNodes.all(page).any { it.description.startsWith("График стоимости") })
+        assertEquals("The page is not drawn again", 0, renders)
+
+        assertTrue(UiNodes.find(page, "Период: 1м")!!.click())
+        assertEquals("A period chosen is shown, not the days", 0, held.window())
+        assertEquals("1m", held.horizon())
+        assertEquals("And draws the page again", 1, renders)
+    }
+
+    /**
+     * A chart stretched over a longer history and then shown for a shorter one shows all of the shorter: «Всё» is
+     * the chosen period, though the days are kept for the longer history.
+     */
+    @Test fun aChartStretchedPastTheHistoryShownIsTheWholeOfIt() {
+        holdTheClock()
+        drawThePortfolioChart()
+        calculate()
+        val whole = held.portfolioAllTime()!!.days()
+        fun page() = shown(panel().apply { addView(drawn(held.card(null, emptyList()))) })
+        held.setWindow(whole - 1)
+        assertNull("A day less than all: none of the periods", chosen(page()))
+        held.setWindow(whole + LONGER_BY)
+        val page = page()
+        assertEquals("Всё", chosen(page))
+        assertEquals("The days are kept", whole + LONGER_BY, held.window())
+        assertTrue("The chart is drawn", UiNodes.all(page).any { it.description.startsWith("График стоимости") })
+    }
+
+    /**
+     * Fingers spread on leave 7 days at the least, the 7 day period; spread farther still, they step to the 24
+     * hours, and pinched together over those, back to the 7 days: the page is drawn again at each of the two.
+     */
+    @Test fun pastSevenDaysTwoFingersStepToThe24HoursAndBack() {
+        holdTheClock()
+        drawThePortfolioChart()
+        calculate()
+        val card = held.card(null, emptyList())
+        val page = shown(panel().apply { addView(drawn(card)) })
+        renders = 0
+        var moves = 0
+        while (held.horizon() != "7d" && moves++ < MOVES) held.zoom(SMALL_MOVE)
+        assertEquals("7d", held.horizon())
+        assertEquals(0, held.window())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("7д", chosen(page))
+        assertEquals("All the way in its place", 0, renders)
+
+        assertFalse("A little farther: still 7 days", held.zoom(SMALL_MOVE))
+        assertEquals("7d", held.horizon())
+        assertTrue("Half of them: the 24 hours, felt", held.zoom(1.5f))
+        assertEquals("1d", held.horizon())
+        assertEquals("The page is drawn again for the hours", 1, renders)
+        assertFalse("Nothing shorter", held.zoom(2f))
+        assertTrue("Twice as long: the days again, felt", held.zoom(.7f))
+        assertEquals("7d", held.horizon())
+        assertEquals(2, renders)
     }
 
     @Test fun aChartOfTheLedgerBeforeItChangedIsNotShownAndTheNewOneIsCalculated() {
@@ -359,5 +437,17 @@ class HistoryChartsTest {
     private companion object {
         /** The periods offered, in order. */
         val PERIODS = listOf("24ч", "7д", "1м", "3м", "1г", "3г", "Всё")
+
+        /** A day the stretched charts are counted on: 275 days from the purchase, none of the periods' days. */
+        const val STRETCH_DAY = "2026-07-02"
+        const val DAY_MS = 86_400_000L
+        const val NOON_MS = 43_200_000L
+
+        /** The fingers a twentieth farther apart, and more such moves than 275 days need to come down to 7. */
+        const val SMALL_MOVE = 1.05f
+        const val MOVES = 200
+
+        /** Days more than the history has. */
+        const val LONGER_BY = 100
     }
 }

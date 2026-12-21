@@ -43,8 +43,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.coinfolio.portfolio.domain.PerformanceSeries
-import com.coinfolio.portfolio.ui.kit.LocalPinchSteps
-import com.coinfolio.portfolio.ui.kit.PinchSteps
+import com.coinfolio.portfolio.ui.kit.LocalPinchZoom
+import com.coinfolio.portfolio.ui.kit.PinchZoom
 import com.coinfolio.portfolio.ui.kit.Settles
 import kotlin.math.abs
 import kotlin.math.pow
@@ -170,21 +170,30 @@ private val Decelerate = Easing { 1f - (1f - it).pow(DECELERATION) }
  * drag or a tap picks the date under the finger (the page keeps still meanwhile); a lifted finger and a screen
  * reader's click [click] it. It takes the keyboard's focus, as one control, under Android's focus highlight (drawn
  * at full strength while the chart fades in, as over a View), and the left and right arrows step through the
- * dates. On a page, two fingers spread or pinched over it [step] its period (PinchSteps): -1 a shorter one, 1 a
- * longer one.
+ * dates. On a page, two fingers spread or pinched over it [stretch] it (PinchZoom).
  */
 @Composable
 internal fun HistoryChart(
     chart: ChartState,
     modifier: Modifier,
     fingerDown: () -> Unit,
-    step: (Int) -> Boolean = { false },
+    stretch: PinchZoom.Stretch? = null,
     click: () -> Boolean,
 ) {
     chart.scope = rememberCoroutineScope()
-    val pinch = LocalPinchSteps.current
-    val stepNow by rememberUpdatedState(step)
-    val target = remember { PinchSteps.Target { stepNow(it) } }
+    val pinch = LocalPinchZoom.current
+    val stretchNow by rememberUpdatedState(stretch)
+    val target = remember {
+        PinchZoom.Target(
+            object : PinchZoom.Stretch {
+                override fun stretch(apart: Float) = stretchNow?.stretch(apart) ?: false
+
+                override fun rest() {
+                    stretchNow?.rest()
+                }
+            },
+        )
+    }
     if (pinch != null) {
         DisposableEffect(pinch, target) {
             pinch.hold(target)
@@ -241,7 +250,7 @@ private const val SLOP = 8
 /**
  * A finger moving sideways picks the dates under it ([pick] hears where) and keeps the page from
  * scrolling; lifted, it picks the date where it is and [click]s the chart. A touch the page takes over
- * picks nothing, nor does one that a second finger joins (a pinch, PinchSteps, takes it).
+ * picks nothing, nor does one that a second finger joins (a pinch, PinchZoom, takes it).
  */
 private suspend fun PointerInputScope.followFinger(click: () -> Unit, pick: (x: Float) -> Unit) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)

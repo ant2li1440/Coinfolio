@@ -41,6 +41,7 @@ final class SavedScreen {
         state.putBoolean("assetDetailsExpanded", a.assetDetailsExpanded);
         state.putString("selectedSection", a.nav.selectedSection);
         state.putString("historicalHorizon", a.services.history().horizon());
+        state.putInt("historicalWindow", a.services.history().window());
         a.services.files().save(state);
         a.formMemory.save(state);
     }

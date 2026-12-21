@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.ui.history.ChartTypeRows;
 import com.coinfolio.portfolio.ui.history.HistoryControlRows;
 import com.coinfolio.portfolio.ui.kit.OptionRow;
+import com.coinfolio.portfolio.ui.kit.PinchZoom;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -73,14 +74,34 @@ final class HistoryCharts {
     static final ChartType[] COIN_CHARTS = {ChartType.PRICE,
             ChartType.VALUE, ChartType.PROFIT};
 
+    /** The key a chart stretched to none of the periods is named by, where a period's chart has the period's. */
+    private static final String STRETCHED = "zoom";
+
     private static final class PreparedChart {
         final String key;
         final Map<String, PerformanceSeries.Frame> frames;
+        /** The history the frames are cut from, for the days between the periods; null when it failed. */
+        final PerformanceSeries series;
+        /** How many days each period counted in days is, the shortest first: what ChartZoom stretches between. */
+        final Map<String, Integer> spans = new LinkedHashMap<>();
 
-        PreparedChart(String key, Map<String, PerformanceSeries.Frame> frames) {
+        PreparedChart(String key, Map<String, PerformanceSeries.Frame> frames, PerformanceSeries series) {
             this.key = key;
             this.frames = frames;
+            this.series = series;
+            if (series == null) return;
+            for (String horizon : HISTORY_HORIZONS) {
+                PerformanceSeries.Frame frame = frames.get(horizon);
+                if (PerformanceSeries.H_ALL.equals(horizon)) spans.put(horizon, series.span());
+                else if (frame != null && !frame.hourly) spans.put(horizon, frame.days());
+            }
         }
+    }
+
+    /** What the calculation of a chart answers: the history and its frame of each period. */
+    private static final class Calculated {
+        final Map<String, PerformanceSeries.Frame> frames = new HashMap<>();
+        PerformanceSeries series;
     }
 
     private final Activity activity;
@@ -92,6 +113,22 @@ final class HistoryCharts {
 
     // The emulator tests read and set the fields below by name.
     private String historicalHorizon = PerformanceSeries.H_ALL;
+    /** The last days shown, while two fingers have stretched the chart to none of the periods; else 0. */
+    private int historicalWindow;
+    private final ChartZoom zoom = new ChartZoom();
+    /** Two fingers over the chart on screen (PinchZoom): they stretch it, and lift. */
+    private final PinchZoom.Stretch stretch = new PinchZoom.Stretch() {
+        @Override public boolean stretch(float apart) {
+            return zoom(apart);
+        }
+
+        @Override public void rest() {
+            zoom.rest();
+        }
+    };
+    /** The panel with the chart on screen and the coin it is of (null: the portfolio's); null without a chart. */
+    private HistoryPanel panelInView;
+    private String coinInView;
     /** Profit chart in percent of the money put in instead of dollars. */
     private boolean profitPercent;
     private ChartType portfolioChart = ChartType.VALUE;
@@ -137,6 +174,25 @@ final class HistoryCharts {
         if (PerformanceSeries.supported(horizon)) historicalHorizon = horizon;
     }
 
+    /** The last days shown while the chart is stretched to none of the periods; 0 while a period is shown. */
+    int window() {
+        return historicalWindow;
+    }
+
+    void setWindow(int days) {
+        historicalWindow = Math.max(0, days);
+    }
+
+    /** The 24 hours are shown: the chart of each hour's prices. */
+    private boolean hourly() {
+        return historicalWindow == 0 && PerformanceSeries.H_DAY.equals(historicalHorizon);
+    }
+
+    /** What names the chart shown, after its scope: its period, or that it is stretched to none. */
+    private String period() {
+        return historicalWindow > 0 ? STRETCHED : historicalHorizon;
+    }
+
     /** The chart types and profit units chosen on this device. */
     void loadPreferences() {
         SharedPreferences prefs = host.preferences();
@@ -166,6 +222,7 @@ final class HistoryCharts {
     /** A new screen is being drawn: no chart is on it yet. */
     void beforeRender() {
         scopeInView = null;
+        panelInView = null;
         downloads.forgetProgressLabel();
     }
 
@@ -227,7 +284,7 @@ final class HistoryCharts {
     /** Past prices for the ledger's coins, once an hour and again when the network returns. */
     void requestAutomatic() {
         long now = chartClock.getAsLong();
-        downloads.request(now, historicalRevision + "/" + now / 3_600_000L, "1d".equals(historicalHorizon));
+        downloads.request(now, historicalRevision + "/" + now / 3_600_000L, hourly());
     }
 
     private PreparedChart prepare(String scope, String coin) {
@@ -250,19 +307,20 @@ final class HistoryCharts {
         // (afterRender), the screen (destroy).
         // A cancelled calculation never answers, so its answer needs no checks.
         chartCalculation = reconstructionWork.submit(owner(), () -> {
-            Map<String, PerformanceSeries.Frame> frames = new HashMap<>();
+            Calculated chart = new Calculated();
             try {
                 PerformanceSeries series = DisplaySeries.build(buys, operations, daily, hourly, live, at, now,
                         coin, display);
-                for (String horizon : HISTORY_HORIZONS) frames.put(horizon, series.frame(horizon));
+                for (String horizon : HISTORY_HORIZONS) chart.frames.put(horizon, series.frame(horizon));
+                chart.series = series;
             } catch (RuntimeException invalid) {
                 android.util.Log.w("AuroraHistory", "Could not prepare chart", invalid);
-                frames.clear();
+                chart.frames.clear();
             }
-            return frames;
-        }, frames -> {
+            return chart;
+        }, chart -> {
             pendingChart = null;
-            readyCharts.put(scope, new PreparedChart(key, frames));
+            readyCharts.put(scope, new PreparedChart(key, chart.frames, chart.series));
             if (scope.equals(scopeInView)) host.requestRender();
         });
         return previous;
@@ -307,42 +365,84 @@ final class HistoryCharts {
             panel.note(Texts.get(activity, R.string.preparing_history), 12, muted);
             return;
         }
-        PerformanceSeries.Frame frame = ready.frames.get(historicalHorizon);
+        PerformanceSeries.Frame frame = frame(ready);
         if (frame == null) {
             panel.note(Texts.get(activity, R.string.history_failed), 13, kit.tone(kit.negative));
             return;
         }
-        ChartType type = coin == null ? portfolioChart : coinChart;
-        if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
-        ChartBlock block = frame.firstValued() == null ? null
-                : host.chart().render(frame, coin, scope + "/" + historicalHorizon, type, this::step);
-        panel.chart(block, downloads.status(frame, frame.hourly));
+        panelInView = panel;
+        coinInView = coin;
+        panel.chart(block(frame, coin, false), downloads.status(frame, frame.hourly));
+    }
+
+    /** The frame shown of [ready]: the period's, or the last days the chart is stretched to. */
+    private PerformanceSeries.Frame frame(PreparedChart ready) {
+        if (historicalWindow > 0 && ready.series != null) return ready.series.frame(historicalWindow);
+        return ready.frames.get(historicalHorizon);
     }
 
     /**
-     * The period [steps] shorter (negative) or longer than the one shown, as far as the periods go, and the page drawn
-     * again with it, as a chosen period draws it. False when the period stays: the shortest or the longest is shown.
+     * The chart of [frame] for the panel in view, of [coin] or the portfolio; null when the frame has no value to
+     * show. [stretched]: it takes the place of the chart on screen as two fingers stretch it.
      */
-    boolean step(int steps) {
-        int last = HISTORY_HORIZONS.length - 1;
-        int now = Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon);
-        int next = Math.max(0, Math.min(last, (now < 0 ? last : now) + steps));
-        if (next == now) return false;
-        historicalHorizon = HISTORY_HORIZONS[next];
-        host.render();
-        return true;
+    private ChartBlock block(PerformanceSeries.Frame frame, String coin, boolean stretched) {
+        if (frame.firstValued() == null) return null;
+        ChartType type = coin == null ? portfolioChart : coinChart;
+        if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
+        return host.chart().render(frame, coin, scopeInView + "/" + period(), type, stretch, stretched);
     }
 
-    /** The periods and the chart types at the head of the panel. */
+    /**
+     * Two fingers over the chart on screen are [apart] times farther apart than a moment ago (below 1: closer): it
+     * shows fewer of the last days (more), from the whole history down to 7 days and, past them, the 24 hours, as
+     * ChartZoom counts them. The chart is drawn again in its place, with the periods over it and the lines under it,
+     * the page around it as it is; between the days and the 24 hours the page is drawn again, as a chosen period
+     * draws it. True when a period offered was reached or passed.
+     */
+    boolean zoom(float apart) {
+        PreparedChart ready = scopeInView == null ? null : readyCharts.get(scopeInView);
+        if (ready == null || ready.series == null) return false;
+        ChartZoom.Shown to = zoom.pinch(apart, historicalHorizon, historicalWindow, ready.spans);
+        if (to == null) return false;
+        boolean hours = hourly();
+        String from = period();
+        if (to.getPeriod() != null) historicalHorizon = to.getPeriod();
+        historicalWindow = to.getDays();
+        PerformanceSeries.Frame frame = frame(ready);
+        if (hours != hourly() || panelInView == null || frame == null) {
+            host.render();
+            return to.getTick();
+        }
+        // The date chosen stays the one chosen while the chart stretches under it.
+        if (!from.equals(period())) host.chart().carry(scopeInView + "/" + from, scopeInView + "/" + period());
+        panelInView.setControls(controls(coinInView));
+        panelInView.chart(block(frame, coinInView, true), downloads.status(frame, frame.hourly));
+        return to.getTick();
+    }
+
+    /** The periods and the chart types at the head of the panel; no period is the chosen one of a stretched chart. */
     private HistoryControlRows controls(String coin) {
-        int selected = Math.max(0, Arrays.asList(HISTORY_HORIZONS).indexOf(historicalHorizon));
+        List<String> horizons = Arrays.asList(HISTORY_HORIZONS);
+        int selected = Math.max(0, horizons.indexOf(historicalHorizon));
+        // A stretched chart is none of the periods, unless its days are all that this history has.
+        if (historicalWindow > 0) selected = whole(coin) ? horizons.indexOf(PerformanceSeries.H_ALL) : -1;
         List<String> labels = new ArrayList<>();
         for (int label : HISTORY_LABELS) labels.add(Texts.get(activity, label));
         OptionRow periods = new OptionRow(labels, selected, Texts.get(activity, R.string.period_said));
         return new HistoryControlRows(periods, index -> {
             historicalHorizon = HISTORY_HORIZONS[index];
+            historicalWindow = 0;
             host.render();
         }, chartTypes(coin));
+    }
+
+    /**
+     * The days the chart is stretched to are all the history of [coin] (null: the portfolio's) has, or more: a
+     * chart stretched over a longer history, then shown for a shorter one.
+     */
+    private boolean whole(String coin) {
+        PreparedChart ready = readyCharts.get(coin == null ? "portfolio" : "asset/" + coin);
+        return ready != null && ready.series != null && historicalWindow >= ready.series.span();
     }
 
     /** The chart types of the portfolio's or a coin's chart, and the profit units while profit is shown. */

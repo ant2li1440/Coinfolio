@@ -145,6 +145,9 @@ class HistoryPanelLookTest {
 
         const val LARGER_TYPE = 1.3f
 
+        /** The days of a chart stretched between a month and three months. */
+        const val STRETCHED_DAYS = 45
+
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
         /** How far under the view over it each page places the history panel, in dp. */
@@ -165,6 +168,8 @@ class HistoryPanelLookTest {
                 ),
             ),
             Scene("portfolio day", set = mapOf("historicalHorizon" to "1d")),
+            // Two fingers have stretched the chart to 45 days: none of the periods is the chosen one.
+            Scene("portfolio stretched", set = mapOf("historicalWindow" to STRETCHED_DAYS)),
             Scene("coin", coin = COIN),
             Scene("coin page", Page.COIN, COIN),
             Scene("analytics", Page.ANALYTICS),

@@ -206,6 +206,38 @@ class ChartPanelTest {
         assertEquals("The date tapped is kept", before, UiNodes.texts(again).first().value)
     }
 
+    /**
+     * The date chosen on a chart is carried to the chart two fingers stretch it to, which is named otherwise: the
+     * stretched chart shows that date. A chart with no date chosen leaves the latest on the one stretched from it.
+     */
+    @Test fun theDateChosenIsCarriedToTheChartStretchedFromIt() {
+        val full = LinearLayout(activity)
+        activity.setContentView(full)
+        val frame = frame()
+        render(full, frame, "portfolio/1m")
+        idle()
+        val chart = UiNodes.all(full).last()
+        assertTrue(chart.focus())
+        chart.holder.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT))
+        chart.holder.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT))
+        idle()
+        assertTrue(chart.click())
+        val chosen = ChartPanel.axisTime(activity, frame.points[frame.points.size - 2].at, false)
+
+        fun stretched(): String {
+            val page = LinearLayout(activity)
+            activity.setContentView(page)
+            val block = panel.render(frame, null, "portfolio/zoom", ChartType.VALUE, null, true)
+            page.addView(blockView(activity, block), LinearLayout.LayoutParams(-1, -2))
+            idle()
+            return UiNodes.texts(page).first().value
+        }
+        panel.carry("portfolio/1m", "portfolio/zoom")
+        assertEquals("The date chosen before the stretch", chosen, stretched())
+        panel.carry("portfolio/7d", "portfolio/zoom")
+        assertEquals("Сейчас · 01.03.2025\u00A012:00\u00A0UTC", stretched())
+    }
+
     private companion object {
         /** The calendar is an icon button: a 48dp square. */
         const val CALENDAR_DP = 48

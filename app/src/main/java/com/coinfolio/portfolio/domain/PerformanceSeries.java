@@ -124,6 +124,11 @@ public final class PerformanceSeries {
             return null;
         }
 
+        /** How many days a frame of days is, from the day it starts to the day it ends. */
+        public int days() {
+            return (int) (Math.floorDiv(end, DAY_MS) - Math.floorDiv(start, DAY_MS)) + 1;
+        }
+
         /** Time-weighted return since the start of this frame, in percent. */
         public Double twr(Point p) { return p == null || !p.valued() ? null : 100 * (p.growth / baseGrowth - 1); }
 
@@ -292,7 +297,7 @@ public final class PerformanceSeries {
 
     public Frame frame(String horizon) {
         if (H_DAY.equals(horizon)) return new Frame(hours, tradesBetween(now - DAY_MS, now), now - DAY_MS, now, true);
-        LocalDate today = LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS));
+        LocalDate today = today();
         LocalDate start;
         switch (horizon == null ? H_ALL : horizon) {
             case H_WEEK: start = today.minusDays(6); break;
@@ -300,8 +305,35 @@ public final class PerformanceSeries {
             case H_QUARTER: start = today.minusMonths(3).plusDays(1); break;
             case H_YEAR: start = today.minusYears(1).plusDays(1); break;
             case H_3Y: start = today.minusYears(3).plusDays(1); break;
-            default: start = days.isEmpty() ? today : LocalDate.ofEpochDay(Math.floorDiv(days.get(0).at, DAY_MS));
+            default: start = firstDay();
         }
+        return since(start);
+    }
+
+    /**
+     * The last [count] days, today among them, as a frame: for 7 the frame of the 7 day period, for [span] the
+     * frame of the whole history. A window between the periods offered, as two fingers stretch the chart to it.
+     */
+    public Frame frame(int count) {
+        return since(today().minusDays(Math.max(1, count) - 1L));
+    }
+
+    /** How many days the whole history is, from its first day to today; 1 without any. */
+    public int span() {
+        return (int) (today().toEpochDay() - firstDay().toEpochDay()) + 1;
+    }
+
+    private LocalDate today() {
+        return LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS));
+    }
+
+    /** The day of the first point; today without any. */
+    private LocalDate firstDay() {
+        return days.isEmpty() ? today() : LocalDate.ofEpochDay(Math.floorDiv(days.get(0).at, DAY_MS));
+    }
+
+    /** The days from [start] on. */
+    private Frame since(LocalDate start) {
         long from = start.toEpochDay() * DAY_MS;
         List<Point> window = new ArrayList<>();
         for (Point p : days) if (p.at >= from) window.add(p);
