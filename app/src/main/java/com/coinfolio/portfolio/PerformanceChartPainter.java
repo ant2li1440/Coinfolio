@@ -4,9 +4,9 @@ import com.coinfolio.portfolio.domain.*;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
@@ -21,7 +21,9 @@ import java.util.Locale;
 /**
  * Draws one chart of a {@link PerformanceSeries.Frame} in one of the styles of
  * {@link ChartType} on an Android canvas, and maps the chart's places to its dates.
- * Lines break wherever a point has no valuation; nothing is interpolated.
+ * The plot spans the dates the chart has a value for, so it fills its width whatever part of the period is known.
+ * Lines break wherever a point has no valuation: a dashed bridge joins the two sides of such a gap, and no value
+ * is made up for the dates inside it.
  */
 final class PerformanceChartPainter {
     private interface Series { Double of(PerformanceSeries.Point p); }
@@ -30,8 +32,10 @@ final class PerformanceChartPainter {
     private static final double LEAST_SHARE = 0.02;
     /** The least span of the return chart's axis, in percentage points. */
     private static final double RETURN_LEAST_SPAN = 2;
-    /** The opacity of an area's fill along the zero line, fading in to its full opacity at the line's farthest. */
-    private static final int FADED = 0x10;
+    /** How far from its line a band of colour reaches, in dp. */
+    private static final float BAND_DP = 56;
+    /** A band's opacity [BAND_MIDWAY] of the way out, as a share of its opacity at the line: it thins out fast. */
+    private static final float BAND_MIDWAY = 0.45f, BAND_MIDWAY_SHARE = 0.38f;
 
     private final Context context;
     private final PerformanceSeries.Frame frame;
@@ -39,10 +43,15 @@ final class PerformanceChartPainter {
     private final AuroraTheme.Palette palette;
     private final List<PerformanceSeries.Point> points;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), label = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final DashPathEffect dash;
+    /** Draws the bands: whole pixels, so the pieces of a band meet without a seam. */
+    private final Paint wash = new Paint();
+    private final Matrix along = new Matrix();
+    private final DashPathEffect dash, dots;
     private final float density;
     private final DateTimeFormatter dateFormat;
     private float left, right, top, bottom;
+    /** The dates the plot spans: from the first to the last one the chart has a value for. */
+    private long from, to;
     private ChartScale scale;
     private double low, high, step;
     /** Units of the currency shown per USD (1 for return, in percent): the axis is marked at its round amounts. */
@@ -55,11 +64,13 @@ final class PerformanceChartPainter {
         this.points = frame.points;
         density = context.getResources().getDisplayMetrics().density;
         dash = new DashPathEffect(new float[]{5 * density, 4 * density}, 0);
+        dots = new DashPathEffect(new float[]{1.5f * density, 4 * density}, 0);
         dateFormat = (frame.hourly ? DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
                 : Texts.dates(context, R.string.date_chart_day)).withZone(ZoneOffset.UTC);
         label.setTextSize(10 * context.getResources().getDisplayMetrics().scaledDensity);
         label.setColor(palette.muted);
         computeRange();
+        computeSpan();
     }
 
     // ------------------------------------------------------------------ data
@@ -125,6 +136,21 @@ final class PerformanceChartPainter {
         step = scale.getStep() / perUsd;
     }
 
+    /** The plot spans the dates with a value; the whole period when there is none. */
+    private void computeSpan() {
+        from = frame.start;
+        to = frame.end;
+        Long first = null, last = null;
+        for (PerformanceSeries.Point p : points) {
+            if (primary(p) == null) continue;
+            if (first == null) first = p.at;
+            last = p.at;
+        }
+        if (first == null) return;
+        from = Math.max(frame.start, first);
+        to = Math.min(frame.end, Math.max(last, from));
+    }
+
     static double niceStep(double range, int count) {
         double raw = range / count;
         if (!(raw > 0) || !Double.isFinite(raw)) return 1;
@@ -147,7 +173,7 @@ final class PerformanceChartPainter {
     }
 
     private float x(long at) {
-        long start = frame.start, end = Math.max(frame.end, start + 1);
+        long start = from, end = Math.max(to, start + 1);
         return left + (right - left) * (float) ((double) (at - start) / (end - start));
     }
 
@@ -227,6 +253,33 @@ final class PerformanceChartPainter {
         return path;
     }
 
+    /** The gaps of [series], each as a straight line from the last value before it to the first one after it. */
+    private Path bridges(Series series) {
+        Path path = new Path();
+        boolean seen = false, gap = false;
+        float lastX = 0, lastY = 0;
+        for (PerformanceSeries.Point p : points) {
+            Double v = series.of(p);
+            if (v == null || !Double.isFinite(v)) { gap = seen; continue; }
+            float px = x(p.at), py = y(v);
+            if (gap) { path.moveTo(lastX, lastY); path.lineTo(px, py); }
+            seen = true; gap = false; lastX = px; lastY = py;
+        }
+        return path;
+    }
+
+    /** The line of [series] in [color], [width] dp wide, with a faint dotted bridge over each of its gaps. */
+    private void line(Canvas canvas, Series series, int color, float width) {
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setColor(alpha(color, 0x80));
+        paint.setStrokeWidth(1.2f * density);
+        paint.setPathEffect(dots);
+        canvas.drawPath(bridges(series), paint);
+        paint.setPathEffect(null);
+        stroke(canvas, path(series, false), color, width, false);
+    }
+
     private void stroke(Canvas canvas, Path path, int color, float width, boolean dashed) {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeJoin(Paint.Join.ROUND);
@@ -241,95 +294,95 @@ final class PerformanceChartPainter {
     private int alpha(int color, int alpha) { return (color & 0x00ffffff) | (alpha << 24); }
 
     private void drawValue(Canvas canvas) {
-        Path gain = new Path(), loss = new Path();
+        Shader gain = glow(palette.positive, 0x4d, true), loss = glow(palette.negative, 0x4d, false);
         PerformanceSeries.Point previous = null;
         for (PerformanceSeries.Point p : points) {
             if (!p.valued()) { previous = null; continue; }
             if (previous != null) {
-                float x0 = x(previous.at), x1 = x(p.at);
-                Path target = (previous.value + p.value) / 2 >= previous.invested ? gain : loss;
-                target.moveTo(x0, y(previous.value));
-                target.lineTo(x1, y(p.value));
-                target.lineTo(x1, y(previous.invested));
-                target.lineTo(x0, y(previous.invested));
-                target.close();
+                boolean up = (previous.value + p.value) / 2 >= previous.invested;
+                band(canvas, x(previous.at), y(previous.value), x(p.at), y(p.value), y(previous.invested), up,
+                        up ? gain : loss);
             }
             previous = p;
         }
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(alpha(palette.positive, 0x33)); canvas.drawPath(gain, paint);
-        paint.setColor(alpha(palette.negative, 0x33)); canvas.drawPath(loss, paint);
         stroke(canvas, path(this::invested, true), palette.muted, 1.4f, true);
-        stroke(canvas, path(this::value, false), palette.chartLine, 1.6f, false);
+        line(canvas, this::value, palette.chartLine, 1.6f);
         legend(canvas, new String[]{text(R.string.value), text(R.string.put_in)},
                 new int[]{palette.accent, palette.muted}, new boolean[]{false, true});
     }
 
+    // ------------------------------------------------------------------ bands of colour
+
+    /**
+     * [color] as a band has it: at [fill] opacity along the line and thinning out to nothing a band's width
+     * [below] the line (above it otherwise). A deep fall or a large gain reads as a glow along the line and
+     * not as a block of colour.
+     */
+    private Shader glow(int color, int fill, boolean below) {
+        float reach = BAND_DP * density * (below ? 1 : -1);
+        int[] colors = {alpha(color, fill), alpha(color, Math.round(fill * BAND_MIDWAY_SHARE)), alpha(color, 0)};
+        return new LinearGradient(0, 0, 0, reach, colors, new float[]{0, BAND_MIDWAY, 1}, Shader.TileMode.CLAMP);
+    }
+
+    /**
+     * The band [glow] along the line from (x0, y0) to (x1, y1), on its side [below] it or above, and no farther
+     * than [level]: drawn sheared along the line, so the colour is as strong all along it.
+     */
+    private void band(Canvas canvas, float x0, float y0, float x1, float y1, float level, boolean below,
+                      Shader glow) {
+        int from = Math.round(x0), to = Math.round(x1);
+        if (to <= from) return;
+        float slope = (y1 - y0) / (x1 - x0), reach = BAND_DP * density;
+        canvas.save();
+        if (below) canvas.clipRect(from, top, to, level); else canvas.clipRect(from, level, to, bottom);
+        along.setSkew(0, slope);
+        along.postTranslate(0, y0 - slope * x0);
+        canvas.concat(along);
+        wash.setShader(glow);
+        canvas.drawRect(from, below ? 0 : -reach, to, below ? reach : 0, wash);
+        canvas.restore();
+    }
+
     private void drawProfit(Canvas canvas) {
-        aroundZero(canvas, this::profit, 0x55, 1.4f, text(R.string.profit_loss_dollars), palette.text);
+        aroundZero(canvas, this::profit, 0x66, 1.4f, text(R.string.profit_loss_dollars), palette.text);
     }
 
     /** Return on the money put in, as a percent area around zero (same look as the dollar profit). */
     private void drawReturn(Canvas canvas) {
-        aroundZero(canvas, this::roi, 0x40, 1.6f, text(R.string.profit_percent_of_invested), palette.chartLine);
+        aroundZero(canvas, this::roi, 0x59, 1.6f, text(R.string.profit_percent_of_invested), palette.chartLine);
     }
 
     /**
-     * [series] as a line over an area to zero, green above and red below, faint along zero and at [fill]
-     * opacity at the line's highest and lowest points, with a one-line legend [name] in [legendColor].
+     * [series] as a line with a band of colour on its side towards zero, green above zero and red below, at
+     * [fill] opacity along the line, with a one-line legend [name] in [legendColor].
      */
     private void aroundZero(Canvas canvas, Series series, int fill, float width, String name, int legendColor) {
-        Path area = new Path();
+        Shader gain = glow(palette.positive, fill, true), loss = glow(palette.negative, fill, false);
         float zero = y(0);
-        float highest = zero, lowest = zero;
         boolean open = false;
-        float lastX = 0;
+        float lastX = 0, lastY = 0;
         for (PerformanceSeries.Point p : points) {
             Double v = series.of(p);
-            if (v == null) {
-                if (open) { area.lineTo(lastX, zero); area.close(); open = false; }
-                continue;
-            }
+            if (v == null || !Double.isFinite(v)) { open = false; continue; }
             float px = x(p.at), py = y(v);
-            if (!open) { area.moveTo(px, zero); open = true; }
-            area.lineTo(px, py);
-            highest = Math.min(highest, py);
-            lowest = Math.max(lowest, py);
-            lastX = px;
+            if (open) {
+                // A line crossing zero has a band on either side of it, each on its own side of zero.
+                if (lastY < zero || py < zero) band(canvas, lastX, lastY, px, py, zero, true, gain);
+                if (lastY > zero || py > zero) band(canvas, lastX, lastY, px, py, zero, false, loss);
+            }
+            open = true; lastX = px; lastY = py;
         }
-        if (open) { area.lineTo(lastX, zero); area.close(); }
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Color.BLACK);
-        if (highest < zero) {
-            canvas.save(); canvas.clipRect(left, top, right, zero);
-            paint.setShader(fade(palette.positive, fill, zero, highest)); canvas.drawPath(area, paint);
-            canvas.restore();
-        }
-        if (lowest > zero) {
-            canvas.save(); canvas.clipRect(left, zero, right, bottom);
-            paint.setShader(fade(palette.negative, fill, zero, lowest)); canvas.drawPath(area, paint);
-            canvas.restore();
-        }
-        paint.setShader(null);
-        stroke(canvas, path(series, false), palette.chartLine, width, false);
+        line(canvas, series, palette.chartLine, width);
         legend(canvas, new String[]{name}, new int[]{legendColor}, new boolean[]{false});
-    }
-
-    /**
-     * [color] faint along the zero line at [from] and at [fill] opacity at the line's farthest point [to]: a deep
-     * fall (or a large gain) reads as the colour deepening towards the line, not as a block of colour.
-     */
-    private Shader fade(int color, int fill, float from, float to) {
-        return new LinearGradient(0, from, 0, to, alpha(color, FADED), alpha(color, fill), Shader.TileMode.CLAMP);
     }
 
     private void drawPrice(Canvas canvas) {
         stroke(canvas, path(this::breakEven, true), palette.muted, 1.4f, true);
-        stroke(canvas, path(this::price, false), palette.accent, 2f, false);
+        line(canvas, this::price, palette.accent, 2f);
         paint.setStyle(Paint.Style.FILL);
         for (PerformanceSeries.Trade t : frame.trades) {
             if (!(t.price > 0) || t.at < frame.start - PerformanceSeries.DAY_MS) continue;
-            float tx = x(Math.max(frame.start, Math.min(frame.end, t.at))), ty = y(t.price);
+            float tx = x(Math.max(from, Math.min(to, t.at))), ty = y(t.price);
             paint.setColor(palette.card);
             canvas.drawCircle(tx, ty, 6 * density, paint);
             paint.setColor(palette.positive);
@@ -362,12 +415,13 @@ final class PerformanceChartPainter {
     private void dates(Canvas canvas, int height) {
         float baseline = height - 3 * density;
         label.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText(dateLabel(frame.start), left, baseline, label);
+        canvas.drawText(dateLabel(from), left, baseline, label);
         label.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText(frame.hourly ? text(R.string.now_lower) : dateLabel(frame.end), right, baseline, label);
+        boolean now = frame.hourly && to == frame.end;
+        canvas.drawText(now ? text(R.string.now_lower) : dateLabel(to), right, baseline, label);
         if (right - left > 220 * density) {
             label.setTextAlign(Paint.Align.CENTER);
-            String middle = dateLabel(frame.start + (frame.end - frame.start) / 2);
+            String middle = dateLabel(from + (to - from) / 2);
             canvas.drawText(middle, (left + right) / 2, baseline, label);
         }
     }
@@ -392,6 +446,6 @@ final class PerformanceChartPainter {
     /** The date under [position], a distance in pixels from the chart's left edge. */
     int indexAt(float position) {
         double fraction = Math.max(0, Math.min(1, (position - left) / Math.max(1, right - left)));
-        return frame.nearest(frame.start + Math.round((frame.end - frame.start) * fraction));
+        return frame.nearest(from + Math.round((to - from) * fraction));
     }
 }
