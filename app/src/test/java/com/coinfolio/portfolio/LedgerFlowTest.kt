@@ -162,14 +162,14 @@ class LedgerFlowTest {
     }
 
     /**
-     * The choice of the coin of a new purchase kept before a recreation opens again, on the coin chosen in it, once the
-     * portfolio has loaded; the coin chosen there opens the purchase form for it, as before the recreation.
+     * The choice of the coin of a new purchase kept before a recreation opens again, with the words searched for in
+     * it, once the portfolio has loaded; the coin chosen there opens the purchase form for it, as before.
      */
     @Test fun theCoinChoiceKeptOpensAgainAndLeadsToThePurchase() {
         val form = Bundle().apply {
             putString("kind", "coinChoice")
             putBundle("args", Bundle().apply { putString("for", "purchase") })
-            putBundle("words", Bundle().apply { putStringArray("coin", arrayOf("ethereum")) })
+            putBundle("fields", Bundle().apply { putString("query", "eth") })
         }
         fixture.activity.formMemory.restore(Bundle().apply { putBundle("openForm", form) })
 
@@ -177,12 +177,15 @@ class LedgerFlowTest {
 
         val choice = ShadowDialog.getLatestDialog()
         assertTrue("The choice opens again", choice.isShowing)
-        assertEquals("Выберите монету", UiDialogs.title(choice))
         WindowFrames.drawAfterLayout(choice.window!!)
         compose.waitForIdleIfShown()
         idle()
-        assertEquals(listOf("Ethereum · ETH"), UiDropDowns.find(choice.window!!.decorView).shown)
-        assertTrue(UiDialogs.positive(choice).press())
+        val shown = UiNodes.texts(choice.window!!.decorView).map { it.value }
+        assertTrue(shown.toString(), shown.contains("Выберите монету"))
+        assertEquals(listOf("eth"), UiFields.all(choice.window!!.decorView).map { it.text })
+        // «eth» is in Tether too: the coin whose ticker starts with it comes first.
+        assertEquals(listOf("ethereum", "tether"), UiCoinChoice.listed(choice.window!!.decorView))
+        assertTrue(UiCoinChoice.pick(choice.window!!.decorView, "ethereum"))
         idle()
         val purchase = ShadowDialog.getLatestDialog()
         assertTrue("The purchase form opens", purchase !== choice && purchase.isShowing)

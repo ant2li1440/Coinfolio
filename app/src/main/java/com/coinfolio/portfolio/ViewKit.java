@@ -32,6 +32,7 @@ import com.coinfolio.portfolio.ui.kit.Surfaces;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrand;
 import com.coinfolio.portfolio.ui.portfolio.InnerBrands;
 import com.coinfolio.portfolio.ui.portfolio.SwitchPlaced;
+import com.coinfolio.portfolio.ui.purchases.CoinChoiceLook;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageLook;
 
 import java.util.ArrayList;
@@ -109,13 +110,6 @@ final class ViewKit {
     /** How the sign of [asset] looks: its disc, its letter's colour and where its logo comes from (KitCoinSign). */
     KitCoinSignLook coinSign(Portfolio.Asset asset) {
         return new KitCoinSignLook(asset.id, asset.name, asset.glyph, palette.raised, accent, logos);
-    }
-
-    /** The sign of each of [coins] as [coinSign] gives it now, in their order: for the list of «Выберите монету». */
-    List<KitCoinSignLook> coinSigns(List<Portfolio.Asset> coins) {
-        List<KitCoinSignLook> signs = new ArrayList<>();
-        for (Portfolio.Asset coin : coins) signs.add(coinSign(coin));
-        return signs;
     }
 
     /** What a row naming [asset] says: «name · symbol», and «ID: …» under them when [showId]. */
@@ -219,11 +213,12 @@ final class ViewKit {
 
     /**
      * The look of a form field sitting as [fit] says, in the current palette: as [formFieldLook], but a value in a
-     * purchase form's row (KitFieldFit.ROW) has no surface of its own, as its EditText had none.
+     * purchase form's row (KitFieldFit.ROW) has no surface of its own, as its EditText had none, and neither have the
+     * words searched for in a row (KitFieldFit.SEARCH).
      */
     KitFormFieldLook formFieldLook(KitFieldFit fit) {
-        Drawable surface = fit == KitFieldFit.ROW ? new ColorDrawable(Color.TRANSPARENT)
-                : interactiveSurface(palette.raised, palette.raised, line);
+        Drawable surface = fit == KitFieldFit.FORM ? interactiveSurface(palette.raised, palette.raised, line)
+                : new ColorDrawable(Color.TRANSPARENT);
         return new KitFormFieldLook(muted, new KitFieldLook(ink, muted, accent, surface, fit));
     }
 
@@ -255,6 +250,14 @@ final class ViewKit {
         return new PurchasePageLook(page, lightSurface(palette.card, palette.card, line, 12), ink, muted,
                 tone(negative), accent, palette.raised, formFieldLook(KitFieldFit.ROW), dialogButtonLook(false),
                 dialogButtonLook(true));
+    }
+
+    /**
+     * The look of «Выберите монету» ([CoinChoiceLook]) in the current palette: the purchase form's, and the words
+     * searched for as a value in a row of it, from the start of the row.
+     */
+    CoinChoiceLook coinChoiceLook() {
+        return new CoinChoiceLook(purchasePageLook(), formFieldLook(KitFieldFit.SEARCH));
     }
 
     /** The colours of a row of options ([OptionColors]) in the current palette. */

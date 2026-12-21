@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewTreeViewModelStoreOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
 import com.coinfolio.portfolio.ui.kit.KitDialogLook;
+import com.coinfolio.portfolio.ui.purchases.CoinChoicePageView;
 import com.coinfolio.portfolio.ui.purchases.PurchasePageView;
 
 import java.util.ArrayList;
@@ -170,6 +171,10 @@ final class AccountDialogs {
         if (view instanceof DatePicker) return;
         if (view instanceof PurchasePageView) {
             ((PurchasePageView) view).restyle(kit.purchasePageLook());
+            return;
+        }
+        if (view instanceof CoinChoicePageView) {
+            ((CoinChoicePageView) view).restyle(kit.coinChoiceLook());
             return;
         }
         Object role = view.getTag();

@@ -385,13 +385,14 @@ private const val VERY_WIDE = 1024 * 1024
  * An EditText's type in [fit]: Manrope at its size, in the interface's ordinary figures, with the font's own padding;
  * for a password, seen or not ([KitKeyboard.fixedWidth]), the system's monospace in its place, as setInputType gave a
  * password's EditText. A form's field takes its 18sp from the theme, in whole pixels; a purchase row's value has its
- * 15sp set (setTextSize), in pixels as they come, and ends at the end of its line (Gravity.RIGHT).
+ * 15sp set (setTextSize), in pixels as they come, and ends at the end of its line (Gravity.RIGHT); the words searched
+ * for are sized as a row's value and start at the start of their line.
  */
 @Composable
 private fun fieldType(fit: KitFieldFit, keyboard: KitKeyboard): TextStyle = TextStyle(
     fontFamily = if (keyboard.fixedWidth) FontFamily.Monospace else VogueType.body,
     fontWeight = FontWeight.Normal,
-    fontSize = if (fit == KitFieldFit.ROW) kitViewSize(fit.sp) else kitStyleSize(fit.sp),
+    fontSize = if (fit == KitFieldFit.FORM) kitStyleSize(fit.sp) else kitViewSize(fit.sp),
     textAlign = if (fit == KitFieldFit.ROW) TextAlign.End else TextAlign.Unspecified,
     platformStyle = PlatformTextStyle(includeFontPadding = true),
 )

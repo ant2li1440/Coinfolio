@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.kit.KitFieldFit
 import com.coinfolio.portfolio.ui.kit.KitOptions
 import com.coinfolio.portfolio.ui.kit.OptionRow
 import org.junit.After
@@ -57,15 +58,19 @@ class ViewKitTest {
     }
 
     /**
-     * A row naming a coin in a form says its name, and its ID when asked; the list of coins in «Выберите монету» says
-     * the same of each coin, in the theme's ink, beside the coin's sign.
+     * A row naming a coin in a form says its name, and its ID when asked, in the theme's ink, beside the coin's sign;
+     * «Выберите монету» draws its coins in the purchase form's colours, the words searched for from the start of
+     * their row.
      */
-    @Test fun aCoinRowSaysItsCoinInComposeAsTheListOfCoinsDoes() {
+    @Test fun aCoinRowSaysItsCoinAndTheChoiceOfCoinsIsDrawnAsThePurchaseForm() {
         val ethereum = Portfolio.asset("ethereum")
         assertEquals("Ethereum · ETH\nID: ethereum", ViewKit.assetTitle(ethereum, true))
         assertEquals("Ethereum · ETH", ViewKit.assetTitle(ethereum, false))
-        // The list of coins draws each name in the ink of the form it is in, beside its sign.
         assertEquals(kit.ink, kit.formLook().ink)
-        assertEquals(listOf("ethereum"), kit.coinSigns(listOf(ethereum)).map { it.id })
+        assertEquals("ethereum", kit.coinSign(ethereum).id)
+        val choice = kit.coinChoiceLook()
+        assertEquals(kit.purchasePageLook().ink, choice.page.ink)
+        assertEquals(kit.purchasePageLook().page, choice.page.page)
+        assertEquals(KitFieldFit.SEARCH, choice.search.field.fit)
     }
 }

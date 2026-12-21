@@ -27,9 +27,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * The choice of the coin of a new purchase across a recreation of the activity (FormMemory): the list with the coin
- * chosen in it, the search with what was typed to search for, and the coin's details as typed open again, and the
- * coin chosen in them goes where it went before.
+ * The choice of the coin of a new purchase across a recreation of the activity (FormMemory): the page of coins with
+ * the words searched for in it, the CoinGecko search with what was typed to search for, and the coin's details as
+ * typed open again, and the coin chosen in them goes where it went before.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -119,30 +119,44 @@ class CoinPickerMemoryTest {
         idle()
     }
 
-    @Test fun theCoinChosenInTheListOpensAgainChosenAndGoesOn() {
-        val dialog = open { picker.choose(kept()) { picked += it } }
-        assertTrue(UiDropDowns.find(dialog.window!!.decorView).open())
-        pass(FRAME_MS)
-        assertTrue(UiDropDowns.open(ComposeWindows.windows())!!.rows[1].click())
-        pass(FRAME_MS)
+    /** The ids of the coins [page] lists, from the top, once Compose has shown its last change. */
+    private fun coins(page: Dialog): List<String> {
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
+        return UiCoinChoice.listed(page.window!!.decorView)
+    }
+
+    /** The control of [page] a screen reader calls [description], once Compose has shown its last change. */
+    private fun control(page: Dialog, description: String): UiNodes.Node {
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
+        return UiNodes.find(page.window!!.decorView, description)!!
+    }
+
+    @Test fun theWordsSearchedForOpenAgainAndTheCoinFoundGoesOn() {
+        val page = open { picker.choose(kept()) { picked += it } }
+        type(page, listOf("eth"))
+        val kept = checkNotNull(state().getBundle(FormMemory.KEY))
+        assertEquals("coinChoice", kept.getString("kind"))
+        assertEquals("purchase", kept.getBundle("args")!!.getString("for"))
 
         val again = checkNotNull(recreated())
 
-        assertEquals("Выберите монету", UiDialogs.title(again))
-        Snapshot.sendApplyNotifications()
-        compose.waitForIdleIfShown()
-        assertEquals(listOf("Ethereum · ETH"), UiDropDowns.find(again.window!!.decorView).shown)
-        assertTrue(UiDialogs.positive(again).press())
+        assertTrue(texts(again).toString(), texts(again).contains("Выберите монету"))
+        assertEquals(listOf("eth"), fields(again).map { it.text })
+        assertEquals(listOf("ethereum"), coins(again))
+        assertTrue(UiCoinChoice.pick(again.window!!.decorView, "ethereum"))
         idle()
         assertEquals(listOf("ethereum"), picked.map { it.id })
     }
 
-    @Test fun aChoiceNotChosenOpensAgainOnTheFirstCoin() {
+    @Test fun aChoiceWithNothingTypedOpensAgainWithEveryCoin() {
         open { picker.choose(kept()) { picked += it } }
 
         val again = checkNotNull(recreated())
 
-        assertEquals(listOf("Bitcoin · BTC"), UiDropDowns.find(again.window!!.decorView).shown)
+        assertEquals(listOf(""), fields(again).map { it.text })
+        assertEquals(listOf("bitcoin", "ethereum"), coins(again))
     }
 
     @Test fun aChoiceForAFormKeptItselfIsNotKept() {
@@ -152,8 +166,8 @@ class CoinPickerMemoryTest {
     }
 
     @Test fun theSearchOpensAgainWithWhatWasTyped() {
-        val dialog = open { picker.choose(kept()) { picked += it } }
-        assertTrue(UiDialogs.neutral(dialog).press())
+        val page = open { picker.choose(kept()) { picked += it } }
+        assertTrue(control(page, "Добавить монету").click())
         idle()
         val search = drawn(ShadowDialog.getLatestDialog())
         type(search, listOf("sol"))
@@ -188,8 +202,8 @@ class CoinPickerMemoryTest {
     }
 
     @Test fun aChoiceClosedBeforeTheRecreationDoesNotOpenAgain() {
-        val dialog = open { picker.choose(kept()) { picked += it } }
-        assertTrue(UiDialogs.negative(dialog).press())
+        val page = open { picker.choose(kept()) { picked += it } }
+        assertTrue(control(page, "Закрыть форму").click())
         idle()
 
         assertNull(recreated())

@@ -18,4 +18,10 @@ enum class KitFieldFit(val sp: Int, val sideDp: Int, val endsDp: Int, val leastD
      * and the hint, at its end.
      */
     ROW(15, 0, 4, 48),
+
+    /**
+     * The words searched for in a row of a page (the coins of «Выберите монету»): as a row's value ([ROW]), but what
+     * is typed, and the hint, at its start, as a text to read is.
+     */
+    SEARCH(15, 0, 4, 48),
 }
