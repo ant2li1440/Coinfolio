@@ -43,7 +43,10 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         a.logos = new CoinLogoLoader(a.getApplicationContext());
         a.kit = new ViewKit(a, a.motion, a.logos, () -> a.amounts.balancesHidden);
         a.kit.setPalette(a.look.palette);
-        if (state != null) a.services.history().setHorizon(state.getString("historicalHorizon"));
+        if (state != null) {
+            a.services.history().setHorizon(state.getString("historicalHorizon"));
+            a.services.history().setWindow(state.getInt("historicalWindow"));
+        }
 
         a.auth = FirebaseAuth.getInstance();
         loadDisplayPreferences();

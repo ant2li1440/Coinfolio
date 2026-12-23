@@ -52,6 +52,7 @@ public class SavedScreenTest {
         activity.account.activeUid = "screen-user";
         activity.tabs.positions.putIntArray("analytics", new int[]{3, -40, 0});
         activity.services.history().setHorizon(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR);
+        activity.services.history().setWindow(45);
         Bundle state = new Bundle();
 
         activity.saved.save(state);
@@ -62,6 +63,7 @@ public class SavedScreenTest {
         assertEquals("folder-user", state.getString("folderRequestUid"));
         assertEquals("screen-user", state.getString("uiUid"));
         assertEquals(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR, state.getString("historicalHorizon"));
+        assertEquals("The days a chart is stretched to", 45, state.getInt("historicalWindow"));
         assertArrayEquals(new int[]{3, -40, 0}, state.getBundle("tabPositions").getIntArray("analytics"));
     }
 

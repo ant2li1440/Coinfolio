@@ -77,7 +77,8 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
 
     private fun recorder() = fixture.invoke("recorder") as BalanceRecorder
 
-    private fun charts() = fixture.invoke("history") as HistoryCharts
+    /** The history charts of the activity: the period and the days they show. */
+    internal fun charts() = fixture.invoke("history") as HistoryCharts
 
     /**
      * The daily prices of the fixture's coins from 1 October 2025 to the day before [NOW], a walk from where each
@@ -213,6 +214,7 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
             "purchasesLoaded" to true,
             "balancesHidden" to false,
             "historicalHorizon" to "1m",
+            "historicalWindow" to 0,
             "portfolioChart" to ChartType.VALUE,
             "coinChart" to ChartType.PRICE,
             "profitPercent" to false,

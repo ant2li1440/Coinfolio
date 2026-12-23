@@ -6,6 +6,7 @@ import android.app.Dialog;
 import android.content.Context;
 
 import com.coinfolio.portfolio.domain.PerformanceSeries;
+import com.coinfolio.portfolio.ui.kit.PinchZoom;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -14,7 +15,6 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.IntPredicate;
 
 /**
  * One frame of the value history on screen: the touched point's date, figure and facts above the
@@ -122,18 +122,26 @@ final class ChartPanel {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.unitPrice(quote);
     }
 
-    /** [frame] as a [type] chart (as the other render), whose period two fingers do not step. */
+    /** [frame] as a [type] chart (as the other render), which two fingers do not stretch. */
     ChartBlock render(PerformanceSeries.Frame frame, String coin, String selectionKey, ChartType type) {
-        return render(frame, coin, selectionKey, type, steps -> false);
+        return render(frame, coin, selectionKey, type, null, false);
+    }
+
+    /** The date chosen on the chart named [from] is the one chosen on the chart named [to]: its latest, if none. */
+    void carry(String from, String to) {
+        Long chosen = dates.get(from);
+        if (chosen == null) dates.remove(to);
+        else dates.put(to, chosen);
     }
 
     /**
      * [frame] as a [type] chart, with the readout above it and the explanation under it (ChartBlock), for the history
      * panel to draw. [selectionKey] names the chart (scope and period) for its chosen date. Two fingers spread or
-     * pinched over it [step] its period (-1 a shorter one, 1 a longer one).
+     * pinched over it [stretch] it. [stretched]: it is the chart on screen, stretched by them, so it takes the
+     * other's place as it is, with no motion.
      */
     ChartBlock render(PerformanceSeries.Frame frame, String coin, String selectionKey, ChartType type,
-                      IntPredicate step) {
+                      PinchZoom.Stretch stretch, boolean stretched) {
         ChartReadout readout = new ChartReadout(kit.muted, kit.ink);
         long selected = dates.getOrDefault(selectionKey, 0L);
         String symbol = coin == null ? "" : " " + host.symbol(coin);
@@ -171,13 +179,14 @@ final class ChartPanel {
         ChartBlock block = new ChartBlock(chart, readout, calendar, explanation(activity, type), kit.tone(kit.muted),
                 () -> motion.finishChart(chart), () -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
-        }, step);
+        }, stretch);
         String signature = selectionKey + "/" + type;
         boolean newContent = !signature.equals(displayedSignature);
         displayedSignature = signature;
         shown = true;
         // A new chart fades in and is drawn in; the same chart, back after a screen without it, only fades in;
-        // the same chart drawn again stays as it is.
+        // the same chart drawn again, or stretched under the fingers, stays as it is.
+        if (stretched) return block;
         if (newContent && motion.enabled()) {
             chart.animateIn(350);
             motion.showChart(chart, block::chartSeen);

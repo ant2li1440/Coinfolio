@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -31,16 +34,23 @@ import kotlin.math.roundToInt
  * prepared, a history that could not be calculated) drawn as ViewKit.addNote drew one, or the chart's [block] (when the
  * history has a value to show) and the [status] lines under it; at its end, the lines [after] them (the warning of a
  * damaged history, the quotes' status). On the «История» page all of it is drawn in a [card], as ViewKit.card drew
- * one around the panel. All of it is given before the panel is placed on the page (HistoryCharts fills it).
+ * one around the panel. All of it is given before the panel is placed on the page (HistoryCharts fills it); the
+ * controls, the chart and its status are given again as two fingers stretch the chart.
  *
  * The panel is a part of a page drawn as one Compose view ([PagePart]), [top] dp under what is over it. It says
  * where it is in the view that draws it ([bounds]).
  */
 internal class HistoryPanel(
-    private val controls: HistoryControlRows,
+    controls: HistoryControlRows,
     private val colors: OptionColors,
     private val motion: BooleanSupplier,
 ) : PagePart {
+    /**
+     * The periods and the chart types. Given anew, with the chart ([chart]), as two fingers stretch the chart: the
+     * panel then draws them in its place, the page around it as it is.
+     */
+    var controls by mutableStateOf(controls)
+
     /** A line of [size] sp in [color]. */
     private class Line(val text: String, val size: Int, val color: Int)
 
@@ -72,11 +82,11 @@ internal class HistoryPanel(
         get() = titleLine?.text
 
     /** The chart with its readout and explanation; null while the panel has none. */
-    var block: ChartBlock? = null
+    var block by mutableStateOf<ChartBlock?>(null)
         private set
 
     /** The lines under the chart; null while the panel has none. */
-    var status: HistoryStatus? = null
+    var status by mutableStateOf<HistoryStatus?>(null)
         private set
 
     /** The lines at the end of the panel, under the chart's: the page's own (HistoryPage). */

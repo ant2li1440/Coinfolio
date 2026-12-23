@@ -11,10 +11,12 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.HistoryScreen.Page
 import java.time.Duration
+import kotlin.math.sqrt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,15 +27,16 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Two fingers spread apart or pinched together over the chart of the real «История» page step its period: one
- * gesture steps as many periods as the fingers go far enough for, while the page is drawn anew at each step, the
- * period row shows each one chosen, a tick is felt at each, and the page keeps still. Past the shortest or the
- * longest period nothing happens.
+ * Two fingers spread apart or pinched together over the chart of the real «История» page stretch it as far as they
+ * move: the chart shows fewer of the last days, or more, by the square of the fingers' distance, while the row of
+ * periods shows none as chosen (or the one whose days they are), a tick is felt where a period is reached or
+ * passed, and the page keeps still. Past the whole history nothing happens; past 7 days the fingers step to the
+ * 24 hours.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class PinchStepsTest {
+class PinchZoomTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     private val screen = HistoryScreen { compose.mainClock.advanceTimeByFrame() }
@@ -115,45 +118,73 @@ class PinchStepsTest {
         send(MotionEvent.ACTION_UP, spans.last(), 1)
     }
 
-    @Test fun fingersSpreadApartStepToShorterPeriodsInOneGesture() {
+    /** The days of the whole history, and the days the chart is stretched to (0 while it shows a period). */
+    private fun whole() = screen.charts().portfolioAllTime()!!.days()
+
+    private fun days() = screen.charts().window()
+
+    /** The period shown as chosen in the row; null when none is. */
+    private fun period() = PERIODS.firstOrNull { label -> chosen(label) != null }
+
+    @Test fun fingersSpreadApartLeaveFewerDaysAsFarAsTheyMove() {
         open("all")
+        val whole = whole()
         val scroll = scrolled()
         assertFalse("No tick before the fingers move", ticked())
-        val reached = mutableListOf<String?>()
-        // 1.2 times apart: no step; then 1.5 times the span of the step before, twice.
-        pinch(START, START * NO_STEP, START * STEP, START * STEP * STEP) {
-            reached += PERIODS.firstOrNull { label -> chosen(label) != null }
+        val reached = mutableListOf<Int>()
+        // 1.2 times apart, then 1.5 times that: the days go down by the square of each.
+        pinch(START, START * LITTLE, START * LITTLE * MORE) {
+            reached += days()
+            assertNull("No period is the chosen one of a stretched chart", period())
+            assertTrue("The chart is there, stretched", chart().width() > 0)
         }
-        assertEquals("Всё stays, then 3г, then 1г", listOf("Всё", "3г", "1г"), reached)
-        assertNotNull(chosen("1г"))
-        assertTrue("A tick at each step", ticked())
+        assertEquals(whole / (LITTLE * LITTLE).toDouble(), reached[0].toDouble(), 1.0)
+        assertEquals(whole / (LITTLE * LITTLE * MORE * MORE).toDouble(), reached[1].toDouble(), 1.0)
+        assertEquals("The days stay when the fingers lift", reached[1], days())
         assertEquals("The page kept still", scroll, scrolled())
     }
 
-    @Test fun fingersPinchedTogetherStepToLongerPeriods() {
-        open("1m")
-        pinch(START * STEP * STEP, START * STEP, START)
-        assertNotNull("Two steps longer: 1м → 3м → 1г", chosen("1г"))
+    @Test fun aPeriodPassedOnTheWayIsFelt() {
+        open("all")
+        assertTrue("More than three months of history", whole() > QUARTER_DAYS * 2)
+        // Far enough apart to leave fewer days than three months.
+        val far = sqrt(whole().toFloat() / (QUARTER_DAYS / 2))
+        pinch(START, START * far)
+        assertTrue(days() in 1 until QUARTER_DAYS)
+        assertTrue("A tick as three months are passed", ticked())
     }
 
-    @Test fun pastTheLongestPeriodNothingHappens() {
+    @Test fun fingersPinchedTogetherLeaveMoreDaysUpToTheWholeHistory() {
+        open("1m")
+        val reached = mutableListOf<Pair<Int, String?>>()
+        // Half as far apart: four times the month. Then far closer: all there is.
+        pinch(START * WIDE, START * WIDE / 2, START) { reached += days() to period() }
+        assertEquals(MONTH_DAYS * 4.0, reached[0].first.toDouble(), 4.0)
+        assertNull(reached[0].second)
+        assertEquals("The whole history is the period «Всё»", 0 to "Всё", reached[1])
+        assertTrue("A tick as it is reached", ticked())
+    }
+
+    @Test fun pastTheWholeHistoryNothingHappens() {
         open("all")
-        pinch(START * STEP, START)
+        pinch(START * MORE, START)
         assertNotNull(chosen("Всё"))
-        assertFalse("No tick when the period stays", ticked())
+        assertEquals(0, days())
+        assertFalse("No tick when the chart stays", ticked())
     }
 
     /**
-     * The fixture has no hourly prices, so 24ч draws no chart to start from: the fingers start at 7д and spread on
-     * past 24ч, where the page they step is drawn without a chart.
+     * Fingers spread over the 7 days leave them as they are until half would be left, then step to the 24 hours.
+     * The fixture has no hourly prices, so the page is drawn there without a chart, and the fingers stretch nothing
+     * more.
      */
-    @Test fun pastTheShortestPeriodNothingHappens() {
+    @Test fun pastSevenDaysTheFingersStepToThe24Hours() {
         open("7d")
         val reached = mutableListOf<String?>()
-        pinch(START, START * STEP, START * STEP * STEP, START * STEP * STEP * STEP) {
-            reached += PERIODS.firstOrNull { label -> chosen(label) != null }
-        }
-        assertEquals("24ч, and 24ч stays", listOf("24ч", "24ч", "24ч"), reached)
+        pinch(START, START * LITTLE, START * LITTLE * MORE, START * LITTLE * MORE * MORE) { reached += period() }
+        assertEquals("7д stays, then 24ч, and 24ч stays", listOf("7д", "24ч", "24ч"), reached)
+        assertEquals(0, days())
+        assertTrue("A tick at the step", ticked())
     }
 
     private companion object {
@@ -162,10 +193,15 @@ class PinchStepsTest {
         const val CHART = "График стоимости"
         const val SOURCE = 0x1002 // InputDevice.SOURCE_TOUCHSCREEN
 
-        /** The fingers' first span (px), a span that is no step yet, and one step's growth (PinchSteps: 1.4). */
+        /** The fingers' first span (px), and how many times farther apart they go: a little, more, far. */
         const val START = 120f
-        const val NO_STEP = 1.2f
-        const val STEP = 1.5f
+        const val LITTLE = 1.2f
+        const val MORE = 1.5f
+        const val WIDE = 6f
+
+        /** Days of the periods the fixture's history is stretched past: fewer than three months, about a month. */
+        const val QUARTER_DAYS = 90
+        const val MONTH_DAYS = 30
 
         /** How much higher both fingers are at each move (px), as a page is pulled to scroll. */
         const val DRIFT = 40f

@@ -176,6 +176,52 @@ public class PerformanceSeriesTest {
         for (PerformanceSeries.Point p : all.points) assertNotNull(p.value);
     }
 
+    /** The points of [frame], as the moments they stand for. */
+    private static List<Long> moments(PerformanceSeries.Frame frame) {
+        List<Long> out = new ArrayList<>();
+        for (PerformanceSeries.Point p : frame.points) out.add(p.at);
+        return out;
+    }
+
+    /**
+     * A frame of a number of days is the window two fingers stretch the chart to: 7 days are the 7 day period, the
+     * whole span is the whole history, and a number between them is the days from that many ago to today, counted
+     * as the periods are (the return starts from the window's first day).
+     */
+    @Test public void aFrameOfANumberOfDaysIsTheLastDaysOfTheHistory() {
+        PerformanceSeries s = series(Collections.singletonList(buy("a", "bitcoin", 1, 100, "2024-12-01")),
+                Collections.emptyList(), Collections.singletonMap("bitcoin", prices("2024-12-01", 100,
+                        "2025-02-10", 200.0)), Collections.singletonMap("bitcoin", 220.0), null);
+        PerformanceSeries.Frame all = s.frame(PerformanceSeries.H_ALL), week = s.frame(PerformanceSeries.H_WEEK);
+        assertEquals("1 Dec 2024 to 1 Mar 2025", 91, s.span());
+        assertEquals(91, all.days());
+        assertEquals(7, week.days());
+        assertEquals(moments(week), moments(s.frame(7)));
+        assertEquals(week.start, s.frame(7).start);
+        assertEquals(moments(all), moments(s.frame(s.span())));
+        assertEquals(all.start, s.frame(s.span()).start);
+
+        PerformanceSeries.Frame twenty = s.frame(20);
+        assertEquals(20, twenty.days());
+        assertEquals("19 closes and today", 20, twenty.points.size());
+        assertEquals(moments(all).subList(all.points.size() - 20, all.points.size()), moments(twenty));
+        assertFalse(twenty.hourly);
+        assertEquals(all.end, twenty.end);
+        // 200 on 10 February (the window's first day), 220 now: +10% within the window, +120% in all.
+        assertEquals(10, twenty.twr(twenty.lastValued()), 1e-6);
+        assertEquals(120, all.twr(all.lastValued()), 1e-6);
+
+        assertEquals("More days than there are: all of them", moments(all), moments(s.frame(500)));
+        assertEquals("Not less than today", 1, s.frame(0).points.size());
+    }
+
+    @Test public void theSpanOfAnEmptyHistoryIsToday() {
+        PerformanceSeries s = series(Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyMap(), null);
+        assertEquals(1, s.span());
+        assertTrue(s.frame(30).points.isEmpty());
+    }
+
     @Test public void barsAddUpToTheProfitChangeOfTheFrame() {
         Map<String, Double> btc = new HashMap<>();
         LocalDate d = LocalDate.parse("2024-06-01");
