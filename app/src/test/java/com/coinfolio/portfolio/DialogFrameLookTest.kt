@@ -36,7 +36,7 @@ import org.robolectric.shadows.ShadowDialog
  * message, the list of choices (to pick one, or one of them checked) or the place of a form, and the buttons under
  * them. Each kind as the app has it: «Удалить покупку?» (a question with two answers), «Уведомления выключены» (a
  * message with one), «Экспорт» (choices), «Порядок покупок» (one choice checked), «Аккаунт и синхронизация» (choices
- * under a title that says more on its second line), «Выберите монету» (a form with three buttons), «Изменить актив» (a
+ * under a title that says more on its second line), «Портфель» (a form with three buttons), «Изменить актив» (a
  * form on the whole screen) and «Указать фактический остаток» (one whose title fits across the screen but not across a
  * dialog as wide as its content); the fields of forms are left out, as other tests draw them. In the light and dark
  * themes, in English, and with the system's type made larger. Each is recorded in dialog-frames/, so the frames
@@ -107,9 +107,9 @@ class DialogFrameLookTest {
         platform("form") {
             // In place of the form's fields, room as high as a field: only the frame round it is drawn here.
             val place = FrameLayout(activity).apply { minimumHeight = kit.dp(FIELD_DP) }
-            it.setTitle(said("Выберите монету")).setView(place)
-                .setPositiveButton(said("Продолжить")) { _, _ -> }
-                .setNeutralButton(said("Добавить монету")) { _, _ -> }
+            it.setTitle(said("Портфель")).setView(place)
+                .setPositiveButton(said("Сохранить")) { _, _ -> }
+                .setNeutralButton(said("В архив")) { _, _ -> }
                 .setNegativeButton(said("Отмена"), null)
         },
         wholeForm("whole-form") {
@@ -152,9 +152,9 @@ class DialogFrameLookTest {
         },
         drawn("form") {
             // In place of the form's fields, room as high as a field, as the platform's dialog has.
-            it.setTitle(said("Выберите монету")).setForm(room())
-                .setPositiveButton(said("Продолжить")) { _, _ -> }
-                .setNeutralButton(said("Добавить монету")) { _, _ -> }
+            it.setTitle(said("Портфель")).setForm(room())
+                .setPositiveButton(said("Сохранить")) { _, _ -> }
+                .setNeutralButton(said("В архив")) { _, _ -> }
                 .setNegativeButton(said("Отмена"), null)
         },
         drawnWholeForm("whole-form") {

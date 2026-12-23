@@ -556,7 +556,7 @@
     <string name="restart_asset_history_message">История %1$s (%2$s) будет удалена безвозвратно. Покупки, комиссии и остальные истории сохранятся.</string>
     <!-- Choosing or adding a coin (CoinPicker). -->
     <string name="choose_coin">Выберите монету</string>
-    <string name="proceed">Продолжить</string>
+    <string name="coin_choice_none">Такой монеты в списке нет. Нажмите «Добавить монету» — найдём её в CoinGecko.</string>
     <string name="add_coin">Добавить монету</string>
     <string name="find">Найти</string>
     <string name="coin_name_or_ticker">Название или тикер монеты</string>

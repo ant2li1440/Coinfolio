@@ -238,7 +238,7 @@ class CoinSignLookTest {
         }
 
         /**
-         * A row naming a coin, as the list of coins of «Выберите монету» (CoinChoice) and the trade forms draw it
+         * A row naming a coin, as what the CoinGecko search found and the trade forms draw it
          * (KitAssetRow), in a view of its own: [coin]'s sign and its name at [size] sp, with its ID under it when
          * [showId].
          */

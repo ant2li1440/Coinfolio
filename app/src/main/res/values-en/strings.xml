@@ -444,7 +444,7 @@
     <string name="restart_asset_history_question">Restart asset history?</string>
     <string name="restart_asset_history_message">History %1$s (%2$s) will be deleted permanently. Purchases, fees and other histories will be kept.</string>
     <string name="choose_coin">Choose a coin</string>
-    <string name="proceed">Continue</string>
+    <string name="coin_choice_none">No such coin in the list. Tap “Add a coin” to find it on CoinGecko.</string>
     <string name="add_coin">Add a coin</string>
     <string name="find">Find</string>
     <string name="coin_name_or_ticker">Coin name or ticker</string>

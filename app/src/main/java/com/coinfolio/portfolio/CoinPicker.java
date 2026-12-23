@@ -3,6 +3,9 @@ package com.coinfolio.portfolio;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.activity.ComponentActivity;
 
@@ -20,10 +23,15 @@ import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitLineText;
+import com.coinfolio.portfolio.ui.purchases.CoinChoicePageView;
+import com.coinfolio.portfolio.ui.purchases.CoinChoiceParts;
+import com.coinfolio.portfolio.ui.purchases.CoinChoiceRow;
+import com.coinfolio.portfolio.ui.purchases.CoinChoiceWords;
+import com.coinfolio.portfolio.ui.purchases.PurchaseButton;
+import com.coinfolio.portfolio.ui.purchases.PurchaseIcon;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,13 +41,13 @@ import java.util.function.Consumer;
 import kotlinx.coroutines.CoroutineScope;
 
 /**
- * Choosing the coin of an operation: the list of known coins, the CoinGecko search and the form
+ * Choosing the coin of an operation: the page of known coins with its search, the CoinGecko search and the form
  * for a coin's id, name and ticker. A new coin is shown at once and saved through the activity;
  * if the cloud refuses it, the previous definition comes back. Chosen for what is not a form itself (a new
  * purchase), the open one of them is kept across a recreation (FormMemory) and opens again ([reopen]).
  */
 final class CoinPicker {
-    /** The coin picker's forms in FormMemory: the list of coins, the search and a coin's details. */
+    /** The coin picker's forms in FormMemory: the page of coins, the search and a coin's details. */
     static final String CHOICE = "coinChoice";
     static final String SEARCH = "coinSearch";
     static final String DETAILS = "coinDetails";
@@ -96,35 +104,41 @@ final class CoinPicker {
     }
 
     /**
-     * «Выберите монету»: a list of every known coin, or «Добавить монету». [kept] is what opens it, and the search and
-     * the coin's details after it, again after a recreation (FormMemory: what the coin is chosen for); null when they
-     * are not kept.
+     * «Выберите монету»: a page of every known coin, searched by name, ticker or id as the words are typed at its top
+     * ([CoinChoicePageView]); a tap on a coin chooses it, and «Добавить монету» goes on to the CoinGecko search with
+     * the words typed. [kept] is what opens it, and the search and the coin's details after it, again after a
+     * recreation (FormMemory: what the coin is chosen for), with the words typed; null when they are not kept.
      */
     void choose(Bundle kept, Consumer<Portfolio.Asset> picked) {
         BooleanSupplier session = host.session();
-        List<Portfolio.Asset> available = host.assets();
         FormMemory.Form memory = kept == null ? null : host.forms().open(CHOICE, kept);
-        String[] coin = memory == null ? new String[1] : memory.words("coin", 1);
-        CoinChoice choice = new CoinChoice(available, kit.coinSigns(available), place(available, coin[0]),
-                at -> coin[0] = available.get(at).id);
-        List<FormPart> form = Collections.singletonList(choice.part());
-        KitDialog dialog = host.question().setTitle(text(R.string.choose_coin))
-                .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(18, 12)))
-                .setPositiveButton(text(R.string.proceed), (d, w) -> {
-                    if (session.getAsBoolean()) picked.accept(available.get(choice.getChosen()));
-                })
-                .setNeutralButton(text(R.string.add_coin), (d, w) -> {
-                    if (session.getAsBoolean()) search(kept, picked);
-                })
-                .setNegativeButton(text(R.string.cancel), null).create();
+        KitFieldState query = field(memory, "query", "");
+        Dialog dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        List<CoinChoiceRow> coins = new ArrayList<>();
+        for (Portfolio.Asset coin : host.assets()) {
+            coins.add(new CoinChoiceRow(kit.coinSign(coin), coin.name, coin.symbol, coin.id,
+                    Texts.get(activity, R.string.choose_coin_said, coin.name, coin.symbol, coin.id), () -> {
+                        dialog.dismiss();
+                        if (session.getAsBoolean()) picked.accept(coin);
+                    }));
+        }
+        CoinChoiceWords words = new CoinChoiceWords(text(R.string.choose_coin),
+                text(R.string.coin_name_or_ticker), text(R.string.coin_choice_none));
+        PurchaseButton add = new PurchaseButton(text(R.string.add_coin), () -> {
+            dialog.dismiss();
+            if (session.getAsBoolean()) search(kept, picked, query.getText().trim());
+        });
+        PurchaseIcon close = new PurchaseIcon("back", text(R.string.close_form), dialog::dismiss);
+        dialog.setContentView(new CoinChoicePageView(activity, new CoinChoiceParts(words, close, query, coins, add),
+                kit.coinChoiceLook(), kit.motion()));
+        Window window = dialog.getWindow();
+        // The keyboard opens when the search is tapped, not with the page: the coins are in sight first.
+        if (window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         host.show(dialog);
         if (memory != null) memory.shown(dialog);
-    }
-
-    /** The place of the coin [id] in [coins]; -1 if it is not there. */
-    private static int place(List<Portfolio.Asset> coins, String id) {
-        for (int i = 0; i < coins.size(); i++) if (coins.get(i).id.equals(id)) return i;
-        return -1;
+        if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
     /**
@@ -147,12 +161,17 @@ final class CoinPicker {
      * what is typed to search for; what was found is searched for again.
      */
     void search(Bundle kept, Consumer<Portfolio.Asset> picked) {
+        search(kept, picked, "");
+    }
+
+    /** «Добавить монету» ([search]) with [term] to search for typed in it already (what «Выберите монету» had). */
+    private void search(Bundle kept, Consumer<Portfolio.Asset> picked, String term) {
         if (!host.canSave()) return;
         BooleanSupplier session = host.session();
         // The search is the work of the account that opened the dialog: when another one opens, it is cancelled.
         CoroutineScope work = host.sessionScope();
         FormMemory.Form memory = kept == null ? null : host.forms().open(SEARCH, kept);
-        KitFieldState query = field(memory, "query", "");
+        KitFieldState query = field(memory, "query", term);
         KitLineText status = new KitLineText();
         FormButton search = new FormButton(text(R.string.find), false, () -> {});
         FormFinds results = new FormFinds();
@@ -168,15 +187,15 @@ final class CoinPicker {
                     if (session.getAsBoolean()) confirm(null, kept, picked);
                 }).create();
         search.setAction(() -> {
-            String term = query.getText().trim();
-            if (term.isEmpty()) {
+            String typed = query.getText().trim();
+            if (typed.isEmpty()) {
                 status.setText(text(R.string.enter_name_or_ticker));
                 return;
             }
             search.setUsable(false);
             results.clear();
             status.setText(text(R.string.searching_coins));
-            AppContainer.of(activity).getCoinSearch().searchIn(work, term, (found, problem) -> {
+            AppContainer.of(activity).getCoinSearch().searchIn(work, typed, (found, problem) -> {
                 if (!dialog.isShowing()) return;
                 search.setUsable(true);
                 if (found == null) {

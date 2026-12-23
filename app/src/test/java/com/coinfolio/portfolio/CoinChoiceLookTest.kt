@@ -4,10 +4,9 @@ import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Rect
 import android.os.Looper
 import android.view.View
-import android.view.animation.AnimationUtils
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,7 +18,6 @@ import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -33,14 +31,14 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * What the coin list of «Выберите монету» (CoinPicker.choose) shows, pixel for pixel as the app shows it: closed, with
- * the first coin (Bitcoin) and with another one chosen in it (Ethereum), and open, in its window over the dialog, each
- * coin with its ID.
+ * What «Выберите монету» (CoinPicker.choose) shows, pixel for pixel as the app shows it, all of the screen it fills:
+ * the back arrow and the heading, the row to search in, the coins (each its sign, its name and ticker, its CoinGecko
+ * id and an arrow) and, at the bottom, «Добавить монету». As it opens, with every coin the app knows; with «t» typed
+ * (the coins found, the best first); and with words that find no coin (what it says then).
  *
- * In the light and dark themes, in English, and with the system's type made larger. The activity has the app's theme,
- * as the app gives it ([AuroraTheme.applyThemeResource]): the list takes its arrow and the colour of its open window
- * from it. Each is recorded in coin-choice/ from the platform's Spinner, so the list can be drawn another way (by
- * Compose) and shown to look the same.
+ * In the light and dark themes, in English, after the theme changes under the open page, and with the system's type
+ * made larger. No field has the cursor (a blinking cursor would make the pictures differ by when they are taken).
+ * Each is recorded in coin-choice/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -69,23 +67,10 @@ class CoinChoiceLookTest {
         override fun render() = Unit
     })
 
-    /** The list closed with the coin at [chosen] in it, or [open]. */
-    private class Scene(val name: String, val chosen: Int = 0, val open: Boolean = false)
+    /** The page with [words] typed in its search. */
+    private class Scene(val name: String, val words: String = "")
 
-    @Before fun russian() {
-        AppLanguage.use(false)
-        freshAnimationClock()
-    }
-
-    /**
-     * Robolectric keeps AnimationUtils' clock of the main thread from one test to the next, and the test clock starts
-     * anew: a list's scroll bar shown in a frame would then fade out seconds after the test draws it. The clock is
-     * started anew too, as each process of the app starts it.
-     */
-    private fun freshAnimationClock() {
-        val state = AnimationUtils::class.java.getDeclaredField("sAnimationState").apply { isAccessible = true }
-        (state.get(null) as ThreadLocal<*>).remove()
-    }
+    @Before fun russian() = AppLanguage.use(false)
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
@@ -96,7 +81,7 @@ class CoinChoiceLookTest {
         controller.pause().stop().destroy()
     }
 
-    /** Runs what is due, with the clock moved on so the dialog's motion ends. */
+    /** Runs what is due, with the clock moved on so the page's motion ends. */
     private fun settle() {
         repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
         compose.waitForIdleIfShown()
@@ -110,8 +95,11 @@ class CoinChoiceLookTest {
         kit.setPalette(AuroraTheme.palette(activity))
     }
 
-    /** Opens «Выберите монету» in [theme] on a phone in a hand (touch mode), its window drawn after each layout. */
-    private fun open(theme: String): Dialog {
+    /**
+     * Opens the page of [scene] in [theme] on a phone in a hand (touch mode), its window drawn after each layout as on
+     * a device ([WindowFrames]), with the scene's words typed in its search.
+     */
+    private fun open(scene: Scene, theme: String): Dialog {
         dialogs.dismissAll()
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
@@ -120,65 +108,38 @@ class CoinChoiceLookTest {
         val dialog = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(dialog.window!!)
         settle()
+        if (scene.words.isNotEmpty()) {
+            UiFields.all(dialog.window!!.decorView).single().type(scene.words)
+            settle()
+        }
         return dialog
     }
 
-    /** The list of [dialog]: closed with the coin at [at] chosen in it (the first one: as it opened). */
-    private fun choose(dialog: Dialog, at: Int) {
-        if (at == 0) return
-        assertTrue("The list opened", UiDropDowns.find(dialog.window!!.decorView).open())
-        settle()
-        assertTrue("The coin was chosen", UiDropDowns.open(ComposeWindows.windows())!!.rows[at].click())
-        settle()
-    }
+    /** The page, all of its window's content. */
+    private fun page(dialog: Dialog): View = dialog.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
 
-    /** What [scene] shows in a dialog opened in [theme] (see the other capture). */
-    private fun capture(scene: Scene, theme: String): Bitmap = open(theme).let { dialog ->
-        choose(dialog, scene.chosen)
-        capture(dialog, scene)
-    }
-
-    /** What [scene] shows: the dialog's panel with the list closed in it, or the list's own window open over it. */
-    private fun capture(dialog: Dialog, scene: Scene): Bitmap {
-        if (!scene.open) return drawn(dialog)
-        assertTrue("The list opened", UiDropDowns.find(dialog.window!!.decorView).open())
-        settle()
-        val list = UiDropDowns.open(ComposeWindows.windows())
-        assertNotNull("The list is open over the dialog", list)
-        return shown(list!!.window)
-    }
-
-    /**
-     * The open list's [window] as a device shows it once it has been open a while. A device draws each frame, and the
-     * scroll bar a list shows as it opens has faded out by then; here nothing has drawn the window yet, and a scroll
-     * bar fades as it is drawn. So it is drawn frame by frame until it no longer changes. (Laid out again, the list
-     * would show its scroll bar anew: it is not.)
-     */
-    private fun shown(window: View): Bitmap {
-        var last = picture(window)
-        repeat(SHOWN_FRAMES) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS))
-            val next = picture(window)
-            if (next.sameAs(last)) return next
-            last = next
-        }
-        error("The open list still changes after ${SHOWN_FRAMES * STEP_MS}ms")
-    }
-
-    private fun picture(window: View): Bitmap =
-        Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }
-
-    /** What [dialog]'s panel (the list and the space around it) shows, drawn as its window shows it. */
-    private fun drawn(dialog: Dialog): Bitmap {
+    /** What the page shows, the search without the cursor. */
+    private fun capture(dialog: Dialog): Bitmap {
         val root = dialog.window!!.decorView
+        root.findFocus()?.clearFocus()
+        settle()
+        assertEquals("The search has no cursor", listOf(null), UiFields.all(root).map { it.cursor })
+        val page = page(dialog)
+        val drawn = drawn(root)
+        val at = IntArray(2).also { page.getLocationInWindow(it) }
+        val height = minOf(page.height, drawn.height - at[1])
+        return Bitmap.createBitmap(drawn, at[0], at[1], page.width, height)
+    }
+
+    /** The page's window, drawn as it is on screen. */
+    private fun drawn(root: View): Bitmap {
         root.measure(
             View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
         )
         root.layout(root.left, root.top, root.right, root.bottom)
         shadowOf(Looper.getMainLooper()).idle()
-        val whole = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
-        return DialogForms.cut(whole, dialog)
+        return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
     }
 
     /** Holds [drawn] against its recorded picture [name]: what is wrong, or null. What is drawn is written to [out]. */
@@ -197,7 +158,7 @@ class CoinChoiceLookTest {
             AppLanguage.use(english)
             for (scene in SCENES) {
                 val name = "$type$theme-${if (english) "en" else "ru"}-${scene.name}"
-                compare(name, capture(scene, theme), out)?.let { wrong += it }
+                compare(name, capture(open(scene, theme)), out)?.let { wrong += it }
             }
         }
         // A state not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to coin-choice/.
@@ -215,59 +176,49 @@ class CoinChoiceLookTest {
     fun largestTypeOnAndroid14IsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS.take(1), "type-200-android-14-")
 
     /**
-     * «Выберите монету» stays open while the theme changes under it («Авто» follows the system): its list then looks
-     * just as in the dialog opened in the dark theme (`dark-ru-*.png`), closed and opened after the change: the arrow,
-     * the coin it shows, and the open window with every coin in it. The test records no pictures: those it is held
-     * against are of the dialog opened in the dark theme.
+     * The page stays open while the theme changes under it («Авто» follows the system): it then looks just as the page
+     * opened in the dark theme (`dark-ru-*.png`). The test records no pictures: those it is held against are of the
+     * page opened in the dark theme.
      */
-    @Test fun aDialogOnScreenWhenTheThemeChangesDrawsItsListInTheNewColours() {
+    @Test fun aPageOnScreenWhenTheThemeChangesDrawsItInTheNewColours() {
         AppLanguage.use(false)
         val wrong = SCENES.mapNotNull { scene ->
-            val dialog = open("light")
-            choose(dialog, scene.chosen)
+            val dialog = open(scene, "light")
             theme("dark")
             dialogs.restyle()
             settle()
-            compare("dark-ru-${scene.name}", capture(dialog, scene), null)
+            compare("dark-ru-${scene.name}", capture(dialog), null)
         }
         assertEquals("Not drawn in the new colours", emptyList<String>(), wrong)
     }
 
     /**
-     * Every coin the app knows does not fit on the screen: the list opens over the closed one and reaches down to the
-     * bottom of the screen, its first coin at its top. Opened again with a coin further down chosen (XRP), it is
-     * scrolled so that coin is at its top, but not past its last coin, which then ends at its bottom.
+     * Every coin the app knows does not fit on the screen: the page fills the window, its first coin is under the
+     * search, only the coins that fit are drawn (the rest are scrolled to), and «Добавить монету» stays in sight at
+     * the bottom of the page, under the last coin drawn.
      */
-    @Test fun aLongListReachesTheBottomOfTheScreenAndOpensAtTheCoinChosen() {
-        val dialog = open("light")
-        val choice = UiDropDowns.find(dialog.window!!.decorView)
-        assertTrue(choice.open())
-        settle()
-        val first = UiDropDowns.open(ComposeWindows.windows())!!
-        val screen = Rect().also { dialog.window!!.decorView.getWindowVisibleDisplayFrame(it) }
-        assertEquals(choice.bounds.top, first.bounds.top)
-        assertEquals(screen.bottom, first.bounds.bottom)
-        assertEquals(first.bounds.top, first.rows.first().bounds.top)
-        assertEquals(listOf("Bitcoin · BTC\nID: bitcoin"), first.rows.first().texts.filter { " · " in it })
-
-        assertTrue(first.rows[XRP].click())
-        settle()
-        assertEquals(listOf("XRP · XRP"), UiDropDowns.find(dialog.window!!.decorView).shown)
-        assertTrue(UiDropDowns.find(dialog.window!!.decorView).open())
-        settle()
-        val again = UiDropDowns.open(ComposeWindows.windows())!!
-        val names = again.rows.map { row -> row.texts.single { " · " in it }.substringBefore(" · ") }
-        val last = again.rows.last()
-        assertEquals("Aptos", names.last())
-        assertEquals(again.bounds.bottom, last.bounds.bottom)
-        val xrp = again.rows[names.indexOf("XRP")]
-        assertTrue("XRP is in sight", xrp.bounds.top >= again.bounds.top)
-        assertTrue("Scrolled as far as XRP allows", again.rows.first().bounds.top < again.bounds.top)
-        assertEquals(Portfolio.ASSETS.size - 1 - XRP, again.rows.size - 1 - names.indexOf("XRP"))
+    @Test fun aLongListLeavesAddACoinInSightAtTheBottom() {
+        val dialog = open(SCENES.first(), "light")
+        val root = dialog.window!!.decorView
+        val page = page(dialog)
+        val top = IntArray(2).also(page::getLocationInWindow)[1]
+        assertEquals("The page fills the window", root.height, top + page.height)
+        val listed = UiCoinChoice.listed(root)
+        assertEquals("bitcoin", listed.first())
+        assertTrue("Only what fits is drawn: $listed", listed.size < Portfolio.ASSETS.size)
+        val nodes = UiNodes.all(root)
+        val add = nodes.single { it.description == "Добавить монету" }
+        val search = UiFields.all(root).single()
+        val coins = nodes.filter { it.description.startsWith("Выбрать ") }
+        assertTrue("The first coin is under the search", coins.first().bounds.top >= search.bounds.bottom)
+        assertTrue("«Добавить монету» is under the coins", coins.all { it.bounds.bottom <= add.bounds.top })
+        val bottom = IntArray(2).also(page::getLocationOnScreen)[1] + page.height
+        assertTrue("«Добавить монету» is whole, at the bottom", add.bounds.bottom <= bottom)
+        assertTrue(bottom - add.bounds.bottom < add.bounds.height())
     }
 
     private companion object {
-        /** Where the pictures are recorded: one for each state, look and language, as `light-ru-closed.png`. */
+        /** Where the pictures are recorded: one for each state, look and language, as `light-ru-all.png`. */
         const val FOLDER = "coin-choice"
         val PNG = Bitmap.CompressFormat.PNG
         const val FULL = 100
@@ -275,23 +226,12 @@ class CoinChoiceLookTest {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
 
-        /** How many frames the open list is drawn at most until it no longer changes. */
-        const val SHOWN_FRAMES = 30
-
         const val LARGER_TYPE = 1.3f
         const val LARGEST_TYPE = 2f
         const val ANDROID_14 = 34
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
-        /** Where XRP is in the list: far enough down that the list opened with it chosen is scrolled. */
-        const val XRP = 5
-
-        val SCENES = listOf(
-            Scene("closed"),
-            Scene("closed-other", chosen = XRP),
-            Scene("open", open = true),
-            Scene("open-other", chosen = XRP, open = true),
-        )
+        val SCENES = listOf(Scene("all"), Scene("found", words = "t"), Scene("none", words = "pepe"))
     }
 }

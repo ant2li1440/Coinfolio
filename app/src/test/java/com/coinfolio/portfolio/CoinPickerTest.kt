@@ -9,10 +9,10 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinSearch
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.ui.purchases.CoinChoicePageView
 import java.time.Duration
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
-import kotlin.math.roundToInt
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +28,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-/** Choosing a coin and adding one by hand: what is saved, and what a refused save brings back. */
+/**
+ * Choosing a coin on «Выберите монету» (its list, its search and «Добавить монету») and adding one by hand: what is
+ * saved, and what a refused save brings back.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class CoinPickerTest {
@@ -48,6 +51,9 @@ class CoinPickerTest {
     private var renders = 0
     private val picked = mutableListOf<Portfolio.Asset>()
 
+    /** The coins the portfolio knows: what «Выберите монету» lists. */
+    private var known: List<Portfolio.Asset> = listOf(Portfolio.asset("bitcoin"), Portfolio.asset("ethereum"))
+
     /** The open account, as the app keeps it; [AccountSession.next] is what opening another one does. */
     private val account = AccountSession(activity) { null }
 
@@ -61,7 +67,7 @@ class CoinPickerTest {
         override fun session() = BooleanSupplier { sameSession }
         override fun sessionScope() = account.scope()
         override fun canSave() = canSave
-        override fun assets() = listOf(Portfolio.asset("bitcoin"), Portfolio.asset("ethereum"))
+        override fun assets() = known
         override fun customAssets() = custom
         override fun save(asset: Portfolio.Asset, answered: Consumer<String?>) {
             saved += asset
@@ -113,128 +119,124 @@ class CoinPickerTest {
         return form
     }
 
-    @Test fun theChosenCoinIsPassedOn() {
+    /** «Выберите монету» open, drawn after each layout as on a device (see WindowFrames). */
+    private fun choice(): Dialog {
         picker.choose { picked += it }
         idle()
-        UiDialogs.positive(latest()).press()
+        val page = latest()
+        WindowFrames.drawAfterLayout(page.window!!)
+        compose.waitForIdleIfShown()
+        return page
+    }
+
+    /** The ids of the coins [page] lists, from the top, once Compose has shown its last change. */
+    private fun coins(page: Dialog): List<String> {
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
+        return UiCoinChoice.listed(page.window!!.decorView)
+    }
+
+    /** Types [words] in the search of [page], in place of what was typed there. */
+    private fun search(page: Dialog, words: String) {
+        fields(page.window!!.decorView).single().type(words)
         idle()
-        assertEquals(listOf("bitcoin"), picked.map { it.id })
+    }
+
+    /** The control of [page] a screen reader calls [description], once Compose has shown its last change. */
+    private fun control(page: Dialog, description: String): UiNodes.Node {
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdleIfShown()
+        return UiNodes.find(page.window!!.decorView, description)!!
+    }
+
+    /** «Выберите монету» lists every coin; a tap on one closes the page and passes that coin on. */
+    @Test fun theCoinTappedIsPassedOnAndThePageCloses() {
+        val page = choice()
+        assertTrue(shown(page).toString(), shown(page).contains("Выберите монету"))
+        assertEquals(listOf("bitcoin", "ethereum"), coins(page))
+        assertTrue(UiCoinChoice.pick(page.window!!.decorView, "ethereum"))
+        idle()
+        assertFalse("The page closed", page.isShowing)
+        assertEquals(listOf("ethereum"), picked.map { it.id })
     }
 
     /**
-     * The list of «Выберите монету» shows the first coin, without its ID; it opens over the dialog in a window of its
-     * own, each coin named with its ID. The coin tapped there closes the list, is shown in it, and is passed on.
+     * The words typed at the top leave the coins they find, by name, ticker or id, in letters of either case; with
+     * none typed (or only spaces) every coin is listed again.
      */
-    @Test fun theCoinTappedInTheOpenListIsPassedOn() {
-        picker.choose { picked += it }
-        idle()
-        val dialog = latest()
-        val choice = UiDropDowns.find(dialog.window!!.decorView)
-        assertEquals(listOf("Bitcoin · BTC"), choice.shown)
-        assertTrue(choice.open())
-        pass(FRAME_MS)
-        val list = openList()!!
-        val named = list.rows.map { row -> row.texts.filter { " · " in it } }
-        assertEquals(listOf(listOf("Bitcoin · BTC\nID: bitcoin"), listOf("Ethereum · ETH\nID: ethereum")), named)
-
-        assertTrue(list.rows[1].click())
-        pass(FRAME_MS)
-        assertNull("The list closed", openList())
-        // The closed list shows the coin on its next frame, which the test's own clock gives when Compose draws it.
-        Snapshot.sendApplyNotifications()
-        compose.waitForIdleIfShown()
-        assertEquals(listOf("Ethereum · ETH"), UiDropDowns.find(dialog.window!!.decorView).shown)
-        UiDialogs.positive(dialog).press()
+    @Test fun theSearchLeavesTheCoinsItFinds() {
+        val page = choice()
+        search(page, "ETH")
+        assertEquals(listOf("ethereum"), coins(page))
+        search(page, "bitc")
+        assertEquals(listOf("bitcoin"), coins(page))
+        search(page, "  ")
+        assertEquals(listOf("bitcoin", "ethereum"), coins(page))
+        search(page, " eth ")
+        assertTrue(UiCoinChoice.pick(page.window!!.decorView, "ethereum"))
         idle()
         assertEquals(listOf("ethereum"), picked.map { it.id })
     }
 
-    /** The list open over the dialog, or null. */
-    private fun openList(): UiDropDowns.OpenList? = UiDropDowns.open(ComposeWindows.windows())
-
-    /** «Выберите монету» with its list opened: the dialog and the list closed in it. */
-    private fun opened(): Pair<Dialog, UiDropDowns.DropDown> {
-        picker.choose { picked += it }
-        idle()
-        val dialog = latest()
-        val choice = UiDropDowns.find(dialog.window!!.decorView)
-        assertTrue(choice.open())
-        pass(FRAME_MS)
-        return dialog to choice
+    /**
+     * The coins found best come first: for «t», the coins whose ticker starts with it (TRX, TON), then the one whose
+     * name does (Tether, USDT); one letter finds none of the coins that only have it inside (Bitcoin). Three letters
+     * find those too, after the rest: «eth» finds Ethereum, then Tether.
+     */
+    @Test fun theCoinsFoundBestComeFirst() {
+        known = Portfolio.ASSETS
+        val page = choice()
+        search(page, "t")
+        assertEquals(listOf("tron", "the-open-network", "tether"), coins(page))
+        search(page, "usd")
+        assertEquals(listOf("tether", "usd-coin"), coins(page))
+        search(page, "eth")
+        assertEquals(listOf("ethereum", "tether"), coins(page))
     }
 
     /**
-     * The list opens over the closed one, at its top left corner, as wide as it less the place its arrow takes at its
-     * end (48dp), and as tall as its rows when they fit on the screen.
+     * Words that find no coin say so in the place of the list, and «Добавить монету» closes the page and opens the
+     * CoinGecko search with those words typed in it already.
      */
-    @Test fun theListOpensOverTheClosedOneAtItsPlace() {
-        val (_, choice) = opened()
-        val list = openList()!!
-        val arrow = (ARROW_DP * activity.resources.displayMetrics.density).roundToInt()
-        assertEquals(choice.bounds.left, list.bounds.left)
-        assertEquals(choice.bounds.top, list.bounds.top)
-        assertEquals(choice.bounds.width() - arrow, list.bounds.width())
-        assertEquals(list.rows.sumOf { it.bounds.height() }, list.bounds.height())
-        assertEquals(list.bounds.top, list.rows.first().bounds.top)
-    }
-
-    /** Back closes the open list: the dialog stays, with the coin it showed, and that coin is passed on. */
-    @Test fun backClosesTheListAndKeepsTheCoin() {
-        val (dialog, _) = opened()
-        assertTrue(openList()!!.back())
-        pass(FRAME_MS)
-        assertNull("The list closed", openList())
-        assertTrue("The dialog stays", dialog.isShowing)
-        assertEquals(listOf("Bitcoin · BTC"), UiDropDowns.find(dialog.window!!.decorView).shown)
-        assertTrue(picked.isEmpty())
-        UiDialogs.positive(dialog).press()
+    @Test fun wordsThatFindNoCoinSaySoAndAddACoinSearchesForThem() {
+        val page = choice()
+        search(page, "pepe")
+        assertEquals(emptyList<String>(), coins(page))
+        assertTrue(shown(page).toString(), shown(page).any { it.startsWith("Такой монеты в списке нет.") })
+        assertTrue(control(page, "Добавить монету").click())
         idle()
-        assertEquals(listOf("bitcoin"), picked.map { it.id })
+        assertFalse("«Добавить монету» closes the page", page.isShowing)
+        val search = latest()
+        assertEquals("Добавить монету", UiDialogs.title(search))
+        assertEquals(listOf("Закрыть", null, "Ввести вручную"), buttons(search))
+        WindowFrames.drawAfterLayout(search.window!!)
+        compose.waitForIdleIfShown()
+        assertEquals(listOf("pepe"), fields(search.window!!.decorView).map { it.text })
+        assertTrue("No coin is passed on", picked.isEmpty())
     }
 
-    /** A tap outside the open list closes it, and only it: the dialog stays, with the coin it showed. */
-    @Test fun aTapOutsideTheListClosesItAndKeepsTheCoin() {
-        val (dialog, _) = opened()
-        assertTrue(openList()!!.tapBelow())
-        pass(FRAME_MS)
-        assertNull("The list closed", openList())
-        assertTrue("The dialog stays", dialog.isShowing)
-        assertEquals(listOf("Bitcoin · BTC"), UiDropDowns.find(dialog.window!!.decorView).shown)
-        assertTrue(picked.isEmpty())
+    /** The back arrow closes «Выберите монету», passing no coin on. */
+    @Test fun theBackArrowClosesThePagePassingNoCoinOn() {
+        val page = choice()
+        assertTrue(control(page, "Закрыть форму").click())
+        idle()
+        assertFalse("The back arrow closes the page", page.isShowing)
+        assertTrue("No coin is passed on", picked.isEmpty())
+    }
+
+    /** A coin tapped after another account opened closes the page, but is passed on to nothing. */
+    @Test fun aCoinTappedForAnotherAccountIsNotPassedOn() {
+        val page = choice()
+        sameSession = false
+        assertTrue(UiCoinChoice.pick(page.window!!.decorView, "bitcoin"))
+        idle()
+        assertFalse(page.isShowing)
+        assertTrue("No coin is passed on", picked.isEmpty())
     }
 
     /** The labels of [dialog]'s buttons in their places: negative, positive, neutral; null where none is. */
     private fun buttons(dialog: Dialog): List<String?> = listOf(UiDialogs.negative(dialog), UiDialogs.positive(dialog),
         UiDialogs.neutral(dialog)).map { button -> button.text.takeIf { button.shown } }
-
-    /** «Выберите монету» offers «Отмена», «Продолжить» and «Добавить монету», and nothing more. */
-    @Test fun theChoiceOffersCancelContinueAndAddACoin() {
-        picker.choose { picked += it }
-        idle()
-        val choice = latest()
-        assertEquals("Выберите монету", UiDialogs.title(choice))
-        assertEquals(listOf("Отмена", "Продолжить", "Добавить монету"), buttons(choice))
-    }
-
-    /** «Отмена» closes «Выберите монету», passing no coin on; «Добавить монету» opens the search in its place. */
-    @Test fun cancelPassesNoCoinOnAndAddACoinOpensTheSearch() {
-        picker.choose { picked += it }
-        idle()
-        val choice = latest()
-        assertTrue(UiDialogs.negative(choice).press())
-        idle()
-        assertFalse("«Отмена» closes the dialog", choice.isShowing)
-        picker.choose { picked += it }
-        idle()
-        val again = latest()
-        assertTrue(UiDialogs.neutral(again).press())
-        idle()
-        assertFalse("«Добавить монету» closes the choice", again.isShowing)
-        val search = latest()
-        assertEquals("Добавить монету", UiDialogs.title(search))
-        assertEquals(listOf("Закрыть", null, "Ввести вручную"), buttons(search))
-        assertTrue("No coin is passed on", picked.isEmpty())
-    }
 
     /** «Ввести вручную» opens «Данные монеты»; «Отмена» there and «Закрыть» of the search save and pass on nothing. */
     @Test fun byHandOpensTheCoinFormAndClosingEitherPassesNothingOn() {
@@ -263,7 +265,7 @@ class CoinPickerTest {
     @Test fun theWindowsAreDrawnByCompose() {
         picker.choose { picked += it }
         idle()
-        assertEquals("KitDialog", latest().javaClass.simpleName)
+        assertTrue(views(latest().window!!.decorView).any { it is CoinChoicePageView })
         picker.search { picked += it }
         idle()
         assertEquals("KitDialog", latest().javaClass.simpleName)
@@ -274,11 +276,13 @@ class CoinPickerTest {
 
     @Test fun theWindowsAreSaidInEnglish() {
         AppLanguage.use(true)
-        picker.choose { picked += it }
-        idle()
-        val choice = latest()
-        assertEquals("Choose a coin", UiDialogs.title(choice))
-        assertEquals(listOf("Cancel", "Continue", "Add a coin"), buttons(choice))
+        val choice = choice()
+        assertTrue(shown(choice).toString(), shown(choice).contains("Choose a coin"))
+        assertTrue(control(choice, "Add a coin").enabled)
+        assertTrue(control(choice, "Close form").enabled)
+        assertTrue(control(choice, "Choose Bitcoin, BTC, ID bitcoin").enabled)
+        search(choice, "pepe")
+        assertTrue(shown(choice).toString(), shown(choice).any { it.startsWith("No such coin in the list.") })
         picker.search { picked += it }
         idle()
         val search = latest()
@@ -412,11 +416,5 @@ class CoinPickerTest {
     private companion object {
         /** The preview waits this long after the last change of the id. */
         const val PREVIEW_PAUSE = 800L
-
-        /** Long enough for a window just opened to be laid out. */
-        const val FRAME_MS = 100L
-
-        /** The place the closed list's arrow takes at its end, which the open list leaves out. */
-        const val ARROW_DP = 48
     }
 }
