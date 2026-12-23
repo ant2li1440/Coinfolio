@@ -248,7 +248,8 @@ private fun Search(parts: CoinChoiceParts, look: CoinChoiceLook) {
 /**
  * A coin to choose, a row as the purchase form's coin is: its sign in the look's colours, its name and ticker with
  * its CoinGecko id under them, and an arrow at its end. A tap on the row chooses the coin; a screen reader says the
- * row as one ([CoinChoiceRow.said]).
+ * row as one ([CoinChoiceRow.said]) and passes over its parts, the sign's logo too: said after the row, the logo
+ * («Логотип Bitcoin») would only repeat the coin's name.
  */
 @Composable
 private fun Coin(coin: CoinChoiceRow, look: PurchasePageLook) {
@@ -262,7 +263,7 @@ private fun Coin(coin: CoinChoiceRow, look: PurchasePageLook) {
         LinearShare.fixed(px(GO_DP)),
     )
     KitLinearRow(shares, row, px(COIN_HIGH_DP) - 2 * px(ROW_ENDS_DP)) {
-        KitCoinSign(coin.sign.recolored(look.raised, look.accent), SIGN_DP)
+        Slot(Modifier.clearAndSetSemantics { }) { KitCoinSign(coin.sign.recolored(look.raised, look.accent), SIGN_DP) }
         Column(Modifier.clearAndSetSemantics { }) {
             KitFormText(coin.name + " · " + coin.symbol, COIN_SP, look.ink, true)
             KitFormText("ID: " + coin.id, ID_SP, look.muted, false)
