@@ -179,6 +179,8 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      UPGRADE_BASELINE_COMMIT: 79aabd8b2be3dadf4fd8a6f92fbbd1f04cd97bc9 # 2.0.9
     steps:
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -207,27 +209,40 @@ jobs:
           name: coinfolio-native-test-apk
           path: native-apks/test
 
-      - name: Download installed-version baseline from PR 13
-        id: baseline
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 45796461567
-          name: coinfolio-aurora-install
-          path: native-apks/baseline
+      # The upgrade checks install 2.0.9 and then this build over it, and Android takes an update only from
+      # the same signer. So 2.0.9 is built from its pinned commit with this repository's debug key and kept
+      # between runs; the key's fingerprint is part of the name it is kept under, so a new key builds it again.
+      - name: Name the kept upgrade baseline after its commit and the debug key
+        id: baseline-name
+        env:
+          COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
+        run: |
+          pin=${COINFOLIO_DEBUG_CERT_SHA256//:/}
+          echo "key=upgrade-baseline-$UPGRADE_BASELINE_COMMIT-${pin,,}" >> "$GITHUB_OUTPUT"
 
-      # GitHub expires artifacts. Rebuild the exact release source with the same signer when necessary.
-      - name: Check out pinned 2.0.9 if the install artifact has expired
-        if: steps.baseline.outcome == 'failure'
+      - name: Restore the 2.0.9 upgrade baseline built with this debug key
+        id: baseline
+        uses: actions/cache/restore@v4
+        with:
+          path: native-apks/baseline
+          key: ${{ steps.baseline-name.outputs.key }}
+
+      - name: Check out pinned 2.0.9 when its build is not kept
+        if: steps.baseline.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with:
-          ref: 79aabd8b2be3dadf4fd8a6f92fbbd1f04cd97bc9
+          ref: ${{ env.UPGRADE_BASELINE_COMMIT }}
           path: baseline-src
           persist-credentials: false
 
+      - name: Set up Android SDK for the upgrade baseline
+        if: steps.baseline.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: 'platforms;android-35 build-tools;34.0.0'
+
       - name: Build the pinned upgrade baseline
-        if: steps.baseline.outcome == 'failure'
+        if: steps.baseline.outputs.cache-hit != 'true'
         working-directory: baseline-src
         env:
           COINFOLIO_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.COINFOLIO_GOOGLE_SERVICES_JSON_BASE64 }}
@@ -235,10 +250,26 @@ jobs:
           COINFOLIO_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.COINFOLIO_DEBUG_KEYSTORE_PASSWORD }}
           COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
         run: |
-          sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
           bash .github/scripts/build-signed-debug.sh
           mkdir -p ../native-apks/baseline
           cp app/build/outputs/apk/debug/app-debug.apk ../native-apks/baseline/
+
+      - name: Keep the built upgrade baseline for later runs
+        if: steps.baseline.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: native-apks/baseline
+          key: ${{ steps.baseline-name.outputs.key }}
+
+      - name: Check that the baseline, the app and its tests have one signer
+        env:
+          COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
+        run: >
+          bash .github/scripts/check-one-signer.sh
+          native-apks/baseline/app-debug.apk
+          native-apks/app/app-debug.apk
+          native-apks/test/app-debug-androidTest.apk
+          native-apks/release/app-release.apk
 
       # The emulator needs ~7.4 GB for userdata; hosted runners can be a few hundred MB short.
       - name: Free disk space for the emulator
