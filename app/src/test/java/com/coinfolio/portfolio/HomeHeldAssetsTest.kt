@@ -176,9 +176,9 @@ class HomeHeldAssetsTest {
         assertEquals(
             listOf(
                 "Позиция 6. ${quantity(1_250.4)} USDT на Binance. Стоимость ${money(1_250.4)}. " +
-                    "Цена покупки неизвестна. Открыть биржу",
+                    "Цена покупки неизвестна. Открыть актив",
                 "Позиция 7. ${quantity(1.2)} BNB на Binance. Стоимость ${money(735.0)}. " +
-                    "Цена покупки неизвестна. Открыть биржу",
+                    "Цена покупки неизвестна. Открыть актив",
                 "Позиция 8. ${quantity(300.0)} NEWT на Binance. Стоимость недоступна. " +
                     "Нет цены — в стоимость не входит. Открыть биржу",
             ),
@@ -203,10 +203,12 @@ class HomeHeldAssetsTest {
         assertTrue(shown.contains("Нет цены — в стоимость не входит"))
     }
 
-    @Test fun anAssetOfTheExchangeAloneOpensThatExchangeAndBackReturnsToTheCoins() {
+    /** NEWT is no coin the app knows, so it has no page of its own: its row opens the exchange that holds it. */
+    @Test fun anAssetOfTheExchangeAloneThatIsNoKnownCoinOpensThatExchangeAndBackReturnsToTheCoins() {
         countIn(null)
         home()
-        tapRow("Позиция 7. ")
+        tapRow("Позиция 8. ")
+        assertNull(fixture.get("selectedCoinId"))
         assertEquals("exchange/binance", fixture.get("selectedSection"))
 
         val back = UiNodes.find(page(), "Назад")!!
@@ -215,6 +217,141 @@ class HomeHeldAssetsTest {
         assertEquals("portfolio", fixture.get("selectedSection"))
         assertTrue("Back over the coins", UiNodes.find(page(), TABS)!!.selected)
         assertEquals(OWN + 3, rows(page()).size)
+    }
+
+    /**
+     * BNB is held by the exchange and never bought: its row opens its own page, which shows what the exchange holds
+     * of it as the position, at the exchange's price, says that what was paid is not known in place of a result, and
+     * lists the exchange. Back returns to the coins.
+     */
+    @Test fun aCoinOfTheExchangeAloneOpensItsPage() {
+        countIn(null)
+        home()
+        val shown = texts(tapRow("Позиция 7. "))
+
+        assertEquals("binancecoin", fixture.get("selectedCoinId"))
+        assertTrue("What the exchange holds is the position: $shown", shown.contains(money(735.0)))
+        assertFalse("No position of nothing: $shown", shown.contains(money(0.0)))
+        assertTrue(shown.toString(), shown.contains("Цена покупки неизвестна"))
+        assertTrue("The exchange's price: $shown", shown.any { it.endsWith(Formats.unitPrice(612.5)) })
+        assertTrue(shown.toString(), shown.contains("Источник: Binance"))
+        val held = shown.drop(shown.indexOf("На биржах")).take(HELD_TEXTS)
+        assertEquals(listOf("На биржах", "Binance", "${quantity(1.2)} BNB", money(735.0)), held.dropLast(1))
+        assertEquals(
+            "В портфеле нет записей об этой монете: стоимость позиции — то, что лежит на биржах, по их цене. " +
+                "Цена покупки неизвестна, поэтому результата нет.",
+            held.last(),
+        )
+
+        assertTrue(UiNodes.find(page(), "К портфелю")!!.click())
+        idle()
+        assertNull(fixture.get("selectedCoinId"))
+        assertTrue("Back over the coins", UiNodes.find(page(), TABS)!!.selected)
+    }
+
+    /** The page of [coin], drawn anew, with the amounts [hidden] or shown: what it shows, top to bottom. */
+    private fun coinPage(coin: String, hidden: Boolean = false): List<String> {
+        fixture.set("balancesHidden", hidden)
+        fixture.set("selectedSection", "portfolio")
+        fixture.set("selectedCoinId", coin)
+        fixture.invoke("render")
+        idle()
+        return texts(page())
+    }
+
+    /** With the amounts hidden the page of a coin of the exchange alone shows no sum and no quantity. */
+    @Test fun thePageOfACoinOfTheExchangeAloneHidesItsAmounts() {
+        countIn(null)
+        val shown = coinPage("binancecoin", hidden = true)
+
+        assertTrue(shown.toString(), shown.contains("Цена покупки неизвестна"))
+        assertFalse("No sum: $shown", shown.any { it.contains(money(735.0)) })
+        assertFalse("No quantity: $shown", shown.any { it.contains(quantity(1.2)) })
+        assertTrue("The position is hidden as any amount is: $shown", shown.contains("••••"))
+    }
+
+    /** A coin the exchange holds and does not price has a page too: with a dash for its value, and why. */
+    @Test fun thePageOfACoinTheExchangeDoesNotPriceSaysItIsNotInTheValue() {
+        keep(Exchanges.BINANCE, System.currentTimeMillis(), Triple("BNB", 1.2, null))
+        countIn(null)
+        home()
+        val shown = texts(tapRow("Позиция ${OWN + 1}. "))
+
+        assertEquals("binancecoin", fixture.get("selectedCoinId"))
+        assertTrue(shown.toString(), shown.contains("Нет цены — в стоимость не входит"))
+        assertFalse(shown.toString(), shown.contains("Цена покупки неизвестна"))
+        assertTrue("A dash for the position: $shown", shown.contains("—"))
+        assertFalse("No source of a price there is none of: $shown", shown.any { it.startsWith("Источник: ") })
+    }
+
+    /**
+     * A coin the app knows by its exchange ticker alone (ARB is «arbitrum» in the checked list, and in no list of
+     * names) is named by that ticker on its page, not by its id.
+     */
+    @Test fun aCoinKnownByItsTickerAloneIsNamedByIt() {
+        keep(Exchanges.BINANCE, System.currentTimeMillis(), Triple("ARB", 10.0, 1.0))
+        countIn(null)
+        home()
+        val shown = texts(tapRow("Позиция ${OWN + 1}. "))
+
+        assertEquals("arbitrum", fixture.get("selectedCoinId"))
+        assertEquals("Its ticker over its name: $shown", listOf("ARB", "ARB"), shown.take(2))
+        assertFalse(shown.toString(), shown.any { it.contains("arbitrum", ignoreCase = true) })
+        assertTrue(shown.toString(), shown.contains(money(10.0)))
+    }
+
+    /** The page of the exchange, drawn anew. */
+    private fun exchange(): View {
+        fixture.set("selectedSection", "exchange/binance")
+        fixture.set("selectedCoinId", null)
+        fixture.invoke("render")
+        idle()
+        return page()
+    }
+
+    /** The balance of [ticker] on the page of the exchange, as a screen reader finds it; null when it has no tap. */
+    private fun balance(ticker: String) =
+        UiNodes.all(page(), true).firstOrNull { it.description.startsWith("$ticker: ") }
+
+    /**
+     * On the page of the exchange a balance of a coin the app knows opens that coin's page, bought (BTC) or held
+     * alone (BNB), and Back returns to the exchange, where it was opened. A balance of no known coin (NEWT) is not
+     * for tapping.
+     */
+    @Test fun aBalanceOnTheExchangesPageOpensItsCoinAndBackReturnsToTheExchange() {
+        countIn(null)
+        exchange()
+        assertNull("NEWT is no coin the app knows", balance("NEWT"))
+        val bnb = balance("BNB")
+        assertNotNull(UiNodes.all(page(), true).map { it.description }.toString(), bnb)
+        assertTrue(bnb!!.description, bnb.description.endsWith(". Открыть актив"))
+
+        assertTrue(bnb.click())
+        idle()
+
+        assertEquals("binancecoin", fixture.get("selectedCoinId"))
+        assertTrue(texts(page()).toString(), texts(page()).contains("Цена покупки неизвестна"))
+        assertNull("The back button says where it goes", UiNodes.find(page(), "К портфелю"))
+        assertTrue(UiNodes.find(page(), "Назад")!!.click())
+        idle()
+        assertNull(fixture.get("selectedCoinId"))
+        assertEquals("exchange/binance", fixture.get("selectedSection"))
+
+        assertTrue(balance("BTC")!!.click())
+        idle()
+        assertEquals("bitcoin", fixture.get("selectedCoinId"))
+    }
+
+    /** Counted in another portfolio, the exchange's balances still open their coins, whose pages say nothing of it. */
+    @Test fun aBalanceOfAnExchangeCountedElsewhereOpensTheCoinWithoutTheExchange() {
+        exchange()
+        assertTrue(balance("BNB")!!.click())
+        idle()
+
+        assertEquals("binancecoin", fixture.get("selectedCoinId"))
+        val shown = texts(page())
+        assertFalse(shown.toString(), shown.contains("На биржах"))
+        assertFalse(shown.toString(), shown.contains("Цена покупки неизвестна"))
     }
 
     @Test fun aCoinBoughtAndHeldOpensTheCoin() {
@@ -242,12 +379,13 @@ class HomeHeldAssetsTest {
 
     /**
      * The owner's example: 5 ETH on OKX and 10 ETH on Binance are 15 ETH in one row, here with the 4.5 bought. An
-     * asset two exchanges hold alone is one row too, and a tap asks which exchange to open.
+     * asset two exchanges hold alone is one row too, and, being no coin the app knows, a tap asks which exchange to
+     * open.
      */
     @Test fun twoExchangesHoldingOneAssetAreOneRow() {
         val now = System.currentTimeMillis()
-        keep(Exchanges.BINANCE, now, Triple("ETH", 10.0, 3_100.0), Triple("ARB", 10.0, 1.0))
-        keep(Exchanges.OKX, now, Triple("ETH", 5.0, 3_000.0), Triple("ARB", 20.0, 1.1))
+        keep(Exchanges.BINANCE, now, Triple("ETH", 10.0, 3_100.0), Triple("NEWT", 10.0, 1.0))
+        keep(Exchanges.OKX, now, Triple("ETH", 5.0, 3_000.0), Triple("NEWT", 20.0, 1.1))
         countIn(null)
         Exchanges.setBook(app, Exchanges.OKX, null)
         val root = home()
@@ -257,7 +395,7 @@ class HomeHeldAssetsTest {
         assertTrue(said[0], said[0].startsWith("Позиция 1. Ethereum, ETH. Стоимость ${money(60_130.0)}. "))
         assertTrue(said[0], said[0].endsWith("В т. ч. ${quantity(15.0)} ETH на Binance, OKX — возможен двойной счёт"))
         assertEquals(
-            "Позиция ${OWN + 1}. ${quantity(30.0)} ARB на Binance, OKX. Стоимость ${money(32.0)}. " +
+            "Позиция ${OWN + 1}. ${quantity(30.0)} NEWT на Binance, OKX. Стоимость ${money(32.0)}. " +
                 "Цена покупки неизвестна. Открыть биржу",
             said.last(),
         )
@@ -267,9 +405,9 @@ class HomeHeldAssetsTest {
 
         tapRow("Позиция ${OWN + 1}. ")
         val which = ShadowDialog.getLatestDialog()
-        assertEquals("ARB на биржах", UiDialogs.title(which))
+        assertEquals("NEWT на биржах", UiDialogs.title(which))
         assertEquals(
-            listOf("Binance · ${quantity(10.0)} ARB", "OKX · ${quantity(20.0)} ARB"),
+            listOf("Binance · ${quantity(10.0)} NEWT", "OKX · ${quantity(20.0)} NEWT"),
             UiDialogs.items(which),
         )
         assertTrue(UiDialogs.choose(which, 1))
@@ -283,7 +421,7 @@ class HomeHeldAssetsTest {
         val said = rows(root)
 
         assertEquals(
-            "Позиция 6. •••• USDT на Binance. Стоимость ••••. Цена покупки неизвестна. Открыть биржу",
+            "Позиция 6. •••• USDT на Binance. Стоимость ••••. Цена покупки неизвестна. Открыть актив",
             said[OWN],
         )
         assertTrue(said[0], said[0].endsWith("В т. ч. •••• BTC на Binance — возможен двойной счёт"))
@@ -383,7 +521,7 @@ class HomeHeldAssetsTest {
         assertEquals(
             listOf(
                 "Позиция 1. ${quantity(1.2)} BNB на Binance. Стоимость ${money(735.0)}. " +
-                    "Цена покупки неизвестна. Открыть биржу",
+                    "Цена покупки неизвестна. Открыть актив",
             ),
             rows(page()),
         )
@@ -405,7 +543,7 @@ class HomeHeldAssetsTest {
             said[0].endsWith("Open asset. Incl. ${quantity(0.31)} BTC on Binance — may be counted twice"),
         )
         assertEquals(
-            "Position 7. ${quantity(1.2)} BNB on Binance. Value ${money(735.0)}. Purchase price unknown. Open exchange",
+            "Position 7. ${quantity(1.2)} BNB on Binance. Value ${money(735.0)}. Purchase price unknown. Open asset",
             said[OWN + 1],
         )
         assertEquals(
@@ -419,6 +557,8 @@ class HomeHeldAssetsTest {
         const val DRAIN_MS = 500L
 
         /** How each row of the coins is said to begin, and the tab over them. */
+        /** «На биржах» on a coin's page: the heading, the exchange's three texts and the note. */
+        const val HELD_TEXTS = 5
         const val ROW = "Позиция "
         const val TABS = "Активы"
 

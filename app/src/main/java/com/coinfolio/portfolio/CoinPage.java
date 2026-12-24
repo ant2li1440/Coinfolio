@@ -77,6 +77,10 @@ final class CoinPage {
         HeadingEye eye();
         /** Back to the portfolio (or the screen before). */
         void back();
+        /** [back] goes to the page of an exchange, where the coin was opened, not to the portfolio; false by default. */
+        default boolean backToExchange() {
+            return false;
+        }
         /**
          * The history panel of [coin] under its [title], [top] dp under what is over it, filled before the page
          * places it (HistoryCharts.panel).
@@ -153,29 +157,36 @@ final class CoinPage {
         return assetHost;
     }
 
-    /** Adds the parts of the page of [id] to [parts]. */
+    /**
+     * Adds the parts of the page of [id] to [parts]. A coin the portfolio has no records of and the exchanges
+     * counted in it hold is theirs alone: the page shows what they hold of it, at their price, and that what was
+     * paid for it is not known, as its row in the home page's list does.
+     */
     void addTo(List<PagePart> parts, String id) {
-        Portfolio.Asset definition = host.asset(id);
         boolean ready = host.ledgerReady();
-        HeadingButton back = new HeadingButton("back", text(R.string.to_portfolio), host::back);
+        HeadingButton back = new HeadingButton("back",
+                text(host.backToExchange() ? R.string.back : R.string.to_portfolio), host::back);
         parts.add(kit.headingPart(new Heading(null, 0, back, null, host.eye(), Collections.emptyList())));
 
         Portfolio.Holding h = ready ? host.holding(id) : null;
-        Double value = h == null ? null : host.holdingValue(h), q = host.quotes().get(id);
+        AssetLine line = ready ? host.line(id) : null;
+        AssetLine alone = h == null && line != null && !line.getHeld().isEmpty() ? line : null;
+        Double value = h == null ? null : host.holdingValue(h);
+        Double q = alone != null && host.quotes().get(id) == null ? alone.getHeldPrice() : host.quotes().get(id);
         Double profit = h == null ? null : h.totalProfit(value);
         Double change = profit == null || h == null || !(h.grossCost > 0) ? null : profit / h.grossCost * 100;
         int tone = profit == null ? kit.muted : profit < 0 ? kit.negative : kit.positive;
 
         // «Стоимость позиции», the amount and the result, under the row and the gold line (CoinTop).
         double shown = value == null && h == null ? 0 : value == null ? Double.NaN : value;
-        String displayed = !ready ? text(R.string.loading) : money(shown);
+        String displayed = !ready ? text(R.string.loading) : alone == null ? money(shown) : heldWorth(alone);
         String arrow = profit == null ? "" : profit < 0 ? "↘ " : "↗ ";
         Integer surface = profit == null || host.amountsHidden() ? null
                 : profit < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
-        KitResultLook result = new KitResultLook(arrow + signedPercent(change),
+        KitResultLook result = alone != null ? unknownCost(alone) : new KitResultLook(arrow + signedPercent(change),
                 Texts.get(activity, R.string.all_time, signedMoney(profit)), kit.tone(tone), kit.tone(kit.muted),
                 surface);
-        parts.add(top(definition, id, q, new CoinValueLook(displayed, kit.tone(kit.ink), result)));
+        parts.add(top(named(id, alone), q, alone, new CoinValueLook(displayed, kit.tone(kit.ink), result)));
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
@@ -197,22 +208,51 @@ final class CoinPage {
 
         // Figures, the negative-balance warning or the "no purchases" note (AssetScreen.kt).
         parts.add(figures.getStatement());
-        PagePart held = ready ? held(host.line(id)) : null;
+        PagePart held = held(line);
         if (held != null) parts.add(held);
         parts.add(host.history(id, text(R.string.history), HISTORY_TOP));
         parts.add(KitPages.spaced(actions(id), ACTIONS_TOP, 0));
     }
 
     /**
-     * The top of the page (CoinTop): the name, ticker, rank and price beside the coin's sign, a gold line, and the
-     * [value], over the coin's artwork (55% of the screen wide, at the end).
+     * The coin of [id] as the page names it: as the portfolio does, or, for a coin of the exchanges [alone] that the
+     * app knows by its id only, by the exchanges' ticker (AVAX, not «avalanche-2»).
      */
-    private PagePart top(Portfolio.Asset definition, String id, Double quote, CoinValueLook value) {
+    private Portfolio.Asset named(String id, AssetLine alone) {
+        Portfolio.Asset definition = host.asset(id);
+        if (alone == null || alone.getTicker() == null || !definition.name.equals(id)) return definition;
+        return new Portfolio.Asset(id, alone.getTicker(), alone.getTicker(), definition.glyph);
+    }
+
+    /** What the exchanges hold of the coin of [alone] is worth, at their price; a dash when none prices it. */
+    private String heldWorth(AssetLine alone) {
+        return host.amountsHidden() ? PRIVATE_VALUE
+                : alone.getHeldValue() == null ? "—" : Formats.money(alone.getHeldValue());
+    }
+
+    /**
+     * In place of a result, for a coin of the exchanges [alone]: that what was paid for it is not known, or, when no
+     * exchange prices it, that it is not in the value; on a pill of no tone.
+     */
+    private KitResultLook unknownCost(AssetLine alone) {
+        String said = text(alone.getHeldValue() == null ? R.string.held_no_price_note : R.string.held_note);
+        return new KitResultLook(said, "", kit.tone(kit.muted), kit.tone(kit.muted), kit.palette.raised);
+    }
+
+    /**
+     * The top of the page (CoinTop): the name, ticker, rank and price beside the coin's sign, a gold line, and the
+     * [value], over the coin's artwork (55% of the screen wide, at the end). The price of a coin of the exchanges
+     * [alone] (null for any other) is theirs when the portfolio has none.
+     */
+    private PagePart top(Portfolio.Asset definition, Double quote, AssetLine alone, CoinValueLook value) {
+        String id = definition.id;
         Integer rank = host.ranks().get(id);
         String about = rank == null ? Texts.get(activity, R.string.price_is, unitPrice(quote))
                 : Texts.get(activity, R.string.rank_and_price, rank, unitPrice(quote));
+        boolean theirs = alone != null && host.quotes().get(id) == null && quote != null;
+        String origin = theirs ? Texts.get(activity, R.string.price_source, exchanges(alone)) : origin(id, quote);
         CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition),
-                origin(id, quote));
+                origin);
         LivingArt.Art art = LivingArt.pick(activity, "coin", id, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
         CoinTopLook look = new CoinTopLook(hero, kit.palette.gold, value, art, artWidth);
@@ -261,6 +301,13 @@ final class CoinPage {
         return CoinHeld.part(new CoinHeldLook(rows, heldNote(line)), KitColors.from(kit.palette), kit.motion());
     }
 
+    /** «Binance, OKX»: the exchanges that hold the coin of [line]. */
+    private static String exchanges(AssetLine line) {
+        List<String> titles = new ArrayList<>();
+        for (String exchange : line.getExchanges()) titles.add(Exchanges.title(exchange));
+        return String.join(", ", titles);
+    }
+
     private String heldQuantity(double quantity, String ticker) {
         return Texts.get(activity, R.string.held_quantity,
                 host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(quantity), ticker);
@@ -268,7 +315,8 @@ final class CoinPage {
 
     /**
      * Under «На биржах»: when the portfolio records the coin too, how much it counts of it in all and that it may be
-     * counted twice; and, always, why the page's own figures leave the exchanges out.
+     * counted twice; and, always, why the page's own figures leave the exchanges out, or, for a coin the portfolio
+     * has no records of, that they are the exchanges' own.
      */
     private String heldNote(AssetLine line) {
         Portfolio.Holding own = line.getRecorded() == null ? null : line.getRecorded().holding;
@@ -279,7 +327,8 @@ final class CoinPage {
             note.append(line.getValue() == null ? Texts.get(activity, R.string.coin_held_total_no_value, all)
                     : Texts.get(activity, R.string.coin_held_total, all, Formats.money(line.getValue()))).append(' ');
         }
-        note.append(text(R.string.coin_held_note));
+        // Without a record of the coin the page's figures are the exchanges' own, and say so.
+        note.append(text(line.getRecorded() == null ? R.string.coin_held_alone_note : R.string.coin_held_note));
         if (both) note.append(' ').append(text(R.string.coin_held_twice));
         return note.toString();
     }

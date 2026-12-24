@@ -11,6 +11,7 @@ import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.data.ExchangeGateway
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.domain.CoinOfTicker
 import java.time.Duration
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.json.JSONArray
@@ -53,6 +54,10 @@ class ExchangesScreenTest {
     private var renders = 0
     private var requested = 0
 
+    /** The coins the app knows the exchanges' tickers as (none, unless a test names them), and those opened. */
+    private var known = mapOf<String, String>()
+    private val opened = mutableListOf<String>()
+
     /** The open account, as the app keeps it; [AccountSession.next] is what opening another one does. */
     private val session = AccountSession(activity) { null }
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
@@ -64,6 +69,10 @@ class ExchangesScreenTest {
     private val host = object : ExchangesScreen.Host {
         override fun amountsHidden() = hidden
         override fun recordedByTicker() = mapOf("BTC" to 0.5)
+        override fun coins() = CoinOfTicker { known[it] }
+        override fun openAsset(coin: String) {
+            opened += coin
+        }
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
         override fun sessionScope() = session.scope()
@@ -195,6 +204,64 @@ class ExchangesScreenTest {
         assertNotNull("«Отключить» is said with its exchange", UiNodes.find(root, "Отключить Binance"))
         answer()
         assertEquals("Nothing is asked of the exchange, however old its balances", 0, gateway.refreshes)
+    }
+
+    /** The balances of the page of Binance on the screen that a tap opens, as a screen reader says each. */
+    private fun tappable(root: View) =
+        UiNodes.all(root, true).filter { it.description.startsWith("BTC: ") || it.description.startsWith("USDT: ") }
+
+    /**
+     * A balance of a coin the app knows (BTC) is a row a tap opens: the page of that coin, with its price history. One
+     * of a ticker the app knows no coin for (USDT here) stays a line of text, as all were.
+     */
+    @Test fun aBalanceOfAKnownCoinOpensThatCoin() {
+        known = mapOf("BTC" to "bitcoin")
+        connectBinance()
+        val root = onScreen(exchangePage())
+        val rows = tappable(root)
+
+        assertEquals(
+            listOf(
+                "BTC: ${Formats.quantity(0.25)}, ${Formats.money(15000.0)}, записано ${Formats.quantity(0.5)}. " +
+                    "Открыть актив",
+            ),
+            rows.map { it.description },
+        )
+        assertTrue(opened.isEmpty())
+        assertTrue(rows.single().click())
+        assertEquals(listOf("bitcoin"), opened)
+    }
+
+    /** Without a coin known for any ticker no balance is for tapping, and none says it opens anything. */
+    @Test fun withoutAKnownCoinNoBalanceIsForTapping() {
+        connectBinance()
+        val root = onScreen(exchangePage())
+
+        assertTrue(tappable(root).isEmpty())
+        assertFalse(UiNodes.all(root, true).any { it.description.contains("Открыть актив") })
+    }
+
+    /** With the amounts hidden a balance still opens its coin, and says no quantity and no sum. */
+    @Test fun aHiddenBalanceOpensItsCoinAndSaysNoAmount() {
+        known = mapOf("BTC" to "bitcoin", "USDT" to "tether")
+        hidden = true
+        connectBinance()
+        val rows = tappable(onScreen(exchangePage()))
+
+        assertEquals(listOf("BTC: ••••. Открыть актив", "USDT: ••••. Открыть актив"), rows.map { it.description })
+        assertTrue(rows.last().click())
+        assertEquals(listOf("tether"), opened)
+    }
+
+    @Test fun aBalanceThatOpensItsCoinSaysSoInEnglish() {
+        AppLanguage.use(true)
+        known = mapOf("USDT" to "tether")
+        connectBinance()
+
+        assertEquals(
+            listOf("USDT: ${Formats.quantity(100.0)}, ${Formats.money(100.0)}, not recorded. Open asset"),
+            tappable(onScreen(exchangePage())).map { it.description },
+        )
     }
 
     @Test fun balancesSitNextToWhatThePortfolioRecords() {

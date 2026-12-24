@@ -298,6 +298,7 @@ final class PageGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void render(){a.render();}
             @Override public AlertForms alerts(){return PageGraph.this.alerts();}
+            @Override public boolean backToExchange(){return a.nav.overExchange();}
             @Override public AssetLine line(String coin){
                 try{
                     for(AssetLine line:home.assets().getLines())if(coin.equals(line.getCoin()))return line;

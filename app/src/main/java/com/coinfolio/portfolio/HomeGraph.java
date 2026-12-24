@@ -79,6 +79,10 @@ final class HomeGraph {
                 catch(IllegalArgumentException ignored){}
                 return recorded;
             }
+            @Override public com.coinfolio.portfolio.domain.CoinOfTicker coins(){
+                return new Tickers(a.records.ownAssets())::coin;
+            }
+            @Override public void openAsset(String coin){a.go.openAsset(coin);}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}

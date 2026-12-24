@@ -76,6 +76,45 @@ class NavigatorTest {
         assertFalse(nav.canGoBack())
     }
 
+    /** A coin opened from the page of an exchange is over that page: Back returns there, and then goes home. */
+    @Test fun backFromACoinOpenedOnAnExchangesPageReturnsToThatPage() {
+        nav.open("exchange/binance")
+        assertTrue(nav.openCoin("ethereum"))
+        assertEquals("coin/ethereum", nav.route())
+        assertNull("The coin's page is under the portfolio", nav.exchange())
+        assertTrue(nav.overExchange())
+        assertTrue(nav.canGoBack())
+
+        nav.back()
+
+        assertTrue(nav.backwardMotion)
+        assertEquals("exchange/binance", nav.route())
+        assertEquals("binance", nav.exchange())
+        nav.back()
+        assertTrue(nav.home())
+    }
+
+    /** Only that coin, opened from there: the same coin opened later from the home page goes back home. */
+    @Test fun aCoinOpenedFromAnywhereElseGoesBackHome() {
+        nav.open("exchange/okx")
+        nav.openCoin("ethereum")
+        nav.back()
+        nav.back()
+        nav.openCoin("ethereum")
+        assertFalse(nav.overExchange())
+        nav.back()
+        assertTrue("Opened from the home page", nav.home())
+
+        nav.open("exchange/okx")
+        nav.openCoin("ethereum")
+        nav.open("analytics")
+        // However the coin is put on display after another page was opened, as a screen restored puts it.
+        nav.selectedCoinId = "ethereum"
+        assertFalse("The exchange's page is forgotten with the page opened since", nav.overExchange())
+        nav.back()
+        assertTrue(nav.home())
+    }
+
     @Test fun theNavigationGraphHasAPageUnderEveryPageBackLeavesForAnother() {
         // Back in the app and the graph's back stack agree: there is a page under one exactly where back goes on.
         fun check(where: String) =
@@ -85,6 +124,8 @@ class NavigatorTest {
             nav.open(section)
             check(section)
         }
+        // A coin opened from the home page: one opened from the page of an exchange goes back there (below).
+        nav.open("portfolio")
         nav.openCoin("bitcoin")
         check("a coin's page")
         nav.selectedCoinId = null

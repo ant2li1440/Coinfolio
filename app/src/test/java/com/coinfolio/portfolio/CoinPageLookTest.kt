@@ -41,8 +41,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The whole page of a coin in the real MainActivity, as it is drawn: bitcoin's «Обзор» with its chart calculated and
  * while it is, its «Операции», with the amounts hidden and before the portfolio is loaded, a coin sold out
- * (dogecoin), and bitcoin with what the portfolio's exchange holds of it, in the light and dark themes and in
- * English, every pixel of the window at the page's top and, for a page longer than the screen, at its end, as
+ * (dogecoin), bitcoin with what the portfolio's exchange holds of it, and a coin that exchange holds alone (BNB,
+ * never bought), in the light and dark themes and in English, every pixel of the window at the page's top and, for a
+ * page longer than the screen, at its end, as
  * recorded in coin-page/. The page drawn again (as when its chart is
  * calculated), the page given new prices and the page whose tab is changed keep their place; a tab shorter than the
  * screen is shown from its top. The pictures are
@@ -65,8 +66,8 @@ class CoinPageLookTest {
     /**
      * A state of the page: the page of [coin] with what is [set] over HistoryScreen's clear state, on its [tab],
      * whether its chart's calculation is [held] so it never answers, and whether the page is longer than the screen
-     * ([long]: its end is recorded too). In the state named [COUNTED] the fixture's Binance is counted in the open
-     * portfolio; in the others it is counted in another one, as the fixture has it.
+     * ([long]: its end is recorded too). In the states named [COUNTED] and [ALONE] the fixture's Binance is counted
+     * in the open portfolio; in the others it is counted in another one, as the fixture has it.
      */
     private class Scene(
         val name: String,
@@ -95,7 +96,8 @@ class CoinPageLookTest {
 
     /** Opens the page of [scene] as the navigation does, once its chart is calculated (or while it is), on its tab. */
     private fun open(scene: Scene): View {
-        if (scene.name == COUNTED) Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, null)
+        val counted = scene.name == COUNTED || scene.name == ALONE
+        if (counted) Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, null)
         screen.open(Page.COIN, scene.coin, scene.set, scene.held, ::settle)
         if (scene.tab != AssetTab.OVERVIEW) {
             // As the tab's option does: the tab is chosen and the page drawn again.
@@ -351,6 +353,9 @@ class CoinPageLookTest {
         /** The state with «На биржах»: the exchange holds 0.31 BTC. */
         const val COUNTED = "exchanges"
 
+        /** The state of a coin the exchange holds alone: 1.2 BNB, never bought. */
+        const val ALONE = "alone"
+
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         val SCENES = listOf(
             Scene("overview"),
@@ -360,6 +365,7 @@ class CoinPageLookTest {
             Scene("loading", set = mapOf("purchasesLoaded" to false), long = false),
             Scene("sold", coin = "dogecoin"),
             Scene(COUNTED),
+            Scene(ALONE, coin = "binancecoin", long = false),
         )
     }
 }
