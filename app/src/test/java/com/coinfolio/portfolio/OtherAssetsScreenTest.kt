@@ -24,6 +24,7 @@ import java.util.function.BooleanSupplier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -201,12 +202,17 @@ class OtherAssetsScreenTest {
     /** The home row on screen, drawn as the page draws it: Compose draws its text only there. */
     private fun home(): View = partsView(activity, listOfNotNull(screen.entry())).also { activity.setContentView(it) }
 
-    @Test fun withoutAssetsTheHomeRowOffersToAddOne() {
+    /** The first asset is added where a coin is (the page the «+» opens): with none, the home page has no row. */
+    @Test fun withoutAssetsTheHomePageHasNoRow() {
+        assertNull(screen.entry())
+        assertEquals(emptyList<String>(), texts(home()))
+    }
+
+    @Test fun withAssetsTheHomeRowOpensTheirPage() {
+        assets = twoAssets()
         val home = home()
-        val shown = texts(home)
-        assertTrue(shown.contains("Другие активы"))
-        assertTrue(shown.contains("Добавить"))
-        tapRow(home, "Другие активы: Добавить. Открыть")
+        assertTrue(texts(home).contains("Другие активы"))
+        tapRow(home, "Другие активы: " + Formats.money(2000.0) + ". Открыть")
         assertEquals(1, opened)
     }
 
@@ -257,9 +263,10 @@ class OtherAssetsScreenTest {
     /** Held, the home row shrinks a little while the app's motion is on (AuroraMotion.press); let go, it is whole. */
     @Test fun theHomeRowShrinksWhileHeldOnlyWithMotion() {
         fun width(row: SemanticsNodeInteraction) = row.fetchSemanticsNode().boundsInRoot.width
+        assets = twoAssets()
         fun heldWidth(): Pair<Float, Float> {
             home()
-            val row = compose.onNode(hasContentDescription("Другие активы: Добавить. Открыть"))
+            val row = compose.onNode(hasContentDescription("Другие активы: " + Formats.money(2000.0) + ". Открыть"))
             val whole = width(row)
             row.performTouchInput { down(center) }
             compose.mainClock.advanceTimeBy(SETTLE_MS)

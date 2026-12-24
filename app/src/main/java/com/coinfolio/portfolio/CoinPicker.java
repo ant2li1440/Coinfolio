@@ -110,6 +110,14 @@ final class CoinPicker {
      * recreation (FormMemory: what the coin is chosen for), with the words typed; null when they are not kept.
      */
     void choose(Bundle kept, Consumer<Portfolio.Asset> picked) {
+        choose(kept, picked, null);
+    }
+
+    /**
+     * As [choose], with «Добавить другой актив» under «Добавить монету» when [other] is given: it closes the page and
+     * runs [other], which adds what is not a coin (cash, a deposit, gold).
+     */
+    void choose(Bundle kept, Consumer<Portfolio.Asset> picked, Runnable other) {
         BooleanSupplier session = host.session();
         FormMemory.Form memory = kept == null ? null : host.forms().open(CHOICE, kept);
         KitFieldState query = field(memory, "query", "");
@@ -130,8 +138,12 @@ final class CoinPicker {
             if (session.getAsBoolean()) search(kept, picked, query.getText().trim());
         });
         PurchaseIcon close = new PurchaseIcon("back", text(R.string.close_form), dialog::dismiss);
-        dialog.setContentView(new CoinChoicePageView(activity, new CoinChoiceParts(words, close, query, coins, add),
-                kit.coinChoiceLook(), kit.motion()));
+        PurchaseButton another = other == null ? null : new PurchaseButton(text(R.string.add_other_asset), () -> {
+            dialog.dismiss();
+            if (session.getAsBoolean()) other.run();
+        });
+        CoinChoiceParts parts = new CoinChoiceParts(words, close, query, coins, add, another);
+        dialog.setContentView(new CoinChoicePageView(activity, parts, kit.coinChoiceLook(), kit.motion()));
         Window window = dialog.getWindow();
         // The keyboard opens when the search is tapped, not with the page: the coins are in sight first.
         if (window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
@@ -146,7 +158,12 @@ final class CoinPicker {
      * chosen in it goes to [picked].
      */
     void reopen(String kind, Bundle args, Consumer<Portfolio.Asset> picked) {
-        if (CHOICE.equals(kind)) choose(args, picked);
+        reopen(kind, args, picked, null);
+    }
+
+    /** As [reopen], the page of coins with «Добавить другой актив» again when [other] is given ([choose]). */
+    void reopen(String kind, Bundle args, Consumer<Portfolio.Asset> picked, Runnable other) {
+        if (CHOICE.equals(kind)) choose(args, picked, other);
         else if (SEARCH.equals(kind)) search(args, picked);
         else if (DETAILS.equals(kind)) confirm(null, args, picked);
     }

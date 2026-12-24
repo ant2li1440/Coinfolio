@@ -176,7 +176,6 @@ class OtherAssetsEntryLookTest {
         )
 
         val SCENES = listOf(
-            Scene("empty", emptyList()),
             Scene("two", TWO),
             Scene("hidden", TWO, hidden = true),
             // No rouble rate loaded: the total cannot be counted.

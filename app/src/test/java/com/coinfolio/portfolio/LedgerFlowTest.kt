@@ -163,7 +163,8 @@ class LedgerFlowTest {
 
     /**
      * The choice of the coin of a new purchase kept before a recreation opens again, with the words searched for in
-     * it, once the portfolio has loaded; the coin chosen there opens the purchase form for it, as before.
+     * it and with «Добавить другой актив», once the portfolio has loaded; the coin chosen there opens the purchase form
+     * for it, as before.
      */
     @Test fun theCoinChoiceKeptOpensAgainAndLeadsToThePurchase() {
         val form = Bundle().apply {
@@ -185,6 +186,8 @@ class LedgerFlowTest {
         assertEquals(listOf("eth"), UiFields.all(choice.window!!.decorView).map { it.text })
         // «eth» is in Tether too: the coin whose ticker starts with it comes first.
         assertEquals(listOf("ethereum", "tether"), UiCoinChoice.listed(choice.window!!.decorView))
+        val other = UiNodes.find(choice.window!!.decorView, "Добавить другой актив")
+        assertNotNull("Another asset is offered again", other)
         assertTrue(UiCoinChoice.pick(choice.window!!.decorView, "ethereum"))
         idle()
         val purchase = ShadowDialog.getLatestDialog()

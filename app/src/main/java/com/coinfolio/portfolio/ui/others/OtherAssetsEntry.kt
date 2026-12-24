@@ -38,7 +38,7 @@ import java.util.function.BooleanSupplier
 
 /**
  * What the row «Другие активы» on the home page shows, worked out by OtherAssetsScreen: [detail] under its title
- * (how many assets, or what they can be) and [amount] in [tone] (their total, or the offer to add one).
+ * (how many assets) and [amount] in [tone] (their total).
  */
 class OtherEntryLook(val detail: String, val amount: String, val tone: Int, val ink: Int, val muted: Int)
 

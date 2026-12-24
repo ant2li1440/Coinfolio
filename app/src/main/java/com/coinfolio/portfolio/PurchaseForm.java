@@ -60,7 +60,10 @@ final class PurchaseForm {
         return Texts.get(activity, id);
     }
 
-    /** A new purchase of the coin on screen, or of one chosen first; [existing] opens for editing. */
+    /**
+     * A new purchase of the coin on screen, or of one chosen first, on a page that also offers to add what is not a
+     * coin (another asset); [existing] opens for editing.
+     */
     void showPurchase(Portfolio.Purchase existing) {
         if (!parts.canEdit()) return;
         if (existing != null) {
@@ -74,13 +77,13 @@ final class PurchaseForm {
         }
         Bundle kept = new Bundle();
         kept.putString(FOR, KIND);
-        host.chooseAsset(kept, a -> showPurchaseFor(null, a.id));
+        host.chooseAsset(kept, a -> showPurchaseFor(null, a.id), host::addOtherAsset);
     }
 
     /** Opens the choice of the coin of a new purchase [kind] kept before a recreation (FormMemory) again. */
     void reopenChoice(String kind, Bundle args) {
         if (KIND.equals(args.getString(FOR)) && parts.canEdit())
-            host.reopenChoice(kind, args, a -> showPurchaseFor(null, a.id));
+            host.reopenChoice(kind, args, a -> showPurchaseFor(null, a.id), host::addOtherAsset);
     }
 
     /**

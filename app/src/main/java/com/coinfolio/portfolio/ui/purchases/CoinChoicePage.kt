@@ -81,14 +81,16 @@ class CoinChoiceWords(val title: String, val hint: String, val none: String)
 
 /**
  * The page's parts: its [words], the back arrow ([close]), the words searched for ([query]), every coin there is to
- * choose ([coins], in the order they are listed in while nothing is typed) and «Добавить монету» ([add]).
+ * choose ([coins], in the order they are listed in while nothing is typed) and «Добавить монету» ([add]); under it,
+ * where what is added need not be a coin (a new purchase), «Добавить другой актив» ([other]): cash, a deposit, gold.
  */
-class CoinChoiceParts(
+class CoinChoiceParts @JvmOverloads constructor(
     val words: CoinChoiceWords,
     val close: PurchaseIcon,
     val query: KitFieldState,
     val coins: List<CoinChoiceRow>,
     val add: PurchaseButton,
+    val other: PurchaseButton? = null,
 )
 
 /** The page's colours: the purchase form's ([page]) and the look of the words searched for ([search]). */
@@ -183,7 +185,8 @@ class CoinChoicePageView(
 /**
  * The page on the [look]'s page colour, all of the screen, as far in from its edges as the purchase form: the heading
  * and the search stay at the top and «Добавить монету» at the bottom (over the keyboard while it is open), and the
- * coins found scroll between them, from their first one again each time the words change.
+ * coins found scroll between them, from their first one again each time the words change. «Добавить другой актив»,
+ * when the page has it, is under «Добавить монету».
  */
 @Composable
 private fun CoinChoicePage(parts: CoinChoiceParts, look: CoinChoiceLook, motion: BooleanSupplier) {
@@ -214,8 +217,10 @@ private fun CoinChoicePage(parts: CoinChoiceParts, look: CoinChoiceLook, motion:
                 }
             }
         }
-        Slot(Modifier.padding(top = kitPixels(ADD_TOP_DP)).clipToBounds()) {
-            KitPageButton(ButtonLabel(parts.add.title, null), page.button, true, motion) { parts.add.action.run() }
+        for (button in listOfNotNull(parts.add, parts.other)) {
+            Slot(Modifier.padding(top = kitPixels(ADD_TOP_DP)).clipToBounds()) {
+                KitPageButton(ButtonLabel(button.title, null), page.button, true, motion) { button.action.run() }
+            }
         }
     }
 }
