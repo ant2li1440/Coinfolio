@@ -142,7 +142,7 @@ class HomeFooterTest {
         assertTrue(exchange.description, exchange.description.startsWith("Binance: \$"))
         assertTrue(exchange.click())
         idle()
-        assertEquals("exchanges", fixture.get("selectedSection"))
+        assertEquals("The page of that exchange alone", "exchange/binance", fixture.get("selectedSection"))
     }
 
     /** With no exchange connected there is no «Биржи» under the coins: the sold coins are the last section. */

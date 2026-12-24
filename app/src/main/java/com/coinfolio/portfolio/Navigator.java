@@ -38,17 +38,22 @@ final class Navigator {
         return noCoin() && BottomBar.isTab(selectedSection);
     }
 
+    /** The exchange whose page is the section on display (with or without a coin over it); null for any other. */
+    String exchange() {
+        return PageRoute.exchangeOf(selectedSection);
+    }
+
     /** A page reached from the portfolio, so the «Портфель» tab stays lit under it. */
     boolean underPortfolio() {
         return assetHistoryCoin != null || "history".equals(selectedSection) || "today".equals(selectedSection)
                 || "insights".equals(selectedSection) || "exchanges".equals(selectedSection)
-                || "other".equals(selectedSection);
+                || "other".equals(selectedSection) || exchange() != null;
     }
 
     /** A page with a back header: no search or actions in its brand row. */
     boolean subpage() {
         return "today".equals(selectedSection) || "insights".equals(selectedSection)
-                || "exchanges".equals(selectedSection) || "other".equals(selectedSection);
+                || "exchanges".equals(selectedSection) || "other".equals(selectedSection) || exchange() != null;
     }
 
     /** [section] is on display, with no coin page or coin history over it. */
@@ -69,11 +74,13 @@ final class Navigator {
     }
 
     /**
-     * The kind of page on display, for the statistics of use: the section, «coin» or «coin_history»; never which coin.
+     * The kind of page on display, for the statistics of use: the section, «coin», «coin_history» or «exchange»; never
+     * which coin or which exchange.
      */
     String screenName() {
         if (assetHistoryCoin != null) return "coin_history";
-        return selectedCoinId != null ? "coin" : selectedSection;
+        if (selectedCoinId != null) return "coin";
+        return exchange() != null ? "exchange" : selectedSection;
     }
 
     /** The page to draw is the one drawn last. */

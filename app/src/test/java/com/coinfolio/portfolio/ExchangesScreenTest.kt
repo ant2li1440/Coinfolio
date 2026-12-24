@@ -17,6 +17,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,9 +30,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * The «Биржи» page on its own: what it shows for connected and unconnected exchanges, what becomes of an
- * exchange's answer that comes after the account changed, and the question asked before an exchange is disconnected
- * (drawn by Compose, KitDialog, and read as a person sees it, UiDialogs).
+ * The two pages of the exchanges on their own. «Биржи» (in the settings): each exchange, whether it is connected, and
+ * its «Подключить …» or «Отключить», with no balance; the question asked before an exchange is disconnected (drawn by
+ * Compose, KitDialog, and read as a person sees it, UiDialogs). The page of one exchange: what that exchange holds and
+ * nothing of another. And what becomes of an exchange's answer that comes after the account changed.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -102,8 +104,12 @@ class ExchangesScreenTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** What [screen] shows now, as a fresh page on the screen. */
+    /** What «Биржи» of [screen] shows now, as a fresh page on the screen. */
     private fun shownNow(): List<String> = shown(LinearLayout(activity).also { it.addPart(screen.part()) })
+
+    /** What the page of Binance of [screen] shows now, as a fresh page on the screen. */
+    private fun binanceNow(): List<String> =
+        shown(LinearLayout(activity).also { it.addPart(screen.exchangePart(Exchanges.BINANCE)) })
 
     /** The texts of [page] on the screen, Views or Compose, as a screen reader finds them. */
     private fun shown(page: View): List<String> = UiNodes.texts(onScreen(page)).map { it.value }
@@ -120,8 +126,13 @@ class ExchangesScreenTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
     }
 
+    /** «Биржи»: where the exchanges are connected and disconnected. */
     private fun page(): LinearLayout =
         LinearLayout(activity).also { it.addPart(ExchangesScreen(activity, kit, host).part()) }
+
+    /** The page of [exchange]: what it holds. */
+    private fun exchangePage(exchange: String = Exchanges.BINANCE): LinearLayout =
+        LinearLayout(activity).also { it.addPart(ExchangesScreen(activity, kit, host).exchangePart(exchange)) }
 
     /** [page] on the screen: its texts and buttons, Views or Compose, as a screen reader finds them. */
     private fun onScreen(page: View): View {
@@ -150,19 +161,96 @@ class ExchangesScreenTest {
         assertTrue(shown.contains("Подключить Kraken"))
         assertEquals(5, shown.count { it == "НЕ ПОДКЛЮЧЕНА" })
         assertTrue(shown.first().startsWith("Подключение только для чтения"))
-        assertTrue(shown.last().startsWith("Балансы бирж показаны для сверки"))
+    }
+
+    /**
+     * «Биржи» is where exchanges are connected and disconnected, and nothing else: a connected exchange says it is
+     * connected and offers «Отключить», with no total, no balance, no time and no «Обновить»; and opening the page
+     * asks the exchange for nothing.
+     */
+    @Test fun theSettingsPageShowsNoBalanceOfAConnectedExchange() {
+        connectBinance(at = STALE)
+        val root = page()
+        val shown = shown(root)
+        assertEquals(
+            listOf(
+                "Binance", "ПОДКЛЮЧЕНА · ТОЛЬКО ЧТЕНИЕ", "Отключить",
+                "OKX", "НЕ ПОДКЛЮЧЕНА", "Подключить OKX",
+                "Bybit", "НЕ ПОДКЛЮЧЕНА", "Подключить Bybit",
+                "Coinbase", "НЕ ПОДКЛЮЧЕНА", "Подключить Coinbase",
+                "Kraken", "НЕ ПОДКЛЮЧЕНА", "Подключить Kraken",
+            ),
+            shown.drop(1),
+        )
+        assertNotNull("«Отключить» is said with its exchange", UiNodes.find(root, "Отключить Binance"))
+        answer()
+        assertEquals("Nothing is asked of the exchange, however old its balances", 0, gateway.refreshes)
     }
 
     @Test fun balancesSitNextToWhatThePortfolioRecords() {
         connectBinance()
-        val root = page()
+        val root = exchangePage()
         val shown = shown(root)
         assertTrue(shown.contains("ПОДКЛЮЧЕНА · ТОЛЬКО ЧТЕНИЕ"))
         assertTrue(shown.contains(Formats.money(15100.0)))
         assertTrue(shown.contains("в портфеле " + Formats.quantity(0.5)))
         assertTrue(shown.contains("нет в портфеле"))
+        assertTrue(shown.last().startsWith("Балансы бирж показаны для сверки"))
         // A fresh snapshot is not reloaded: the refresh button stays enabled.
         assertTrue(UiNodes.find(root, "Обновить")!!.enabled)
+    }
+
+    /**
+     * The page of an exchange shows that exchange alone: with Binance and OKX connected, the page of Binance has
+     * Binance's coins and not OKX's, no name of another exchange, and no button that connects or disconnects one.
+     */
+    @Test fun thePageOfAnExchangeShowsThatExchangeAlone() {
+        connectBinance()
+        connect(Exchanges.OKX, "ETH" to 5.0)
+        val binance = shown(exchangePage(Exchanges.BINANCE))
+        assertTrue(binance.toString(), binance.containsAll(listOf("BTC", "USDT", Formats.money(15100.0))))
+        assertFalse("None of OKX's coins: $binance", "ETH" in binance)
+        val others = listOf("OKX", "Bybit", "Coinbase", "Kraken")
+        val named = binance.filter { text -> others.any { it in text } }
+        assertEquals("No other exchange: $binance", emptyList<String>(), named)
+        assertEquals(listOf("Обновить"), buttonsOf(exchangePage(Exchanges.BINANCE)))
+
+        val okx = shown(exchangePage(Exchanges.OKX))
+        assertTrue(okx.toString(), okx.containsAll(listOf("ETH", Formats.money(15000.0))))
+        assertFalse("None of Binance's coins: $okx", "BTC" in okx || "USDT" in okx)
+    }
+
+    /** An old snapshot is refreshed as the page of its exchange opens, and of that exchange only. */
+    @Test fun openingThePageOfAnExchangeRefreshesItsOldBalances() {
+        connectBinance(at = STALE)
+        connect(Exchanges.OKX, "ETH" to 5.0, at = STALE)
+        val root = exchangePage(Exchanges.BINANCE)
+        val shown = shown(root)
+        assertTrue(shown.toString(), shown.any { it.startsWith("Обновляем… · обновлено") })
+        assertFalse("«Обновить» waits while Binance answers", UiNodes.find(root, "Обновить")!!.enabled)
+        answer()
+        assertEquals("Binance alone was asked", 1, gateway.refreshes)
+    }
+
+    /** The page of an exchange that is not connected (any more) says so and offers to connect it. */
+    @Test fun thePageOfAnExchangeNotConnectedOffersToConnectIt() {
+        val root = exchangePage(Exchanges.OKX)
+        assertEquals("НЕ ПОДКЛЮЧЕНА", shown(root).first())
+        assertEquals(listOf("Подключить OKX"), buttonsOf(root))
+    }
+
+    /** The buttons of [page], as a screen reader says them. */
+    private fun buttonsOf(page: View): List<String> =
+        UiNodes.all(onScreen(page)).filter { it.button }.map { it.description }
+
+    /** [exchange] connected, with one [holding] (an asset and how much of it) at a price of 3000, as it was [at]. */
+    private fun connect(exchange: String, holding: Pair<String, Double>, at: Long = System.currentTimeMillis()) {
+        activity.getSharedPreferences("coinfolio_exchange_keys_v1", Context.MODE_PRIVATE).edit()
+            .putString(exchange, "sealed").commit()
+        val balances = JSONArray()
+            .put(JSONObject().put("asset", holding.first).put("quantity", holding.second).put("price", 3000.0))
+        activity.getSharedPreferences("coinfolio_exchanges_v1", Context.MODE_PRIVATE).edit()
+            .putString("snapshot/$exchange", JSONObject().put("at", at).put("balances", balances).toString()).commit()
     }
 
     @Test fun anErrorFromTheExchangeIsShownForTheSameAccount() {
@@ -172,7 +260,8 @@ class ExchangesScreenTest {
         answer()
         assertEquals(1, gateway.refreshes)
         assertEquals("The page is asked to draw the answer", 1, requested)
-        assertTrue(shownNow().contains("Неверный ключ"))
+        assertTrue("On the page of the exchange", binanceNow().contains("Неверный ключ"))
+        assertTrue("And where it is connected", shownNow().contains("Неверный ключ"))
     }
 
     @Test fun anAnswerThatComesAfterTheAccountChangedIsDroppedAndTheExchangeCanBeRefreshedAgain() {
@@ -182,7 +271,7 @@ class ExchangesScreenTest {
         session.next()
         answer()
         assertEquals("Nothing is drawn for the old account", 0, requested)
-        assertFalse(shownNow().contains("Неверный ключ"))
+        assertFalse(binanceNow().contains("Неверный ключ"))
         // Whether the old account's call reached the exchange is not the point: the next one must.
         val asked = gateway.refreshes
         screen.refresh("binance")
@@ -267,7 +356,7 @@ class ExchangesScreenTest {
     @Test fun hiddenAmountsHideBalancesAndPortfolioQuantities() {
         connectBinance()
         hidden = true
-        val shown = shown(page())
+        val shown = shown(exchangePage())
         assertFalse(shown.contains(Formats.money(15100.0)))
         assertFalse(shown.any { it.startsWith("в портфеле") })
         assertTrue(shown.count { it == ExchangesScreen.PRIVATE_VALUE } >= 3)
@@ -302,7 +391,7 @@ class ExchangesScreenTest {
 
     @Test fun disconnectingAsksFirstAndForgetsTheKeyOnlyOnYes() {
         connectBinance()
-        tap(page(), "Отключить")
+        tap(page(), "Отключить Binance")
         val question = question()
 
         assertEquals(listOf("Отключить Binance?", DISCONNECT_TEXT, "Отмена", "Отключить"), said(question))
@@ -311,7 +400,7 @@ class ExchangesScreenTest {
         assertTrue("«Отмена» keeps the key", Exchanges.connected(activity, Exchanges.BINANCE))
         val before = renders
 
-        tap(page(), "Отключить")
+        tap(page(), "Отключить Binance")
         press(UiDialogs.positive(question()))
         assertFalse("The key is forgotten", Exchanges.connected(activity, Exchanges.BINANCE))
         assertTrue("The page is drawn again", renders > before)
@@ -320,14 +409,14 @@ class ExchangesScreenTest {
 
     @Test fun theDisconnectQuestionIsDrawnByCompose() {
         connectBinance()
-        tap(page(), "Отключить")
+        tap(page(), "Отключить Binance")
         assertEquals("KitDialog", question().javaClass.simpleName)
     }
 
     @Test fun theDisconnectQuestionIsAskedInEnglish() {
         AppLanguage.use(true)
         connectBinance()
-        tap(page(), "Disconnect")
+        tap(page(), "Disconnect Binance")
 
         assertEquals(
             listOf("Disconnect Binance?", shownText(DISCONNECT_TEXT), "Cancel", "Disconnect"),
@@ -336,6 +425,9 @@ class ExchangesScreenTest {
     }
 
     private companion object {
+        /** A snapshot old enough to be refreshed as the page of its exchange opens. */
+        const val STALE = 1_770_000_000_000L // 2026-02-02
+
         const val DISCONNECT_TEXT =
             "Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи."
     }

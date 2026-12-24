@@ -141,8 +141,9 @@ class LargeTypeTest {
             }
             for (section in SECTIONS) {
                 show(section)
-                keep("$language-$section")
-                wrong += faults("$language-$section")
+                val name = "$language-${section.replace('/', '-')}"
+                keep(name)
+                wrong += faults(name)
             }
         }
         assertEquals("Texts cut or broken at the largest type", emptyList<String>(), wrong)
@@ -174,6 +175,7 @@ class LargeTypeTest {
         )
 
         /** The other pages, as the navigation names them. */
-        private val SECTIONS = listOf("purchases", "settings", "today", "insights", "exchanges", "other")
+        private val SECTIONS =
+            listOf("purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other")
     }
 }

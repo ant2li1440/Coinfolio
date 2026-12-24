@@ -57,11 +57,11 @@ public class ScreensVisualTest {
             ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
             activity = controller.get();
             seed();
-            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings", "today", "insights", "exchanges", "other"}) {
+            for (String section : new String[]{"portfolio", "analytics", "purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other"}) {
                 set("selectedSection", section);
                 set("selectedCoinId", null);
                 invoke("render");
-                capture(out + "/" + run + "-" + section + ".png");
+                capture(out + "/" + run + "-" + section.replace('/', '-') + ".png");
             }
             // Home-screen widget, from the snapshot the portfolio screen just published.
             android.widget.FrameLayout host = new android.widget.FrameLayout(activity);

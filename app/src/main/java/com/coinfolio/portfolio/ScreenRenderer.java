@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import androidx.compose.foundation.ScrollState;
 
+import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
@@ -150,6 +151,9 @@ final class ScreenRenderer {
         } else if ("insights".equals(section)) {
             header.addBack(parts, text(R.string.portfolio_analysis));
             parts.add(insights());
+        } else if (nav.exchange() != null) {
+            header.addBack(parts, Exchanges.title(nav.exchange()));
+            parts.add(pages.exchanges().exchangePart(nav.exchange()));
         } else if ("exchanges".equals(section)) {
             header.addBack(parts, text(R.string.exchanges));
             parts.add(pages.exchanges().part());

@@ -31,6 +31,23 @@ class NavigatorTest {
         assertEquals("coin", nav.screenName())
     }
 
+    /** The page of an exchange: which exchange it is, back leaves it for the home page, and its kind alone is told. */
+    @Test fun thePageOfAnExchangeIsUnderThePortfolio() {
+        assertNull(nav.exchange())
+        nav.open("exchanges")
+        assertNull("«Биржи» is not the page of an exchange", nav.exchange())
+        for (exchange in listOf("binance", "okx", "bybit", "coinbase", "kraken")) {
+            nav.open(PageRoute.exchange(exchange))
+            assertEquals(exchange, nav.exchange())
+            assertEquals("exchange/$exchange", nav.route())
+            assertEquals("Never which exchange", "exchange", nav.screenName())
+            assertTrue(nav.canGoBack())
+            nav.back()
+            assertEquals("portfolio", nav.route())
+            assertNull(nav.exchange())
+        }
+    }
+
     @Test fun aTabTapOpensAnotherTabButNotTheSameOneOrAPage() {
         assertFalse("Already on display", nav.tab("portfolio"))
         assertFalse("Not a bottom tab", nav.tab("history"))
@@ -80,7 +97,7 @@ class NavigatorTest {
     }
 
     @Test fun pagesUnderThePortfolioKeepItsTabLit() {
-        for (page in listOf("history", "today", "insights", "exchanges", "other")) {
+        for (page in listOf("history", "today", "insights", "exchanges", "other", "exchange/binance", "exchange/okx")) {
             nav.open(page)
             assertTrue(page, nav.underPortfolio())
             assertFalse(page, nav.mainTab())

@@ -1,12 +1,14 @@
 package com.coinfolio.portfolio.ui.nav
 
+import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.domain.Portfolio
 
 /**
  * A page of the app named by one route, as a navigation graph names its destinations: a section («portfolio»,
  * «analytics», «history», …), a coin's page («coin/bitcoin») or a coin's value history («coin/bitcoin/history»).
  * A coin's page and its history are pages under the portfolio, so their [section] is «portfolio». A coin id is made of
- * `[a-z0-9._-]` only ([Portfolio.validCoinId]), so it needs no escaping in a route.
+ * `[a-z0-9._-]` only ([Portfolio.validCoinId]), so it needs no escaping in a route. The page of an exchange is a
+ * section of its own («exchange/binance»): the exchanges are a fixed few ([Exchanges.ALL]).
  */
 data class PageRoute(
     /** A bottom tab or a page under the portfolio; «portfolio» for a coin's page and its history. */
@@ -40,12 +42,29 @@ data class PageRoute(
         /** The sign-in page: not a section, and alone, as no page is under it or over it. */
         const val SIGN_IN = "signin"
 
-        /** The sections a route can name: the bottom tabs, then the pages under the portfolio. */
+        private const val EXCHANGE_PREFIX = "exchange/"
+
+        /** The pages of the exchanges, one each: what each holds. */
+        private val EXCHANGE_PAGES = Exchanges.ALL.map { EXCHANGE_PREFIX + it }
+
+        /**
+         * The sections a route can name: the bottom tabs, the pages under the portfolio («exchanges» is where
+         * exchanges are connected), then the page of each exchange.
+         */
         @JvmField
         val SECTIONS = listOf(
             "portfolio", "analytics", "purchases", "settings",
             "history", "today", "insights", "exchanges", "other",
-        )
+        ) + EXCHANGE_PAGES
+
+        /** The section that is the page of [exchange] (binance: «exchange/binance»). */
+        @JvmStatic
+        fun exchange(exchange: String): String = EXCHANGE_PREFIX + exchange
+
+        /** The exchange whose page [section] is; null for any other section. */
+        @JvmStatic
+        fun exchangeOf(section: String?): String? =
+            section?.takeIf { it in EXCHANGE_PAGES }?.removePrefix(EXCHANGE_PREFIX)
 
         private const val COIN_PREFIX = "coin/"
         private const val HISTORY_SUFFIX = "/history"

@@ -368,6 +368,8 @@
     <string name="loading_balances">Загружаем балансы…</string>
     <string name="refresh">Обновить</string>
     <string name="disconnect">Отключить</string>
+    <!-- What a screen reader says of «Отключить» (%1$s: the exchange). -->
+    <string name="disconnect_named">Отключить %1$s</string>
     <string name="not_in_portfolio">нет в портфеле</string>
     <!-- What the portfolio records of a balance's ticker (%1$s: the quantity). -->
     <string name="in_portfolio">в портфеле %1$s</string>

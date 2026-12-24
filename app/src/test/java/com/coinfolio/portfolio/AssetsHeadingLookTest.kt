@@ -60,7 +60,7 @@ class AssetsHeadingLookTest {
         override fun padding() = Rect()
         override fun warmAnalytics() = Unit
         override fun addresses() = error("not asked")
-        override fun openExchanges() = Unit
+        override fun openExchange(exchange: String) = Unit
         override fun render() = Unit
     })
 
