@@ -231,7 +231,7 @@ class HomePageLookTest {
         assertEquals("$name: longer than the screen", scene.long, scrolls())
         // Under «Биржи» the page is hardly longer than the screen, so where the scene before left it is its end
         // already: its top is recorded from the top, and it is left there for the scenes after it.
-        val fromTop = scene.long && scene.shown == Shown.EXCHANGE
+        val fromTop = scene.long && scene.shown.exchanges
         if (fromTop) scrollToTop()
         val top = compare("$name-top", root, out)
         if (!scene.long) return listOfNotNull(top)
@@ -372,7 +372,7 @@ class HomePageLookTest {
             Scene("search", query = "eth"),
             Scene("held", shown = Shown.COINS_WITH_EXCHANGE),
             Scene("exchanges", shown = Shown.EXCHANGE),
-            Scene("exchanges-elsewhere", long = false, shown = Shown.EXCHANGE_ELSEWHERE),
+            Scene("exchanges-elsewhere", shown = Shown.EXCHANGE_ELSEWHERE),
             Scene("exchanges-loading", mapOf("purchasesLoaded" to false), long = false, shown = Shown.EXCHANGE),
             LONG,
             // After the long portfolio, and of it: its page is one column again, not a list of rows.

@@ -190,9 +190,10 @@ final class HomePage {
     }
 
     /**
-     * «Биржи»: a row for each connected exchange, which opens its page, and under them the button to where exchanges
-     * are connected; with none connected, a note that says so and the button; while the ledger loads, as the coins
-     * say it. Showing the list reads anew the balances read long ago.
+     * «Биржи»: a row for each exchange counted in the open portfolio, which opens its page; apart under them, the
+     * exchanges counted in other portfolios; then the button to where exchanges are connected. With none connected,
+     * or none counted here, a note that says so; while the ledger loads, as the coins say it. Showing the list reads
+     * anew the balances read long ago.
      */
     private void addExchanges(List<PagePart> parts) {
         KitColors colors = KitColors.from(kit.palette);
@@ -202,13 +203,17 @@ final class HomePage {
             return;
         }
         host.refreshExchanges();
-        List<SectionRow> rows = exchanges();
-        boolean none = rows.isEmpty();
+        List<SectionRow> rows = new ArrayList<>();
+        List<SectionRow> others = new ArrayList<>();
+        exchanges(rows, others);
+        boolean none = rows.isEmpty() && others.isEmpty();
         ButtonLabel label = new ButtonLabel(
                 text(none ? R.string.connect_an_exchange : R.string.exchange_settings), null);
         PageAction settings = new PageAction(label, kit.pageButtonLook(0), true, host::openExchangeSettings);
-        HomeExchangesLook look = new HomeExchangesLook(rows, none ? text(R.string.no_exchanges_connected) : null,
-                settings);
+        String note = none ? text(R.string.no_exchanges_connected)
+                : rows.isEmpty() ? text(R.string.no_exchanges_in_book) : null;
+        HomeExchangesLook look = new HomeExchangesLook(rows, note, settings, others,
+                others.isEmpty() ? null : text(R.string.exchanges_of_other_books));
         parts.add(HomeExchanges.part(look, colors, kit.motion()));
     }
 
@@ -242,28 +247,27 @@ final class HomePage {
     }
 
     /**
-     * One row per connected exchange with its last known total, which opens the page of that exchange; none until
-     * the ledger is ready. Every connected exchange is listed, whatever portfolio it is counted in: one counted in
-     * another says which under its total.
+     * One row per connected exchange, which opens the page of that exchange: into [rows] the exchanges counted in the
+     * open portfolio, each with its last known total; into [others] those counted in another, each with that
+     * portfolio and no amount, as none of it is this portfolio's.
      */
-    private List<SectionRow> exchanges() {
-        List<SectionRow> rows = new ArrayList<>();
-        if (!host.ledgerReady()) return rows;
-        List<String> shown = new ArrayList<>();
-        for (String exchange : Exchanges.ALL) if (Exchanges.connected(activity, exchange)) shown.add(exchange);
-        for (String exchange : shown) {
+    private void exchanges(List<SectionRow> rows, List<SectionRow> others) {
+        for (String exchange : Exchanges.ALL) {
+            if (!Exchanges.connected(activity, exchange)) continue;
+            String title = Exchanges.title(exchange);
+            String other = host.otherBookNote(exchange);
+            if (other != null) {
+                LedgerLine line = new LedgerLine(title, other, "", "", kit.muted, title + ": " + other);
+                others.add(new SectionRow(line, () -> host.openExchange(exchange)));
+                continue;
+            }
             Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
             String amount = snap == null ? "—" : host.amountsHidden() ? PRIVATE_VALUE : Formats.money(snap.getTotal());
             String when = snap == null ? text(R.string.not_loaded_yet)
                     : Texts.get(activity, R.string.updated_at, ExchangesScreen.clock(snap.getAt()));
-            String title = Exchanges.title(exchange);
-            // An exchange counted in another portfolio says which: its total is no part of this one's value.
-            String other = host.otherBookNote(exchange);
-            String said = title + ": " + amount + ". " + when + (other == null ? "" : ". " + other);
-            LedgerLine line = new LedgerLine(title, when, amount, other == null ? "" : other, kit.ink, said);
+            LedgerLine line = new LedgerLine(title, when, amount, "", kit.ink, title + ": " + amount + ". " + when);
             rows.add(new SectionRow(line, () -> host.openExchange(exchange)));
         }
-        return rows;
     }
 
     /**

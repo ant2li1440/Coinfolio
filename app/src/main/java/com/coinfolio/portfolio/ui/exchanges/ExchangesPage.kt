@@ -77,16 +77,23 @@ class Holdings(val total: String?, val note: String?, val refresh: PageAction, v
 class ExchangeBlock(val title: String, val connected: Boolean, val error: String?, val action: PageAction)
 
 /**
- * The page of one exchange: the [error] of its last call, then what it holds ([holdings]) or, when it is not
- * connected (any more), the button that connects it ([connect]); under them the [footer], which says what portfolio
- * its balances are counted in, and, when that is not the open one, the button that counts them in it ([move]).
+ * The portfolio an exchange is counted in, [said] in a line over its balances, where it is seen without scrolling a
+ * long list of them; under the line the button that counts the exchange in another portfolio ([move]): in the open
+ * one, when it is counted elsewhere, or in one to be chosen; null when the account has no other portfolio.
+ */
+class ExchangePlace(val said: String, val move: PageAction?)
+
+/**
+ * The page of one exchange: the [error] of its last call, then what it holds ([holdings]), with the portfolio it is
+ * counted in over its balances ([place]), or, when it is not connected (any more), the button that connects it
+ * ([connect]); under them the [footer], which says what being counted in a portfolio means, or none.
  */
 class ExchangeView(
     val error: String?,
     val connect: PageAction?,
     val holdings: Holdings?,
-    val footer: String,
-    val move: PageAction? = null,
+    val footer: String?,
+    val place: ExchangePlace? = null,
 )
 
 /** The pages of the exchanges under their headings, for the page's Compose view. */
@@ -131,8 +138,8 @@ private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSuppl
 }
 
 /**
- * One exchange: whether it is connected, its error, what it holds or the button that connects it, the note of the
- * portfolio it is counted in, and the button that moves it to the open one.
+ * One exchange: whether it is connected, its error, what it holds (with the portfolio it is counted in and the button
+ * that moves it over the balances) or the button that connects it, and the note under them.
  */
 @Composable
 private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupplier) {
@@ -145,9 +152,8 @@ private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupp
         )
         view.error?.let { KitSpaced(it, 12.sp, c.error) }
         view.connect?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
-        view.holdings?.let { HoldingsPart(it, c, motion) }
-        KitSpaced(view.footer, 12.sp, c.muted)
-        view.move?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
+        view.holdings?.let { HoldingsPart(it, view.place, c, motion) }
+        view.footer?.let { KitSpaced(it, 12.sp, c.muted) }
     }
 }
 
@@ -179,11 +185,16 @@ private fun Head(title: String, state: String, color: Int, c: ExchangesColors) {
     }
 }
 
+/** The total, when it was read and the button that reads it anew; the exchange's [place]; then the balances. */
 @Composable
-private fun HoldingsPart(holdings: Holdings, c: ExchangesColors, motion: BooleanSupplier) {
+private fun HoldingsPart(holdings: Holdings, place: ExchangePlace?, c: ExchangesColors, motion: BooleanSupplier) {
     holdings.total?.let { KitLabel(it, kitType(30.sp), c.ink, Modifier.padding(top = kitPixels(TOTAL_DP))) }
     holdings.note?.let { KitSpaced(it, if (holdings.total != null) 12.sp else 13.sp, c.muted) }
     KitPageAction(holdings.refresh, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
+    place?.let {
+        KitSpaced(it.said, 13.sp, c.ink)
+        it.move?.let { move -> KitPageAction(move, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
+    }
     if (holdings.balances.isNotEmpty()) KitHairline(c.line)
     for (line in holdings.balances) Balance(line, c)
 }

@@ -9,6 +9,7 @@ import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
 import com.coinfolio.portfolio.ui.exchanges.ExchangeBlock;
+import com.coinfolio.portfolio.ui.exchanges.ExchangePlace;
 import com.coinfolio.portfolio.ui.exchanges.ExchangeView;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesPage;
@@ -122,9 +123,10 @@ final class ExchangesScreen {
     }
 
     /**
-     * The page of [exchange] under its heading: what it holds, and nothing of the other exchanges; under it, the
-     * portfolio its balances are counted in, and, when that is not the open one, the button that counts them in the
-     * open one from now on. An exchange not connected (it was disconnected while its page was open) offers to be
+     * The page of [exchange] under its heading: what it holds, and nothing of the other exchanges. Over its balances,
+     * where a long list of them hides nothing, the portfolio they are counted in and the button that counts them in
+     * another: in the open one, when they are counted elsewhere, else in one chosen from the account's others
+     * ([moveElsewhere]). An exchange not connected (it was disconnected while its page was open) offers to be
      * connected.
      */
     PagePart exchangePart(String exchange) {
@@ -135,8 +137,10 @@ final class ExchangesScreen {
             // Connected before exchanges were counted in portfolios: the open one takes it, as on the home page.
             Exchanges.adopt(activity, open);
             if (Exchanges.countedIn(activity, exchange, open)) {
-                String here = Texts.get(activity, R.string.exchange_counted_here, bookName(open));
-                return page.exchangePart(new ExchangeView(error, null, held, here, null), colors(), kit.motion());
+                ExchangePlace here = new ExchangePlace(
+                        Texts.get(activity, R.string.exchange_in_book, bookName(open)), moveElsewhere(exchange, open));
+                String means = Texts.get(activity, R.string.exchange_counted_here, bookName(open));
+                return page.exchangePart(new ExchangeView(error, null, held, means, here), colors(), kit.motion());
             }
             String counted = knownBook(activity, host.books(), Exchanges.book(activity, exchange));
             String elsewhere = counted == null
@@ -148,13 +152,42 @@ final class ExchangesScreen {
                 Exchanges.setBook(activity, exchange, open);
                 host.render();
             });
-            return page.exchangePart(new ExchangeView(error, null, held, elsewhere, move), colors(), kit.motion());
+            ExchangePlace place = new ExchangePlace(elsewhere, move);
+            return page.exchangePart(new ExchangeView(error, null, held, null, place), colors(), kit.motion());
         }
         ButtonLabel label = new ButtonLabel(
                 Texts.get(activity, R.string.connect_exchange, Exchanges.title(exchange)), null);
         PageAction connect = new PageAction(label, kit.pageButtonLook(0), true, () -> showConnect(exchange));
         ExchangeView view = new ExchangeView(error, connect, null, text(R.string.exchanges_footer), null);
         return page.exchangePart(view, colors(), kit.motion());
+    }
+
+    /**
+     * «Перенести в другой портфель» on the page of [exchange], counted in the open portfolio [open]: it lists the
+     * account's other portfolios, the main one first and none from the archive, and counts the exchange in the one
+     * chosen from then on. Null when there is no other portfolio.
+     */
+    private PageAction moveElsewhere(String exchange, String open) {
+        List<String> ids = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        if (open != null) {
+            ids.add(null);
+            names.add(bookName(null));
+        }
+        for (CloudRepository.Book book : host.books()) {
+            if (book.archived || book.id.equals(open)) continue;
+            ids.add(book.id);
+            names.add(book.name);
+        }
+        if (ids.isEmpty()) return null;
+        ButtonLabel label = new ButtonLabel(text(R.string.move_exchange), null);
+        return new PageAction(label, kit.pageButtonLook(0), true, () -> host.question()
+                .setTitle(Texts.get(activity, R.string.move_exchange_title, Exchanges.title(exchange)))
+                .setItems(names.toArray(new String[0]), (dialog, index) -> {
+                    Exchanges.setBook(activity, exchange, ids.get(index));
+                    host.render();
+                })
+                .setNegativeButton(text(R.string.cancel), null).show());
     }
 
     /** The name of the portfolio [book]; the main one when it is null. */
@@ -173,8 +206,8 @@ final class ExchangesScreen {
     }
 
     /**
-     * What the home page's list of the exchanges says under the total of [exchange] when it is counted in a
-     * portfolio that is not the [open] one: «портфель «…»»; null when it is counted in the open one.
+     * What the home page's list of the exchanges says of [exchange] when it is counted in a portfolio that is not
+     * the [open] one: «портфель «…»»; null when it is counted in the open one.
      */
     static String otherBookNote(Activity activity, List<CloudRepository.Book> books, String exchange, String open) {
         // Connected before exchanges were counted in portfolios: the open one takes it, as on the home page.

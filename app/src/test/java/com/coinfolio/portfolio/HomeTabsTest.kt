@@ -107,6 +107,9 @@ class HomeTabsTest {
 
     private fun model() = fixture.invoke("portfolioModel") as PortfolioViewModel
 
+    /** Binance is counted in the open portfolio from now on (the fixture counts it in another). */
+    private fun countHere() = Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, null)
+
     @Test fun theCoinsAreShownFirstWithNoExchangeAmongThem() {
         val root = home()
         assertTrue("«Активы» is chosen", UiNodes.find(root, "Активы")!!.selected)
@@ -121,6 +124,9 @@ class HomeTabsTest {
 
     @Test fun theExchangesTakeThePlaceOfTheCoins() {
         home()
+        val coins = coins(page()).size
+        countHere()
+        home()
         val root = tap("Биржи")
         assertTrue("«Биржи» is chosen", UiNodes.find(root, "Биржи")!!.selected)
         assertFalse("«Активы» is not", UiNodes.find(root, "Активы")!!.selected)
@@ -133,9 +139,11 @@ class HomeTabsTest {
         assertNotNull("The way to where exchanges are connected", UiNodes.find(root, SETTINGS))
         assertFalse("One is connected", texts(root).any { it.startsWith("Биржи не подключены") })
 
+        assertFalse("It is this portfolio's", texts(root).any { it.equals(OTHERS, ignoreCase = true) })
+
         val back = tap("Активы")
         assertTrue(UiNodes.find(back, "Активы")!!.selected)
-        assertEquals("The coins again", COINS, coins(back).size)
+        assertTrue("The coins again, with what the exchange holds", coins(back).size >= coins)
         assertNull(control(back, "Binance: "))
     }
 
@@ -161,31 +169,67 @@ class HomeTabsTest {
     }
 
     /**
-     * Every connected exchange is listed, whatever portfolio counts it: one counted in another portfolio says so
-     * under its total (the fixture's is), and one counted in the open portfolio says nothing more.
+     * An exchange counted in another portfolio (the fixture's is) is no row of this portfolio's: it is listed apart,
+     * under «В других портфелях», with that portfolio and no amount, and the list says that none is counted here.
+     * Counted in the open portfolio, it is a row with what it holds and nothing is said of other portfolios.
      */
-    @Test fun anExchangeCountedInAnotherPortfolioSaysSo() {
+    @Test fun anExchangeCountedInAnotherPortfolioIsListedApartWithNoAmount() {
         home()
-        val total = "Binance: " + Formats.money(BINANCE_TOTAL) + ". обновлено "
-        val other = control(tap("Биржи"), "Binance: ")!!.description
-        assertTrue(other, other.startsWith(total))
-        assertTrue("A portfolio the account does not know by name: $other", other.endsWith(". другой портфель"))
-        assertTrue(texts(page()).contains("другой портфель"))
+        val root = tap("Биржи")
+        assertEquals("A portfolio the account does not know by name", "Binance: другой портфель",
+            control(root, "Binance: ")!!.description)
+        val apart = texts(root)
+        assertTrue(apart.toString(), apart.any { it.equals(OTHERS, ignoreCase = true) })
+        assertTrue(apart.toString(), apart.contains(NONE_HERE))
+        assertTrue("The note, then the title, then the exchange: $apart",
+            apart.indexOf(NONE_HERE) < apart.indexOfFirst { it.equals(OTHERS, ignoreCase = true) } &&
+                apart.indexOfFirst { it.equals(OTHERS, ignoreCase = true) } < apart.indexOf("Binance"))
+        assertFalse("None of it is this portfolio's: $apart", apart.contains(Formats.money(BINANCE_TOTAL)))
+        assertNotNull("The way to where exchanges are connected", UiNodes.find(root, SETTINGS))
 
-        Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, null)
+        countHere()
         home()
         val here = control(page(), "Binance: ")!!.description
-        assertTrue("Counted in the open portfolio: $here", here.startsWith(total))
+        assertTrue("Counted in the open portfolio: $here",
+            here.startsWith("Binance: " + Formats.money(BINANCE_TOTAL) + ". обновлено "))
         assertFalse(here, here.contains("портфель"))
-        assertFalse(texts(page()).any { it.contains("портфель «") || it == "другой портфель" })
+        val own = texts(page())
+        assertFalse(own.toString(), own.any { it.contains("портфель «") || it == "другой портфель" })
+        assertFalse(own.toString(), own.any { it.equals(OTHERS, ignoreCase = true) } || own.contains(NONE_HERE))
 
         @Suppress("UNCHECKED_CAST")
         (fixture.get("books") as MutableList<CloudRepository.Book>) += CloudRepository.Book("b1", "Долгосрок")
         Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, "b1")
         home()
-        val named = control(page(), "Binance: ")!!.description
-        assertTrue(named, named.endsWith(". портфель «Долгосрок»"))
+        assertEquals("Binance: портфель «Долгосрок»", control(page(), "Binance: ")!!.description)
         assertTrue(texts(page()).contains("портфель «Долгосрок»"))
+    }
+
+    /**
+     * Two exchanges, one of each kind: this portfolio's comes first with its amount, the other's under the title,
+     * and nothing says that none is counted here. Either opens its page, where it can be moved.
+     */
+    @Test fun thisPortfoliosExchangesComeBeforeThoseOfOthers() {
+        val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("coinfolio_exchange_keys_v1", Context.MODE_PRIVATE).edit()
+            .putString("okx", "fixture").commit()
+        val held = JSONObject().put("asset", "ETH").put("quantity", 2.0).put("price", HUNDRED)
+        val read = JSONObject().put("at", System.currentTimeMillis()).put("balances", JSONArray().put(held))
+        app.getSharedPreferences("coinfolio_exchanges_v1", Context.MODE_PRIVATE).edit()
+            .putString("snapshot/okx", read.toString()).commit()
+        Exchanges.setBook(app, Exchanges.OKX, null)
+        home()
+
+        val shown = texts(tap("Биржи"))
+        val title = shown.indexOfFirst { it.equals(OTHERS, ignoreCase = true) }
+        assertTrue("OKX, the title, Binance: $shown", shown.indexOf("OKX") in 0 until title)
+        assertTrue(shown.toString(), shown.indexOf("Binance") > title)
+        assertFalse(shown.toString(), shown.contains(NONE_HERE))
+        assertTrue(control(page(), "OKX: ")!!.description.startsWith("OKX: \$200,00. обновлено "))
+
+        assertTrue(control(page(), "Binance: ")!!.click())
+        idle()
+        assertEquals("The page of the other portfolio's exchange", "exchange/binance", fixture.get("selectedSection"))
     }
 
     @Test fun theButtonUnderTheExchangesOpensWhereTheyAreConnected() {
@@ -207,6 +251,7 @@ class HomeTabsTest {
     }
 
     @Test fun withTheAmountsHiddenNoSumIsSaid() {
+        countHere()
         home(hidden = true)
         val exchange = control(tap("Биржи"), "Binance: ")!!
         assertFalse(exchange.description, exchange.description.contains("$"))
@@ -234,8 +279,9 @@ class HomeTabsTest {
     }
 
     /**
-     * Balances read long ago are read anew as the list of the exchanges is shown, and not while the coins are; the
-     * list is drawn again with the answer, which is not asked for again.
+     * Balances read long ago are read anew as the list of the exchanges is shown, and those of an exchange of
+     * another portfolio not while the coins are; the list is drawn again with the answer, which is not asked for
+     * again.
      */
     @Test fun showingTheExchangesReadsOldBalancesAnew() {
         val gateway = Gateway()
@@ -251,7 +297,8 @@ class HomeTabsTest {
         keep(LONG_AGO, 1.0)
         home()
         answer()
-        assertEquals("Not while the coins are shown", emptyList<String>(), gateway.asked)
+        assertEquals("Not while the coins are shown, of another portfolio's", emptyList<String>(), gateway.asked)
+        countHere()
 
         val old = control(tap("Биржи"), "Binance: ")!!.description
         assertTrue("What was read long ago, until the answer: $old", old.startsWith("Binance: \$100,00. "))
@@ -326,6 +373,10 @@ class HomeTabsTest {
         const val SEARCH = "Поиск в портфеле"
         const val SORT = "Сортировка активов"
         const val SETTINGS = "Настройки бирж"
+
+        /** Over the exchanges counted in other portfolios, and what the list says with none counted in this one. */
+        const val OTHERS = "В других портфелях"
+        const val NONE_HERE = "В этом портфеле бирж нет. Чтобы считать биржу здесь, откройте её ниже."
 
         /** How far the long list is scrolled before the lists change, in px: less than the page's parts are high. */
         const val DOWN_PX = 150
