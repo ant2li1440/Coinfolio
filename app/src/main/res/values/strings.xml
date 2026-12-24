@@ -410,9 +410,18 @@
     <string name="exchange_counted_in_another">Балансы биржи входят в стоимость другого портфеля, а в открытый сейчас «%1$s» не входят.</string>
     <!-- The button under either of the two: it counts the exchange in the open portfolio (%1$s: its name) from now on. -->
     <string name="count_exchange_here">Считать в портфеле «%1$s»</string>
-    <!-- In the home page's list of the exchanges, under the total of an exchange counted in another portfolio (%1$s: its name), and the same without a name known. -->
+    <!-- In the home page's list of the exchanges, under the name of an exchange counted in another portfolio (%1$s: its name), and the same without a name known. -->
     <string name="exchange_of_book">портфель «%1$s»</string>
     <string name="exchange_of_another_book">другой портфель</string>
+    <!-- Over the exchanges counted in other portfolios, under those of the open one in the home page's list. -->
+    <string name="exchanges_of_other_books">В других портфелях</string>
+    <!-- In the home page's list of the exchanges when exchanges are connected and none is counted in the open portfolio. -->
+    <string name="no_exchanges_in_book">В этом портфеле бирж нет. Чтобы считать биржу здесь, откройте её ниже.</string>
+    <!-- On the page of an exchange, over its balances: the portfolio it is counted in, the open one (%1$s: its name). -->
+    <string name="exchange_in_book">Считается в портфеле «%1$s».</string>
+    <!-- The button under it, when the account has other portfolios, and the title of the list it opens (%1$s: the exchange). -->
+    <string name="move_exchange">Перенести в другой портфель</string>
+    <string name="move_exchange_title">%1$s: в каком портфеле считать</string>
     <string name="no_price">нет цены</string>
     <string name="disconnect_exchange">Отключить %1$s?</string>
     <string name="disconnect_exchange_message">Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.</string>

@@ -288,7 +288,95 @@ class ExchangesScreenTest {
 
         val note = shown(root).last()
         assertTrue(note, note.startsWith("Балансы биржи входят в стоимость портфеля «Долгосрок». Цена покупки "))
+        assertTrue(shown(root).toString(), shown(root).contains("Считается в портфеле «Долгосрок»."))
+        assertEquals(listOf("Обновить", MOVE), buttonsOf(root))
+    }
+
+    /**
+     * The portfolio and the button that moves the exchange are over the balances: a long list of coins hides
+     * neither (under it, nobody found the button).
+     */
+    @Test fun thePortfolioAndItsButtonAreOverTheBalances() {
+        books = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"))
+        connectBinance()
+        Exchanges.setBook(activity, Exchanges.BINANCE, null)
+
+        val here = shown(exchangePage())
+        val said = here.indexOf("Считается в портфеле «Основной».")
+        assertTrue(here.toString(), said in 0 until here.indexOf("BTC"))
+        assertTrue("The button follows the line: $here", here.indexOf(MOVE) in (said + 1) until here.indexOf("BTC"))
+
+        Exchanges.setBook(activity, Exchanges.BINANCE, LONG_TERM)
+        val elsewhere = shown(exchangePage())
+        val other = elsewhere.indexOf(
+            "Балансы биржи входят в стоимость портфеля «Долгосрок», а в открытый сейчас «Основной» не входят.",
+        )
+        assertTrue(elsewhere.toString(), other in 0 until elsewhere.indexOf("BTC"))
+        val button = elsewhere.indexOf("Считать в портфеле «Основной»")
+        assertTrue("The button follows the line: $elsewhere", button in (other + 1) until elsewhere.indexOf("BTC"))
+    }
+
+    /** With no other portfolio there is nowhere to move the exchange: the page names its portfolio and no more. */
+    @Test fun withOnePortfolioThePageNamesItAndOffersNoMove() {
+        connectBinance()
+
+        val root = exchangePage()
+
+        assertTrue(shown(root).toString(), shown(root).contains("Считается в портфеле «Основной»."))
         assertEquals(listOf("Обновить"), buttonsOf(root))
+    }
+
+    /**
+     * «Перенести в другой портфель» lists the account's other portfolios, none from the archive, and counts the
+     * exchange in the one chosen; «Отмена» leaves it where it was.
+     */
+    @Test fun theExchangeOfTheOpenPortfolioIsMovedToTheOneChosen() {
+        books = listOf(
+            CloudRepository.Book(LONG_TERM, "Долгосрок"),
+            CloudRepository.Book("old", "Старый", true),
+            CloudRepository.Book("alts", "Альты"),
+        )
+        connectBinance()
+        Exchanges.setBook(activity, Exchanges.BINANCE, null)
+
+        tap(exchangePage(), MOVE)
+        val list = question()
+        assertEquals("drawn by Compose", "KitDialog", list.javaClass.simpleName)
+        assertEquals("Binance: в каком портфеле считать", UiDialogs.title(list))
+        assertEquals(listOf("Долгосрок", "Альты"), UiDialogs.items(list))
+        assertEquals("Отмена", UiDialogs.negative(list).text)
+        press(UiDialogs.negative(list))
+        assertFalse("«Отмена» closes the list", list.isShowing)
+        assertTrue("«Отмена» moves nothing", Exchanges.countedIn(activity, Exchanges.BINANCE, null))
+        assertEquals(0, renders)
+
+        tap(exchangePage(), MOVE)
+        val again = question()
+        assertTrue(UiDialogs.choose(again, 1))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(Exchanges.countedIn(activity, Exchanges.BINANCE, "alts"))
+        assertFalse(Exchanges.countedIn(activity, Exchanges.BINANCE, null))
+        assertEquals("The page is drawn again", 1, renders)
+        assertEquals(listOf("Обновить", "Считать в портфеле «Основной»"), buttonsOf(exchangePage()))
+    }
+
+    /** A named portfolio is open: the main one is the first to move its exchange to, and the open one is not listed. */
+    @Test fun theExchangeOfANamedPortfolioIsMovedToTheMainOne() {
+        books = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"), CloudRepository.Book("alts", "Альты"))
+        book = LONG_TERM
+        connectBinance()
+        Exchanges.setBook(activity, Exchanges.BINANCE, LONG_TERM)
+
+        tap(exchangePage(), MOVE)
+        val list = question()
+        assertEquals(listOf("Основной", "Альты"), UiDialogs.items(list))
+        assertTrue(UiDialogs.choose(list, 0))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(Exchanges.countedIn(activity, Exchanges.BINANCE, null))
+        assertFalse(Exchanges.countedIn(activity, Exchanges.BINANCE, LONG_TERM))
+        assertEquals(1, renders)
     }
 
     /** Counted in another portfolio, the exchange says so, and its button counts it in the open one from then on. */
@@ -313,7 +401,8 @@ class ExchangesScreenTest {
         assertEquals("The page is drawn again", 1, renders)
         val moved = exchangePage()
         assertTrue(shown(moved).last().startsWith("Балансы биржи входят в стоимость портфеля «Основной». "))
-        assertEquals(listOf("Обновить"), buttonsOf(moved))
+        assertTrue(shown(moved).contains("Считается в портфеле «Основной»."))
+        assertEquals("It can be moved back", listOf("Обновить", MOVE), buttonsOf(moved))
     }
 
     /** The other way round: a named portfolio is open and the exchange is the main one's. */
@@ -379,6 +468,13 @@ class ExchangesScreenTest {
         )
         assertTrue(here.toString(), here.contains("recorded " + Formats.quantity(0.5)))
         assertTrue(here.contains("not recorded"))
+        assertTrue(here.toString(), here.contains("Counted in the portfolio “Main”."))
+        assertEquals(listOf("Refresh", "Move to another portfolio"), buttonsOf(exchangePage()))
+        tap(exchangePage(), "Move to another portfolio")
+        val list = question()
+        assertEquals("Binance: the portfolio to count it in", UiDialogs.title(list))
+        assertEquals(listOf("Long term"), UiDialogs.items(list))
+        press(UiDialogs.negative(list))
 
         Exchanges.setBook(activity, Exchanges.BINANCE, LONG_TERM)
         val root = exchangePage()
@@ -613,6 +709,9 @@ class ExchangesScreenTest {
 
         /** A portfolio of the account besides the main one. */
         const val LONG_TERM = "b1"
+
+        /** The button of an exchange counted in the open portfolio, when the account has another. */
+        const val MOVE = "Перенести в другой портфель"
 
         const val DISCONNECT_TEXT =
             "Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи."
