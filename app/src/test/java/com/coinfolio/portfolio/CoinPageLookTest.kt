@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.HistoryScreen.Page
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.PriceSource
 import com.coinfolio.portfolio.data.QuoteSources
@@ -39,9 +40,10 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The whole page of a coin in the real MainActivity, as it is drawn: bitcoin's «Обзор» with its chart calculated and
- * while it is, its «Операции», with the amounts hidden and before the portfolio is loaded, and a coin sold out
- * (dogecoin), in the light and dark themes and in English, every pixel of the window at the page's top and, for a
- * page longer than the screen, at its end, as recorded in coin-page/. The page drawn again (as when its chart is
+ * while it is, its «Операции», with the amounts hidden and before the portfolio is loaded, a coin sold out
+ * (dogecoin), and bitcoin with what the portfolio's exchange holds of it, in the light and dark themes and in
+ * English, every pixel of the window at the page's top and, for a page longer than the screen, at its end, as
+ * recorded in coin-page/. The page drawn again (as when its chart is
  * calculated), the page given new prices and the page whose tab is changed keep their place; a tab shorter than the
  * screen is shown from its top. The pictures are
  * recorded while the page is a column of Views, so the page can be drawn another way (as one Compose view) and shown
@@ -63,7 +65,8 @@ class CoinPageLookTest {
     /**
      * A state of the page: the page of [coin] with what is [set] over HistoryScreen's clear state, on its [tab],
      * whether its chart's calculation is [held] so it never answers, and whether the page is longer than the screen
-     * ([long]: its end is recorded too).
+     * ([long]: its end is recorded too). In the state named [COUNTED] the fixture's Binance is counted in the open
+     * portfolio; in the others it is counted in another one, as the fixture has it.
      */
     private class Scene(
         val name: String,
@@ -92,6 +95,7 @@ class CoinPageLookTest {
 
     /** Opens the page of [scene] as the navigation does, once its chart is calculated (or while it is), on its tab. */
     private fun open(scene: Scene): View {
+        if (scene.name == COUNTED) Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, null)
         screen.open(Page.COIN, scene.coin, scene.set, scene.held, ::settle)
         if (scene.tab != AssetTab.OVERVIEW) {
             // As the tab's option does: the tab is chosen and the page drawn again.
@@ -344,6 +348,9 @@ class CoinPageLookTest {
         /** Bitcoin's price after the prices change: up from 68 400. */
         const val NEW_PRICE = 71_000.0
 
+        /** The state with «На биржах»: the exchange holds 0.31 BTC. */
+        const val COUNTED = "exchanges"
+
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         val SCENES = listOf(
             Scene("overview"),
@@ -352,6 +359,7 @@ class CoinPageLookTest {
             Scene("hidden", set = mapOf("balancesHidden" to true), long = false),
             Scene("loading", set = mapOf("purchasesLoaded" to false), long = false),
             Scene("sold", coin = "dogecoin"),
+            Scene(COUNTED),
         )
     }
 }

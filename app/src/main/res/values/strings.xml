@@ -159,6 +159,17 @@
     <string name="open_asset_said">Открыть актив</string>
     <!-- The title of the list of the exchanges that hold an asset (%1$s: its ticker). -->
     <string name="held_on_exchanges">%1$s на биржах</string>
+    <!-- On a coin's page: what the exchanges counted in the portfolio hold of the coin. Under an exchange's name, how much it holds (%1$s: the quantity, %2$s: the ticker). -->
+    <string name="on_exchanges">На биржах</string>
+    <string name="held_quantity">%1$s %2$s</string>
+    <!-- What a screen reader says of such a row (%1$s: the exchange, %2$s: how much it holds, %3$s: what that is worth, or that it has no price). -->
+    <string name="coin_held_row_said">%1$s: %2$s, %3$s. Открыть биржу</string>
+    <!-- Under the rows: what the portfolio counts of the coin with its own records (%1$s: the quantity with the ticker, %2$s: its value), as its row in the home page's list says; the same without a value known. -->
+    <string name="coin_held_total">С записанным в портфеле — %1$s на %2$s, как в списке «Активы».</string>
+    <string name="coin_held_total_no_value">С записанным в портфеле — %1$s.</string>
+    <!-- Then why the page's own figures do not count the exchanges, and, when the portfolio records the coin too, the warning. -->
+    <string name="coin_held_note">Цена покупки монет на биржах неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
+    <string name="coin_held_twice">Если на бирже лежат те же монеты, что записаны покупками, в стоимости портфеля они посчитаны дважды.</string>
     <string name="value_unavailable">недоступна</string>
     <!-- What a screen reader hears for a coin's row. %1$d: its place in the list; %2$s: the coin's name, "Bitcoin";
          %3$s: its ticker, "BTC"; %4$s: its value, "$1 200" or «недоступна»; %5$s: its result, "+$200". -->
