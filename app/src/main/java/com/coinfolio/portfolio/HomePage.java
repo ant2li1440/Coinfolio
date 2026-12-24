@@ -52,7 +52,8 @@ final class HomePage {
         void warmAnalytics();
         /** A row per followed address, as WalletsScreen.homeRows has it, opening «Биржи». */
         List<SectionRow> addresses();
-        void openExchanges();
+        /** Opens the page of [exchange]: what it holds. */
+        void openExchange(String exchange);
         void render();
     }
 
@@ -178,7 +179,10 @@ final class HomePage {
         host.rows().refresh();
     }
 
-    /** One row per connected exchange with its last known total; none until the ledger is ready. */
+    /**
+     * One row per connected exchange with its last known total, which opens the page of that exchange; none until
+     * the ledger is ready.
+     */
     private List<SectionRow> exchanges() {
         List<SectionRow> rows = new ArrayList<>();
         if (!host.ledgerReady()) return rows;
@@ -191,7 +195,7 @@ final class HomePage {
                     : Texts.get(activity, R.string.updated_at, ExchangesScreen.clock(snap.getAt()));
             String title = Exchanges.title(exchange);
             LedgerLine line = new LedgerLine(title, when, amount, "", kit.ink, title + ": " + amount + ". " + when);
-            rows.add(new SectionRow(line, host::openExchanges));
+            rows.add(new SectionRow(line, () -> host.openExchange(exchange)));
         }
         return rows;
     }

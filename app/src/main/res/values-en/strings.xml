@@ -290,6 +290,7 @@
     <string name="loading_balances">Loading balances…</string>
     <string name="refresh">Refresh</string>
     <string name="disconnect">Disconnect</string>
+    <string name="disconnect_named">Disconnect %1$s</string>
     <string name="not_in_portfolio">not in portfolio</string>
     <string name="in_portfolio">in portfolio %1$s</string>
     <string name="no_price">no price</string>

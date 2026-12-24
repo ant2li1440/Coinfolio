@@ -138,6 +138,7 @@ class TalkBackTest {
         )
 
         /** The other pages, as the navigation names them. */
-        private val SECTIONS = listOf("purchases", "settings", "today", "insights", "exchanges", "other")
+        private val SECTIONS =
+            listOf("purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other")
     }
 }

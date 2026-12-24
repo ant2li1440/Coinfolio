@@ -42,8 +42,9 @@ import org.robolectric.shadows.ShadowDialog
  * screen meet them: the portfolio's «Анализ портфеля» and, when the sync failed, «Аккаунт и синхронизация»; the
  * coin's «Купить» and «Операция»; «Добавить покупку»; the history's «Повторить загрузку», «Обновить цены и
  * историю» (unusable while prices load) and, when a history is damaged, «Начать историю заново» and «Начать
- * историю актива заново»; the exchanges' «Обновить», «Отключить» and «Подключить OKX», and under them the addresses'
- * «Добавить адрес» and «Обновить» (said «Обновить адреса»; unusable with no address). Each is said as a button by
+ * историю актива заново»; on «Биржи» the exchanges' «Отключить» (said «Отключить Binance») and «Подключить OKX», and
+ * under them the addresses' «Добавить адрес» and «Обновить» (said «Обновить адреса»; unusable with no address); on
+ * the page of an exchange its «Обновить» (unusable while the exchange answers). Each is said as a button by
  * its text (or its description), is 48dp high, can be used or not, does what it says when tapped, is in English in
  * English, and is drawn in the light and dark themes and in English, at rest, held under a finger and after it,
  * and unusable, exactly as recorded in buttons/buttons.png.
@@ -297,10 +298,10 @@ class PageButtonsTest {
         show(EXCHANGES)
         opens({ tap("Подключить OKX") })
         show(EXCHANGES)
-        opens({ tap("Отключить") }) { confirm ->
+        opens({ tap("Отключить Binance") }) { confirm ->
             assertTrue(UiDialogs.title(confirm)!!.startsWith("Отключить Binance"))
         }
-        show(EXCHANGES)
+        show(EXCHANGE)
         tap("Обновить")
         assertTrue("«Обновить» starts a refresh of Binance", "binance" in exchangesLoading())
         for (download in listOf("Повторить загрузку", "↻ Обновить цены и историю")) {
@@ -340,7 +341,7 @@ class PageButtonsTest {
         exchangeErrors()["binance"] = EARLIER_ERROR
         touchTap(refresh)
         assertEquals("A tap on the unusable «Обновить» starts nothing", EARLIER_ERROR, exchangeErrors()["binance"])
-        show(EXCHANGES)
+        show(EXCHANGE)
         val usable = onScreen("Обновить")
         exchangeErrors()["binance"] = EARLIER_ERROR
         touchTap(usable)
@@ -537,27 +538,22 @@ class PageButtonsTest {
             "exchanges",
             "exchanges",
             listOf(
-                PageButton("Обновить"),
-                PageButton("Отключить"),
+                PageButton("Отключить Binance", "Отключить"),
                 PageButton("Подключить OKX"),
                 PageButton("Добавить адрес"),
                 PageButton("Обновить адреса", "Обновить", used = false),
             ),
         )
+        val EXCHANGE = Scene("exchange", "exchange/binance", listOf(PageButton("Обновить")))
         val LOADING = Scene(
-            "exchanges loading",
-            "exchanges",
-            listOf(
-                PageButton("Обновить", used = false),
-                PageButton("Отключить"),
-                PageButton("Подключить OKX"),
-                PageButton("Добавить адрес"),
-                PageButton("Обновить адреса", "Обновить", used = false),
-            ),
+            "exchange loading",
+            "exchange/binance",
+            listOf(PageButton("Обновить", used = false)),
             state = State.EXCHANGE_LOADING,
         )
         val SCENES = listOf(
-            HOME, SYNC_FAILED, COIN, PURCHASES, HISTORY, PRICES_LOADING, DAMAGED, COIN_DAMAGED, EXCHANGES, LOADING,
+            HOME, SYNC_FAILED, COIN, PURCHASES, HISTORY, PRICES_LOADING, DAMAGED, COIN_DAMAGED, EXCHANGES, EXCHANGE,
+            LOADING,
         )
         val ENGLISH = listOf(
             listOf("Portfolio analysis: structure, risk and main drivers of the result"),
@@ -568,8 +564,9 @@ class PageButtonsTest {
             listOf("↻ Refresh prices and history"),
             listOf("Restart history", "↻ Refresh prices and history"),
             listOf("Restart asset history", "↻ Refresh prices and history"),
-            listOf("Refresh", "Disconnect", "Connect OKX", "Add address", "Refresh addresses"),
-            listOf("Refresh", "Disconnect", "Connect OKX", "Add address", "Refresh addresses"),
+            listOf("Disconnect Binance", "Connect OKX", "Add address", "Refresh addresses"),
+            listOf("Refresh"),
+            listOf("Refresh"),
         )
     }
 }

@@ -293,7 +293,7 @@ public class ScreensTest {
         assertNotNull("The exchange row is under the assets", row);
         assertTrue(row.click());
         idle();
-        assertEquals("exchanges", fixture.get("selectedSection"));
+        assertEquals("exchange/binance", fixture.get("selectedSection"));
     }
 
     @Test public void eachPageIsBuiltOnceAndKeptAcrossRebuilds() throws Exception {

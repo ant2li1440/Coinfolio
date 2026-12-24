@@ -4,6 +4,7 @@ import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.nav.PageRoute;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
@@ -44,8 +45,13 @@ final class HomeGraph {
             @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
-            @Override public List<SectionRow> addresses(){return wallets().homeRows(this::openExchanges);}
-            @Override public void openExchanges(){a.nav.selectedSection="exchanges";render();}
+            @Override public List<SectionRow> addresses(){return wallets().homeRows(this::openAddresses);}
+            /** The followed addresses are under the exchanges on «Биржи». */
+            private void openAddresses(){a.nav.selectedSection="exchanges";render();}
+            @Override public void openExchange(String exchange){
+                a.nav.selectedSection=PageRoute.exchange(exchange);
+                render();
+            }
             @Override public void render(){a.render();}
         });
         return homePage;
@@ -68,7 +74,9 @@ final class HomeGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
-            @Override public boolean showingExchanges(){return "exchanges".equals(a.nav.selectedSection);}
+            @Override public boolean showingExchanges(){
+                return "exchanges".equals(a.nav.selectedSection)||a.nav.exchange()!=null;
+            }
             @Override public boolean showingHome(){return a.nav.home();}
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}

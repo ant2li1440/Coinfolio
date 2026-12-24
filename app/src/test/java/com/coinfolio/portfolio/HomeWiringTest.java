@@ -151,9 +151,9 @@ public class HomeWiringTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AnalyticsPage.WARM_DELAY + 100));
         assertTrue("prepared ahead once the home page was drawn", a.pages.analyticsPage().warmed());
         HomePage.Host home = host(a.pages.homePage());
-        home.openExchanges();
+        home.openExchange("okx");
         idle();
-        assertEquals("exchanges", a.nav.selectedSection);
+        assertEquals("exchange/okx", a.nav.selectedSection);
     }
 
     @Test public void theHomeTopAnswersFromTheActivity() throws Exception {
@@ -315,6 +315,9 @@ public class HomeWiringTest {
         assertFalse(exchanges.showingExchanges());
         show("exchanges");
         assertTrue(exchanges.showingExchanges());
+        assertFalse(exchanges.showingHome());
+        show("exchange/binance");
+        assertTrue("The page of one exchange too", exchanges.showingExchanges());
         assertFalse(exchanges.showingHome());
         assertFalse(exchanges.amountsHidden());
     }

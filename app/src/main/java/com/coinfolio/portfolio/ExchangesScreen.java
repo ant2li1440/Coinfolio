@@ -8,6 +8,7 @@ import android.os.Bundle;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
 import com.coinfolio.portfolio.ui.exchanges.ExchangeBlock;
+import com.coinfolio.portfolio.ui.exchanges.ExchangeView;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesPage;
 import com.coinfolio.portfolio.ui.exchanges.Holdings;
@@ -32,9 +33,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The «Биржи» page: the exchanges connected read-only, their balances next to what the
- * portfolio records, and the connect / refresh / disconnect actions. Never part of the total.
- * Compose draws the page ([ExchangesPage]); the forms for connecting and disconnecting are Views.
+ * The exchanges connected read-only, on two pages. «Биржи», in the settings, is where an exchange is connected and
+ * disconnected: it shows no balance. The page of one exchange, opened from the home page, shows what that exchange
+ * holds next to what the portfolio records, and no other exchange. Never part of the total.
+ * Compose draws the pages ([ExchangesPage]); the forms for connecting and disconnecting are dialogs.
  * The connect form is kept across a recreation (FormMemory) without its keys, which are never kept.
  */
 final class ExchangesScreen {
@@ -52,6 +54,7 @@ final class ExchangesScreen {
         void showForm(Dialog dialog);
         /** Where the open account's work runs: another account cancels it, and its answers never come. */
         kotlinx.coroutines.CoroutineScope sessionScope();
+        /** «Биржи» or the page of an exchange is on display. */
         boolean showingExchanges();
         boolean showingHome();
         void render();
@@ -87,24 +90,44 @@ final class ExchangesScreen {
         return host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(value);
     }
 
-    /** The «Биржи» page under its heading: each exchange, connected or not, as a part of the page's Compose view. */
+    /**
+     * The «Биржи» page under its heading: each exchange, whether it is connected, and its one button, «Подключить …»
+     * or «Отключить». What an exchange holds is on its own page ([exchangePart]).
+     */
     PagePart part() {
-        boolean hidden = host.amountsHidden();
         List<ExchangeBlock> blocks = new ArrayList<>();
         for (String e : Exchanges.ALL) {
             String title = Exchanges.title(e);
-            String error = errors.get(e);
-            if (!Exchanges.connected(activity, e)) {
-                ButtonLabel label = new ButtonLabel(Texts.get(activity, R.string.connect_exchange, title), null);
-                PageAction connect = new PageAction(label, kit.pageButtonLook(0), true, () -> showConnect(e));
-                blocks.add(new ExchangeBlock(title, error, connect, null));
-                continue;
-            }
-            blocks.add(new ExchangeBlock(title, error, null, holdings(e, error, hidden)));
+            boolean connected = Exchanges.connected(activity, e);
+            ButtonLabel label = connected
+                    ? new ButtonLabel(text(R.string.disconnect), Texts.get(activity, R.string.disconnect_named, title))
+                    : new ButtonLabel(Texts.get(activity, R.string.connect_exchange, title), null);
+            Runnable tap = connected ? () -> confirmDisconnect(e) : () -> showConnect(e);
+            blocks.add(new ExchangeBlock(title, connected, errors.get(e),
+                    new PageAction(label, kit.pageButtonLook(0), true, tap)));
         }
-        ExchangesColors colors = new ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive,
-                hidden ? kit.muted : kit.negative);
-        return page.part(blocks, colors, kit.motion());
+        return page.part(blocks, colors(), kit.motion());
+    }
+
+    /**
+     * The page of [exchange] under its heading: what it holds, and nothing of the other exchanges. An exchange not
+     * connected (it was disconnected while its page was open) offers to be connected.
+     */
+    PagePart exchangePart(String exchange) {
+        String error = errors.get(exchange);
+        if (Exchanges.connected(activity, exchange)) {
+            Holdings held = holdings(exchange, error, host.amountsHidden());
+            return page.exchangePart(new ExchangeView(error, null, held), colors(), kit.motion());
+        }
+        ButtonLabel label = new ButtonLabel(
+                Texts.get(activity, R.string.connect_exchange, Exchanges.title(exchange)), null);
+        PageAction connect = new PageAction(label, kit.pageButtonLook(0), true, () -> showConnect(exchange));
+        return page.exchangePart(new ExchangeView(error, connect, null), colors(), kit.motion());
+    }
+
+    private ExchangesColors colors() {
+        return new ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive,
+                host.amountsHidden() ? kit.muted : kit.negative);
     }
 
     /**
@@ -130,8 +153,6 @@ final class ExchangesScreen {
         } else if (loading) note = text(R.string.loading_balances);
         PageAction refresh = new PageAction(new ButtonLabel(text(R.string.refresh), null), kit.pageButtonLook(0),
                 !loading, () -> refresh(exchange));
-        PageAction off = new PageAction(new ButtonLabel(text(R.string.disconnect), null), kit.pageButtonLook(0), true,
-                () -> confirmDisconnect(exchange));
         List<BalanceLine> balances = new ArrayList<>();
         if (snap != null) {
             // Each balance next to what the portfolio records for the same ticker, for a quick check.
@@ -148,7 +169,7 @@ final class ExchangesScreen {
                         spoken));
             }
         }
-        return new Holdings(total, note, refresh, off, balances);
+        return new Holdings(total, note, refresh, balances);
     }
 
     static String clock(long at) {

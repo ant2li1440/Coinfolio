@@ -172,7 +172,7 @@ class PageLookTest {
         scene.prepare(fixture)
         val root = show(page.section)
         val drawn = drawn(root)
-        val name = "$theme-${if (english) "en" else "ru"}-${page.section}-${scene.name}"
+        val name = "$theme-${if (english) "en" else "ru"}-${page.section.replace('/', '-')}-${scene.name}"
         out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
         val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
             ?.use { BitmapFactory.decodeStream(it) }
@@ -231,6 +231,7 @@ class PageLookTest {
             Page("today", "Что произошло сегодня"),
             Page("insights", "Анализ портфеля"),
             Page("exchanges", "Биржи"),
+            Page("exchange/binance", "Binance"),
             Page("other", "Другие активы"),
             Page("settings", "Настройки"),
         )

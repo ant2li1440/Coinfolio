@@ -37,10 +37,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The «Биржи» page as it is drawn, pixel for pixel, in every state it has: nothing connected, a connected
- * exchange with its balances, while it refreshes or first loads, after an error, with a coin the exchange has no
- * price for, with amounts hidden; in the light and dark themes and in English. Each picture is recorded in
- * exchanges/, so the page can be drawn another way (by Compose) and shown to look the same.
+ * The two pages of the exchanges as they are drawn, pixel for pixel, in every state they have. «Биржи» (where
+ * exchanges are connected): nothing connected, Binance connected, after an error. The page of Binance (what it
+ * holds): its balances, while it refreshes or first loads, after an error, with a coin the exchange has no price
+ * for, with amounts hidden, and not connected. In the light and dark themes and in English. Each picture is
+ * recorded in exchanges/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -99,8 +100,15 @@ class ExchangesPageLookTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
     }
 
-    /** A state of the page: how it is set up before it is drawn. */
-    private class Scene(val name: String, val prepare: ExchangesPageLookTest.(ExchangesScreen) -> Unit)
+    /**
+     * A state of a page: how it is set up before it is drawn, and whether it is the page of Binance ([one]) or
+     * «Биржи».
+     */
+    private class Scene(
+        val name: String,
+        val one: Boolean = true,
+        val prepare: ExchangesPageLookTest.(ExchangesScreen) -> Unit,
+    )
 
     private fun forget() {
         for (name in listOf("coinfolio_exchange_keys_v1", "coinfolio_exchanges_v1"))
@@ -131,7 +139,7 @@ class ExchangesPageLookTest {
         val side = kit.dp(SIDE_DP)
         column.setPadding(side, kit.dp(TOP_DP), side, kit.dp(BOTTOM_DP))
         column.setBackgroundColor(kit.palette.background)
-        column.addPart(screen.part())
+        column.addPart(if (scene.one) screen.exchangePart(Exchanges.BINANCE) else screen.part())
         val scroll = ScrollView(activity)
         scroll.addView(column, ViewGroup.LayoutParams(-1, -2))
         activity.setContentView(scroll)
@@ -204,19 +212,24 @@ class ExchangesPageLookTest {
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
+        /** Binance's refresh has ended with an error, shown until the next one starts. */
+        private fun failed(test: ExchangesPageLookTest, screen: ExchangesScreen) = with(test) {
+            connectBinance(FRESH, balances())
+            gateway.failure = "Неверный ключ"
+            screen.refresh("binance")
+            exchange.scheduler.runCurrent()
+            shadowOf(Looper.getMainLooper()).idle()
+            gateway.failure = null
+        }
+
         val SCENES = listOf(
-            Scene("nothing connected") {},
+            Scene("settings nothing connected", one = false) {},
+            Scene("settings connected", one = false) { connectBinance(FRESH, balances()) },
+            Scene("settings error", one = false) { screen -> failed(this, screen) },
             Scene("connected") { connectBinance(FRESH, balances()) },
             Scene("refreshing") { connectBinance(STALE, balances()) },
             Scene("first load") { connectBinance(FRESH, null) },
-            Scene("error") { screen ->
-                connectBinance(FRESH, balances())
-                gateway.failure = "Неверный ключ"
-                screen.refresh("binance")
-                exchange.scheduler.runCurrent()
-                shadowOf(Looper.getMainLooper()).idle()
-                gateway.failure = null
-            },
+            Scene("error") { screen -> failed(this, screen) },
             Scene("no price") {
                 connectBinance(FRESH, balances().put(balance("XYZ", 12.0, null)))
             },
@@ -224,6 +237,7 @@ class ExchangesPageLookTest {
                 connectBinance(FRESH, balances())
                 hidden = true
             },
+            Scene("not connected") {},
         )
     }
 }

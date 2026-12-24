@@ -1,7 +1,9 @@
 package com.coinfolio.portfolio.ui.nav
 
+import com.coinfolio.portfolio.data.Exchanges
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Every page of the app is named by one route, and a route names one page or none. */
@@ -11,6 +13,21 @@ class PageRouteTest {
             assertEquals(section, PageRoute.of(section, null, null))
             assertEquals(PageRoute(section), PageRoute.parse(section))
         }
+    }
+
+    /** The page of each exchange is a section of its own, named after the exchange; no other section is one. */
+    @Test fun eachExchangeHasAPageOfItsOwn() {
+        for (exchange in Exchanges.ALL) {
+            val section = PageRoute.exchange(exchange)
+            assertEquals("exchange/$exchange", section)
+            assertTrue(section, section in PageRoute.SECTIONS)
+            assertEquals(exchange, PageRoute.exchangeOf(section))
+            assertEquals(listOf("portfolio", section), PageRoute.stack(section))
+        }
+        val others = listOf(null, "", "exchanges", "portfolio", "exchange/", "exchange/kucoin", "exchange/Binance")
+        for (section in others) assertNull(section, PageRoute.exchangeOf(section))
+        assertNull("An exchange the app does not know has no page", PageRoute.parse("exchange/kucoin"))
+        assertEquals(listOf("portfolio"), PageRoute.stack("exchange/kucoin"))
     }
 
     @Test fun aCoinsPageAndItsHistoryAreUnderThePortfolio() {

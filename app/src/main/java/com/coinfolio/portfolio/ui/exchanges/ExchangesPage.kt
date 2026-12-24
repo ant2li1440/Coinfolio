@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -35,16 +34,19 @@ import com.coinfolio.portfolio.ui.kit.kitType
 import java.util.function.BooleanSupplier
 
 /*
- * The «Биржи» page drawn by Compose, as the page of Views (ExchangesScreen) drew it before: the same
- * type, spacing, rules and buttons, so it looks the same to the pixel. It only draws: ExchangesScreen
- * works out what each exchange shows and what its buttons do.
+ * The two pages of the exchanges, drawn by Compose. «Биржи» (in the settings) is where exchanges are connected and
+ * disconnected, and shows nothing an exchange holds. The page of one exchange (opened from the home page) shows what
+ * that exchange holds, and no other exchange. They only draw: ExchangesScreen works out what each shows and what its
+ * buttons do.
  */
 
-/** Space above each exchange, above its title row, above its total and between its two buttons (dp). */
+/** Space above each exchange, above its title row and above its total (dp). */
 private const val BLOCK_DP = 18
 private const val HEAD_DP = 12
 private const val TOTAL_DP = 6
-private const val GAP_DP = 8
+
+/** Space above the line that says whether the exchange of a page is connected (dp). */
+private const val STATE_DP = 6
 
 /** Space above and below a balance and around a button of its own row (dp). */
 private const val BALANCE_DP = 9
@@ -63,30 +65,37 @@ class ExchangesColors(val ink: Int, val muted: Int, val line: Int, val positive:
 class BalanceLine(val asset: String, val quantity: String, val value: String, val detail: String, val spoken: String)
 
 /**
- * What a connected exchange shows: its [total] and the [note] under it (when there is no total yet, only
- * a note that it loads, or nothing), its [refresh] and [disconnect] buttons and its [balances].
+ * What a connected exchange holds: its [total] and the [note] under it (when there is no total yet, only a note that
+ * it loads, or nothing), its [refresh] button and its [balances].
  */
-class Holdings(
-    val total: String?,
-    val note: String?,
-    val refresh: PageAction,
-    val disconnect: PageAction,
-    val balances: List<BalanceLine>,
-)
+class Holdings(val total: String?, val note: String?, val refresh: PageAction, val balances: List<BalanceLine>)
 
 /**
- * One exchange on the page: its [title] and the [error] of its last call, then either the [connect]
- * button (not connected) or its [holdings] (connected).
+ * One exchange on the «Биржи» page: its [title], whether it is [connected], the [error] of its last call and its
+ * one button ([action]): «Подключить …», or «Отключить».
  */
-class ExchangeBlock(val title: String, val error: String?, val connect: PageAction?, val holdings: Holdings?)
+class ExchangeBlock(val title: String, val connected: Boolean, val error: String?, val action: PageAction)
 
-/** The «Биржи» page under its heading, for the page's Compose view. */
+/**
+ * The page of one exchange: the [error] of its last call, then what it holds ([holdings]) or, when it is not
+ * connected (any more), the button that connects it ([connect]).
+ */
+class ExchangeView(val error: String?, val connect: PageAction?, val holdings: Holdings?)
+
+/** The pages of the exchanges under their headings, for the page's Compose view. */
 class ExchangesPage {
-    /** The page's part: [blocks] in order; [motion] (the app's motion) shrinks a held button. */
+    /** «Биржи»: [blocks] in order; [motion] (the app's motion) shrinks a held button. */
     fun part(blocks: List<ExchangeBlock>, colors: ExchangesColors, motion: BooleanSupplier): PagePart =
         object : PagePart {
             @Composable
             override fun Content() = Page(blocks, colors, motion)
+        }
+
+    /** The page of one exchange: what [view] says of it. */
+    fun exchangePart(view: ExchangeView, colors: ExchangesColors, motion: BooleanSupplier): PagePart =
+        object : PagePart {
+            @Composable
+            override fun Content() = Exchange(view, colors, motion)
         }
 }
 
@@ -95,25 +104,39 @@ private fun Page(blocks: List<ExchangeBlock>, c: ExchangesColors, motion: Boolea
     Column(Modifier.fillMaxWidth()) {
         KitSpaced(appText(R.string.exchanges_intro), 13.sp, c.muted)
         for (block in blocks) Block(block, c, motion)
-        KitSpaced(appText(R.string.exchanges_footer), 12.sp, c.muted)
     }
 }
 
-/** An exchange: a rule, its title with whether it is connected, its error, then what it has or its button. */
+/** An exchange: a rule, its title with whether it is connected, its error, then its button. */
 @Composable
 private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth().padding(top = kitPixels(BLOCK_DP))) {
         KitHairline(c.line)
-        val connected = block.holdings != null
         Head(
             block.title,
-            appText(if (connected) R.string.connected_read_only else R.string.not_connected),
-            if (connected) c.positive else c.muted,
+            appText(if (block.connected) R.string.connected_read_only else R.string.not_connected),
+            if (block.connected) c.positive else c.muted,
             c,
         )
         block.error?.let { KitSpaced(it, 12.sp, c.error) }
-        block.connect?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
-        block.holdings?.let { HoldingsPart(it, c, motion) }
+        KitPageAction(block.action, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
+    }
+}
+
+/** One exchange: whether it is connected, its error, what it holds or the button that connects it, and the note. */
+@Composable
+private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupplier) {
+    Column(Modifier.fillMaxWidth()) {
+        val connected = view.holdings != null
+        KitOverline(
+            appText(if (connected) R.string.connected_read_only else R.string.not_connected),
+            if (connected) c.positive else c.muted,
+            Modifier.padding(top = kitPixels(STATE_DP)),
+        )
+        view.error?.let { KitSpaced(it, 12.sp, c.error) }
+        view.connect?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
+        view.holdings?.let { HoldingsPart(it, c, motion) }
+        KitSpaced(appText(R.string.exchanges_footer), 12.sp, c.muted)
     }
 }
 
@@ -149,12 +172,8 @@ private fun Head(title: String, state: String, color: Int, c: ExchangesColors) {
 private fun HoldingsPart(holdings: Holdings, c: ExchangesColors, motion: BooleanSupplier) {
     holdings.total?.let { KitLabel(it, kitType(30.sp), c.ink, Modifier.padding(top = kitPixels(TOTAL_DP))) }
     holdings.note?.let { KitSpaced(it, if (holdings.total != null) 12.sp else 13.sp, c.muted) }
-    // Two halves with a gap between them: the gap is not part of either half (a LinearLayout margin).
-    Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
-        KitPageAction(holdings.refresh, motion, Modifier.weight(1f))
-        Spacer(Modifier.width(kitPixels(GAP_DP)))
-        KitPageAction(holdings.disconnect, motion, Modifier.weight(1f))
-    }
+    KitPageAction(holdings.refresh, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
+    if (holdings.balances.isNotEmpty()) KitHairline(c.line)
     for (line in holdings.balances) Balance(line, c)
 }
 
