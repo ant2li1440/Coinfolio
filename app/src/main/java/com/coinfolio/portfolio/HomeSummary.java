@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Rect;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
+import com.coinfolio.portfolio.domain.AssetList;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -51,6 +52,14 @@ final class HomeSummary {
          * the widget and the daily summary; throws IllegalArgumentException when they cannot be calculated.
          */
         PortfolioAnalytics.Snapshot snapshot();
+        /**
+         * The portfolio's assets with what its exchanges hold: [snapshot] and their balances; throws as [snapshot]
+         * does. By default the figures alone: no exchange holds anything.
+         */
+        default AssetList assets() {
+            return AssetList.of(snapshot(), java.util.Collections.emptyList(), ticker -> null,
+                    java.util.Collections.emptyMap());
+        }
         /** How many records [snapshot] counts at today's rate, as the rate of their day is not known. */
         default int atTodaysRate() {
             return 0;
@@ -139,19 +148,23 @@ final class HomeSummary {
     /**
      * In [parts], two parts: the brand row, then the portfolio's value and result, over the picture [art] (none when
      * null), which reaches over the [column]'s margins (its padding, in pixels); then three figures between rules;
-     * then, when some records are counted at today's rate, a note that says how many.
+     * then, when some records are counted at today's rate, a note that says how many; then, when the portfolio's
+     * exchanges hold something, a note that says how much of the value is theirs.
+     * The value is of the records and of what the exchanges hold; the result and the figures are of the records
+     * alone, as what was paid for the exchanges' coins is not known.
      */
     void addTop(List<PagePart> parts, Rect column, HeroArt.Hero art) {
-        PortfolioAnalytics.Snapshot snapshot = null;
+        AssetList assets = null;
         if (host.ledgerReady()) try {
-            snapshot = host.snapshot();
+            assets = host.assets();
         } catch (IllegalArgumentException ignored) {}
+        PortfolioAnalytics.Snapshot snapshot = assets == null ? null : assets.getRecorded();
         Double pnl = snapshot == null ? null : snapshot.totalProfit;
         Double change = snapshot != null && snapshot.complete && snapshot.invested > 0
                 ? pnl / snapshot.invested * 100 : null;
         int resultColor = pnl == null ? kit.muted : pnl < 0 ? kit.negative : kit.positive;
         String amount = hidden() ? PRIVATE_VALUE : snapshot == null ? text(R.string.loading)
-                : snapshot.complete ? money(snapshot.totalValue) : text(R.string.no_full_valuation);
+                : assets.getValue() != null ? money(assets.getValue()) : text(R.string.no_full_valuation);
 
         CurrencyLook currency = new CurrencyLook(Formats.getCurrency(), host::chooseDisplayCurrency);
         boolean partial = snapshot != null && !snapshot.complete && !hidden();
@@ -183,6 +196,17 @@ final class HomeSummary {
         int atTodaysRate = snapshot == null ? 0 : host.atTodaysRate();
         if (atTodaysRate > 0) parts.add(kit.notePart(Texts.get(activity, R.string.at_todays_rate,
                 Formats.getCurrency(), atTodaysRate), 12, kit.muted));
+        if (assets != null && assets.getHeld()) parts.add(kit.notePart(heldNote(assets), 12, kit.muted));
+    }
+
+    /**
+     * How much of the value the exchanges hold, and that it is in no figure of the result; then the assets they
+     * hold without a price, which count as nothing.
+     */
+    private String heldNote(AssetList assets) {
+        String note = Texts.get(activity, R.string.held_in_value, money(assets.getHeldValue()));
+        if (assets.getUnpriced().isEmpty()) return note;
+        return note + Texts.get(activity, R.string.held_unpriced, String.join(", ", assets.getUnpriced()));
     }
 
     /** The first amount enters; a changed one later pulses, at most every 400 ms. */

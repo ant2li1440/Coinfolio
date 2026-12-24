@@ -95,6 +95,30 @@ class AssetListGoldenTest {
         assertEquals(1, bitcoin.marketRank)
     }
 
+    /** Two exchanges with two prices: one of the asset is priced between them, by how much each holds. */
+    @Test fun anAssetHeldIsPricedAsTheExchangesPriceIt() {
+        val list = list()
+
+        // 10 at 2 000 and 5 at 2 001: 30 005 for 15.
+        assertEquals(30_005.0 / 15, list.line("ethereum").heldPrice!!, 1e-9)
+        assertEquals(30_100.0, list.line("bitcoin").heldPrice!!, 0.0)
+        assertNull("No exchange prices it", list.line("exchange:XYZ").heldPrice)
+        assertNull("No exchange holds it", list(emptyList()).line("bitcoin").heldPrice)
+        // What has no price is left out of the price: 2 at 3 000 and 3 unpriced.
+        val part = list(
+            listOf(ExchangeBalance("binance", "ETH", 2.0, 3_000.0), ExchangeBalance("okx", "ETH", 3.0, null)),
+        )
+        assertEquals(3_000.0, part.line("ethereum").heldPrice!!, 0.0)
+    }
+
+    @Test fun theExchangesThatHoldAnAssetAreNamedOnceEach() {
+        val list = list(balances + ExchangeBalance("binance", "ETH", 1.0, 2_000.0))
+
+        assertEquals(listOf("binance", "okx"), list.line("ethereum").exchanges)
+        assertEquals(listOf("binance"), list.line("bitcoin").exchanges)
+        assertEquals(emptyList<String>(), list(emptyList()).line("bitcoin").exchanges)
+    }
+
     @Test fun aCoinPeggedToDollarsIsHeldAsItself() {
         val tether = list().line("tether")
 

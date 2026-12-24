@@ -4,7 +4,11 @@ import android.app.Activity;
 import android.content.res.Configuration;
 import android.view.View;
 
+import com.coinfolio.portfolio.data.Exchanges;
+import com.coinfolio.portfolio.domain.AssetLine;
+import com.coinfolio.portfolio.domain.AssetList;
 import com.coinfolio.portfolio.domain.BalanceHistory;
+import com.coinfolio.portfolio.domain.ExchangeBalance;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.kit.ChangingParts;
@@ -35,6 +39,9 @@ import java.util.function.IntFunction;
  * screens. Rows enter one after another the first time, and slide to their new place when the
  * sort changes. They are drawn by Compose: as a part of the page, or, for a long portfolio,
  * by the frame's list of rows.
+ * What the portfolio's exchanges hold is among them: added to the row of the coin it is, with a note that says how
+ * much of the row is theirs; or, for an asset the portfolio has no records of, a row of its own, with how much is
+ * held where the result would be, as what was paid for it is not known.
  */
 final class PortfolioRows {
     /** What the rows need from the activity. */
@@ -44,6 +51,13 @@ final class PortfolioRows {
         boolean ledgerReady();
         /** The portfolio figures; throws IllegalArgumentException when they cannot be calculated. */
         PortfolioAnalytics.Snapshot snapshot();
+        /**
+         * The portfolio's assets with what its exchanges hold; throws as [snapshot] does. By default the figures
+         * alone: no exchange holds anything.
+         */
+        default AssetList assets() {
+            return AssetList.of(snapshot(), Collections.emptyList(), ticker -> null, Collections.emptyMap());
+        }
         PortfolioViewModel model();
         Portfolio.Asset asset(String coin);
         Map<String, Double> quotes();
@@ -63,6 +77,12 @@ final class PortfolioRows {
         /** The list is not being scrolled. */
         boolean scrollIdle();
         void openAsset(String coin);
+        /** Opens the page of [exchange]; by default nothing, as with no exchange. */
+        default void openExchange(String exchange) {}
+        /** A list of choices (a title, its rows and a button), drawn by Compose; by default none. */
+        default KitDialog.Builder question() {
+            return null;
+        }
         void render();
     }
 
@@ -121,6 +141,11 @@ final class PortfolioRows {
         return hidden() ? PRIVATE_VALUE : Formats.unitPrice(quote);
     }
 
+    /** «1,5 ETH», or the ticker alone after the hidden amount. */
+    private String quantity(double value, String ticker) {
+        return (hidden() ? PRIVATE_VALUE : Formats.quantity(value)) + " " + ticker;
+    }
+
     /** Another account: the rows enter again. */
     void reset() {
         firstHomeRows = true;
@@ -154,15 +179,15 @@ final class PortfolioRows {
             shown.add(kit.notePart(Texts.get(activity, R.string.loading_portfolio), 14, kit.muted));
             return;
         }
-        PortfolioAnalytics.Snapshot snapshot;
+        AssetList assets;
         try {
-            snapshot = host.snapshot();
+            assets = host.assets();
         } catch (IllegalArgumentException ex) {
             shown.add(kit.notePart(host.privateMessage(ex.getMessage()), 14, kit.negative));
             return;
         }
         PortfolioViewModel model = host.model();
-        List<PortfolioAnalytics.Row> filtered = model.rows(snapshot, host::asset);
+        List<AssetLine> filtered = model.lines(assets, host::asset);
         if (filtered.isEmpty()) {
             String empty = Texts.get(activity, PortfolioViewModel.emptyMessage(model.getQuery()));
             shown.add(kit.notePart(empty, 16, kit.muted));
@@ -171,7 +196,7 @@ final class PortfolioRows {
         Function<String, CoinRowArrival> arrival = moves ? arrivals() : coin -> null;
         IntFunction<DrawnRow> make =
                 index -> drawn(filtered.get(index), index + 1, index + 1 < filtered.size(), arrival);
-        if (snapshot.rows.size() > 12 || host.list() != null) {
+        if (assets.getLines().size() > 12 || host.list() != null) {
             host.showRows(filtered.size(), make);
         } else if (!filtered.isEmpty()) {
             List<DrawnRow> drawn = new ArrayList<>();
@@ -237,44 +262,117 @@ final class PortfolioRows {
     }
 
     /** One asset row, drawn, coming on screen as [arrival] says; [count] is its place for a screen reader. */
-    private DrawnRow drawn(PortfolioAnalytics.Row row, int count, boolean drawDivider,
-            Function<String, CoinRowArrival> arrival) {
-        return CoinRow.drawn(look(row, drawDivider), touch(row, count), row.coin, arrival.apply(row.coin));
+    private DrawnRow drawn(AssetLine line, int count, boolean drawDivider, Function<String, CoinRowArrival> arrival) {
+        String key = line.getKey();
+        return CoinRow.drawn(look(line, drawDivider), touch(line, count), key, arrival.apply(key));
+    }
+
+    /**
+     * Whether the row of [line] is the exchanges' alone: they hold the asset, and the portfolio has no records of
+     * it, or records it as sold in full. Such a row shows how much is held in place of a result.
+     */
+    private static boolean heldAlone(AssetLine line) {
+        return !line.getHeld().isEmpty() && (line.getRecorded() == null || line.getSoldOut());
+    }
+
+    /** «Binance · OKX»: the exchanges that hold [line]. */
+    private static String exchanges(AssetLine line, String between) {
+        List<String> titles = new ArrayList<>();
+        for (String exchange : line.getExchanges()) titles.add(Exchanges.title(exchange));
+        return String.join(between, titles);
     }
 
     /** What the row shows: its line and what is under it. */
-    private CoinRowLook look(PortfolioAnalytics.Row row, boolean drawDivider) {
-        Portfolio.Asset definition = host.asset(row.coin);
+    private CoinRowLook look(AssetLine line, boolean drawDivider) {
+        PortfolioAnalytics.Row row = line.getRecorded();
+        boolean alone = heldAlone(line);
+        Portfolio.Asset definition = line.getCoin() == null ? null : host.asset(line.getCoin());
+        String symbol = alone ? line.getTicker() : definition.symbol;
         Configuration screen = activity.getResources().getConfiguration();
         boolean largeType = screen.fontScale >= LARGE_TYPE;
         List<BalanceHistory.Record> sparkline = null;
-        if (!hidden() && screen.screenWidthDp >= 425 && screen.fontScale <= 1.15f) {
+        if (!alone && !hidden() && screen.screenWidthDp >= 425 && screen.fontScale <= 1.15f) {
             BalanceRecorder.AssetHistoryState history = host.history(row.coin);
             if (history != null && sparklineAvailable(history.records)) sparkline = history.records;
         }
-        String formattedQuote = unitPrice(host.quotes().get(row.coin));
-        int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
-        CoinNames names = new CoinNames(definition.symbol, definition.name, formattedQuote,
-                Texts.get(activity, R.string.unit_price_said, definition.symbol, formattedQuote));
-        CoinAmounts amounts = new CoinAmounts(row.value == null ? "—" : money(row.value),
-                signedMoney(row.profit) + " · " + signedPercent(row.profitPercent),
-                kit.ink, kit.muted, hidden() ? kit.muted : gain);
-        KitCoinSignLook sign = new KitCoinSignLook(definition.id, definition.name, definition.glyph,
-                kit.palette.raised, kit.accent, kit.logos());
-        CoinLineLook line = new CoinLineLook(sign, names, amounts, sparkline, largeType,
+        // An asset of the exchanges alone is priced as they price it: its value is counted from that.
+        String formattedQuote = unitPrice(alone ? line.getHeldPrice() : host.quotes().get(row.coin));
+        CoinNames names = new CoinNames(symbol, alone ? exchanges(line, " · ") : definition.name, formattedQuote,
+                Texts.get(activity, R.string.unit_price_said, symbol, formattedQuote));
+        String value = line.getValue() == null ? "—" : money(line.getValue());
+        CoinAmounts amounts;
+        if (alone) {
+            amounts = new CoinAmounts(value, quantity(line.getHeldQuantity(), symbol), kit.ink, kit.muted, kit.muted);
+        } else {
+            int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
+            amounts = new CoinAmounts(value, signedMoney(row.profit) + " · " + signedPercent(row.profitPercent),
+                    kit.ink, kit.muted, hidden() ? kit.muted : gain);
+        }
+        KitCoinSignLook sign = new KitCoinSignLook(line.getKey(), definition == null ? symbol : definition.name,
+                definition == null ? null : definition.glyph, kit.palette.raised, kit.accent, kit.logos());
+        CoinLineLook look = new CoinLineLook(sign, names, amounts, sparkline, largeType,
                 screen.screenWidthDp < 360 ? 99 : 113);
         Integer divider = drawDivider ? (kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000) : null;
-        String note = row.holding.balanceValid ? null : Texts.get(activity, R.string.check_balance);
-        CoinFooter footer = new CoinFooter(note, kit.tone(kit.negative), divider);
-        return new CoinRowLook(line, footer);
+        boolean broken = !alone && !row.holding.balanceValid;
+        String note = broken ? Texts.get(activity, R.string.check_balance) : heldNote(line);
+        return new CoinRowLook(look, new CoinFooter(note, kit.tone(broken ? kit.negative : kit.muted), divider));
     }
 
-    /** What the row does: a tap opens its coin; a screen reader hears it as the [count]th asset. */
-    private CoinRowTouch touch(PortfolioAnalytics.Row row, int count) {
-        Portfolio.Asset definition = host.asset(row.coin);
-        String value = row.value == null ? Texts.get(activity, R.string.value_unavailable) : money(row.value);
-        String spoken = Texts.get(activity, R.string.coin_row_said, count, definition.name, definition.symbol, value,
-                signedMoney(row.profit));
-        return new CoinRowTouch(spoken, kit.accent | 0xff000000, motion::enabled, () -> host.openAsset(row.coin));
+    /**
+     * What a row says of the exchanges under its line; null for a coin they do not hold. An asset of theirs alone:
+     * that what was paid for it is not known, or, without a price, that it is not in the value. A coin the portfolio
+     * records too: how much of the row is theirs, and that it may be counted twice (the same coins may be recorded
+     * as purchases).
+     */
+    private String heldNote(AssetLine line) {
+        if (line.getHeld().isEmpty()) return null;
+        if (!heldAlone(line)) {
+            return Texts.get(activity, R.string.held_too_note, quantity(line.getHeldQuantity(), line.getTicker()),
+                    exchanges(line, ", "));
+        }
+        return Texts.get(activity, line.getHeldValue() == null ? R.string.held_no_price_note : R.string.held_note);
+    }
+
+    /**
+     * What the row does. A tap opens its coin, or, for an asset of the exchanges alone that the portfolio has no
+     * records of, the exchange that holds it. A screen reader hears it as the [count]th asset, with the note under
+     * it.
+     */
+    private CoinRowTouch touch(AssetLine line, int count) {
+        PortfolioAnalytics.Row row = line.getRecorded();
+        String value = line.getValue() == null ? Texts.get(activity, R.string.value_unavailable)
+                : money(line.getValue());
+        String note = heldNote(line);
+        String spoken;
+        if (heldAlone(line)) {
+            spoken = Texts.get(activity, R.string.held_row_said, count,
+                    quantity(line.getHeldQuantity(), line.getTicker()), exchanges(line, ", "), value, note,
+                    Texts.get(activity, row != null ? R.string.open_asset_said : R.string.open_exchange_said));
+        } else {
+            Portfolio.Asset definition = host.asset(row.coin);
+            spoken = Texts.get(activity, R.string.coin_row_said, count, definition.name, definition.symbol, value,
+                    signedMoney(row.profit)) + (note == null ? "" : ". " + note);
+        }
+        Runnable open = row != null ? () -> host.openAsset(row.coin) : () -> openHeld(line);
+        return new CoinRowTouch(spoken, kit.accent | 0xff000000, motion::enabled, open);
+    }
+
+    /** Opens the exchange that holds [line]; when several do, asks which, each with how much it holds. */
+    private void openHeld(AssetLine line) {
+        List<String> exchanges = line.getExchanges();
+        if (exchanges.size() == 1) {
+            host.openExchange(exchanges.get(0));
+            return;
+        }
+        String[] choices = new String[exchanges.size()];
+        for (int i = 0; i < choices.length; i++) {
+            double held = 0;
+            for (ExchangeBalance balance : line.getHeld())
+                if (balance.getExchange().equals(exchanges.get(i))) held += balance.getQuantity();
+            choices[i] = Exchanges.title(exchanges.get(i)) + " · " + quantity(held, line.getTicker());
+        }
+        host.question().setTitle(Texts.get(activity, R.string.held_on_exchanges, line.getTicker()))
+                .setItems(choices, (dialog, index) -> host.openExchange(exchanges.get(index)))
+                .setNegativeButton(Texts.get(activity, R.string.close), null).show();
     }
 }

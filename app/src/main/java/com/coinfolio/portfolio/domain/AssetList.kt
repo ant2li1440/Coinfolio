@@ -44,6 +44,9 @@ class AssetLine internal constructor(
     /** How much the exchanges hold of it. */
     val heldQuantity: Double = held.sumOf { it.quantity }
 
+    /** The exchanges that hold it, each once, in the order given. */
+    val exchanges: List<String> = held.map { it.exchange }.distinct()
+
     /**
      * USD value of what the exchanges hold of it, by their own prices: 0 when they hold none, null when they hold
      * some and price none of it. A balance without a price counts as nothing next to a priced one.
@@ -52,6 +55,14 @@ class AssetLine internal constructor(
         held.isEmpty() -> 0.0
         held.all { it.value == null } -> null
         else -> held.sumOf { it.value ?: 0.0 }
+    }
+
+    /**
+     * What the exchanges price one of it at, in USD: the value of what they price over how much that is, so two
+     * exchanges with two prices give the price between them by how much each holds. Null when none prices it.
+     */
+    val heldPrice: Double? = held.filter { it.value != null }.let { priced ->
+        (priced.sumOf { it.value ?: 0.0 } / priced.sumOf { it.quantity }).takeIf { it.isFinite() && it > 0 }
     }
 
     /**

@@ -41,6 +41,9 @@ import org.robolectric.annotation.GraphicsMode;
 @Config(sdk = 33, qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ScreensVisualTest {
+    /** The portfolio the fixture's Binance is counted in: another than the one open, which is the main one. */
+    static final String ELSEWHERE = "fixture-elsewhere";
+
     MainActivity activity;
 
     @Test public void renderScreens() throws Exception {
@@ -181,10 +184,13 @@ public class ScreensVisualTest {
         set("historyGatewayOverride", null);  // no network loader: keep the seeded daily prices
         set("calculatedAnalytics", null);
         ((OtherAssetsScreen) invoke("others")).setClosedExpanded(true);
-        // A connected Binance with fresh balances (no key material, no network in the harness).
+        // A connected Binance with fresh balances (no key material, no network in the harness), counted in another
+        // portfolio than the open one: it adds nothing to the open one's value or coins (HomeHeldAssetsTest counts
+        // it in).
         android.content.Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("coinfolio_exchange_keys_v1", 0).edit().putString("binance", "fixture").commit();
-        app.getSharedPreferences("coinfolio_exchanges_v1", 0).edit().putString("snapshot/binance",
+        app.getSharedPreferences("coinfolio_exchanges_v1", 0).edit().putString("book/binance", ELSEWHERE)
+                .putString("snapshot/binance",
                 "{\"at\":" + System.currentTimeMillis() + ",\"balances\":[{\"asset\":\"BTC\",\"quantity\":0.31,\"price\":68400},"
                 + "{\"asset\":\"SOL\",\"quantity\":45,\"price\":152},{\"asset\":\"USDT\",\"quantity\":1250.4,\"price\":1},"
                 + "{\"asset\":\"BNB\",\"quantity\":1.2,\"price\":612.5},{\"asset\":\"NEWT\",\"quantity\":300,\"price\":null}]}").commit();

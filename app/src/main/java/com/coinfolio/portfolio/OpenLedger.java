@@ -157,6 +157,18 @@ final class OpenLedger {
         return a != null ? a : Portfolio.asset(id);
     }
 
+    /**
+     * The coins the user keeps: those added by hand, then the others that have records. An exchange's ticker is
+     * such a coin before it is any other of the same symbol (Tickers).
+     */
+    List<Portfolio.Asset> ownAssets() {
+        LinkedHashMap<String, Portfolio.Asset> own = new LinkedHashMap<>(customAssets);
+        for (Portfolio.Purchase p : purchases) if (!own.containsKey(p.coin)) own.put(p.coin, asset(p.coin));
+        for (Portfolio.BalanceOperation o : balanceOperations)
+            if (!own.containsKey(o.coin)) own.put(o.coin, asset(o.coin));
+        return new ArrayList<>(own.values());
+    }
+
     /** The catalog, then the coins added by hand, then any other coin that has records. */
     List<Portfolio.Asset> allAssets() {
         LinkedHashMap<String, Portfolio.Asset> all = new LinkedHashMap<>();

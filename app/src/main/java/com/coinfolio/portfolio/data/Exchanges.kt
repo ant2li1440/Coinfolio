@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.data
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.domain.ExchangeBalance
 import com.coinfolio.portfolio.domain.UserTexts
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -293,6 +294,15 @@ object Exchanges {
     @JvmStatic fun adopt(c: Context, book: String?) {
         for (exchange in ALL) if (connected(c, exchange) && !hasBook(c, exchange)) setBook(c, exchange, book)
     }
+
+    /**
+     * What the exchanges counted in the portfolio [book] (null is the main one) held when each was last read, one
+     * exchange after another in the order of [ALL]: what the portfolio's list of assets adds to its records.
+     */
+    @JvmStatic fun heldIn(c: Context, book: String?): List<ExchangeBalance> =
+        ALL.filter { countedIn(c, it, book) }.flatMap { exchange ->
+            last(c, exchange)?.balances.orEmpty().map { ExchangeBalance(exchange, it.asset, it.quantity, it.price) }
+        }
 
     /**
      * The account's portfolios besides the main one are [books], and no other: an exchange counted in a portfolio

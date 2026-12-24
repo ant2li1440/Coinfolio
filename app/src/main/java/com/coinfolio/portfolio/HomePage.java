@@ -28,9 +28,9 @@ import java.util.List;
 
 /**
  * The home page: the picture header with the balance, today's move, other assets, then one of two lists, chosen by
- * the tabs over them. «Активы»: the asset list with its search and sort, and below the rows the closed other assets
- * and the followed addresses. «Биржи»: the connected exchanges, each opening its own page, and the way to where
- * exchanges are connected.
+ * the tabs over them. «Активы»: the asset list (the portfolio's coins and what its exchanges hold) with its search
+ * and sort, and below the rows the closed other assets and the followed addresses. «Биржи»: the connected
+ * exchanges, each opening its own page, and the way to where exchanges are connected.
  * Drawn by Compose, as parts of a page: one Compose view, or, for a long portfolio's «Активы», the frame's list
  * of rows with the parts on top. Keeps what is typed in the search and its cursor, so a rebuild shows
  * the field as it was.
@@ -63,6 +63,8 @@ final class HomePage {
         void openExchangeSettings();
         /** Reads anew the balances of the connected exchanges that were read long ago, or never. */
         void refreshExchanges();
+        /** As [refreshExchanges], for the exchanges counted in the open portfolio alone; by default none is. */
+        default void refreshCountedExchanges() {}
         void render();
     }
 
@@ -124,6 +126,8 @@ final class HomePage {
             return;
         }
         if (host.model().getSearchShown()) addSearch(parts);
+        // The coins show what the portfolio's exchanges hold: what was read long ago is read anew.
+        if (host.ledgerReady()) host.refreshCountedExchanges();
         host.rows().addTo(parts);
         // Sections after the assets, as one part: below the rows, also when a long portfolio uses a list.
         PagePart footer = HomeSections.part(host.others().closed(), addresses(),
