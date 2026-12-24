@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.data.Exchanges
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -79,6 +80,8 @@ class PageLookTest {
         val exchanges = app.getSharedPreferences(EXCHANGES, 0)
         val snapshot = exchanges.getString(BINANCE, null)!!.replace(Regex("\"at\":\\d+"), "\"at\":$TAKEN_AT")
         exchanges.edit().putString(BINANCE, snapshot).commit()
+        // Binance is counted in the open portfolio, as an exchange is in the portfolio it is connected in.
+        Exchanges.setBook(app, Exchanges.BINANCE, null)
     }
 
     /**

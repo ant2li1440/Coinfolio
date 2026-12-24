@@ -63,6 +63,13 @@ final class HomePage {
         void openExchangeSettings();
         /** Reads anew the balances of the connected exchanges that were read long ago, or never. */
         void refreshExchanges();
+        /**
+         * What the list of the exchanges says of the portfolio [exchange] is counted in when that is not the open
+         * one («портфель «…»»); null, as by default, when it is counted in the open one.
+         */
+        default String otherBookNote(String exchange) {
+            return null;
+        }
         /** As [refreshExchanges], for the exchanges counted in the open portfolio alone; by default none is. */
         default void refreshCountedExchanges() {}
         void render();
@@ -234,7 +241,8 @@ final class HomePage {
 
     /**
      * One row per connected exchange with its last known total, which opens the page of that exchange; none until
-     * the ledger is ready.
+     * the ledger is ready. Every connected exchange is listed, whatever portfolio it is counted in: one counted in
+     * another says which under its total.
      */
     private List<SectionRow> exchanges() {
         List<SectionRow> rows = new ArrayList<>();
@@ -247,7 +255,10 @@ final class HomePage {
             String when = snap == null ? text(R.string.not_loaded_yet)
                     : Texts.get(activity, R.string.updated_at, ExchangesScreen.clock(snap.getAt()));
             String title = Exchanges.title(exchange);
-            LedgerLine line = new LedgerLine(title, when, amount, "", kit.ink, title + ": " + amount + ". " + when);
+            // An exchange counted in another portfolio says which: its total is no part of this one's value.
+            String other = host.otherBookNote(exchange);
+            String said = title + ": " + amount + ". " + when + (other == null ? "" : ". " + other);
+            LedgerLine line = new LedgerLine(title, when, amount, other == null ? "" : other, kit.ink, said);
             rows.add(new SectionRow(line, () -> host.openExchange(exchange)));
         }
         return rows;

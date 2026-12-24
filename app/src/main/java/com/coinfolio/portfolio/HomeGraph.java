@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.data.imports.Tickers;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
@@ -52,6 +53,9 @@ final class HomeGraph {
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
             @Override public void refreshCountedExchanges(){exchanges().refreshCounted();}
+            @Override public String otherBookNote(String exchange){
+                return ExchangesScreen.otherBookNote(a,a.account.books,exchange,a.account.activeBook);
+            }
             @Override public void openExchange(String exchange){
                 a.nav.selectedSection=PageRoute.exchange(exchange);
                 render();
@@ -79,6 +83,7 @@ final class HomeGraph {
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public String activeBook(){return a.account.activeBook;}
+            @Override public List<CloudRepository.Book> books(){return a.account.books;}
             @Override public boolean showingExchanges(){
                 return "exchanges".equals(a.nav.selectedSection)||a.nav.exchange()!=null;
             }
