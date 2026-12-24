@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -103,6 +104,24 @@ internal fun pressScale(press: Boolean, pressed: Boolean): Float {
         label = "press",
     )
     return scale
+}
+
+/**
+ * What makes a row drawn elsewhere one that a tap opens, as [KitLedgerRow] is one: held, it is raised with an accent
+ * edge and, with [press], a little smaller; focused, it keeps the edge. The row is as large as without it.
+ */
+fun Modifier.kitRowTap(c: KitColors, press: Boolean, open: () -> Unit): Modifier = composed {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val scale = pressScale(press, pressed)
+    graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+        .background(if (pressed) Color(c.raised) else Color.Transparent, SURFACE)
+        .border(edge(), if (pressed || focused) Color(c.accent) else Color.Transparent, SURFACE)
+        .clickable(interaction, indication = null, onClick = open)
 }
 
 /**

@@ -334,9 +334,9 @@ final class PortfolioRows {
     }
 
     /**
-     * What the row does. A tap opens its coin, or, for an asset of the exchanges alone that the portfolio has no
-     * records of, the exchange that holds it. A screen reader hears it as the [count]th asset, with the note under
-     * it.
+     * What the row does. A tap opens its coin, recorded or held by the exchanges alone; an asset of theirs that is no
+     * coin the app knows has no page, so it opens the exchange that holds it. A screen reader hears it as the
+     * [count]th asset, with the note under it.
      */
     private CoinRowTouch touch(AssetLine line, int count) {
         PortfolioAnalytics.Row row = line.getRecorded();
@@ -347,13 +347,14 @@ final class PortfolioRows {
         if (heldAlone(line)) {
             spoken = Texts.get(activity, R.string.held_row_said, count,
                     quantity(line.getHeldQuantity(), line.getTicker()), exchanges(line, ", "), value, note,
-                    Texts.get(activity, row != null ? R.string.open_asset_said : R.string.open_exchange_said));
+                    Texts.get(activity, line.getCoin() != null ? R.string.open_asset_said
+                            : R.string.open_exchange_said));
         } else {
             Portfolio.Asset definition = host.asset(row.coin);
             spoken = Texts.get(activity, R.string.coin_row_said, count, definition.name, definition.symbol, value,
                     signedMoney(row.profit)) + (note == null ? "" : ". " + note);
         }
-        Runnable open = row != null ? () -> host.openAsset(row.coin) : () -> openHeld(line);
+        Runnable open = line.getCoin() != null ? () -> host.openAsset(line.getCoin()) : () -> openHeld(line);
         return new CoinRowTouch(spoken, kit.accent | 0xff000000, motion::enabled, open);
     }
 

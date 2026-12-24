@@ -167,8 +167,9 @@
     <!-- Under the rows: what the portfolio counts of the coin with its own records (%1$s: the quantity with the ticker, %2$s: its value), as its row in the home page's list says; the same without a value known. -->
     <string name="coin_held_total">С записанным в портфеле — %1$s на %2$s, как в списке «Активы».</string>
     <string name="coin_held_total_no_value">С записанным в портфеле — %1$s.</string>
-    <!-- Then why the page's own figures do not count the exchanges, and, when the portfolio records the coin too, the warning. -->
+    <!-- Then why the page's own figures do not count the exchanges (or, for a coin the portfolio has no records of, that they are the exchanges' own), and, when the portfolio records the coin too, the warning. -->
     <string name="coin_held_note">Цена покупки монет на биржах неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
+    <string name="coin_held_alone_note">В портфеле нет записей об этой монете: стоимость позиции — то, что лежит на биржах, по их цене. Цена покупки неизвестна, поэтому результата нет.</string>
     <string name="coin_held_twice">Если на бирже лежат те же монеты, что записаны покупками, в стоимости портфеля они посчитаны дважды.</string>
     <string name="value_unavailable">недоступна</string>
     <!-- What a screen reader hears for a coin's row. %1$d: its place in the list; %2$s: the coin's name, "Bitcoin";

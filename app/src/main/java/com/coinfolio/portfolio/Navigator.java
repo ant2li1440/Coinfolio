@@ -22,6 +22,11 @@ final class Navigator {
     String lastRenderedRoute;
     /** The next page change goes back, so it slides the other way. */
     boolean backwardMotion;
+    /**
+     * The page of an exchange that [exchangeCoin] was opened from, as a section: Back from that coin's page goes
+     * there. Null for a coin opened from anywhere else. Not kept across a recreation: Back then goes home.
+     */
+    private String exchangePage, exchangeCoin;
 
     /** No coin page or coin history is open. */
     private boolean noCoin() {
@@ -103,6 +108,8 @@ final class Navigator {
         assetHistoryCoin = null;
         selectedCoinId = null;
         selectedSection = section;
+        exchangePage = null;
+        exchangeCoin = null;
     }
 
     /** A tap on a bottom tab; false when it is not a tab or already on display. */
@@ -113,8 +120,13 @@ final class Navigator {
         return true;
     }
 
-    /** Opens the page of [coin]; true when another coin was on display before. */
+    /**
+     * Opens the page of [coin]; true when another coin was on display before. Opened from the page of an exchange, the
+     * coin is over that page ([back]).
+     */
     boolean openCoin(String coin) {
+        if (noCoin()) exchangePage = exchange() == null ? null : selectedSection;
+        exchangeCoin = exchangePage == null ? null : coin;
         assetHistoryCoin = null;
         selectedSection = "portfolio";
         boolean other = !Objects.equals(selectedCoinId, coin);
@@ -127,11 +139,19 @@ final class Navigator {
         return !noCoin() || !"portfolio".equals(selectedSection);
     }
 
-    /** One step back: from a coin's history to its page, from anything else to the home list. */
+    /** The page on display is that of a coin opened from the page of an exchange: Back goes to that page. */
+    boolean overExchange() {
+        return assetHistoryCoin == null && selectedCoinId != null && selectedCoinId.equals(exchangeCoin);
+    }
+
+    /**
+     * One step back: from a coin's history to its page, from the page of a coin opened from an exchange's page to that
+     * page, from anything else to the home list.
+     */
     void back() {
         backwardMotion = true;
-        String coin = assetHistoryCoin;
-        open("portfolio");
-        selectedCoinId = coin;
+        String history = assetHistoryCoin;
+        open(overExchange() ? exchangePage : "portfolio");
+        selectedCoinId = history;
     }
 }

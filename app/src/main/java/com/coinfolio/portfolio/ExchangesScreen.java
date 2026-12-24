@@ -7,6 +7,7 @@ import android.os.Bundle;
 
 import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.data.Exchanges;
+import com.coinfolio.portfolio.domain.CoinOfTicker;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
 import com.coinfolio.portfolio.ui.exchanges.ExchangeBlock;
 import com.coinfolio.portfolio.ui.exchanges.ExchangePlace;
@@ -19,6 +20,7 @@ import com.coinfolio.portfolio.ui.kit.DialogForm;
 import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormTint;
 import com.coinfolio.portfolio.ui.kit.FormTone;
+import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
@@ -51,6 +53,13 @@ final class ExchangesScreen {
         boolean amountsHidden();
         /** Quantities the portfolio records, by upper-case ticker; empty when they cannot be counted. */
         Map<String, Double> recordedByTicker();
+        /** The coin each ticker of an exchange is, as the list of assets counts it; by default none is known. */
+        default CoinOfTicker coins() {
+            return ticker -> null;
+        }
+        /** Opens the page of [coin]; by default nothing is opened. */
+        default void openAsset(String coin) {
+        }
         /** A question (a title, a text and buttons) or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
         /** Shows the form [dialog] as wide as the screen, above the keyboard (AccountDialogs.showForm). */
@@ -140,7 +149,8 @@ final class ExchangesScreen {
                 ExchangePlace here = new ExchangePlace(
                         Texts.get(activity, R.string.exchange_in_book, bookName(open)), moveElsewhere(exchange, open));
                 String means = Texts.get(activity, R.string.exchange_counted_here, bookName(open));
-                return page.exchangePart(new ExchangeView(error, null, held, means, here), colors(), kit.motion());
+                return page.exchangePart(new ExchangeView(error, null, held, means, here, touch()), colors(),
+                        kit.motion());
             }
             String counted = knownBook(activity, host.books(), Exchanges.book(activity, exchange));
             String elsewhere = counted == null
@@ -153,7 +163,8 @@ final class ExchangesScreen {
                 host.render();
             });
             ExchangePlace place = new ExchangePlace(elsewhere, move);
-            return page.exchangePart(new ExchangeView(error, null, held, null, place), colors(), kit.motion());
+            return page.exchangePart(new ExchangeView(error, null, held, null, place, touch()), colors(),
+                    kit.motion());
         }
         ButtonLabel label = new ButtonLabel(
                 Texts.get(activity, R.string.connect_exchange, Exchanges.title(exchange)), null);
@@ -218,6 +229,11 @@ final class ExchangesScreen {
                 : Texts.get(activity, R.string.exchange_of_book, name);
     }
 
+    /** The colours of a balance that a tap opens. */
+    private KitColors touch() {
+        return KitColors.from(kit.palette);
+    }
+
     private ExchangesColors colors() {
         return new ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive,
                 host.amountsHidden() ? kit.muted : kit.negative);
@@ -250,16 +266,21 @@ final class ExchangesScreen {
             // Each balance next to what the open portfolio records of the same ticker: recorded too, it is counted
             // twice.
             Map<String, Double> recorded = host.recordedByTicker();
+            CoinOfTicker coins = host.coins();
             for (Exchanges.Balance b : snap.getBalances()) {
                 Double mine = recorded.get(b.getAsset().toUpperCase(java.util.Locale.ROOT));
                 String detail = mine == null ? text(R.string.not_recorded)
                         : Texts.get(activity, R.string.recorded_quantity, quantity(mine));
                 String value = hidden ? PRIVATE_VALUE
                         : b.getValue() == null ? text(R.string.no_price) : money(b.getValue());
+                // A balance of a coin the app knows opens that coin's page, where its price history is.
+                String coin = coins.of(b.getAsset());
+                Runnable open = coin == null ? null : () -> host.openAsset(coin);
                 String spoken = b.getAsset() + ": "
-                        + (hidden ? PRIVATE_VALUE : quantity(b.getQuantity()) + ", " + value + ", " + detail);
+                        + (hidden ? PRIVATE_VALUE : quantity(b.getQuantity()) + ", " + value + ", " + detail)
+                        + (open == null ? "" : ". " + text(R.string.open_asset_said));
                 balances.add(new BalanceLine(b.getAsset(), quantity(b.getQuantity()), value, hidden ? "" : detail,
-                        spoken));
+                        spoken, open));
             }
         }
         return new Holdings(total, note, refresh, balances);

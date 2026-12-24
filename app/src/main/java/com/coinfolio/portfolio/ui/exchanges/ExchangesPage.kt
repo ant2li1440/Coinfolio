@@ -21,6 +21,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
+import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
@@ -30,6 +31,7 @@ import com.coinfolio.portfolio.ui.kit.KitSpaced
 import com.coinfolio.portfolio.ui.kit.PageAction
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
+import com.coinfolio.portfolio.ui.kit.kitRowTap
 import com.coinfolio.portfolio.ui.kit.kitType
 import java.util.function.BooleanSupplier
 
@@ -60,9 +62,17 @@ class ExchangesColors(val ink: Int, val muted: Int, val line: Int, val positive:
 
 /**
  * A balance on the exchange: its [asset] and [quantity] on the left, its [value] and what the portfolio
- * records ([detail]) on the right. A screen reader hears the row as one, by [spoken].
+ * records ([detail]) on the right. A screen reader hears the row as one, by [spoken]. A tap on it runs [open] (the
+ * page of the coin it is); with none, as for an asset that is no coin the app knows, the row is not for tapping.
  */
-class BalanceLine(val asset: String, val quantity: String, val value: String, val detail: String, val spoken: String)
+class BalanceLine @JvmOverloads constructor(
+    val asset: String,
+    val quantity: String,
+    val value: String,
+    val detail: String,
+    val spoken: String,
+    val open: Runnable? = null,
+)
 
 /**
  * What a connected exchange holds: its [total] and the [note] under it (when there is no total yet, only a note that
@@ -86,14 +96,16 @@ class ExchangePlace(val said: String, val move: PageAction?)
 /**
  * The page of one exchange: the [error] of its last call, then what it holds ([holdings]), with the portfolio it is
  * counted in over its balances ([place]), or, when it is not connected (any more), the button that connects it
- * ([connect]); under them the [footer], which says what being counted in a portfolio means, or none.
+ * ([connect]); under them the [footer], which says what being counted in a portfolio means, or none. [touch]: the
+ * colours of a balance that a tap opens, held or focused.
  */
-class ExchangeView(
+class ExchangeView @JvmOverloads constructor(
     val error: String?,
     val connect: PageAction?,
     val holdings: Holdings?,
     val footer: String?,
     val place: ExchangePlace? = null,
+    val touch: KitColors? = null,
 )
 
 /** The pages of the exchanges under their headings, for the page's Compose view. */
@@ -152,7 +164,7 @@ private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupp
         )
         view.error?.let { KitSpaced(it, 12.sp, c.error) }
         view.connect?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
-        view.holdings?.let { HoldingsPart(it, view.place, c, motion) }
+        view.holdings?.let { HoldingsPart(it, view, c, motion) }
         view.footer?.let { KitSpaced(it, 12.sp, c.muted) }
     }
 }
@@ -185,9 +197,13 @@ private fun Head(title: String, state: String, color: Int, c: ExchangesColors) {
     }
 }
 
-/** The total, when it was read and the button that reads it anew; the exchange's [place]; then the balances. */
+/**
+ * The total, when it was read and the button that reads it anew; the exchange's place ([view]); then the balances,
+ * those of a coin the app knows opening its page on a tap.
+ */
 @Composable
-private fun HoldingsPart(holdings: Holdings, place: ExchangePlace?, c: ExchangesColors, motion: BooleanSupplier) {
+private fun HoldingsPart(holdings: Holdings, view: ExchangeView, c: ExchangesColors, motion: BooleanSupplier) {
+    val place = view.place
     holdings.total?.let { KitLabel(it, kitType(30.sp), c.ink, Modifier.padding(top = kitPixels(TOTAL_DP))) }
     holdings.note?.let { KitSpaced(it, if (holdings.total != null) 12.sp else 13.sp, c.muted) }
     KitPageAction(holdings.refresh, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
@@ -196,21 +212,24 @@ private fun HoldingsPart(holdings: Holdings, place: ExchangePlace?, c: Exchanges
         it.move?.let { move -> KitPageAction(move, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
     }
     if (holdings.balances.isNotEmpty()) KitHairline(c.line)
-    for (line in holdings.balances) Balance(line, c)
+    for (line in holdings.balances) Balance(line, c, view.touch, motion)
 }
 
 /**
  * A balance and a rule under it; a screen reader stops on the whole row and hears [BalanceLine.spoken]. The followed
- * addresses' coins are drawn so too (WalletsPage).
+ * addresses' coins are drawn so too (WalletsPage). A balance with something to open ([BalanceLine.open]) is a row a
+ * tap opens, in the colours of [touch] (kitRowTap), as large as the others.
  */
 @Composable
-internal fun Balance(line: BalanceLine, c: ExchangesColors) {
-    Row(
-        Modifier.fillMaxWidth()
-            .semantics(mergeDescendants = true) { contentDescription = line.spoken }
-            .focusable()
-            .padding(vertical = kitPixels(BALANCE_DP)),
-    ) {
+internal fun Balance(line: BalanceLine, c: ExchangesColors, touch: KitColors? = null, motion: BooleanSupplier? = null) {
+    val open = line.open
+    val row = if (open == null || touch == null) {
+        Modifier.semantics(mergeDescendants = true) { contentDescription = line.spoken }.focusable()
+    } else {
+        Modifier.kitRowTap(touch, motion?.asBoolean == true) { open.run() }
+            .semantics { contentDescription = line.spoken }
+    }
+    Row(Modifier.fillMaxWidth().then(row).padding(vertical = kitPixels(BALANCE_DP))) {
         Column(Modifier.weight(1f)) {
             KitLabel(line.asset, kitType(14.sp, bold = true), c.ink)
             KitLabel(line.quantity, kitType(12.sp), c.muted)
