@@ -32,6 +32,32 @@ final class PageGraph {
         home = new HomeGraph(a);
     }
 
+    /** The line of [coin] in the open portfolio's list of assets; null when it has none or cannot be calculated. */
+    AssetLine line(String coin) {
+        try {
+            for (AssetLine line : home.assets().getLines()) if (coin.equals(line.getCoin())) return line;
+        } catch (IllegalArgumentException ex) {
+            // The figures cannot be calculated: the page says so itself, and says nothing of the exchanges.
+        }
+        return null;
+    }
+
+    /**
+     * What the exchanges counted in the open portfolio price one [coin] at, as of the oldest of their readings; null
+     * when none holds it with a price.
+     */
+    HistoryCharts.Held heldPrice(String coin) {
+        AssetLine line = line(coin);
+        Double price = line == null ? null : line.getHeldPrice();
+        if (price == null) return null;
+        long at = Long.MAX_VALUE;
+        for (String exchange : line.getExchanges()) {
+            Exchanges.Snapshot read = Exchanges.last(a, exchange);
+            if (read != null) at = Math.min(at, read.getAt());
+        }
+        return at == Long.MAX_VALUE ? null : new HistoryCharts.Held(price, at);
+    }
+
     HomePage homePage() { return home.homePage(); }
     HomeSummary homeSummary() { return home.homeSummary(); }
     PortfolioRows portfolioRows() { return home.portfolioRows(); }
@@ -299,14 +325,7 @@ final class PageGraph {
             @Override public void render(){a.render();}
             @Override public AlertForms alerts(){return PageGraph.this.alerts();}
             @Override public boolean backToExchange(){return a.nav.overExchange();}
-            @Override public AssetLine line(String coin){
-                try{
-                    for(AssetLine line:home.assets().getLines())if(coin.equals(line.getCoin()))return line;
-                }catch(IllegalArgumentException ex){
-                    // The figures cannot be calculated: the page says so itself, and says nothing of the exchanges.
-                }
-                return null;
-            }
+            @Override public AssetLine line(String coin){return PageGraph.this.line(coin);}
             @Override public void openExchange(String exchange){
                 a.nav.open(PageRoute.exchange(exchange));
                 a.render();

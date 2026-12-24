@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.domain;
 
 import static com.coinfolio.portfolio.domain.MarketQuotes.dailyQuote;
 import static com.coinfolio.portfolio.domain.MarketQuotes.hourlyQuote;
+import static com.coinfolio.portfolio.domain.MarketQuotes.nowQuote;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -107,17 +108,35 @@ public final class PerformanceSeries {
         public final List<Trade> trades;
         public final long start, end;
         public final boolean hourly;
+        /** A frame of a coin that is watched, not recorded (WatchSeries): its points say a price and nothing else. */
+        public final boolean prices;
         private final double baseGrowth;
 
         public Frame(List<Point> points, List<Trade> trades, long start, long end, boolean hourly) {
+            this(points, trades, start, end, hourly, false);
+        }
+
+        Frame(List<Point> points, List<Trade> trades, long start, long end, boolean hourly, boolean prices) {
             this.points = Collections.unmodifiableList(points);
             this.trades = Collections.unmodifiableList(trades);
-            this.start = start; this.end = end; this.hourly = hourly;
+            this.start = start; this.end = end; this.hourly = hourly; this.prices = prices;
             Point first = firstValued();
             baseGrowth = first == null ? 1 : first.growth;
         }
 
         public Point firstValued() { for (Point p : points) if (p.valued()) return p; return null; }
+
+        /** The first point with a price. */
+        public Point firstPriced() { for (Point p : points) if (p.price != null) return p; return null; }
+
+        /** The first point this frame has something to draw at: a price for a frame of prices, else a value. */
+        public Point firstShown() { return prices ? firstPriced() : firstValued(); }
+
+        /** How the price at [p] differs from the first price of this frame, in percent; null without either. */
+        public Double priceChange(Point p) {
+            Point first = firstPriced();
+            return p == null || p.price == null || first == null ? null : 100 * (p.price / first.price - 1);
+        }
 
         public Point lastValued() {
             for (int i = points.size() - 1; i >= 0; i--) if (points.get(i).valued()) return points.get(i);
@@ -198,9 +217,16 @@ public final class PerformanceSeries {
     private final List<Point> days, hours;
     private final List<Trade> trades;
     private final long now;
+    /** The series of a watched coin (WatchSeries): its frames are of prices alone. */
+    private final boolean prices;
 
     private PerformanceSeries(List<Point> days, List<Point> hours, List<Trade> trades, long now) {
-        this.days = days; this.hours = hours; this.trades = trades; this.now = now;
+        this.days = days; this.hours = hours; this.trades = trades; this.now = now; prices = false;
+    }
+
+    /** The series of a watched coin: the points of its [days] and [hours], which say a price and nothing else. */
+    PerformanceSeries(List<Point> days, List<Point> hours, long now) {
+        this.days = days; this.hours = hours; trades = Collections.emptyList(); this.now = now; prices = true;
     }
 
     /**
@@ -252,24 +278,8 @@ public final class PerformanceSeries {
         LedgerReplay todayLedger = ledger;
         Flows todayCash = todayLedger.advanceThrough(today.toString());
         Map<String, Quote> todayQuotes = new HashMap<>();
-        boolean freshLive = quoteTime > 0 && now - quoteTime <= LIVE_FRESH_MS;
-        long latestHour = Math.floorDiv(now, HOUR_MS) * HOUR_MS;
         for (String c : todayLedger.coins()) {
-            Double price = livePrices.get(c);
-            boolean usable = price != null && price > 0 && Double.isFinite(price);
-            Quote q;
-            if (usable && freshLive) q = new Quote(price, false);
-            else {
-                // A stale live quote must not override a newer market close.
-                Quote hour = hourlyQuote(hourlyPrices.get(c), latestHour / 1000);
-                if (hour != null && (!usable || quoteTime < latestHour - MAX_CARRY_HOURS * HOUR_MS)) q = hour;
-                else if (usable) q = new Quote(price, true);
-                else {
-                    Quote day = dailyQuote(dailyPrices.get(c), today);
-                    q = day == null ? null : new Quote(day.price, true);
-                }
-            }
-            todayQuotes.put(c, q);
+            todayQuotes.put(c, nowQuote(livePrices.get(c), quoteTime, now, hourlyPrices.get(c), dailyPrices.get(c)));
         }
         days.add(chain.point(now, todayLedger, todayQuotes, todayCash, coin, true));
 
@@ -296,7 +306,9 @@ public final class PerformanceSeries {
     public boolean isEmpty() { return days.isEmpty(); }
 
     public Frame frame(String horizon) {
-        if (H_DAY.equals(horizon)) return new Frame(hours, tradesBetween(now - DAY_MS, now), now - DAY_MS, now, true);
+        if (H_DAY.equals(horizon)) {
+            return new Frame(hours, tradesBetween(now - DAY_MS, now), now - DAY_MS, now, true, prices);
+        }
         LocalDate today = today();
         LocalDate start;
         switch (horizon == null ? H_ALL : horizon) {
@@ -338,7 +350,7 @@ public final class PerformanceSeries {
         List<Point> window = new ArrayList<>();
         for (Point p : days) if (p.at >= from) window.add(p);
         long first = days.isEmpty() ? from : Math.max(from, start.toEpochDay() * DAY_MS);
-        return new Frame(window, tradesBetween(first, now), first, now, false);
+        return new Frame(window, tradesBetween(first, now), first, now, false, prices);
     }
 
     private List<Trade> tradesBetween(long from, long to) {

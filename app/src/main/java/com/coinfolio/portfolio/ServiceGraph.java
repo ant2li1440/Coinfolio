@@ -357,6 +357,7 @@ final class ServiceGraph {
             @Override public void toast(String message){a.toast(message);}
             @Override public DisplayLedger.Display display(){return a.currency.display();}
             @Override public int dayRatesRevision(){return a.currency.dayRatesRevision();}
+            @Override public HistoryCharts.Held held(String coin){return a.pages.heldPrice(coin);}
         });
         return historyCharts;
     }

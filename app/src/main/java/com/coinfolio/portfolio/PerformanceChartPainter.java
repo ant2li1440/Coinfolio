@@ -388,6 +388,11 @@ final class PerformanceChartPainter {
             paint.setColor(palette.positive);
             canvas.drawCircle(tx, ty, 4 * density, paint);
         }
+        // A coin without records has no break-even and no purchases: its legend is the price alone.
+        if (frame.prices) {
+            legend(canvas, new String[]{text(R.string.price)}, new int[]{palette.accent}, new boolean[]{false});
+            return;
+        }
         legend(canvas, new String[]{text(R.string.price), text(R.string.break_even), text(R.string.purchases)},
                 new int[]{palette.accent, palette.muted, palette.positive}, new boolean[]{false, true, false});
     }

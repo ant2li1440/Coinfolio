@@ -169,14 +169,16 @@ final class ChartPanel {
                     value = point.value == null ? text(R.string.no_valuation) : money(point.value);
                     color = kit.ink;
             }
-            readout.show(stamp, value, color, pointFacts(point, frame, coin, symbol));
+            readout.show(stamp, value, color,
+                    frame.prices ? priceFacts(point, frame) : pointFacts(point, frame, coin, symbol));
         });
         // The chart has told the readout its first date: on the page from now on, the readout shows it from its
         // first frame, as tall as it stays (a page drawn again keeps its scroll before that frame).
         ReadoutCalendar calendar = frame.hourly ? null
                 : new ReadoutCalendar(kit.iconLook("calendar"), text(R.string.choose_date), kit.motion(),
                         () -> pickDay(readout, frame, selectionKey));
-        ChartBlock block = new ChartBlock(chart, readout, calendar, explanation(activity, type), kit.tone(kit.muted),
+        String about = frame.prices ? text(R.string.prices_chart_about) : explanation(activity, type);
+        ChartBlock block = new ChartBlock(chart, readout, calendar, about, kit.tone(kit.muted),
                 () -> motion.finishChart(chart), () -> {
             if (readout.getAt() != null) dates.put(selectionKey, readout.getAt());
         }, stretch);
@@ -207,6 +209,18 @@ final class ChartPanel {
         picker.getDatePicker().setMinDate(localCalendarDate(frame.points.get(0).at));
         picker.getDatePicker().setMaxDate(localCalendarDate(frame.points.get(frame.points.size() - 1).at));
         host.show(picker);
+    }
+
+    /**
+     * The facts of a point of prices alone (a coin the portfolio has no records of): how the price has changed since
+     * the first of [frame], and that it is a carried one; or that the point has no price. Nothing of a value, a
+     * profit or a balance: there is none.
+     */
+    private String priceFacts(PerformanceSeries.Point point, PerformanceSeries.Frame frame) {
+        Double change = frame.priceChange(point);
+        if (change == null) return text(R.string.facts_no_price);
+        String facts = Texts.get(activity, R.string.facts_price_change, signedPercent(change));
+        return point.estimated.isEmpty() ? facts : facts + text(R.string.facts_price_carried);
     }
 
     private String pointFacts(PerformanceSeries.Point point, PerformanceSeries.Frame frame, String coin,

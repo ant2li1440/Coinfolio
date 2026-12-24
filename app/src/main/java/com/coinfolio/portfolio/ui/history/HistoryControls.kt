@@ -26,8 +26,11 @@ class ChartTypeRows(
     val chooseUnits: IntConsumer,
 )
 
-/** The history panel's [periods] and what a choice does ([choosePeriod]); its chart [types]. */
-class HistoryControlRows(val periods: OptionRow, val choosePeriod: IntConsumer, val types: ChartTypeRows)
+/**
+ * The history panel's [periods] and what a choice does ([choosePeriod]); its chart [types], or none for a chart
+ * that is of one type only (the prices of a coin without records).
+ */
+class HistoryControlRows(val periods: OptionRow, val choosePeriod: IntConsumer, val types: ChartTypeRows?)
 
 /** The chart types are this far under the periods (a LinearLayout margin, as before). */
 private const val LINE_GAP_DP = 8
@@ -44,8 +47,10 @@ private const val UNITS_GAP_DP = 8
 fun HistoryControls(rows: HistoryControlRows, colors: OptionColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth()) {
         KitOptions(rows.periods, colors, motion) { rows.choosePeriod.accept(it) }
-        Spacer(Modifier.height(kitPixels(LINE_GAP_DP)))
-        Types(rows.types, colors, motion)
+        rows.types?.let { types ->
+            Spacer(Modifier.height(kitPixels(LINE_GAP_DP)))
+            Types(types, colors, motion)
+        }
     }
 }
 

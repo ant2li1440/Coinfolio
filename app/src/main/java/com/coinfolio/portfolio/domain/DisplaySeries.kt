@@ -35,6 +35,23 @@ object DisplaySeries {
     }
 
     /**
+     * WatchSeries.build of [coin], which the portfolio has no records of: its prices alone, the closes as [display]
+     * counts them; the other inputs as they are.
+     */
+    @JvmStatic
+    @Suppress("LongParameterList") // PerformanceSeries.build's own inputs, less the records, and the display currency
+    fun watch(
+        daily: Map<String, Map<String, Double>>?,
+        hourly: Map<String, Map<Long, Double>>?,
+        live: Map<String, Double>?,
+        quoteTime: Long,
+        now: Long,
+        coin: String,
+        display: DisplayLedger.Display,
+    ): PerformanceSeries =
+        WatchSeries.build(closes(daily, display)?.get(coin), hourly?.get(coin), live?.get(coin), quoteTime, now, coin)
+
+    /**
      * The daily closes ([daily]: coin -> ISO date -> dollars) as [display] counts them: a past day's close at the rate
      * of that day, in dollars at today's rate. A close of today or later, of a day whose rate is not known, or of a
      * date that cannot be read stays as it is. In dollars, or without today's rate, [daily] itself.

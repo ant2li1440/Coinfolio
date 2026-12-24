@@ -47,6 +47,10 @@ class HistoryChartsTest {
     private var renders = 0
     private var display = DisplayLedger.Display("USD", 1.0, LocalDate.now()) { null }
     private var dayRates = 0
+    private var quotes = mapOf("bitcoin" to 68400.0)
+
+    /** What the exchanges price [WATCHED] at, and when they were read; null while none holds it. */
+    private var heldPrice: HistoryCharts.Held? = null
     private val purchases = mutableListOf(Portfolio.Purchase("p1", "bitcoin", 0.5, 60000.0, "2025-10-01", 30000.0))
     private val chartPanel = ChartPanel(activity, kit, motion, object : ChartPanel.Host {
         override fun amountsHidden() = hidden
@@ -64,7 +68,7 @@ class HistoryChartsTest {
         override fun uid() = "history-test"
         override fun purchases() = purchases
         override fun operations() = emptyList<Portfolio.BalanceOperation>()
-        override fun quotes() = mapOf("bitcoin" to 68400.0)
+        override fun quotes() = quotes
         override fun quoteTime() = 1_770_000_000_000L
         override fun symbols(ids: List<String>) = ids.joinToString(", ") { it.uppercase() }
         override fun chart() = chartPanel
@@ -74,6 +78,7 @@ class HistoryChartsTest {
         override fun toast(message: String) {}
         override fun display() = display
         override fun dayRatesRevision() = dayRates
+        override fun held(coin: String) = heldPrice.takeIf { coin == WATCHED }
     }
     private val history = HistoryCharts(activity, kit, host)
 
@@ -380,6 +385,172 @@ class HistoryChartsTest {
         assertNull(held.portfolioAllTime())
     }
 
+    /** Noon of [STRETCH_DAY], where [holdTheClock] stops [held]'s clock. */
+    private val noon = LocalDate.parse(STRETCH_DAY).toEpochDay() * DAY_MS + NOON_MS
+
+    /** [held] has these daily closes of [WATCHED], as a download leaves them, and counts its charts anew. */
+    private fun downloaded(closes: Map<String, Double>) {
+        HistoryDownloads::class.java.getDeclaredField("dailyHistory").apply { isAccessible = true }
+            .set(held.downloads(), mapOf(WATCHED to closes))
+        held.invalidate()
+    }
+
+    /** A close for each of the [days] days before [STRETCH_DAY] but those [without]: [price] of how far back it is. */
+    private fun closes(days: Int, without: IntRange = IntRange.EMPTY, price: (Int) -> Double) =
+        (1..days).filter { it !in without }.associate { back ->
+            LocalDate.parse(STRETCH_DAY).minusDays(back.toLong()).toString() to price(back)
+        }
+
+    /** A page with [held]'s chart of [WATCHED], a coin the portfolio has no records of, drawn and on screen. */
+    private fun drawTheWatchedChart(): View {
+        held.beforeRender()
+        val page = panel().apply { addView(drawn(held.card(WATCHED, emptyList()))) }
+        held.afterRender()
+        return shown(page)
+    }
+
+    private fun words(page: View) = UiNodes.texts(page).map { it.value }
+
+    /**
+     * A coin the portfolio has no records of (an exchange holds it alone) has the chart of its price, whatever chart
+     * was chosen for coins, and no chart types to choose from: its last point is the price its exchanges give, and
+     * a point says how the price has changed over the period, nothing of a value or a result.
+     */
+    @Test fun aCoinWithoutRecordsHasTheChartOfItsPriceAlone() {
+        holdTheClock()
+        prefs.edit().putString("chartCoin", "PROFIT").putBoolean("profitPercent", true).commit()
+        held.loadPreferences()
+        // 500 a hundred days ago, a dollar more each day; 625 now.
+        downloaded(closes(100) { 600.0 - it })
+        heldPrice = HistoryCharts.Held(625.0, noon - 60_000)
+
+        assertTrue(words(drawTheWatchedChart()).contains("Подготавливаем историю…"))
+        calculate()
+        val page = drawTheWatchedChart()
+        val shown = words(page)
+        assertTrue("The periods are offered: $shown", shown.containsAll(PERIODS))
+        assertEquals("No chart types to choose from", emptyList<String>(), shown.filter { it in TYPES })
+        assertEquals(emptyList<String>(), UiNodes.all(page).map { it.description }.filter { it.startsWith("График: ") })
+        assertTrue("Now, at the exchanges' price: $shown", shown.contains(Formats.unitPrice(625.0)))
+        assertTrue(shown.contains("Изменение цены за период ${Formats.signedPercent(25.0)}"))
+        assertTrue(shown.contains(ABOUT_PRICES))
+        assertEquals(
+            listOf("График цены монеты. Коснитесь графика или используйте стрелки, чтобы выбрать дату."),
+            UiNodes.all(page).map { it.description }.filter { it.startsWith("График") },
+        )
+        assertTrue("Nothing is missing: $shown", shown.none { it.startsWith("Нет ") || it.startsWith("Пропуски") })
+        assertFalse("$shown", shown.contains("За выбранный период пока нет котировок"))
+        assertTrue("$shown", shown.contains("Источники: Binance, Coinbase, CoinGecko · дни по UTC"))
+
+        // A period: the change is counted from its first day (594 six days ago).
+        assertTrue(UiNodes.find(page, "Период: 7д")!!.click())
+        val week = words(drawTheWatchedChart())
+        assertTrue("$week", week.contains("Изменение цены за период ${Formats.signedPercent(100 * (625.0 / 594 - 1))}"))
+    }
+
+    /** Two fingers stretch the chart of prices as they do any other: it stays the chart of the price. */
+    @Test fun twoFingersStretchTheChartOfPricesInItsPlace() {
+        holdTheClock()
+        downloaded(closes(100) { 600.0 - it })
+        heldPrice = HistoryCharts.Held(625.0, noon - 60_000)
+        drawTheWatchedChart()
+        calculate()
+        val page = drawTheWatchedChart()
+        renders = 0
+        held.zoom(2f)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("A quarter of the 101 days", 25, held.window())
+        assertNull("No period is the chosen one", chosen(page))
+        assertTrue(UiNodes.all(page).any { it.description.startsWith("График цены монеты.") })
+        assertEquals(emptyList<String>(), words(page).filter { it in TYPES })
+        // 576 is the close of 24 days ago, the first of the 25 days.
+        val change = Formats.signedPercent(100 * (625.0 / 576 - 1))
+        assertTrue("${words(page)}", words(page).contains("Изменение цены за период $change"))
+        assertEquals("The page is not drawn again", 0, renders)
+    }
+
+    /**
+     * The price the portfolio has of the coin itself comes before the exchanges', and one older than six hours is
+     * said to be the last known; without either the last close is, carried to now.
+     */
+    @Test fun theLastPointOfTheChartOfPricesIsThePortfoliosQuoteThenTheExchangesThenTheLastClose() {
+        holdTheClock()
+        downloaded(closes(100) { 600.0 - it })
+        heldPrice = HistoryCharts.Held(625.0, noon - 60_000)
+        // The portfolio's quotes are of February (the host's quote time): months older than the clock.
+        quotes = mapOf("bitcoin" to 68400.0, WATCHED to 700.0)
+        drawTheWatchedChart()
+        calculate()
+        val own = words(drawTheWatchedChart())
+        assertTrue("$own", own.contains(Formats.unitPrice(700.0)))
+        val carried = "Изменение цены за период ${Formats.signedPercent(40.0)}\nПо последней известной цене"
+        assertTrue("$own", own.contains(carried))
+
+        // The exchanges read another price: the chart is counted again and shows it.
+        quotes = mapOf("bitcoin" to 68400.0)
+        heldPrice = HistoryCharts.Held(650.0, noon - 30_000)
+        drawTheWatchedChart()
+        calculate()
+        val theirs = words(drawTheWatchedChart())
+        assertTrue("$theirs", theirs.contains(Formats.unitPrice(650.0)))
+        assertTrue("$theirs", theirs.contains("Изменение цены за период ${Formats.signedPercent(30.0)}"))
+
+        heldPrice = null
+        drawTheWatchedChart()
+        calculate()
+        val close = words(drawTheWatchedChart())
+        assertTrue("Yesterday's close, carried: $close", close.contains(Formats.unitPrice(599.0)))
+    }
+
+    /** Without a price of any day and of now the coin has no chart, and the panel says there are no quotes. */
+    @Test fun aCoinWithoutRecordsAndWithoutPricesSaysThereAreNoQuotes() {
+        holdTheClock()
+        drawTheWatchedChart()
+        calculate()
+        val page = drawTheWatchedChart()
+        assertTrue("${words(page)}", words(page).contains("За выбранный период пока нет котировок"))
+        assertEquals(emptyList<String>(), UiNodes.all(page).map { it.description }.filter { it.startsWith("График") })
+        assertEquals(emptyList<String>(), words(page).filter { it.startsWith("Нет цены") })
+        assertEquals(emptyList<String>(), words(page).filter { it in TYPES })
+    }
+
+    /**
+     * Under the chart of prices the gaps are said without a coin's name and without a word of value: closes missing
+     * for up to seven days are filled with the last one, and the days after those have no price.
+     */
+    @Test fun theGapsOfTheChartOfPricesAreSaidUnderIt() {
+        holdTheClock()
+        heldPrice = HistoryCharts.Held(625.0, noon - 60_000)
+        downloaded(closes(100, without = 20..24) { 600.0 - it })
+        drawTheWatchedChart()
+        calculate()
+        val filled = words(drawTheWatchedChart())
+        assertTrue("$filled", filled.contains("Пропуски до 7 дней заполнены последней известной ценой."))
+        assertEquals(emptyList<String>(), filled.filter { it.startsWith("Нет ") })
+
+        downloaded(closes(100, without = 20..39) { 600.0 - it })
+        drawTheWatchedChart()
+        calculate()
+        val missing = words(drawTheWatchedChart())
+        assertTrue("$missing", missing.contains("Нет цены за 13 дн. — на графике разрыв."))
+        assertEquals(emptyList<String>(), missing.filter { it.startsWith("Пропуски") || it.contains("BINANCECOIN") })
+    }
+
+    /** A coin with records keeps its three charts, and its chart says so to a screen reader. */
+    @Test fun aCoinWithRecordsKeepsItsChartsWhateverTheExchangesHold() {
+        holdTheClock()
+        heldPrice = HistoryCharts.Held(625.0, noon - 60_000)
+        held.beforeRender()
+        val waiting = shown(panel().apply { addView(drawn(held.card("bitcoin", emptyList()))) })
+        assertEquals(TYPES, words(waiting).filter { it in TYPES })
+        calculate()
+        held.beforeRender()
+        val page = shown(panel().apply { addView(drawn(held.card("bitcoin", emptyList()))) })
+        assertEquals(TYPES, words(page).filter { it in TYPES })
+        assertTrue(UiNodes.all(page).any { it.description.startsWith("График цены монеты с ценой безубыточности") })
+        assertEquals(emptyList<String>(), words(page).filter { it.startsWith("Изменение цены") || it == ABOUT_PRICES })
+    }
+
     @Test fun periodAndChartTypeSwitchesAreRemembered() {
         assertEquals(PerformanceSeries.H_ALL, history.horizon())
         val p = panel()
@@ -449,5 +620,13 @@ class HistoryChartsTest {
 
         /** Days more than the history has. */
         const val LONGER_BY = 100
+
+        /** A coin the portfolio has no purchase and no operation of. */
+        const val WATCHED = "binancecoin"
+
+        /** The chart types a coin with records has to choose from. */
+        val TYPES = listOf("Цена", "Стоимость", "Прибыль")
+        const val ABOUT_PRICES =
+            "Цена монеты за период. Покупок этой монеты в портфеле нет, поэтому безубыточности и результата нет."
     }
 }
