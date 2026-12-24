@@ -48,6 +48,21 @@ class Tickers(own: List<Portfolio.Asset>) {
         }
     }
 
+    /**
+     * The coin a balance of [ticker] on an exchange is counted under: the one coin the user keeps under this symbol,
+     * else the checked or listed coin of it; null when the user keeps several under it, and when no coin is known by
+     * it. Unlike [of], a coin pegged to dollars is that coin (USDT is Tether): here it is held, not paid with.
+     */
+    fun coin(ticker: String): String? {
+        val symbol = ticker.trim().uppercase(Locale.ROOT)
+        val coins = owned[symbol].orEmpty()
+        return when (coins.size) {
+            0 -> catalog(symbol)
+            1 -> coins.single().id
+            else -> null
+        }
+    }
+
     private fun catalog(symbol: String): String? = BinanceHistoryClient.coinOf(symbol)
         ?: Portfolio.ASSETS.firstOrNull { it.symbol == symbol }?.id
 
