@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
 
+import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
 import com.coinfolio.portfolio.ui.exchanges.ExchangeBlock;
@@ -62,6 +63,10 @@ final class ExchangesScreen {
         default String activeBook() {
             return null;
         }
+        /** The account's portfolios besides the main one, for their names; by default there are none. */
+        default List<CloudRepository.Book> books() {
+            return java.util.Collections.emptyList();
+        }
         void render();
         void requestRender();
         void post(Runnable action);
@@ -117,19 +122,67 @@ final class ExchangesScreen {
     }
 
     /**
-     * The page of [exchange] under its heading: what it holds, and nothing of the other exchanges. An exchange not
-     * connected (it was disconnected while its page was open) offers to be connected.
+     * The page of [exchange] under its heading: what it holds, and nothing of the other exchanges; under it, the
+     * portfolio its balances are counted in, and, when that is not the open one, the button that counts them in the
+     * open one from now on. An exchange not connected (it was disconnected while its page was open) offers to be
+     * connected.
      */
     PagePart exchangePart(String exchange) {
         String error = errors.get(exchange);
         if (Exchanges.connected(activity, exchange)) {
             Holdings held = holdings(exchange, error, host.amountsHidden());
-            return page.exchangePart(new ExchangeView(error, null, held), colors(), kit.motion());
+            String open = host.activeBook();
+            // Connected before exchanges were counted in portfolios: the open one takes it, as on the home page.
+            Exchanges.adopt(activity, open);
+            if (Exchanges.countedIn(activity, exchange, open)) {
+                String here = Texts.get(activity, R.string.exchange_counted_here, bookName(open));
+                return page.exchangePart(new ExchangeView(error, null, held, here, null), colors(), kit.motion());
+            }
+            String counted = knownBook(activity, host.books(), Exchanges.book(activity, exchange));
+            String elsewhere = counted == null
+                    ? Texts.get(activity, R.string.exchange_counted_in_another, bookName(open))
+                    : Texts.get(activity, R.string.exchange_counted_elsewhere, counted, bookName(open));
+            ButtonLabel label = new ButtonLabel(
+                    Texts.get(activity, R.string.count_exchange_here, bookName(open)), null);
+            PageAction move = new PageAction(label, kit.pageButtonLook(0), true, () -> {
+                Exchanges.setBook(activity, exchange, open);
+                host.render();
+            });
+            return page.exchangePart(new ExchangeView(error, null, held, elsewhere, move), colors(), kit.motion());
         }
         ButtonLabel label = new ButtonLabel(
                 Texts.get(activity, R.string.connect_exchange, Exchanges.title(exchange)), null);
         PageAction connect = new PageAction(label, kit.pageButtonLook(0), true, () -> showConnect(exchange));
-        return page.exchangePart(new ExchangeView(error, connect, null), colors(), kit.motion());
+        ExchangeView view = new ExchangeView(error, connect, null, text(R.string.exchanges_footer), null);
+        return page.exchangePart(view, colors(), kit.motion());
+    }
+
+    /** The name of the portfolio [book]; the main one when it is null. */
+    private String bookName(String book) {
+        return BooksScreen.name(activity, host.books(), book);
+    }
+
+    /**
+     * The name of the portfolio [book] among [books], the main one when it is null; null when it is none of them: it
+     * was deleted on another device, or the portfolios are not loaded yet.
+     */
+    static String knownBook(Activity activity, List<CloudRepository.Book> books, String book) {
+        if (book == null) return Texts.get(activity, R.string.main_portfolio);
+        for (CloudRepository.Book known : books) if (known.id.equals(book)) return known.name;
+        return null;
+    }
+
+    /**
+     * What the home page's list of the exchanges says under the total of [exchange] when it is counted in a
+     * portfolio that is not the [open] one: «портфель «…»»; null when it is counted in the open one.
+     */
+    static String otherBookNote(Activity activity, List<CloudRepository.Book> books, String exchange, String open) {
+        // Connected before exchanges were counted in portfolios: the open one takes it, as on the home page.
+        Exchanges.adopt(activity, open);
+        if (Exchanges.countedIn(activity, exchange, open)) return null;
+        String name = knownBook(activity, books, Exchanges.book(activity, exchange));
+        return name == null ? Texts.get(activity, R.string.exchange_of_another_book)
+                : Texts.get(activity, R.string.exchange_of_book, name);
     }
 
     private ExchangesColors colors() {
@@ -161,12 +214,13 @@ final class ExchangesScreen {
                 !loading, () -> refresh(exchange));
         List<BalanceLine> balances = new ArrayList<>();
         if (snap != null) {
-            // Each balance next to what the portfolio records for the same ticker, for a quick check.
+            // Each balance next to what the open portfolio records of the same ticker: recorded too, it is counted
+            // twice.
             Map<String, Double> recorded = host.recordedByTicker();
             for (Exchanges.Balance b : snap.getBalances()) {
                 Double mine = recorded.get(b.getAsset().toUpperCase(java.util.Locale.ROOT));
-                String detail = mine == null ? text(R.string.not_in_portfolio)
-                        : Texts.get(activity, R.string.in_portfolio, quantity(mine));
+                String detail = mine == null ? text(R.string.not_recorded)
+                        : Texts.get(activity, R.string.recorded_quantity, quantity(mine));
                 String value = hidden ? PRIVATE_VALUE
                         : b.getValue() == null ? text(R.string.no_price) : money(b.getValue());
                 String spoken = b.getAsset() + ": "

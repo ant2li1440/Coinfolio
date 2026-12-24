@@ -78,9 +78,16 @@ class ExchangeBlock(val title: String, val connected: Boolean, val error: String
 
 /**
  * The page of one exchange: the [error] of its last call, then what it holds ([holdings]) or, when it is not
- * connected (any more), the button that connects it ([connect]).
+ * connected (any more), the button that connects it ([connect]); under them the [footer], which says what portfolio
+ * its balances are counted in, and, when that is not the open one, the button that counts them in it ([move]).
  */
-class ExchangeView(val error: String?, val connect: PageAction?, val holdings: Holdings?)
+class ExchangeView(
+    val error: String?,
+    val connect: PageAction?,
+    val holdings: Holdings?,
+    val footer: String,
+    val move: PageAction? = null,
+)
 
 /** The pages of the exchanges under their headings, for the page's Compose view. */
 class ExchangesPage {
@@ -123,7 +130,10 @@ private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSuppl
     }
 }
 
-/** One exchange: whether it is connected, its error, what it holds or the button that connects it, and the note. */
+/**
+ * One exchange: whether it is connected, its error, what it holds or the button that connects it, the note of the
+ * portfolio it is counted in, and the button that moves it to the open one.
+ */
 @Composable
 private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth()) {
@@ -136,7 +146,8 @@ private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupp
         view.error?.let { KitSpaced(it, 12.sp, c.error) }
         view.connect?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
         view.holdings?.let { HoldingsPart(it, c, motion) }
-        KitSpaced(appText(R.string.exchanges_footer), 12.sp, c.muted)
+        KitSpaced(view.footer, 12.sp, c.muted)
+        view.move?.let { KitPageAction(it, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
     }
 }
 

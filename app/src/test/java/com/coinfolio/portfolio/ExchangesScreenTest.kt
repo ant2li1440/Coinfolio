@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.data.ExchangeGateway
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.Exchanges
@@ -46,6 +47,9 @@ class ExchangesScreenTest {
 
     /** The open portfolio: the main one. */
     private var book: String? = null
+
+    /** The account's portfolios besides the main one. */
+    private var books = listOf<CloudRepository.Book>()
     private var renders = 0
     private var requested = 0
 
@@ -66,6 +70,7 @@ class ExchangesScreenTest {
         override fun showingExchanges() = true
         override fun showingHome() = false
         override fun activeBook() = book
+        override fun books() = books
         override fun render() {
             renders++
         }
@@ -198,10 +203,15 @@ class ExchangesScreenTest {
         val shown = shown(root)
         assertTrue(shown.contains("ПОДКЛЮЧЕНА · ТОЛЬКО ЧТЕНИЕ"))
         assertTrue(shown.contains(Formats.money(15100.0)))
-        assertTrue(shown.contains("в портфеле " + Formats.quantity(0.5)))
-        assertTrue(shown.contains("нет в портфеле"))
-        assertTrue(shown.last().startsWith("Балансы биржи входят в стоимость портфеля, в котором она подключена. "))
-        assertTrue(shown.last().endsWith("Если те же монеты записаны и покупками, они посчитаны дважды."))
+        assertTrue("Recorded too: it may be counted twice", shown.contains("записано " + Formats.quantity(0.5)))
+        assertTrue(shown.contains("не записано"))
+        assertEquals(
+            "Балансы биржи входят в стоимость портфеля «Основной». Цена покупки этих монет неизвестна, поэтому в " +
+                "«Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они " +
+                "посчитаны дважды.",
+            shown.last(),
+        )
+        assertEquals("Counted in the open portfolio, it is moved nowhere", listOf("Обновить"), buttonsOf(root))
         // A fresh snapshot is not reloaded: the refresh button stays enabled.
         assertTrue(UiNodes.find(root, "Обновить")!!.enabled)
     }
@@ -261,6 +271,132 @@ class ExchangesScreenTest {
         val root = exchangePage(Exchanges.OKX)
         assertEquals("НЕ ПОДКЛЮЧЕНА", shown(root).first())
         assertEquals(listOf("Подключить OKX"), buttonsOf(root))
+        assertTrue(
+            "Counted in no portfolio yet",
+            shown(root).last().startsWith("Балансы биржи входят в стоимость портфеля, в котором она подключена. "),
+        )
+    }
+
+    /** A named portfolio is open and counts the exchange: the page names it. */
+    @Test fun thePageNamesThePortfolioTheExchangeIsCountedIn() {
+        books = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"))
+        book = LONG_TERM
+        connectBinance()
+        Exchanges.setBook(activity, Exchanges.BINANCE, LONG_TERM)
+
+        val root = exchangePage()
+
+        val note = shown(root).last()
+        assertTrue(note, note.startsWith("Балансы биржи входят в стоимость портфеля «Долгосрок». Цена покупки "))
+        assertEquals(listOf("Обновить"), buttonsOf(root))
+    }
+
+    /** Counted in another portfolio, the exchange says so, and its button counts it in the open one from then on. */
+    @Test fun anExchangeOfAnotherPortfolioIsMovedToTheOpenOneByItsButton() {
+        books = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"))
+        connectBinance()
+        Exchanges.setBook(activity, Exchanges.BINANCE, LONG_TERM)
+
+        val root = exchangePage()
+        assertTrue(
+            shown(root).toString(),
+            shown(root).contains(
+                "Балансы биржи входят в стоимость портфеля «Долгосрок», а в открытый сейчас «Основной» не входят.",
+            ),
+        )
+        assertEquals(listOf("Обновить", "Считать в портфеле «Основной»"), buttonsOf(root))
+
+        tap(root, "Считать в портфеле «Основной»")
+
+        assertTrue(Exchanges.countedIn(activity, Exchanges.BINANCE, null))
+        assertFalse(Exchanges.countedIn(activity, Exchanges.BINANCE, LONG_TERM))
+        assertEquals("The page is drawn again", 1, renders)
+        val moved = exchangePage()
+        assertTrue(shown(moved).last().startsWith("Балансы биржи входят в стоимость портфеля «Основной». "))
+        assertEquals(listOf("Обновить"), buttonsOf(moved))
+    }
+
+    /** The other way round: a named portfolio is open and the exchange is the main one's. */
+    @Test fun anExchangeOfTheMainPortfolioIsMovedToTheNamedOneThatIsOpen() {
+        books = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"))
+        book = LONG_TERM
+        connectBinance()
+        Exchanges.setBook(activity, Exchanges.BINANCE, null)
+
+        val root = exchangePage()
+        assertTrue(
+            shown(root).toString(),
+            shown(root).contains(
+                "Балансы биржи входят в стоимость портфеля «Основной», а в открытый сейчас «Долгосрок» не входят.",
+            ),
+        )
+        tap(root, "Считать в портфеле «Долгосрок»")
+
+        assertTrue(Exchanges.countedIn(activity, Exchanges.BINANCE, LONG_TERM))
+        assertEquals(1, renders)
+    }
+
+    /** The portfolio the exchange was counted in is not among the account's (deleted, or not loaded yet). */
+    @Test fun anExchangeOfAPortfolioNotKnownSaysAnotherPortfolio() {
+        connectBinance()
+        Exchanges.setBook(activity, Exchanges.BINANCE, "gone")
+
+        val root = exchangePage()
+
+        assertTrue(
+            shown(root).toString(),
+            shown(root).contains(
+                "Балансы биржи входят в стоимость другого портфеля, а в открытый сейчас «Основной» не входят.",
+            ),
+        )
+        assertEquals(listOf("Обновить", "Считать в портфеле «Основной»"), buttonsOf(root))
+    }
+
+    /** Connected before exchanges were counted in portfolios, it is counted in the one open when its page is shown. */
+    @Test fun thePageOfAnExchangeConnectedBeforeCountsItInTheOpenPortfolio() {
+        books = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"))
+        book = LONG_TERM
+        connectBinance()
+        assertFalse(Exchanges.hasBook(activity, Exchanges.BINANCE))
+
+        val root = exchangePage()
+
+        assertTrue(Exchanges.countedIn(activity, Exchanges.BINANCE, LONG_TERM))
+        assertTrue(shown(root).last().startsWith("Балансы биржи входят в стоимость портфеля «Долгосрок». "))
+    }
+
+    @Test fun thePortfolioOfAnExchangeIsSaidInEnglish() {
+        AppLanguage.use(true)
+        books = listOf(CloudRepository.Book(LONG_TERM, "Long term"))
+        connectBinance()
+
+        val here = shown(exchangePage())
+        assertEquals(
+            "This exchange's balances are part of the value of the portfolio “Main”. The purchase price of these " +
+                "coins is unknown, so they are not in “Invested” or in the result. Coins also recorded as " +
+                "purchases are counted twice.",
+            here.last(),
+        )
+        assertTrue(here.toString(), here.contains("recorded " + Formats.quantity(0.5)))
+        assertTrue(here.contains("not recorded"))
+
+        Exchanges.setBook(activity, Exchanges.BINANCE, LONG_TERM)
+        val root = exchangePage()
+        assertTrue(
+            shown(root).toString(),
+            shown(root).contains(
+                "This exchange's balances are part of the value of the portfolio “Long term”, not of “Main”, " +
+                    "which is open now.",
+            ),
+        )
+        assertEquals(listOf("Refresh", "Count in the portfolio “Main”"), buttonsOf(root))
+        Exchanges.setBook(activity, Exchanges.BINANCE, "gone")
+        assertTrue(
+            shown(exchangePage()).contains(
+                "This exchange's balances are part of the value of another portfolio, not of “Main”, which is " +
+                    "open now.",
+            ),
+        )
     }
 
     /** The buttons of [page], as a screen reader says them. */
@@ -405,7 +541,7 @@ class ExchangesScreenTest {
         hidden = true
         val shown = shown(exchangePage())
         assertFalse(shown.contains(Formats.money(15100.0)))
-        assertFalse(shown.any { it.startsWith("в портфеле") })
+        assertFalse(shown.any { it.startsWith("записано") })
         assertTrue(shown.count { it == ExchangesScreen.PRIVATE_VALUE } >= 3)
     }
 
@@ -474,6 +610,9 @@ class ExchangesScreenTest {
     private companion object {
         /** A snapshot old enough to be refreshed as the page of its exchange opens. */
         const val STALE = 1_770_000_000_000L // 2026-02-02
+
+        /** A portfolio of the account besides the main one. */
+        const val LONG_TERM = "b1"
 
         const val DISCONNECT_TEXT =
             "Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи."

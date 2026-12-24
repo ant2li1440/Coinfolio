@@ -13,6 +13,7 @@ import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.data.ExchangeGateway
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.Exchanges
@@ -40,8 +41,8 @@ import org.robolectric.annotation.GraphicsMode
  * The two pages of the exchanges as they are drawn, pixel for pixel, in every state they have. «Биржи» (where
  * exchanges are connected): nothing connected, Binance connected, after an error. The page of Binance (what it
  * holds): its balances, while it refreshes or first loads, after an error, with a coin the exchange has no price
- * for, with amounts hidden, and not connected. In the light and dark themes and in English. Each picture is
- * recorded in exchanges/.
+ * for, with amounts hidden, not connected, and counted in a portfolio that is not the open one. In the light and
+ * dark themes and in English. Each picture is recorded in exchanges/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -61,6 +62,7 @@ class ExchangesPageLookTest {
         override fun sessionScope() = session.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false
+        override fun books() = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"))
         override fun render() = Unit
         override fun requestRender() = Unit
         override fun post(action: Runnable) = Unit
@@ -206,6 +208,9 @@ class ExchangesPageLookTest {
         /** A snapshot old enough to be refreshed as the page opens; it says 02:40. */
         const val STALE = 1_770_000_000_000L // 2026-02-02 02:40 UTC
 
+        /** A portfolio of the account besides the main one, which is open. */
+        const val LONG_TERM = "b1"
+
         const val SETTLE_STEPS = 6
         const val STEP_MS = 100L
         const val DRAIN_MS = 500L
@@ -238,6 +243,10 @@ class ExchangesPageLookTest {
                 hidden = true
             },
             Scene("not connected") {},
+            Scene("another portfolio") {
+                connectBinance(FRESH, balances())
+                Exchanges.setBook(activity, Exchanges.BINANCE, LONG_TERM)
+            },
         )
     }
 }

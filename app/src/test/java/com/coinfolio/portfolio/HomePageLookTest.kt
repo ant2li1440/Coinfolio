@@ -44,10 +44,10 @@ import org.robolectric.annotation.GraphicsMode
  * «Что произошло сегодня», «Другие активы», the tabs, and under «Активы» the assets and the sections under them; with
  * the amounts hidden, before the portfolio is loaded, with the search open, with what the exchange holds counted in
  * the portfolio, and for a long portfolio (more than twelve coins), whose coins are a list of rows; and under
- * «Биржи» the connected exchange, the page before the portfolio is loaded, and, for the long portfolio, the page
- * with no exchange connected; in the light and dark themes and in English, every pixel of the window at the page's
- * top and at its end, as recorded in home-page/. The page drawn again and the page given new prices keep their
- * place, a long portfolio's list too.
+ * «Биржи» the connected exchange, counted in this portfolio and in another one, the page before the portfolio is
+ * loaded, and, for the long portfolio, the page with no exchange connected; in the light and dark themes and in
+ * English, every pixel of the window at the page's top and at its end, as recorded in home-page/. The page drawn
+ * again and the page given new prices keep their place, a long portfolio's list too.
  *
  * The app is HistoryScreen's: its prices and clock are fixed, so the pictures do not depend on today. The coins'
  * logos are not loaded (the loader is closed), so a coin's sign is its letter, as before a logo comes; the picture
@@ -81,9 +81,16 @@ class HomePageLookTest {
     /**
      * The list under the tabs: the coins, with Binance counted in another portfolio, as the fixture has it ([COINS]),
      * or in this one, so what it holds is in the value and among the coins ([COINS_WITH_EXCHANGE]); or the exchanges,
-     * with Binance connected ([EXCHANGE]) or none.
+     * with Binance connected and counted in this portfolio ([EXCHANGE]) or in another one ([EXCHANGE_ELSEWHERE]), or
+     * with none connected.
      */
-    private enum class Shown { COINS, COINS_WITH_EXCHANGE, EXCHANGE, NO_EXCHANGE }
+    private enum class Shown(val exchanges: Boolean = false, val counted: Boolean = false) {
+        COINS,
+        COINS_WITH_EXCHANGE(counted = true),
+        EXCHANGE(exchanges = true, counted = true),
+        EXCHANGE_ELSEWHERE(exchanges = true),
+        NO_EXCHANGE(exchanges = true),
+    }
 
     @After fun stop() {
         screen.stop()
@@ -138,13 +145,13 @@ class HomePageLookTest {
         val model = fixture.activity.models.portfolioModel()
         model.query = scene.query ?: ""
         model.searchVisible = scene.query != null
-        model.exchangesShown = scene.shown == Shown.EXCHANGE || scene.shown == Shown.NO_EXCHANGE
+        model.exchangesShown = scene.shown.exchanges
         // Binance's key, as the fixture keeps it, or none.
         val keys = RuntimeEnvironment.getApplication().getSharedPreferences(KEYS, Context.MODE_PRIVATE).edit()
         val none = scene.shown == Shown.NO_EXCHANGE
         (if (none) keys.remove("binance") else keys.putString("binance", "fixture")).commit()
-        val counted = scene.shown == Shown.COINS_WITH_EXCHANGE
-        Exchanges.setBook(fixture.activity, Exchanges.BINANCE, if (counted) null else ScreensVisualTest.ELSEWHERE)
+        val book = if (scene.shown.counted) null else ScreensVisualTest.ELSEWHERE
+        Exchanges.setBook(fixture.activity, Exchanges.BINANCE, book)
         screen.open(Page.HOME, null, scene.set, false, ::settle)
         fixture.activity.window.decorView.findFocus()?.clearFocus()
         settle()
@@ -222,10 +229,23 @@ class HomePageLookTest {
         val root = open(scene)
         val name = "$theme-${if (english) "en" else "ru"}-${scene.name}"
         assertEquals("$name: longer than the screen", scene.long, scrolls())
+        // Under «Биржи» the page is hardly longer than the screen, so where the scene before left it is its end
+        // already: its top is recorded from the top, and it is left there for the scenes after it.
+        val fromTop = scene.long && scene.shown == Shown.EXCHANGE
+        if (fromTop) scrollToTop()
         val top = compare("$name-top", root, out)
         if (!scene.long) return listOfNotNull(top)
         scrollToEnd()
-        return listOfNotNull(top, compare("$name-end", root, out))
+        val end = compare("$name-end", root, out)
+        if (fromTop) scrollToTop()
+        return listOfNotNull(top, end)
+    }
+
+    /** Scrolls the Compose page back to its top. */
+    private fun scrollToTop() {
+        val page = fixture.get("columnScroll") as ScrollState
+        page.dispatchRawDelta(-page.value.toFloat())
+        settle()
     }
 
     /** Where [text] is on screen: its top line. */
@@ -351,7 +371,8 @@ class HomePageLookTest {
             Scene("loading", set = mapOf("purchasesLoaded" to false), long = false),
             Scene("search", query = "eth"),
             Scene("held", shown = Shown.COINS_WITH_EXCHANGE),
-            Scene("exchanges", long = false, shown = Shown.EXCHANGE),
+            Scene("exchanges", shown = Shown.EXCHANGE),
+            Scene("exchanges-elsewhere", long = false, shown = Shown.EXCHANGE_ELSEWHERE),
             Scene("exchanges-loading", mapOf("purchasesLoaded" to false), long = false, shown = Shown.EXCHANGE),
             LONG,
             // After the long portfolio, and of it: its page is one column again, not a list of rows.

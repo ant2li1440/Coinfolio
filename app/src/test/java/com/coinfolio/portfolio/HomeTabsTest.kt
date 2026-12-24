@@ -6,6 +6,7 @@ import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.data.ExchangeGateway
 import com.coinfolio.portfolio.data.ExchangeKeys
 import com.coinfolio.portfolio.data.ExchangeRepository
@@ -159,6 +160,34 @@ class HomeTabsTest {
         assertNotNull(control(root, "Binance: "))
     }
 
+    /**
+     * Every connected exchange is listed, whatever portfolio counts it: one counted in another portfolio says so
+     * under its total (the fixture's is), and one counted in the open portfolio says nothing more.
+     */
+    @Test fun anExchangeCountedInAnotherPortfolioSaysSo() {
+        home()
+        val total = "Binance: " + Formats.money(BINANCE_TOTAL) + ". обновлено "
+        val other = control(tap("Биржи"), "Binance: ")!!.description
+        assertTrue(other, other.startsWith(total))
+        assertTrue("A portfolio the account does not know by name: $other", other.endsWith(". другой портфель"))
+        assertTrue(texts(page()).contains("другой портфель"))
+
+        Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, null)
+        home()
+        val here = control(page(), "Binance: ")!!.description
+        assertTrue("Counted in the open portfolio: $here", here.startsWith(total))
+        assertFalse(here, here.contains("портфель"))
+        assertFalse(texts(page()).any { it.contains("портфель «") || it == "другой портфель" })
+
+        @Suppress("UNCHECKED_CAST")
+        (fixture.get("books") as MutableList<CloudRepository.Book>) += CloudRepository.Book("b1", "Долгосрок")
+        Exchanges.setBook(RuntimeEnvironment.getApplication(), Exchanges.BINANCE, "b1")
+        home()
+        val named = control(page(), "Binance: ")!!.description
+        assertTrue(named, named.endsWith(". портфель «Долгосрок»"))
+        assertTrue(texts(page()).contains("портфель «Долгосрок»"))
+    }
+
     @Test fun theButtonUnderTheExchangesOpensWhereTheyAreConnected() {
         home()
         tap("Биржи")
@@ -302,6 +331,9 @@ class HomeTabsTest {
         const val DOWN_PX = 150
 
         const val HUNDRED = 100.0
+
+        /** What the fixture's Binance holds, at the exchange's prices. */
+        const val BINANCE_TOTAL = 30_029.4
 
         /** 2026-02-02: balances read then are old whenever the test runs. */
         const val LONG_AGO = 1_770_000_000_000L

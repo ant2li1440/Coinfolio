@@ -388,9 +388,20 @@
     <string name="disconnect">Отключить</string>
     <!-- What a screen reader says of «Отключить» (%1$s: the exchange). -->
     <string name="disconnect_named">Отключить %1$s</string>
-    <string name="not_in_portfolio">нет в портфеле</string>
-    <!-- What the portfolio records of a balance's ticker (%1$s: the quantity). -->
-    <string name="in_portfolio">в портфеле %1$s</string>
+    <!-- Under a balance's value: what the open portfolio records of its ticker as purchases and operations (%1$s: the quantity), or that it records none. Recorded too, the coins are counted twice. -->
+    <string name="not_recorded">не записано</string>
+    <string name="recorded_quantity">записано %1$s</string>
+    <!-- Under the balances of a connected exchange: the portfolio it is counted in (%1$s: its name). -->
+    <string name="exchange_counted_here">Балансы биржи входят в стоимость портфеля «%1$s». Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
+    <!-- The same when that portfolio (%1$s) is not the open one (%2$s). -->
+    <string name="exchange_counted_elsewhere">Балансы биржи входят в стоимость портфеля «%1$s», а в открытый сейчас «%2$s» не входят.</string>
+    <!-- The same when the portfolio it is counted in has no name known (deleted on another device, or not loaded yet); %1$s: the open one. -->
+    <string name="exchange_counted_in_another">Балансы биржи входят в стоимость другого портфеля, а в открытый сейчас «%1$s» не входят.</string>
+    <!-- The button under either of the two: it counts the exchange in the open portfolio (%1$s: its name) from now on. -->
+    <string name="count_exchange_here">Считать в портфеле «%1$s»</string>
+    <!-- In the home page's list of the exchanges, under the total of an exchange counted in another portfolio (%1$s: its name), and the same without a name known. -->
+    <string name="exchange_of_book">портфель «%1$s»</string>
+    <string name="exchange_of_another_book">другой портфель</string>
     <string name="no_price">нет цены</string>
     <string name="disconnect_exchange">Отключить %1$s?</string>
     <string name="disconnect_exchange_message">Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.</string>
