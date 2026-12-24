@@ -49,6 +49,9 @@ class OtherAssetsScreenTest {
     private var ready = true
     private var assets = listOf<Portfolio.OtherAsset>()
     private var snapshot: PortfolioAnalytics.Snapshot? = null
+
+    /** What the exchanges counted in the portfolio hold, in USD. */
+    private var exchanges = 0.0
     private val saved = mutableListOf<Portfolio.OtherAsset>()
     private var opened = 0
     private var shownForm: Dialog? = null
@@ -62,6 +65,7 @@ class OtherAssetsScreenTest {
         override fun ledgerReady() = ready
         override fun otherAssets() = assets
         override fun snapshot(): PortfolioAnalytics.Snapshot? = snapshot
+        override fun exchangesValue() = exchanges
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
         override fun openOperations(coin: String) = Unit
         override fun openOtherAssets() {
@@ -306,6 +310,20 @@ class OtherAssetsScreenTest {
             ),
             shown,
         )
+    }
+
+    /** The capital counts the portfolio as its home page does: with what its exchanges hold. */
+    @Test fun theTotalCapitalCountsWhatThePortfoliosExchangesHold() {
+        assets = twoAssets()
+        snapshot = coins()
+        exchanges = 30_029.4
+        assertEquals(
+            listOf("ОБЩИЙ КАПИТАЛ", Formats.money(34200.0 + 30_029.4 + 2000.0)),
+            texts(page()).takeLast(2),
+        )
+        assertTrue("The home row is the other assets alone", texts(home()).contains(Formats.money(2000.0)))
+        hidden = true
+        assertFalse(texts(page()).any { it.contains(Formats.money(34200.0 + 30_029.4 + 2000.0)) })
     }
 
     @Test fun eachRowIsAnnouncedAsOneSentence() {

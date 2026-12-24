@@ -124,6 +124,8 @@ final class HomePage {
         addTop(parts);
         // The value chart lives in Аналитика; the home page stays light and quick.
         if (host.ledgerReady() && host.hasRecords()) host.summary().addToday(parts, cutsParts());
+        // With no record there is no such card; the widget is still told what the portfolio's exchanges hold.
+        if (host.ledgerReady() && !host.hasRecords()) host.summary().publishExchangesAlone();
         PagePart others = host.others().entry();
         if (others != null) parts.add(others);
         addHeading(parts);

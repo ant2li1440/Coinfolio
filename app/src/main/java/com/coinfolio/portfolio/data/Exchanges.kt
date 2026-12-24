@@ -305,6 +305,16 @@ object Exchanges {
         }
 
     /**
+     * What the connected exchanges were worth when each was last read, in USD, by the portfolio each is counted in
+     * (its id; null for the main one). Every exchange is in one portfolio, so a sum over the portfolios counts it
+     * once; one that has no portfolio yet is left out until [adopt] gives it one.
+     */
+    @JvmStatic fun worthByBook(c: Context): Map<String?, Double> =
+        ALL.filter { connected(c, it) && hasBook(c, it) }
+            .groupBy({ book(c, it) }, { last(c, it)?.total ?: 0.0 })
+            .mapValues { it.value.sum() }
+
+    /**
      * The account's portfolios besides the main one are [books], and no other: an exchange counted in a portfolio
      * that is none of them (it was deleted) has no portfolio from now on, and the next [adopt] gives it one.
      */

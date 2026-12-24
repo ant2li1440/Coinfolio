@@ -36,7 +36,8 @@ import org.json.JSONObject
 
 /**
  * Daily summary notification and the home-screen widget. Both work from a small snapshot of
- * the holdings kept only on this phone (quantities, cost basis, realised profit) and fresh
+ * the holdings kept only on this phone (quantities, cost basis, realised profit, and what the
+ * portfolio's exchanges were worth when the app last read them) and fresh
  * prices; nothing is sent anywhere except the list of coin ids asked from CoinGecko.
  */
 object DailySummary {
@@ -52,6 +53,9 @@ object DailySummary {
     const val WIDGET_HOURS = 1L
     private const val NOTIFICATION_ID = 3001
 
+    /** In the snapshot: what the portfolio's exchanges were worth, in USD; absent when they hold nothing. */
+    private const val EXCHANGES = "exchanges"
+
     class Coin(
         val id: String,
         val symbol: String,
@@ -60,6 +64,14 @@ object DailySummary {
         val realized: Double,
         val price: Double?,
     )
+
+    /**
+     * What a snapshot counts: the [coins] of the records with their 24-hour [changes] in percent, and what the
+     * exchanges counted in the portfolio were worth when the app last read them, in USD ([exchanges]). The exchanges
+     * add to the value alone, as on the home page: what they hold has no purchase price, so the result and the
+     * day's move stay those of the records.
+     */
+    class Counted(val coins: List<Coin>, val changes: Map<String, Double>, val exchanges: Double = 0.0)
 
     class State(val value: Double?, val profit: Double?, val today: Insights.Today?)
 
@@ -95,12 +107,19 @@ object DailySummary {
         changes: Map<String, Double>,
         hidden: Boolean,
         updatedAt: Long,
-    ) {
+    ) = save(c, uid, Counted(coins, changes), hidden, updatedAt)
+
+    /**
+     * [save] with what the portfolio's exchanges hold ([Counted.exchanges]); a snapshot without exchanges is stored
+     * as it always was.
+     */
+    @JvmStatic fun save(c: Context, uid: String, counted: Counted, hidden: Boolean, updatedAt: Long) {
         val json = JSONObject().put("uid", uid).put("hidden", hidden).put("currency", Formats.currency)
             .put("rounded", Formats.rounded).put("rates", JSONObject(Formats.rates as Map<*, *>))
-        json.put("coins", coinsJson(coins))
+        json.put("coins", coinsJson(counted.coins))
+        if (counted.exchanges > 0) json.put(EXCHANGES, counted.exchanges)
         val text = json.toString()
-        val moves = JSONObject(changes as Map<*, *>).toString()
+        val moves = JSONObject(counted.changes as Map<*, *>).toString()
         val p = prefs(c)
         if (text == p.getString("snapshot", null) && moves == p.getString("changes", null)) return
         p.edit().putString("snapshot", text).putString("changes", moves).putLong("pricedAt", updatedAt).apply()
@@ -152,6 +171,9 @@ object DailySummary {
             }
         } ?: emptyList()
 
+        /** What the portfolio's exchanges were worth; 0 in a snapshot without them (and in every older one). */
+        val exchanges: Double = json.optDouble(EXCHANGES, 0.0).takeIf { it.isFinite() && it > 0 } ?: 0.0
+
         /** Apply the display currency and rounding the user chose in the app. */
         fun applyFormats() {
             Formats.currency = json.optString("currency", "USD")
@@ -192,6 +214,21 @@ object DailySummary {
         return State(if (complete) value else null, if (complete) profit else null, Insights.today(moved))
     }
 
+    /**
+     * [evaluate] of the records' coins, with what the exchanges hold added to the value alone ([Counted.exchanges]):
+     * the widget and the daily summary say the value the home page says.
+     */
+    @JvmStatic fun evaluate(counted: Counted): State {
+        val records = evaluate(counted.coins, counted.changes)
+        return State(records.value?.plus(counted.exchanges), records.profit, records.today)
+    }
+
+    /**
+     * What the stored snapshot counts of exchanges, in USD: 0 without a snapshot or without exchanges in it. The app
+     * asks so that a portfolio left with no coin and no exchange stops showing what an exchange held.
+     */
+    @JvmStatic fun exchanges(c: Context): Double = load(c)?.exchanges ?: 0.0
+
     /** Fresh prices into the snapshot; returns the new state (stored prices when offline). */
     private fun refresh(c: Context, snap: Snapshot, fresh: Map<String, DoubleArray>?): State {
         val coins = snap.coins.map { coin ->
@@ -208,7 +245,7 @@ object DailySummary {
         } else {
             storedChanges(c, changes)
         }
-        return evaluate(coins, changes)
+        return evaluate(Counted(coins, changes, snap.exchanges))
     }
 
     private fun current(c: Context): Pair<Snapshot, State>? {
@@ -216,7 +253,7 @@ object DailySummary {
         snap.applyFormats()
         val changes = HashMap<String, Double>()
         storedChanges(c, changes)
-        return snap to evaluate(snap.coins, changes)
+        return snap to evaluate(Counted(snap.coins, changes, snap.exchanges))
     }
 
     /**
@@ -359,8 +396,13 @@ object DailySummary {
             val c = applicationContext
             val snap = load(c) ?: return Result.success()
             snap.applyFormats()
-            val providers = AppContainer.of(c).priceProviders
-            val fetched = BackgroundPrices.fetch(providers, snap.coins.map { it.id }.toSet(), runAttemptCount < 2)
+            val ids = snap.coins.map { it.id }.toSet()
+            // A portfolio of exchanges alone has no coin to price: it stays as the app last read its exchanges.
+            val fetched = if (ids.isEmpty()) {
+                BackgroundPrices.Fetched(false, null)
+            } else {
+                BackgroundPrices.fetch(AppContainer.of(c).priceProviders, ids, runAttemptCount < 2)
+            }
             if (fetched.retry) return Result.retry()
             val state = refresh(c, snap, fetched.fresh)
             PortfolioWidget.updateAll(c)

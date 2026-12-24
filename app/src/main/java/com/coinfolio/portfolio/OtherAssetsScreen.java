@@ -50,6 +50,13 @@ final class OtherAssetsScreen {
         List<Portfolio.OtherAsset> otherAssets();
         /** The portfolio figures, or null when they cannot be calculated. */
         PortfolioAnalytics.Snapshot snapshot();
+        /**
+         * What the exchanges counted in the portfolio hold, in USD, as the home page's value counts them; by default
+         * nothing.
+         */
+        default double exchangesValue() {
+            return 0;
+        }
         Portfolio.Asset asset(String coin);
         void openOperations(String coin);
         void openOtherAssets();
@@ -108,8 +115,9 @@ final class OtherAssetsScreen {
     }
 
     /**
-     * The «Другие активы» page under its heading: the list, the add button and the total capital, as a part of the
-     * page's Compose view; null until the ledger is loaded.
+     * The «Другие активы» page under its heading: the list, the add button and the total capital (the portfolio's
+     * value as the home page says it, with its exchanges, and the other assets), as a part of the page's Compose
+     * view; null until the ledger is loaded.
      */
     PagePart part() {
         if (!host.ledgerReady()) return null;
@@ -126,7 +134,7 @@ final class OtherAssetsScreen {
         Double total = rows.isEmpty() ? null : totalUsd();
         PortfolioAnalytics.Snapshot snapshot = host.snapshot();
         String capital = total != null && snapshot != null && snapshot.complete
-                ? money(snapshot.totalValue + total) : null;
+                ? money(snapshot.totalValue + host.exchangesValue() + total) : null;
         return page.part(new OtherAssetsState(rows, capital), KitColors.from(kit.palette), motion.enabled());
     }
 

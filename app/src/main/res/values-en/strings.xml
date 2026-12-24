@@ -428,6 +428,7 @@
     <string name="books_total_value">Value: %1$s</string>
     <string name="books_total_invested">Invested: %1$s</string>
     <string name="books_total_result">Result: %1$s</string>
+    <string name="books_total_exchanges">The value includes %1$s on exchanges. The purchase price of these coins is unknown, so they are not in “Invested” or in the result.</string>
     <string name="books_total_missing">No price for: %1$s. Without it the value and the result are not counted.</string>
     <string name="portfolios">Portfolios</string>
     <string name="archive_count">Archive · %1$d</string>

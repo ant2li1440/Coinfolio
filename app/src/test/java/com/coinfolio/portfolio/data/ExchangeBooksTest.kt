@@ -164,6 +164,30 @@ class ExchangeBooksTest {
         assertEquals(0, Exchanges.heldIn(context, null).size)
     }
 
+    /** What each portfolio's exchanges are worth: every connected exchange once, in the portfolio it is counted in. */
+    @Test fun eachExchangeIsWorthItsBalancesInItsPortfolioAlone() {
+        for (exchange in listOf(Exchanges.OKX, Exchanges.BINANCE, Exchanges.KRAKEN, Exchanges.BYBIT)) {
+            connectedBefore(exchange)
+        }
+        Exchanges.setBook(context, Exchanges.BINANCE, null)
+        Exchanges.setBook(context, Exchanges.OKX, null)
+        Exchanges.setBook(context, Exchanges.KRAKEN, "b1")
+
+        // Bybit has no portfolio yet: it is in no sum until a portfolio takes it.
+        assertEquals(mapOf(null to 30_200.0, "b1" to 15_100.0), Exchanges.worthByBook(context))
+        Exchanges.adopt(context, "b1")
+        assertEquals(mapOf(null to 30_200.0, "b1" to 30_200.0), Exchanges.worthByBook(context))
+        assertEquals("Four exchanges, each once", 4 * 15_100.0, Exchanges.worthByBook(context).values.sum(), 0.0)
+        // Connected and not read yet: worth nothing known.
+        store.edit().remove("snapshot/okx").commit()
+        assertEquals(mapOf(null to 15_100.0, "b1" to 30_200.0), Exchanges.worthByBook(context))
+        // Disconnected: gone from its portfolio.
+        Exchanges.disconnect(context, Exchanges.KRAKEN)
+        assertEquals(mapOf(null to 15_100.0, "b1" to 15_100.0), Exchanges.worthByBook(context))
+        Exchanges.clearAll(context)
+        assertEquals(emptyMap<String?, Double>(), Exchanges.worthByBook(context))
+    }
+
     /** Disconnected and connected again, the exchange is as one never counted: the next portfolio takes it. */
     @Test fun disconnectingForgetsThePortfolio() {
         connectedBefore(Exchanges.BINANCE)
