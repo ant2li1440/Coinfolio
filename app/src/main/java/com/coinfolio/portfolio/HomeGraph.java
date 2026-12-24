@@ -45,9 +45,10 @@ final class HomeGraph {
             @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
-            @Override public List<SectionRow> addresses(){return wallets().homeRows(this::openAddresses);}
-            /** The followed addresses are under the exchanges on «Биржи». */
-            private void openAddresses(){a.nav.selectedSection="exchanges";render();}
+            @Override public List<SectionRow> addresses(){return wallets().homeRows(this::openExchangeSettings);}
+            /** «Биржи»: where exchanges are connected, and under them the followed addresses. */
+            @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
+            @Override public void refreshExchanges(){exchanges().refreshStale();}
             @Override public void openExchange(String exchange){
                 a.nav.selectedSection=PageRoute.exchange(exchange);
                 render();

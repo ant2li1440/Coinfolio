@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import com.coinfolio.portfolio.data.ExchangeKeys
 import com.coinfolio.portfolio.domain.BalanceHistory
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.portfolio.SPARKLINE_TAG
@@ -19,7 +18,6 @@ import com.google.firebase.FirebaseApp
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
@@ -38,8 +36,8 @@ import org.robolectric.annotation.Config
 /**
  * What the sections under the coins on the home page do, in the real MainActivity with the fixture's portfolio
  * (Dogecoin sold out) and a connected Binance: «Показать» opens the sold coins and «Свернуть» folds them, a sold
- * coin opens its operations, the exchange opens «Биржи», and with the amounts hidden no sum is said; with no
- * exchange connected there is no «Биржи». Under a long portfolio's list (more than twelve coins) the sections come
+ * coin opens its operations, and with the amounts hidden no sum is said; the exchange is not among them (it is under
+ * its own tab: HomeTabsTest). Under a long portfolio's list (more than twelve coins) the sections come
  * after the last coin and work the same, also when the coin rows have their sparklines, and the list keeps its place
  * when the page is drawn anew while it is scrolled.
  *
@@ -137,22 +135,13 @@ class HomeFooterTest {
         assertEquals("dogecoin", fixture.get("selectedCoinId"))
     }
 
-    @Test fun theExchangeOpensItsPage() {
-        val exchange = control(home(opened = false), "Binance: ")!!
-        assertTrue(exchange.description, exchange.description.startsWith("Binance: \$"))
-        assertTrue(exchange.click())
-        idle()
-        assertEquals("The page of that exchange alone", "exchange/binance", fixture.get("selectedSection"))
-    }
-
-    /** With no exchange connected there is no «Биржи» under the coins: the sold coins are the last section. */
-    @Test fun withoutAConnectedExchangeThereIsNoExchangesSection() {
-        ExchangeKeys.delete(RuntimeEnvironment.getApplication(), "binance")
+    /** The connected exchange is under its own tab, not under the coins: the sold coins are the last section. */
+    @Test fun aConnectedExchangeIsNotAmongTheSections() {
         val root = home(opened = true)
         assertTrue(texts(root).contains("Проданные монеты"))
         assertNotNull("The sold coin", control(root, SOLD))
-        assertFalse("No «Биржи»", texts(root).contains("Биржи"))
         assertNull("No exchange row", control(root, "Binance: "))
+        assertEquals("«Биржи» is said once: by its tab", 1, texts(root).count { it == "Биржи" })
     }
 
     @Test fun withTheAmountsHiddenNoSumIsSaid() {
@@ -160,9 +149,6 @@ class HomeFooterTest {
         val coin = control(root, SOLD)!!
         assertEquals("Dogecoin: продана, результат ••••. Открыть операции", coin.description)
         assertTrue(texts(root).contains("продано ••••"))
-        val exchange = control(root, "Binance: ")!!
-        assertFalse(exchange.description, exchange.description.contains("$"))
-        assertTrue(exchange.description.startsWith("Binance: ••••. "))
     }
 
     /** The list on screen now: a page drawn anew has a new one. */
@@ -219,7 +205,6 @@ class HomeFooterTest {
         val list = end()
         assertTrue("Under the last coin", texts(list).contains("Проданные монеты"))
         assertEquals("The sections are the list's last item", list().count() - 1, list().lastShown())
-        assertNotNull(control(list, "Binance: "))
         assertTrue("«Показать · 1» is a link", tapLink(list, "Показать · 1"))
         idle()
         val coin = control(end(), SOLD)!!

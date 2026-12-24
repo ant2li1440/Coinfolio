@@ -154,6 +154,9 @@ public class HomeWiringTest {
         home.openExchange("okx");
         idle();
         assertEquals("exchange/okx", a.nav.selectedSection);
+        home.openExchangeSettings();
+        idle();
+        assertEquals("where exchanges are connected", "exchanges", a.nav.selectedSection);
     }
 
     @Test public void theHomeTopAnswersFromTheActivity() throws Exception {

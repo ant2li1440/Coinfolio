@@ -232,6 +232,24 @@ class ExchangesScreenTest {
         assertEquals("Binance alone was asked", 1, gateway.refreshes)
     }
 
+    /**
+     * What the home page asks for as it shows its list of the exchanges: the old balances of the connected exchanges
+     * are read anew, once while the exchange answers; fresh ones are not, nor those whose last reading failed (that
+     * is tried again by «Обновить»).
+     */
+    @Test fun oldBalancesOfConnectedExchangesAreReadAnewOnce() {
+        connectBinance(at = STALE)
+        connect(Exchanges.OKX, "ETH" to 5.0, at = System.currentTimeMillis())
+        gateway.failure = "Биржа не отвечает"
+        screen.refreshStale()
+        screen.refreshStale()
+        answer()
+        assertEquals("Binance alone, and once while it answers", 1, gateway.refreshes)
+        screen.refreshStale()
+        answer()
+        assertEquals("A reading that failed is not tried again by itself", 1, gateway.refreshes)
+    }
+
     /** The page of an exchange that is not connected (any more) says so and offers to connect it. */
     @Test fun thePageOfAnExchangeNotConnectedOffersToConnectIt() {
         val root = exchangePage(Exchanges.OKX)

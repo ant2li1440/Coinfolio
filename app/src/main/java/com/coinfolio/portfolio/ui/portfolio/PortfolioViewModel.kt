@@ -16,8 +16,8 @@ import java.util.Locale
 fun interface AssetNames { fun of(coin: String): Portfolio.Asset }
 
 /**
- * The asset list on the home page: the search (kept across process death), the sort order
- * (kept on the device) and which rows the list shows.
+ * The lists on the home page: which of the two is shown, the coins or the exchanges; the coins' search (both kept
+ * across process death), their sort order (kept on the device) and which rows their list shows.
  */
 class PortfolioViewModel(private val saved: SavedStateHandle, private val settings: SettingsRepository) : ViewModel() {
     /** Text typed into the search field. */
@@ -31,6 +31,11 @@ class PortfolioViewModel(private val saved: SavedStateHandle, private val settin
         set(value) { saved[KEY_SEARCH] = value }
 
     val searchShown: Boolean get() = searchVisible || query.isNotEmpty()
+
+    /** The home page shows the connected exchanges («Биржи») in place of the coins («Активы»). */
+    var exchangesShown: Boolean
+        get() = saved[KEY_EXCHANGES] ?: false
+        set(value) { saved[KEY_EXCHANGES] = value }
 
     private var cachedSort: String? = null
 
@@ -48,10 +53,11 @@ class PortfolioViewModel(private val saved: SavedStateHandle, private val settin
         if (!searchVisible) query = ""
     }
 
-    /** Closed and empty, as after switching accounts. The sort is a device choice and stays. */
+    /** Closed and empty, over the coins, as after switching accounts. The sort is a device choice and stays. */
     fun reset() {
         query = ""
         searchVisible = false
+        exchangesShown = false
     }
 
     /** Rows of [snapshot] in the chosen order that match the search; fully sold coins live elsewhere. */
@@ -61,6 +67,7 @@ class PortfolioViewModel(private val saved: SavedStateHandle, private val settin
     companion object {
         private const val KEY_QUERY = "portfolioQuery"
         private const val KEY_SEARCH = "searchVisible"
+        private const val KEY_EXCHANGES = "exchangesShown"
 
         @JvmStatic fun rows(snapshot: PortfolioAnalytics.Snapshot, sort: String, query: String,
                             names: AssetNames): List<PortfolioAnalytics.Row> {

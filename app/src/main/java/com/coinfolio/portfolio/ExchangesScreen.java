@@ -67,6 +67,8 @@ final class ExchangesScreen {
     }
 
     static final String PRIVATE_VALUE = "••••";
+    /** Balances read longer ago than this are read anew when they are shown. */
+    private static final long STALE_MILLIS = 5 * 60_000L;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -137,8 +139,7 @@ final class ExchangesScreen {
     private Holdings holdings(String exchange, String error, boolean hidden) {
         Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
         boolean loading = busy.contains(exchange);
-        boolean stale = snap != null && System.currentTimeMillis() - snap.getAt() > 5 * 60_000L;
-        if ((snap == null || stale) && !loading && error == null) {
+        if (outdated(exchange)) {
             refresh(exchange);
             loading = true;
         }
@@ -170,6 +171,26 @@ final class ExchangesScreen {
             }
         }
         return new Holdings(total, note, refresh, balances);
+    }
+
+    /**
+     * The balances of [exchange] are to be read anew: there are none or they are older than five minutes, no reading
+     * is under way and the last one did not fail (a failure is tried again by «Обновить»).
+     */
+    private boolean outdated(String exchange) {
+        if (busy.contains(exchange) || errors.get(exchange) != null) return false;
+        Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
+        return snap == null || System.currentTimeMillis() - snap.getAt() > STALE_MILLIS;
+    }
+
+    /**
+     * Reads anew the balances of each connected exchange that are [outdated], as the page of an exchange does when it
+     * opens: for the home page's list of the exchanges, which is drawn again as each answer comes.
+     */
+    void refreshStale() {
+        for (String exchange : Exchanges.ALL) {
+            if (Exchanges.connected(activity, exchange) && outdated(exchange)) refresh(exchange);
+        }
     }
 
     static String clock(long at) {

@@ -282,15 +282,17 @@ public class ScreensTest {
         assertEquals(PortfolioAnalytics.SORT_SHARE, ((PortfolioViewModel) fixture.invoke("portfolioModel")).getSort());
     }
 
-    @Test public void aConnectedExchangeIsListedBelowTheAssetsAndOpensItsPage() throws Exception {
+    @Test public void aConnectedExchangeIsListedUnderItsTabAndOpensItsPage() throws Exception {
         Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("coinfolio_exchange_keys_v1", Context.MODE_PRIVATE).edit()
                 .putString("binance", "sealed").commit();
         showHome();
-        // A View or a Compose row alike (HomeSections draws it).
+        tap("Биржи");
+        idle();
+        // A View or a Compose row alike (HomeExchanges draws it).
         UiNodes.Node row = UiNodes.all(root()).stream()
                 .filter(node -> node.getDescription().startsWith("Binance: ")).findFirst().orElse(null);
-        assertNotNull("The exchange row is under the assets", row);
+        assertNotNull("The exchange row is under the tab «Биржи»", row);
         assertTrue(row.click());
         idle();
         assertEquals("exchange/binance", fixture.get("selectedSection"));

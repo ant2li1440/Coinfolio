@@ -93,6 +93,8 @@ class HomeTopLookTest {
         override fun warmAnalytics() = Unit
         override fun addresses() = error("not asked")
         override fun openExchange(exchange: String) = Unit
+        override fun openExchangeSettings() = Unit
+        override fun refreshExchanges() = Unit
         override fun render() = Unit
     })
 

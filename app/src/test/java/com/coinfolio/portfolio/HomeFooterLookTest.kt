@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -16,13 +15,9 @@ import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
-import java.util.TimeZone
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,12 +30,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The sections under the coins on the home page, «Проданные монеты» and «Биржи», in the real MainActivity, whole
- * and pixel for pixel as the screen shows them: the sold coins folded and opened, with the amounts hidden, and an
- * exchange whose balances were not loaded yet; and under a long portfolio's list (more than twelve coins), scrolled
- * to its end, where the sections are the list's last item, with the page's margins at their sides and 12dp below.
- * In the light and dark themes and in English. Each is recorded in home-footer/, so the sections can be drawn
- * another way (by Compose) and shown to look the same.
+ * The section under the coins on the home page, «Проданные монеты», in the real MainActivity, whole and pixel for
+ * pixel as the screen shows it: the sold coins folded and opened, and with the amounts hidden; and under a long
+ * portfolio's list (more than twelve coins), scrolled to its end, where the section is the list's last item, with
+ * the page's margins at its sides and 12dp below. In the light and dark themes and in English. Each is recorded in
+ * home-footer/. (The connected exchange is not under the coins: it is under its own tab, see HomePageLookTest.)
  *
  * The window is in touch mode, as on a phone in a hand (see HomeFooterTest): a long list scrolled to its end stays
  * there when the window is laid out again to be drawn.
@@ -53,29 +47,18 @@ class HomeFooterLookTest {
 
     private var controller: ActivityController<MainActivity>? = null
     private val fixture = ScreensVisualTest()
-    private val zone: TimeZone = TimeZone.getDefault()
 
     /**
-     * A state of the sections: sold coins [opened] or not, amounts [hidden], the exchange's balances [loaded]; under
-     * a [long] portfolio's list or on the page.
+     * A state of the sections: sold coins [opened] or not, amounts [hidden]; under a [long] portfolio's list or on
+     * the page.
      */
-    private class Scene(
-        val name: String,
-        val opened: Boolean,
-        val hidden: Boolean = false,
-        val loaded: Boolean = true,
-        val long: Boolean = false,
-    )
-
-    /** The time of the exchange's balances is shown in the phone's zone: the same zone in every run. */
-    @Before fun zone() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    private class Scene(val name: String, val opened: Boolean, val hidden: Boolean = false, val long: Boolean = false)
 
     /** The activity goes and what it left scheduled runs (see PageHeadingTest). */
     @After fun stop() {
         controller?.pause()?.stop()?.destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
         AppLanguage.use(false)
-        TimeZone.setDefault(zone)
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
     }
 
@@ -91,20 +74,6 @@ class HomeFooterLookTest {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
         fixture.seed()
-    }
-
-    /** Binance's last balances, taken at a fixed time; or none yet. */
-    private fun balances(loaded: Boolean) {
-        val prefs = RuntimeEnvironment.getApplication().getSharedPreferences(EXCHANGES, Context.MODE_PRIVATE)
-        if (!loaded) {
-            prefs.edit().remove("snapshot/binance").commit()
-            return
-        }
-        val balances = JSONArray()
-            .put(JSONObject().put("asset", "BTC").put("quantity", .31).put("price", 68400))
-            .put(JSONObject().put("asset", "USDT").put("quantity", 1250.4).put("price", 1))
-        prefs.edit().putString("snapshot/binance", JSONObject().put("at", AT).put("balances", balances).toString())
-            .commit()
     }
 
     /** Runs what is due, with the clock moved on so a page's motion ends. */
@@ -174,7 +143,6 @@ class HomeFooterLookTest {
     /** The home page of [scene]; returns its sections under the coins, as the screen shows them. */
     private fun show(scene: Scene): Bitmap {
         if (scene.long) longer()
-        balances(scene.loaded)
         (fixture.invoke("others") as OtherAssetsScreen).setClosedExpanded(scene.opened)
         fixture.set("balancesHidden", scene.hidden)
         fixture.set("selectedSection", "portfolio")
@@ -234,18 +202,12 @@ class HomeFooterLookTest {
         const val DRAIN_MS = 500L
         const val SCROLL_STEPS = 20
 
-        const val EXCHANGES = "coinfolio_exchanges_v1"
-
-        /** When Binance's balances were taken: 14:05 UTC. */
-        const val AT = 1_770_041_100_000L
-
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
         val SCENES = listOf(
             Scene("folded", opened = false),
             Scene("opened", opened = true),
             Scene("hidden", opened = true, hidden = true),
-            Scene("not loaded", opened = false, loaded = false),
             // Last: the coins added for them stay until the next run.
             Scene("long folded", opened = false, long = true),
             Scene("long opened", opened = true, long = true),

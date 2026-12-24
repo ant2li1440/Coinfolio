@@ -227,7 +227,7 @@ public class AuroraScreenshotTest {
                 onMain(()->{
                     View root=activity.getWindow().getDecorView();
                     assertTrue("«Активы» over the coins",shows(root,"Активы"));
-                    // 40 assets, the page header and the footer (other assets, exchanges).
+                    // 40 assets, the page header and the footer (sold coins, addresses).
                     assertEquals(42, ((RowsList)get("rowsList")).count());
                     // A row drawn in the list is a node of the list's Compose view: its own bounds are on screen.
                     android.graphics.Rect first=starting(root,"Позиция 1.").getBounds();
