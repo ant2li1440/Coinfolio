@@ -6,6 +6,7 @@ import com.coinfolio.portfolio.data.LedgerState;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.settings.Tone;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -24,6 +25,11 @@ final class LedgerSync {
         String activeBook();
         /** Switches to the portfolio [id]; null is the main one. */
         void openBook(String id);
+        /**
+         * The server told which portfolios the account has besides the main one: [ids], archived ones too. By
+         * default nobody needs to know.
+         */
+        default void booksKnown(List<String> ids) {}
         boolean onHome();
         void render();
         /** A redraw that merges with others arriving in the same moment. */
@@ -199,6 +205,11 @@ final class LedgerSync {
                 sameBooks = books.get(i).id.equals(list.get(i).id) && books.get(i).name.equals(list.get(i).name);
             books.clear();
             books.addAll(list);
+            if (!cached) {
+                List<String> ids = new ArrayList<>();
+                for (CloudRepository.Book b : list) ids.add(b.id);
+                host.booksKnown(ids);
+            }
             String activeBook = host.activeBook();
             boolean known = activeBook == null;
             for (CloudRepository.Book b : list) if (b.id.equals(activeBook) && !b.archived) known = true;

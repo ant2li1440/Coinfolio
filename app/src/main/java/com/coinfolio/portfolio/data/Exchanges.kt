@@ -255,13 +255,57 @@ object Exchanges {
 
     @JvmStatic fun disconnect(c: Context, exchange: String) {
         ExchangeKeys.delete(c, exchange)
-        prefs(c).edit().remove("snapshot/$exchange").apply()
+        prefs(c).edit().remove("snapshot/$exchange").remove("book/$exchange").apply()
     }
 
     /** Sign-out: another person signing in on this phone must not see these balances. */
     @JvmStatic fun clearAll(c: Context) { for (e in ALL) disconnect(c, e) }
 
     @JvmStatic fun connected(c: Context, exchange: String) = ExchangeKeys.has(c, exchange)
+
+    // ---- the portfolio an exchange is counted in: kept on this phone, as its key is, under "book/<exchange>"
+    //      ("" for the main portfolio, which the app names by no id; no entry while none is chosen)
+
+    /**
+     * Whether [exchange] has a portfolio to be counted in. One connected before exchanges were counted in portfolios
+     * has none, until [adopt] gives it one.
+     */
+    @JvmStatic fun hasBook(c: Context, exchange: String): Boolean = prefs(c).contains("book/$exchange")
+
+    /** The portfolio [exchange] is counted in: its id; null for the main one, and while it has none ([hasBook]). */
+    @JvmStatic fun book(c: Context, exchange: String): String? =
+        prefs(c).getString("book/$exchange", null)?.ifEmpty { null }
+
+    /** Counts [exchange] in the portfolio [book] (null is the main one) from now on. */
+    @JvmStatic fun setBook(c: Context, exchange: String, book: String?) {
+        prefs(c).edit().putString("book/$exchange", book ?: "").apply()
+    }
+
+    /** Whether [exchange] is connected and counted in the portfolio [book] (null is the main one). */
+    @JvmStatic fun countedIn(c: Context, exchange: String, book: String?): Boolean =
+        connected(c, exchange) && hasBook(c, exchange) && book(c, exchange) == book
+
+    /**
+     * Gives each connected exchange that has no portfolio yet the portfolio [book] (null is the main one): an
+     * exchange connected before exchanges were counted in portfolios is counted in the one open when the app first
+     * asks. An exchange that has a portfolio keeps it.
+     */
+    @JvmStatic fun adopt(c: Context, book: String?) {
+        for (exchange in ALL) if (connected(c, exchange) && !hasBook(c, exchange)) setBook(c, exchange, book)
+    }
+
+    /**
+     * The account's portfolios besides the main one are [books], and no other: an exchange counted in a portfolio
+     * that is none of them (it was deleted) has no portfolio from now on, and the next [adopt] gives it one.
+     */
+    @JvmStatic fun keepBooks(c: Context, books: Collection<String>) {
+        val edit = prefs(c).edit()
+        for (exchange in ALL) {
+            val book = book(c, exchange)
+            if (book != null && book !in books) edit.remove("book/$exchange")
+        }
+        edit.apply()
+    }
 
     // ---- last balances (amounts only, no keys), so the screen opens instantly
 

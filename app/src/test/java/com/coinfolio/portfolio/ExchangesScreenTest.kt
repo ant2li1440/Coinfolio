@@ -18,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -42,6 +43,9 @@ class ExchangesScreenTest {
 
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     private var hidden = false
+
+    /** The open portfolio: the main one. */
+    private var book: String? = null
     private var renders = 0
     private var requested = 0
 
@@ -61,6 +65,7 @@ class ExchangesScreenTest {
         override fun sessionScope() = session.scope()
         override fun showingExchanges() = true
         override fun showingHome() = false
+        override fun activeBook() = book
         override fun render() {
             renders++
         }
@@ -361,6 +366,29 @@ class ExchangesScreenTest {
         assertEquals(1, gateway.connects)
         assertFalse(form.isShowing)
         assertEquals(1, renders)
+    }
+
+    /** The exchange is counted in the portfolio open when it is connected: here the main one. */
+    @Test fun anExchangeIsCountedInThePortfolioItIsConnectedIn() {
+        connect("Binance")
+        assertFalse("Not before its key is accepted", Exchanges.hasBook(activity, Exchanges.BINANCE))
+        answer()
+        assertTrue(Exchanges.hasBook(activity, Exchanges.BINANCE))
+        assertNull(Exchanges.book(activity, Exchanges.BINANCE))
+
+        book = "b1"
+        connect("OKX")
+        answer()
+        assertEquals("b1", Exchanges.book(activity, Exchanges.OKX))
+        assertNull("Binance stays where it was connected", Exchanges.book(activity, Exchanges.BINANCE))
+    }
+
+    /** A key that is refused connects nothing, so there is nothing to count in a portfolio. */
+    @Test fun aRejectedKeyGivesTheExchangeNoPortfolio() {
+        gateway.failure = "Ключ с правом торговли не подходит"
+        connect("Binance")
+        answer()
+        assertFalse(Exchanges.hasBook(activity, Exchanges.BINANCE))
     }
 
     @Test fun aKeyCheckedAfterTheAccountChangedClosesTheFormAndDrawsNothing() {

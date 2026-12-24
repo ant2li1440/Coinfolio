@@ -75,6 +75,7 @@ final class HomeGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
+            @Override public String activeBook(){return a.account.activeBook;}
             @Override public boolean showingExchanges(){
                 return "exchanges".equals(a.nav.selectedSection)||a.nav.exchange()!=null;
             }
