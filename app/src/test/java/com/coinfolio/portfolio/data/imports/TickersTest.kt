@@ -95,4 +95,41 @@ class TickersTest {
         assertNull(Tickers.split("NEWCOINXYZ"))
         assertNull(Tickers.split(""))
     }
+
+    /** What an exchange holds is counted under the coin its ticker is; a dollar coin is held as itself. */
+    @Test fun aBalanceIsCountedUnderTheCoinOfItsTicker() {
+        assertEquals("bitcoin", none.coin("BTC"))
+        assertEquals("ethereum", none.coin(" eth "))
+        assertEquals("pepe", none.coin("PEPE"))
+        assertEquals("the-open-network", none.coin("TON"))
+        assertEquals("tether", none.coin("USDT"))
+        assertEquals("usd-coin", none.coin("USDC"))
+        // Dollars and other currencies are no coins, and neither is a ticker nobody checked.
+        assertNull(none.coin("USD"))
+        assertNull(none.coin("EUR"))
+        assertNull(none.coin("NOSUCH"))
+    }
+
+    @Test fun aBalanceIsCountedUnderTheUsersOwnCoinOfThatSymbol() {
+        val own = Tickers(
+            listOf(
+                Portfolio.Asset("my-token", "MINE", "Mine", "M"),
+                Portfolio.Asset("wrapped-bitcoin-other", "BTC", "Other bitcoin", "B"),
+            ),
+        )
+        assertEquals("my-token", own.coin("mine"))
+        // The user's own coin of the symbol comes before the catalog's.
+        assertEquals("wrapped-bitcoin-other", own.coin("BTC"))
+    }
+
+    /** Two coins of the user under one symbol: which one the exchange holds is not known, so neither. */
+    @Test fun aSymbolOfSeveralOwnCoinsIsNoCoin() {
+        val two = Tickers(
+            listOf(
+                Portfolio.Asset("luna-old", "LUNA", "Luna", "L"),
+                Portfolio.Asset("luna-new", "LUNA", "Luna 2", "L"),
+            ),
+        )
+        assertNull(two.coin("LUNA"))
+    }
 }
