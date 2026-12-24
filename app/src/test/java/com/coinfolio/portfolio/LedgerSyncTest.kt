@@ -33,6 +33,9 @@ class LedgerSyncTest {
     private val books = mutableListOf<CloudRepository.Book>()
     private var activeBook: String? = null
     private var opened = "none"
+
+    /** Each list of portfolios the server told of. */
+    private val known = mutableListOf<List<String>>()
     private val snapshots = mutableListOf<Pair<Boolean, Boolean>>()
     private val toasts = mutableListOf<String>()
     private var renders = 0
@@ -44,6 +47,7 @@ class LedgerSyncTest {
     private val sync = LedgerSync(purchases, operations, assets, others, books, object : LedgerSync.Host {
         override fun activeBook() = activeBook
         override fun openBook(id: String?) { opened = id ?: "main" }
+        override fun booksKnown(ids: List<String>) { known += ids }
         override fun onHome() = true
         override fun render() { renders++ }
         override fun requestRender() { requested++ }
@@ -154,5 +158,19 @@ class LedgerSyncTest {
         opened = "none"
         sync.apply(first, empty.copy(books = emptyList(), booksFromCache = true))
         assertEquals("The main portfolio always exists", "none", opened)
+    }
+
+    /** Which portfolios there are is told as the server has them, archived ones too; never from the phone's copy. */
+    @Test fun theServersPortfoliosAreToldAndTheCachedOnesAreNot() {
+        val second = CloudRepository.Book("b2", "Второй")
+        val third = CloudRepository.Book("b3", "Третий", true)
+        sync.apply(empty, empty.copy(books = listOf(second), booksFromCache = true))
+        assertEquals("The phone's copy may be old", emptyList<List<String>>(), known)
+        val cached = empty.copy(books = listOf(second), booksFromCache = true)
+        sync.apply(cached, empty.copy(books = listOf(second, third), booksFromCache = false))
+        assertEquals(listOf(listOf("b2", "b3")), known)
+        val both = empty.copy(books = listOf(second, third))
+        sync.apply(both, empty.copy(books = emptyList(), booksFromCache = false))
+        assertEquals("Each deleted: none is left", listOf(listOf("b2", "b3"), emptyList()), known)
     }
 }

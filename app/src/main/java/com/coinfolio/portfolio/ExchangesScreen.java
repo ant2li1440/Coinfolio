@@ -57,6 +57,10 @@ final class ExchangesScreen {
         /** «Биржи» or the page of an exchange is on display. */
         boolean showingExchanges();
         boolean showingHome();
+        /** The open portfolio, which an exchange connected now is counted in: null, as by default, is the main one. */
+        default String activeBook() {
+            return null;
+        }
         void render();
         void requestRender();
         void post(Runnable action);
@@ -273,6 +277,8 @@ final class ExchangesScreen {
                     message -> {
                         answered[0] = true;
                         if (message == null) {
+                            // Connected in this portfolio: this is the one its balances are counted in.
+                            Exchanges.setBook(activity, exchange, host.activeBook());
                             dialog.dismiss();
                             errors.remove(exchange);
                             host.render();

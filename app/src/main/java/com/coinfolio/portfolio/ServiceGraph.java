@@ -129,6 +129,10 @@ final class ServiceGraph {
                 new LedgerSync.Host(){
             @Override public String activeBook(){return a.account.activeBook;}
             @Override public void openBook(String id){a.switcher.openBook(id);}
+            /** An exchange counted in a portfolio deleted since is left without one: the open portfolio takes it. */
+            @Override public void booksKnown(List<String> ids){
+                com.coinfolio.portfolio.data.Exchanges.keepBooks(a,ids);
+            }
             @Override public boolean onHome(){return a.nav.home();}
             @Override public void render(){a.render();}
             @Override public void requestRender(){a.requestRender();}
