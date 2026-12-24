@@ -149,6 +149,67 @@ class CoinPickerTest {
         return UiNodes.find(page.window!!.decorView, description)!!
     }
 
+    /** «Выберите монету» with «Добавить другой актив», which counts in [others], drawn as [choice] is. */
+    private fun choiceWithOther(others: IntArray): Dialog {
+        picker.choose(null, { picked += it }) { others[0]++ }
+        idle()
+        val page = latest()
+        WindowFrames.drawAfterLayout(page.window!!)
+        compose.waitForIdleIfShown()
+        return page
+    }
+
+    /** Opened for a coin alone (the coin a swap gives), the page offers «Добавить монету» and no other asset. */
+    @Test fun aChoiceOfACoinAloneOffersNoOtherAsset() {
+        val page = choice()
+        control(page, "Добавить монету")
+        assertNull(UiNodes.find(page.window!!.decorView, OTHER))
+    }
+
+    /**
+     * Opened for a new purchase, the page has «Добавить другой актив» under «Добавить монету»: a tap closes the page
+     * and adds another asset, and no coin is passed on.
+     */
+    @Test fun theOtherAssetButtonIsUnderAddACoinAndAddsAnotherAsset() {
+        val others = IntArray(1)
+        val page = choiceWithOther(others)
+        assertEquals("The coins are listed as before", listOf("bitcoin", "ethereum"), coins(page))
+        val add = control(page, "Добавить монету")
+        val other = control(page, OTHER)
+        assertTrue("Under «Добавить монету»: $add, $other", other.bounds.top >= add.bounds.bottom)
+
+        assertTrue(other.click())
+        idle()
+
+        assertFalse("The page closed", page.isShowing)
+        assertEquals(1, others[0])
+        assertTrue("No coin is passed on", picked.isEmpty())
+    }
+
+    /** After another account opened, the button only closes the page. */
+    @Test fun theOtherAssetButtonAddsNothingForAnotherAccount() {
+        val others = IntArray(1)
+        val page = choiceWithOther(others)
+        sameSession = false
+
+        assertTrue(control(page, OTHER).click())
+        idle()
+
+        assertFalse(page.isShowing)
+        assertEquals(0, others[0])
+    }
+
+    @Test fun theOtherAssetButtonIsSaidInEnglish() {
+        AppLanguage.use(true)
+        try {
+            val page = choiceWithOther(IntArray(1))
+            control(page, "Add another asset")
+            page.dismiss()
+        } finally {
+            AppLanguage.use(false)
+        }
+    }
+
     /** «Выберите монету» lists every coin; a tap on one closes the page and passes that coin on. */
     @Test fun theCoinTappedIsPassedOnAndThePageCloses() {
         val page = choice()
@@ -414,6 +475,9 @@ class CoinPickerTest {
     }
 
     private companion object {
+        /** Under «Добавить монету» on the page a new purchase opens. */
+        const val OTHER = "Добавить другой актив"
+
         /** The preview waits this long after the last change of the id. */
         const val PREVIEW_PAUSE = 800L
     }

@@ -159,6 +159,35 @@ class CoinPickerMemoryTest {
         assertEquals(listOf("bitcoin", "ethereum"), coins(again))
     }
 
+    /** The page of a new purchase opens again with «Добавить другой актив», which still adds another asset. */
+    @Test fun theChoiceOfANewPurchaseOpensAgainWithTheOtherAssetButton() {
+        var others = 0
+        open { picker.choose(kept(), { picked += it }) { others++ } }
+        val state = parcelled(state())
+        dialogs.dismissAll()
+        memory = FormMemory()
+        memory.restore(state)
+        memory.reopen { kind, args -> picker.reopen(kind, args, { picked += it }) { others++ } }
+        idle()
+        val again = drawn(ShadowDialog.getLatestDialog())
+
+        assertEquals(listOf("bitcoin", "ethereum"), coins(again))
+        assertTrue(control(again, "Добавить другой актив").click())
+        idle()
+        assertFalse(again.isShowing)
+        assertEquals(1, others)
+    }
+
+    /** Opened again for a coin alone, the page has no such button. */
+    @Test fun aChoiceOpenedAgainForACoinAloneHasNoOtherAssetButton() {
+        open { picker.choose(kept()) { picked += it } }
+
+        val again = checkNotNull(recreated())
+
+        control(again, "Добавить монету")
+        assertNull(UiNodes.find(again.window!!.decorView, "Добавить другой актив"))
+    }
+
     @Test fun aChoiceForAFormKeptItselfIsNotKept() {
         open { picker.choose { picked += it } }
 

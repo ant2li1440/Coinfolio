@@ -68,7 +68,7 @@ class CoinChoiceLookTest {
     })
 
     /** The page with [words] typed in its search. */
-    private class Scene(val name: String, val words: String = "")
+    private class Scene(val name: String, val words: String = "", val other: Boolean = false)
 
     @Before fun russian() = AppLanguage.use(false)
 
@@ -104,7 +104,7 @@ class CoinChoiceLookTest {
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         theme(theme)
-        picker.choose {}
+        if (scene.other) picker.choose(null, {}) {} else picker.choose {}
         val dialog = ShadowDialog.getLatestDialog()
         WindowFrames.drawAfterLayout(dialog.window!!)
         settle()
@@ -232,6 +232,12 @@ class CoinChoiceLookTest {
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
-        val SCENES = listOf(Scene("all"), Scene("found", words = "t"), Scene("none", words = "pepe"))
+        val SCENES = listOf(
+            Scene("all"),
+            Scene("found", words = "t"),
+            Scene("none", words = "pepe"),
+            // As a new purchase opens it: «Добавить другой актив» under «Добавить монету».
+            Scene("other", other = true),
+        )
     }
 }

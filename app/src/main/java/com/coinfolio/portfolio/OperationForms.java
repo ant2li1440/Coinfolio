@@ -68,6 +68,19 @@ final class OperationForms {
         /** Opens the choice of a coin [kind] kept before a recreation again, for what [args] says. */
         default void reopenChoice(String kind, Bundle args, Consumer<Portfolio.Asset> picked) {
         }
+        /**
+         * As [chooseAsset] and [reopenChoice] for a new purchase: the page of coins also offers to add what is not a
+         * coin, which runs [other]. By default the page offers coins alone.
+         */
+        default void chooseAsset(Bundle kept, Consumer<Portfolio.Asset> picked, Runnable other) {
+            chooseAsset(kept, picked);
+        }
+        default void reopenChoice(String kind, Bundle args, Consumer<Portfolio.Asset> picked, Runnable other) {
+            reopenChoice(kind, args, picked);
+        }
+        /** Opens the form of a new other asset (cash, a deposit, gold); by default nothing. */
+        default void addOtherAsset() {
+        }
         /** A question, a message or a form, drawn by Compose (AccountDialogs.question). */
         KitDialog.Builder question();
         /** Shows the form [dialog] as wide as the screen, above the keyboard (AccountDialogs.showForm). */

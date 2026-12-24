@@ -327,7 +327,8 @@
     <string name="rate_not_loaded">курс не загружен</string>
     <!-- What a screen reader hears for an asset. %1$s: its name, %2$s: its currency, %3$s: its value. -->
     <string name="other_asset_said">%1$s %2$s. %3$s. Изменить или удалить</string>
-    <string name="cash_deposits_gold">наличные, вклады, золото</string>
+    <!-- On the page of coins a new purchase opens, under «Добавить монету»: it opens the form of another asset (cash, a deposit, gold). -->
+    <string name="add_other_asset">Добавить другой актив</string>
     <!-- Under «Другие активы» on the home page: how many there are. %1$d: how many. -->
     <plurals name="assets_count">
         <item quantity="one">%1$d актив</item>

@@ -140,18 +140,18 @@ final class OtherAssetsScreen {
 
     /**
      * Home: one row with the other assets' total that opens their page, easy to find, 10dp under what is over it, as
-     * a part of the page; null while the ledger loads.
+     * a part of the page; null while the ledger loads, and with no other asset: the first one is added where a coin
+     * is, on the page the «+» opens («Добавить другой актив»).
      */
     PagePart entry() {
         if (!host.ledgerReady()) return null;
         List<Portfolio.OtherAsset> assets = host.otherAssets();
+        if (assets.isEmpty()) return null;
         Double total = totalUsd();
-        String amount = assets.isEmpty() ? text(R.string.add) : host.amountsHidden() ? PRIVATE_VALUE
+        String amount = host.amountsHidden() ? PRIVATE_VALUE
                 : total == null ? text(R.string.rate_not_loaded) : money(total);
-        String detail = assets.isEmpty() ? text(R.string.cash_deposits_gold)
-                : Texts.plural(activity, R.plurals.assets_count, assets.size(), assets.size());
-        OtherEntryLook look = new OtherEntryLook(detail, amount, assets.isEmpty() ? kit.accent : kit.ink, kit.ink,
-                kit.muted);
+        String detail = Texts.plural(activity, R.plurals.assets_count, assets.size(), assets.size());
+        OtherEntryLook look = new OtherEntryLook(detail, amount, kit.ink, kit.ink, kit.muted);
         String spoken = Texts.get(activity, R.string.other_assets_said, amount);
         OtherEntryFrame frame = new OtherEntryFrame(kit.lightSurface(kit.palette.card, kit.line, 1, 14), spoken,
                 host::openOtherAssets);

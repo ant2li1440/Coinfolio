@@ -258,7 +258,7 @@
     <string name="total_capital">Total capital</string>
     <string name="rate_not_loaded">rate not loaded</string>
     <string name="other_asset_said">%1$s %2$s. %3$s. Edit or delete</string>
-    <string name="cash_deposits_gold">cash, deposits, gold</string>
+    <string name="add_other_asset">Add another asset</string>
     <plurals name="assets_count">
         <item quantity="one">%1$d asset</item>
         <item quantity="other">%1$d assets</item>
