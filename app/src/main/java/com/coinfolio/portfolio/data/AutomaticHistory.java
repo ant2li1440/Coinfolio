@@ -35,6 +35,11 @@ public final class AutomaticHistory {
 
     public interface Gateway {
         public Map<Long, Double> fetch(Page page) throws IOException;
+
+        /** How many milliseconds apart the requests to {@code source} go, so that it does not answer with its limit. */
+        default long spacing(int source) {
+            return source==GECKO?2500:source==BINANCE?250:450;
+        }
     }
 
     public static final class Page {
@@ -129,7 +134,10 @@ public final class AutomaticHistory {
     public static final class Outcome {
         public Status status=Status.DONE;
         public int processed;
+        /** The pages whose answer is kept (prices, or that the provider has none): what the next session skips. */
+        public int saved;
         public long retryAt;
+        /** The session stopped at its limit of pages or time with pages still to ask for. */
         public boolean hasDeferredRequests;
     }
 
@@ -193,6 +201,7 @@ public final class AutomaticHistory {
                         long pause=hourly?30*60_000L:
                                 page.through>=day(now)-2*DAY?6*60*60_000L:MISSING_DAY_PAUSE;
                         store.save(page,prices,now+pause);
+                        outcome.saved++;
                     }catch(HistoryRateLimit limit){
                         long retryAt=Math.max(now+60_000,limit.retryAt);
                         store.pause(source,retryAt);
@@ -204,6 +213,7 @@ public final class AutomaticHistory {
                         if(code==404){
                             absentAssets.add(source+"/"+page.coin);
                             store.save(page,Collections.emptyMap(),now+MISSING_DAY_PAUSE);
+                            outcome.saved++;
                         }else{
                             if(outcome.status!=Status.LIMIT)outcome.status=Status.RETRY;
                             if(code==401||code==403||++failures[source]>=3)suspended[source]=true;
@@ -221,7 +231,7 @@ public final class AutomaticHistory {
             for(int attempt=0;;attempt++){
                 long wait=nextRequest[source]-System.nanoTime()/1_000_000;
                 if(wait>0)cancel.pause(wait);
-                nextRequest[source]=System.nanoTime()/1_000_000+(source==GECKO?2500:source==BINANCE?250:450);
+                nextRequest[source]=System.nanoTime()/1_000_000+gateway.spacing(source);
                 try{return gateway.fetch(page);}
                 catch(HistoryRateLimit limit){throw limit;}
                 catch(IOException temporary){

@@ -29,6 +29,11 @@ import java.util.function.LongSupplier;
  * Past prices for the value charts: downloads what the device cache ([HistoryQuoteStore]) lacks,
  * publishes the daily and hourly books to the charts as they fill, and draws the status line
  * under a chart. One download at a time; it stops with the chart or after a time limit.
+ *
+ * A download is a session of so many pages and so much time ([AutomaticHistory]); a long history of many coins
+ * takes several. While a chart is on screen the sessions follow one another by themselves until nothing is left
+ * to ask for, and a provider's limit is tried again once it has passed: nobody has to press «Повторить загрузку»
+ * for the years before the last two to come.
  */
 final class HistoryDownloads {
     private final Activity activity;
@@ -52,6 +57,11 @@ final class HistoryDownloads {
         }
     }
 
+    /** How many sessions follow one another by themselves at most: far more than the longest history needs. */
+    static final int MAX_FOLLOWING = 40;
+    /** How long after a provider's limit has passed it is asked again. */
+    private static final long LIMIT_SLACK_MILLIS = 1_000;
+
     // The emulator tests read and set some of the fields below by name.
     private HistoricalPriceClient.Cancellation historyDownload;
     private String downloadedHistoryKey, runningHistoryKey;
@@ -63,6 +73,9 @@ final class HistoryDownloads {
     private Map<String, Map<String, Double>> dailyHistory = Collections.emptyMap();
     private Map<String, Map<Long, Double>> hourlyHistory = Collections.emptyMap();
     private AutomaticHistory.Gateway historyGatewayOverride;
+    /** The sessions that have followed one another by themselves for [followedKey], and the pages they checked. */
+    private int followed, followedPages;
+    private String followedKey;
 
     HistoryDownloads(Activity activity, ViewKit kit, HistoryCharts.Host host, BooleanSupplier inView,
                      LongSupplier clock) {
@@ -104,12 +117,16 @@ final class HistoryDownloads {
         historyStatus = AutomaticHistory.Status.DONE;
         historyOffline = false;
         historyRetryAt = 0;
+        followed = 0;
+        followedPages = 0;
+        followedKey = null;
     }
 
     /** «Обновить цены и историю»: false while the API limit is still in force. */
     boolean retry() {
         if (historyStatus == AutomaticHistory.Status.LIMIT && clock.getAsLong() < historyRetryAt) return false;
         downloadedHistoryKey = null;
+        followedKey = null;
         return true;
     }
 
@@ -148,7 +165,14 @@ final class HistoryDownloads {
         List<Portfolio.Purchase> buys = new ArrayList<>(host.purchases());
         List<Portfolio.BalanceOperation> operations = new ArrayList<>(host.operations());
         historyOffline = !online;
-        historyPages = 0;
+        // Sessions that follow one another count their pages together; another key starts the count anew.
+        if (!key.equals(followedKey)) {
+            followedKey = key;
+            followed = 0;
+            followedPages = 0;
+        }
+        int pagesBefore = followedPages;
+        historyPages = pagesBefore;
         QuoteBook published = new QuoteBook(dailyHistory, hourlyHistory);
         AutomaticHistory.Gateway gateway = historyGatewayOverride == null ? AutomaticHistory.providers(token)
                 : historyGatewayOverride;
@@ -179,7 +203,7 @@ final class HistoryDownloads {
                         int loaded = pages[0];
                         Background.post(owner(), () -> {
                             if (token != historyDownload || !session.getAsBoolean()) return;
-                            historyPages = loaded;
+                            historyPages = pagesBefore + loaded;
                             if (historyProgressLabel != null) historyProgressLabel.showProgress(progress());
                         });
                         publish(loader, starts, now, session, token, published);
@@ -194,9 +218,36 @@ final class HistoryDownloads {
             if (!session.getAsBoolean() || token != historyDownload || token.isCancelled()) return;
             historyDownload = null;
             runningHistoryKey = null;
-            downloadedHistoryKey = key;
             historyStatus = completed.status;
             historyRetryAt = completed.retryAt;
+            followedPages = pagesBefore + completed.processed;
+            // Pages were left for want of room in the session, and it kept some: the next drawing asks for the rest.
+            boolean follows = follows(completed, followed);
+            if (follows) followed++;
+            downloadedHistoryKey = follows ? null : key;
+            if (!follows && completed.status == AutomaticHistory.Status.LIMIT) retryAfterLimit(key, session);
+            if (inView.getAsBoolean()) host.requestRender();
+        });
+    }
+
+    /**
+     * Another session follows [completed] by itself, the one after [followed] others: it stopped with pages still
+     * to ask for, and it kept some, so the next one starts further on. A session that kept nothing (no network,
+     * a provider down) is not followed: it would only ask for the same pages again.
+     */
+    static boolean follows(AutomaticHistory.Outcome completed, int followed) {
+        return completed.hasDeferredRequests && completed.saved > 0 && followed < MAX_FOLLOWING;
+    }
+
+    /** A provider's limit ends at [historyRetryAt]: the download for [key] is asked for again then. */
+    private void retryAfterLimit(String key, BooleanSupplier session) {
+        long retryAt = historyRetryAt;
+        long wait = Math.max(0, retryAt - clock.getAsLong()) + LIMIT_SLACK_MILLIS;
+        timers.later(wait, () -> {
+            boolean waiting = historyDownload == null && key.equals(downloadedHistoryKey)
+                    && historyStatus == AutomaticHistory.Status.LIMIT && historyRetryAt == retryAt;
+            if (!session.getAsBoolean() || !waiting) return;
+            downloadedHistoryKey = null;
             if (inView.getAsBoolean()) host.requestRender();
         });
     }
@@ -280,6 +331,7 @@ final class HistoryDownloads {
                 return;
             }
             downloadedHistoryKey = null;
+            followedKey = null;
             host.render();
         }));
     }
