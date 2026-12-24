@@ -225,6 +225,13 @@ public class WatchSeriesTest {
         assertEquals(10, ten.points.size());
         assertTrue(ten.prices);
         assertEquals(20, ten.priceChange(ten.points.get(9)), EPS);
+        // And one moved into the past: 10 days that end 3 days before today, from 17 to 26 February.
+        PerformanceSeries.Frame past = s.frame(10, 3);
+        assertEquals(10, past.points.size());
+        assertTrue(past.prices);
+        assertSame(past.points.get(6), on(past, "2025-02-23"));
+        assertEquals("100 on 17 February, 80 on the 23rd", -20, past.priceChange(past.points.get(6)), EPS);
+        assertEquals(0, past.priceChange(past.points.get(9)), EPS);
         assertEquals(366 + 31 + 28 + 1, s.frame(PerformanceSeries.H_3Y).points.size());
         assertEquals(364 + 1, s.frame(PerformanceSeries.H_YEAR).points.size());
     }

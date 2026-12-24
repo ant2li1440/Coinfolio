@@ -12,9 +12,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
 /**
- * Two fingers spread apart or pinched together over the chart of a page stretch it, as far as they move: the chart
- * hears how many times farther apart (or closer) they are than a moment ago ([Stretch.stretch]), every time they
- * have moved by [LEAST_MOVE] of their distance, and that they have lifted ([Stretch.rest]).
+ * Two fingers spread apart or pinched together over the chart of a page stretch it, as far as they move, and moved
+ * sideways together they slide it: the chart hears how many times farther apart (or closer) they are than a moment
+ * ago, and where along it their middle was then and is now ([Stretch.stretch]), every time they have moved by
+ * [LEAST_MOVE] of their distance or their middle by [LEAST_SLIDE_DP], and that they have lifted ([Stretch.rest]).
  *
  * The page ([PageView]) follows its touches from above what it shows, so one gesture goes on while the chart, or
  * the page around it, is drawn anew: the chart under the fingers is then another one, which holds its place here
@@ -25,18 +26,31 @@ class PinchZoom {
     /** What a pinch does to the chart under it. */
     interface Stretch {
         /**
-         * The fingers are [apart] times farther apart than a moment ago (below 1: closer). True when the chart came
-         * to a place worth feeling: a tick is felt.
+         * The fingers are [apart] times farther apart than a moment ago (below 1: closer), and their middle, which
+         * was [from] this far along the chart then, is [at] this far along it now: 0 at its left end, 1 at its
+         * right. True when the chart came to a place worth feeling: a tick is felt.
          */
-        fun stretch(apart: Float): Boolean
+        fun stretch(apart: Float, from: Float, at: Float): Boolean
 
         /** The fingers have lifted. */
         fun rest()
     }
 
-    /** A chart that stretches: where it is in the window, once it is laid out ([place]), and what a pinch does. */
-    class Target(val stretch: Stretch) {
+    /**
+     * A chart that stretches: where it is in the window, once it is laid out ([place]), what a pinch does, and how
+     * far [along] it a place is that is so many pixels from its left edge (0 at its left end, 1 at its right).
+     */
+    class Target(val stretch: Stretch, private val along: (Float) -> Float) {
         var place: Rect? = null
+
+        /**
+         * The fingers are [apart] times farther apart than a moment ago, and their middle, which was at [before] in
+         * the window then, is at [x] now.
+         */
+        fun stretch(apart: Float, before: Float, x: Float): Boolean {
+            val left = place?.left ?: 0f
+            return stretch.stretch(apart, along(before - left), along(x - left))
+        }
     }
 
     private var target: Target? = null
@@ -61,8 +75,10 @@ class PinchZoom {
         if (target?.place?.contains(origin + first.position) != true) return@awaitEachGesture
         // Fingers closer than this count as this far apart: almost touching, a hair's move would be many times.
         val least = LEAST_SPAN_DP.dp.toPx()
+        val slide = LEAST_SLIDE_DP.dp.toPx()
         var pair: Pair<PointerId, PointerId>? = null
         var from = 0f
+        var where = 0f
         var pinching = false
         try {
             do {
@@ -70,13 +86,16 @@ class PinchZoom {
                 val down = event.changes.filter { it.pressed }
                 if (down.size > 1) {
                     val span = (down[0].position - down[1].position).getDistance().coerceAtLeast(least)
+                    val middle = origin.x + (down[0].position.x + down[1].position.x) / 2
                     val fingers = down[0].id to down[1].id
                     if (fingers != pair) {
                         from = span
-                    } else if (abs(span / from - 1f) >= LEAST_MOVE) {
+                        where = middle
+                    } else if (abs(span / from - 1f) >= LEAST_MOVE || abs(middle - where) >= slide) {
                         // Each move is measured from where the fingers were at the move before.
-                        if (target?.stretch?.stretch(span / from) == true) tick()
+                        if (target?.stretch(span / from, where, middle) == true) tick()
                         from = span
+                        where = middle
                     }
                     pair = fingers
                     pinching = true
@@ -95,6 +114,9 @@ class PinchZoom {
 
         /** The least distance between two fingers that is told apart (dp). */
         const val LEAST_SPAN_DP = 24
+
+        /** The fingers have slid once their middle has moved this far sideways (dp). */
+        const val LEAST_SLIDE_DP = 2
     }
 }
 

@@ -13,6 +13,7 @@ import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.function.BooleanSupplier
 import java.util.function.LongSupplier
 import kotlin.math.roundToInt
@@ -230,7 +231,7 @@ class HistoryChartsTest {
      */
     @Test fun twoFingersStretchTheChartInItsPlace() {
         holdTheClock()
-        assertFalse("No chart on screen to stretch", held.zoom(2f))
+        assertFalse("No chart on screen to stretch", held.zoom(2f, TODAY, TODAY))
         drawThePortfolioChart()
         calculate()
         val card = held.card(null, emptyList())
@@ -239,11 +240,11 @@ class HistoryChartsTest {
         val before = card.block
         assertNotNull(before)
         assertEquals("Всё", chosen(page))
-        assertFalse("Nothing longer than all", held.zoom(.5f))
+        assertFalse("Nothing longer than all", held.zoom(.5f, TODAY, TODAY))
         assertSame("The chart stays", before, card.block)
 
         renders = 0
-        held.zoom(2f)
+        held.zoom(2f, TODAY, TODAY)
         assertEquals("A quarter of the days", (whole / 4.0).roundToInt(), held.window())
         assertEquals("The period chosen before is kept for later", PerformanceSeries.H_ALL, held.horizon())
         shadowOf(Looper.getMainLooper()).idle()
@@ -289,20 +290,20 @@ class HistoryChartsTest {
         val page = shown(panel().apply { addView(drawn(card)) })
         renders = 0
         var moves = 0
-        while (held.horizon() != "7d" && moves++ < MOVES) held.zoom(SMALL_MOVE)
+        while (held.horizon() != "7d" && moves++ < MOVES) held.zoom(SMALL_MOVE, TODAY, TODAY)
         assertEquals("7d", held.horizon())
         assertEquals(0, held.window())
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("7д", chosen(page))
         assertEquals("All the way in its place", 0, renders)
 
-        assertFalse("A little farther: still 7 days", held.zoom(SMALL_MOVE))
+        assertFalse("A little farther: still 7 days", held.zoom(SMALL_MOVE, TODAY, TODAY))
         assertEquals("7d", held.horizon())
-        assertTrue("Half of them: the 24 hours, felt", held.zoom(1.5f))
+        assertTrue("Half of them: the 24 hours, felt", held.zoom(1.5f, TODAY, TODAY))
         assertEquals("1d", held.horizon())
         assertEquals("The page is drawn again for the hours", 1, renders)
-        assertFalse("Nothing shorter", held.zoom(2f))
-        assertTrue("Twice as long: the days again, felt", held.zoom(.7f))
+        assertFalse("Nothing shorter", held.zoom(2f, TODAY, TODAY))
+        assertTrue("Twice as long: the days again, felt", held.zoom(.7f, TODAY, TODAY))
         assertEquals("7d", held.horizon())
         assertEquals(2, renders)
     }
@@ -388,11 +389,97 @@ class HistoryChartsTest {
     /** Noon of [STRETCH_DAY], where [holdTheClock] stops [held]'s clock. */
     private val noon = LocalDate.parse(STRETCH_DAY).toEpochDay() * DAY_MS + NOON_MS
 
-    /** [held] has these daily closes of [WATCHED], as a download leaves them, and counts its charts anew. */
-    private fun downloaded(closes: Map<String, Double>) {
+    /** [held] has these daily closes of [coin], as a download leaves them, and counts its charts anew. */
+    private fun downloaded(closes: Map<String, Double>, coin: String = WATCHED) {
         HistoryDownloads::class.java.getDeclaredField("dailyHistory").apply { isAccessible = true }
-            .set(held.downloads(), mapOf(WATCHED to closes))
+            .set(held.downloads(), mapOf(coin to closes))
         held.invalidate()
+    }
+
+    /** The day [back] days before [STRETCH_DAY], as the chart's readout writes a day. */
+    private fun day(back: Int) =
+        LocalDate.parse(STRETCH_DAY).minusDays(back.toLong()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+
+    /** The close of bitcoin [back] days before [STRETCH_DAY]: a hundred dollars less each day back. */
+    private fun bitcoin(back: Int) = BTC_NOW - BTC_STEP * back
+
+    /** What the readout says of the portfolio's value at the close of that day: half a bitcoin. */
+    private fun valued(back: Int) = "Стоимость ${Formats.money(.5 * bitcoin(back))}"
+
+    /**
+     * Two fingers spread between the ends of the chart leave the days around them on it: the chart ends before
+     * today, at the close of its last day, and none of the periods is the chosen one. Moved sideways, the fingers
+     * slide the days. All in the chart's place: the page is not drawn again until a period is chosen, which shows
+     * the last days again.
+     */
+    @Test fun twoFingersOverThePastLeaveThePastOnTheChartAndSlideIt() {
+        holdTheClock()
+        downloaded(closes(WHOLE - 1, price = ::bitcoin), "bitcoin")
+        drawThePortfolioChart()
+        calculate()
+        val card = held.card(null, emptyList())
+        val page = shown(panel().apply { addView(drawn(card)) })
+        assertEquals(WHOLE, held.portfolioAllTime()!!.days())
+        assertTrue("${words(page)}", words(page).any { it.startsWith("Сейчас") })
+        renders = 0
+
+        // 0.4 along the 275 days: 164.4 days ago. A quarter of the days around it end 123.75 days ago.
+        assertFalse("Three months are passed, but not the last ones: not felt", held.zoom(2f, .4f, .4f))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("275 / 4, rounded", 69, held.window())
+        assertEquals(124, held.back())
+        assertEquals("The period chosen before is kept for later", PerformanceSeries.H_ALL, held.horizon())
+        assertNull("No period is the chosen one", chosen(page))
+        var shown = words(page)
+        assertTrue("The close of the last day: $shown", shown.contains(day(124)))
+        assertTrue("$shown", shown.any { it.startsWith(valued(124)) })
+        assertFalse("Not now: $shown", shown.any { it.startsWith("Сейчас") })
+        assertTrue("The chart is drawn", UiNodes.all(page).any { it.description.startsWith("График стоимости") })
+
+        // A tenth of the chart to the right: 6.8 days earlier.
+        held.zoom(1f, .4f, .5f)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(69, held.window())
+        assertEquals(131, held.back())
+        shown = words(page)
+        assertTrue("$shown", shown.contains(day(131)))
+        assertTrue("$shown", shown.any { it.startsWith(valued(131)) })
+        assertEquals("The page is not drawn again", 0, renders)
+
+        assertTrue(UiNodes.find(page, "Период: 1м")!!.click())
+        assertEquals("A period chosen is shown, not the days", 0, held.window())
+        assertEquals("And it ends today", 0, held.back())
+        assertEquals("1m", held.horizon())
+        assertEquals(1, renders)
+    }
+
+    /**
+     * Days of the past are shown again when the page is drawn again (the screen turned, the app came back). Over a
+     * history that does not go so far back they are its first days, and days that are all of it are «Всё».
+     */
+    @Test fun daysOfThePastAreShownAgainWhenThePageIsDrawnAgain() {
+        holdTheClock()
+        downloaded(closes(WHOLE - 1, price = ::bitcoin), "bitcoin")
+        drawThePortfolioChart()
+        calculate()
+        fun page() = shown(panel().apply { addView(drawn(held.card(null, emptyList()))) })
+        held.setWindow(30)
+        held.setBack(100)
+        var page = page()
+        assertNull(chosen(page))
+        assertTrue("${words(page)}", words(page).contains(day(100)))
+        assertTrue("${words(page)}", words(page).any { it.startsWith(valued(100)) })
+
+        held.setBack(WHOLE + LONGER_BY)
+        page = page()
+        assertNull(chosen(page))
+        assertTrue("The 30th day of the history: ${words(page)}", words(page).contains(day(WHOLE - 30)))
+        assertEquals("The days are kept", WHOLE + LONGER_BY, held.back())
+
+        held.setWindow(WHOLE + LONGER_BY)
+        page = page()
+        assertEquals("Всё", chosen(page))
+        assertTrue("All of it ends now: ${words(page)}", words(page).any { it.startsWith("Сейчас") })
     }
 
     /** A close for each of the [days] days before [STRETCH_DAY] but those [without]: [price] of how far back it is. */
@@ -457,7 +544,7 @@ class HistoryChartsTest {
         calculate()
         val page = drawTheWatchedChart()
         renders = 0
-        held.zoom(2f)
+        held.zoom(2f, TODAY, TODAY)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("A quarter of the 101 days", 25, held.window())
         assertNull("No period is the chosen one", chosen(page))
@@ -611,6 +698,16 @@ class HistoryChartsTest {
 
         /** A day the stretched charts are counted on: 275 days from the purchase, none of the periods' days. */
         const val STRETCH_DAY = "2026-07-02"
+
+        /** The days of the history on [STRETCH_DAY]: from the purchase of 1 October 2025. */
+        const val WHOLE = 275
+
+        /** The closes of bitcoin: what the day before [STRETCH_DAY] would close at, and how much less each day back. */
+        const val BTC_NOW = 70_000.0
+        const val BTC_STEP = 100
+
+        /** Fingers at the right end of the chart: its last day stays where it is. */
+        const val TODAY = 1f
         const val DAY_MS = 86_400_000L
         const val NOON_MS = 43_200_000L
 

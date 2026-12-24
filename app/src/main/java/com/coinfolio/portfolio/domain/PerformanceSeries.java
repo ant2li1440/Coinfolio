@@ -330,6 +330,23 @@ public final class PerformanceSeries {
         return since(today().minusDays(Math.max(1, count) - 1L));
     }
 
+    /**
+     * [count] days that end [back] days before today: a window two fingers have stretched the chart to, and moved
+     * into the past. It never starts before the history does (it then ends as much later), and with nothing before
+     * today left out it is the frame of the last [count] days, today's live point among them. Its last point is
+     * otherwise the close of its last day, and its return is counted from its first day, as a period's is.
+     */
+    public Frame frame(int count, int back) {
+        int length = Math.max(1, Math.min(count, span()));
+        int gone = Math.max(0, Math.min(back, span() - length));
+        if (gone == 0) return frame(count);
+        LocalDate last = today().minusDays(gone);
+        long from = last.minusDays(length - 1L).toEpochDay() * DAY_MS, to = (last.toEpochDay() + 1) * DAY_MS - 1;
+        List<Point> window = new ArrayList<>();
+        for (Point p : days) if (p.at >= from && p.at <= to) window.add(p);
+        return new Frame(window, tradesBetween(from, to), from, to, false, prices);
+    }
+
     /** How many days the whole history is, from its first day to today; 1 without any. */
     public int span() {
         return (int) (today().toEpochDay() - firstDay().toEpochDay()) + 1;
