@@ -2,12 +2,17 @@ package com.coinfolio.portfolio;
 
 import android.app.Activity;
 
+import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.data.PriceSource;
+import com.coinfolio.portfolio.domain.AssetLine;
+import com.coinfolio.portfolio.domain.ExchangeBalance;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.asset.AssetHost;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.asset.CoinActions;
+import com.coinfolio.portfolio.ui.asset.CoinHeld;
+import com.coinfolio.portfolio.ui.asset.CoinHeldLook;
 import com.coinfolio.portfolio.ui.asset.CoinHeroLook;
 import com.coinfolio.portfolio.ui.asset.CoinTop;
 import com.coinfolio.portfolio.ui.asset.CoinTopLook;
@@ -19,8 +24,10 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.KitResultLook;
+import com.coinfolio.portfolio.ui.kit.LedgerLine;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
+import com.coinfolio.portfolio.ui.portfolio.SectionRow;
 
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -82,6 +89,15 @@ final class CoinPage {
         default AlertForms alerts() {
             return null;
         }
+        /**
+         * [coin] in the open portfolio's list of assets, with what the exchanges counted in the portfolio hold of
+         * it; null, as by default, when it is not there.
+         */
+        default AssetLine line(String coin) {
+            return null;
+        }
+        /** Opens the page of [exchange]; by default nothing is opened. */
+        default void openExchange(String exchange) {}
     }
 
     static final String PRIVATE_VALUE = "••••";
@@ -181,6 +197,8 @@ final class CoinPage {
 
         // Figures, the negative-balance warning or the "no purchases" note (AssetScreen.kt).
         parts.add(figures.getStatement());
+        PagePart held = ready ? held(host.line(id)) : null;
+        if (held != null) parts.add(held);
         parts.add(host.history(id, text(R.string.history), HISTORY_TOP));
         parts.add(KitPages.spaced(actions(id), ACTIONS_TOP, 0));
     }
@@ -212,6 +230,58 @@ final class CoinPage {
         return at == null ? Texts.get(activity, R.string.price_source, source.getTitle())
                 : Texts.get(activity, R.string.price_source_at, source.getTitle(),
                         Texts.date(activity, R.string.date_day_time, at, ZoneId.systemDefault()));
+    }
+
+    /**
+     * «На биржах» (CoinHeld): what each exchange counted in the portfolio holds of the coin of [line], at the
+     * exchange's own price, and how that is counted; null when none holds it. The figures over it are the records'
+     * alone, so the note says what the portfolio counts of the coin with them, as the home page's list does.
+     */
+    private PagePart held(AssetLine line) {
+        if (line == null || line.getHeld().isEmpty()) return null;
+        boolean hidden = host.amountsHidden();
+        String ticker = line.getTicker();
+        List<SectionRow> rows = new ArrayList<>();
+        for (String exchange : line.getExchanges()) {
+            double quantity = 0, worth = 0;
+            boolean priced = false;
+            for (ExchangeBalance balance : line.getHeld()) {
+                if (!balance.getExchange().equals(exchange)) continue;
+                quantity += balance.getQuantity();
+                if (balance.getValue() == null) continue;
+                worth += balance.getValue();
+                priced = true;
+            }
+            String title = Exchanges.title(exchange), amount = heldQuantity(quantity, ticker);
+            String value = hidden ? PRIVATE_VALUE : priced ? Formats.money(worth) : text(R.string.no_price);
+            String said = Texts.get(activity, R.string.coin_held_row_said, title, amount, value);
+            LedgerLine row = new LedgerLine(title, amount, value, "", kit.ink, said);
+            rows.add(new SectionRow(row, () -> host.openExchange(exchange)));
+        }
+        return CoinHeld.part(new CoinHeldLook(rows, heldNote(line)), KitColors.from(kit.palette), kit.motion());
+    }
+
+    private String heldQuantity(double quantity, String ticker) {
+        return Texts.get(activity, R.string.held_quantity,
+                host.amountsHidden() ? PRIVATE_VALUE : Formats.quantity(quantity), ticker);
+    }
+
+    /**
+     * Under «На биржах»: when the portfolio records the coin too, how much it counts of it in all and that it may be
+     * counted twice; and, always, why the page's own figures leave the exchanges out.
+     */
+    private String heldNote(AssetLine line) {
+        Portfolio.Holding own = line.getRecorded() == null ? null : line.getRecorded().holding;
+        boolean both = own != null && own.balanceValid && own.quantity > 0;
+        StringBuilder note = new StringBuilder();
+        if (both && !host.amountsHidden()) {
+            String all = heldQuantity(own.quantity + line.getHeldQuantity(), line.getTicker());
+            note.append(line.getValue() == null ? Texts.get(activity, R.string.coin_held_total_no_value, all)
+                    : Texts.get(activity, R.string.coin_held_total, all, Formats.money(line.getValue()))).append(' ');
+        }
+        note.append(text(R.string.coin_held_note));
+        if (both) note.append(' ').append(text(R.string.coin_held_twice));
+        return note.toString();
     }
 
     /** «Купить» and «Операция» side by side (CoinActions). */

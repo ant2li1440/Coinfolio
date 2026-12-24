@@ -127,6 +127,13 @@
     <string name="held_row_said">Position %1$d. %2$s on %3$s. Value %4$s. %5$s. %6$s</string>
     <string name="open_exchange_said">Open exchange</string>
     <string name="open_asset_said">Open asset</string>
+    <string name="on_exchanges">On exchanges</string>
+    <string name="held_quantity">%1$s %2$s</string>
+    <string name="coin_held_row_said">%1$s: %2$s, %3$s. Open the exchange</string>
+    <string name="coin_held_total">With what the portfolio records: %1$s worth %2$s, as in the “Assets” list.</string>
+    <string name="coin_held_total_no_value">With what the portfolio records: %1$s.</string>
+    <string name="coin_held_note">The purchase price of the coins on exchanges is unknown, so the position value, the result and the chart on this page come from the records alone.</string>
+    <string name="coin_held_twice">If the exchange holds the same coins that are recorded as purchases, they are counted twice in the portfolio value.</string>
     <string name="held_on_exchanges">%1$s on exchanges</string>
     <string name="value_unavailable">unavailable</string>
     <string name="coin_row_said">Position %1$d. %2$s, %3$s. Value %4$s. Result %5$s. Open asset</string>

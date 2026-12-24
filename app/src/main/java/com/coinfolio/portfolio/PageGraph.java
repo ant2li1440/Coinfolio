@@ -9,6 +9,7 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.PageContent;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.RevealsTop;
+import com.coinfolio.portfolio.ui.nav.PageRoute;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.purchases.PurchasesViewModel;
 import com.coinfolio.portfolio.domain.*;
@@ -297,6 +298,18 @@ final class PageGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void render(){a.render();}
             @Override public AlertForms alerts(){return PageGraph.this.alerts();}
+            @Override public AssetLine line(String coin){
+                try{
+                    for(AssetLine line:home.assets().getLines())if(coin.equals(line.getCoin()))return line;
+                }catch(IllegalArgumentException ex){
+                    // The figures cannot be calculated: the page says so itself, and says nothing of the exchanges.
+                }
+                return null;
+            }
+            @Override public void openExchange(String exchange){
+                a.nav.open(PageRoute.exchange(exchange));
+                a.render();
+            }
         });
         return coinPage;
     }
