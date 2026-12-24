@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.data.Exchanges;
+import com.coinfolio.portfolio.data.imports.Tickers;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.FormLook;
@@ -49,6 +51,7 @@ final class HomeGraph {
             /** «Биржи»: where exchanges are connected, and under them the followed addresses. */
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
+            @Override public void refreshCountedExchanges(){exchanges().refreshCounted();}
             @Override public void openExchange(String exchange){
                 a.nav.selectedSection=PageRoute.exchange(exchange);
                 render();
@@ -121,6 +124,7 @@ final class HomeGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
+            @Override public AssetList assets(){return HomeGraph.this.assets();}
             @Override public int atTodaysRate(){return a.records.shownAtTodaysRate();}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}
@@ -202,6 +206,7 @@ final class HomeGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
+            @Override public AssetList assets(){return HomeGraph.this.assets();}
             @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
@@ -217,8 +222,27 @@ final class HomeGraph {
             @Override public int screen(){return a.services.frame().screens;}
             @Override public boolean scrollIdle(){return a.services.frame().listIdle();}
             @Override public void openAsset(String coin){a.go.openAsset(coin);}
+            @Override public void openExchange(String exchange){
+                a.nav.selectedSection=PageRoute.exchange(exchange);
+                a.render();
+            }
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void render(){a.render();}
         });
         return portfolioRows;
+    }
+
+    /**
+     * The open portfolio's assets as the home page shows them: its figures (each record at the rate of its day) and
+     * what the exchanges counted in it held when last read, each coin once. An exchange connected before exchanges
+     * were counted in portfolios is counted in this one from now on. Throws IllegalArgumentException when the
+     * figures cannot be calculated.
+     */
+    AssetList assets(){
+        PortfolioAnalytics.Snapshot recorded=a.records.shownSnapshot();
+        String book=a.account.activeBook;
+        Exchanges.adopt(a,book);
+        Tickers tickers=new Tickers(a.records.ownAssets());
+        return AssetList.of(recorded,Exchanges.heldIn(a,book),tickers::coin,a.models.quotesModel().getRanks());
     }
 }

@@ -200,7 +200,8 @@ class ExchangesScreenTest {
         assertTrue(shown.contains(Formats.money(15100.0)))
         assertTrue(shown.contains("в портфеле " + Formats.quantity(0.5)))
         assertTrue(shown.contains("нет в портфеле"))
-        assertTrue(shown.last().startsWith("Балансы бирж показаны для сверки"))
+        assertTrue(shown.last().startsWith("Балансы биржи входят в стоимость портфеля, в котором она подключена. "))
+        assertTrue(shown.last().endsWith("Если те же монеты записаны и покупками, они посчитаны дважды."))
         // A fresh snapshot is not reloaded: the refresh button stays enabled.
         assertTrue(UiNodes.find(root, "Обновить")!!.enabled)
     }

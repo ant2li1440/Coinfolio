@@ -8,6 +8,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.SettingsRepository
+import com.coinfolio.portfolio.domain.AssetLine
+import com.coinfolio.portfolio.domain.AssetList
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import java.util.Locale
@@ -60,24 +62,27 @@ class PortfolioViewModel(private val saved: SavedStateHandle, private val settin
         exchangesShown = false
     }
 
-    /** Rows of [snapshot] in the chosen order that match the search; fully sold coins live elsewhere. */
-    fun rows(snapshot: PortfolioAnalytics.Snapshot, names: AssetNames): List<PortfolioAnalytics.Row> =
-        rows(snapshot, sort, query, names)
+    /**
+     * Lines of [assets] in the chosen order that match the search; a coin sold in full lives elsewhere, unless an
+     * exchange holds some of it.
+     */
+    fun lines(assets: AssetList, names: AssetNames): List<AssetLine> = lines(assets, sort, query, names)
 
     companion object {
         private const val KEY_QUERY = "portfolioQuery"
         private const val KEY_SEARCH = "searchVisible"
         private const val KEY_EXCHANGES = "exchangesShown"
 
-        @JvmStatic fun rows(snapshot: PortfolioAnalytics.Snapshot, sort: String, query: String,
-                            names: AssetNames): List<PortfolioAnalytics.Row> {
+        /**
+         * The lines of [assets] in the order of [sort] that [query] matches: by the coin's name or ticker, as
+         * [names] has them, or by the ticker an exchange calls it.
+         */
+        @JvmStatic fun lines(assets: AssetList, sort: String, query: String, names: AssetNames): List<AssetLine> {
             val needle = query.trim().lowercase(Locale.ROOT)
-            return PortfolioAnalytics.sorted(snapshot, sort).filter { row ->
-                val h = row.holding
-                val sold = h != null && h.balanceValid && h.quantity == 0.0 && h.purchasedQuantity > 0
-                val a = names.of(row.coin)
-                !sold && (a.name.lowercase(Locale.ROOT).contains(needle) ||
-                    a.symbol.lowercase(Locale.ROOT).contains(needle))
+            return assets.sorted(sort).filter { line ->
+                val coin = line.coin?.let { names.of(it) }
+                val called = listOfNotNull(coin?.name, coin?.symbol, line.ticker)
+                (!line.soldOut || line.held.isNotEmpty()) && called.any { it.lowercase(Locale.ROOT).contains(needle) }
             }
         }
 

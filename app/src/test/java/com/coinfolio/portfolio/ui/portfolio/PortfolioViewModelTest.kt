@@ -6,6 +6,8 @@ import com.coinfolio.portfolio.AppContainer
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.data.SettingsRepository
+import com.coinfolio.portfolio.domain.AssetList
+import com.coinfolio.portfolio.domain.ExchangeBalance
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import org.junit.Assert.assertEquals
@@ -28,6 +30,7 @@ class PortfolioViewModelTest {
         when (id) {
             "bitcoin" -> Portfolio.Asset("bitcoin", "BTC", "Bitcoin", "₿")
             "ethereum" -> Portfolio.Asset("ethereum", "ETH", "Ethereum", "Ξ")
+            "tether" -> Portfolio.Asset("tether", "USDT", "Tether", "₮")
             else -> Portfolio.Asset(id, "SOL", "Solana", "◎")
         }
     }
@@ -49,17 +52,69 @@ class PortfolioViewModelTest {
 
     private fun model(saved: SavedStateHandle = SavedStateHandle()) = PortfolioViewModel(saved, settings)
 
+    /** The portfolio's own assets: no exchange holds anything. */
+    private fun own() = AssetList.of(snapshot(), emptyList(), { null }, emptyMap())
+
+    /**
+     * With what the exchanges hold. Binance: 1 BTC, 3 SOL (the coin sold in full), 400 USDT and 3 of a token it does
+     * not price. OKX: 5 ETH. Tether is third by market rank, ahead of solana, and worth less than the solana held.
+     */
+    private fun held(): AssetList {
+        val balances = listOf(
+            ExchangeBalance("binance", "BTC", 1.0, 60_100.0),
+            ExchangeBalance("binance", "SOL", 3.0, 151.0),
+            ExchangeBalance("binance", "USDT", 400.0, 1.0),
+            ExchangeBalance("binance", "XYZ", 3.0, null),
+            ExchangeBalance("okx", "ETH", 5.0, 3_010.0),
+        )
+        val coins = mapOf("BTC" to "bitcoin", "ETH" to "ethereum", "SOL" to "solana", "USDT" to "tether")
+        return AssetList.of(snapshot(), balances, { coins[it] }, mapOf("tether" to 3))
+    }
+
     @Test fun soldCoinsLeaveTheListAndSearchMatchesNameOrTicker() {
         val m = model()
-        assertEquals(listOf("bitcoin", "ethereum"), m.rows(snapshot(), names).map { it.coin })
+        assertEquals(listOf("bitcoin", "ethereum"), m.lines(own(), names).map { it.coin })
         m.query = "  eth "
-        assertEquals(listOf("ethereum"), m.rows(snapshot(), names).map { it.coin })
+        assertEquals(listOf("ethereum"), m.lines(own(), names).map { it.coin })
         m.query = "BITC"
-        assertEquals(listOf("bitcoin"), m.rows(snapshot(), names).map { it.coin })
+        assertEquals(listOf("bitcoin"), m.lines(own(), names).map { it.coin })
         m.query = "sol"
-        assertEquals(emptyList<String>(), m.rows(snapshot(), names).map { it.coin })
+        assertEquals(emptyList<String>(), m.lines(own(), names).map { it.coin })
         assertEquals("Активы не найдены", Texts.get(context, PortfolioViewModel.emptyMessage(m.query)))
         assertEquals("Начните с первой покупки", Texts.get(context, PortfolioViewModel.emptyMessage(" ")))
+    }
+
+    /**
+     * What the exchanges hold is listed with the coins, each asset once: a coin sold in full is back while an
+     * exchange holds some, and an asset that is no coin the app knows goes by its ticker.
+     */
+    @Test fun whatTheExchangesHoldIsListedWithTheCoins() {
+        val m = model()
+        // By value: 90 100, 21 050, 453, 400, and the one without a price last.
+        assertEquals(
+            listOf("bitcoin", "ethereum", "solana", "tether", "exchange:XYZ"),
+            m.lines(held(), names).map { it.key },
+        )
+        m.sort = PortfolioAnalytics.SORT_RANK
+        assertEquals(
+            "By market rank: 1, 2, 3, 5, and the one without a rank last",
+            listOf("bitcoin", "ethereum", "tether", "solana", "exchange:XYZ"),
+            m.lines(held(), names).map { it.key },
+        )
+    }
+
+    @Test fun theSearchFindsWhatTheExchangesHoldByNameOrTicker() {
+        val m = model()
+        m.query = "sol"
+        assertEquals("Sold in full, and held by an exchange", listOf("solana"), m.lines(held(), names).map { it.key })
+        m.query = "usdt"
+        assertEquals(listOf("tether"), m.lines(held(), names).map { it.key })
+        m.query = "Tether"
+        assertEquals(listOf("tether"), m.lines(held(), names).map { it.key })
+        m.query = "xy"
+        assertEquals("By the exchange's ticker", listOf("exchange:XYZ"), m.lines(held(), names).map { it.key })
+        m.query = "binance"
+        assertEquals("Not by the exchange", emptyList<String>(), m.lines(held(), names).map { it.key })
     }
 
     @Test fun sortIsSavedInTheDeviceFileUnderItsOldKey() {

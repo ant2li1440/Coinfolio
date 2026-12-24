@@ -35,7 +35,8 @@ import java.util.Set;
 /**
  * The exchanges connected read-only, on two pages. «Биржи», in the settings, is where an exchange is connected and
  * disconnected: it shows no balance. The page of one exchange, opened from the home page, shows what that exchange
- * holds next to what the portfolio records, and no other exchange. Never part of the total.
+ * holds next to what the portfolio records, and no other exchange. What an exchange holds is part of the value of
+ * the portfolio it is counted in (the one it was connected in), and of no figure of its result.
  * Compose draws the pages ([ExchangesPage]); the forms for connecting and disconnecting are dialogs.
  * The connect form is kept across a recreation (FormMemory) without its keys, which are never kept.
  */
@@ -194,6 +195,16 @@ final class ExchangesScreen {
     void refreshStale() {
         for (String exchange : Exchanges.ALL) {
             if (Exchanges.connected(activity, exchange) && outdated(exchange)) refresh(exchange);
+        }
+    }
+
+    /**
+     * As [refreshStale], for the exchanges counted in the open portfolio alone: the home page's coins show what
+     * these hold, and are drawn again as each answer comes.
+     */
+    void refreshCounted() {
+        for (String exchange : Exchanges.ALL) {
+            if (Exchanges.countedIn(activity, exchange, host.activeBook()) && outdated(exchange)) refresh(exchange);
         }
     }
 

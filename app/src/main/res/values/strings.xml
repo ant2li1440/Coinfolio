@@ -144,6 +144,21 @@
     <!-- What a screen reader hears for a coin's price. %1$s: the coin's ticker, "BTC"; %2$s: its price, "$64 000". -->
     <string name="unit_price_said">Цена одной %1$s: %2$s</string>
     <string name="check_balance">Проверьте остаток</string>
+    <!-- Home, what the portfolio's exchanges hold. Under the figures: their part of the value (%1$s: the amount). -->
+    <string name="held_in_value">В стоимости — %1$s на биржах. Цена покупки этих монет неизвестна, поэтому в «Инвестировано», в результат и на график они не входят.</string>
+    <!-- After it: the exchanges' assets without a price (%1$s: their tickers). -->
+    <string name="held_unpriced">" Без цены, в стоимость не вошли: %1$s."</string>
+    <!-- Under the row of an asset that only the exchanges hold: with a price, and without one. -->
+    <string name="held_note">Цена покупки неизвестна</string>
+    <string name="held_no_price_note">Нет цены — в стоимость не входит</string>
+    <!-- Under the row of a coin the portfolio records and the exchanges hold (%1$s: how much they hold, «1 BTC»; %2$s: the exchanges). -->
+    <string name="held_too_note">В т. ч. %1$s на %2$s — возможен двойной счёт</string>
+    <!-- What a screen reader says of the row of an asset only the exchanges hold (%1$d: its place; %2$s: how much, «1,2 BNB»; %3$s: the exchanges; %4$s: its value; %5$s: the note under it; %6$s: what a tap does). -->
+    <string name="held_row_said">Позиция %1$d. %2$s на %3$s. Стоимость %4$s. %5$s. %6$s</string>
+    <string name="open_exchange_said">Открыть биржу</string>
+    <string name="open_asset_said">Открыть актив</string>
+    <!-- The title of the list of the exchanges that hold an asset (%1$s: its ticker). -->
+    <string name="held_on_exchanges">%1$s на биржах</string>
     <string name="value_unavailable">недоступна</string>
     <!-- What a screen reader hears for a coin's row. %1$d: its place in the list; %2$s: the coin's name, "Bitcoin";
          %3$s: its ticker, "BTC"; %4$s: its value, "$1 200" or «недоступна»; %5$s: its result, "+$200". -->
@@ -356,7 +371,7 @@
 
     <!-- «Биржи»: the page, an exchange on it, and its connect and disconnect dialogs. -->
     <string name="exchanges_intro">Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить средства. Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.</string>
-    <string name="exchanges_footer">Балансы бирж показаны для сверки и не прибавляются к стоимости портфеля: купленные там монеты уже учитываются вашими покупками.</string>
+    <string name="exchanges_footer">Балансы биржи входят в стоимость портфеля, в котором она подключена. Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
     <string name="connected_read_only">Подключена · только чтение</string>
     <string name="not_connected">Не подключена</string>
     <!-- %1$s: the exchange (Binance, OKX). -->

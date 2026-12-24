@@ -42,11 +42,12 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The whole home page in the real MainActivity, as it is drawn: the portfolio's top over its picture, its figures,
  * «Что произошло сегодня», «Другие активы», the tabs, and under «Активы» the assets and the sections under them; with
- * the amounts hidden, before the portfolio is loaded, with the search open, and for a long portfolio (more than
- * twelve coins), whose coins are a list of rows; and under «Биржи» the connected exchange, the page before the
- * portfolio is loaded, and, for the long portfolio, the page with no exchange connected; in the light and dark
- * themes and in English, every pixel of the window at the page's top and at its end, as recorded in home-page/. The
- * page drawn again and the page given new prices keep their place, a long portfolio's list too.
+ * the amounts hidden, before the portfolio is loaded, with the search open, with what the exchange holds counted in
+ * the portfolio, and for a long portfolio (more than twelve coins), whose coins are a list of rows; and under
+ * «Биржи» the connected exchange, the page before the portfolio is loaded, and, for the long portfolio, the page
+ * with no exchange connected; in the light and dark themes and in English, every pixel of the window at the page's
+ * top and at its end, as recorded in home-page/. The page drawn again and the page given new prices keep their
+ * place, a long portfolio's list too.
  *
  * The app is HistoryScreen's: its prices and clock are fixed, so the pictures do not depend on today. The coins'
  * logos are not loaded (the loader is closed), so a coin's sign is its letter, as before a logo comes; the picture
@@ -66,7 +67,7 @@ class HomePageLookTest {
     /**
      * A state of the page: what is [set] over HistoryScreen's clear state, the search open with [query] in it (closed
      * when null), the portfolio made [longer] by ten coins, and whether the page is longer than the screen ([long]:
-     * its end is recorded too); and which of the page's lists is [shown].
+     * its end is recorded too); and which of the page's lists is [shown], with what of the exchange.
      */
     private class Scene(
         val name: String,
@@ -77,8 +78,12 @@ class HomePageLookTest {
         val shown: Shown = Shown.COINS,
     )
 
-    /** The list under the tabs: the coins, or the exchanges with Binance connected ([EXCHANGE]) or none. */
-    private enum class Shown { COINS, EXCHANGE, NO_EXCHANGE }
+    /**
+     * The list under the tabs: the coins, with Binance counted in another portfolio, as the fixture has it ([COINS]),
+     * or in this one, so what it holds is in the value and among the coins ([COINS_WITH_EXCHANGE]); or the exchanges,
+     * with Binance connected ([EXCHANGE]) or none.
+     */
+    private enum class Shown { COINS, COINS_WITH_EXCHANGE, EXCHANGE, NO_EXCHANGE }
 
     @After fun stop() {
         screen.stop()
@@ -133,11 +138,13 @@ class HomePageLookTest {
         val model = fixture.activity.models.portfolioModel()
         model.query = scene.query ?: ""
         model.searchVisible = scene.query != null
-        model.exchangesShown = scene.shown != Shown.COINS
+        model.exchangesShown = scene.shown == Shown.EXCHANGE || scene.shown == Shown.NO_EXCHANGE
         // Binance's key, as the fixture keeps it, or none.
         val keys = RuntimeEnvironment.getApplication().getSharedPreferences(KEYS, Context.MODE_PRIVATE).edit()
         val none = scene.shown == Shown.NO_EXCHANGE
         (if (none) keys.remove("binance") else keys.putString("binance", "fixture")).commit()
+        val counted = scene.shown == Shown.COINS_WITH_EXCHANGE
+        Exchanges.setBook(fixture.activity, Exchanges.BINANCE, if (counted) null else ScreensVisualTest.ELSEWHERE)
         screen.open(Page.HOME, null, scene.set, false, ::settle)
         fixture.activity.window.decorView.findFocus()?.clearFocus()
         settle()
@@ -343,6 +350,7 @@ class HomePageLookTest {
             Scene("hidden", set = mapOf("balancesHidden" to true)),
             Scene("loading", set = mapOf("purchasesLoaded" to false), long = false),
             Scene("search", query = "eth"),
+            Scene("held", shown = Shown.COINS_WITH_EXCHANGE),
             Scene("exchanges", long = false, shown = Shown.EXCHANGE),
             Scene("exchanges-loading", mapOf("purchasesLoaded" to false), long = false, shown = Shown.EXCHANGE),
             LONG,

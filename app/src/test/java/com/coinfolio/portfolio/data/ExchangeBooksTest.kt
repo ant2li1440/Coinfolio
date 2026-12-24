@@ -141,6 +141,29 @@ class ExchangeBooksTest {
         assertTrue(Exchanges.countedIn(context, Exchanges.KRAKEN, null))
     }
 
+    /** What a portfolio's exchanges hold: those counted in it, one after another, as each was last read. */
+    @Test fun aPortfolioHoldsWhatItsExchangesHeldWhenLastRead() {
+        for (exchange in listOf(Exchanges.OKX, Exchanges.BINANCE, Exchanges.KRAKEN)) connectedBefore(exchange)
+        Exchanges.setBook(context, Exchanges.BINANCE, null)
+        Exchanges.setBook(context, Exchanges.OKX, null)
+        Exchanges.setBook(context, Exchanges.KRAKEN, "b1")
+
+        val main = Exchanges.heldIn(context, null)
+
+        assertEquals(listOf("binance", "binance", "okx", "okx"), main.map { it.exchange })
+        assertEquals(listOf("BTC", "USDT", "BTC", "USDT"), main.map { it.ticker })
+        assertEquals(listOf(0.25, 100.0, 0.25, 100.0), main.map { it.quantity })
+        assertEquals(30_200.0, main.sumOf { it.value!! }, 0.0)
+        assertEquals(listOf("kraken", "kraken"), Exchanges.heldIn(context, "b1").map { it.exchange })
+        assertEquals("No exchange is counted there", 0, Exchanges.heldIn(context, "b2").size)
+        // Connected and not read yet: it holds nothing known.
+        store.edit().remove("snapshot/okx").commit()
+        assertEquals(listOf("binance", "binance"), Exchanges.heldIn(context, null).map { it.exchange })
+        // Disconnected: gone from its portfolio.
+        Exchanges.disconnect(context, Exchanges.BINANCE)
+        assertEquals(0, Exchanges.heldIn(context, null).size)
+    }
+
     /** Disconnected and connected again, the exchange is as one never counted: the next portfolio takes it. */
     @Test fun disconnectingForgetsThePortfolio() {
         connectedBefore(Exchanges.BINANCE)
