@@ -106,6 +106,27 @@ class DisplaySeriesGoldenTest {
         assertEquals("now, at the live quote", 45_600.0, euros(hours.last().value), 0.005)
     }
 
+    /**
+     * A coin the portfolio has no records of has its price alone (WatchSeries), a past day's at that day's rate as
+     * above: €87 300, €98 000 and €75 200, and €91 200 now. The last 24 hours stay at today's rate, and in dollars
+     * the closes are as they came.
+     */
+    @Test fun aCoinWithoutRecordsHasItsPriceAtTheRateOfEachDay() {
+        val watched = DisplaySeries.watch(daily, hourly, live, now, now, "bitcoin", display("EUR", rate))
+        val days = days(watched)
+        assertEquals(listOf(87_300.0, 98_000.0, 75_200.0, 91_200.0), days.map { it.price!! * rate }.map(::cents))
+        assertEquals(listOf(false, false, false, false), days.map { it.valued() })
+        assertEquals(true, watched.frame(PerformanceSeries.H_ALL).prices)
+        watched.frame(PerformanceSeries.H_DAY).points.dropLast(1).forEach { assertEquals(80_000.0, it.price!!, 0.0) }
+        val dollars = DisplaySeries.watch(daily, hourly, live, now, now, "bitcoin", display("USD", 1.0))
+        assertEquals(listOf(90_000.0, 100_000.0, 80_000.0, 95_000.0), days(dollars).map { it.price })
+        // A coin nothing is known of has now alone, without a price.
+        val unknown = days(DisplaySeries.watch(daily, hourly, live, now, now, "ethereum", display("EUR", rate)))
+        assertEquals(listOf<Double?>(null), unknown.map { it.price })
+        val nothing = days(DisplaySeries.watch(null, null, null, 0, now, "bitcoin", display("EUR", rate)))
+        assertEquals(listOf<Double?>(null), nothing.map { it.price })
+    }
+
     /** In dollars, and without today's rate, the chart is the one in dollars: the closes are not even copied. */
     @Test fun inDollarsOrWithoutTodaysRateTheChartIsInDollars() {
         assertSame(daily, DisplaySeries.closes(daily, display("USD", 1.0)))

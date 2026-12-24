@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
+import com.coinfolio.portfolio.domain.WatchSeries
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -80,6 +81,66 @@ class ChartPanelTest {
         val buys = listOf(Portfolio.Purchase("p1", "bitcoin", 1.0, 90.0, "2025-01-10", 90.0))
         return PerformanceSeries.build(buys, emptyList(), mapOf("bitcoin" to daily), emptyMap(),
             mapOf("bitcoin" to 100.0), now - 60_000, now, null).frame(horizon)
+    }
+
+    /** A date is picked on the chart [key], as a tap or the calendar picks it: the chart drawn next shows it. */
+    private fun pick(key: String, date: String) {
+        @Suppress("UNCHECKED_CAST")
+        val dates = ChartPanel::class.java.getDeclaredField("dates").apply { isAccessible = true }
+            .get(panel) as MutableMap<String, Long>
+        dates[key] = (LocalDate.parse(date).toEpochDay() + 1) * 86_400_000L - 1
+    }
+
+    /**
+     * A point of the chart of prices (a coin the portfolio has no records of) says its price and how it has changed
+     * since the first of the period: a price carried over a missing close is said to be the last known, and a day
+     * without a price says there is no quote. Nothing of a value, a balance or a result is said.
+     */
+    @Test fun aPointOfTheChartOfPricesSaysThePriceAndItsChange() {
+        val now = LocalDate.parse("2025-03-01").toEpochDay() * 86_400_000L + 12 * 3_600_000L
+        val daily = HashMap<String, Double>()
+        var d = LocalDate.parse("2025-01-01")
+        while (d.isBefore(LocalDate.parse("2025-03-01"))) { daily[d.toString()] = 100.0; d = d.plusDays(1) }
+        daily["2025-01-01"] = 80.0
+        // No closes from 1 to 10 February: seven days carry the close of 31 January, three have no price.
+        (1..10).forEach { daily.remove("2025-02-%02d".format(it)) }
+        val frame = WatchSeries.build(daily, emptyMap(), 120.0, now - 60_000, now, "binancecoin").frame("all")
+        fun shown(date: String?): List<String> {
+            date?.let { pick("asset/binancecoin/all", it) }
+            val full = LinearLayout(activity)
+            val block = panel.render(frame, "binancecoin", "asset/binancecoin/all", ChartType.PRICE)
+            full.addView(blockView(activity, block), LinearLayout.LayoutParams(-1, -2))
+            return texts(full)
+        }
+
+        val last = shown(null)
+        assertTrue("$last", last.contains("Сейчас · 01.03.2025\u00A012:00\u00A0UTC"))
+        assertTrue("$last", last.contains(Formats.unitPrice(120.0)))
+        assertTrue("$last", last.contains("Изменение цены за период ${Formats.signedPercent(50.0)}"))
+        assertTrue("$last", last.contains(ABOUT_PRICES))
+        assertEquals(emptyList<String>(), last.filter { it.contains("Стоимость") || it.contains("Остаток") })
+
+        val carried = shown("2025-02-03")
+        assertTrue("$carried", carried.contains("03.02.2025"))
+        assertTrue("$carried", carried.contains(Formats.unitPrice(100.0)))
+        val change = "Изменение цены за период ${Formats.signedPercent(25.0)}"
+        assertTrue("$carried", carried.contains("$change\nПо последней известной цене"))
+
+        val none = shown("2025-02-09")
+        assertTrue("$none", none.contains("09.02.2025"))
+        assertTrue("$none", none.contains("Нет цены"))
+        assertTrue("$none", none.contains("Котировки на эту дату нет"))
+        assertEquals(emptyList<String>(), none.filter { it.startsWith("Изменение цены") })
+    }
+
+    /** The chart of a coin with records keeps its own facts and explanation, whatever the chart. */
+    @Test fun theChartOfACoinWithRecordsSaysNothingOfAPriceChange() {
+        val full = LinearLayout(activity)
+        val block = panel.render(frame("all"), "bitcoin", "asset/bitcoin/all", ChartType.PRICE)
+        full.addView(blockView(activity, block), LinearLayout.LayoutParams(-1, -2))
+        val shown = texts(full)
+        assertTrue("$shown", shown.contains(ChartPanel.explanation(activity, ChartType.PRICE)))
+        assertEquals(emptyList<String>(), shown.filter { it.startsWith("Изменение цены") || it == ABOUT_PRICES })
     }
 
     @Test fun titlesAndExplanationsForEveryChart() {
@@ -241,5 +302,9 @@ class ChartPanelTest {
     private companion object {
         /** The calendar is an icon button: a 48dp square. */
         const val CALENDAR_DP = 48
+
+        /** Under the chart of prices of a coin without records. */
+        const val ABOUT_PRICES =
+            "Цена монеты за период. Покупок этой монеты в портфеле нет, поэтому безубыточности и результата нет."
     }
 }

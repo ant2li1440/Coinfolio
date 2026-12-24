@@ -63,6 +63,24 @@ final class HistoryCharts {
         default int dayRatesRevision() {
             return 0;
         }
+        /**
+         * What the exchanges counted in the open portfolio priced one [coin] at when they were last read; null, as
+         * by default, when none holds it with a price.
+         */
+        default Held held(String coin) {
+            return null;
+        }
+    }
+
+    /** A price in USD an exchange gave [at] a moment: what a coin without records is worth now. */
+    static final class Held {
+        final double price;
+        final long at;
+
+        Held(double price, long at) {
+            this.price = price;
+            this.at = at;
+        }
     }
 
     static final String[] HISTORY_HORIZONS = {"1d", "7d", "1m", "3m", "1y", "3y", "all"};
@@ -129,6 +147,8 @@ final class HistoryCharts {
     /** The panel with the chart on screen and the coin it is of (null: the portfolio's); null without a chart. */
     private HistoryPanel panelInView;
     private String coinInView;
+    /** The coin without records whose chart is on the screen drawn last; null without such a chart. */
+    private String watchInView;
     /** Profit chart in percent of the money put in instead of dollars. */
     private boolean profitPercent;
     private ChartType portfolioChart = ChartType.VALUE;
@@ -223,6 +243,7 @@ final class HistoryCharts {
     void beforeRender() {
         scopeInView = null;
         panelInView = null;
+        watchInView = null;
         downloads.forgetProgressLabel();
     }
 
@@ -281,17 +302,36 @@ final class HistoryCharts {
         downloads.cancel();
     }
 
-    /** Past prices for the ledger's coins, once an hour and again when the network returns. */
+    /**
+     * Past prices for the ledger's coins, and for the coin without records whose chart is on screen ([watchInView]),
+     * once an hour and again when the network returns.
+     */
     void requestAutomatic() {
         long now = chartClock.getAsLong();
-        downloads.request(now, historicalRevision + "/" + now / 3_600_000L, hourly());
+        String key = historicalRevision + "/" + now / 3_600_000L + (watchInView == null ? "" : "/" + watchInView);
+        downloads.request(now, key, hourly(), watchInView);
+    }
+
+    /**
+     * [coin] is watched, not recorded: the portfolio has no purchase and no operation of it (an exchange holds it
+     * alone), so its history is its prices (WatchSeries) and its chart the price's.
+     */
+    private boolean watched(String coin) {
+        if (coin == null) return false;
+        for (Portfolio.Purchase p : host.purchases()) if (coin.equals(p.coin)) return false;
+        for (Portfolio.BalanceOperation o : host.operations()) if (coin.equals(o.coin)) return false;
+        return true;
     }
 
     private PreparedChart prepare(String scope, String coin) {
         long now = chartClock.getAsLong();
         DisplayLedger.Display display = host.display();
+        boolean watch = watched(coin);
+        // A coin without records that the portfolio has no quote of is worth now what its exchanges say.
+        Held held = watch && host.quotes().get(coin) == null ? host.held(coin) : null;
         String key = scope + "/" + historicalRevision + "/" + downloads.revision() + "/" + now / 3_600_000 + "/"
-                + host.quoteTime() + "/" + display.code + "/" + display.now + "/" + host.dayRatesRevision();
+                + host.quoteTime() + "/" + display.code + "/" + display.now + "/" + host.dayRatesRevision()
+                + (held == null ? "" : "/" + held.price + "@" + held.at);
         PreparedChart previous = readyCharts.get(scope);
         if (previous != null && previous.key.equals(key) || key.equals(pendingChart)) return previous;
         Background.cancel(chartCalculation);
@@ -301,7 +341,8 @@ final class HistoryCharts {
         Map<String, Map<String, Double>> daily = downloads.daily();
         Map<String, Map<Long, Double>> hourly = downloads.hourly();
         Map<String, Double> live = new HashMap<>(host.quotes());
-        long at = host.quoteTime();
+        if (held != null) live.put(coin, held.price);
+        long at = held == null ? host.quoteTime() : held.at;
         // Every change that makes this chart stale cancels the calculation: another ledger or account
         // (invalidate, resetAccount), another chart or display currency or rates (here), a page without it
         // (afterRender), the screen (destroy).
@@ -309,8 +350,9 @@ final class HistoryCharts {
         chartCalculation = reconstructionWork.submit(owner(), () -> {
             Calculated chart = new Calculated();
             try {
-                PerformanceSeries series = DisplaySeries.build(buys, operations, daily, hourly, live, at, now,
-                        coin, display);
+                PerformanceSeries series = watch
+                        ? DisplaySeries.watch(daily, hourly, live, at, now, coin, display)
+                        : DisplaySeries.build(buys, operations, daily, hourly, live, at, now, coin, display);
                 for (String horizon : HISTORY_HORIZONS) chart.frames.put(horizon, series.frame(horizon));
                 chart.series = series;
             } catch (RuntimeException invalid) {
@@ -359,7 +401,8 @@ final class HistoryCharts {
         }
         String scope = coin == null ? "portfolio" : "asset/" + coin;
         scopeInView = scope;
-        if (!host.purchases().isEmpty() || !host.operations().isEmpty()) requestAutomatic();
+        watchInView = watched(coin) ? coin : null;
+        if (!host.purchases().isEmpty() || !host.operations().isEmpty() || watchInView != null) requestAutomatic();
         PreparedChart ready = prepare(scope, coin);
         if (ready == null) {
             panel.note(Texts.get(activity, R.string.preparing_history), 12, muted);
@@ -386,8 +429,8 @@ final class HistoryCharts {
      * show. [stretched]: it takes the place of the chart on screen as two fingers stretch it.
      */
     private ChartBlock block(PerformanceSeries.Frame frame, String coin, boolean stretched) {
-        if (frame.firstValued() == null) return null;
-        ChartType type = coin == null ? portfolioChart : coinChart;
+        if (frame.firstShown() == null) return null;
+        ChartType type = coin == null ? portfolioChart : frame.prices ? ChartType.PRICE : coinChart;
         if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
         return host.chart().render(frame, coin, scopeInView + "/" + period(), type, stretch, stretched);
     }
@@ -420,7 +463,10 @@ final class HistoryCharts {
         return to.getTick();
     }
 
-    /** The periods and the chart types at the head of the panel; no period is the chosen one of a stretched chart. */
+    /**
+     * The periods and the chart types at the head of the panel; no period is the chosen one of a stretched chart. A
+     * coin without records has the one chart, of its price, so no types to choose from.
+     */
     private HistoryControlRows controls(String coin) {
         List<String> horizons = Arrays.asList(HISTORY_HORIZONS);
         int selected = Math.max(0, horizons.indexOf(historicalHorizon));
@@ -433,7 +479,7 @@ final class HistoryCharts {
             historicalHorizon = HISTORY_HORIZONS[index];
             historicalWindow = 0;
             host.render();
-        }, chartTypes(coin));
+        }, watched(coin) ? null : chartTypes(coin));
     }
 
     /**

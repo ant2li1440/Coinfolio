@@ -259,6 +259,56 @@ class HomeHeldAssetsTest {
         return texts(page())
     }
 
+    /**
+     * What is under «История» on the page of [coin], once its chart is calculated: off the main thread, and the page
+     * is drawn again a moment after it answers, so the main thread's clock moves on while this waits.
+     */
+    private fun history(coin: String): List<String> {
+        var shown = coinPage(coin)
+        var waited = 0
+        while (shown.contains(PREPARING) && waited++ < WAIT_STEPS) {
+            Thread.sleep(WAIT_MS)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(WAIT_MS))
+            idle()
+            shown = texts(page())
+        }
+        return shown.drop(shown.indexOf("История"))
+    }
+
+    /**
+     * The page of a coin the exchange holds alone has the chart of its price: no chart types to choose from, the
+     * exchange's price where the chart ends, and how the price has changed where a coin bought says its value and
+     * result. A coin with purchases keeps its three charts.
+     */
+    @Test fun thePageOfACoinOfTheExchangeAloneHasTheChartOfItsPrice() {
+        countIn(null)
+        val alone = history("binancecoin")
+        assertEquals("No chart types: $alone", emptyList<String>(), alone.filter { it in CHARTS })
+        assertTrue("The exchange's price: $alone", alone.contains(Formats.unitPrice(612.5)))
+        assertTrue("$alone", alone.any { it.startsWith("Изменение цены за период ") })
+        assertTrue("$alone", alone.any { it.startsWith("Цена монеты за период. Покупок этой монеты в портфеле нет") })
+        assertFalse("$alone", alone.contains("За выбранный период пока нет котировок"))
+        assertEquals(
+            listOf("График цены монеты. Коснитесь графика или используйте стрелки, чтобы выбрать дату."),
+            UiNodes.all(page()).map { it.description }.filter { it.startsWith("График") },
+        )
+
+        val bought = history("bitcoin")
+        assertEquals(CHARTS, bought.filter { it in CHARTS })
+        assertFalse("$bought", bought.any { it.startsWith("Изменение цены за период ") })
+    }
+
+    /**
+     * An exchange counted in another portfolio gives the chart no price: the coin has its chart types hidden all the
+     * same (the portfolio has no records of it), and without a price of any day the panel says there are no quotes.
+     */
+    @Test fun withoutAPriceTheChartOfACoinWithoutRecordsSaysThereAreNoQuotes() {
+        val nothing = history("binancecoin")
+        assertEquals(emptyList<String>(), nothing.filter { it in CHARTS })
+        assertTrue("$nothing", nothing.contains("За выбранный период пока нет котировок"))
+        assertFalse("$nothing", nothing.any { it.startsWith("Изменение цены за период ") })
+    }
+
     /** With the amounts hidden the page of a coin of the exchange alone shows no sum and no quantity. */
     @Test fun thePageOfACoinOfTheExchangeAloneHidesItsAmounts() {
         countIn(null)
@@ -555,6 +605,12 @@ class HomeHeldAssetsTest {
 
     private companion object {
         const val DRAIN_MS = 500L
+
+        /** The chart types a coin with purchases chooses from, and what the panel says while a chart is counted. */
+        val CHARTS = listOf("Цена", "Стоимость", "Прибыль")
+        const val PREPARING = "Подготавливаем историю…"
+        const val WAIT_STEPS = 1000
+        const val WAIT_MS = 10L
 
         /** How each row of the coins is said to begin, and the tab over them. */
         /** «На биржах» on a coin's page: the heading, the exchange's three texts and the note. */

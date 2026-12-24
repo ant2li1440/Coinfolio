@@ -744,6 +744,8 @@
     <string name="profit_chart_about">Прибыль = стоимость − вложено. Докупки не дают скачков.</string>
     <string name="return_chart_about">Прибыль в процентах от вложенных денег. Докупки не дают скачков.</string>
     <string name="price_chart_about">Точки — ваши покупки. Цена выше линии безубыточности — позиция в плюсе.</string>
+    <!-- Under the price chart of a coin the portfolio has no records of (held by an exchange alone). -->
+    <string name="prices_chart_about">Цена монеты за период. Покупок этой монеты в портфеле нет, поэтому безубыточности и результата нет.</string>
     <string name="value_chart_about">Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток.</string>
     <!-- %1$s: the moment, "01.03.2025 23:30 UTC". -->
     <string name="now_at">Сейчас · %1$s</string>
@@ -753,6 +755,10 @@
     <string name="facts_value_invested">Стоимость %1$s · Вложено %2$s</string>
     <!-- %1$s: the profit; %2$s: it in percent. -->
     <string name="facts_profit">\nПрибыль %1$s (%2$s)</string>
+    <!-- The fact of a point of such a chart: how the price has changed since the start of the period (%1$s: in percent); and that it is a carried one. -->
+    <string name="facts_price_change">Изменение цены за период %1$s</string>
+    <string name="facts_no_price">Котировки на эту дату нет</string>
+    <string name="facts_price_carried">\nПо последней известной цене</string>
     <string name="facts_period_return">" · Доходность портфеля за период %1$s"</string>
     <!-- %1$s: the coins held; %2$s: the price. -->
     <string name="facts_balance_price">\nОстаток %1$s · Цена %2$s</string>
@@ -782,6 +788,7 @@
     <string name="profit_chart_said">График прибыли и убытка в долларах</string>
     <string name="return_chart_said">График доходности в процентах</string>
     <string name="price_chart_said">График цены монеты с ценой безубыточности и покупками</string>
+    <string name="prices_chart_said">График цены монеты</string>
     <string name="value_chart_said">График стоимости и вложенной суммы</string>
     <!-- %1$s: what the chart shows. -->
     <string name="chart_spoken">%1$s. Коснитесь графика или используйте стрелки, чтобы выбрать дату.</string>
@@ -800,6 +807,10 @@
     <string name="no_quotes_hours">Нет котировок для %1$s в %2$d ч. — эти дни посчитаны без них (и стоимость, и вложения).</string>
     <string name="no_quotes_days">Нет котировок для %1$s в %2$d дн. — эти дни посчитаны без них (и стоимость, и вложения).</string>
     <!-- %1$s: the coins whose gaps were filled. -->
+    <!-- Under such a chart: %1$d points of it have no price; and that gaps were filled. -->
+    <string name="prices_missing_days">Нет цены за %1$d дн. — на графике разрыв.</string>
+    <string name="prices_missing_hours">Нет цены за %1$d ч. — на графике разрыв.</string>
+    <string name="prices_gaps_filled">Пропуски до 7 дней заполнены последней известной ценой.</string>
     <string name="quote_gaps_filled">Пропуски котировок до 7 дней заполнены последней известной ценой (%1$s).</string>
     <string name="history_sources">Источники: Binance, Coinbase, CoinGecko · дни по UTC</string>
     <string name="history_offline">Без сети · сохранённая история</string>

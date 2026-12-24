@@ -365,7 +365,7 @@ class CoinPageLookTest {
             Scene("loading", set = mapOf("purchasesLoaded" to false), long = false),
             Scene("sold", coin = "dogecoin"),
             Scene(COUNTED),
-            Scene(ALONE, coin = "binancecoin", long = false),
+            Scene(ALONE, coin = HistoryScreen.WATCHED),
         )
     }
 }

@@ -78,7 +78,7 @@ internal class ChartState(
     private val dates = ChartDates(frame, painter, listener)
 
     /** What a screen reader hears: what the chart shows and how to pick a date. */
-    val spoken = description(context, type)
+    val spoken = description(context, type, frame.prices)
 
     /** Share of the plot already drawn; below 1 while the draw-in runs. */
     var progress by mutableFloatStateOf(1f)
@@ -146,11 +146,12 @@ internal class ChartState(
         val Ease = CubicBezierEasing(a = .2f, b = 0f, c = 0f, d = 1f)
 
         /** What a screen reader hears: what the chart shows and how to pick a date. */
-        fun description(context: Context, type: ChartType): String {
+        fun description(context: Context, type: ChartType, prices: Boolean): String {
             val name = when (type) {
                 ChartType.PROFIT -> R.string.profit_chart_said
                 ChartType.RETURN -> R.string.return_chart_said
-                ChartType.PRICE -> R.string.price_chart_said
+                // A chart of prices alone (a coin without records) has no break-even and no purchases to speak of.
+                ChartType.PRICE -> if (prices) R.string.prices_chart_said else R.string.price_chart_said
                 ChartType.VALUE -> R.string.value_chart_said
             }
             return Texts.get(context, R.string.chart_spoken, Texts.get(context, name))

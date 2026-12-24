@@ -86,20 +86,25 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
      */
     private fun daily(): Map<String, Map<String, Double>> {
         val random = Random(SEED)
+        val walks = WALKS.mapValues { (coin, start) -> walk(random, start, QUOTES.getValue(coin)) }
+        // The coin without records walks after the others, so their walks are what they were before it had one.
+        return walks + (WATCHED to walk(random, WATCHED_START, WATCHED_PRICE))
+    }
+
+    /** A walk of daily prices from [start] on [FIRST_DAY] to the day before [TODAY], ending at [last]. */
+    private fun walk(random: Random, start: Double, last: Double): Map<String, Double> {
         val end = LocalDate.parse(TODAY)
-        return WALKS.mapValues { (coin, start) ->
-            val series = LinkedHashMap<String, Double>()
-            var price = start
-            var day = LocalDate.parse(FIRST_DAY)
-            while (day.isBefore(end)) {
-                price *= 1 + random.nextGaussian() * STEP + DRIFT
-                series[day.toString()] = price
-                day = day.plusDays(1)
-            }
-            // The walk ends at the price now, so the last day joins the line's live end.
-            val scale = QUOTES.getValue(coin) / price
-            series.mapValues { it.value * scale }
+        val series = LinkedHashMap<String, Double>()
+        var price = start
+        var day = LocalDate.parse(FIRST_DAY)
+        while (day.isBefore(end)) {
+            price *= 1 + random.nextGaussian() * STEP + DRIFT
+            series[day.toString()] = price
+            day = day.plusDays(1)
         }
+        // The walk ends at the price now, so the last day joins the line's live end.
+        val scale = last / price
+        return series.mapValues { it.value * scale }
     }
 
     /** Waits until what was read from the disk has arrived: the disk works one task at a time, in order. */
@@ -198,6 +203,14 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
             "the-open-network" to 5.4,
             "chainlink" to 17.0,
         )
+
+        /**
+         * A coin the fixture's portfolio has no records of and no price of its own: the fixture's Binance holds
+         * 1.2 BNB at 612.5. Where its daily walk starts, and the price it ends at, the exchange's.
+         */
+        const val WATCHED = "binancecoin"
+        const val WATCHED_START = 540.0
+        const val WATCHED_PRICE = 612.5
         const val FIRST_DAY = "2025-10-01"
         const val SEED = 7L
         const val STEP = 0.025

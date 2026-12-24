@@ -15,6 +15,7 @@ import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.PageAction;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -57,6 +58,8 @@ final class HistoryDownloads {
         }
     }
 
+    /** How far back the prices of a watched coin are asked for: the longest period offered that is counted in days. */
+    static final int WATCH_YEARS = 3;
     /** How many sessions follow one another by themselves at most: far more than the longest history needs. */
     static final int MAX_FOLLOWING = 40;
     /** How long after a provider's limit has passed it is asked again. */
@@ -153,6 +156,14 @@ final class HistoryDownloads {
      * 24-hour chart is open, so its hours come before the days.
      */
     void request(long now, String key, boolean hourlyFirst) {
+        request(now, key, hourlyFirst, null);
+    }
+
+    /**
+     * As [request], and for [watch] too: a coin the portfolio has no records of, whose price chart is on screen.
+     * Its prices are asked for from [WATCH_YEARS] years back; null for none.
+     */
+    void request(long now, String key, boolean hourlyFirst, String watch) {
         LocalBackups backups = host.backups();
         if (!host.foreground() || backups == null && historyGatewayOverride == null) return;
         boolean online = historyGatewayOverride != null || connected();
@@ -190,6 +201,7 @@ final class HistoryDownloads {
                 token.check();
                 store.importPrevious(activity.getApplicationContext());
                 Map<String, Long> starts = AutomaticHistory.starts(buys, operations);
+                if (watch != null) starts.putIfAbsent(watch, watchStart(now));
                 AutomaticHistory loader = new AutomaticHistory(store, gateway);
                 publish(loader, starts, now, session, token, published);
                 if (online) {
@@ -228,6 +240,12 @@ final class HistoryDownloads {
             if (!follows && completed.status == AutomaticHistory.Status.LIMIT) retryAfterLimit(key, session);
             if (inView.getAsBoolean()) host.requestRender();
         });
+    }
+
+    /** The first second of the history asked for of a watched coin at [now]: midnight UTC, [WATCH_YEARS] back. */
+    static long watchStart(long now) {
+        LocalDate today = LocalDate.ofEpochDay(Math.floorDiv(now, PerformanceSeries.DAY_MS));
+        return today.minusYears(WATCH_YEARS).toEpochDay() * (PerformanceSeries.DAY_MS / 1000);
     }
 
     /**
@@ -284,9 +302,21 @@ final class HistoryDownloads {
         return lines;
     }
 
+    /**
+     * The gaps of a chart of prices alone, which has a price to show ([priced]) or none: how many of its points have
+     * no price ([missing]), or that some are carried ([carried]). A chart with no price at all has said so.
+     */
+    private void gaps(HistoryStatus lines, boolean priced, int missing, int carried, boolean hourly) {
+        int muted = kit.tone(kit.muted);
+        if (!priced) return;
+        if (missing > 0) {
+            lines.note(text(hourly ? R.string.prices_missing_hours : R.string.prices_missing_days, missing), 12, muted);
+        } else if (carried > 0) lines.note(text(R.string.prices_gaps_filled), 11, muted);
+    }
+
     private void fill(HistoryStatus lines, PerformanceSeries.Frame frame, boolean hourly) {
         int muted = kit.tone(kit.muted);
-        PerformanceSeries.Point first = frame.firstValued();
+        PerformanceSeries.Point first = frame.firstShown();
         if (first == null) lines.note(text(hourly ? R.string.no_quotes_24h : R.string.no_quotes_period), 12, muted);
         Set<String> estimated = new TreeSet<>(), excluded = new TreeSet<>();
         int estimatedPoints = 0, excludedPoints = 0;
@@ -300,7 +330,8 @@ final class HistoryDownloads {
                 excluded.addAll(p.excluded);
             }
         }
-        if (excludedPoints > 0) lines.note(text(hourly ? R.string.no_quotes_hours : R.string.no_quotes_days,
+        if (frame.prices) gaps(lines, first != null, excludedPoints, estimatedPoints, hourly);
+        else if (excludedPoints > 0) lines.note(text(hourly ? R.string.no_quotes_hours : R.string.no_quotes_days,
                 host.symbols(new ArrayList<>(excluded)), excludedPoints), 12, muted);
         else if (estimatedPoints > 0) lines.note(
                 text(R.string.quote_gaps_filled, host.symbols(new ArrayList<>(estimated))), 11, muted);

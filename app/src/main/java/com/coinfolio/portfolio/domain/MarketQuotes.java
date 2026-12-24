@@ -1,5 +1,8 @@
 package com.coinfolio.portfolio.domain;
 
+import static com.coinfolio.portfolio.domain.PerformanceSeries.DAY_MS;
+import static com.coinfolio.portfolio.domain.PerformanceSeries.HOUR_MS;
+import static com.coinfolio.portfolio.domain.PerformanceSeries.LIVE_FRESH_MS;
 import static com.coinfolio.portfolio.domain.PerformanceSeries.MAX_CARRY_DAYS;
 import static com.coinfolio.portfolio.domain.PerformanceSeries.MAX_CARRY_HOURS;
 
@@ -36,5 +39,22 @@ final class MarketQuotes {
             if (price != null && price > 0 && Double.isFinite(price)) return new Quote(price, back > 0);
         }
         return null;
+    }
+
+    /**
+     * The price a coin is valued at {@code now}: its {@code live} quote taken at {@code quoteTime} while that is
+     * fresh (LIVE_FRESH_MS); else the latest hourly close, unless the live quote is no older than that close may be
+     * carried; else the stale live quote, estimated; else today's daily close, estimated. Null with none of them.
+     */
+    static Quote nowQuote(Double live, long quoteTime, long now, Map<Long, Double> hourly, Map<String, Double> daily) {
+        boolean usable = live != null && live > 0 && Double.isFinite(live);
+        if (usable && quoteTime > 0 && now - quoteTime <= LIVE_FRESH_MS) return new Quote(live, false);
+        // A stale live quote must not override a newer market close.
+        long latestHour = Math.floorDiv(now, HOUR_MS) * HOUR_MS;
+        Quote hour = hourlyQuote(hourly, latestHour / 1000);
+        if (hour != null && (!usable || quoteTime < latestHour - MAX_CARRY_HOURS * HOUR_MS)) return hour;
+        if (usable) return new Quote(live, true);
+        Quote day = dailyQuote(daily, LocalDate.ofEpochDay(Math.floorDiv(now, DAY_MS)));
+        return day == null ? null : new Quote(day.price, true);
     }
 }

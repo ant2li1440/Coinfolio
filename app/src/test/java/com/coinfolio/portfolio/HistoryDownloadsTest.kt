@@ -197,6 +197,54 @@ class HistoryDownloadsTest {
         assertEquals(AutomaticHistory.Status.DONE, field("historyStatus"))
     }
 
+    /**
+     * The chart of a coin the portfolio has no records of asks for that coin's prices too, from three years back,
+     * and keeps them next to those of the coins bought; another chart asks for the coins bought alone, and the
+     * prices of the coin without records are not kept with theirs.
+     */
+    @Test fun theCoinWithoutRecordsOnScreenIsDownloadedFromThreeYearsBack() {
+        fixClock()
+        val earliest = ConcurrentHashMap<String, Long>()
+        answer { page ->
+            if (!page.hourly) earliest.merge(page.coin, page.from, ::minOf)
+            prices(page)
+        }
+        history.beforeRender()
+        history.panel(WATCHED, null, emptyList())
+        history.afterRender()
+        finish()
+
+        val today = LocalDate.ofEpochDay(NOW / 1000 / DAY_SECONDS)
+        val first = today.minusYears(3)
+        assertEquals(first.toEpochDay() * DAY_SECONDS, HistoryDownloads.watchStart(NOW))
+        val bought = LocalDate.parse("2025-10-01").toEpochDay() * DAY_SECONDS
+        assertEquals(mapOf("bitcoin" to bought, WATCHED to first.toEpochDay() * DAY_SECONDS), earliest.toMap())
+        assertEquals(setOf("bitcoin", WATCHED), downloads.daily().keys)
+        assertEquals(first.toString(), downloads.daily().getValue(WATCHED).keys.min())
+        assertEquals("2025-10-01", downloads.daily().getValue("bitcoin").keys.min())
+
+        // The portfolio's chart: only the coin bought is asked for and kept.
+        history.beforeRender()
+        history.panel(null, null, emptyList())
+        history.afterRender()
+        finish()
+        assertEquals(setOf("bitcoin"), downloads.daily().keys)
+
+        // A coin with records is asked for from its first record, whatever chart is on screen.
+        history.beforeRender()
+        history.panel("bitcoin", null, emptyList())
+        history.afterRender()
+        finish()
+        assertEquals(setOf("bitcoin"), downloads.daily().keys)
+
+        // Back on the chart of the coin without records, in the same hour: its prices are there again.
+        history.beforeRender()
+        history.panel(WATCHED, null, emptyList())
+        history.afterRender()
+        finish()
+        assertEquals(setOf("bitcoin", WATCHED), downloads.daily().keys)
+    }
+
     /** Which sessions are followed by another: those cut short that kept something, and not without end. */
     @Test fun aSessionIsFollowedOnlyWhenItWasCutShortAndKeptSomething() {
         fun outcome(deferred: Boolean, saved: Int) = AutomaticHistory.Outcome().apply {
@@ -230,6 +278,9 @@ class HistoryDownloadsTest {
 
         const val NOW = 1_770_000_000_000L
         const val DAY_SECONDS = 86_400L
+
+        /** A coin the portfolio has no purchase and no operation of. */
+        const val WATCHED = "binancecoin"
         const val COINS = 40
 
         /** Forty coins whose past prices Binance has. */

@@ -582,12 +582,16 @@
     <string name="profit_chart_about">Profit = value − invested. Top-ups do not cause jumps.</string>
     <string name="return_chart_about">Profit as a percentage of invested money. Top-ups do not cause jumps.</string>
     <string name="price_chart_about">Dots are your purchases. Price above the break-even line means the position is in profit.</string>
+    <string name="prices_chart_about">The coin\'s price over the period. The portfolio has no purchases of this coin, so there is no break-even and no result.</string>
     <string name="value_chart_about">Dashed line — invested amount. Green area — profit, red — loss.</string>
     <string name="now_at">Now · %1$s</string>
     <string name="no_valuation">No valuation</string>
     <string name="no_price_yet">No price</string>
     <string name="facts_value_invested">Value %1$s · Invested %2$s</string>
     <string name="facts_profit">\nProfit %1$s (%2$s)</string>
+    <string name="facts_price_change">Price change over the period %1$s</string>
+    <string name="facts_no_price">No quote for this date</string>
+    <string name="facts_price_carried">\nAt the last known price</string>
     <string name="facts_period_return">" · Portfolio return for the period %1$s"</string>
     <string name="facts_balance_price">\nBalance %1$s · Price %2$s</string>
     <string name="facts_average_break_even">\nAverage buy price %1$s · Break-even %2$s</string>
@@ -610,6 +614,7 @@
     <string name="profit_chart_said">Profit and loss chart in dollars</string>
     <string name="return_chart_said">Return chart in percent</string>
     <string name="price_chart_said">Coin price chart with break-even price and purchases</string>
+    <string name="prices_chart_said">Coin price chart</string>
     <string name="value_chart_said">Value and invested amount chart</string>
     <string name="chart_spoken">%1$s. Touch the chart or use the arrows to choose a date.</string>
     <string name="profit_loss_dollars">Profit / loss, $</string>
@@ -621,6 +626,9 @@
     <string name="no_quotes_period">No quotes for the selected period yet</string>
     <string name="no_quotes_hours">No quotes for %1$s in %2$d h — those days are counted without them (both value and invested).</string>
     <string name="no_quotes_days">No quotes for %1$s in %2$d d — those days are counted without them (both value and invested).</string>
+    <string name="prices_missing_days">No price for %1$d d — the chart has a gap.</string>
+    <string name="prices_missing_hours">No price for %1$d h — the chart has a gap.</string>
+    <string name="prices_gaps_filled">Gaps of up to 7 days are filled with the last known price.</string>
     <string name="quote_gaps_filled">Quote gaps of up to 7 days are filled with the last known price (%1$s).</string>
     <string name="history_sources">Sources: Binance, Coinbase, CoinGecko · days in UTC</string>
     <string name="history_offline">Offline · saved history</string>
