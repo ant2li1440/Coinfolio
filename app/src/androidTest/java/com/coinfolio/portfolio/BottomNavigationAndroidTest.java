@@ -91,7 +91,7 @@ public final class BottomNavigationAndroidTest extends AuroraScreenshotTest {
                     assertEquals("The last asset stays visible after rapid tab changes",
                             list.count()-1,list.lastShown());
                     assertNavigation(bar,0,baseline);
-                    // The last list item is the footer (other assets, exchanges); the last asset is before it.
+                    // The last list item is the footer (sold coins, addresses); the last asset is before it.
                     // The last asset's row is tapped as a screen reader taps it, a View or Compose alike.
                     UiNodes.Node last=UiNodes.all(list.view()).stream()
                             .filter(node->node.getDescription().endsWith("Открыть актив"))

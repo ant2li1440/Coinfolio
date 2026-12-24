@@ -59,12 +59,32 @@ final class TabMemory {
         return new int[]{list.firstShown(), list.firstTop(), 0};
     }
 
+    /**
+     * How far down a page drawn as one Compose view starts for [position]: as far as it was scrolled, or, left as a
+     * list with the page's parts (its first item) still on screen, as far as the list was down them. So a page that
+     * was a list and is one view now (the home page of a long portfolio, shown «Биржи») stays where it was.
+     */
+    static int columnTop(int[] position) {
+        if (position[2] != 0) return position[2];
+        return position[0] == 0 ? -position[1] : 0;
+    }
+
+    /**
+     * [position] for a list: a page left as one Compose view is as far down the list's first item (the page's parts)
+     * as the view was scrolled.
+     */
+    static int[] listPlace(int[] position) {
+        boolean view = position[0] == 0 && position[1] == 0 && position[2] > 0;
+        return view ? new int[]{0, -position[2], 0} : position;
+    }
+
     /** Scrolls the new [list] to [position] before its first frame. */
     void restore(int[] position, RowsList list) {
         forgetPending();
+        int[] place = listPlace(position);
         pendingList = list;
-        pendingPosition = position;
-        list.showAt(Math.min(position[0], Math.max(0, list.count() - 1)), position[1]);
+        pendingPosition = place;
+        list.showAt(Math.min(place[0], Math.max(0, list.count() - 1)), place[1]);
         AuroraMotion.beforeDraw(list.view(), () -> {
             if (pendingList == list) forgetPending();
         });

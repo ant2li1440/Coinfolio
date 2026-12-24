@@ -114,7 +114,7 @@ final class ScreenRenderer {
         // «Покупки» is a list of its own, with the page's parts at its top; so is a long portfolio's home page.
         if ("purchases".equals(nav.selectedSection)) pages.purchasesPage().show(parts, frame.padding());
         else if (frame.rowsList != null) frame.showRowsTop(parts);
-        else frame.showColumn(parts, keepScroll, position[2]);
+        else frame.showColumn(parts, keepScroll, TabMemory.columnTop(position));
         pages.homePage().afterRender();
         int offset = nav.backwardMotion ? -7 : 9;
         RevealsTop top = frame.composeTop();

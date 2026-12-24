@@ -49,6 +49,24 @@ class TabMemoryTest {
         idle()
     }
 
+    /**
+     * A page kept as a list scrolled within its first item (the page's parts) and shown as one column is as far
+     * down as the list was; kept as a column, it is where the column was.
+     */
+    @Test fun aPageKeptAsAListIsShownAsAColumnAsFarDown() {
+        assertEquals(150, TabMemory.columnTop(intArrayOf(0, -150, 0)))
+        assertEquals("Kept as a column", 640, TabMemory.columnTop(intArrayOf(0, 0, 640)))
+        assertEquals("At its top", 0, TabMemory.columnTop(intArrayOf(0, 0, 0)))
+        assertEquals("Among the rows: a column has none", 0, TabMemory.columnTop(intArrayOf(7, -30, 0)))
+    }
+
+    /** A page kept as a column and shown as a list is as far down its first item; kept as a list, where it was. */
+    @Test fun aPageKeptAsAColumnIsShownAsAListAsFarDown() {
+        assertArrayEquals(intArrayOf(0, -150, 0), TabMemory.listPlace(intArrayOf(0, 0, 150)))
+        assertArrayEquals("Kept as a list", intArrayOf(7, -30, 0), TabMemory.listPlace(intArrayOf(7, -30, 0)))
+        assertArrayEquals("At its top", intArrayOf(0, 0, 0), TabMemory.listPlace(intArrayOf(0, 0, 0)))
+    }
+
     @Test fun aComposeTabIsKeptAsFarAsItsColumnIsScrolled() {
         val column = ScrollState(640)
         tabs.remember("settings", column)

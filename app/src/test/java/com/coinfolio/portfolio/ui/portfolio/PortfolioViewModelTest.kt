@@ -92,4 +92,17 @@ class PortfolioViewModelTest {
         again.reset()
         assertFalse(again.searchShown)
     }
+
+    /** Which list the home page shows survives process death, and another account starts over the coins. */
+    @Test fun theListShownSurvivesProcessDeathAndStartsOverWithAnAccount() {
+        val saved = SavedStateHandle()
+        val m = model(saved)
+        assertFalse("The coins at first", m.exchangesShown)
+        m.exchangesShown = true
+        val again = model(saved)
+        assertTrue(again.exchangesShown)
+        again.reset()
+        assertFalse(again.exchangesShown)
+        assertFalse("Kept so", model(saved).exchangesShown)
+    }
 }

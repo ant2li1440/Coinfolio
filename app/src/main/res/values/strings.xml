@@ -361,6 +361,9 @@
     <string name="not_connected">Не подключена</string>
     <!-- %1$s: the exchange (Binance, OKX). -->
     <string name="connect_exchange">Подключить %1$s</string>
+    <string name="connect_an_exchange">Подключить биржу</string>
+    <string name="exchange_settings">Настройки бирж</string>
+    <string name="no_exchanges_connected">Биржи не подключены. Подключите биржу — и здесь появятся её балансы.</string>
     <!-- Before «обновлено …» while the balances are refreshed. -->
     <string name="refreshing_then">"Обновляем… · "</string>
     <!-- After «обновлено …»: the exchange's assets without a price (%1$s). -->

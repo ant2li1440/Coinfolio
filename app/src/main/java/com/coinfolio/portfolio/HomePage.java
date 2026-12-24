@@ -5,16 +5,20 @@ import android.graphics.Rect;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
+import com.coinfolio.portfolio.ui.kit.ButtonLabel;
 import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.LedgerLine;
+import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeading;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingActions;
 import com.coinfolio.portfolio.ui.portfolio.AssetsHeadingLook;
+import com.coinfolio.portfolio.ui.portfolio.HomeExchanges;
+import com.coinfolio.portfolio.ui.portfolio.HomeExchangesLook;
 import com.coinfolio.portfolio.ui.portfolio.HomeSections;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.portfolio.SectionRow;
@@ -23,10 +27,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The home page: the picture header with the balance, today's move, other assets, the asset list
- * with its search and sort, and below the rows the closed other assets, the connected exchanges and the followed
- * addresses.
- * Drawn by Compose, as parts of a page: one Compose view, or, for a long portfolio, the frame's list
+ * The home page: the picture header with the balance, today's move, other assets, then one of two lists, chosen by
+ * the tabs over them. «Активы»: the asset list with its search and sort, and below the rows the closed other assets
+ * and the followed addresses. «Биржи»: the connected exchanges, each opening its own page, and the way to where
+ * exchanges are connected.
+ * Drawn by Compose, as parts of a page: one Compose view, or, for a long portfolio's «Активы», the frame's list
  * of rows with the parts on top. Keeps what is typed in the search and its cursor, so a rebuild shows
  * the field as it was.
  */
@@ -54,10 +59,14 @@ final class HomePage {
         List<SectionRow> addresses();
         /** Opens the page of [exchange]: what it holds. */
         void openExchange(String exchange);
+        /** Opens «Биржи», where exchanges are connected and disconnected. */
+        void openExchangeSettings();
+        /** Reads anew the balances of the connected exchanges that were read long ago, or never. */
+        void refreshExchanges();
         void render();
     }
 
-    /** «Активы» is 12dp under what is over it; under a long portfolio's list its sections keep 12dp below them. */
+    /** The tabs are 12dp under what is over them; under a long portfolio's list its sections keep 12dp below them. */
     private static final int HEADING_TOP = 12;
     private static final int FOOTER_BOTTOM = 12;
 
@@ -83,7 +92,7 @@ final class HomePage {
 
     /** After the rebuild: the new search field, if there is one, gets the cursor back where it was. */
     void afterRender() {
-        if (searchFocused) search.takeCursor();
+        if (searchFocused && !host.model().getExchangesShown()) search.takeCursor();
     }
 
     /** The search was just shown: it takes the cursor. */
@@ -98,8 +107,9 @@ final class HomePage {
     }
 
     /**
-     * The page's [parts]: the top, the figures, today's card, other assets, «Активы» with the search, and the rows;
-     * under them «Проданные монеты», «Биржи» and «Адреса», or, under a long portfolio's list, as its footer.
+     * The page's [parts]: the top, the figures, today's card, other assets and the tabs; then, under «Активы», the
+     * search and the rows, and under them «Проданные монеты» and «Адреса» (under a long portfolio's list, as its
+     * footer); under «Биржи», the connected exchanges.
      */
     void addTo(List<PagePart> parts) {
         addTop(parts);
@@ -108,12 +118,16 @@ final class HomePage {
         PagePart others = host.others().entry();
         if (others != null) parts.add(others);
         addHeading(parts);
+        host.warmAnalytics();
+        if (host.model().getExchangesShown()) {
+            addExchanges(parts);
+            return;
+        }
         if (host.model().getSearchShown()) addSearch(parts);
         host.rows().addTo(parts);
         // Sections after the assets, as one part: below the rows, also when a long portfolio uses a list.
-        PagePart footer = HomeSections.part(host.others().closed(), exchanges(), addresses(),
+        PagePart footer = HomeSections.part(host.others().closed(), addresses(),
                 KitColors.from(kit.palette), kit.motion().getAsBoolean());
-        host.warmAnalytics();
         RowsList list = host.list();
         if (list != null) {
             Rect column = host.padding();
@@ -142,12 +156,47 @@ final class HomePage {
         host.summary().addTop(parts, host.padding(), art);
     }
 
-    /** «Активы» with the search and sort buttons, 12dp under what is over it. */
+    /**
+     * The tabs «Активы» and «Биржи», 12dp under what is over them, with the search and sort buttons while the coins
+     * are shown.
+     */
     void addHeading(List<PagePart> parts) {
-        AssetsHeadingLook look = new AssetsHeadingLook(kit.ink, kit.iconLook("search"), kit.iconLook("filter"));
-        PagePart heading = AssetsHeading.part(look, new AssetsHeadingActions(this::toggleSearch, this::showSort),
-                kit.motion());
+        AssetsHeadingLook look = new AssetsHeadingLook(kit.ink, kit.muted, kit.accent, kit.iconLook("search"),
+                kit.iconLook("filter"));
+        AssetsHeadingActions actions = new AssetsHeadingActions(this::toggleSearch, this::showSort, this::showList);
+        PagePart heading = AssetsHeading.part(look, actions, kit.motion(), host.model().getExchangesShown());
         parts.add(KitPages.spaced(heading, HEADING_TOP, 0));
+    }
+
+    /** A tap on a tab: [list] is shown, the coins ([AssetsHeading.ASSETS]) or the exchanges. */
+    private void showList(int list) {
+        boolean exchanges = list == AssetsHeading.EXCHANGES;
+        if (exchanges == host.model().getExchangesShown()) return;
+        host.model().setExchangesShown(exchanges);
+        host.render();
+    }
+
+    /**
+     * «Биржи»: a row for each connected exchange, which opens its page, and under them the button to where exchanges
+     * are connected; with none connected, a note that says so and the button; while the ledger loads, as the coins
+     * say it. Showing the list reads anew the balances read long ago.
+     */
+    private void addExchanges(List<PagePart> parts) {
+        KitColors colors = KitColors.from(kit.palette);
+        if (!host.ledgerReady()) {
+            String note = text(R.string.loading_portfolio);
+            parts.add(HomeExchanges.part(new HomeExchangesLook(new ArrayList<>(), note, null), colors, kit.motion()));
+            return;
+        }
+        host.refreshExchanges();
+        List<SectionRow> rows = exchanges();
+        boolean none = rows.isEmpty();
+        ButtonLabel label = new ButtonLabel(
+                text(none ? R.string.connect_an_exchange : R.string.exchange_settings), null);
+        PageAction settings = new PageAction(label, kit.pageButtonLook(0), true, host::openExchangeSettings);
+        HomeExchangesLook look = new HomeExchangesLook(rows, none ? text(R.string.no_exchanges_connected) : null,
+                settings);
+        parts.add(HomeExchanges.part(look, colors, kit.motion()));
     }
 
     private void showSort() {

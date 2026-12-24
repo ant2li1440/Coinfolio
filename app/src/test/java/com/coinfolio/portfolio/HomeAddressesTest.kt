@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
 
 /**
  * «Адреса» on the home page, in the real MainActivity with the fixture's portfolio and a connected Binance, the nodes
- * and the prices replaced by fakes (a Bitcoin address holds 0.5 BTC): under «Биржи» each followed address has a row
+ * and the prices replaced by fakes (a Bitcoin address holds 0.5 BTC): under the coins each followed address has a row
  * with what it was worth when last read, which opens «Биржи»; the rest of the home page, its value first, is as
  * without it. Until the ledger is loaded there is none. A refresh that ends while the home page is shown draws it
  * again.
@@ -104,11 +104,11 @@ class HomeAddressesTest {
         runBlocking { repository.refresh() }
     }
 
-    @Test fun aFollowedAddressIsShownUnderTheExchangesAndOpensThem() {
+    @Test fun aFollowedAddressIsShownUnderTheCoinsAndOpensTheExchanges() {
         followAndRead()
         val root = home()
         val texts = texts(root)
-        assertTrue(texts.toString(), texts.indexOf("Адреса") > texts.indexOf("Биржи"))
+        assertTrue(texts.toString(), texts.indexOf("Адреса") > texts.indexOf("Проданные монеты"))
         val address = control(root, "Cold: ")
         assertEquals("Cold: \$46 240,25. обновлено ${ExchangesScreen.clock(AT)}", address?.description)
         assertTrue(address!!.click())
@@ -143,11 +143,11 @@ class HomeAddressesTest {
 
     @Test fun withNoAddressThereIsNoAddressesSection() {
         val root = home()
-        assertTrue("«Биржи» is there", texts(root).contains("Биржи"))
+        assertTrue("The sold coins are there", texts(root).contains("Проданные монеты"))
         assertFalse("No «Адреса»", texts(root).contains("Адреса"))
     }
 
-    /** Until the ledger is loaded the home page has no «Адреса», as it has no «Биржи». */
+    /** Until the ledger is loaded the home page has no «Адреса». */
     @Test fun whileTheLedgerLoadsThereAreNoAddresses() {
         followAndRead()
         fixture.set("purchasesLoaded", false)

@@ -8,6 +8,8 @@ import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -24,9 +26,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The row «Активы» over the coins on the home page, with its search and sort buttons, whole and pixel for pixel as
- * the screen shows it: in the light and dark themes and in English, and with larger and the largest system type.
- * Each is recorded in assets-heading/, so the row can be drawn another way (by Compose) and shown to look the same.
+ * The row of the tabs «Активы» and «Биржи» on the home page, whole and pixel for pixel as the screen shows it: with
+ * «Активы» chosen, and the search and sort buttons of the coins by it, and with «Биржи» chosen, and no button; in the
+ * light and dark themes and in English, and with larger and the largest system type. Each is recorded in
+ * assets-heading/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -46,11 +49,13 @@ class AssetsHeadingLookTest {
         controller.pause().stop().destroy()
     }
 
-    /** The home page: the row asks nothing of it until a button is tapped. */
+    private val model = PortfolioViewModel(SavedStateHandle(), AppContainer.of(activity).settings)
+
+    /** The home page: the row asks it only which list is shown, until a tab or a button is tapped. */
     private fun page(kit: ViewKit) = HomePage(activity, kit, object : HomePage.Host {
         override fun summary() = error("not asked")
         override fun others() = error("not asked")
-        override fun model() = error("not asked")
+        override fun model() = model
         override fun rows() = error("not asked")
         override fun ledgerReady() = true
         override fun hasRecords() = true
@@ -61,6 +66,8 @@ class AssetsHeadingLookTest {
         override fun warmAnalytics() = Unit
         override fun addresses() = error("not asked")
         override fun openExchange(exchange: String) = Unit
+        override fun openExchangeSettings() = Unit
+        override fun refreshExchanges() = Unit
         override fun render() = Unit
     })
 
@@ -99,8 +106,16 @@ class AssetsHeadingLookTest {
         return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
     }
 
-    /** Draws the row in each of [runs] and holds it against its recorded picture, named after [type] and the run. */
-    private fun assertDrawnAsRecorded(runs: List<Pair<String, Boolean>>, type: String = "") {
+    /**
+     * Draws the row in each of [runs] and holds it against its recorded picture, named after [type] and the run; with
+     * «Биржи» chosen when [exchanges].
+     */
+    private fun assertDrawnAsRecorded(
+        runs: List<Pair<String, Boolean>>,
+        type: String = "",
+        exchanges: Boolean = false,
+    ) {
+        model.exchangesShown = exchanges
         val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
         val wrong = mutableListOf<String>()
         for ((theme, english) in runs) {
@@ -124,6 +139,9 @@ class AssetsHeadingLookTest {
 
     @Test fun everyLookIsDrawnAsRecorded() = assertDrawnAsRecorded(RUNS)
 
+    @Test fun withTheExchangesChosenEveryLookIsDrawnAsRecorded() =
+        assertDrawnAsRecorded(RUNS, "exchanges-", exchanges = true)
+
     @Config(fontScale = LARGER_TYPE)
     @Test
     fun largerTypeIsDrawnAsRecorded() = assertDrawnAsRecorded(listOf("light" to false), "type-130-")
@@ -132,6 +150,11 @@ class AssetsHeadingLookTest {
     @Test
     fun largestTypeOnAndroid14IsDrawnAsRecorded() =
         assertDrawnAsRecorded(listOf("light" to false, "light" to true), "type-200-android-14-")
+
+    @Config(sdk = [ANDROID_14], fontScale = LARGEST_TYPE)
+    @Test
+    fun largestTypeWithTheExchangesChosenIsDrawnAsRecorded() =
+        assertDrawnAsRecorded(listOf("light" to false, "light" to true), "type-200-exchanges-", exchanges = true)
 
     private companion object {
         /** Where the pictures are recorded: one for each look and language, as `light-ru.png`. */

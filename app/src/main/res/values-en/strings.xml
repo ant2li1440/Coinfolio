@@ -285,6 +285,9 @@
     <string name="connected_read_only">Connected · read-only</string>
     <string name="not_connected">Not connected</string>
     <string name="connect_exchange">Connect %1$s</string>
+    <string name="connect_an_exchange">Connect an exchange</string>
+    <string name="exchange_settings">Exchange settings</string>
+    <string name="no_exchanges_connected">No exchanges are connected. Connect one and its balances will show here.</string>
     <string name="refreshing_then">"Refreshing… · "</string>
     <string name="then_no_price">" · no price: %1$s"</string>
     <string name="loading_balances">Loading balances…</string>

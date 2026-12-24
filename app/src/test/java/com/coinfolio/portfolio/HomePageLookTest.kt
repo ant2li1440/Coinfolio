@@ -13,6 +13,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.HistoryScreen.Page
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.ExchangeGateway
+import com.coinfolio.portfolio.data.ExchangeRepository
+import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.domain.Portfolio
@@ -20,6 +23,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.time.Duration
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,12 +41,12 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The whole home page in the real MainActivity, as it is drawn: the portfolio's top over its picture, its figures,
- * «Что произошло сегодня», «Другие активы», the assets and the sections under them; with the amounts hidden, before
- * the portfolio is loaded, with the search open, and for a long portfolio (more than twelve coins), whose coins are a
- * list of rows; in the light and dark themes and in English, every pixel of the window at the page's top and at its
- * end, as recorded in home-page/. The page drawn again and the page given new prices keep their place, a long
- * portfolio's list too. The pictures are recorded while the page is a column of Views (a long portfolio's, a list
- * that holds the column), so the page can be drawn another way (as one Compose view) and shown to look the same.
+ * «Что произошло сегодня», «Другие активы», the tabs, and under «Активы» the assets and the sections under them; with
+ * the amounts hidden, before the portfolio is loaded, with the search open, and for a long portfolio (more than
+ * twelve coins), whose coins are a list of rows; and under «Биржи» the connected exchange, the page before the
+ * portfolio is loaded, and, for the long portfolio, the page with no exchange connected; in the light and dark
+ * themes and in English, every pixel of the window at the page's top and at its end, as recorded in home-page/. The
+ * page drawn again and the page given new prices keep their place, a long portfolio's list too.
  *
  * The app is HistoryScreen's: its prices and clock are fixed, so the pictures do not depend on today. The coins'
  * logos are not loaded (the loader is closed), so a coin's sign is its letter, as before a logo comes; the picture
@@ -62,7 +66,7 @@ class HomePageLookTest {
     /**
      * A state of the page: what is [set] over HistoryScreen's clear state, the search open with [query] in it (closed
      * when null), the portfolio made [longer] by ten coins, and whether the page is longer than the screen ([long]:
-     * its end is recorded too).
+     * its end is recorded too); and which of the page's lists is [shown].
      */
     private class Scene(
         val name: String,
@@ -70,7 +74,11 @@ class HomePageLookTest {
         val query: String? = null,
         val longer: Boolean = false,
         val long: Boolean = true,
+        val shown: Shown = Shown.COINS,
     )
+
+    /** The list under the tabs: the coins, or the exchanges with Binance connected ([EXCHANGE]) or none. */
+    private enum class Shown { COINS, EXCHANGE, NO_EXCHANGE }
 
     @After fun stop() {
         screen.stop()
@@ -89,6 +97,15 @@ class HomePageLookTest {
         screen.start(theme, english)
         (fixture.get("logos") as CoinLogoLoader).close()
         fixedBalances()
+        // Shown under «Биржи», balances taken that long ago are read anew: the exchange is asked and never answers.
+        val unanswered = ExchangeRepository(fixture.activity, Silent, StandardTestDispatcher())
+        AppContainer.of(fixture.activity).replaceExchanges(unanswered)
+    }
+
+    /** An exchange that is never heard: the test lets none of its calls run. */
+    private object Silent : ExchangeGateway {
+        override fun connect(context: Context, exchange: String, credentials: Exchanges.Credentials) = Unit
+        override fun refresh(context: Context, exchange: String) = Unit
     }
 
     /** Binance's balances as the fixture keeps them, taken at the time of the prices (the fixture takes them now). */
@@ -116,6 +133,11 @@ class HomePageLookTest {
         val model = fixture.activity.models.portfolioModel()
         model.query = scene.query ?: ""
         model.searchVisible = scene.query != null
+        model.exchangesShown = scene.shown != Shown.COINS
+        // Binance's key, as the fixture keeps it, or none.
+        val keys = RuntimeEnvironment.getApplication().getSharedPreferences(KEYS, Context.MODE_PRIVATE).edit()
+        val none = scene.shown == Shown.NO_EXCHANGE
+        (if (none) keys.remove("binance") else keys.putString("binance", "fixture")).commit()
         screen.open(Page.HOME, null, scene.set, false, ::settle)
         fixture.activity.window.decorView.findFocus()?.clearFocus()
         settle()
@@ -282,9 +304,10 @@ class HomePageLookTest {
         /** Where the pictures are recorded: one for each state, look, language and place (top or end). */
         const val FOLDER = "home-page"
 
-        /** Where the exchanges' last balances are kept, and Binance's. */
+        /** Where the exchanges' last balances are kept, and Binance's; and where their keys are. */
         const val EXCHANGES = "coinfolio_exchanges_v1"
         const val BINANCE = "snapshot/binance"
+        const val KEYS = "coinfolio_exchange_keys_v1"
         val PNG = Bitmap.CompressFormat.PNG
         const val FULL = 100
         const val SETTLE_STEPS = 20
@@ -320,7 +343,11 @@ class HomePageLookTest {
             Scene("hidden", set = mapOf("balancesHidden" to true)),
             Scene("loading", set = mapOf("purchasesLoaded" to false), long = false),
             Scene("search", query = "eth"),
+            Scene("exchanges", long = false, shown = Shown.EXCHANGE),
+            Scene("exchanges-loading", mapOf("purchasesLoaded" to false), long = false, shown = Shown.EXCHANGE),
             LONG,
+            // After the long portfolio, and of it: its page is one column again, not a list of rows.
+            Scene("no-exchange", long = false, shown = Shown.NO_EXCHANGE),
         )
     }
 }
