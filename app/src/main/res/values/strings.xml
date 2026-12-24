@@ -545,6 +545,8 @@
     <string name="books_total_value">Стоимость: %1$s</string>
     <string name="books_total_invested">Вложено: %1$s</string>
     <string name="books_total_result">Результат: %1$s</string>
+    <!-- Under the total of all portfolios when an exchange is counted. %1$s: what the exchanges hold, as money. -->
+    <string name="books_total_exchanges">В стоимости — %1$s на биржах. Цена покупки этих монет неизвестна, поэтому во «Вложено» и в результат они не входят.</string>
     <string name="books_total_missing">Нет цены: %1$s. Без неё стоимость и результат не считаются.</string>
     <string name="portfolios">Портфели</string>
     <!-- %1$d: how many portfolios are in the archive. -->

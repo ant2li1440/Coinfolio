@@ -5,11 +5,14 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.domain.BooksTotal
 import com.coinfolio.portfolio.domain.Portfolio
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,7 +27,8 @@ import org.robolectric.shadows.ShadowDialog
 
 /**
  * «Итого по всем портфелям»: «Считаем…» while the portfolios and the prices come, then a line for each portfolio
- * and their sum; why, when they cannot be read; nothing more once the dialog is closed or the account changed.
+ * and their sum, with what the exchanges counted in the portfolios hold in the values and said under the total; why,
+ * when they cannot be read; nothing more once the dialog is closed or the account changed.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -38,6 +42,9 @@ class BooksTotalDialogTest {
     private val asked = mutableListOf<Set<String>>()
     private val priced = mutableListOf<Consumer<Map<String, Double>>>()
     private var live = true
+
+    /** What the exchanges counted in each portfolio hold, as the app would say it. */
+    private var held = emptyMap<String?, Double>()
     private val total = BooksTotalDialog(activity, object : BooksTotalDialog.Host {
         override fun read(done: CloudRepository.BooksRead) {
             reads += done
@@ -48,6 +55,7 @@ class BooksTotalDialogTest {
             asked += ids
             priced += done
         }
+        override fun exchanges() = held
     })
 
     /** One bitcoin bought at 30 000, half of it sold for 25 000. */
@@ -105,6 +113,74 @@ class BooksTotalDialogTest {
             ),
             UiDialogs.message(latest())?.split("\n"),
         )
+    }
+
+    /**
+     * An exchange counted in the main portfolio holds 1 200 and one counted in «Трейдинг» 300: each is in the value
+     * of its portfolio and of all, and the result is the records' own; the line under the total says so.
+     */
+    @Test fun whatTheExchangesHoldIsInTheValuesAndSaidUnderTheTotal() {
+        held = mapOf(null to 1_200.0, "b1" to 300.0)
+        total.show()
+        reads.single().read(listOf(main, trading), null)
+        priced.single().accept(mapOf("bitcoin" to 60_000.0, "ethereum" to 2_500.0))
+
+        assertEquals(
+            listOf(
+                "Основной: ${money(31_200.0)} · ${signed(25_000.0)}",
+                "Трейдинг: ${money(5_300.0)} · ${signed(2_000.0)}",
+                "",
+                "Стоимость: ${money(36_500.0)}",
+                "Вложено: ${money(18_000.0)}",
+                "Результат: ${signed(27_000.0)} (${Formats.signedPercent(150.0)})",
+                "",
+                "В стоимости — ${money(1_500.0)} на биржах. Цена покупки этих монет неизвестна, поэтому во " +
+                    "«Вложено» и в результат они не входят.",
+            ),
+            UiDialogs.message(latest())?.split("\n"),
+        )
+    }
+
+    /** The exchange of a portfolio whose coin has no price is still in what the exchanges hold, and said. */
+    @Test fun withAMissingPriceTheExchangesAreStillSaid() {
+        held = mapOf(null to 1_200.0, "b1" to 300.0)
+        total.show()
+        reads.single().read(listOf(main, trading), null)
+        priced.single().accept(mapOf("bitcoin" to 60_000.0))
+
+        val said = UiDialogs.message(latest())!!.split("\n")
+        assertEquals(
+            listOf("Основной: ${money(31_200.0)} · ${signed(25_000.0)}", "Трейдинг: — · —", "", "Стоимость: —"),
+            said.take(FIRST_LINES),
+        )
+        assertTrue(said.toString(), said.any { it.startsWith("В стоимости — ${money(1_500.0)} на биржах.") })
+        assertEquals("Нет цены: ethereum. Без неё стоимость и результат не считаются.", said.last())
+    }
+
+    /**
+     * In the app each connected exchange is counted once, in its portfolio; one connected before exchanges were
+     * counted in portfolios is given the open one first, as on the home page.
+     */
+    @Test fun inTheAppEachExchangeIsCountedOnceInItsPortfolio() {
+        connect(Exchanges.BINANCE, 1_200.0)
+        connect(Exchanges.OKX, 300.0)
+        connect(Exchanges.KRAKEN, 50.0)
+        Exchanges.setBook(activity, Exchanges.BINANCE, null)
+        Exchanges.setBook(activity, Exchanges.OKX, "b1")
+
+        assertEquals(mapOf(null to 1_200.0, "b1" to 350.0), BooksTotalDialog.exchanges(activity, "b1"))
+        assertEquals("b1", Exchanges.book(activity, Exchanges.KRAKEN))
+        assertEquals("Asked again from another portfolio, nothing moves",
+            mapOf(null to 1_200.0, "b1" to 350.0), BooksTotalDialog.exchanges(activity, null))
+    }
+
+    /** [exchange] connected on this phone, holding [dollars] USDT when last read, in no portfolio yet. */
+    private fun connect(exchange: String, dollars: Double) {
+        activity.getSharedPreferences("coinfolio_exchange_keys_v1", 0).edit().putString(exchange, "sealed").commit()
+        val balances = JSONArray().put(JSONObject().put("asset", "USDT").put("quantity", dollars).put("price", 1.0))
+        activity.getSharedPreferences("coinfolio_exchanges_v1", 0).edit()
+            .putString("snapshot/$exchange", JSONObject().put("at", 1L).put("balances", balances).toString())
+            .commit()
     }
 
     @Test fun aMissingPriceLeavesTheValueAndTheResultUncountedAndSaysWhich() {
@@ -195,5 +271,32 @@ class BooksTotalDialogTest {
             ),
             UiDialogs.message(latest())?.split("\n"),
         )
+    }
+
+    @Test fun theExchangesAreSaidInEnglish() {
+        AppLanguage.use(true)
+        held = mapOf(null to 1_200.0)
+        total.show()
+        reads.single().read(listOf(BooksTotal.Book(null, "Main", main.purchases, main.operations)), null)
+        priced.single().accept(mapOf("bitcoin" to 60_000.0))
+
+        assertEquals(
+            listOf(
+                "Main: ${money(31_200.0)} · ${signed(25_000.0)}",
+                "",
+                "Value: ${money(31_200.0)}",
+                "Invested: ${money(15_000.0)}",
+                "Result: ${signed(25_000.0)} (${Formats.signedPercent(25_000.0 / 15_000.0 * 100)})",
+                "",
+                "The value includes ${money(1_200.0)} on exchanges. The purchase price of these coins is unknown, " +
+                    "so they are not in “Invested” or in the result.",
+            ),
+            UiDialogs.message(latest())?.split("\n"),
+        )
+    }
+
+    private companion object {
+        /** The lines of the two portfolios, the empty one and the value. */
+        const val FIRST_LINES = 4
     }
 }

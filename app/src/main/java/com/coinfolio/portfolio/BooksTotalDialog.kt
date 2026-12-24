@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import android.content.Context
 import com.coinfolio.portfolio.data.CloudRepository
+import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.QuoteFetch
 import com.coinfolio.portfolio.domain.BooksTotal
 import java.util.function.BooleanSupplier
@@ -9,7 +10,8 @@ import java.util.function.Consumer
 
 /**
  * «Итого по всем портфелям»: the main portfolio and every one not in the archive, each counted as its home page
- * counts it, then their sum. It only reads: nothing in the portfolios changes.
+ * counts it (with what the exchanges counted in it hold), then their sum. It only reads: nothing in the portfolios
+ * changes.
  */
 internal class BooksTotalDialog(private val context: Context, private val host: Host) {
     /** What the dialog needs from the activity. */
@@ -24,6 +26,12 @@ internal class BooksTotalDialog(private val context: Context, private val host: 
 
         /** Prices in USD of [ids]: fresh ones over those the app already knows; [done] runs on the main thread. */
         fun prices(ids: Set<String>, done: Consumer<Map<String, Double>>)
+
+        /**
+         * What the exchanges counted in each portfolio were worth when last read, in USD, by the portfolio's id (null
+         * for the main one); each exchange is in one portfolio. By default no exchange holds anything.
+         */
+        fun exchanges(): Map<String?, Double> = emptyMap()
     }
 
     /** Shows «Считаем…», then the total, or why it could not be read; a closed dialog or another account stops it. */
@@ -40,18 +48,22 @@ internal class BooksTotalDialog(private val context: Context, private val host: 
                 dialog.setMessage(error)
             } else {
                 host.prices(BooksTotal.coins(books)) { prices ->
-                    if (live()) dialog.setMessage(describe(BooksTotal.of(books, prices)))
+                    if (live()) dialog.setMessage(describe(BooksTotal.of(books, prices, host.exchanges())))
                 }
             }
         }
     }
 
-    /** A line for each portfolio (its value · its result), then the value, the money put in and the result of all. */
+    /**
+     * A line for each portfolio (its value with its exchanges · its result), then the value, the money put in and the
+     * result of all; and, when an exchange is counted, how much of the value the exchanges are and that they are in
+     * the value alone.
+     */
     fun describe(total: BooksTotal): String {
         val lines = total.lines.mapTo(mutableListOf()) {
             Texts.get(
                 context, R.string.books_total_line, it.book.name,
-                money(it.snapshot.totalValue), signed(it.snapshot.totalProfit),
+                money(it.value), signed(it.snapshot.totalProfit),
             )
         }
         lines += ""
@@ -59,6 +71,10 @@ internal class BooksTotalDialog(private val context: Context, private val host: 
         lines += Texts.get(context, R.string.books_total_invested, Formats.money(total.invested))
         val percent = total.percent?.let { " (${Formats.signedPercent(it)})" }.orEmpty()
         lines += Texts.get(context, R.string.books_total_result, signed(total.result) + percent)
+        if (total.exchanges > 0) {
+            lines += ""
+            lines += Texts.get(context, R.string.books_total_exchanges, Formats.money(total.exchanges))
+        }
         if (total.missing.isNotEmpty()) {
             lines += ""
             lines += Texts.get(context, R.string.books_total_missing, total.missing.joinToString(", "))
@@ -79,6 +95,17 @@ internal class BooksTotalDialog(private val context: Context, private val host: 
         @JvmStatic
         fun prices(known: Map<String, Double>, fetch: QuoteFetch): Map<String, Double> =
             known + fetch.snapshot?.prices.orEmpty()
+
+        /**
+         * [Host.exchanges] in the app: what each portfolio's exchanges were worth when last read. An exchange
+         * connected before exchanges were counted in portfolios is given the portfolio [open] first (null is the
+         * main one), as on the home page.
+         */
+        @JvmStatic
+        fun exchanges(c: Context, open: String?): Map<String?, Double> {
+            Exchanges.adopt(c, open)
+            return Exchanges.worthByBook(c)
+        }
 
         /** The dialog of the activity [a]: its account, its dialogs, the prices its pages show and fresh ones. */
         @JvmStatic
@@ -101,6 +128,8 @@ internal class BooksTotalDialog(private val context: Context, private val host: 
                 override fun prices(ids: Set<String>, done: Consumer<Map<String, Double>>) {
                     AppContainer.of(a).quotes.fetchIn(a, ids) { done.accept(prices(a.models.quotes(), it)) }
                 }
+
+                override fun exchanges(): Map<String?, Double> = exchanges(a, a.account.activeBook)
             },
         )
     }

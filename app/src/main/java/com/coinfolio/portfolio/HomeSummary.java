@@ -273,9 +273,10 @@ final class HomeSummary {
      * Snapshot for the widget and the daily summary, kept only on this phone: the figures of [data] as the pages show
      * them (what was put in and taken out at the rates of their days, in dollars at today's rate), which they show
      * with today's rate saved with them, so the summary's result is the home page's; the day's changes from [coins],
-     * in percent, the same in any currency.
+     * in percent, the same in any currency; and what the portfolio's exchanges hold ([exchanges], USD), which adds to
+     * the value alone, as in the home page's own.
      */
-    private void publish(PortfolioAnalytics.Snapshot data, List<Insights.Coin> coins) {
+    private void publish(PortfolioAnalytics.Snapshot data, List<Insights.Coin> coins, double exchanges) {
         String uid = host.uid();
         if (uid == null) return;
         if (!data.complete || !data.invalidBalances.isEmpty()) return;
@@ -289,7 +290,28 @@ final class HomeSummary {
         for (Insights.Coin c : coins)
             if (c.getChangeTodayPercent() != null) changes.put(c.getId(), c.getChangeTodayPercent());
         long time = host.quoteTime();
-        DailySummary.save(activity, uid, held, changes, hidden(), time > 0 ? time : System.currentTimeMillis());
+        DailySummary.save(activity, uid, new DailySummary.Counted(held, changes, exchanges), hidden(),
+                time > 0 ? time : System.currentTimeMillis());
+    }
+
+    /**
+     * A portfolio with no record: the widget and the daily summary are told what its exchanges hold, which is all it
+     * is worth, and stop saying it once none of them holds anything. A portfolio with no record and no exchange
+     * saves nothing, as before exchanges were counted.
+     */
+    void publishExchangesAlone() {
+        PortfolioAnalytics.Snapshot data;
+        AssetList assets;
+        try {
+            data = host.snapshot();
+            assets = host.assets();
+        } catch (IllegalArgumentException ex) {
+            return;
+        }
+        if (!data.rows.isEmpty()) return;
+        if (assets.getHeld() || DailySummary.exchanges(activity) > 0) {
+            publish(data, java.util.Collections.emptyList(), assets.getHeldValue());
+        }
     }
 
     /**
@@ -298,14 +320,16 @@ final class HomeSummary {
      */
     void addToday(List<PagePart> parts, boolean cut) {
         PortfolioAnalytics.Snapshot data;
+        AssetList assets;
         try {
             data = host.snapshot();
+            assets = host.assets();
         } catch (IllegalArgumentException ex) {
             return;
         }
         if (data.rows.isEmpty()) return;
         List<Insights.Coin> coins = coins(data);
-        publish(data, coins);
+        publish(data, coins, assets.getHeldValue());
         Insights.Today today = Insights.today(coins);
         LivingArt.Art art = LivingArt.pick(activity, "today", null, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .42f);

@@ -57,12 +57,13 @@ class SummaryWorkerTest {
         AppLanguage.use(false)
         Formats.currency = "USD"
         Formats.rounded = false
-        val coins = listOf(
-            DailySummary.Coin("bitcoin", "BTC", 0.5, 25000.0, 0.0, 60000.0),
-            DailySummary.Coin("ethereum", "ETH", 2.0, 5000.0, 0.0, 3000.0),
-        )
         DailySummary.save(app, "uid-1", coins, mapOf("bitcoin" to 20.0), false, 1_000L)
     }
+
+    private val coins = listOf(
+        DailySummary.Coin("bitcoin", "BTC", 0.5, 25000.0, 0.0, 60000.0),
+        DailySummary.Coin("ethereum", "ETH", 2.0, 5000.0, 0.0, 3000.0),
+    )
 
     @After fun restore() {
         Formats.currency = currency
@@ -94,6 +95,38 @@ class SummaryWorkerTest {
         // 0.5 × 70 000 + 2 × 2 400; bitcoin was 56 000 a day ago (+7 000), ether 3 000 (−1 200).
         assertEquals(Formats.money(39800.0), widget(R.id.widget_value))
         assertTrue(widget(R.id.widget_change), widget(R.id.widget_change).contains(Formats.signedMoney(5800.0)))
+    }
+
+    /**
+     * What the portfolio's exchanges hold is not read again in the background: fresh prices value the coins anew,
+     * and the exchanges' sum is added as the app left it. The day's move is the coins' own.
+     */
+    @Test fun whatTheExchangesHoldStaysAsTheAppLastReadIt() {
+        DailySummary.save(app, "uid-1", DailySummary.Counted(coins, mapOf("bitcoin" to 20.0), 1_500.0), false, 1_000L)
+        assertEquals(Formats.money(36000.0 + 1_500.0), widget(R.id.widget_value))
+        val main = Recording(mapOf("bitcoin" to 70000.0, "ethereum" to 2400.0),
+            mapOf("bitcoin" to 25.0, "ethereum" to -20.0))
+
+        assertEquals(ListenableWorker.Result.success(), run(Sources(main, Recording(emptyMap())), 0))
+
+        assertEquals(listOf(setOf("bitcoin", "ethereum")), main.asked)
+        assertEquals(Formats.money(39800.0 + 1_500.0), widget(R.id.widget_value))
+        assertTrue(widget(R.id.widget_change), widget(R.id.widget_change).contains(Formats.signedMoney(5800.0)))
+        assertEquals("Kept for the next refresh", 1_500.0, DailySummary.exchanges(app), 0.0)
+    }
+
+    /** A portfolio of exchanges alone has no coin to price: no source is asked, and its value stays. */
+    @Test fun aPortfolioOfExchangesAloneAsksNoPrices() {
+        DailySummary.save(app, "uid-1", DailySummary.Counted(emptyList(), emptyMap(), 1_500.0), false, 1_000L)
+        val main = Recording(emptyMap(), failure = "not to be asked")
+        val exchange = Recording(emptyMap(), failure = "not to be asked")
+
+        assertEquals(ListenableWorker.Result.success(), run(Sources(main, exchange), 0))
+
+        assertTrue(main.asked.isEmpty())
+        assertTrue(exchange.asked.isEmpty())
+        assertEquals(Formats.money(1_500.0), widget(R.id.widget_value))
+        assertEquals(noMove, widget(R.id.widget_change))
     }
 
     @Test fun whenTheMainSourceFailsTheExchangesPriceTheWidgetWithoutAMove() {

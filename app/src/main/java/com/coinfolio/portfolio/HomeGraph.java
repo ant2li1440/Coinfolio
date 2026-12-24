@@ -180,6 +180,9 @@ final class HomeGraph {
             @Override public PortfolioAnalytics.Snapshot snapshot(){
                 try{return a.records.shownSnapshot();}catch(IllegalArgumentException ex){return null;}
             }
+            @Override public double exchangesValue(){
+                try{return assets().getHeldValue();}catch(IllegalArgumentException ex){return 0;}
+            }
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public void openOperations(String coin){
                 a.go.openAsset(coin);a.models.assetModel().setTab(AssetTab.OPERATIONS);a.render();
