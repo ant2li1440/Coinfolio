@@ -46,6 +46,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         if (state != null) {
             a.services.history().setHorizon(state.getString("historicalHorizon"));
             a.services.history().setWindow(state.getInt("historicalWindow"));
+            a.services.history().setBack(state.getInt("historicalBack"));
         }
 
         a.auth = FirebaseAuth.getInstance();

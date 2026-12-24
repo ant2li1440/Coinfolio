@@ -448,6 +448,15 @@ final class PerformanceChartPainter {
 
     // ------------------------------------------------------------------ selection
 
+    /**
+     * How far along the plot [position] is, a distance in pixels from the chart's left edge: 0 at the first date
+     * drawn (and left of it), 1 at the last (and right of it); the middle before the plot is placed.
+     */
+    float share(float position) {
+        if (!(right > left)) return .5f;
+        return Math.max(0f, Math.min(1f, (position - left) / (right - left)));
+    }
+
     /** The date under [position], a distance in pixels from the chart's left edge. */
     int indexAt(float position) {
         double fraction = Math.max(0, Math.min(1, (position - left) / Math.max(1, right - left)));

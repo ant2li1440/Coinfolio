@@ -135,6 +135,9 @@ internal class ChartState(
     /** Picks the date under [position], a distance in pixels from the chart's left edge. */
     fun pickAt(position: Float) = dates.pick(painter.indexAt(position))
 
+    /** How far along its dates [position] is, a distance in pixels from the chart's left edge: 0 first, 1 last. */
+    fun share(position: Float): Float = painter.share(position)
+
     /** Picks the date [steps] after the one picked (before it, when negative). */
     fun step(steps: Int) = dates.pick(dates.index + steps)
 
@@ -171,7 +174,8 @@ private val Decelerate = Easing { 1f - (1f - it).pow(DECELERATION) }
  * drag or a tap picks the date under the finger (the page keeps still meanwhile); a lifted finger and a screen
  * reader's click [click] it. It takes the keyboard's focus, as one control, under Android's focus highlight (drawn
  * at full strength while the chart fades in, as over a View), and the left and right arrows step through the
- * dates. On a page, two fingers spread or pinched over it [stretch] it (PinchZoom).
+ * dates. On a page, two fingers spread or pinched over it [stretch] it (PinchZoom), around the date their middle is
+ * over.
  */
 @Composable
 internal fun HistoryChart(
@@ -184,16 +188,18 @@ internal fun HistoryChart(
     chart.scope = rememberCoroutineScope()
     val pinch = LocalPinchZoom.current
     val stretchNow by rememberUpdatedState(stretch)
+    val chartNow by rememberUpdatedState(chart)
     val target = remember {
         PinchZoom.Target(
             object : PinchZoom.Stretch {
-                override fun stretch(apart: Float) = stretchNow?.stretch(apart) ?: false
+                override fun stretch(apart: Float, from: Float, at: Float) =
+                    stretchNow?.stretch(apart, from, at) ?: false
 
                 override fun rest() {
                     stretchNow?.rest()
                 }
             },
-        )
+        ) { chartNow.share(it) }
     }
     if (pinch != null) {
         DisposableEffect(pinch, target) {

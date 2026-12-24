@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -53,6 +54,7 @@ public class SavedScreenTest {
         activity.tabs.positions.putIntArray("analytics", new int[]{3, -40, 0});
         activity.services.history().setHorizon(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR);
         activity.services.history().setWindow(45);
+        activity.services.history().setBack(120);
         Bundle state = new Bundle();
 
         activity.saved.save(state);
@@ -64,7 +66,26 @@ public class SavedScreenTest {
         assertEquals("screen-user", state.getString("uiUid"));
         assertEquals(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR, state.getString("historicalHorizon"));
         assertEquals("The days a chart is stretched to", 45, state.getInt("historicalWindow"));
+        assertEquals("And how long before today they end", 120, state.getInt("historicalBack"));
         assertArrayEquals(new int[]{3, -40, 0}, state.getBundle("tabPositions").getIntArray("analytics"));
+    }
+
+    /**
+     * A chart stretched to days of the past comes back with the screen (turned, or brought back by the system): the
+     * new activity reads the period, the days and how long before today they end, as the old one saved them.
+     */
+    @Test public void theDaysOfAStretchedChartComeBackWithTheScreen() {
+        activity.services.history().setHorizon(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR);
+        activity.services.history().setWindow(45);
+        activity.services.history().setBack(120);
+
+        controller.recreate();
+
+        MainActivity again = controller.get();
+        assertNotSame(activity, again);
+        assertEquals(com.coinfolio.portfolio.domain.PerformanceSeries.H_YEAR, again.services.history().horizon());
+        assertEquals(45, again.services.history().window());
+        assertEquals(120, again.services.history().back());
     }
 
     @Test public void restoreReadsTheSameKeys() {

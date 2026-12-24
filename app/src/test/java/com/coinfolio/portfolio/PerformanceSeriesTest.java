@@ -215,11 +215,60 @@ public class PerformanceSeriesTest {
         assertEquals("Not less than today", 1, s.frame(0).points.size());
     }
 
+    /**
+     * Days that end before today are a window two fingers have left on the chart of the past: it ends at the close
+     * of its last day, has the closes of its days and the purchases made in them, and counts the return from its
+     * first day, as a period does. It never starts before the history, and with no day before today left out it is
+     * the frame of the last days.
+     */
+    @Test public void aFrameOfDaysThatEndBeforeTodayIsThoseDaysOfTheHistory() {
+        PerformanceSeries s = series(Arrays.asList(buy("a", "bitcoin", 1, 100, "2024-12-01"),
+                        buy("b", "bitcoin", 1, 100, "2025-02-05"), buy("c", "bitcoin", 1, 200, "2025-02-25")),
+                Collections.emptyList(), Collections.singletonMap("bitcoin", prices("2024-12-01", 100,
+                        "2025-01-31", 160.0, "2025-02-19", 200.0)), Collections.singletonMap("bitcoin", 220.0), null);
+        PerformanceSeries.Frame all = s.frame(PerformanceSeries.H_ALL);
+        int points = all.points.size();
+        assertEquals(91, points);
+
+        // 20 days that end 10 days before 1 March: 31 January to 19 February.
+        PerformanceSeries.Frame past = s.frame(20, 10);
+        assertEquals(20, past.days());
+        assertEquals(moments(all).subList(points - 30, points - 10), moments(past));
+        assertEquals(LocalDate.parse("2025-01-31").toEpochDay() * DAY, past.start);
+        assertEquals("The last moment of 19 February", LocalDate.parse("2025-02-20").toEpochDay() * DAY - 1, past.end);
+        assertFalse(past.hourly);
+        PerformanceSeries.Point last = past.points.get(past.points.size() - 1);
+        assertFalse("A close, not the price of now", last.live);
+        assertEquals("Two coins at 200", 400, last.value, EPS);
+        assertSame(last, past.lastValued());
+        // 160 at the close of 31 January, 200 at that of 19 February: +25% within the window, the purchase of
+        // 5 February being a flow. In all: +100%.
+        assertEquals(25, past.twr(last), 1e-6);
+        assertEquals(100, all.twr(last), 1e-6);
+        assertEquals("The purchase of 5 February alone, not those before or after", 1, past.trades.size());
+        assertEquals("2025-02-05", past.trades.get(0).date);
+
+        assertEquals("None left out: the last 20 days", moments(s.frame(20)), moments(s.frame(20, 0)));
+        assertEquals(s.frame(20).end, s.frame(20, 0).end);
+        assertEquals(moments(s.frame(20)), moments(s.frame(20, -3)));
+        // Farther back than the history goes: its first 20 days.
+        PerformanceSeries.Frame first = s.frame(20, 500);
+        assertEquals(moments(all).subList(0, 20), moments(first));
+        assertEquals(all.start, first.start);
+        assertEquals(moments(first), moments(s.frame(20, 71)));
+        assertEquals("One day later", moments(all).subList(1, 21), moments(s.frame(20, 70)));
+        assertEquals("More days than there are: all of them", moments(all), moments(s.frame(500, 10)));
+        assertEquals(all.end, s.frame(500, 10).end);
+        assertEquals("Not less than a day", 1, s.frame(0, 5).points.size());
+        assertEquals(on(all, "2025-02-24").at, s.frame(0, 5).points.get(0).at);
+    }
+
     @Test public void theSpanOfAnEmptyHistoryIsToday() {
         PerformanceSeries s = series(Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyMap(), null);
         assertEquals(1, s.span());
         assertTrue(s.frame(30).points.isEmpty());
+        assertTrue(s.frame(30, 4).points.isEmpty());
     }
 
     @Test public void barsAddUpToTheProfitChangeOfTheFrame() {

@@ -228,6 +228,7 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
             "balancesHidden" to false,
             "historicalHorizon" to "1m",
             "historicalWindow" to 0,
+            "historicalBack" to 0,
             "portfolioChart" to ChartType.VALUE,
             "coinChart" to ChartType.PRICE,
             "profitPercent" to false,

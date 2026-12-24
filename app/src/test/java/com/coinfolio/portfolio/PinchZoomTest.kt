@@ -28,10 +28,11 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Two fingers spread apart or pinched together over the chart of the real «История» page stretch it as far as they
- * move: the chart shows fewer of the last days, or more, by the square of the fingers' distance, while the row of
- * periods shows none as chosen (or the one whose days they are), a tick is felt where a period is reached or
- * passed, and the page keeps still. Past the whole history nothing happens; past 7 days the fingers step to the
- * 24 hours.
+ * move: the chart shows fewer days, or more, by the square of the fingers' distance, while the row of periods shows
+ * none as chosen (or the one whose days they are), a tick is felt where a period is reached or passed, and the page
+ * keeps still. Past the whole history nothing happens; past 7 days the fingers step to the 24 hours. The days left
+ * are those around the fingers: at the right of the chart the last ones, at its left the first, and fingers moved
+ * sideways slide them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -73,13 +74,14 @@ class PinchZoomTest {
     private fun scrolled() = (screen.fixture.get("columnScroll") as ScrollState).value
 
     /**
-     * Two fingers on the chart's middle, side by side: put down one after the other, then moved so they are each of
-     * [spans] apart in turn (in pixels), and both [DRIFT] higher each time, as a page is pulled to scroll; the page
-     * settles after each move and [after] hears each span reached. Then both are lifted.
+     * Two fingers on the chart, side by side, their middle halfway along it (or where [along] says for each span:
+     * that part of the chart's width from its left edge): put down one after the other, then moved so they are
+     * each of [spans] apart in turn (in pixels), and both [DRIFT] higher each time, as a page is pulled to scroll;
+     * the page settles after each move and [after] hears each span reached. Then both are lifted.
      */
-    private fun pinch(vararg spans: Float, after: (Int) -> Unit = {}) {
+    private fun pinch(vararg spans: Float, along: List<Float>? = null, after: (Int) -> Unit = {}) {
         val middle = chart()
-        val x = middle.exactCenterX()
+        var x = middle.left + middle.width() * (along?.get(0) ?: HALFWAY)
         val y = middle.exactCenterY()
         val down = SystemClock.uptimeMillis()
         var moved = 0
@@ -111,6 +113,7 @@ class PinchZoomTest {
         send(second, spans[0], 2)
         for (index in 1 until spans.size) {
             moved = index
+            x = middle.left + middle.width() * (along?.get(index) ?: HALFWAY)
             send(MotionEvent.ACTION_MOVE, spans[index], 2)
             after(index)
         }
@@ -122,6 +125,12 @@ class PinchZoomTest {
     private fun whole() = screen.charts().portfolioAllTime()!!.days()
 
     private fun days() = screen.charts().window()
+
+    /** How many days before today the days the chart is stretched to end. */
+    private fun back() = screen.charts().back()
+
+    /** Whether the readout over the chart says the last point is now. */
+    private fun now() = UiNodes.texts(window()).any { it.value.startsWith("Сейчас") }
 
     /** The period shown as chosen in the row; null when none is. */
     private fun period() = PERIODS.firstOrNull { label -> chosen(label) != null }
@@ -149,8 +158,10 @@ class PinchZoomTest {
         assertTrue("More than three months of history", whole() > QUARTER_DAYS * 2)
         // Far enough apart to leave fewer days than three months.
         val far = sqrt(whole().toFloat() / (QUARTER_DAYS / 2))
-        pinch(START, START * far)
+        // At the right of the chart: the days left are the last ones, as a period's are.
+        pinch(START, START * far, along = listOf(RIGHT, RIGHT))
         assertTrue(days() in 1 until QUARTER_DAYS)
+        assertEquals(0, back())
         assertTrue("A tick as three months are passed", ticked())
     }
 
@@ -187,6 +198,61 @@ class PinchZoomTest {
         assertTrue("A tick at the step", ticked())
     }
 
+    /** Fingers spread in the middle of the chart leave the days under them: the chart ends before today. */
+    @Test fun fingersSpreadInTheMiddleOfTheChartLeaveTheDaysUnderThem() {
+        open("all")
+        val whole = whole()
+        assertTrue("The whole history ends now", now())
+        pinch(START, START * MORE)
+        val days = days()
+        assertEquals(whole / (MORE * MORE).toDouble(), days.toDouble(), 1.0)
+        // The middle of the chart is a little left of the middle of its plot, which starts after the amounts.
+        val left = whole - days
+        assertTrue("${back()} of $left days left out are after the chart", back() in left * 2 / 5..left * 4 / 5)
+        assertNull("No period is the chosen one", period())
+        assertFalse("The chart ends at the close of a day", now())
+        assertFalse("No period was reached", ticked())
+    }
+
+    /** At the right of the chart the fingers keep today where it is, at its left the first day of the history. */
+    @Test fun fingersAtAnEndOfTheChartKeepThatEndInPlace() {
+        open("all")
+        val whole = whole()
+        pinch(START, START * MORE, along = listOf(RIGHT, RIGHT))
+        assertEquals(whole / (MORE * MORE).toDouble(), days().toDouble(), 1.0)
+        assertEquals("The last days", 0, back())
+        assertTrue(now())
+        pinch(START * MORE, START)
+        assertNotNull("All of it again", chosen("Всё"))
+        pinch(START, START * MORE, along = listOf(LEFT, LEFT))
+        assertEquals(whole / (MORE * MORE).toDouble(), days().toDouble(), 1.0)
+        assertEquals("The first days", whole - days(), back())
+        assertFalse(now())
+    }
+
+    /**
+     * Fingers moved sideways together slide the days with them: to the right, earlier days come in and no period is
+     * the chosen one; back where they were, the month is shown again, felt. The page keeps still.
+     */
+    @Test fun fingersMovedSidewaysSlideTheDays() {
+        open("1m")
+        val scroll = scrolled()
+        val reached = mutableListOf<Triple<Int, Int, String?>>()
+        pinch(START, START, START, along = listOf(HALFWAY, HALFWAY + SLIDE, HALFWAY)) {
+            reached += Triple(days(), back(), period())
+            if (it == 1) assertFalse("Earlier days end at a close", now())
+        }
+        val (days, back, period) = reached[0]
+        assertTrue("A month of days: $days", days in MONTH_DAYS..MONTH_DAYS + 1)
+        // A fifth of the chart is about a quarter of its plot: 7 or 8 of the 30 days.
+        assertTrue("$back days earlier", back in SLID_DAYS)
+        assertNull(period)
+        assertEquals("Back: the month, ending today", Triple(0, 0, "1м"), reached[1])
+        assertTrue(now())
+        assertTrue("A tick as the month is shown again", ticked())
+        assertEquals("The page kept still", scroll, scrolled())
+    }
+
     private companion object {
         const val SETTLE_STEPS = 20
         const val STEP_MS = 50L
@@ -202,6 +268,15 @@ class PinchZoomTest {
         /** Days of the periods the fixture's history is stretched past: fewer than three months, about a month. */
         const val QUARTER_DAYS = 90
         const val MONTH_DAYS = 30
+
+        /** Where along the chart's width the fingers' middle is: halfway, and well inside its last and first fifth. */
+        const val HALFWAY = .5f
+        const val RIGHT = .9f
+        const val LEFT = .15f
+
+        /** How far to the right the fingers slide, as a part of the chart's width, and the days that brings in. */
+        const val SLIDE = .2f
+        val SLID_DAYS = 5..10
 
         /** How much higher both fingers are at each move (px), as a page is pulled to scroll. */
         const val DRIFT = 40f

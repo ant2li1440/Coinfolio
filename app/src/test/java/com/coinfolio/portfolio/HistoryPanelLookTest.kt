@@ -147,6 +147,7 @@ class HistoryPanelLookTest {
 
         /** The days of a chart stretched between a month and three months. */
         const val STRETCHED_DAYS = 45
+        const val PAST_DAYS = 60
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
 
@@ -170,6 +171,11 @@ class HistoryPanelLookTest {
             Scene("portfolio day", set = mapOf("historicalHorizon" to "1d")),
             // Two fingers have stretched the chart to 45 days: none of the periods is the chosen one.
             Scene("portfolio stretched", set = mapOf("historicalWindow" to STRETCHED_DAYS)),
+            // And left the past on it: 45 days that end 60 days before today, the close of the last in the readout.
+            Scene(
+                "portfolio past",
+                set = mapOf("historicalWindow" to STRETCHED_DAYS, "historicalBack" to PAST_DAYS),
+            ),
             Scene("coin", coin = COIN),
             Scene("coin page", Page.COIN, COIN),
             Scene("analytics", Page.ANALYTICS),

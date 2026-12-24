@@ -131,13 +131,15 @@ final class HistoryCharts {
 
     // The emulator tests read and set the fields below by name.
     private String historicalHorizon = PerformanceSeries.H_ALL;
-    /** The last days shown, while two fingers have stretched the chart to none of the periods; else 0. */
+    /** The days shown, while two fingers have stretched the chart to none of the periods; else 0. */
     private int historicalWindow;
+    /** How many days before today those days end, where the fingers have left the past on the chart; else 0. */
+    private int historicalBack;
     private final ChartZoom zoom = new ChartZoom();
     /** Two fingers over the chart on screen (PinchZoom): they stretch it, and lift. */
     private final PinchZoom.Stretch stretch = new PinchZoom.Stretch() {
-        @Override public boolean stretch(float apart) {
-            return zoom(apart);
+        @Override public boolean stretch(float apart, float from, float at) {
+            return zoom(apart, from, at);
         }
 
         @Override public void rest() {
@@ -194,13 +196,22 @@ final class HistoryCharts {
         if (PerformanceSeries.supported(horizon)) historicalHorizon = horizon;
     }
 
-    /** The last days shown while the chart is stretched to none of the periods; 0 while a period is shown. */
+    /** The days shown while the chart is stretched to none of the periods; 0 while a period is shown. */
     int window() {
         return historicalWindow;
     }
 
     void setWindow(int days) {
         historicalWindow = Math.max(0, days);
+    }
+
+    /** How many days before today the days of a stretched chart end; 0 when they end today. */
+    int back() {
+        return historicalBack;
+    }
+
+    void setBack(int days) {
+        historicalBack = Math.max(0, days);
     }
 
     /** The 24 hours are shown: the chart of each hour's prices. */
@@ -418,9 +429,11 @@ final class HistoryCharts {
         panel.chart(block(frame, coin, false), downloads.status(frame, frame.hourly));
     }
 
-    /** The frame shown of [ready]: the period's, or the last days the chart is stretched to. */
+    /** The frame shown of [ready]: the period's, or the days the chart is stretched to. */
     private PerformanceSeries.Frame frame(PreparedChart ready) {
-        if (historicalWindow > 0 && ready.series != null) return ready.series.frame(historicalWindow);
+        if (historicalWindow > 0 && ready.series != null) {
+            return ready.series.frame(historicalWindow, historicalBack);
+        }
         return ready.frames.get(historicalHorizon);
     }
 
@@ -436,28 +449,34 @@ final class HistoryCharts {
     }
 
     /**
-     * Two fingers over the chart on screen are [apart] times farther apart than a moment ago (below 1: closer): it
-     * shows fewer of the last days (more), from the whole history down to 7 days and, past them, the 24 hours, as
-     * ChartZoom counts them. The chart is drawn again in its place, with the periods over it and the lines under it,
-     * the page around it as it is; between the days and the 24 hours the page is drawn again, as a chosen period
-     * draws it. True when a period offered was reached or passed.
+     * Two fingers over the chart on screen are [apart] times farther apart than a moment ago (below 1: closer),
+     * and their middle has gone [from] this far along it to [at] this far (0 at its first day, 1 at its last): it
+     * shows fewer days (more) around the day under the fingers, from the whole history down to 7 days and, past the
+     * last 7, the 24 hours, and slides with the fingers, as ChartZoom counts it. The chart is drawn again in its
+     * place, with the periods over it and the lines under it, the page around it as it is; between the days and the
+     * 24 hours the page is drawn again, as a chosen period draws it. True when a period offered was reached or
+     * passed.
      */
-    boolean zoom(float apart) {
+    boolean zoom(float apart, float from, float at) {
         PreparedChart ready = scopeInView == null ? null : readyCharts.get(scopeInView);
         if (ready == null || ready.series == null) return false;
-        ChartZoom.Shown to = zoom.pinch(apart, historicalHorizon, historicalWindow, ready.spans);
+        ChartZoom.Over over = new ChartZoom.Over(historicalHorizon, historicalWindow, historicalBack);
+        ChartZoom.Shown to = zoom.pinch(apart, from, at, over, ready.spans);
         if (to == null) return false;
         boolean hours = hourly();
-        String from = period();
+        String before = period();
         if (to.getPeriod() != null) historicalHorizon = to.getPeriod();
         historicalWindow = to.getDays();
+        historicalBack = to.getBack();
         PerformanceSeries.Frame frame = frame(ready);
         if (hours != hourly() || panelInView == null || frame == null) {
             host.render();
             return to.getTick();
         }
         // The date chosen stays the one chosen while the chart stretches under it.
-        if (!from.equals(period())) host.chart().carry(scopeInView + "/" + from, scopeInView + "/" + period());
+        if (!before.equals(period())) {
+            host.chart().carry(scopeInView + "/" + before, scopeInView + "/" + period());
+        }
         panelInView.setControls(controls(coinInView));
         panelInView.chart(block(frame, coinInView, true), downloads.status(frame, frame.hourly));
         return to.getTick();
@@ -478,6 +497,7 @@ final class HistoryCharts {
         return new HistoryControlRows(periods, index -> {
             historicalHorizon = HISTORY_HORIZONS[index];
             historicalWindow = 0;
+            historicalBack = 0;
             host.render();
         }, watched(coin) ? null : chartTypes(coin));
     }

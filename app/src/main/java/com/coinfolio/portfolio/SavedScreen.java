@@ -42,6 +42,7 @@ final class SavedScreen {
         state.putString("selectedSection", a.nav.selectedSection);
         state.putString("historicalHorizon", a.services.history().horizon());
         state.putInt("historicalWindow", a.services.history().window());
+        state.putInt("historicalBack", a.services.history().back());
         a.services.files().save(state);
         a.formMemory.save(state);
     }
