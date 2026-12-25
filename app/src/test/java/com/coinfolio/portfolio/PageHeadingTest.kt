@@ -302,7 +302,7 @@ class PageHeadingTest {
             Page("portfolio", "bitcoin", "Назад", "История · BTC", listOf("Назад")),
             Page("today", null, "Назад", "Что произошло сегодня", listOf("Назад")),
             Page("insights", null, "Назад", "Анализ портфеля", listOf("Назад")),
-            Page("exchanges", null, "Назад", "Биржи", listOf("Назад")),
+            Page("exchanges", null, "Назад", "Биржи и кошельки", listOf("Назад")),
             Page("exchange/binance", null, "Назад", "Binance", listOf("Назад")),
             Page("other", null, "Назад", "Другие активы", listOf("Назад")),
             Page("portfolio", null, "К портфелю", null, listOf("К портфелю", EYE), opened = "bitcoin"),

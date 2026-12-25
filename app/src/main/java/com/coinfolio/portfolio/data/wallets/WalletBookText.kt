@@ -6,13 +6,19 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * The text a [WalletBook] is kept as, version 1:
- * `{"version":1,"addresses":[{"id","name","address","kind"}…],"readings":{id:{"at","networks":[…]}}}`, where a
- * network is `{"network","holdings":[{"ticker","priceId","decimals","amount"}…]}` or `{"network","failure"}` and an
+ * The text a [WalletBook] is kept as, version 2:
+ * `{"version":2,"addresses":[{"id","name","address","kind","wallet"}…],"readings":{id:{"at","networks":[…]}}}`, where
+ * a network is `{"network","holdings":[{"ticker","priceId","decimals","amount"}…]}` or `{"network","failure"}` and an
  * amount is written as a decimal text, so that it comes back exactly.
+ *
+ * Version 1 was the same without an address's `wallet` ([Wallet.id]). Its text is still read, every address and
+ * reading as it was, each address as one of [Wallet.OTHER]; it becomes version 2 the next time the book is written.
  */
 internal object WalletBookText {
-    private const val VERSION = 1
+    private const val VERSION = 2
+
+    /** The version before addresses had wallets. */
+    private const val WITHOUT_WALLETS = 1
 
     /** The followed addresses and, by address id, what each showed when last read. */
     data class Book(val addresses: List<FollowedAddress>, val readings: Map<String, AddressReading>)
@@ -26,11 +32,11 @@ internal object WalletBookText {
     /**
      * The book written as [text]; an empty book for no text or for a text that cannot be read (only public
      * addresses are lost, which the user can follow again). An address of a kind or a network this version does not
-     * know is left out, with what it showed.
+     * know is left out, with what it showed; an address of a wallet it does not know stays, as one of [Wallet.OTHER].
      */
     fun decode(text: String?): Book = try {
         val json = JSONObject(text.orEmpty())
-        if (json.getInt("version") != VERSION) throw JSONException("Version ${json.get("version")}")
+        if (json.getInt("version") !in WITHOUT_WALLETS..VERSION) throw JSONException("Version ${json.get("version")}")
         val addresses = objects(json.getJSONArray("addresses")).mapNotNull { address(it) }
         val stored = json.getJSONObject("readings")
         val readings = addresses.mapNotNull { a -> stored.optJSONObject(a.id)?.let { a.id to reading(it) } }.toMap()
@@ -41,12 +47,13 @@ internal object WalletBookText {
         Book(emptyList(), emptyMap())
     }
 
-    private fun address(a: FollowedAddress) =
-        JSONObject().put("id", a.id).put("name", a.name).put("address", a.address).put("kind", a.kind.name)
+    private fun address(a: FollowedAddress) = JSONObject().put("id", a.id).put("name", a.name)
+        .put("address", a.address).put("kind", a.kind.name).put("wallet", a.wallet.id)
 
     private fun address(json: JSONObject): FollowedAddress? {
         val kind = AddressKind.entries.firstOrNull { it.name == json.getString("kind") } ?: return null
-        return FollowedAddress(json.getString("id"), json.getString("name"), json.getString("address"), kind)
+        val wallet = Wallet.of(json.optString("wallet"))
+        return FollowedAddress(json.getString("id"), json.getString("name"), json.getString("address"), kind, wallet)
     }
 
     private fun reading(r: AddressReading) = JSONObject().put("at", r.at).put(

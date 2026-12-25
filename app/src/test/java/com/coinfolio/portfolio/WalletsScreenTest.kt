@@ -15,14 +15,19 @@ import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Holding
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.NetworkReading
+import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletBook
+import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
 import java.math.BigDecimal
 import java.time.Duration
+import java.util.function.Consumer
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -35,10 +40,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * The «Адреса» part of the «Биржи» page on its own, with the networks' nodes and the prices replaced by fakes: what a
- * followed address shows, when it is read again, what hidden amounts hide, and the forms that follow, rename and forget
- * an address (drawn by Compose, KitDialog, and read as a person sees them, UiNodes and UiDialogs); and the rows the
- * home page has for the addresses.
+ * The wallets' tabs of «Биржи и кошельки» on their own, with the networks' nodes and the prices replaced by fakes: the
+ * wallets of a tab, what a followed address shows under its wallet, when it is read again, what hidden amounts hide,
+ * what a search finds, and the forms that follow, rename, move and forget an address (drawn by Compose, KitDialog,
+ * and read as a person sees them, UiNodes and UiDialogs); and the rows the home page has for the addresses. An address
+ * followed without a wallet is «Другой кошелёк»'s, on the tab of the wallet apps.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -70,6 +76,9 @@ class WalletsScreenTest {
         override fun forms() = FormMemory()
     }
 
+    /** The tabs the screen asked to be shown, as an address was marked as a wallet of theirs. */
+    private val shownTabs = mutableListOf<WalletGroup>()
+
     /** The addresses the nodes were asked about, in turn, and the price ids asked for. */
     private val read = mutableListOf<String>()
     private val asked = mutableListOf<Set<String>>()
@@ -81,6 +90,7 @@ class WalletsScreenTest {
     /** Where the nodes are asked: they answer only when the test lets them. */
     private val nodes = StandardTestDispatcher()
     private val screen = WalletsScreen(activity, host) { now }
+        .apply { moved = Consumer { group -> shownTabs += group } }
     private val repository get() = AppContainer.of(activity).walletRepository
 
     @Before fun fakeNetwork() {
@@ -141,30 +151,178 @@ class WalletsScreenTest {
         }
     }
 
-    private fun page(): View {
-        val page = LinearLayout(activity).also { it.addPart(screen.part()) }
+    /** The tab of [group] on the screen. */
+    private fun page(group: WalletGroup = WalletGroup.APP): View = onScreen(screen.part(group))
+
+    private fun onScreen(part: com.coinfolio.portfolio.ui.kit.PagePart): View {
+        val page = LinearLayout(activity).also { it.addPart(part) }
         activity.setContentView(page)
         shadowOf(Looper.getMainLooper()).idle()
         return page
     }
 
-    /** The texts of the part on the screen now, as a screen reader finds them. */
-    private fun shown(): List<String> = UiNodes.texts(page()).map { it.value }
+    /** The texts of the tab of [group] on the screen now, as a screen reader finds them. */
+    private fun shown(group: WalletGroup = WalletGroup.APP): List<String> = UiNodes.texts(page(group)).map { it.value }
 
-    private fun follow(address: String, name: String = "") =
-        (repository.follow(address, name) as WalletBook.Follow.Followed).address
+    /** The texts of what the search finds for [query] among the wallets of [group]; null when it finds none. */
+    private fun found(group: WalletGroup, query: String): List<String>? =
+        screen.found(group, query)?.let { part -> UiNodes.texts(onScreen(part)).map { it.value } }
 
-    @Test fun withNoAddressThePartOffersToAddOneAndReadsNothing() {
-        val root = page()
-        val shown = UiNodes.texts(root).map { it.value }
-        assertTrue(shown.toString(), shown.contains("Адреса"))
-        assertTrue(shown.contains("ТОЛЬКО ЧТЕНИЕ"))
-        assertTrue(shown.any { it.startsWith("Публичные адреса Bitcoin") })
-        assertTrue(shown.last().startsWith("Балансы адресов показаны для сверки и не прибавляются"))
-        assertTrue(UiNodes.find(root, "Добавить адрес")!!.enabled)
-        assertFalse("Nothing to refresh", UiNodes.find(root, "Обновить адреса")!!.enabled)
+    private fun follow(address: String, name: String = "", wallet: Wallet = Wallet.OTHER) =
+        (repository.follow(address, name, wallet) as WalletBook.Follow.Followed).address
+
+    /** The buttons of [root] that follow an address, as a screen reader says them, in order. */
+    private fun followButtons(root: View): List<String> =
+        UiNodes.all(root, whole = true).map { it.description }.filter { it.startsWith("Добавить адрес") }
+
+    @Test fun withNoAddressATabListsItsWalletsEachOfferingToAddAnAddressAndReadsNothing() {
+        val root = page(WalletGroup.HARDWARE)
+        val shown = UiNodes.texts(root, whole = true).map { it.value }
+        assertTrue(shown.toString(), shown.first().startsWith("Аппаратный кошелёк добавляется публичным адресом"))
+        val wallets = listOf("Ledger", "Trezor", "Tangem", "SafePal", "Keystone", "BitBox", "Другой аппаратный кошелёк")
+        assertEquals(wallets, shown.filter { it in wallets })
+        assertEquals("Each without an address", wallets.size, shown.count { it == "НЕТ АДРЕСОВ" })
+        assertEquals(
+            wallets.dropLast(1).map { "Добавить адрес $it" } + "Добавить адрес: Другой аппаратный кошелёк",
+            followButtons(root),
+        )
+        val footer = shown.takeLast(FOOTER)
+        assertTrue(footer[0].startsWith("Балансы адресов показаны для сверки и не прибавляются"))
+        assertTrue(footer[1].startsWith("Coinfolio читает балансы Bitcoin, Ethereum, Arbitrum, Base, BSC и Solana"))
+        assertTrue(footer[2].startsWith("Bitcoin-кошелёк часто держит монеты на нескольких адресах"))
+        assertFalse("The top says it once and shortly", shown.first().contains("Coinfolio читает"))
+        assertNull("Nothing to refresh", UiNodes.find(root, "Обновить адреса"))
+
+        val apps = UiNodes.texts(page(WalletGroup.APP), whole = true).map { it.value }
+        assertTrue(apps.toString(), apps.first().startsWith("Кошелёк-приложение добавляется публичным адресом"))
+        val names = listOf("MetaMask", "Trust Wallet", "Phantom", "Exodus", "Rabby", "OKX Wallet", "Другой кошелёк")
+        assertEquals(names, apps.filter { it in names })
+        assertFalse("No hardware wallet among the apps", apps.contains("Ledger"))
         answer()
         assertEquals(emptyList<String>(), read)
+    }
+
+    /** An address is shown under its wallet, on its wallet's tab only, and the wallet says how many it has. */
+    @Test fun anAddressIsShownUnderItsWalletOnItsTab() {
+        follow(GENESIS, "Cold", Wallet.TREZOR)
+        follow(EVM, "Deep", Wallet.TREZOR)
+        follow(SOLANA, "Hot", Wallet.PHANTOM)
+        val hardware = shown(WalletGroup.HARDWARE)
+        answer()
+        assertTrue(hardware.toString(), hardware.contains("2 АДРЕСА"))
+        val order = listOf("Ledger", "Trezor", "Cold", "Deep", "Tangem").map { hardware.indexOf(it) }
+        assertEquals("Under Trezor, before the next wallet: $hardware", order.sorted(), order)
+        assertFalse(order.contains(-1))
+        assertFalse("Phantom's is not here", hardware.contains("Hot"))
+        assertEquals(1, hardware.count { it == "2 АДРЕСА" })
+        assertEquals("The other wallets have none", WALLETS_A_TAB - 1, hardware.count { it == "НЕТ АДРЕСОВ" })
+        assertNotNull(UiNodes.find(page(WalletGroup.HARDWARE), "Обновить адреса"))
+
+        val apps = shown(WalletGroup.APP)
+        assertTrue(apps.toString(), apps.contains("1 АДРЕС"))
+        assertTrue(apps.indexOf("Hot") > apps.indexOf("Phantom") && apps.indexOf("Hot") < apps.indexOf("Exodus"))
+        assertFalse(apps.contains("Cold"))
+    }
+
+    /** A wallet's own button follows an address as that wallet's: the form is titled so. */
+    @Test fun anAddressFollowedByAWalletsButtonIsThatWallets() {
+        assertTrue(UiNodes.find(page(WalletGroup.HARDWARE), "Добавить адрес Ledger")!!.click())
+        val form = question()
+        assertEquals("Добавить адрес Ledger", UiDialogs.title(form))
+        val fields = UiFields.all(form.window!!.decorView)
+        fields[0].type(GENESIS)
+        fields[1].type("Cold")
+        press(UiDialogs.positive(form))
+
+        assertFalse(form.isShowing)
+        assertEquals(listOf(Wallet.LEDGER), repository.state.value.addresses.map { it.wallet })
+        answer()
+        val shown = shown(WalletGroup.HARDWARE)
+        val place = shown.indexOf("Cold")
+        assertTrue(shown.toString(), place in (shown.indexOf("Ledger") + 1) until shown.indexOf("Trezor"))
+        assertTrue(shown.contains(Formats.money(0.5 * BTC_USD)))
+    }
+
+    /**
+     * «Перенести в другой кошелёк» asks which wallet the address is of, its own checked; the one tapped is its wallet
+     * from then on, and the page is told to show that wallet's tab. Its name and what it showed stay.
+     */
+    @Test fun anAddressIsMarkedAsAnotherWalletsByItsButton() {
+        follow(EVM, "Hot")
+        shown()
+        answer()
+        assertTrue(UiNodes.find(page(), "Перенести «Hot» в другой кошелёк")!!.click())
+        val ask = question()
+        assertEquals("Какой это кошелёк?", UiDialogs.title(ask))
+        val titles = UiDialogs.items(ask)
+        assertEquals(Wallet.entries.size, titles.size)
+        assertEquals(listOf("Ledger", "Trezor"), titles.take(2))
+        val around = titles.subList(WALLETS_A_TAB - 1, WALLETS_A_TAB + 1)
+        assertEquals(listOf("Другой аппаратный кошелёк", "MetaMask"), around)
+        assertEquals("Its own is checked", "Другой кошелёк", titles[UiDialogs.chosen(ask)])
+        press(UiDialogs.negative(ask))
+        assertEquals("Nothing on «Отмена»", listOf(Wallet.OTHER), repository.state.value.addresses.map { it.wallet })
+        assertEquals(emptyList<WalletGroup>(), shownTabs)
+
+        assertTrue(UiNodes.find(page(), "Перенести «Hot» в другой кошелёк")!!.click())
+        val again = question()
+        assertTrue(UiDialogs.choose(again, titles.indexOf("Trezor")))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertFalse(again.isShowing)
+        assertEquals(listOf(Wallet.TREZOR), repository.state.value.addresses.map { it.wallet })
+        assertEquals(listOf(WalletGroup.HARDWARE), shownTabs)
+        assertFalse("No longer among the apps", shown(WalletGroup.APP).contains("Hot"))
+        val hardware = shown(WalletGroup.HARDWARE)
+        assertTrue(hardware.toString(), hardware.contains("Hot"))
+        assertTrue("What it showed stays", hardware.contains(Formats.money(1.75 * ETH_USD)))
+        assertEquals("Not read again for it", listOf(EVM), read)
+    }
+
+    @Test fun anAddressOfAnAccountClosedIsNotMarked() {
+        follow(EVM, "Hot")
+        assertTrue(UiNodes.find(page(), "Перенести «Hot» в другой кошелёк")!!.click())
+        val ask = question()
+        session.next()
+        assertTrue(UiDialogs.choose(ask, 0))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(Wallet.OTHER), repository.state.value.addresses.map { it.wallet })
+        assertEquals(emptyList<WalletGroup>(), shownTabs)
+    }
+
+    /**
+     * The search finds a wallet by its name, with all its addresses, and by an address's name or text, with those
+     * addresses only; letter case aside. What it finds has no introduction and no notes, and reads nothing.
+     */
+    @Test fun theSearchFindsWalletsByNameAndByTheirAddresses() {
+        follow(GENESIS, "Cold", Wallet.LEDGER)
+        follow(SOLANA, "Deep", Wallet.LEDGER)
+        follow(EVM, "Hot", Wallet.METAMASK)
+
+        val named = found(WalletGroup.HARDWARE, " lEdG ")!!
+        assertEquals("Ledger", named.first())
+        assertTrue(named.toString(), named.containsAll(listOf("2 АДРЕСА", "Cold", "Deep")))
+        assertFalse(named.contains("Trezor"))
+        assertFalse(named.any { it.startsWith("Аппаратный кошелёк") || it.startsWith("Балансы адресов") })
+
+        val byName = found(WalletGroup.HARDWARE, "deep")!!
+        assertEquals("Ledger", byName.first())
+        assertTrue("Still says how many it has", byName.contains("2 АДРЕСА"))
+        assertTrue(byName.contains("Deep"))
+        assertFalse("Only the address found", byName.contains("Cold"))
+
+        val byText = found(WalletGroup.APP, EVM.lowercase().take(8))!!
+        assertEquals("MetaMask", byText.first())
+        assertTrue(byText.contains("Hot"))
+        assertNull(found(WalletGroup.HARDWARE, EVM.take(8)))
+        assertNull(found(WalletGroup.APP, "ledger"))
+
+        val others = found(WalletGroup.APP, "кошел")!!
+        assertEquals(listOf("Другой кошелёк", "НЕТ АДРЕСОВ"), others.take(2))
+        val trust = found(WalletGroup.APP, "wallet")!!.take(2)
+        assertEquals("Trust Wallet too", listOf("Trust Wallet", "НЕТ АДРЕСОВ"), trust)
+        answer()
+        assertEquals("A search reads nothing", emptyList<String>(), read)
     }
 
     @Test fun anAddressNeverReadIsReadWhenShownAndShowsItsCoinsAndWorth() {
@@ -276,9 +434,9 @@ class WalletsScreenTest {
         assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)}"))
     }
 
-    /** The follow form, opened by its button on the page, once Compose has drawn it. */
+    /** The follow form of «Другой кошелёк», opened by its button on the page, once Compose has drawn it. */
     private fun followForm(): Dialog {
-        assertTrue(UiNodes.find(page(), "Добавить адрес")!!.click())
+        assertTrue(UiNodes.find(page(), "Добавить адрес: Другой кошелёк")!!.click())
         return question()
     }
 
@@ -391,15 +549,18 @@ class WalletsScreenTest {
         assertFalse(repository.state.value.refreshing)
     }
 
-    /** On the home page each address has a row: its title, what it is worth, when it was read; a tap opens «Биржи». */
+    /**
+     * On the home page each address has a row: its title, what it is worth, when it was read; a tap opens «Биржи и
+     * кошельки» on the tab of its wallet.
+     */
     @Test fun eachAddressHasAHomeRowWithItsWorthAndWhenItWasRead() {
-        follow(GENESIS, "Cold")
+        follow(GENESIS, "Cold", Wallet.TREZOR)
         follow(EVM, "Ledger")
         follow(SOLANA)
         shown()
         answer()
-        var opened = 0
-        val rows = screen.homeRows { opened++ }.map { it.line }
+        val opened = mutableListOf<WalletGroup>()
+        val rows = screen.homeRows { opened += it }.map { it.line }
         val read = "обновлено ${ExchangesScreen.clock(AT)}"
         assertEquals(listOf("Cold", "Ledger", "EPjFWd…Dt1v"), rows.map { it.title })
         val worth = listOf(Formats.money(0.5 * BTC_USD), Formats.money(1.75 * ETH_USD), Formats.money(0.0))
@@ -407,8 +568,9 @@ class WalletsScreenTest {
         assertEquals("Base was not read", listOf(read, "$read · прочитаны не все сети", read), rows.map { it.date })
         assertEquals("Cold: ${worth[0]}. $read", rows[0].description)
         assertEquals(kit.ink, rows[0].tone)
-        screen.homeRows { opened++ }[1].open.run()
-        assertEquals(1, opened)
+        screen.homeRows { opened += it }[1].open.run()
+        screen.homeRows { opened += it }[0].open.run()
+        assertEquals(listOf(WalletGroup.APP, WalletGroup.HARDWARE), opened)
     }
 
     /**
@@ -443,6 +605,10 @@ class WalletsScreenTest {
         const val AT = 1_765_641_600_000L
         const val FIVE_MINUTES = 5 * 60_000L
         const val ROUNDS = 3
+
+        /** Each tab has seven wallets, the last «another one». */
+        const val WALLETS_A_TAB = 7
+        const val FOOTER = 3
         const val BTC_USD = 92_480.5
         const val ETH_USD = 3_150.25
         const val EUR_PER_USD = 0.92

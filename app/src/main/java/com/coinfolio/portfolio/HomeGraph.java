@@ -48,8 +48,11 @@ final class HomeGraph {
             @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
-            @Override public List<SectionRow> addresses(){return wallets().homeRows(this::openExchangeSettings);}
-            /** «Биржи»: where exchanges are connected, and under them the followed addresses. */
+            /** A row of an address opens «Биржи и кошельки» on the tab of its wallet. */
+            @Override public List<SectionRow> addresses(){
+                return wallets().homeRows(group->{connections().show(group);openExchangeSettings();});
+            }
+            /** «Биржи и кошельки»: where exchanges are connected and addresses of wallets are followed. */
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
             @Override public void refreshCountedExchanges(){exchanges().refreshCounted();}
@@ -100,11 +103,25 @@ final class HomeGraph {
         return exchangesScreen;
     }
 
-    /** The «Адреса» part of the «Биржи» page, under the exchanges; created with the activity. */
+    /** «Биржи и кошельки»: the search and the tabs of the exchanges and the wallets; created with the activity. */
+    private ConnectionsScreen connectionsScreen;
+
+    /** Its tab and search: restored with the screen before the page itself can be made. */
+    final ConnectionsMemory connectionsMemory=new ConnectionsMemory();
+
+    ConnectionsScreen connections(){
+        if(connectionsScreen==null){
+            connectionsScreen=new ConnectionsScreen(a,a.kit,exchanges(),wallets(),connectionsMemory);
+        }
+        return connectionsScreen;
+    }
+
+    /** The wallets' tabs of «Биржи и кошельки» and the addresses' rows of the home page; created with the activity. */
     private WalletsScreen walletsScreen;
 
     WalletsScreen wallets(){
-        if(walletsScreen==null)walletsScreen=new WalletsScreen(a,new WalletsHost(){
+        if(walletsScreen!=null)return walletsScreen;
+        walletsScreen=new WalletsScreen(a,new WalletsHost(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public ExchangesColors colors(){
                 ViewKit kit=a.kit;
@@ -122,6 +139,8 @@ final class HomeGraph {
             }
             @Override public FormMemory forms(){return a.formMemory;}
         });
+        // An address marked as a wallet of the other tab is shown there.
+        walletsScreen.setMoved(group->connections().show(group));
         return walletsScreen;
     }
 

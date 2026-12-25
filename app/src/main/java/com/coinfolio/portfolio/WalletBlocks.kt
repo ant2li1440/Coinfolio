@@ -7,26 +7,49 @@ import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Holding
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.NetworkReading
+import com.coinfolio.portfolio.data.wallets.Wallet
+import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletPrices
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.LedgerLine
 import com.coinfolio.portfolio.ui.kit.PageAction
+import com.coinfolio.portfolio.ui.wallets.AddressActions
 import com.coinfolio.portfolio.ui.wallets.AddressBlock
 import com.coinfolio.portfolio.ui.wallets.AddressHead
 import com.coinfolio.portfolio.ui.wallets.AddressWorth
+import com.coinfolio.portfolio.ui.wallets.WalletBlock
 
 /**
- * What a followed address shows on the «Биржи» page, worked out from what it showed when last read and the last
- * prices: its title, networks and address, the networks that could not be read, what it is worth, when it was read,
- * its buttons (WalletForms) and its coins; and its row on the home page. While amounts are hidden, no quantity or
- * value is shown.
+ * What a wallet and a followed address show on a wallets' tab of «Биржи и кошельки». A wallet: its name, how many
+ * addresses are followed as its own, and the button that follows one more. An address, worked out from what it showed
+ * when last read and the last prices: its title, networks and address, the networks that could not be read, what it is
+ * worth, when it was read, its buttons (WalletForms) and its coins; and its row on the home page. While amounts are
+ * hidden, no quantity or value is shown.
  */
 internal class WalletBlocks(
     private val context: Context,
     private val host: WalletsHost,
     private val forms: WalletForms,
 ) {
+    /**
+     * What [wallet] shows: its name, that [followed] addresses are followed as its own, those of them shown
+     * ([addresses]: all, or the ones a search found), and the button that follows one more. A screen reader tells the
+     * button of a wallet without a name of its own from the other tab's by the wallet's title.
+     */
+    fun wallet(wallet: Wallet, followed: Int, addresses: List<AddressBlock>): WalletBlock {
+        val title = wallet.shownTitle(context)
+        val state = if (followed == 0) {
+            text(R.string.no_addresses)
+        } else {
+            Texts.plural(context, R.plurals.addresses_followed, followed, followed)
+        }
+        val label = wallet.followLabel(context)
+        val said = if (wallet.title == null) "$label: $title" else null
+        val follow = PageAction(ButtonLabel(label, said), host.buttonLook(), true) { forms.follow(wallet) }
+        return WalletBlock(title, state, followed > 0, addresses, follow)
+    }
+
     /** What [address] shows: its last [reading], if it was read, at [prices]; [busy] while a refresh is under way. */
     fun block(address: FollowedAddress, reading: AddressReading?, prices: WalletPrices?, busy: Boolean): AddressBlock {
         val priced = prices ?: NO_PRICES
@@ -38,10 +61,15 @@ internal class WalletBlocks(
                 reading?.let { total(it, priced) },
                 note(reading, priced, busy),
             ),
-            action(R.string.rename, true, text(R.string.rename_named, address.title())) { forms.rename(address) },
-            action(R.string.stop_following, true, text(R.string.stop_following_named, address.title())) {
-                forms.forget(address)
-            },
+            AddressActions(
+                action(R.string.rename, true, text(R.string.rename_named, address.title())) { forms.rename(address) },
+                action(R.string.stop_following, true, text(R.string.stop_following_named, address.title())) {
+                    forms.forget(address)
+                },
+                action(R.string.move_address, true, text(R.string.move_address_named, address.title())) {
+                    forms.move(address)
+                },
+            ),
             held(reading).map { (network, holding) -> balance(network, holding, priced) },
         )
     }
@@ -131,6 +159,16 @@ internal class WalletBlocks(
 
 private const val HEAD = 6
 private const val TAIL = 4
+
+/** The wallet's name; of the one without a name of its own, «Другой аппаратный кошелёк» or «Другой кошелёк». */
+internal fun Wallet.shownTitle(context: Context): String = title ?: Texts.get(
+    context,
+    if (group == WalletGroup.HARDWARE) R.string.other_hardware_wallet else R.string.other_wallet,
+)
+
+/** What the button that follows an address of the wallet says: «Добавить адрес Ledger», or «Добавить адрес». */
+internal fun Wallet.followLabel(context: Context): String =
+    title?.let { Texts.get(context, R.string.follow_address_of, it) } ?: Texts.get(context, R.string.follow_address)
 
 /** The address's name, or the address cut to its first six and last four characters, as wallets show one. */
 internal fun FollowedAddress.title(): String = name.ifEmpty {

@@ -171,6 +171,22 @@ class ExchangesScreenTest {
             .putString("snapshot/binance", JSONObject().put("at", at).put("balances", balances).toString()).commit()
     }
 
+    /**
+     * The search of «Биржи и кошельки» finds the exchanges whose name has what is typed, letter case aside, as the tab
+     * has them but without what the tab says of them all; none is found by what no name has.
+     */
+    @Test fun theSearchFindsExchangesByTheirNames() {
+        connectBinance()
+        val screen = ExchangesScreen(activity, kit, host)
+        val found = shown(LinearLayout(activity).also { it.addPart(screen.found(" bI ")) })
+        assertEquals(listOf("Binance", "ПОДКЛЮЧЕНА · ТОЛЬКО ЧТЕНИЕ", "Отключить", "Bybit"), found.take(4))
+        assertTrue("Bybit is not connected: $found", found.contains("Подключить Bybit"))
+        assertFalse(found.contains("OKX") || found.any { it.startsWith("Подключение только для чтения") })
+        assertNull(screen.found("zzz"))
+        val all = shown(LinearLayout(activity).also { it.addPart(screen.found("")) })
+        assertTrue("An empty search finds them all: $all", all.containsAll(listOf("Binance", "OKX", "Kraken")))
+    }
+
     @Test fun unconnectedExchangesOfferOnlyTheConnectButton() {
         val shown = shown(page())
         assertTrue(shown.contains("Подключить Binance"))

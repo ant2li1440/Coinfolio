@@ -86,7 +86,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 SettingsRow(SettingsItem.APPEARANCE, "sun", R.string.appearance, UiText.Resource(theme)),
                 SettingsRow(SettingsItem.DATA, "coins", R.string.data_and_sources,
                     UiText.Resource(R.string.settings_data_summary)),
-                SettingsRow(SettingsItem.EXCHANGES, "exchange", R.string.exchanges, exchanges),
+                SettingsRow(SettingsItem.EXCHANGES, "exchange", R.string.connections_title, exchanges),
                 SettingsRow(SettingsItem.LANGUAGE, "globe", R.string.language, UiText.Resource(language)),
                 SettingsRow(SettingsItem.NOTIFICATIONS, "bell", R.string.notifications, notifications),
                 SettingsRow(SettingsItem.BACKUP, "cloud", R.string.backup,

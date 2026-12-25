@@ -10,7 +10,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.wallets.AddressReading
+import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletBook
+import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
 import java.time.Duration
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -96,10 +98,10 @@ class WalletFormMemoryTest {
         return dialog
     }
 
-    /** The form opened by the button titled [button] on the page. */
-    private fun form(button: String): Dialog {
+    /** The form opened by the button said as [button] on the tab of [group]. */
+    private fun form(button: String, group: WalletGroup = WalletGroup.APP): Dialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
-        val page = LinearLayout(activity).also { it.addPart(screen.part()) }
+        val page = LinearLayout(activity).also { it.addPart(screen.part(group)) }
         activity.setContentView(page)
         settle()
         assertTrue(UiNodes.find(page, button)!!.click())
@@ -137,7 +139,7 @@ class WalletFormMemoryTest {
     }
 
     @Test fun theFollowFormOpensAgainWithTheNameButNotTheAddress() {
-        val form = form("Добавить адрес")
+        val form = form("Добавить адрес: Другой кошелёк")
         fields(form)[0].type(GENESIS)
         fields(form)[1].type("Cold")
         settle()
@@ -153,8 +155,23 @@ class WalletFormMemoryTest {
         assertTrue(texts(again).toString(), texts(again).contains(ADDRESS_NOT_KEPT))
     }
 
+    /** The follow form of a wallet opens again as that wallet's: the address then followed is its own. */
+    @Test fun theFollowFormOfAWalletOpensAgainForThatWallet() {
+        val form = form("Добавить адрес Ledger", WalletGroup.HARDWARE)
+        fields(form)[1].type("Cold")
+        settle()
+
+        val again = checkNotNull(recreated())
+
+        assertEquals("Добавить адрес Ledger", UiDialogs.title(again))
+        fields(again)[0].type(GENESIS)
+        assertTrue(UiDialogs.positive(again).press())
+        settle()
+        assertEquals(listOf("Cold" to Wallet.LEDGER), repository.state.value.addresses.map { it.name to it.wallet })
+    }
+
     @Test fun aFollowFormOpenedAnewDoesNotSayTheAddressWasNotKept() {
-        val form = form("Добавить адрес")
+        val form = form("Добавить адрес: Другой кошелёк")
 
         assertFalse(texts(form).contains(ADDRESS_NOT_KEPT))
     }

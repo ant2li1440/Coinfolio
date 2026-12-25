@@ -233,7 +233,7 @@ class PageLookTest {
         val PAGES = listOf(
             Page("today", "Что произошло сегодня"),
             Page("insights", "Анализ портфеля"),
-            Page("exchanges", "Биржи"),
+            Page("exchanges", "Биржи и кошельки"),
             Page("exchange/binance", "Binance"),
             Page("other", "Другие активы"),
             Page("settings", "Настройки"),

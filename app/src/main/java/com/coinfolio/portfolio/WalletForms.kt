@@ -6,7 +6,9 @@ import android.os.Bundle
 import androidx.annotation.StringRes
 import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Refusal
+import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletBook
+import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.coinfolio.portfolio.ui.kit.DialogForm
 import com.coinfolio.portfolio.ui.kit.FormPart
@@ -19,21 +21,29 @@ import com.coinfolio.portfolio.ui.kit.KitLineText
 import kotlinx.coroutines.isActive
 
 /**
- * The forms of the «Адреса» part: follow an address, rename one, stop following one. Only a public address is taken:
- * recovery words or a private key pasted by mistake are refused and wiped from the field. What is typed in the address
- * field is never kept across a recreation (FormMemory), so it is never written into the screen's saved state; the
- * name is. A form left open while another account opened does nothing. [followed] runs once an address is followed.
+ * The forms of the wallets' tabs: follow an address as a wallet's, rename one, mark one as another wallet's, stop
+ * following one. Only a public address is taken: recovery words or a private key pasted by mistake are refused and
+ * wiped from the field. What is typed in the address field is never kept across a recreation (FormMemory), so it is
+ * never written into the screen's saved state; the name is. A form left open while another account opened does
+ * nothing. [followed] runs once an address is followed, [moved] once one is marked as a wallet of a tab.
  */
 internal class WalletForms(
     private val activity: Activity,
     private val host: WalletsHost,
     private val followed: () -> Unit,
+    private val moved: (WalletGroup) -> Unit,
 ) {
     private val repository: WalletRepository get() = AppContainer.of(activity).walletRepository
 
-    /** The form that follows a new address. */
-    fun follow() {
-        val kept = host.forms().open(KIND, Bundle().apply { putString(FORM, FOLLOW) })
+    /** The form that follows a new address as an address of [wallet]. */
+    fun follow(wallet: Wallet) {
+        val kept = host.forms().open(
+            KIND,
+            Bundle().apply {
+                putString(FORM, FOLLOW)
+                putString(WALLET, wallet.id)
+            },
+        )
         val address = KitFieldState("")
         val name = kept.field("name", "")
         val tint = FormTint(FormTone.NEGATIVE)
@@ -43,7 +53,7 @@ internal class WalletForms(
             status.setText(text(R.string.address_not_kept))
         }
         val dialog = dialog(
-            R.string.follow_address,
+            wallet.followLabel(activity),
             R.string.follow,
             listOf(
                 KitForm.note(text(R.string.follow_address_steps), NOTE_SP, FormTone.INK),
@@ -55,7 +65,7 @@ internal class WalletForms(
         )
         val session = host.sessionScope()
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE) {
-            val result = if (session.isActive) repository.follow(address.text, name.text) else null
+            val result = if (session.isActive) repository.follow(address.text, name.text, wallet) else null
             if (result == null || result is WalletBook.Follow.Followed) {
                 dialog.dismiss()
                 host.redraw()
@@ -76,7 +86,7 @@ internal class WalletForms(
         val name = kept.field("name", address.name)
         val status = KitLineText()
         val dialog = dialog(
-            R.string.address_name,
+            text(R.string.address_name),
             R.string.save,
             listOf(
                 KitForm.note(address.address, SMALL_SP, FormTone.MUTED),
@@ -98,6 +108,24 @@ internal class WalletForms(
         kept.shown(dialog)
     }
 
+    /**
+     * Asks which wallet [address] is of, the one it is marked as checked: the wallet tapped is its wallet from then
+     * on, and the page is told that wallet's tab.
+     */
+    fun move(address: FollowedAddress) {
+        val session = host.sessionScope()
+        val wallets = Wallet.entries
+        val titles = wallets.map { it.shownTitle(activity) }.toTypedArray()
+        host.question().setTitle(text(R.string.which_wallet))
+            .setSingleChoiceItems(titles, wallets.indexOf(address.wallet)) { dialog, index ->
+                dialog.dismiss()
+                if (session.isActive && repository.mark(address.id, wallets[index])) moved(wallets[index].group)
+                host.redraw()
+            }
+            .setNegativeButton(text(R.string.cancel), null)
+            .show()
+    }
+
     /** Asks before [address] stops being followed: it and what it showed are then forgotten on this phone. */
     fun forget(address: FollowedAddress) {
         val session = host.sessionScope()
@@ -111,18 +139,21 @@ internal class WalletForms(
             .show()
     }
 
-    /** Opens the form kept before a recreation again: the follow form, or the rename form of a followed address. */
+    /**
+     * Opens the form kept before a recreation again: the follow form of the wallet it was for, or the rename form of a
+     * followed address.
+     */
     fun reopen(args: Bundle) {
         val form = args.getString(FORM).orEmpty()
-        if (form == FOLLOW) follow()
+        if (form == FOLLOW) follow(Wallet.of(args.getString(WALLET)))
         if (form.startsWith(RENAME)) {
             val id = form.removePrefix(RENAME)
             repository.state.value.addresses.firstOrNull { it.id == id }?.let { rename(it) }
         }
     }
 
-    private fun dialog(@StringRes title: Int, @StringRes positive: Int, form: List<FormPart>): KitDialog =
-        host.question().setTitle(text(title)).setForm(DialogForm(activity, form, host.formLook()))
+    private fun dialog(title: String, @StringRes positive: Int, form: List<FormPart>): KitDialog =
+        host.question().setTitle(title).setForm(DialogForm(activity, form, host.formLook()))
             .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(positive), null).create()
 
     /** Why [result] did not follow the address, as the form says it. */
@@ -152,9 +183,13 @@ internal class WalletForms(
         Texts.plural(activity, R.plurals.address_name_too_long, WalletBook.MAX_NAME, WalletBook.MAX_NAME)
 
     companion object {
-        /** The kind of the forms here in FormMemory, and which form it was: follow, or rename and the address's id. */
+        /**
+         * The kind of the forms here in FormMemory, and which form it was: follow, with the wallet it follows an
+         * address of, or rename and the address's id.
+         */
         const val KIND = "wallet"
         private const val FORM = "form"
+        private const val WALLET = "wallet"
         private const val FOLLOW = "follow"
         private const val RENAME = "rename:"
 

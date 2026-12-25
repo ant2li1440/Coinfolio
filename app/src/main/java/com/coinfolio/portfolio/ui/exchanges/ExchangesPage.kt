@@ -36,10 +36,10 @@ import com.coinfolio.portfolio.ui.kit.kitType
 import java.util.function.BooleanSupplier
 
 /*
- * The two pages of the exchanges, drawn by Compose. «Биржи» (in the settings) is where exchanges are connected and
- * disconnected, and shows nothing an exchange holds. The page of one exchange (opened from the home page) shows what
- * that exchange holds, and no other exchange. They only draw: ExchangesScreen works out what each shows and what its
- * buttons do.
+ * The exchanges, drawn by Compose. The «Биржи» tab of «Биржи и кошельки» (in the settings) is where exchanges are
+ * connected and disconnected, and shows nothing an exchange holds. The page of one exchange (opened from the home
+ * page) shows what that exchange holds, and no other exchange. They only draw: ExchangesScreen works out what each
+ * shows and what its buttons do.
  */
 
 /** Space above each exchange, above its title row and above its total (dp). */
@@ -108,13 +108,28 @@ class ExchangeView @JvmOverloads constructor(
     val touch: KitColors? = null,
 )
 
+/** Space above the heading of a section of what a search found (dp). */
+private const val FOUND_DP = 14
+
+/**
+ * The heading of a section of what the search of «Биржи и кошельки» found («Биржи», «Аппаратные кошельки»,
+ * «Криптокошельки»): [title] in small capitals, in [color].
+ */
+fun foundHeading(title: String, color: Int): PagePart = object : PagePart {
+    @Composable
+    override fun Content() = KitOverline(title, color, Modifier.padding(top = kitPixels(FOUND_DP)))
+}
+
 /** The pages of the exchanges under their headings, for the page's Compose view. */
 class ExchangesPage {
-    /** «Биржи»: [blocks] in order; [motion] (the app's motion) shrinks a held button. */
-    fun part(blocks: List<ExchangeBlock>, colors: ExchangesColors, motion: BooleanSupplier): PagePart =
+    /**
+     * «Биржи»: what the tab says of its exchanges ([intro]; none over the exchanges a search found), then [blocks] in
+     * order; [motion] (the app's motion) shrinks a held button.
+     */
+    fun part(blocks: List<ExchangeBlock>, intro: Boolean, colors: ExchangesColors, motion: BooleanSupplier): PagePart =
         object : PagePart {
             @Composable
-            override fun Content() = Page(blocks, colors, motion)
+            override fun Content() = Page(blocks, intro, colors, motion)
         }
 
     /** The page of one exchange: what [view] says of it. */
@@ -126,9 +141,9 @@ class ExchangesPage {
 }
 
 @Composable
-private fun Page(blocks: List<ExchangeBlock>, c: ExchangesColors, motion: BooleanSupplier) {
+private fun Page(blocks: List<ExchangeBlock>, intro: Boolean, c: ExchangesColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth()) {
-        KitSpaced(appText(R.string.exchanges_intro), 13.sp, c.muted)
+        if (intro) KitSpaced(appText(R.string.exchanges_intro), 13.sp, c.muted)
         for (block in blocks) Block(block, c, motion)
     }
 }
@@ -138,7 +153,7 @@ private fun Page(blocks: List<ExchangeBlock>, c: ExchangesColors, motion: Boolea
 private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth().padding(top = kitPixels(BLOCK_DP))) {
         KitHairline(c.line)
-        Head(
+        StateHead(
             block.title,
             appText(if (block.connected) R.string.connected_read_only else R.string.not_connected),
             if (block.connected) c.positive else c.muted,
@@ -171,10 +186,11 @@ private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupp
 
 /**
  * The exchange's [title] with whether it is connected ([state], in [color]) at the end of its line; under it when the
- * two do not fit side by side (with the system's type much larger, the title would get a letter a line).
+ * two do not fit side by side (with the system's type much larger, the title would get a letter a line). A wallet's
+ * title with how many addresses it has is drawn so too (WalletsPage).
  */
 @Composable
-private fun Head(title: String, state: String, color: Int, c: ExchangesColors) {
+internal fun StateHead(title: String, state: String, color: Int, c: ExchangesColors) {
     val titleType = kitType(24.sp)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = kitPixels(HEAD_DP))) {
         val measurer = rememberTextMeasurer()

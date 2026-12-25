@@ -42,12 +42,12 @@ import org.robolectric.shadows.ShadowDialog
  * screen meet them: the portfolio's «Анализ портфеля» and, when the sync failed, «Аккаунт и синхронизация»; the
  * coin's «Купить» and «Операция»; «Добавить покупку»; the history's «Повторить загрузку», «Обновить цены и
  * историю» (unusable while prices load) and, when a history is damaged, «Начать историю заново» and «Начать
- * историю актива заново»; on «Биржи» the exchanges' «Отключить» (said «Отключить Binance») and «Подключить OKX», and
- * under them the addresses' «Добавить адрес» and «Обновить» (said «Обновить адреса»; unusable with no address); on
- * the page of an exchange its «Обновить» (unusable while the exchange answers). Each is said as a button by
- * its text (or its description), is 48dp high, can be used or not, does what it says when tapped, is in English in
- * English, and is drawn in the light and dark themes and in English, at rest, held under a finger and after it,
- * and unusable, exactly as recorded in buttons/buttons.png.
+ * историю актива заново»; on «Биржи и кошельки» the exchanges' «Отключить» (said «Отключить Binance») and «Подключить
+ * OKX», and on its tab of hardware wallets a wallet's «Добавить адрес Ledger»; on the page of an exchange its
+ * «Обновить» (unusable while the exchange answers). Each is said as a button by its text (or its description), is
+ * 48dp high, can be used or not, does what it says when tapped, is in English in English, and is drawn in the light
+ * and dark themes and in English, at rest, held under a finger and after it, and unusable, exactly as recorded in
+ * buttons/buttons.png.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -72,7 +72,7 @@ class PageButtonsTest {
         val history: String? = null,
     )
 
-    private enum class State { USUAL, SYNC_FAILED, HISTORY_RETRY, PRICES_LOADING, EXCHANGE_LOADING, DAMAGED }
+    private enum class State { USUAL, SYNC_FAILED, HISTORY_RETRY, PRICES_LOADING, EXCHANGE_LOADING, DAMAGED, WALLETS }
 
     /** A button: what a screen reader says ([said]), the [label] on it, and whether it can be [used]. */
     private class PageButton(val said: String, val label: String = said, val used: Boolean = true)
@@ -168,6 +168,8 @@ class PageButtonsTest {
         (fixture.invoke("recorder") as BalanceRecorder).forAsset("bitcoin")!!.warning = damage
         exchangesLoading().clear()
         if (scene.state == State.EXCHANGE_LOADING) exchangesLoading() += "binance"
+        // «Биржи и кошельки» on its first tab, the exchanges, or on the tab of the hardware wallets.
+        (fixture.get("pages") as PageGraph).connectionsMemory().restore(if (scene.state == State.WALLETS) 1 else 0, "")
         fixture.set("selectedCoinId", scene.coin)
         fixture.set("assetHistoryCoin", scene.history)
         fixture.set("selectedSection", scene.section)
@@ -540,9 +542,13 @@ class PageButtonsTest {
             listOf(
                 PageButton("Отключить Binance", "Отключить"),
                 PageButton("Подключить OKX"),
-                PageButton("Добавить адрес"),
-                PageButton("Обновить адреса", "Обновить", used = false),
             ),
+        )
+        val WALLETS = Scene(
+            "hardware wallets",
+            "exchanges",
+            listOf(PageButton("Добавить адрес Ledger")),
+            state = State.WALLETS,
         )
         val EXCHANGE = Scene("exchange", "exchange/binance", listOf(PageButton("Обновить")))
         val LOADING = Scene(
@@ -552,8 +558,8 @@ class PageButtonsTest {
             state = State.EXCHANGE_LOADING,
         )
         val SCENES = listOf(
-            HOME, SYNC_FAILED, COIN, PURCHASES, HISTORY, PRICES_LOADING, DAMAGED, COIN_DAMAGED, EXCHANGES, EXCHANGE,
-            LOADING,
+            HOME, SYNC_FAILED, COIN, PURCHASES, HISTORY, PRICES_LOADING, DAMAGED, COIN_DAMAGED, EXCHANGES, WALLETS,
+            EXCHANGE, LOADING,
         )
         val ENGLISH = listOf(
             listOf("Portfolio analysis: structure, risk and main drivers of the result"),
@@ -564,7 +570,8 @@ class PageButtonsTest {
             listOf("↻ Refresh prices and history"),
             listOf("Restart history", "↻ Refresh prices and history"),
             listOf("Restart asset history", "↻ Refresh prices and history"),
-            listOf("Disconnect Binance", "Connect OKX", "Add address", "Refresh addresses"),
+            listOf("Disconnect Binance", "Connect OKX"),
+            listOf("Add a Ledger address"),
             listOf("Refresh"),
             listOf("Refresh"),
         )

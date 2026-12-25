@@ -27,6 +27,7 @@ final class SavedScreen {
         a.switcher.restoredUiUid = state.getString("uiUid");
         a.switcher.restoredCoin = state.getString("selectedCoin");
         a.assetDetailsExpanded = state.getBoolean("assetDetailsExpanded", false);
+        a.pages.connectionsMemory().restore(state.getInt("connectionsTab", 0), state.getString("connectionsQuery"));
         a.switcher.restoreUiPending = true;
         a.services.files().restore(state);
         a.formMemory.restore(state);
@@ -43,6 +44,8 @@ final class SavedScreen {
         state.putString("historicalHorizon", a.services.history().horizon());
         state.putInt("historicalWindow", a.services.history().window());
         state.putInt("historicalBack", a.services.history().back());
+        state.putInt("connectionsTab", a.pages.connectionsMemory().getTab());
+        state.putString("connectionsQuery", a.pages.connectionsMemory().getQuery());
         a.services.files().save(state);
         a.formMemory.save(state);
     }
