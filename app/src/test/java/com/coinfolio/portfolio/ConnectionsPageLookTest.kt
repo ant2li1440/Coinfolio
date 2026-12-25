@@ -1,0 +1,164 @@
+package com.coinfolio.portfolio
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.PriceChain
+import com.coinfolio.portfolio.data.wallets.AddressReading
+import com.coinfolio.portfolio.data.wallets.Coin
+import com.coinfolio.portfolio.data.wallets.Holding
+import com.coinfolio.portfolio.data.wallets.Network
+import com.coinfolio.portfolio.data.wallets.NetworkReading
+import com.coinfolio.portfolio.data.wallets.Wallet
+import com.google.firebase.FirebaseApp
+import java.io.File
+import java.io.FileOutputStream
+import java.math.BigDecimal
+import java.time.Duration
+import java.util.TimeZone
+import kotlinx.coroutines.Dispatchers
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * «Биржи и кошельки» in the real MainActivity as it is drawn, every pixel of the window, where the page of the
+ * exchanges (PageLookTest, ExchangesPageLookTest) does not show it: the tab of the hardware wallets with no address,
+ * the tab of the wallet apps with an address read in MetaMask, what the search finds in all three tabs, and a search
+ * that finds nothing. In the light and dark themes and in English; each picture is recorded in connections/.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, so the pixels can be compared
+class ConnectionsPageLookTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private var controller: ActivityController<MainActivity>? = null
+    private val fixture = ScreensVisualTest()
+    private val zone = TimeZone.getDefault()
+
+    /** A state of the page: its [tab], what is searched for, and the address followed in MetaMask or none. */
+    private class Scene(val name: String, val tab: Int, val query: String = "", val address: Boolean = false)
+
+    /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio and a Binance key. */
+    private fun start(theme: String, english: Boolean) {
+        controller?.pause()?.stop()?.destroy()
+        val app = RuntimeEnvironment.getApplication()
+        if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
+        AppLanguage.use(english)
+        AuroraTheme.setMode(app, theme)
+        OfflineQuotes.install(app)
+        // An address says when it was read («обновлено 00:00»), in the device's zone.
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        fixture.activity = controller!!.get()
+        fixture.seed()
+        // The nodes answer with 1.5 ETH and 250 USDC on Ethereum, read at a time to come: never too old to be read
+        // again, and said the same in every run.
+        AppContainer.of(fixture.activity).replaceWalletNetwork(
+            { AddressReading(TAKEN_AT, listOf(NetworkReading.Read(Network.ETHEREUM, HELD))) },
+            { ids ->
+                PriceChain.Answer(CoinGeckoClient.MarketSnapshot(USD.filterKeys { it in ids }, emptyMap()), null)
+            },
+            Dispatchers.Unconfined,
+        )
+    }
+
+    /** The activity goes and what it left scheduled runs (see PageLookTest). */
+    @After fun stop() {
+        controller?.pause()?.stop()?.destroy()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
+        AppLanguage.use(false)
+        AuroraTheme.setMode(RuntimeEnvironment.getApplication(), "light")
+        TimeZone.setDefault(zone)
+    }
+
+    /** Runs what is due, with the clock moved on so a page's motion ends. */
+    private fun settle() {
+        repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
+        compose.waitForIdleIfShown()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** The page in [scene], as the window shows it. */
+    private fun draw(scene: Scene): Bitmap {
+        val activity = fixture.activity
+        if (scene.address) AppContainer.of(activity).walletRepository.follow(ADDRESS, "Основной", Wallet.METAMASK)
+        activity.pages.connectionsMemory().restore(scene.tab, scene.query)
+        fixture.set("selectedCoinId", null)
+        fixture.set("selectedSection", "exchanges")
+        fixture.invoke("render")
+        settle()
+        val root = activity.window.decorView
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, root.width, root.height)
+        shadowOf(Looper.getMainLooper()).idle()
+        return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+    }
+
+    @Test fun everyStateOfThePageIsDrawnAsRecorded() {
+        val out = System.getenv("SCREENS_OUT")?.takeIf { it.isNotEmpty() }?.let(::File)
+        val wrong = mutableListOf<String>()
+        for ((theme, english) in RUNS) {
+            SCENES.mapNotNullTo(wrong) { scene -> compare(theme, english, scene, out) }
+        }
+        // A state not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to connections/.
+        assertEquals("States not drawn as recorded", emptyList<String>(), wrong)
+    }
+
+    /** Draws [scene] in a fresh app and holds it against its recorded picture: what is wrong, or null. */
+    private fun compare(theme: String, english: Boolean, scene: Scene, out: File?): String? {
+        start(theme, english)
+        val drawn = draw(scene)
+        val name = "$theme-${if (english) "en" else "ru"}-${scene.name.replace(' ', '-')}"
+        out?.let { dir -> FileOutputStream(File(dir, "$name.png")).use { drawn.compress(PNG, FULL, it) } }
+        val recorded = javaClass.classLoader!!.getResourceAsStream("$FOLDER/$name.png")
+            ?.use { BitmapFactory.decodeStream(it) }
+            ?: return "$name: not recorded"
+        val differs = DrawnPictures.keepIfDifferent("ConnectionsPageLookTest-$name", recorded, drawn) != null
+        return if (differs) "$name: drawn differently" else null
+    }
+
+    private companion object {
+        /** Where the pictures are recorded: one for each state, look and language, as `light-ru-hardware.png`. */
+        const val FOLDER = "connections"
+        val PNG = Bitmap.CompressFormat.PNG
+        const val FULL = 100
+        const val SETTLE_STEPS = 20
+        const val STEP_MS = 100L
+        const val DRAIN_MS = 500L
+
+        /** 2100-01-01 00:00 UTC. */
+        const val TAKEN_AT = 4_102_444_800_000L
+        const val ADDRESS = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+        val HELD = listOf(
+            Holding(Network.ETHEREUM.coin, BigDecimal("1.5")),
+            Holding(Coin("USDC", "usd-coin", 6), BigDecimal("250")),
+        )
+        val USD = mapOf("ethereum" to 3_200.0, "usd-coin" to 1.0)
+
+        val RUNS = listOf("light" to false, "dark" to false, "light" to true)
+        val SCENES = listOf(
+            Scene("hardware", tab = 1),
+            Scene("apps address", tab = 2, address = true),
+            Scene("found", tab = 0, query = "x"),
+            Scene("nothing found", tab = 0, query = "zzz"),
+        )
+    }
+}

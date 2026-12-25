@@ -337,9 +337,32 @@
     <string name="checking_key">Checking the key…</string>
     <string name="keys_not_kept">Keys are not kept when the screen is made again: paste them once more.</string>
 
+    <string name="connections_title">Exchanges and wallets</string>
+    <string name="connections_find">Find an exchange or a wallet</string>
+    <string name="connections_find_hint">Name or address</string>
+    <string name="connections_find_said">Search for an exchange or a wallet by name or address</string>
+    <string name="section_said">"Section: "</string>
+    <string name="tab_hardware_wallets">Hardware</string>
+    <string name="hardware_wallets">Hardware wallets</string>
+    <string name="wallet_apps">Wallet apps</string>
+    <string name="connections_nothing_found">Nothing found. If your wallet is not on the list, add its address under “Another wallet”.</string>
+    <string name="other_hardware_wallet">Another hardware wallet</string>
+    <string name="other_wallet">Another wallet</string>
+    <string name="hardware_wallets_intro">A hardware wallet is added by a public address: the device itself, its recovery phrase and keys are not needed. Copy the address in the wallet\'s app, under “Receive”.</string>
+    <string name="wallet_apps_intro">A wallet app is added by a public address — no recovery phrase, no keys. Copy the address in the wallet: the “Receive” button, or the address under the account\'s name.</string>
+    <string name="wallets_how_read">Coinfolio reads Bitcoin, Ethereum, Arbitrum, Base, BSC and Solana balances from the networks\' public nodes, straight from this phone. The addresses are kept on this phone only.</string>
+    <string name="bitcoin_many_addresses">A Bitcoin wallet often keeps its coins on several addresses at once. Coinfolio sees only the addresses added here, so the sum can be less than in the wallet itself.</string>
+    <string name="no_addresses">No addresses</string>
+    <plurals name="addresses_followed">
+        <item quantity="one">%1$d address</item>
+        <item quantity="other">%1$d addresses</item>
+    </plurals>
+    <string name="follow_address_of">Add a %1$s address</string>
+    <string name="move_address">Move to another wallet</string>
+    <string name="move_address_named">Move “%1$s” to another wallet</string>
+    <string name="which_wallet">Which wallet is it?</string>
+
     <string name="wallets_title">Addresses</string>
-    <string name="wallets_read_only">Read only</string>
-    <string name="wallets_intro">Public addresses on Bitcoin, Ethereum, Arbitrum, Base, BSC and Solana. Coinfolio reads their balances from the networks\' public nodes, straight from this phone — no keys, no signing. The addresses are kept on this phone only.</string>
     <string name="wallets_footer">Address balances are shown for checking and are not added to the portfolio value.</string>
     <string name="follow_address">Add address</string>
     <string name="wallets_refreshing">Refreshing addresses…</string>

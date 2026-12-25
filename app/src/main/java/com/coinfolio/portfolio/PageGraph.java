@@ -65,6 +65,8 @@ final class PageGraph {
     InsightsScreen insights() { return home.insights(); }
     ExchangesScreen exchanges() { return home.exchanges(); }
     WalletsScreen wallets() { return home.wallets(); }
+    ConnectionsScreen connections() { return home.connections(); }
+    ConnectionsMemory connectionsMemory() { return home.connectionsMemory; }
 
     /** The top of each page; created with the activity. */
     private PageHeader header;

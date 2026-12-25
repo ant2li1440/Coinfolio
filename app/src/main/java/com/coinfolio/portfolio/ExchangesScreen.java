@@ -113,13 +113,29 @@ final class ExchangesScreen {
     }
 
     /**
-     * The «Биржи» page under its heading: each exchange, whether it is connected, and its one button, «Подключить …»
-     * or «Отключить». What an exchange holds is on its own page ([exchangePart]).
+     * The «Биржи» tab of «Биржи и кошельки»: what it says of the exchanges, then each exchange, whether it is
+     * connected, and its one button, «Подключить …» or «Отключить». What an exchange holds is on its own page
+     * ([exchangePart]).
      */
     PagePart part() {
+        return page.part(blocks(""), true, colors(), kit.motion());
+    }
+
+    /**
+     * The exchanges whose name has [query] in it (Found), as the tab has them, without what it says of them all; null
+     * when no exchange has.
+     */
+    PagePart found(String query) {
+        List<ExchangeBlock> blocks = blocks(query);
+        return blocks.isEmpty() ? null : page.part(blocks, false, colors(), kit.motion());
+    }
+
+    /** A block for each exchange whose name has [query] in it: every exchange for an empty one. */
+    private List<ExchangeBlock> blocks(String query) {
         List<ExchangeBlock> blocks = new ArrayList<>();
         for (String e : Exchanges.ALL) {
             String title = Exchanges.title(e);
+            if (!Found.has(title, query)) continue;
             boolean connected = Exchanges.connected(activity, e);
             ButtonLabel label = connected
                     ? new ButtonLabel(text(R.string.disconnect), Texts.get(activity, R.string.disconnect_named, title))
@@ -128,7 +144,7 @@ final class ExchangesScreen {
             blocks.add(new ExchangeBlock(title, connected, errors.get(e),
                     new PageAction(label, kit.pageButtonLook(0), true, tap)));
         }
-        return page.part(blocks, colors(), kit.motion());
+        return blocks;
     }
 
     /**

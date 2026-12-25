@@ -61,11 +61,15 @@ class WalletRepository(
     /** What the screen shows; changes after each address read and after the prices. */
     val state: StateFlow<WalletsState> = mutable
 
-    /** Follows [typed] under [name], as [WalletBook.follow]. */
-    fun follow(typed: String, name: String): WalletBook.Follow = book.follow(typed, name).also { publish() }
+    /** Follows [typed] under [name] as an address of [wallet], as [WalletBook.follow]. */
+    fun follow(typed: String, name: String, wallet: Wallet = Wallet.OTHER): WalletBook.Follow =
+        book.follow(typed, name, wallet).also { publish() }
 
     /** Renames the address [id], as [WalletBook.rename]. */
     fun rename(id: String, name: String): Boolean = book.rename(id, name).also { publish() }
+
+    /** Marks the address [id] as an address of [wallet], as [WalletBook.mark]. */
+    fun mark(id: String, wallet: Wallet): Boolean = book.mark(id, wallet).also { publish() }
 
     /** Stops following the address [id]. */
     fun forget(id: String) {

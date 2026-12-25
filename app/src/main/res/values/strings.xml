@@ -437,10 +437,39 @@
     <string name="checking_key">Проверяем ключ…</string>
     <string name="keys_not_kept">Ключи не сохраняются, когда экран создаётся заново: вставьте их ещё раз.</string>
 
-    <!-- «Адреса» on the «Биржи» page: the followed public addresses and their forms. -->
+    <!-- «Биржи и кошельки» (in the settings): its search, its three tabs, and the wallets of the two wallet tabs. -->
+    <string name="connections_title">Биржи и кошельки</string>
+    <string name="connections_find">Найти биржу или кошелёк</string>
+    <string name="connections_find_hint">Имя или адрес</string>
+    <string name="connections_find_said">Поиск биржи или кошелька по названию или адресу</string>
+    <string name="section_said">"Раздел: "</string>
+    <string name="tab_hardware_wallets">Аппаратные</string>
+    <string name="hardware_wallets">Аппаратные кошельки</string>
+    <string name="wallet_apps">Криптокошельки</string>
+    <string name="connections_nothing_found">Ничего не найдено. Если кошелька нет в списке, добавьте его адрес в «Другой кошелёк».</string>
+    <string name="other_hardware_wallet">Другой аппаратный кошелёк</string>
+    <string name="other_wallet">Другой кошелёк</string>
+    <string name="hardware_wallets_intro">Аппаратный кошелёк добавляется публичным адресом: само устройство, секретная фраза и ключи не нужны. Скопируйте адрес в приложении кошелька, в разделе «Получить».</string>
+    <string name="wallet_apps_intro">Кошелёк-приложение добавляется публичным адресом — без секретной фразы и ключей. Скопируйте адрес в кошельке: кнопка «Получить» или адрес под названием счёта.</string>
+    <string name="wallets_how_read">Coinfolio читает балансы Bitcoin, Ethereum, Arbitrum, Base, BSC и Solana в открытых узлах сетей прямо с телефона. Адреса хранятся только на этом телефоне.</string>
+    <string name="bitcoin_many_addresses">Bitcoin-кошелёк часто держит монеты на нескольких адресах сразу. Coinfolio видит только добавленные адреса, поэтому сумма может быть меньше, чем в самом кошельке.</string>
+    <string name="no_addresses">Нет адресов</string>
+    <!-- %1$d: how many addresses of a wallet are followed. -->
+    <plurals name="addresses_followed">
+        <item quantity="one">%1$d адрес</item>
+        <item quantity="few">%1$d адреса</item>
+        <item quantity="many">%1$d адресов</item>
+        <item quantity="other">%1$d адреса</item>
+    </plurals>
+    <!-- %1$s: the wallet's name. -->
+    <string name="follow_address_of">Добавить адрес %1$s</string>
+    <string name="move_address">Перенести в другой кошелёк</string>
+    <!-- %1$s: the address's name. -->
+    <string name="move_address_named">Перенести «%1$s» в другой кошелёк</string>
+    <string name="which_wallet">Какой это кошелёк?</string>
+
+    <!-- The followed public addresses, their forms, and «Адреса» on the home page. -->
     <string name="wallets_title">Адреса</string>
-    <string name="wallets_read_only">Только чтение</string>
-    <string name="wallets_intro">Публичные адреса Bitcoin, Ethereum, Arbitrum, Base, BSC и Solana. Coinfolio читает их балансы в открытых узлах сетей прямо с телефона — без ключей и подписей. Адреса хранятся только на этом телефоне.</string>
     <string name="wallets_footer">Балансы адресов показаны для сверки и не прибавляются к стоимости портфеля.</string>
     <string name="follow_address">Добавить адрес</string>
     <string name="wallets_refreshing">Обновляем адреса…</string>

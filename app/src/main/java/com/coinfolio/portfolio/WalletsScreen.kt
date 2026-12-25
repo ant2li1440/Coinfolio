@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Dialog
 import android.os.Bundle
 import androidx.annotation.StringRes
+import com.coinfolio.portfolio.data.wallets.Wallet
+import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.coinfolio.portfolio.data.wallets.WalletsState
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
@@ -11,15 +13,17 @@ import com.coinfolio.portfolio.ui.kit.ButtonLook
 import com.coinfolio.portfolio.ui.kit.FormLook
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.portfolio.SectionRow
+import com.coinfolio.portfolio.ui.wallets.WalletBlock
 import com.coinfolio.portfolio.ui.wallets.WalletsPage
 import com.coinfolio.portfolio.ui.wallets.WalletsTop
 import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
-/** What the «Адреса» part of the «Биржи» page needs of the app. */
+/** What the wallets' tabs of «Биржи и кошельки» need of the app. */
 internal interface WalletsHost {
     /** Whether amounts are hidden (the eye): quantities and values are then not shown. */
     fun amountsHidden(): Boolean
@@ -42,7 +46,9 @@ internal interface WalletsHost {
     /** The open account's work: ended, and a refresh with it, when another account opens. */
     fun sessionScope(): CoroutineScope
 
-    /** Draws the page again soon, if it shows the addresses: the «Биржи» page, or the home page with their rows. */
+    /**
+     * Draws the page again soon, if it shows the addresses: «Биржи и кошельки», or the home page with their rows.
+     */
     fun redraw()
 
     /** The open form and what is typed in it, kept across a recreation. */
@@ -50,41 +56,77 @@ internal interface WalletsHost {
 }
 
 /**
- * The «Адреса» part of the «Биржи» page: the public addresses followed on this phone, what each holds and is worth at
- * the last prices (WalletBlocks), and the buttons that follow, rename, forget (WalletForms) and refresh them; and
- * their rows on the home page. What they are worth is shown beside the portfolio and is never added to it. A refresh
- * runs in the open account's work: signing out or opening another account stops it.
+ * The wallets' tabs of «Биржи и кошельки», «Аппаратные» and «Криптокошельки»: the wallets of each, and under a wallet
+ * the public addresses followed on this phone as its own, what each holds and is worth at the last prices
+ * (WalletBlocks), and the buttons that follow, rename, move, forget (WalletForms) and refresh them; and the addresses'
+ * rows on the home page. What they are worth is shown beside the portfolio and is never added to it. A refresh runs in
+ * the open account's work: signing out or opening another account stops it.
  */
 internal class WalletsScreen @JvmOverloads constructor(
     private val activity: Activity,
     private val host: WalletsHost,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    /** Told the tab of an address's new wallet, when the address is marked as another's: the page shows that tab. */
+    var moved: Consumer<WalletGroup> = Consumer { }
+
     private val page = WalletsPage()
-    private val forms = WalletForms(activity, host) { refresh() }
+    private val forms = WalletForms(activity, host, { refresh() }) { group -> moved.accept(group) }
     private val blocks = WalletBlocks(activity, host, forms)
     private var refreshing: Job? = null
 
     private val repository: WalletRepository get() = AppContainer.of(activity).walletRepository
 
     /**
-     * The part under the exchanges. The addresses are refreshed first when one of them was never read, or was read more
-     * than five minutes ago, unless a refresh is under way already.
+     * The tab of [group]: what it says of its wallets, then each wallet with its addresses. The addresses are
+     * refreshed first when they are stale ([refreshStale]). The button that reads them again, and what a refresh says,
+     * are there once the tab has an address.
      */
-    fun part(): PagePart {
+    fun part(group: WalletGroup): PagePart {
+        refreshStale()
         val state = repository.state.value
-        if (stale(state)) refresh()
         val busy = busy(state)
+        val any = state.addresses.any { it.wallet.group == group }
+        val refresh = blocks.action(R.string.refresh, !busy, said(R.string.refresh_addresses)) { refresh() }
         val top = WalletsTop(
-            blocks.action(R.string.follow_address, true) { forms.follow() },
-            blocks.action(R.string.refresh, !busy && state.addresses.isNotEmpty(), said(R.string.refresh_addresses)) {
-                refresh()
-            },
-            if (busy) said(R.string.wallets_refreshing) else null,
-            state.priceFailure?.let { said(R.string.wallets_prices_failed) },
+            said(if (group == WalletGroup.HARDWARE) R.string.hardware_wallets_intro else R.string.wallet_apps_intro),
+            refresh.takeIf { any },
+            said(R.string.wallets_refreshing).takeIf { busy && any },
+            state.priceFailure?.takeIf { any }?.let { said(R.string.wallets_prices_failed) },
         )
-        val shown = state.addresses.map { blocks.block(it, state.readings[it.id], state.prices, busy) }
-        return page.part(top, shown, host.colors(), host.motion())
+        val footer = listOf(R.string.wallets_footer, R.string.wallets_how_read, R.string.bitcoin_many_addresses)
+            .map(::said)
+        return page.part(top, wallets(group, "", state), footer, host.colors(), host.motion())
+    }
+
+    /**
+     * What [query] finds among the wallets of [group], letter case aside: a wallet whose name has it, with all its
+     * addresses, and a wallet that has an address whose name or text has it, with those addresses. Null when it finds
+     * none. Nothing is read again for it.
+     */
+    fun found(group: WalletGroup, query: String): PagePart? {
+        val wallets = wallets(group, query, repository.state.value)
+        return if (wallets.isEmpty()) null else page.part(null, wallets, emptyList(), host.colors(), host.motion())
+    }
+
+    /**
+     * Reads the addresses again when one of them was never read, or was read more than five minutes ago, unless a
+     * refresh is under way already: the page does it when it is shown, whichever tab is open.
+     */
+    fun refreshStale() {
+        if (stale(repository.state.value)) refresh()
+    }
+
+    /** The wallets of [group] that [query] finds (all of them for an empty one), each with its addresses found. */
+    private fun wallets(group: WalletGroup, query: String, state: WalletsState): List<WalletBlock> {
+        val busy = busy(state)
+        return Wallet.of(group).mapNotNull { wallet ->
+            val own = state.addresses.filter { it.wallet == wallet }
+            val named = Found.has(wallet.shownTitle(activity), query)
+            val shown = if (named) own else own.filter { Found.has(it.name, query) || Found.has(it.address, query) }
+            if (!named && shown.isEmpty()) return@mapNotNull null
+            blocks.wallet(wallet, own.size, shown.map { blocks.block(it, state.readings[it.id], state.prices, busy) })
+        }
     }
 
     /** Reads every followed address again, then prices their coins; the page is drawn again as each one comes in. */
@@ -104,12 +146,17 @@ internal class WalletsScreen @JvmOverloads constructor(
     }
 
     /**
-     * A row for each followed address under «Биржи» on the home page, with what it was worth when last read; tapping
-     * one runs [open]. The home page does not read the addresses again: the «Биржи» page does.
+     * A row for each followed address under «Адреса» on the home page, with what it was worth when last read; tapping
+     * one tells [open] which tab its wallet is on. The home page does not read the addresses again: «Биржи и кошельки»
+     * does.
      */
-    fun homeRows(open: Runnable): List<SectionRow> {
+    fun homeRows(open: Consumer<WalletGroup>): List<SectionRow> {
         val state = repository.state.value
-        return state.addresses.map { SectionRow(blocks.line(it, state.readings[it.id], state.prices), open) }
+        return state.addresses.map { address ->
+            SectionRow(blocks.line(address, state.readings[address.id], state.prices)) {
+                open.accept(address.wallet.group)
+            }
+        }
     }
 
     /** Opens the form kept before a recreation (FormMemory) again. */

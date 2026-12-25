@@ -62,6 +62,7 @@ final class ScreenRenderer {
         services.chart().beforeRedraw();
         a.look.updatePalette();
         pages.homePage().beforeRender();
+        pages.connections().beforeRender();
         rememberTabPosition();
         ScreenFrame frame = services.frame();
         services.quoteControls().forget();
@@ -116,6 +117,7 @@ final class ScreenRenderer {
         else if (frame.rowsList != null) frame.showRowsTop(parts);
         else frame.showColumn(parts, keepScroll, TabMemory.columnTop(position));
         pages.homePage().afterRender();
+        pages.connections().afterRender("exchanges".equals(nav.selectedSection));
         int offset = nav.backwardMotion ? -7 : 9;
         RevealsTop top = frame.composeTop();
         if (pageMotion && top != null) a.motion.navigateCompose(frame.page(), top, offset);
@@ -155,9 +157,8 @@ final class ScreenRenderer {
             header.addBack(parts, Exchanges.title(nav.exchange()));
             parts.add(pages.exchanges().exchangePart(nav.exchange()));
         } else if ("exchanges".equals(section)) {
-            header.addBack(parts, text(R.string.exchanges));
-            parts.add(pages.exchanges().part());
-            parts.add(pages.wallets().part());
+            header.addBack(parts, text(R.string.connections_title));
+            pages.connections().addTo(parts);
         } else if ("other".equals(section)) {
             header.addBack(parts, text(R.string.other_assets));
             PagePart others = pages.others().part();

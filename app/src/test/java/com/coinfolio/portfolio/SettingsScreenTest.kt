@@ -67,7 +67,7 @@ class SettingsScreenTest {
     }
 
     @Test fun listShowsEverySectionWithItsCurrentValue() {
-        for (title in listOf("Внешний вид", "Данные и источники", "Биржи", "Язык", "Уведомления",
+        for (title in listOf("Внешний вид", "Данные и источники", "Биржи и кошельки", "Язык", "Уведомления",
                 "Резервная копия", "Аккаунт и синхронизация", "Отчёты о сбоях", "О приложении",
                 "Отзыв и предложения"))
             compose.onNodeWithText(title).assertExists()

@@ -1,7 +1,16 @@
 package com.coinfolio.portfolio.data.wallets
 
-/** A public address the user follows, under the [name] they gave it (possibly empty). */
-data class FollowedAddress(val id: String, val name: String, val address: String, val kind: AddressKind)
+/**
+ * A public address the user follows, under the [name] they gave it (possibly empty), marked as an address of [wallet]
+ * ([Wallet.OTHER] until its owner says which).
+ */
+data class FollowedAddress(
+    val id: String,
+    val name: String,
+    val address: String,
+    val kind: AddressKind,
+    val wallet: Wallet = Wallet.OTHER,
+)
 
 /** What one network showed for an address. */
 sealed interface NetworkReading {
@@ -57,8 +66,11 @@ class WalletBook(private val store: Store) {
     /** The followed addresses, in the order they were added. */
     @Synchronized fun addresses(): List<FollowedAddress> = book.addresses
 
-    /** Follows the address [typed] under [name], if it is a public address and is not followed yet. */
-    @Synchronized fun follow(typed: String, name: String): Follow {
+    /**
+     * Follows the address [typed] under [name] as an address of [wallet], if it is a public address and is not
+     * followed yet.
+     */
+    @Synchronized fun follow(typed: String, name: String, wallet: Wallet = Wallet.OTHER): Follow {
         val check = WalletAddresses.check(typed)
         if (check is AddressCheck.Refused) return Follow.NotAnAddress(check.refusal)
         val valid = check as AddressCheck.Valid
@@ -70,7 +82,7 @@ class WalletBook(private val store: Store) {
             book.addresses.size >= MAX_ADDRESSES -> Follow.TooMany
             else -> {
                 val id = ((book.addresses.maxOfOrNull { it.id.toLongOrNull() ?: 0L } ?: 0L) + 1).toString()
-                val followed = FollowedAddress(id, title, valid.text, valid.kind)
+                val followed = FollowedAddress(id, title, valid.text, valid.kind, wallet)
                 save(book.copy(addresses = book.addresses + followed))
                 Follow.Followed(followed)
             }
@@ -82,6 +94,13 @@ class WalletBook(private val store: Store) {
         val title = name.trim()
         if (title.length > MAX_NAME || book.addresses.none { it.id == id }) return false
         save(book.copy(addresses = book.addresses.map { if (it.id == id) it.copy(name = title) else it }))
+        return true
+    }
+
+    /** Marks the followed address [id] as an address of [wallet]; false if it is not followed. */
+    @Synchronized fun mark(id: String, wallet: Wallet): Boolean {
+        if (book.addresses.none { it.id == id }) return false
+        save(book.copy(addresses = book.addresses.map { if (it.id == id) it.copy(wallet = wallet) else it }))
         return true
     }
 
