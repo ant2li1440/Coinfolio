@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.coinfolio.portfolio.domain.Benchmark
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import kotlin.properties.ReadWriteProperty
@@ -24,6 +25,12 @@ data class AnalyticsCoin(
     val investedShare: Double?,
 )
 
+/**
+ * What the portfolio's money would have come to in one coin alone ([coin], Benchmark): its [result] in USD, counted
+ * as the portfolio's own; [estimated] when a price was carried from an earlier day or hour.
+ */
+data class AnalyticsBenchmark(val coin: String, val result: Double, val estimated: Boolean)
+
 data class AnalyticsState(
     val hidden: Boolean,
     val invested: Double,
@@ -35,6 +42,8 @@ data class AnalyticsState(
     val portfolioReturn: Double? = null,
     /** Records counted at today's rate, as the rate of their day is not known (DisplayLedger). */
     val atTodaysRate: Int = 0,
+    /** The coins the portfolio's result is compared with; none while that result is not known. */
+    val benchmarks: List<AnalyticsBenchmark> = emptyList(),
 ) {
     /** Profit relative to the money put in: what the user's own money earned. */
     val profitPercent: Double? get() = if (profit == null || invested <= 0) null else 100 * profit / invested
@@ -95,11 +104,20 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
         private const val COMPACT_CONTRIBUTION = 6
 
         /**
-         * The screen's figures from the calculated snapshot; [portfolioReturn] comes from the all-time chart, and
-         * [atTodaysRate] records of the snapshot are counted at today's rate.
+         * The screen's figures from the calculated snapshot; [portfolioReturn] comes from the all-time chart,
+         * [atTodaysRate] records of the snapshot are counted at today's rate, and [benchmarks] are what the same
+         * money would have come to in the coins compared with.
          */
-        @JvmStatic fun state(data: PortfolioAnalytics.Snapshot, assets: Assets, hidden: Boolean,
-                             portfolioReturn: Double?, atTodaysRate: Int = 0): AnalyticsState {
+        @JvmStatic
+        @Suppress("LongParameterList") // the snapshot, and what the page adds to it
+        fun state(
+            data: PortfolioAnalytics.Snapshot,
+            assets: Assets,
+            hidden: Boolean,
+            portfolioReturn: Double?,
+            atTodaysRate: Int = 0,
+            benchmarks: List<Benchmark> = emptyList(),
+        ): AnalyticsState {
             val coins = data.rows.map { row ->
                 val a = assets.of(row.coin)
                 AnalyticsCoin(row.coin, a.symbol, a.name, a.glyph, row.invested ?: 0.0, row.value, row.profit,
@@ -107,8 +125,13 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
             }
             return AnalyticsState(hidden, data.invested, if (data.complete) data.totalValue else null,
                 if (data.complete) data.totalProfit else null, coins, data.missingQuotes.map { assets.of(it).symbol },
-                portfolioReturn, atTodaysRate)
+                portfolioReturn, atTodaysRate, compared(data, benchmarks))
         }
+
+        /** A result that is not known is compared with nothing. */
+        private fun compared(data: PortfolioAnalytics.Snapshot, benchmarks: List<Benchmark>) =
+            if (!data.complete || data.totalProfit == null) emptyList()
+            else benchmarks.map { AnalyticsBenchmark(it.coin, it.result, it.estimated) }
 
         /** Best and worst coin by percent or by money; null with fewer than two coins to compare. */
         @JvmStatic fun extremes(coins: List<AnalyticsCoin>, inMoney: Boolean): Pair<AnalyticsCoin, AnalyticsCoin>? {

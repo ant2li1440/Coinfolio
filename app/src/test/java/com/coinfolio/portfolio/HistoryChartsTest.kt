@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.data.AutomaticHistory
+import com.coinfolio.portfolio.domain.Benchmark
 import com.coinfolio.portfolio.domain.DisplayLedger
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
@@ -306,6 +307,36 @@ class HistoryChartsTest {
         assertTrue("Twice as long: the days again, felt", held.zoom(.7f, TODAY, TODAY))
         assertEquals("7d", held.horizon())
         assertEquals(2, renders)
+    }
+
+    /**
+     * With the portfolio's chart comes what its money would have made in Bitcoin alone and in Ethereum alone, for
+     * «Аналитика»: $30 000 on 1 October 2025 at bitcoin's close of that day, 42 600, is 0.7042… BTC, at 68 400 now;
+     * at ethereum's close of 1 630 it is 18.40… ETH, at their last close of 2 995, as the portfolio has no price of a
+     * coin it does not hold. Both own up to a price that is not of this hour. Counted with the chart: a ledger that
+     * changed is compared with nothing until its chart is counted anew.
+     */
+    @Test fun withThePortfoliosChartComesWhatItsMoneyWouldHaveMadeInBitcoinAndEthereum() {
+        holdTheClock()
+        val closes = mapOf(
+            "bitcoin" to closes(WHOLE - 1, price = ::bitcoin),
+            "ethereum" to closes(WHOLE - 1) { ETH_NOW - ETH_STEP * it },
+        )
+        HistoryDownloads::class.java.getDeclaredField("dailyHistory").apply { isAccessible = true }
+            .set(held.downloads(), closes)
+        held.invalidate()
+        assertEquals("Nothing before the chart is counted", emptyList<Benchmark>(), held.benchmarks())
+        drawThePortfolioChart()
+        calculate()
+
+        val compared = held.benchmarks()
+        assertEquals(listOf("bitcoin", "ethereum"), compared.map { it.coin })
+        assertEquals(30_000.0 / 42_600.0 * 68_400.0 - 30_000.0, compared[0].result, 1e-6)
+        assertEquals(30_000.0 / 1_630.0 * 2_995.0 - 30_000.0, compared[1].result, 1e-6)
+        assertEquals(listOf(true, true), compared.map { it.estimated })
+
+        held.invalidate()
+        assertEquals("The ledger changed", emptyList<Benchmark>(), held.benchmarks())
     }
 
     @Test fun aChartOfTheLedgerBeforeItChangedIsNotShownAndTheNewOneIsCalculated() {
@@ -705,6 +736,10 @@ class HistoryChartsTest {
         /** The closes of bitcoin: what the day before [STRETCH_DAY] would close at, and how much less each day back. */
         const val BTC_NOW = 70_000.0
         const val BTC_STEP = 100
+
+        /** The closes of ethereum, likewise: five dollars less each day back. */
+        const val ETH_NOW = 3_000.0
+        const val ETH_STEP = 5
 
         /** Fingers at the right end of the chart: its last day stays where it is. */
         const val TODAY = 1f

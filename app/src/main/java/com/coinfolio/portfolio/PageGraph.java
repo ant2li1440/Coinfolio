@@ -278,6 +278,7 @@ final class PageGraph {
             @Override public PerformanceSeries.Frame portfolioAllTime() {
                 return a.services.history().portfolioAllTime();
             }
+            @Override public List<Benchmark> benchmarks() { return a.services.history().benchmarks(); }
             @Override public boolean showing() {
                 return a.nav.showing("analytics");
             }

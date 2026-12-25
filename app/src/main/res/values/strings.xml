@@ -257,6 +257,14 @@
     <string name="allocation">Распределение</string>
     <string name="value">Стоимость</string>
     <string name="allocation_donut_said">Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету.</string>
+    <string name="compared_title">Сравнение с BTC и ETH</string>
+    <string name="compared_note">Те же деньги в те же дни: каждая покупка — покупка биткоина или эфира на ту же сумму, каждая продажа — его продажа на ту же сумму.</string>
+    <string name="compared_portfolio">Ваш портфель</string>
+    <string name="compared_bitcoin">Только Bitcoin</string>
+    <string name="compared_ethereum">Только Ethereum</string>
+    <string name="compared_more">на %1$s больше портфеля</string>
+    <string name="compared_less">на %1$s меньше портфеля</string>
+    <string name="compared_estimated">Не на каждый день есть цена: взята ближайшая более ранняя.</string>
     <string name="contribution_to_result">Вклад в результат</string>
     <string name="contribution_note">Сколько каждая монета заработала или потеряла</string>
     <string name="in_money">В деньгах</string>

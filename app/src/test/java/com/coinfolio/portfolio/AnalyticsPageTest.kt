@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModelProvider
+import com.coinfolio.portfolio.domain.Benchmark
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
@@ -53,6 +54,9 @@ class AnalyticsPageTest {
     private var home = true
     private var touching = false
     private val charts = mutableListOf<PagePart>()
+
+    /** What the same money would have come to in the coins compared with, as the charts would have counted it. */
+    private var compared = emptyList<Benchmark>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
     private val snapshot =
         PortfolioAnalytics.calculate(Portfolio.holdings(buys), mapOf("bitcoin" to 68400.0), emptyMap())
@@ -69,6 +73,7 @@ class AnalyticsPageTest {
             override fun model() = model
             override fun asset(coin: String) = Portfolio.asset(coin)
             override fun portfolioAllTime(): PerformanceSeries.Frame? = null
+            override fun benchmarks() = compared
             override fun showing() = showing
             override fun home() = home
             override fun touching() = touching
@@ -133,6 +138,55 @@ class AnalyticsPageTest {
         assertSame("The history goes between them", charts.single(), content.parts[2])
         assertTrue("Under its title", "История портфеля" in texts(content))
         assertSame(compose.details, content.parts[3])
+    }
+
+    /**
+     * The portfolio (0.5 BTC bought for $30 000, worth $34 200) has made $4 200. Under the chart it stands beside
+     * what the same money would have made in Bitcoin alone ($6 000: $1 800 more) and in Ethereum alone (−$3 000:
+     * $7 200 less), each said as one thing; a price carried from another day is owned up to.
+     */
+    @Test fun thePortfoliosResultStandsBesideBitcoinAndEthereumAlone() {
+        compared = listOf(
+            Benchmark("bitcoin", 36_000.0, 30_000.0, 0.0, false),
+            Benchmark("ethereum", 20_000.0, 30_000.0, 7_000.0, true),
+        )
+        val content = shown()
+        val texts = texts(content)
+        val section = texts.subList(texts.indexOf("Сравнение с BTC и ETH"), texts.indexOf("Распределение"))
+        val expected = listOf(
+            "Сравнение с BTC и ETH",
+            "Те же деньги в те же дни: каждая покупка — покупка биткоина или эфира на ту же сумму, каждая продажа — " +
+                "его продажа на ту же сумму.",
+            "Ваш портфель", Formats.signedMoney(4_200.0),
+            "Только Bitcoin", Formats.signedMoney(6_000.0), "на ${Formats.money(1_800.0)} больше портфеля",
+            "Только Ethereum", Formats.signedMoney(-3_000.0), "на ${Formats.money(7_200.0)} меньше портфеля",
+            "Не на каждый день есть цена: взята ближайшая более ранняя.",
+        )
+        assertEquals(expected, section)
+        assertTrue("After the chart", texts.indexOf("История портфеля") < texts.indexOf("Сравнение с BTC и ETH"))
+        val said = UiNodes.descriptions(content)
+        assertTrue("Ваш портфель: ${Formats.signedMoney(4_200.0)}" in said)
+        val more = "на ${Formats.money(1_800.0)} больше портфеля"
+        assertTrue("Только Bitcoin: ${Formats.signedMoney(6_000.0)}, $more" in said)
+    }
+
+    /** Without the coins' prices there is nothing to compare with: the page goes from its chart to «Распределение». */
+    @Test fun withoutTheCoinsPricesNothingIsCompared() {
+        val texts = texts(shown())
+        assertFalse("Сравнение с BTC и ETH" in texts)
+        assertTrue("Распределение" in texts)
+    }
+
+    /**
+     * A result the same as the portfolio's to the cent (less than half a cent more) says nothing beside it, and no
+     * price was carried.
+     */
+    @Test fun aResultTheSameAsThePortfoliosSaysNothingBesideIt() {
+        compared = listOf(Benchmark("bitcoin", 34_200.004, 30_000.0, 0.0, false))
+        val texts = texts(shown())
+        val section = texts.subList(texts.indexOf("Сравнение с BTC и ETH") + 2, texts.indexOf("Распределение"))
+        val made = Formats.signedMoney(4_200.0)
+        assertEquals(listOf("Ваш портфель", made, "Только Bitcoin", made), section)
     }
 
     @Test fun newQuotesUpdateTheShownPageInPlaceOnly() {
