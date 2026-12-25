@@ -103,10 +103,11 @@ private fun MonthBars(months: List<MonthProfit>, names: MonthNames, p: AuroraThe
                         MonthBar(month.profit, zero, BARS_HEIGHT * (abs(month.profit) / span).toFloat(), p)
                     }
                     val label = VogueType.text(10.sp)
-                    KitOneLine(names.short[month.month - 1], label, p.muted,
-                        Modifier.fillMaxWidth().padding(top = 4.dp), TextAlign.Center)
+                    // Kept apart from the months beside it when the system's type is large: it shrinks to its room.
+                    val room = Modifier.fillMaxWidth().padding(horizontal = BETWEEN_LABELS / 2)
+                    KitOneLine(names.short[month.month - 1], label, p.muted, room.padding(top = 4.dp), TextAlign.Center)
                     if (index == 0 || month.month == 1)
-                        KitOneLine(month.year.toString(), label, p.muted, Modifier.fillMaxWidth(), TextAlign.Center)
+                        KitOneLine(month.year.toString(), label, p.muted, room, TextAlign.Center)
                 }
             }
         }
@@ -125,6 +126,9 @@ private fun MonthBar(profit: Double, zero: Dp, length: Dp, p: AuroraTheme.Palett
 }
 
 private const val BAR_OF_ROOM = .66f
+
+/** The least there is between the names of two months under their bars. */
+private val BETWEEN_LABELS = 4.dp
 
 /**
  * Every month by year: a line for each month of the calendar that the history has in some year, a column a year, the
