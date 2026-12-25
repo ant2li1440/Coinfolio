@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import com.coinfolio.portfolio.data.*;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
 import androidx.lifecycle.ViewModelProvider;
+import com.coinfolio.portfolio.ui.analytics.AnalyticsPlace;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.asset.AssetViewModel;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
@@ -40,6 +41,23 @@ final class PageGraph {
             // The figures cannot be calculated: the page says so itself, and says nothing of the exchanges.
         }
         return null;
+    }
+
+    /**
+     * Where the open portfolio's value is held: its records and each exchange counted in it, by the exchange's name.
+     * None when the figures cannot be calculated: the page says so itself.
+     */
+    List<AnalyticsPlace> places() {
+        List<AnalyticsPlace> places = new ArrayList<>();
+        try {
+            for (Place place : Places.of(home.assets())) {
+                String name = place.exchange == null ? null : Exchanges.title(place.exchange);
+                places.add(new AnalyticsPlace(name, place.value, place.share));
+            }
+        } catch (IllegalArgumentException ex) {
+            // Nothing is said of the places while the records cannot be counted.
+        }
+        return places;
     }
 
     /**
@@ -280,6 +298,7 @@ final class PageGraph {
             }
             @Override public List<Benchmark> benchmarks() { return a.services.history().benchmarks(); }
             @Override public List<MonthProfit> months() { return a.services.history().months(); }
+            @Override public List<AnalyticsPlace> places() { return PageGraph.this.places(); }
             @Override public boolean showing() {
                 return a.nav.showing("analytics");
             }

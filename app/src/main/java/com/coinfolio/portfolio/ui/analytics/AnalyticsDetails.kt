@@ -90,6 +90,7 @@ internal fun Details(
         Compared(s, p)
         Months(s, p)
         Allocation(s, p, m, actions)
+        HeldPlaces(s, p)
         Contribution(s, p, m, bars)
         CoinTable(s, p, m, actions)
         Spacer(Modifier.height(24.dp))

@@ -16,6 +16,7 @@ import com.coinfolio.portfolio.domain.MonthProfit
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.analytics.AnalyticsPlace
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
@@ -62,6 +63,9 @@ class AnalyticsPageTest {
 
     /** What each month added to the portfolio's result, as the charts would have counted it. */
     private var months = emptyList<MonthProfit>()
+
+    /** Where the portfolio's value is held, as the home page's assets would have counted it. */
+    private var places = emptyList<AnalyticsPlace>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
     private val snapshot =
         PortfolioAnalytics.calculate(Portfolio.holdings(buys), mapOf("bitcoin" to 68400.0), emptyMap())
@@ -80,6 +84,7 @@ class AnalyticsPageTest {
             override fun portfolioAllTime(): PerformanceSeries.Frame? = null
             override fun benchmarks() = compared
             override fun months() = months
+            override fun places() = places
             override fun showing() = showing
             override fun home() = home
             override fun touching() = touching
@@ -304,6 +309,61 @@ class AnalyticsPageTest {
      */
     private fun columnOf(year: Int, texts: List<UiNodes.Text>) = texts.last { it.value == year.toString() }.bounds
 
+    /**
+     * The records and two exchanges, under «Распределение»: each place has its value and its share of the whole, the
+     * largest first as they are given, and under them is what they come to together, by the name the home page gives
+     * it. A screen reader says each place as one thing; the bar over them is not said.
+     */
+    @Test fun eachPlaceHasItsValueAndItsShareAndTheyComeToThePortfoliosValue() {
+        places = listOf(
+            AnalyticsPlace(null, 60_000.0, 49.6247),
+            AnalyticsPlace("Binance", 50_902.5, 42.1004),
+            AnalyticsPlace("OKX", 10_005.0, 8.2749),
+        )
+        val content = shown()
+        val texts = texts(content)
+        assertTrue("Under the coins' shares: $texts", texts.indexOf("Распределение") < texts.indexOf("Где лежит"))
+        val lines = listOf(
+            "Ручные записи", Formats.money(60_000.0), Formats.percent(49.6247),
+            "Binance", Formats.money(50_902.5), Formats.percent(42.1004),
+            "OKX", Formats.money(10_005.0), Formats.percent(8.2749),
+            "Стоимость портфеля", Formats.money(120_907.5),
+        )
+        val from = texts.indexOf("Где лежит")
+        assertEquals(listOf("Где лежит", PLACES_NOTE) + lines, texts.subList(from, from + 2 + lines.size))
+        val said = UiNodes.descriptions(content).filter { name -> PLACES_SAID.any { name.startsWith("$it: ") } }
+        assertEquals(
+            listOf(
+                "Ручные записи: ${Formats.money(60_000.0)}, ${Formats.percent(49.6247)}",
+                "Binance: ${Formats.money(50_902.5)}, ${Formats.percent(42.1004)}",
+                "OKX: ${Formats.money(10_005.0)}, ${Formats.percent(8.2749)}",
+                "Стоимость портфеля: ${Formats.money(120_907.5)}",
+            ),
+            said,
+        )
+    }
+
+    /** A portfolio that is all on its exchanges: the records are no line of it. */
+    @Test fun aPortfolioAllOnExchangesNamesNoRecords() {
+        places = listOf(AnalyticsPlace("Binance", 50_902.5, 83.5735), AnalyticsPlace("OKX", 10_005.0, 16.4265))
+        val texts = texts(shown())
+        val from = texts.indexOf("Где лежит")
+        assertEquals(
+            listOf("Binance", Formats.money(50_902.5), Formats.percent(83.5735), "OKX", Formats.money(10_005.0),
+                Formats.percent(16.4265), "Стоимость портфеля", Formats.money(60_907.5)),
+            texts.subList(from + 2, from + 10),
+        )
+        assertFalse("Ручные записи" in texts)
+    }
+
+    /** With all of the value in one place there is nothing to tell apart, and the page says nothing of places. */
+    @Test fun withoutPlacesNothingIsSaidOfThem() {
+        val texts = texts(shown())
+        assertFalse("Где лежит" in texts)
+        assertFalse("Стоимость портфеля" in texts)
+        assertTrue("Распределение" in texts)
+    }
+
     /** Before the history is counted there are no months: the page goes from its chart to «Распределение». */
     @Test fun withoutMonthsNothingIsSaidOfThem() {
         val texts = texts(shown())
@@ -430,6 +490,13 @@ class AnalyticsPageTest {
 
         /** More months than there are bars for. */
         const val MANY_MONTHS = 16
+
+        /** Under the title of «Где лежит». */
+        const val PLACES_NOTE = "Стоимость портфеля по местам хранения: ваши записи и биржи, которые считаются в " +
+            "этом портфеле. Балансы бирж — на момент последнего чтения, по ценам самой биржи."
+
+        /** What the lines of «Где лежит» are said as starting with. */
+        val PLACES_SAID = listOf("Ручные записи", "Binance", "OKX", "Стоимость портфеля")
 
         /** Under a table of more years than it shows side by side. */
         const val EARLIER = "Более ранние годы — слева: сдвиньте таблицу пальцем."

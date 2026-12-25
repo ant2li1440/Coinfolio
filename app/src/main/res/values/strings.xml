@@ -276,6 +276,10 @@
     <string name="months_short">янв|фев|мар|апр|май|июн|июл|авг|сен|окт|ноя|дек</string>
     <!-- The twelve months, January first, with «|» between them: said with a year («Январь 2025»). -->
     <string name="months_full">Январь|Февраль|Март|Апрель|Май|Июнь|Июль|Август|Сентябрь|Октябрь|Ноябрь|Декабрь</string>
+    <string name="places_title">Где лежит</string>
+    <string name="places_note">Стоимость портфеля по местам хранения: ваши записи и биржи, которые считаются в этом портфеле. Балансы бирж — на момент последнего чтения, по ценам самой биржи.</string>
+    <string name="places_records">Ручные записи</string>
+    <string name="places_said">%1$s: %2$s, %3$s</string>
     <string name="contribution_to_result">Вклад в результат</string>
     <string name="contribution_note">Сколько каждая монета заработала или потеряла</string>
     <string name="in_money">В деньгах</string>

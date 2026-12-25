@@ -12,6 +12,7 @@ import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsActions;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsHost;
+import com.coinfolio.portfolio.ui.analytics.AnalyticsPlace;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsState;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.kit.Heading;
@@ -47,6 +48,13 @@ final class AnalyticsPage {
         }
         /** What each month added to the portfolio's result, from its first month on; none before it is ready. */
         default List<MonthProfit> months() {
+            return Collections.emptyList();
+        }
+        /**
+         * Where the open portfolio's value is held, its records and each exchange counted in it; none when all of
+         * it is in one place, or the value is not known.
+         */
+        default List<AnalyticsPlace> places() {
             return Collections.emptyList();
         }
         /** The analytics tab is the screen on display (not a coin or its history). */
@@ -120,7 +128,7 @@ final class AnalyticsPage {
         PerformanceSeries.Frame all = host.portfolioAllTime();
         if (all != null) portfolioReturn = all.twr(all.lastValued());
         return AnalyticsViewModel.state(data, host::asset, host.amountsHidden(), portfolioReturn, host.atTodaysRate(),
-                host.benchmarks(), host.months());
+                host.benchmarks(), host.months(), host.places());
     }
 
     /** Adds the page's parts to [parts]: the title, then the summary, the portfolio's history and the details. */
