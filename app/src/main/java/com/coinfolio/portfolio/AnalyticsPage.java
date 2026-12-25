@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import com.coinfolio.portfolio.domain.Benchmark;
+import com.coinfolio.portfolio.domain.MonthProfit;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PortfolioAnalytics;
@@ -42,6 +43,10 @@ final class AnalyticsPage {
         PerformanceSeries.Frame portfolioAllTime();
         /** What the portfolio's money would have come to in the coins it is compared with; none before it is ready. */
         default List<Benchmark> benchmarks() {
+            return Collections.emptyList();
+        }
+        /** What each month added to the portfolio's result, from its first month on; none before it is ready. */
+        default List<MonthProfit> months() {
             return Collections.emptyList();
         }
         /** The analytics tab is the screen on display (not a coin or its history). */
@@ -115,7 +120,7 @@ final class AnalyticsPage {
         PerformanceSeries.Frame all = host.portfolioAllTime();
         if (all != null) portfolioReturn = all.twr(all.lastValued());
         return AnalyticsViewModel.state(data, host::asset, host.amountsHidden(), portfolioReturn, host.atTodaysRate(),
-                host.benchmarks());
+                host.benchmarks(), host.months());
     }
 
     /** Adds the page's parts to [parts]: the title, then the summary, the portfolio's history and the details. */

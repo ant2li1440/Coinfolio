@@ -279,6 +279,7 @@ final class PageGraph {
                 return a.services.history().portfolioAllTime();
             }
             @Override public List<Benchmark> benchmarks() { return a.services.history().benchmarks(); }
+            @Override public List<MonthProfit> months() { return a.services.history().months(); }
             @Override public boolean showing() {
                 return a.nav.showing("analytics");
             }

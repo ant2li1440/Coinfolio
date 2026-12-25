@@ -9,11 +9,13 @@ import androidx.compose.ui.platform.ComposeView
 import com.coinfolio.portfolio.data.AutomaticHistory
 import com.coinfolio.portfolio.domain.Benchmark
 import com.coinfolio.portfolio.domain.DisplayLedger
+import com.coinfolio.portfolio.domain.MonthProfit
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.function.BooleanSupplier
 import java.util.function.LongSupplier
@@ -337,6 +339,35 @@ class HistoryChartsTest {
 
         held.invalidate()
         assertEquals("The ledger changed", emptyList<Benchmark>(), held.benchmarks())
+    }
+
+    /**
+     * With the portfolio's chart come the months of its result, for «Аналитика». Half a bitcoin bought for $30 000
+     * on 1 October 2025 closed October at 45 600 a coin, $7 200 under what was paid; each month after it added half
+     * of the hundred dollars a day bitcoin rose; and July, at noon of its second day, has taken $700: bitcoin is
+     * 68 400 now and closed June at 69 800. Summed they are the result now, $4 200. Counted with the chart: a
+     * ledger that changed has no months until its chart is counted anew.
+     */
+    @Test fun withThePortfoliosChartComeTheMonthsOfItsResult() {
+        holdTheClock()
+        downloaded(closes(WHOLE - 1, price = ::bitcoin), "bitcoin")
+        assertEquals("Nothing before the chart is counted", emptyList<MonthProfit>(), held.months())
+        drawThePortfolioChart()
+        calculate()
+
+        val added = listOf(-7_200.0, 1_500.0, 1_550.0, 1_550.0, 1_400.0, 1_550.0, 1_500.0, 1_550.0, 1_500.0, -700.0)
+        val expected = added.mapIndexed { index, profit ->
+            val month = YearMonth.of(2025, 10).plusMonths(index.toLong())
+            MonthProfit(month.year, month.monthValue, profit, false)
+        }
+        val months = held.months()
+        assertEquals(expected.map { it.copy(profit = 0.0) }, months.map { it.copy(profit = 0.0) })
+        expected.zip(months).forEach { (wanted, month) -> assertEquals("$wanted", wanted.profit, month.profit, 1e-6) }
+        assertEquals(4_200.0, months.sumOf { it.profit }, 1e-6)
+        assertEquals(held.portfolioAllTime()!!.lastValued()!!.profit()!!, months.sumOf { it.profit }, 1e-6)
+
+        held.invalidate()
+        assertEquals("The ledger changed", emptyList<MonthProfit>(), held.months())
     }
 
     @Test fun aChartOfTheLedgerBeforeItChangedIsNotShownAndTheNewOneIsCalculated() {

@@ -88,6 +88,7 @@ internal fun Details(
             return@Column
         }
         Compared(s, p)
+        Months(s, p)
         Allocation(s, p, m, actions)
         Contribution(s, p, m, bars)
         CoinTable(s, p, m, actions)

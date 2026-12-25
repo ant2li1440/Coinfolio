@@ -215,6 +215,15 @@
     <string name="compared_more">%1$s more than the portfolio</string>
     <string name="compared_less">%1$s less than the portfolio</string>
     <string name="compared_estimated">Not every day has a price: the nearest earlier one is taken.</string>
+    <string name="months_title">Profit by month</string>
+    <string name="months_note">What each month added to the portfolio\'s result or took from it; the current month is as of now. New purchases do not change the result by themselves.</string>
+    <string name="months_bars_said">Bars by month, the last twelve at most. The amounts are in the table below.</string>
+    <string name="months_total">Total</string>
+    <string name="months_total_of">Total for %1$d</string>
+    <string name="months_earlier">Earlier years are to the left: move the table with a finger.</string>
+    <string name="months_approximate">≈: a coin had no price at the end of this month or of the one before, so what it did is counted in a neighbouring month.</string>
+    <string name="months_short">Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec</string>
+    <string name="months_full">January|February|March|April|May|June|July|August|September|October|November|December</string>
     <string name="contribution_to_result">Contribution to result</string>
     <string name="contribution_note">How much each coin earned or lost</string>
     <string name="in_money">In money</string>
