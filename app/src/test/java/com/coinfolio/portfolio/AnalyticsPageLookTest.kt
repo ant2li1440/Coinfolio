@@ -33,8 +33,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The whole «Аналитика» page in the real MainActivity, as it is drawn: with the portfolio's chart calculated and
  * while it is, with the amounts hidden and before the portfolio is loaded, in the light and dark themes and in
- * English, every pixel of the window at the page's top and, for a page longer than the screen, at its end, as
- * recorded in analytics-page/. The page drawn again (as when its chart is calculated) and the page given new prices
+ * English, every pixel of the window at the page's top and, for a page longer than the screen, at its end, and
+ * where it compares the portfolio with Bitcoin and Ethereum once its chart is calculated, as recorded in
+ * analytics-page/. The page drawn again (as when its chart is calculated) and the page given new prices
  * keep their place. The pictures were recorded while the page was a column of Views, so the page can be drawn
  * another way (as one Compose view) and shown to look the same. One was recorded again from the Compose page:
  * light-en-preparing-top, where the column of Views cut one pixel off the left of «Allocation»'s A (its view began
@@ -54,13 +55,15 @@ class AnalyticsPageLookTest {
 
     /**
      * A state of the page: what is [set] over HistoryScreen's clear state, whether its chart's calculation is [held]
-     * so it never answers, and whether the page is longer than the screen ([long]: its end is recorded too).
+     * so it never answers, whether the page is longer than the screen ([long]: its end is recorded too), and whether
+     * it compares the portfolio with Bitcoin and Ethereum ([compared]: recorded with that under the window's top).
      */
     private class Scene(
         val name: String,
         val set: Map<String, Any?> = emptyMap(),
         val held: Boolean = false,
         val long: Boolean = true,
+        val compared: Boolean = false,
     )
 
     @After fun stop() = screen.stop()
@@ -91,6 +94,14 @@ class AnalyticsPageLookTest {
     private fun scrollToEnd() {
         val page = fixture.get("columnScroll") as ScrollState
         page.dispatchRawDelta(page.maxValue.toFloat())
+        settle()
+    }
+
+    /** Scrolls the page from its top until [text] is [UNDER_TOP] pixels under the window's top. */
+    private fun scrollTo(root: View, text: String) {
+        val shown = UiNodes.texts(root, true).firstOrNull { it.value == text }
+        assertNotNull("«$text» is on the page", shown)
+        (fixture.get("columnScroll") as ScrollState).dispatchRawDelta((shown!!.bounds.top - UNDER_TOP).toFloat())
         settle()
     }
 
@@ -126,16 +137,25 @@ class AnalyticsPageLookTest {
         assertEquals("Pages not drawn as recorded", emptyList<String>(), wrong)
     }
 
-    /** Draws [scene] in [theme] and holds its top (and its end, if it is long) against their pictures: what differs. */
+    /**
+     * Draws [scene] in [theme] and holds its top (and where it compares the portfolio, and its end, if it is long)
+     * against their pictures: what differs.
+     */
     private fun compare(theme: String, english: Boolean, scene: Scene, out: File?): List<String> {
         start(theme, english)
         val root = open(scene)
         val name = "$theme-${if (english) "en" else "ru"}-${scene.name}"
         assertEquals("$name: longer than the screen", scene.long, scrolls())
-        val top = compare("$name-top", root, out)
-        if (!scene.long) return listOfNotNull(top)
-        scrollToEnd()
-        return listOfNotNull(top, compare("$name-end", root, out))
+        val wrong = mutableListOf(compare("$name-top", root, out))
+        if (scene.compared) {
+            scrollTo(root, if (english) COMPARED_EN else COMPARED_RU)
+            wrong += compare("$name-compared", root, out)
+        }
+        if (scene.long) {
+            scrollToEnd()
+            wrong += compare("$name-end", root, out)
+        }
+        return wrong.filterNotNull()
     }
 
     /** Where [text] is on screen: its top line. */
@@ -228,6 +248,11 @@ class AnalyticsPageLookTest {
         const val FRAME_MS = 16L
         const val HOLD_MS = 300L
 
+        /** The title over the comparison with Bitcoin and Ethereum, and how far under the window's top it is drawn. */
+        const val COMPARED_RU = "Сравнение с BTC и ETH"
+        const val COMPARED_EN = "Compared with BTC and ETH"
+        const val UNDER_TOP = 300
+
         /** The title of the portfolio's chart, between the summary and the details. */
         const val CHART_TITLE = "История портфеля"
 
@@ -236,7 +261,7 @@ class AnalyticsPageLookTest {
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         val SCENES = listOf(
-            Scene("portfolio"),
+            Scene("portfolio", compared = true),
             Scene("preparing", held = true),
             Scene("hidden", mapOf("balancesHidden" to true), long = false),
             Scene("loading", mapOf("purchasesLoaded" to false), long = false),

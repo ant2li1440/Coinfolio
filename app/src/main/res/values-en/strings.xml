@@ -207,6 +207,14 @@
     <string name="allocation">Allocation</string>
     <string name="value">Value</string>
     <string name="allocation_donut_said">Allocation donut chart. Tap a slice to see the coin.</string>
+    <string name="compared_title">Compared with BTC and ETH</string>
+    <string name="compared_note">The same money on the same days: every purchase buys Bitcoin or Ethereum for the same amount, every sale sells it for the same amount.</string>
+    <string name="compared_portfolio">Your portfolio</string>
+    <string name="compared_bitcoin">Bitcoin alone</string>
+    <string name="compared_ethereum">Ethereum alone</string>
+    <string name="compared_more">%1$s more than the portfolio</string>
+    <string name="compared_less">%1$s less than the portfolio</string>
+    <string name="compared_estimated">Not every day has a price: the nearest earlier one is taken.</string>
     <string name="contribution_to_result">Contribution to result</string>
     <string name="contribution_note">How much each coin earned or lost</string>
     <string name="in_money">In money</string>

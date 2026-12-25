@@ -87,6 +87,7 @@ internal fun Details(
             SideEffect { bars.keep(0) }
             return@Column
         }
+        Compared(s, p)
         Allocation(s, p, m, actions)
         Contribution(s, p, m, bars)
         CoinTable(s, p, m, actions)

@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.ui.analytics
 
 import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.domain.Benchmark
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import org.junit.Assert.assertEquals
@@ -44,6 +45,34 @@ class AnalyticsViewModelTest {
         assertEquals(emptyList<String>(), s.missing)
         assertEquals("every record at the rate of its day", 0, s.atTodaysRate)
         assertEquals(3, AnalyticsViewModel.state(snapshot, assets, false, 12.5, 3).atTodaysRate)
+    }
+
+    /**
+     * What the same money would have made in the coins compared with is the page's while the portfolio's own result
+     * is known: value and money taken out less money put in. With a coin's price missing there is no result, and
+     * nothing to set beside it.
+     */
+    @Test fun theResultIsComparedOnlyWhileItIsKnown() {
+        val holdings = Portfolio.holdings(listOf(
+            buy("b", "bitcoin", .5, 40000.0, 20000.0),
+            buy("s", "solana", 10.0, 100.0, 1000.0),
+        ))
+        val compared = listOf(
+            Benchmark("bitcoin", 31500.0, 21000.0, 0.0, false),
+            Benchmark("ethereum", 12000.0, 21000.0, 4000.0, true),
+        )
+        val quotes = mapOf("bitcoin" to 60000.0, "solana" to 150.0)
+        val known = PortfolioAnalytics.calculate(holdings, quotes, null)
+        assertEquals(
+            listOf(AnalyticsBenchmark("bitcoin", 10500.0, false), AnalyticsBenchmark("ethereum", -5000.0, true)),
+            AnalyticsViewModel.state(known, assets, false, null, 0, compared).benchmarks,
+        )
+        assertEquals(emptyList<AnalyticsBenchmark>(), AnalyticsViewModel.state(known, assets, false, null).benchmarks)
+        val unknown = PortfolioAnalytics.calculate(holdings, quotes - "solana", null)
+        assertEquals(
+            emptyList<AnalyticsBenchmark>(),
+            AnalyticsViewModel.state(unknown, assets, false, null, 0, compared).benchmarks,
+        )
     }
 
     @Test fun missingQuoteLeavesNoTotalAndNamesTheCoin() {

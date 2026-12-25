@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner;
 import com.coinfolio.portfolio.data.AutomaticHistory;
 import com.coinfolio.portfolio.data.HistoricalPriceClient;
 import com.coinfolio.portfolio.data.HistoryQuoteStore;
+import com.coinfolio.portfolio.domain.Benchmarks;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLabel;
@@ -201,6 +202,8 @@ final class HistoryDownloads {
                 token.check();
                 store.importPrevious(activity.getApplicationContext());
                 Map<String, Long> starts = AutomaticHistory.starts(buys, operations);
+                // Bitcoin and Ethereum, which «Аналитика» compares the portfolio with, from the first record on.
+                Benchmarks.addTo(starts);
                 if (watch != null) starts.putIfAbsent(watch, watchStart(now));
                 AutomaticHistory loader = new AutomaticHistory(store, gateway);
                 publish(loader, starts, now, session, token, published);
