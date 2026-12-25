@@ -76,6 +76,24 @@ class AnalyticsViewModelTest {
         )
     }
 
+    /** The places go to the page as they are counted, and not while a coin recorded has no price. */
+    @Test fun thePlacesAreShownOnlyWhileTheValueIsKnown() {
+        val holdings = Portfolio.holdings(listOf(
+            buy("b", "bitcoin", .5, 40000.0, 20000.0),
+            buy("s", "solana", 10.0, 100.0, 1000.0),
+        ))
+        val places = listOf(AnalyticsPlace(null, 31_500.0, 75.9036), AnalyticsPlace("Binance", 10_000.0, 24.0964))
+        val quotes = mapOf("bitcoin" to 60000.0, "solana" to 150.0)
+        val known = PortfolioAnalytics.calculate(holdings, quotes, null)
+        assertEquals(places, AnalyticsViewModel.state(known, assets, false, null, places = places).places)
+        assertEquals(emptyList<AnalyticsPlace>(), AnalyticsViewModel.state(known, assets, false, null).places)
+        val unknown = PortfolioAnalytics.calculate(holdings, quotes - "solana", null)
+        assertEquals(
+            emptyList<AnalyticsPlace>(),
+            AnalyticsViewModel.state(unknown, assets, false, null, places = places).places,
+        )
+    }
+
     /**
      * What each month added to the result is the page's while that result is known: with a coin's price missing
      * the months would sum to a result the page does not show, so none is shown.

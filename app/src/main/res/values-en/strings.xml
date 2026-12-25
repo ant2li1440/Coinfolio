@@ -224,6 +224,10 @@
     <string name="months_approximate">≈: a coin had no price at the end of this month or of the one before, so what it did is counted in a neighbouring month.</string>
     <string name="months_short">Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec</string>
     <string name="months_full">January|February|March|April|May|June|July|August|September|October|November|December</string>
+    <string name="places_title">Where it is held</string>
+    <string name="places_note">The portfolio\'s value by where it is held: your records and the exchanges counted in this portfolio. The exchanges\' balances are as last read, at the exchange\'s own prices.</string>
+    <string name="places_records">Manual records</string>
+    <string name="places_said">%1$s: %2$s, %3$s</string>
     <string name="contribution_to_result">Contribution to result</string>
     <string name="contribution_note">How much each coin earned or lost</string>
     <string name="in_money">In money</string>
