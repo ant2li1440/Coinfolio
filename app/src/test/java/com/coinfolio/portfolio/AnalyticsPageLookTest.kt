@@ -56,14 +56,15 @@ class AnalyticsPageLookTest {
     /**
      * A state of the page: what is [set] over HistoryScreen's clear state, whether its chart's calculation is [held]
      * so it never answers, whether the page is longer than the screen ([long]: its end is recorded too), and whether
-     * it compares the portfolio with Bitcoin and Ethereum ([compared]: recorded with that under the window's top).
+     * it has what comes with the chart ([counted]: the comparison with Bitcoin and Ethereum and the profit by months,
+     * each recorded under the window's top).
      */
     private class Scene(
         val name: String,
         val set: Map<String, Any?> = emptyMap(),
         val held: Boolean = false,
         val long: Boolean = true,
-        val compared: Boolean = false,
+        val counted: Boolean = false,
     )
 
     @After fun stop() = screen.stop()
@@ -138,8 +139,8 @@ class AnalyticsPageLookTest {
     }
 
     /**
-     * Draws [scene] in [theme] and holds its top (and where it compares the portfolio, and its end, if it is long)
-     * against their pictures: what differs.
+     * Draws [scene] in [theme] and holds its top (and what comes with the chart, and its end, if it is long) against
+     * their pictures: what differs.
      */
     private fun compare(theme: String, english: Boolean, scene: Scene, out: File?): List<String> {
         start(theme, english)
@@ -147,9 +148,11 @@ class AnalyticsPageLookTest {
         val name = "$theme-${if (english) "en" else "ru"}-${scene.name}"
         assertEquals("$name: longer than the screen", scene.long, scrolls())
         val wrong = mutableListOf(compare("$name-top", root, out))
-        if (scene.compared) {
-            scrollTo(root, if (english) COMPARED_EN else COMPARED_RU)
-            wrong += compare("$name-compared", root, out)
+        if (scene.counted) {
+            for ((part, titles) in COUNTED) {
+                scrollTo(root, if (english) titles.second else titles.first)
+                wrong += compare("$name-$part", root, out)
+            }
         }
         if (scene.long) {
             scrollToEnd()
@@ -248,9 +251,14 @@ class AnalyticsPageLookTest {
         const val FRAME_MS = 16L
         const val HOLD_MS = 300L
 
-        /** The title over the comparison with Bitcoin and Ethereum, and how far under the window's top it is drawn. */
-        const val COMPARED_RU = "Сравнение с BTC и ETH"
-        const val COMPARED_EN = "Compared with BTC and ETH"
+        /**
+         * What comes with the chart, as its pictures are called: its title in Russian and in English, and how far
+         * under the window's top it is drawn.
+         */
+        val COUNTED = listOf(
+            "compared" to ("Сравнение с BTC и ETH" to "Compared with BTC and ETH"),
+            "months" to ("Прибыль по месяцам" to "Profit by month"),
+        )
         const val UNDER_TOP = 300
 
         /** The title of the portfolio's chart, between the summary and the details. */
@@ -261,7 +269,7 @@ class AnalyticsPageLookTest {
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         val SCENES = listOf(
-            Scene("portfolio", compared = true),
+            Scene("portfolio", counted = true),
             Scene("preparing", held = true),
             Scene("hidden", mapOf("balancesHidden" to true), long = false),
             Scene("loading", mapOf("purchasesLoaded" to false), long = false),

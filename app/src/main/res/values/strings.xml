@@ -265,6 +265,17 @@
     <string name="compared_more">на %1$s больше портфеля</string>
     <string name="compared_less">на %1$s меньше портфеля</string>
     <string name="compared_estimated">Не на каждый день есть цена: взята ближайшая более ранняя.</string>
+    <string name="months_title">Прибыль по месяцам</string>
+    <string name="months_note">Сколько каждый месяц прибавил к результату портфеля или отнял от него; текущий месяц — на сейчас. Новые покупки сами результат не меняют.</string>
+    <string name="months_bars_said">Столбцы по месяцам, не больше двенадцати последних. Суммы — в таблице ниже.</string>
+    <string name="months_total">Итого</string>
+    <string name="months_total_of">Итого за %1$d</string>
+    <string name="months_earlier">Более ранние годы — слева: сдвиньте таблицу пальцем.</string>
+    <string name="months_approximate">≈ — на конец этого или предыдущего месяца не у каждой монеты была цена: её результат засчитан соседнему месяцу.</string>
+    <!-- The twelve months, January first, with «|» between them: under a bar and in the table. -->
+    <string name="months_short">янв|фев|мар|апр|май|июн|июл|авг|сен|окт|ноя|дек</string>
+    <!-- The twelve months, January first, with «|» between them: said with a year («Январь 2025»). -->
+    <string name="months_full">Январь|Февраль|Март|Апрель|Май|Июнь|Июль|Август|Сентябрь|Октябрь|Ноябрь|Декабрь</string>
     <string name="contribution_to_result">Вклад в результат</string>
     <string name="contribution_note">Сколько каждая монета заработала или потеряла</string>
     <string name="in_money">В деньгах</string>

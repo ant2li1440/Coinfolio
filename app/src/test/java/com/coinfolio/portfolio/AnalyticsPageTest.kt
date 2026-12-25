@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.domain.Benchmark
+import com.coinfolio.portfolio.domain.MonthProfit
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
@@ -23,6 +24,7 @@ import com.coinfolio.portfolio.ui.kit.PageView
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
+import java.time.YearMonth
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,6 +59,9 @@ class AnalyticsPageTest {
 
     /** What the same money would have come to in the coins compared with, as the charts would have counted it. */
     private var compared = emptyList<Benchmark>()
+
+    /** What each month added to the portfolio's result, as the charts would have counted it. */
+    private var months = emptyList<MonthProfit>()
     private val buys = listOf(Portfolio.Purchase("p1", "bitcoin", .5, 60000.0, "2025-10-01", 30000.0))
     private val snapshot =
         PortfolioAnalytics.calculate(Portfolio.holdings(buys), mapOf("bitcoin" to 68400.0), emptyMap())
@@ -74,6 +79,7 @@ class AnalyticsPageTest {
             override fun asset(coin: String) = Portfolio.asset(coin)
             override fun portfolioAllTime(): PerformanceSeries.Frame? = null
             override fun benchmarks() = compared
+            override fun months() = months
             override fun showing() = showing
             override fun home() = home
             override fun touching() = touching
@@ -187,6 +193,122 @@ class AnalyticsPageTest {
         val section = texts.subList(texts.indexOf("Сравнение с BTC и ETH") + 2, texts.indexOf("Распределение"))
         val made = Formats.signedMoney(4_200.0)
         assertEquals(listOf("Ваш портфель", made, "Только Bitcoin", made), section)
+    }
+
+    /**
+     * Four months that sum to the result ($4 200): October 2025 +$500, November +$1 500 and December −$3 000 (a coin
+     * had no price at the end of November) and January 2026 +$5 200. Under the chart, «Прибыль по месяцам» has a
+     * bar a month with its name under it (the year under the first and under January), then a line for each month
+     * of the calendar the history has (January first) and a column a year: each amount is said with its month, a
+     * year's total with its year, the bars as one thing, and «≈» is explained.
+     */
+    @Test fun eachMonthStandsUnderItsYearWithTheYearsTotal() {
+        months = listOf(
+            MonthProfit(2025, 10, 500.0, false), MonthProfit(2025, 11, 1_500.0, true),
+            MonthProfit(2025, 12, -3_000.0, true), MonthProfit(2026, 1, 5_200.0, false),
+        )
+        val content = shown()
+        val texts = texts(content)
+        val section = texts.subList(texts.indexOf("Прибыль по месяцам"), texts.indexOf("Распределение"))
+        val expected = listOf(
+            "Прибыль по месяцам",
+            "Сколько каждый месяц прибавил к результату портфеля или отнял от него; текущий месяц — на сейчас. " +
+                "Новые покупки сами результат не меняют.",
+            "окт", "2025", "ноя", "дек", "янв", "2026",
+            "янв", "окт", "ноя", "дек", "Итого",
+            "2025", Formats.signedMoney(500.0), APPROXIMATE + Formats.signedMoney(1_500.0),
+            APPROXIMATE + Formats.signedMoney(-3_000.0), APPROXIMATE + Formats.signedMoney(-1_000.0),
+            "2026", Formats.signedMoney(5_200.0), Formats.signedMoney(5_200.0),
+            "≈ — на конец этого или предыдущего месяца не у каждой монеты была цена: её результат засчитан " +
+                "соседнему месяцу.",
+        )
+        assertEquals(expected, section)
+        assertTrue("After the chart", texts.indexOf("История портфеля") < texts.indexOf("Прибыль по месяцам"))
+        val said = UiNodes.descriptions(content)
+        val amounts = listOf(
+            "Октябрь 2025: ${Formats.signedMoney(500.0)}",
+            "Ноябрь 2025: $APPROXIMATE${Formats.signedMoney(1_500.0)}",
+            "Декабрь 2025: $APPROXIMATE${Formats.signedMoney(-3_000.0)}",
+            "Итого за 2025: $APPROXIMATE${Formats.signedMoney(-1_000.0)}",
+            "Январь 2026: ${Formats.signedMoney(5_200.0)}",
+            "Итого за 2026: ${Formats.signedMoney(5_200.0)}",
+        )
+        assertEquals("Each month once, a year's total under it", amounts, said.filter { YEAR.containsMatchIn(it) })
+        assertTrue("Столбцы по месяцам, не больше двенадцати последних. Суммы — в таблице ниже." in said)
+    }
+
+    /** Months that were all counted whole need no «≈» and no word about it. */
+    @Test fun monthsCountedWholeAreNotCalledApproximate() {
+        months = listOf(MonthProfit(2026, 5, -800.0, false), MonthProfit(2026, 6, 5_000.0, false))
+        val content = shown()
+        val texts = texts(content)
+        val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.indexOf("Распределение"))
+        val amounts = listOf(-800.0, 5_000.0, 4_200.0).map(Formats::signedMoney)
+        assertEquals(listOf("май", "2026", "июн", "май", "июн", "Итого", "2026") + amounts, section)
+        val said = UiNodes.descriptions(content).filter { YEAR.containsMatchIn(it) }
+        assertEquals(listOf("Май 2026: ", "Июнь 2026: ", "Итого за 2026: ").zip(amounts) { of, sum -> of + sum }, said)
+    }
+
+    /**
+     * Sixteen months, November 2024 to February 2026: the bars are of the last twelve, March 2025 on, with the year
+     * under the first of them and under January; the table under them has every month.
+     */
+    @Test fun ofManyMonthsTheLastTwelveHaveBars() {
+        months = (0 until MANY_MONTHS).map { YearMonth.of(2024, 11).plusMonths(it.toLong()) }
+            .map { MonthProfit(it.year, it.monthValue, 100.0, false) }
+        val texts = texts(shown())
+        val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.indexOf("Распределение"))
+        val bars = "мар, 2025, апр, май, июн, июл, авг, сен, окт, ноя, дек, янв, 2026, фев".split(", ")
+        assertEquals(bars, section.take(bars.size))
+        val table = section.drop(bars.size)
+        assertEquals("янв, фев, мар, апр, май, июн, июл, авг, сен, окт, ноя, дек, Итого".split(", "), table.take(13))
+        // The totals of 2024 (two months of $100), 2025 (twelve) and 2026 (two); no month is written as they are.
+        val totals = listOf(200.0, 1_200.0, 200.0).map(Formats::signedMoney)
+        assertEquals(totals, table.filter { it in totals })
+    }
+
+    /**
+     * Four years, 2023 to 2026, a month each: three years share the width, and the latest three are the ones first
+     * seen, from the months' names to the page's edge; the first is to their left, out of sight until the years are
+     * moved, as the line under the table says.
+     */
+    @Test fun ofMoreThanThreeYearsTheLatestThreeAreFirstSeen() {
+        months = (2023..2026).map { MonthProfit(it, 1, 700.0, false) }
+        val content = shown()
+        // Where each text is laid out, seen or not: the page is longer than the window.
+        val texts = UiNodes.texts(content, whole = true)
+        val names = texts.first { it.value == "Итого" }.bounds
+        val seen = (2024..2026).map { columnOf(it, texts) }
+        assertEquals("From the names: $seen", names.right, seen.first().left)
+        assertEquals("To the page's edge: $seen", content.width, seen.last().right)
+        assertTrue("In order: $seen", seen.zipWithNext().all { (left, right) -> left.right == right.left })
+        assertEquals("Three years share the width: $seen", 1, seen.map { it.width() }.distinct().size)
+        assertTrue("The first year is left of what is seen", columnOf(2023, texts).right <= names.right)
+        assertTrue(EARLIER in texts.map { it.value })
+    }
+
+    /** Three years share the width, from the months' names to the page's edge: there is nothing to move. */
+    @Test fun threeYearsAreAllSeen() {
+        months = (2024..2026).map { MonthProfit(it, 1, 700.0, false) }
+        val content = shown()
+        val texts = UiNodes.texts(content, whole = true)
+        val seen = (2024..2026).map { columnOf(it, texts) }
+        assertEquals("From the names: $seen", texts.first { it.value == "Итого" }.bounds.right, seen.first().left)
+        assertEquals("To the page's edge: $seen", content.width, seen.last().right)
+        assertFalse(EARLIER in texts.map { it.value })
+    }
+
+    /**
+     * Where the column of [year] is among [texts]: its number stands over it, as wide as it (the bars have a year's
+     * number of their own under them, before the table's).
+     */
+    private fun columnOf(year: Int, texts: List<UiNodes.Text>) = texts.last { it.value == year.toString() }.bounds
+
+    /** Before the history is counted there are no months: the page goes from its chart to «Распределение». */
+    @Test fun withoutMonthsNothingIsSaidOfThem() {
+        val texts = texts(shown())
+        assertFalse("Прибыль по месяцам" in texts)
+        assertTrue("Распределение" in texts)
     }
 
     @Test fun newQuotesUpdateTheShownPageInPlaceOnly() {
@@ -305,5 +427,17 @@ class AnalyticsPageTest {
 
         /** A frame or two. */
         const val FRAME = 50L
+
+        /** More months than there are bars for. */
+        const val MANY_MONTHS = 16
+
+        /** Under a table of more years than it shows side by side. */
+        const val EARLIER = "Более ранние годы — слева: сдвиньте таблицу пальцем."
+
+        /** Before an amount a coin without a price may have moved to another month. */
+        const val APPROXIMATE = "≈\u00A0"
+
+        /** A year with what is said of it after: «Январь 2026: …», «Итого за 2026: …». */
+        val YEAR = Regex(" 20\\d\\d: ")
     }
 }

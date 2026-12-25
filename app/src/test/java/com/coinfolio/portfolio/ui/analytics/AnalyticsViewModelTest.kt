@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.ui.analytics
 
 import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.domain.Benchmark
+import com.coinfolio.portfolio.domain.MonthProfit
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import org.junit.Assert.assertEquals
@@ -72,6 +73,27 @@ class AnalyticsViewModelTest {
         assertEquals(
             emptyList<AnalyticsBenchmark>(),
             AnalyticsViewModel.state(unknown, assets, false, null, 0, compared).benchmarks,
+        )
+    }
+
+    /**
+     * What each month added to the result is the page's while that result is known: with a coin's price missing
+     * the months would sum to a result the page does not show, so none is shown.
+     */
+    @Test fun theMonthsAreShownOnlyWhileTheResultIsKnown() {
+        val holdings = Portfolio.holdings(listOf(
+            buy("b", "bitcoin", .5, 40000.0, 20000.0),
+            buy("s", "solana", 10.0, 100.0, 1000.0),
+        ))
+        val months = listOf(MonthProfit(2025, 12, 4000.0, false), MonthProfit(2026, 1, 6500.0, true))
+        val quotes = mapOf("bitcoin" to 60000.0, "solana" to 150.0)
+        val known = PortfolioAnalytics.calculate(holdings, quotes, null)
+        assertEquals(months, AnalyticsViewModel.state(known, assets, false, null, months = months).months)
+        assertEquals(emptyList<MonthProfit>(), AnalyticsViewModel.state(known, assets, false, null).months)
+        val unknown = PortfolioAnalytics.calculate(holdings, quotes - "solana", null)
+        assertEquals(
+            emptyList<MonthProfit>(),
+            AnalyticsViewModel.state(unknown, assets, false, null, months = months).months,
         )
     }
 

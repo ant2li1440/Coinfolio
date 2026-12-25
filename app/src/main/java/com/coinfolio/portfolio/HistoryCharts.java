@@ -9,6 +9,8 @@ import com.coinfolio.portfolio.domain.Benchmark;
 import com.coinfolio.portfolio.domain.Benchmarks;
 import com.coinfolio.portfolio.domain.DisplayLedger;
 import com.coinfolio.portfolio.domain.DisplaySeries;
+import com.coinfolio.portfolio.domain.MonthProfit;
+import com.coinfolio.portfolio.domain.MonthlyProfit;
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.ui.history.ChartTypeRows;
@@ -107,12 +109,15 @@ final class HistoryCharts {
         final Map<String, Integer> spans = new LinkedHashMap<>();
         /** The portfolio's chart alone: what the coins it is compared with would have come to (Benchmarks). */
         final List<Benchmark> benchmarks;
+        /** The portfolio's chart alone: what each month of its whole history added to the result (MonthlyProfit). */
+        final List<MonthProfit> months;
 
         PreparedChart(String key, Calculated chart) {
             this.key = key;
             this.frames = chart.frames;
             this.series = chart.series;
             this.benchmarks = chart.benchmarks;
+            this.months = chart.months;
             if (series == null) return;
             for (String horizon : HISTORY_HORIZONS) {
                 PerformanceSeries.Frame frame = frames.get(horizon);
@@ -130,6 +135,7 @@ final class HistoryCharts {
         final Map<String, PerformanceSeries.Frame> frames = new HashMap<>();
         PerformanceSeries series;
         List<Benchmark> benchmarks = Collections.emptyList();
+        List<MonthProfit> months = Collections.emptyList();
     }
 
     private final Activity activity;
@@ -297,6 +303,15 @@ final class HistoryCharts {
         return chart == null ? Collections.emptyList() : chart.benchmarks;
     }
 
+    /**
+     * What each calendar month added to the portfolio's result (MonthlyProfit), counted with the portfolio's chart
+     * and summing to its last point's result; none until it is calculated.
+     */
+    List<MonthProfit> months() {
+        PreparedChart chart = readyCharts.get("portfolio");
+        return chart == null ? Collections.emptyList() : chart.months;
+    }
+
     /** Another account or portfolio: nothing downloaded for the previous one is shown. */
     void resetAccount() {
         cancelDownload();
@@ -400,7 +415,10 @@ final class HistoryCharts {
                         : DisplaySeries.build(buys, operations, daily, hourly, live, at, now, coin, display);
                 for (String horizon : HISTORY_HORIZONS) chart.frames.put(horizon, series.frame(horizon));
                 chart.series = series;
-                if (coin == null) chart.benchmarks = compared(buys, operations, daily, hourly, live, at, now, display);
+                if (coin == null) {
+                    chart.benchmarks = compared(buys, operations, daily, hourly, live, at, now, display);
+                    chart.months = MonthlyProfit.of(chart.frames.get(PerformanceSeries.H_ALL));
+                }
             } catch (RuntimeException invalid) {
                 android.util.Log.w("AuroraHistory", "Could not prepare chart", invalid);
                 chart.frames.clear();
