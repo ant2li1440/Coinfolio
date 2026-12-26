@@ -74,6 +74,15 @@ final class FormParts {
         return ViewKit.number(field.getText());
     }
 
+    /** The number typed in [field]; when it holds none, [missing] is what is wrong with the form. */
+    double need(KitFieldState field, String missing) {
+        try {
+            return number(field);
+        } catch (NumberFormatException none) {
+            throw new IllegalArgumentException(missing);
+        }
+    }
+
     static String newId() {
         return UUID.randomUUID().toString();
     }
@@ -176,6 +185,11 @@ final class FormParts {
     /** What the form works out from what is typed, saying what [line] says: 13sp, semi-bold, in ink ([preview]). */
     FormPart preview(KitLineText line) {
         return KitForm.line(line, 13, new FormTint(FormTone.INK), true);
+    }
+
+    /** What a field of the form follows, saying what [line] says under it: 12sp, muted ([error]). */
+    FormPart hint(KitLineText line) {
+        return KitForm.line(line, 12, new FormTint(FormTone.MUTED), false);
     }
 
     /** What is wrong with what is typed, saying what [line] says: 12sp in the loss colour ([error]). */

@@ -11,6 +11,7 @@ import com.coinfolio.portfolio.CoinForms.Companion.INCOME
 import com.coinfolio.portfolio.CoinForms.Companion.SALE
 import com.coinfolio.portfolio.domain.Portfolio
 import java.time.Duration
+import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -192,15 +193,30 @@ class TradeFormMemoryTest {
 
         assertEquals("Обмен BTC", UiDialogs.title(again))
         assertTrue(texts(again).toString(), texts(again).contains("Получаете: ETH"))
-        assertEquals(listOf("20-05-2026", "0.1", "1.5", "6000.00"), typed(again))
+        assertEquals("With the deal's price", listOf("20-05-2026", "0.1", "4000", "1.5", "6000.00"), typed(again))
         paste(again, GIVEN, "0.2")
         assertEquals("It follows", "12000.00", fields(again)[VALUE].text)
+        assertEquals("The coins typed stay, the price follows them", listOf("8000", "1.5"), typed(again).slice(2..3))
         save(again)
         val (bought, sold) = coin.swaps.single()
         assertEquals(listOf<Any>("ethereum", 1.5, 12_000.0, "2026-05-20"),
             listOf(bought.coin, bought.quantity, bought.invested, bought.date))
         assertEquals(listOf<Any>(COIN, 0.2, 12_000.0, "на ETH"),
             listOf(sold.coin, sold.soldQuantity(), sold.proceeds, sold.note))
+    }
+
+    @Test fun aSwapPriceTypedStaysTypedAndTheCoinsFollowIt() {
+        val dialog = open { swap() }
+        paste(dialog, GIVEN, "0.1")
+        paste(dialog, SWAP_PRICE, "2000")
+        assertEquals("6000 at 2000", "3", fields(dialog)[GOT].text)
+
+        val again = checkNotNull(recreated())
+
+        assertEquals(listOf(TODAY, "0.1", "2000", "3", "6000.00"), typed(again))
+        assertTrue(texts(again).toString(), texts(again).contains("Цена введена вручную: количество считается по ней."))
+        paste(again, GIVEN, "0.2")
+        assertEquals("The price typed stays, the coins follow it", listOf("2000", "6"), typed(again).slice(2..3))
     }
 
     @Test fun aSwapValueTypedOverStaysTypedOver() {
@@ -222,8 +238,10 @@ class TradeFormMemoryTest {
         const val RECEIVED = 3
         const val NOTE = 4
         const val GIVEN = 1
-        const val GOT = 2
-        const val VALUE = 3
+        const val SWAP_PRICE = 2
+        const val GOT = 3
+        const val VALUE = 4
+        val TODAY: String = Portfolio.displayDate(LocalDate.now().toString())
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
     }

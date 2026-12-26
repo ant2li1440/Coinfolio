@@ -30,10 +30,11 @@ import org.robolectric.shadows.ShadowDialog
 
 /**
  * What the swap form shows, pixel for pixel as the app shows it: «Отдаёте BTC», «Дата, ДД-ММ-ГГГГ» and the coins given,
- * each with its field; the button that chooses the coin received; the coins received and the trade's value, each with
- * its field; what is left, the profit and the cost; and the line that says what is wrong. A new swap; one with
- * Ethereum chosen and 0.1 BTC given (the value filled in, the coins received empty: their field shows its hint); one
- * with 2 ETH received typed too; and a new one after «Сохранить» with nothing typed. The date is today's, so it is
+ * each with its field; the button that chooses the coin received; its price, with the line that says where the price
+ * comes from, the coins received and the trade's value, each with its field; what is left, the profit and the cost;
+ * and the line that says what is wrong. A new swap; one with Ethereum chosen and 0.1 BTC given (the value, the day's
+ * price found and the coins it gives filled in); one with 2.5 ETH received typed too (the price the deal's); and a
+ * new one after «Сохранить» with nothing typed. The date is today's, so it is
  * typed over with 15 March 2026 (the pictures would differ by the day they are taken). In the light and dark themes,
  * in English, after the theme changes under the open form, and with the system's type made larger. No field has the
  * cursor (a blinking cursor would make the pictures differ by when they are taken). Each is recorded in swap-form/, so
@@ -104,6 +105,7 @@ class SwapFormLookTest {
         ShadowDialog.reset()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         coin.theme(theme)
+        coin.closes["ethereum 2026-03-15"] = CLOSE
         coin.swap()
         WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
@@ -115,6 +117,8 @@ class SwapFormLookTest {
             assertTrue(UiNodes.find(root, shownText(CHOOSE))!!.click())
             settle()
             coin.pick(received)
+            settle()
+            coin.answerRates()
             settle()
         }
         for ((at, typed) in listOf(GIVEN to scene.given, RECEIVED to scene.coins)) {
@@ -213,11 +217,14 @@ class SwapFormLookTest {
         val PNG = Bitmap.CompressFormat.PNG
         const val FULL = 100
 
-        /** The form's four fields: the date, the coins given, the coins received (and the value). */
-        const val FIELDS = 4
+        /** The form's five fields: the date, the coins given, the received coin's price and coins (and the value). */
+        const val FIELDS = 5
         const val DATE = 0
         const val GIVEN = 1
-        const val RECEIVED = 2
+        const val RECEIVED = 3
+
+        /** Ethereum's close on [DAY], which the form finds once Ethereum is chosen. */
+        const val CLOSE = 3_000.0
 
         /** The button that opens the coin picker for the coin received. */
         const val CHOOSE = "Выбрать монету, которую получаете"
@@ -237,7 +244,7 @@ class SwapFormLookTest {
         val SCENES = listOf(
             Scene("new"),
             Scene("chosen", received = "ethereum", given = "0.1"),
-            Scene("typed", received = "ethereum", given = "0.1", coins = "2"),
+            Scene("typed", received = "ethereum", given = "0.1", coins = "2.5"),
             Scene("wrong", saved = true),
         )
     }

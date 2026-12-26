@@ -234,8 +234,8 @@ class OperationFormsTest {
         idle()
         typing(form)[1].type("0.1")
         compose.waitForIdleIfShown() // what the form filled in, drawn (a Compose field shows it a frame later)
-        val (_, _, received) = typing(form)
-        val value = typing(form)[3]
+        val received = typing(form)[3] // after the date, the coins given and the received coin's price
+        val value = typing(form)[4]
         assertEquals("6840.00", value.text) // given × today's quote until typed over
         value.type("6800")
         received.type("2")
