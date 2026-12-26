@@ -56,8 +56,7 @@ class AnalyticsPageLookTest {
     /**
      * A state of the page: what is [set] over HistoryScreen's clear state, whether its chart's calculation is [held]
      * so it never answers, whether the page is longer than the screen ([long]: its end is recorded too), and whether
-     * it has what comes with the chart ([counted]: the comparison with Bitcoin and Ethereum and the profit by months,
-     * each recorded under the window's top).
+     * it has what comes with the chart ([counted]: the profit by months, recorded under the window's top).
      */
     private class Scene(
         val name: String,
@@ -256,7 +255,6 @@ class AnalyticsPageLookTest {
          * under the window's top it is drawn.
          */
         val COUNTED = listOf(
-            "compared" to ("Сравнение с BTC и ETH" to "Compared with BTC and ETH"),
             "months" to ("Прибыль по месяцам" to "Profit by month"),
         )
         const val UNDER_TOP = 300

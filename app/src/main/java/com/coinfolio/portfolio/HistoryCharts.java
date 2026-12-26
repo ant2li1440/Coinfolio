@@ -5,8 +5,6 @@ import android.content.SharedPreferences;
 
 import androidx.lifecycle.LifecycleOwner;
 
-import com.coinfolio.portfolio.domain.Benchmark;
-import com.coinfolio.portfolio.domain.Benchmarks;
 import com.coinfolio.portfolio.domain.DisplayLedger;
 import com.coinfolio.portfolio.domain.DisplaySeries;
 import com.coinfolio.portfolio.domain.MonthProfit;
@@ -107,8 +105,6 @@ final class HistoryCharts {
         final PerformanceSeries series;
         /** How many days each period counted in days is, the shortest first: what ChartZoom stretches between. */
         final Map<String, Integer> spans = new LinkedHashMap<>();
-        /** The portfolio's chart alone: what the coins it is compared with would have come to (Benchmarks). */
-        final List<Benchmark> benchmarks;
         /** The portfolio's chart alone: what each month of its whole history added to the result (MonthlyProfit). */
         final List<MonthProfit> months;
 
@@ -116,7 +112,6 @@ final class HistoryCharts {
             this.key = key;
             this.frames = chart.frames;
             this.series = chart.series;
-            this.benchmarks = chart.benchmarks;
             this.months = chart.months;
             if (series == null) return;
             for (String horizon : HISTORY_HORIZONS) {
@@ -129,12 +124,11 @@ final class HistoryCharts {
 
     /**
      * What the calculation of a chart answers: the history and its frame of each period, and for the portfolio what
-     * the coins it is compared with would have come to.
+     * each month added to its result.
      */
     private static final class Calculated {
         final Map<String, PerformanceSeries.Frame> frames = new HashMap<>();
         PerformanceSeries series;
-        List<Benchmark> benchmarks = Collections.emptyList();
         List<MonthProfit> months = Collections.emptyList();
     }
 
@@ -295,15 +289,6 @@ final class HistoryCharts {
     }
 
     /**
-     * What the portfolio's money would have come to in Bitcoin alone and in Ethereum alone (Benchmarks), counted
-     * with the portfolio's chart; none until it is calculated, and a coin without prices for the days is left out.
-     */
-    List<Benchmark> benchmarks() {
-        PreparedChart chart = readyCharts.get("portfolio");
-        return chart == null ? Collections.emptyList() : chart.benchmarks;
-    }
-
-    /**
      * What each calendar month added to the portfolio's result (MonthlyProfit), counted with the portfolio's chart
      * and summing to its last point's result; none until it is calculated.
      */
@@ -368,21 +353,6 @@ final class HistoryCharts {
         return true;
     }
 
-    /**
-     * What the records' money would have come to in the coins the portfolio is compared with (Benchmarks.of, whose
-     * inputs these are); none when it cannot be counted, which leaves the chart as it is.
-     */
-    private static List<Benchmark> compared(List<Portfolio.Purchase> buys, List<Portfolio.BalanceOperation> operations,
-            Map<String, Map<String, Double>> daily, Map<String, Map<Long, Double>> hourly, Map<String, Double> live,
-            long quoteTime, long now, DisplayLedger.Display display) {
-        try {
-            return Benchmarks.of(buys, operations, daily, hourly, live, quoteTime, now, display);
-        } catch (RuntimeException invalid) {
-            android.util.Log.w("AuroraHistory", "Could not compare the portfolio", invalid);
-            return Collections.emptyList();
-        }
-    }
-
     private PreparedChart prepare(String scope, String coin) {
         long now = chartClock.getAsLong();
         DisplayLedger.Display display = host.display();
@@ -415,10 +385,7 @@ final class HistoryCharts {
                         : DisplaySeries.build(buys, operations, daily, hourly, live, at, now, coin, display);
                 for (String horizon : HISTORY_HORIZONS) chart.frames.put(horizon, series.frame(horizon));
                 chart.series = series;
-                if (coin == null) {
-                    chart.benchmarks = compared(buys, operations, daily, hourly, live, at, now, display);
-                    chart.months = MonthlyProfit.of(chart.frames.get(PerformanceSeries.H_ALL));
-                }
+                if (coin == null) chart.months = MonthlyProfit.of(chart.frames.get(PerformanceSeries.H_ALL));
             } catch (RuntimeException invalid) {
                 android.util.Log.w("AuroraHistory", "Could not prepare chart", invalid);
                 chart.frames.clear();
