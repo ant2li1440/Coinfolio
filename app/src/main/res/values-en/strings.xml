@@ -98,6 +98,7 @@
     <string name="currency_said">"Currency: "</string>
     <string name="display_currency_note">Amounts are converted to this currency at the current rate.</string>
     <string name="bitcoin_name">bitcoin</string>
+    <string name="ethereum_name">ethereum</string>
     <string name="artworks">Artworks</string>
     <string name="show_artworks">Show artworks</string>
     <string name="art_change_at_launch">Change at launch</string>

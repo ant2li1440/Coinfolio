@@ -135,26 +135,26 @@ public final class CoinGeckoClient {
     }
 
     /**
-     * Units of each currency of {@link Deal#CURRENCIES} (EUR, RUB, ILS, …) and of BTC per one US dollar, from
-     * CoinGecko's USDT and BTC prices (USDT tracks the dollar closely). Missing currencies are left out, and so is a
-     * rate that comes out endless or zero.
+     * Units of each currency of {@link Deal#CURRENCIES} (EUR, RUB, ILS, …) and of BTC and ETH per one US dollar,
+     * from CoinGecko's USDT, BTC and ETH prices (USDT tracks the dollar closely). Missing currencies are left out, and
+     * so is a rate that comes out endless or zero.
      */
     public static Map<String, Double> fiatRates() throws IOException {
         return parseFiatRates(get(fiatRatesPath()));
     }
 
-    /** The request of {@link #fiatRates()}: tether and bitcoin in USD and in every currency of a deal. */
+    /** The request of {@link #fiatRates()}: tether, bitcoin and ethereum in USD and in every currency of a deal. */
     static String fiatRatesPath() {
         StringBuilder codes = new StringBuilder("usd");
         for (String code : Deal.CURRENCIES) codes.append(',').append(code.toLowerCase(Locale.ROOT));
-        return "/simple/price?ids=tether,bitcoin&vs_currencies=" + codes;
+        return "/simple/price?ids=tether,bitcoin,ethereum&vs_currencies=" + codes;
     }
 
     /** {@link #fiatRates()} from CoinGecko's answer; no network is performed here. */
     public static Map<String, Double> parseFiatRates(String raw) throws IOException {
         JSONObject root = json(raw);
         Map<String, Double> rates = new LinkedHashMap<>();
-        JSONObject usdt = root.optJSONObject("tether"), btc = root.optJSONObject("bitcoin");
+        JSONObject usdt = root.optJSONObject("tether");
         double usd = usdt == null ? Double.NaN : usdt.optDouble("usd", Double.NaN);
         if (usd > 0) {
             for (String code : Deal.CURRENCIES) {
@@ -162,9 +162,19 @@ public final class CoinGeckoClient {
                 if (usable(rate)) rates.put(code, rate);
             }
         }
-        double btcUsd = btc == null ? Double.NaN : btc.optDouble("usd", Double.NaN);
-        if (btcUsd > 0 && usable(1 / btcUsd)) rates.put("BTC", 1 / btcUsd);
+        coinRate(root, "bitcoin", "BTC", rates);
+        coinRate(root, "ethereum", "ETH", rates);
         return rates;
+    }
+
+    /**
+     * Puts into [rates], under [code], how much of the coin [id] one dollar buys by its price in [root]; nothing for
+     * a price that is missing, zero or below it.
+     */
+    private static void coinRate(JSONObject root, String id, String code, Map<String, Double> rates) {
+        JSONObject coin = root.optJSONObject(id);
+        double usd = coin == null ? Double.NaN : coin.optDouble("usd", Double.NaN);
+        if (usable(1 / usd)) rates.put(code, 1 / usd);
     }
 
     /**

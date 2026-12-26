@@ -232,8 +232,8 @@ class GainsActionsTest {
         )
     }
 
-    @Test fun inDollarsOrBitcoinTheTotalsAreInDollarsOnly() {
-        for (shownIn in listOf("USD", "BTC")) {
+    @Test fun inDollarsOrACoinTheTotalsAreInDollarsOnly() {
+        for (shownIn in listOf("USD", "BTC", "ETH")) {
             code = shownIn
             val expected = "Средняя стоимость — как в приложении\n\n" +
                 lines("USD", listOf(30_000.0, 15_000.0, 15_000.0, 0.0)) +

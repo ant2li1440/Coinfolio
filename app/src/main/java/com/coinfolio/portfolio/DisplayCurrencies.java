@@ -9,25 +9,30 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The currencies amounts can be shown in, and the list to choose one from: USD and BTC first, then the currency of the
- * country the phone is in (LocalCurrency), then every other currency a purchase can be paid in, by code
+ * The currencies amounts can be shown in, and the list to choose one from: USD, BTC and ETH first, then the currency
+ * of the country the phone is in (LocalCurrency), then every other currency a purchase can be paid in, by code
  * (Deal.CURRENCIES); each row says the code and the currency's name.
  */
 final class DisplayCurrencies {
     private DisplayCurrencies() {}
 
-    /** USD, BTC, then [local] (none when null), then the other currencies of a deal by code. */
+    /** USD and the two coins, which every list starts with whatever the country. */
+    private static final List<String> FIRST = List.of("USD", "BTC", "ETH");
+
+    /** USD, BTC, ETH, then [local] (none when null), then the other currencies of a deal by code. */
     static List<String> codes(String local) {
-        List<String> codes = new ArrayList<>();
-        codes.add("USD");
-        codes.add("BTC");
+        List<String> codes = new ArrayList<>(FIRST);
         codes.addAll(Deal.CURRENCIES);
-        return LocalCurrency.offered(codes, 2, local);
+        return LocalCurrency.offered(codes, FIRST.size(), local);
     }
 
-    /** A row of the list: «BTC — биткоин», «EUR — евро» (the name in the app's language), or the code alone. */
+    /**
+     * A row of the list: «BTC — биткоин», «ETH — эфириум», «EUR — евро» (the name in the app's language), or the
+     * code alone.
+     */
     static String row(Context context, String code) {
         if ("BTC".equals(code)) return code + " — " + Texts.get(context, R.string.bitcoin_name);
+        if ("ETH".equals(code)) return code + " — " + Texts.get(context, R.string.ethereum_name);
         return PurchaseForm.currencyRow(code);
     }
 

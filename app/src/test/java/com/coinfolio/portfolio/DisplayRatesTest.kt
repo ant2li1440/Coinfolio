@@ -120,11 +120,13 @@ class DisplayRatesTest {
         assertEquals(0.8, display.days.on(today.minusDays(1))!!, 0.0)
     }
 
-    @Test fun inDollarsBitcoinOrWithoutRecordsNothingIsAsked() {
+    @Test fun inDollarsACoinOrWithoutRecordsNothingIsAsked() {
         rates.refresh(activity, null, today)
         Formats.currency = "USD"
         rates.refresh(activity, first, today)
         Formats.currency = "BTC"
+        rates.refresh(activity, first, today)
+        Formats.currency = "ETH"
         rates.refresh(activity, first, today)
         settle()
         assertEquals(0, asked.get())

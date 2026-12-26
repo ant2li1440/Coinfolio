@@ -186,4 +186,30 @@ class FormatsTest {
             assertEquals("$100,00", Formats.money(100.0)) // no rate yet: stays in USD
         } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
     }
+
+    /**
+     * Ether is a coin amounts are shown in, as bitcoin is: its sign before the number, six decimals below one coin and
+     * four from it, a coin's price to eight decimals (four significant digits below Ξ0,0001), and no thousands.
+     */
+    @Test fun amountsInEtherAreShownAsInBitcoin() {
+        Formats.rates = mapOf("EUR" to 0.9, "BTC" to 1 / 50000.0, "ETH" to 1 / 2500.0)
+        try {
+            Formats.currency = "ETH"
+            assertEquals("Ξ", Formats.sign())
+            assertEquals("Ξ0,040000", Formats.money(100.0))
+            assertEquals("Ξ2,0000", Formats.money(5000.0))
+            assertEquals("${Formats.MINUS}Ξ0,040000", Formats.money(-100.0))
+            assertEquals("Ξ27,36000000", Formats.price(68400.0))
+            assertEquals("Ξ0,00020000", Formats.unitPrice(0.5))
+            assertEquals("Ξ0,00002", Formats.unitPrice(0.05))
+            assertEquals("Ξ2\u202F000,00", Formats.compact(5_000_000.0))
+            assertEquals("Ξ0,0400", Formats.compact(100.0))
+            assertEquals("a chart's mark", "Ξ2\u202F000", Formats.compactMark(5_000_000.0, 2_500_000.0))
+            assertEquals("Ξ1,500000", Formats.moneyIn(1.5, "ETH"))
+            assertEquals(5000.0, Formats.toUsd(2.0, "ETH")!!, 1e-9)
+            Formats.rates = mapOf("BTC" to 1 / 50000.0)
+            assertEquals("no rate yet: stays in USD", "$100,00", Formats.money(100.0))
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap() }
+        assertEquals(listOf(true, true, false, false), listOf("BTC", "ETH", "USD", "EUR").map(Formats::coin))
+    }
 }
