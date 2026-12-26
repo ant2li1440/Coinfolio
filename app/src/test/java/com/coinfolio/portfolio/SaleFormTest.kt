@@ -178,7 +178,7 @@ class SaleFormTest {
         assertEquals("Укажите количество, цену и полученную сумму.", preview(dialog))
         tap(dialog, DATE)
         assertEquals("A tap puts the cursor after the date", TODAY.length, fields(dialog)[DATE].cursor)
-        assertEquals("A keyboard for plain text", InputType.TYPE_CLASS_TEXT, keyboard(dialog))
+        assertEquals("A keyboard of digits: the dashes are the field's", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
         paste(dialog, DATE, "15-03-2026")
         tap(dialog, SOLD)
         assertEquals("A tap gives the coins the cursor", 0, fields(dialog)[SOLD].cursor)
@@ -325,6 +325,48 @@ class SaleFormTest {
         assertEquals(listOf<Any>(0.0, "inance"), coin.saved.single().let { listOf(it.price, it.note) })
     }
 
+    /**
+     * The date is typed in digits alone: the field puts the dashes in and takes each away with its digit, so a day
+     * deleted is typed again as two digits; a date pasted year first is turned day first.
+     */
+    @Test fun theDateIsTypedInDigitsAndTheFieldPutsTheDashesIn() {
+        val dialog = open(null)
+        val root = dialog.window!!.decorView
+        fun delete(times: Int) = repeat(times) {
+            assertTrue("A field has the cursor", UiFields.delete(root, UiFields.Deleting.TEXT))
+            settle()
+        }
+        fun place(at: Int) {
+            fields(dialog)[DATE].place(at)
+            settle()
+        }
+        paste(dialog, DATE, "26-12-2026")
+        tap(dialog, DATE)
+        place(0)
+        assertTrue(UiFields.delete(root, UiFields.Deleting.HARD_KEY))
+        settle()
+        assertEquals("Delete at the start deletes the first digit", "61-22-026" to 0, field(dialog, DATE))
+        paste(dialog, DATE, "26-12-2026")
+        place("26-".length)
+        delete(2)
+        assertEquals("The day is deleted, its dash with its last digit", "12-20-26" to 0, field(dialog, DATE))
+        press(dialog, "15")
+        assertEquals("The day typed again, no dash typed", "15-12-2026" to 3, field(dialog, DATE))
+        press(dialog, "03")
+        assertEquals("In a whole date digits take the next ones' place", "15-03-2026" to 6, field(dialog, DATE))
+        place("15-03-2026".length)
+        delete(DATE_DIGITS)
+        assertEquals("Eight deletes delete the eight digits and the dashes", "" to 0, field(dialog, DATE))
+        press(dialog, "5-4-2026")
+        assertEquals("A day and a month of one digit, ended with a dash", "05-04-2026" to 10, field(dialog, DATE))
+        paste(dialog, DATE, "2026-03-15")
+        assertEquals("15-03-2026", fields(dialog)[DATE].text)
+        paste(dialog, SOLD, "0.01")
+        paste(dialog, RECEIVED, "600")
+        save(dialog)
+        assertEquals("2026-03-15", coin.saved.single().date)
+    }
+
     /** What is wrong is said under the fields, the form stays open, and nothing is written until it is put right. */
     @Test fun whatIsWrongIsSaidAndNothingIsWritten() {
         val dialog = open(null)
@@ -341,7 +383,7 @@ class SaleFormTest {
         press(dialog, "1")
         val dates = listOf(
             "31-02-2026" to "Укажите существующую календарную дату.",
-            "2026-03-15" to "Укажите дату в формате ДД-ММ-ГГГГ.",
+            "15-03-20" to "Укажите дату в формате ДД-ММ-ГГГГ.",
             "01-01-2099" to "Дата операции должна быть не позднее сегодняшнего дня.",
         )
         for ((date, error) in dates) assertEquals("The date «$date»", error, said { paste(dialog, DATE, date) })
@@ -423,6 +465,8 @@ class SaleFormTest {
     }
 
     private companion object {
+        /** The digits of a date: a delete at its end for each deletes all of it, dashes and all. */
+        const val DATE_DIGITS = 8
         const val DATE = 0
         const val SOLD = 1
         const val PRICE = 2
