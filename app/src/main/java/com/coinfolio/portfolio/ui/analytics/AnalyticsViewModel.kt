@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.coinfolio.portfolio.domain.Benchmark
 import com.coinfolio.portfolio.domain.MonthProfit
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
@@ -27,12 +26,6 @@ data class AnalyticsCoin(
 )
 
 /**
- * What the portfolio's money would have come to in one coin alone ([coin], Benchmark): its [result] in USD, counted
- * as the portfolio's own; [estimated] when a price was carried from an earlier day or hour.
- */
-data class AnalyticsBenchmark(val coin: String, val result: Double, val estimated: Boolean)
-
-/**
  * A place a part of the portfolio's value is held at (Places): an exchange by its [name], or the portfolio's own
  * records when [name] is null. [value] is in USD, [share] its part of the whole in percent.
  */
@@ -49,8 +42,6 @@ data class AnalyticsState(
     val portfolioReturn: Double? = null,
     /** Records counted at today's rate, as the rate of their day is not known (DisplayLedger). */
     val atTodaysRate: Int = 0,
-    /** The coins the portfolio's result is compared with; none while that result is not known. */
-    val benchmarks: List<AnalyticsBenchmark> = emptyList(),
     /** What each month added to the result, from the first month on; none while that result is not known. */
     val months: List<MonthProfit> = emptyList(),
     /** Where the portfolio's value is held, the largest place first; none when all of it is in one place. */
@@ -116,9 +107,8 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
 
         /**
          * The screen's figures from the calculated snapshot; [portfolioReturn] comes from the all-time chart,
-         * [atTodaysRate] records of the snapshot are counted at today's rate, [benchmarks] are what the same
-         * money would have come to in the coins compared with, [months] what each month added to the result, and
-         * [places] where the portfolio's value is held.
+         * [atTodaysRate] records of the snapshot are counted at today's rate, [months] is what each month added
+         * to the result, and [places] where the portfolio's value is held.
          */
         @JvmStatic
         @Suppress("LongParameterList") // the snapshot, and what the page adds to it
@@ -128,7 +118,6 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
             hidden: Boolean,
             portfolioReturn: Double?,
             atTodaysRate: Int = 0,
-            benchmarks: List<Benchmark> = emptyList(),
             months: List<MonthProfit> = emptyList(),
             places: List<AnalyticsPlace> = emptyList(),
         ): AnalyticsState {
@@ -139,16 +128,12 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
             }
             return AnalyticsState(hidden, data.invested, if (data.complete) data.totalValue else null,
                 if (data.complete) data.totalProfit else null, coins, data.missingQuotes.map { assets.of(it).symbol },
-                portfolioReturn, atTodaysRate, compared(data, benchmarks), if (known(data)) months else emptyList(),
+                portfolioReturn, atTodaysRate, if (known(data)) months else emptyList(),
                 if (data.complete) places else emptyList())
         }
 
         /** The portfolio's result is known: every coin held has a price. */
         private fun known(data: PortfolioAnalytics.Snapshot) = data.complete && data.totalProfit != null
-
-        /** A result that is not known is compared with nothing. */
-        private fun compared(data: PortfolioAnalytics.Snapshot, benchmarks: List<Benchmark>) =
-            if (!known(data)) emptyList() else benchmarks.map { AnalyticsBenchmark(it.coin, it.result, it.estimated) }
 
         /** Best and worst coin by percent or by money; null with fewer than two coins to compare. */
         @JvmStatic fun extremes(coins: List<AnalyticsCoin>, inMoney: Boolean): Pair<AnalyticsCoin, AnalyticsCoin>? {
