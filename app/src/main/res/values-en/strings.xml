@@ -300,6 +300,9 @@
     <string name="no_fresh_quotes">No fresh quotes</string>
     <string name="no_quotes_for_coin">No quotes: %1$s. None of CoinGecko, Coinbase, Binance and OKX gives a price for this coin right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
     <string name="no_quotes_for_coins">No quotes: %1$s. None of CoinGecko, Coinbase, Binance and OKX gives a price for these coins right now (delisting, a wrong CoinGecko ID or a source outage). Until a price appears, the coin is left out of the portfolio value.</string>
+    <string name="prices_kept">Prices not updated: %1$s. The last known ones are shown, from %2$s.</string>
+    <!-- As in no_quotes_and_more, "N more" is not a plural. -->
+    <string name="prices_kept_and_more" tools:ignore="PluralsCandidate">Prices not updated: %1$s and %2$d more. The last known ones are shown, from %3$s.</string>
     <string name="updating_prices">Refreshing prices…</string>
     <string name="prices_not_updated">Could not refresh prices.</string>
     <string name="prices_stale_at">Prices are stale · %1$s</string>

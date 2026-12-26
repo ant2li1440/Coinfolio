@@ -67,6 +67,10 @@ final class HomeSummary {
         Map<String, Double> quotes();
         /** When the quotes were fetched; 0 when unknown. */
         long quoteTime();
+        /** What went wrong with the last price refresh and the time of the prices shown; null when nothing did. */
+        default String priceProblem() {
+            return null;
+        }
         Portfolio.Asset asset(String coin);
         /** The signed-in account; null without one. */
         String uid();
@@ -197,6 +201,8 @@ final class HomeSummary {
         if (atTodaysRate > 0) parts.add(kit.notePart(Texts.get(activity, R.string.at_todays_rate,
                 Formats.getCurrency(), atTodaysRate), 12, kit.muted));
         if (assets != null && assets.getHeld()) parts.add(kit.notePart(heldNote(assets), 12, kit.muted));
+        String priceProblem = host.priceProblem();
+        if (priceProblem != null) parts.add(kit.notePart(priceProblem, 12, kit.muted));
     }
 
     /**
