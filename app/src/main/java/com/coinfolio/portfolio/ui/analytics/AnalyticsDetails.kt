@@ -87,7 +87,6 @@ internal fun Details(
             SideEffect { bars.keep(0) }
             return@Column
         }
-        Compared(s, p)
         Months(s, p)
         Allocation(s, p, m, actions)
         HeldPlaces(s, p)
