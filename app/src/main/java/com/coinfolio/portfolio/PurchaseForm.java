@@ -172,7 +172,7 @@ final class PurchaseForm {
         PurchaseIcon fetchRate = new PurchaseIcon("download", text(R.string.fetch_deal_rate),
                 () -> rates.follow(currency[0], date));
         List<PurchaseFormLine> rows = Arrays.asList(
-                row("calendar", said(text(R.string.purchase_date)), text(R.string.date_hint), date, KitKeyboard.TEXT,
+                row("calendar", said(text(R.string.purchase_date)), text(R.string.date_hint), date, KitKeyboard.DATE,
                         new PurchaseIcon("calendar", text(R.string.choose_date), () -> parts.pickDate(date))),
                 new PurchaseChoice("globe", text(R.string.deal_currency), chosen, currencyList),
                 row("currency", priceLabel, "", price, KitKeyboard.DECIMAL, null),

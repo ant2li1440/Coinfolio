@@ -170,7 +170,7 @@ class BalanceFormTest {
         assertEquals("Укажите количество монет.", preview(dialog))
         tap(dialog, DATE)
         assertEquals("A tap puts the cursor after the date", TODAY.length, fields(dialog)[DATE].cursor)
-        assertEquals("A keyboard for plain text", InputType.TYPE_CLASS_TEXT, keyboard(dialog))
+        assertEquals("A keyboard of digits: the dashes are the field's", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
         paste(dialog, DATE, "15-03-2026")
         tap(dialog, COINS)
         assertEquals("A tap gives the coins the cursor", 0, fields(dialog)[COINS].cursor)
@@ -354,7 +354,7 @@ class BalanceFormTest {
         press(dialog, "01")
         val dates = listOf(
             "31-02-2026" to "Укажите существующую календарную дату.",
-            "2026-03-15" to "Укажите дату в формате ДД-ММ-ГГГГ.",
+            "15-03-20" to "Укажите дату в формате ДД-ММ-ГГГГ.",
             "" to "Укажите дату в формате ДД-ММ-ГГГГ.",
             "01-01-2099" to "Дата операции должна быть не позднее сегодняшнего дня.",
         )

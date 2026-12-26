@@ -140,6 +140,12 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
     DECIMAL(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Decimal)),
 
     /**
+     * A date, DD-MM-YYYY: a keyboard of digits (TYPE_CLASS_NUMBER); the field takes only the digits of what is typed
+     * and puts the dashes in itself ([take], [dateOnly]).
+     */
+    DATE(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number)),
+
+    /**
      * Digits with a decimal point and a sign (and TYPE_NUMBER_FLAG_SIGNED, which no keyboard of Compose asks for: the
      * field adds it, [input]); the field takes only the digits, one point, and a sign at the very start of what is
      * typed ([take]).
@@ -165,11 +171,12 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
 
     /**
      * What a field asking for this keyboard keeps of [next], an edit of [now]: all of it, but for [DECIMAL] and
-     * [SIGNED] ([numberOnly]).
+     * [SIGNED] ([numberOnly]) and for [DATE] ([dateOnly]).
      */
     internal fun take(now: TextFieldValue, next: TextFieldValue): TextFieldValue = when (this) {
         DECIMAL -> numberOnly(now, next, signed = false)
         SIGNED -> numberOnly(now, next, signed = true)
+        DATE -> dateOnly(now, next)
         else -> next
     }
 
@@ -201,7 +208,7 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
 private val DOTS = PasswordVisualTransformation()
 
 /** An edit of a field's text: what was there from [from] until [until] replaced by [put]. */
-private class TextEdit(val from: Int, val until: Int, val put: String)
+internal class TextEdit(val from: Int, val until: Int, val put: String)
 
 /**
  * The edit that made [next] of [now]. Typing makes it at the cursor: what was chosen (or nothing, where the cursor
@@ -209,7 +216,7 @@ private class TextEdit(val from: Int, val until: Int, val put: String)
  * it: a point typed just before a point is the one typed, not the one after it. Any other (all of the text put at
  * once, as pasted) is read as the least that changed.
  */
-private fun textEdit(now: TextFieldValue, next: TextFieldValue): TextEdit {
+internal fun textEdit(now: TextFieldValue, next: TextFieldValue): TextEdit {
     val was = now.text
     val text = next.text
     val from = now.selection.min
@@ -346,9 +353,12 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
     internal val atStart: Boolean
         get() = value.selection.collapsed && value.selection.start == 0 && value.text.isNotEmpty()
 
-    /** Deletes the first character, the cursor staying at the start: a delete key pressed at the start. */
-    internal fun deleteFirst() {
-        edit(TextFieldValue(value.text.substring(1), TextRange.Zero))
+    /**
+     * Deletes the first character, the cursor staying at the start: a delete key pressed at the start. What is left
+     * is kept as a field asking for [keyboard] keeps an edit ([KitKeyboard.take]).
+     */
+    internal fun deleteFirst(keyboard: KitKeyboard) {
+        edit(keyboard.take(value, TextFieldValue(value.text.substring(1), TextRange.Zero)))
     }
 
     /** The cursor after the text, as the first tap on a field puts it (NumberField). */
@@ -540,9 +550,9 @@ private class FieldInput(private val state: KitFieldState, private val keyboard:
 }
 
 /** A key's delete at the very start of [state]'s text deletes what is after the cursor, as NumberField's did. */
-private fun Modifier.deletingAtStart(state: KitFieldState) = onPreviewKeyEvent { event ->
+private fun Modifier.deletingAtStart(state: KitFieldState, keyboard: KitKeyboard) = onPreviewKeyEvent { event ->
     val atStart = event.key == Key.Backspace && state.atStart
-    if (atStart && event.type == KeyEventType.KeyDown) state.deleteFirst()
+    if (atStart && event.type == KeyEventType.KeyDown) state.deleteFirst(keyboard)
     atStart
 }
 
@@ -599,7 +609,7 @@ fun KitField(
                         // As NumberField: after the tap that gave the cursor has put it where the finger landed.
                         if (gained && !state.placing) view.post { if (state.hasCursor) state.toEnd() }
                     }
-                    .deletingAtStart(state)
+                    .deletingAtStart(state, keyboard)
                     .semantics { if (words.spoken.isNotEmpty()) contentDescription = words.spoken },
                 textStyle = type.copy(color = Color(look.ink)),
                 keyboardOptions = keyboard.options,

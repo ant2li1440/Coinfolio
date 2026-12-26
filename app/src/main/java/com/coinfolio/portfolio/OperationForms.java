@@ -226,7 +226,7 @@ final class OperationForms {
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
-                parts.field(text(R.string.date_field), date, KitKeyboard.TEXT),
+                parts.field(text(R.string.date_field), date, KitKeyboard.DATE),
                 parts.button(text(R.string.choose_date), () -> parts.pickDate(date)),
                 parts.field(label, amount, keyboard),
                 parts.field(text(R.string.comment), note, KitKeyboard.TEXT), parts.preview(preview),
