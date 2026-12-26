@@ -299,5 +299,5 @@ private fun MoverRow(line: MoverLine, c: InsightsColors, press: Boolean, open: (
     LedgerLine(line.symbol, line.name, line.amount, line.detail, line.tone, line.description),
     c.kit,
     press,
-    open,
+    open = open,
 )

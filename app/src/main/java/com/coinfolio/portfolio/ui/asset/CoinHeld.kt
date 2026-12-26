@@ -35,7 +35,7 @@ object CoinHeld {
             Column(Modifier.fillMaxWidth()) {
                 val heading = Modifier.padding(top = HEADING_GAP_DP.dp)
                 KitLabel(appText(R.string.on_exchanges), kitType(HEADING_SP.sp), colors.ink, heading)
-                for (row in look.rows) KitLedgerRow(row.line, colors, motion.asBoolean) { row.open.run() }
+                for (row in look.rows) KitLedgerRow(row.line, colors, motion.asBoolean, row.brand) { row.open.run() }
                 KitSpaced(look.note, NOTE_SP.sp, colors.muted)
             }
         }

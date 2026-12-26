@@ -43,10 +43,12 @@ object HomeExchanges {
             Column(Modifier.fillMaxWidth()) {
                 val room = Modifier.padding(vertical = NOTE_DP.dp)
                 look.note?.let { KitLabel(it, kitType(NOTE_SP.sp), colors.muted, room) }
-                for (row in look.rows) KitLedgerRow(row.line, colors, motion.asBoolean) { row.open.run() }
+                for (row in look.rows) KitLedgerRow(row.line, colors, motion.asBoolean, row.brand) { row.open.run() }
                 if (look.others.isNotEmpty()) {
                     look.othersTitle?.let { KitOverline(it, colors.muted, Modifier.padding(top = OTHERS_TOP_DP.dp)) }
-                    for (row in look.others) KitLedgerRow(row.line, colors, motion.asBoolean) { row.open.run() }
+                    for (row in look.others) {
+                        KitLedgerRow(row.line, colors, motion.asBoolean, row.brand) { row.open.run() }
+                    }
                 }
                 look.settings?.let { KitPageAction(it, motion, Modifier.padding(top = BUTTON_TOP_DP.dp)) }
             }

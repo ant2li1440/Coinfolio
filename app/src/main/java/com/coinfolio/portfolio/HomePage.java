@@ -258,7 +258,8 @@ final class HomePage {
             String other = host.otherBookNote(exchange);
             if (other != null) {
                 LedgerLine line = new LedgerLine(title, other, "", "", kit.muted, title + ": " + other);
-                others.add(new SectionRow(line, () -> host.openExchange(exchange)));
+                others.add(new SectionRow(line, () -> host.openExchange(exchange),
+                        BrandLogos.exchange(exchange)));
                 continue;
             }
             Exchanges.Snapshot snap = Exchanges.last(activity, exchange);
@@ -266,7 +267,7 @@ final class HomePage {
             String when = snap == null ? text(R.string.not_loaded_yet)
                     : Texts.get(activity, R.string.updated_at, ExchangesScreen.clock(snap.getAt()));
             LedgerLine line = new LedgerLine(title, when, amount, "", kit.ink, title + ": " + amount + ". " + when);
-            rows.add(new SectionRow(line, () -> host.openExchange(exchange)));
+            rows.add(new SectionRow(line, () -> host.openExchange(exchange), BrandLogos.exchange(exchange)));
         }
     }
 

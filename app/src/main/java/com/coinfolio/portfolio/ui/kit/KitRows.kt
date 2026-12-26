@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -124,12 +125,17 @@ fun Modifier.kitRowTap(c: KitColors, press: Boolean, open: () -> Unit): Modifier
         .clickable(interaction, indication = null, onClick = open)
 }
 
+/** The sign of an exchange or of a wallet before the two lines of its row, and the space between them (dp). */
+private const val ROW_SIGN_DP = 32
+private const val ROW_SIGN_GAP_DP = 12
+
 /**
  * A tappable two-line row followed by a rule (ViewKit.ledgerRow). Held, it is raised with an accent
- * edge (ViewKit.interactiveSurface); focused, it keeps the edge.
+ * edge (ViewKit.interactiveSurface); focused, it keeps the edge. The row of an exchange or of a wallet's address
+ * begins with its sign ([brand]).
  */
 @Composable
-fun KitLedgerRow(line: LedgerLine, c: KitColors, press: Boolean, open: () -> Unit) {
+fun KitLedgerRow(line: LedgerLine, c: KitColors, press: Boolean, brand: KitBrand? = null, open: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
@@ -147,6 +153,10 @@ fun KitLedgerRow(line: LedgerLine, c: KitColors, press: Boolean, open: () -> Uni
             .padding(vertical = 10.dp),
         verticalAlignment = KitCenterVertically,
     ) {
+        if (brand != null) {
+            KitBrandSign(brand, ROW_SIGN_DP, c.line, c.muted)
+            Spacer(Modifier.width(ROW_SIGN_GAP_DP.dp))
+        }
         Column(Modifier.weight(1f)) {
             KitLabel(line.title, kitType(14.sp, bold = true), c.ink)
             KitLabel(line.date, kitType(12.sp), c.muted)

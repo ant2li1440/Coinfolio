@@ -296,7 +296,7 @@ final class CoinPage {
             String value = hidden ? PRIVATE_VALUE : priced ? Formats.money(worth) : text(R.string.no_price);
             String said = Texts.get(activity, R.string.coin_held_row_said, title, amount, value);
             LedgerLine row = new LedgerLine(title, amount, value, "", kit.ink, said);
-            rows.add(new SectionRow(row, () -> host.openExchange(exchange)));
+            rows.add(new SectionRow(row, () -> host.openExchange(exchange), BrandLogos.exchange(exchange)));
         }
         return CoinHeld.part(new CoinHeldLook(rows, heldNote(line)), KitColors.from(kit.palette), kit.motion());
     }
