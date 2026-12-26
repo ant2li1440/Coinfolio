@@ -22,12 +22,14 @@ import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
@@ -129,6 +131,7 @@ final class QuoteControls {
             }
             Map<String, PriceSource> sourcesBefore = q.getSources();
             Map<String, Long> quotedBefore = q.getQuotedAt();
+            String problemBefore = problem();
             boolean changed = q.apply(result);
             if (changed) host.quotesChanged();
             // The same prices from another source or at a later time: only the lines that say so are new.
@@ -136,20 +139,52 @@ final class QuoteControls {
             CoinGeckoClient.MarketSnapshot loaded = result.getSnapshot();
             if (loaded != null && !loaded.prices.isEmpty()) {
                 List<String> missing = host.missingQuotes();
+                List<String> kept = kept(ids);
                 if (!missing.isEmpty()) q.setError(new UiText.Resource(
                         missing.size() == 1 ? R.string.no_quotes_for_coin : R.string.no_quotes_for_coins,
                         Collections.<Object>singletonList(host.symbols(missing))));
+                else if (!kept.isEmpty()) q.setError(new UiText.Made(keptSaid(result.getFailure(), kept)));
+                // With an error set, the day's total is not recorded: a kept price is not today's.
                 if (result.getFailure() == null) host.saveFresh(loaded.prices, ids, q.getTime());
             }
             updateStatus();
             if (priceLines != null) priceLines.usable(true);
-            host.shown(changed || origins);
+            // What went wrong is on the home page too: it is drawn anew when that changes.
+            host.shown(changed || origins || !Objects.equals(problemBefore, problem()));
         });
         if (started) {
             updateStatus();
             if (priceLines != null) priceLines.usable(false);
         } else if (!ids.isEmpty()) updateStatus();
     }
+
+    /** The coins of [ids] the last refresh did not price, whose earlier prices are still shown. */
+    private List<String> kept(Set<String> ids) {
+        List<String> kept = new ArrayList<>();
+        Map<String, Long> since = host.model().getKept();
+        for (String id : ids) if (since.containsKey(id)) kept.add(id);
+        return kept;
+    }
+
+    /**
+     * «Не обновились цены: USDT, W и ещё 3. Показаны последние известные, от 25.12 15:30.»: the coins [kept] (the
+     * first few by name) and the oldest of their prices, after what the main source said went wrong ([failure]).
+     */
+    private String keptSaid(String failure, List<String> kept) {
+        Map<String, Long> since = host.model().getKept();
+        long oldest = Long.MAX_VALUE;
+        for (String id : kept) oldest = Math.min(oldest, since.get(id));
+        String from = Texts.date(context, R.string.date_day_time, oldest, ZoneId.systemDefault());
+        int more = kept.size() - KEPT_NAMED;
+        String said = more > 0
+                ? Texts.get(context, R.string.prices_kept_and_more, host.symbols(kept.subList(0, KEPT_NAMED)), more,
+                        from)
+                : Texts.get(context, R.string.prices_kept, host.symbols(kept), from);
+        return failure == null ? said : failure + " " + said;
+    }
+
+    /** How many coins with kept prices are named before «и ещё N». */
+    private static final int KEPT_NAMED = 5;
 
     /** The status line under a chart and in the dialog: busy, error, stale or the time of the prices. */
     void updateStatus() {
@@ -161,20 +196,32 @@ final class QuoteControls {
 
     String status() {
         QuotesViewModel q = host.model();
+        if (q.getBusy()) return text(R.string.updating_prices);
+        String problem = problem();
+        if (problem != null) return problem;
         long quoteTime = q.getTime();
-        String priceError = q.getError() == null ? null : q.getError().said(context);
-        boolean priceBusy = q.getBusy();
-        String when = quoteTime > 0 ? Texts.date(context, R.string.date_day_time, quoteTime, ZoneId.systemDefault())
-                + sourcesSaid(q.getSources().values()) : "";
-        String message = priceBusy ? text(R.string.updating_prices)
-                : priceError != null ? (host.amountsHidden() ? text(R.string.prices_not_updated) : priceError)
-                : quoteTime > 0 ? Texts.get(context,
-                        stale(quoteTime, q.getMinutes()) ? R.string.prices_stale_at : R.string.prices_at, when)
+        return quoteTime > 0 ? Texts.get(context,
+                stale(quoteTime, q.getMinutes()) ? R.string.prices_stale_at : R.string.prices_at, when(q))
                 : text(R.string.prices_not_loaded);
-        if (!priceBusy && priceError != null && quoteTime > 0) {
-            message = Texts.get(context, R.string.then_prices_at, message, when);
-        }
-        return message;
+    }
+
+    /**
+     * What went wrong with the last refresh, then the time of the prices still shown («… · Цены: 25.12 15:30»);
+     * null when nothing did. The home page says it under its figures, so prices that are not fresh (no connection,
+     * a source's limit) are not taken for fresh ones.
+     */
+    String problem() {
+        QuotesViewModel q = host.model();
+        if (q.getError() == null) return null;
+        String message = host.amountsHidden() ? text(R.string.prices_not_updated) : q.getError().said(context);
+        return q.getTime() > 0 ? Texts.get(context, R.string.then_prices_at, message, when(q)) : message;
+    }
+
+    /** When the prices on screen were fetched and from where; nothing before any were. */
+    private String when(QuotesViewModel q) {
+        long quoteTime = q.getTime();
+        return quoteTime > 0 ? Texts.date(context, R.string.date_day_time, quoteTime, ZoneId.systemDefault())
+                + sourcesSaid(q.getSources().values()) : "";
     }
 
     /**

@@ -116,6 +116,25 @@ class QuotesRepositoryTest {
             repository.loadCache())
     }
 
+    @Test fun cacheKeepsSinceWhenAPriceARefreshDidNotGiveIsKept() = runTest {
+        val repository = QuotesRepository(context, Fake(), StandardTestDispatcher(testScheduler))
+        val prices = mapOf("bitcoin" to 68400.5, "tether" to 1.0)
+        val kept = mapOf("tether" to 1_797_070_000_000L)
+        repository.saveCache(prices, mapOf("bitcoin" to 1), 1_797_070_560_000L, kept = kept)
+        val raw = context.getSharedPreferences("MainActivity", Context.MODE_PRIVATE).getString("quotes", null)!!
+        val json = org.json.JSONObject(raw)
+        // An earlier version reads the kept price as any other: under "values", as of "time".
+        assertEquals(1.0, json.getJSONObject("values").getDouble("tether"), 0.0)
+        assertEquals(1_797_070_560_000L, json.getLong("time"))
+        assertEquals(1_797_070_000_000L, json.getJSONObject("kept").getLong("tether"))
+        assertEquals(QuoteCache(prices, mapOf("bitcoin" to 1), 1_797_070_560_000L, kept = kept),
+            repository.loadCache())
+        // A time that is not a whole positive number of ms, or one for a coin without a price, is left out.
+        val cleaned = QuotesRepository.parseCache("""{"time":5,"values":{"bitcoin":68400,"tether":1,"solana":152},
+            "kept":{"tether":1797070000000,"solana":-1,"bitcoin":"1797070000000","toncoin":1797070000000}}""")!!
+        assertEquals(kept, cleaned.kept)
+    }
+
     @Test fun aSourceOrQuoteTimeThatCannotBeTrustedIsDropped() {
         val cache = QuotesRepository.parseCache("""{"time":5,"values":{"bitcoin":68400,"ethereum":3140,"solana":152,
             "tron":0.25,"dogecoin":0.4},"sources":{"bitcoin":"coingecko","ethereum":"kraken","solana":7,
@@ -138,6 +157,7 @@ class QuotesRepositoryTest {
         // Earlier versions did not say where a price came from: no source, no quote time.
         assertEquals(emptyMap<String, PriceSource>(), cache.sources)
         assertEquals(emptyMap<String, Long>(), cache.quotedAt)
+        assertEquals("earlier versions kept no price a refresh did not give", emptyMap<String, Long>(), cache.kept)
         assertNull(QuotesRepository.parseCache("not json"))
         assertEquals(QuoteCache(emptyMap(), emptyMap(), 0), QuotesRepository.parseCache("{}"))
     }

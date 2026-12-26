@@ -56,7 +56,9 @@ data class QuoteFetch(val snapshot: CoinGeckoClient.MarketSnapshot?, val failure
 
 /**
  * Quotes saved on the device by the last refresh; [time] is when they were fetched (epoch ms), [sources] and
- * [quotedAt] where each price came from and when it was quoted (absent in caches of earlier versions).
+ * [quotedAt] where each price came from and when it was quoted (absent in caches of earlier versions). [kept] are
+ * the coins that refresh did not price, whose earlier price is still here: each with when that price was fetched
+ * (absent in caches of earlier versions, which kept none).
  */
 data class QuoteCache(
     val prices: Map<String, Double>,
@@ -64,12 +66,13 @@ data class QuoteCache(
     val time: Long,
     val sources: Map<String, PriceSource> = emptyMap(),
     val quotedAt: Map<String, Long> = emptyMap(),
+    val kept: Map<String, Long> = emptyMap(),
 )
 
 /**
  * Coin prices: fetched off the main thread with coroutines, and cached on the device in the
- * same preference file and key ("quotes") and JSON format as before, with two more keys
- * ("sources", "quotedAt") that earlier versions do not read.
+ * same preference file and key ("quotes") and JSON format as before, with three more keys
+ * ("sources", "quotedAt", "kept") that earlier versions do not read.
  */
 class QuotesRepository(
     private val context: Context,
@@ -87,16 +90,19 @@ class QuotesRepository(
 
     suspend fun loadCache(): QuoteCache? = withContext(io) { parseCache(device.getString(KEY, "{}") ?: "{}") }
 
+    @Suppress("LongParameterList") // the cache's own parts, each saved as it is
     fun saveCache(
         prices: Map<String, Double>,
         ranks: Map<String, Int>,
         time: Long,
         sources: Map<String, PriceSource> = emptyMap(),
         quotedAt: Map<String, Long> = emptyMap(),
+        kept: Map<String, Long> = emptyMap(),
     ) {
         try {
             val cache = JSONObject().put("time", time).put("values", JSONObject(prices)).put("ranks", JSONObject(ranks))
                 .put("sources", JSONObject(sources.mapValues { it.value.key })).put("quotedAt", JSONObject(quotedAt))
+                .put("kept", JSONObject(kept))
             device.edit().putString(KEY, cache.toString()).apply()
         } catch (ignored: JSONException) {
             // A price that JSON cannot hold (never from the sources) leaves the previous cache.
@@ -116,7 +122,8 @@ class QuotesRepository(
 
         /**
          * Reads the cache, keeping only valid coin ids, finite positive prices, whole positive ranks, known
-         * sources and whole positive quote times; a source or quote time is kept only for a coin with a price.
+         * sources and whole positive quote times; a source, a quote time or the time of a kept price stays only for
+         * a coin with a price.
          */
         @JvmStatic fun parseCache(raw: String): QuoteCache? = try {
             val saved = JSONObject(raw)
@@ -127,6 +134,7 @@ class QuotesRepository(
                 saved.optLong("time", 0),
                 saved.coins("sources") { PriceSource.named(it as? String) }.filterKeys { it in prices },
                 saved.coins("quotedAt") { moment(it) }.filterKeys { it in prices },
+                saved.coins("kept") { moment(it) }.filterKeys { it in prices },
             )
         } catch (damaged: JSONException) {
             null // the next response replaces a damaged cache

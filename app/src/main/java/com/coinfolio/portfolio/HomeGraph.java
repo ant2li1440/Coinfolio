@@ -156,6 +156,7 @@ final class HomeGraph {
             @Override public int atTodaysRate(){return a.records.shownAtTodaysRate();}
             @Override public Map<String,Double> quotes(){return a.models.quotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}
+            @Override public String priceProblem(){return a.services.quoteControls().problem();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public String uid(){return a.account.activeUid;}
             @Override public long now(){return a.services.history().now();}

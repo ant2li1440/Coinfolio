@@ -382,6 +382,9 @@
     <!-- After a refresh, coins still without a price. %1$s: their tickers. -->
     <string name="no_quotes_for_coin">Нет котировок: %1$s. Ни CoinGecko, ни Coinbase, ни Binance, ни OKX сейчас не дают цену этой монеты (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.</string>
     <string name="no_quotes_for_coins">Нет котировок: %1$s. Ни CoinGecko, ни Coinbase, ни Binance, ни OKX сейчас не дают цену этих монет (делистинг, неверный ID CoinGecko или сбой источника). Пока цены нет, монета не входит в стоимость портфеля.</string>
+    <!-- After a refresh, coins it did not price whose earlier prices are still shown. %1$s: their tickers; the last: the date and time of the oldest of those prices. -->
+    <string name="prices_kept">Не обновились цены: %1$s. Показаны последние известные, от %2$s.</string>
+    <string name="prices_kept_and_more">Не обновились цены: %1$s и ещё %2$d. Показаны последние известные, от %3$s.</string>
     <string name="updating_prices">Обновляем цены…</string>
     <string name="prices_not_updated">Не удалось обновить цены.</string>
     <!-- %1$s: the date and time of the prices. -->
