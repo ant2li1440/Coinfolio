@@ -774,6 +774,17 @@
     <string name="choose_other_coin">Выберите другую монету.</string>
     <string name="quantities_above_zero">Количества должны быть больше нуля.</string>
     <string name="enter_trade_value">Укажите стоимость сделки.</string>
+    <string name="enter_given_of">Укажите, сколько %1$s отдано.</string>
+    <string name="enter_received_of">Укажите, сколько %1$s получено, или цену %1$s: тогда количество посчитается само.</string>
+    <string name="swap_price">Цена получаемой монеты, USD</string>
+    <string name="swap_price_needs_coin">Цена подставится по дате обмена, когда будет выбрана монета.</string>
+    <string name="swap_price_needs_date">Цена подставится, когда будет указана дата обмена.</string>
+    <string name="swap_price_looking">Ищем цену %1$s на %2$s…</string>
+    <string name="swap_price_found">Цена %1$s на %2$s: закрытие дня по UTC. Её можно исправить.</string>
+    <string name="swap_price_now">Текущая цена %1$s. Её можно исправить.</string>
+    <string name="swap_price_failed">Не удалось узнать цену %1$s на %2$s. Укажите цену или количество сами.</string>
+    <string name="swap_price_typed">Цена введена вручную: количество считается по ней.</string>
+    <string name="swap_price_of_deal">Цена по сделке: стоимость, делённая на полученное количество.</string>
     <string name="check_numbers">Проверьте числа.</string>
     <string name="price_on_income_day">Цена за 1 %1$s в день начисления, USD</string>
     <string name="income_source">Источник (стейкинг, Earn, аирдроп)</string>

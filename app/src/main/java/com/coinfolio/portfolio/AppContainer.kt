@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.CoinSearch
 import com.coinfolio.portfolio.data.CrashReports
 import com.coinfolio.portfolio.data.CredentialGoogleAccounts
+import com.coinfolio.portfolio.data.DayPriceSearch
 import com.coinfolio.portfolio.data.DealRateSearch
 import com.coinfolio.portfolio.data.ExchangeRepository
 import com.coinfolio.portfolio.data.FirebaseAuthGateway
@@ -118,6 +119,15 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach CoinGecko put a fake here before the purchase form asks for a rate. */
     @VisibleForTesting fun replaceDealRates(search: DealRateSearch) { dealRatesOverride = search }
+
+    private val liveDayPrices: DayPriceSearch by lazy { DayPriceSearch() }
+    private var dayPricesOverride: DayPriceSearch? = null
+
+    /** The price the swap form fills in for the coin received on the day of the swap. */
+    val dayPrices: DayPriceSearch get() = dayPricesOverride ?: liveDayPrices
+
+    /** Tests that must not reach the network put a fake here before the swap form asks for a price. */
+    @VisibleForTesting fun replaceDayPrices(search: DayPriceSearch) { dayPricesOverride = search }
 
     private val liveFxHistory: FxHistory by lazy { FxHistory(File(app.cacheDir, "fx-rates")) }
     private var fxHistoryOverride: FxHistory? = null

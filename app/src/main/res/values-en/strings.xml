@@ -607,6 +607,17 @@
     <string name="choose_other_coin">Choose a different coin.</string>
     <string name="quantities_above_zero">Quantities must be greater than zero.</string>
     <string name="enter_trade_value">Enter the trade value.</string>
+    <string name="enter_given_of">Enter how much %1$s was given.</string>
+    <string name="enter_received_of">Enter how much %1$s was received, or the price of %1$s: the quantity is then worked out.</string>
+    <string name="swap_price">Price of the coin received, USD</string>
+    <string name="swap_price_needs_coin">The price for the swap date is filled in once a coin is chosen.</string>
+    <string name="swap_price_needs_date">The price is filled in once the swap date is entered.</string>
+    <string name="swap_price_looking">Looking up the %1$s price for %2$s…</string>
+    <string name="swap_price_found">The %1$s price for %2$s: the day\'s close, UTC. You can correct it.</string>
+    <string name="swap_price_now">The current %1$s price. You can correct it.</string>
+    <string name="swap_price_failed">Could not find the %1$s price for %2$s. Enter the price or the quantity yourself.</string>
+    <string name="swap_price_typed">The price is entered by hand: the quantity follows it.</string>
+    <string name="swap_price_of_deal">The price of the deal: its value divided by the quantity received.</string>
     <string name="check_numbers">Check the numbers.</string>
     <string name="price_on_income_day">Price per 1 %1$s on the income day, USD</string>
     <string name="income_source">Source (staking, Earn, airdrop)</string>

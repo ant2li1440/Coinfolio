@@ -3,6 +3,8 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import com.coinfolio.portfolio.data.DayPrice
+import com.coinfolio.portfolio.data.DayPriceSearch
 import com.coinfolio.portfolio.data.DealRateSearch
 import com.coinfolio.portfolio.data.DealRates
 import com.coinfolio.portfolio.data.PriceSource
@@ -53,6 +55,15 @@ class CoinForms(private val activity: ComponentActivity) {
     /** Each rate CoinGecko was asked for, as «currency day», in turn (asked when it answers: [answerRates]). */
     val ratesAsked = mutableListOf<String>()
 
+    /** The closes the price sources have, by «coin day» («ethereum 2026-05-20»): USD for one coin; none for others. */
+    val closes = mutableMapOf<String, Double>()
+
+    /** Each close asked for, as «coin day», in turn (asked when the sources answer: [answerRates]). */
+    val closesAsked = mutableListOf<String>()
+
+    /** Today's quotes the portfolio has, by coin: Bitcoin's at [QUOTE] unless a test puts others here. */
+    val quotes = mutableMapOf(COIN to QUOTE)
+
     /** Where CoinGecko is asked for a rate: it answers only when the test lets it ([answerRates]). */
     private val coinGecko = StandardTestDispatcher()
 
@@ -68,9 +79,16 @@ class CoinForms(private val activity: ComponentActivity) {
                 DealRates.Rate(usd, day, PriceSource.COINGECKO)
             }, coinGecko),
         )
+        AppContainer.of(activity).replaceDayPrices(
+            DayPriceSearch({ coin, day ->
+                val asked = "$coin $day"
+                closesAsked += asked
+                DayPrice(closes[asked] ?: throw IOException("No close of $asked"), day)
+            }, coinGecko),
+        )
     }
 
-    /** CoinGecko answers every rate asked for so far, and the forms hear it. */
+    /** CoinGecko answers every rate, and the price sources every close, asked for so far, and the forms hear it. */
     fun answerRates() {
         coinGecko.scheduler.runCurrent()
         shadowOf(Looper.getMainLooper()).idle()
@@ -95,7 +113,7 @@ class CoinForms(private val activity: ComponentActivity) {
         override fun sessionScope() = account.scope()
         override fun asset(coin: String): Portfolio.Asset = Portfolio.asset(coin)
         override fun holding(coin: String) = if (coin == COIN) Portfolio.Holding(COIN, HELD, COST) else null
-        override fun quote(coin: String): Double? = if (coin == COIN) QUOTE else null
+        override fun quote(coin: String): Double? = quotes[coin]
         override fun selectedCoin() = COIN
         override fun purchases(): List<Portfolio.Purchase> = ledger
         override fun operations(): List<Portfolio.BalanceOperation> = ledgerOperations

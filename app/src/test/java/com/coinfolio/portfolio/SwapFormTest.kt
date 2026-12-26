@@ -15,9 +15,12 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.CoinForms.Companion.COIN
+import com.coinfolio.portfolio.data.DayPrice
+import com.coinfolio.portfolio.data.DayPriceSearch
 import com.coinfolio.portfolio.domain.Portfolio
 import java.time.Duration
 import java.time.LocalDate
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,10 +38,13 @@ import org.robolectric.shadows.ShadowDialog
 /**
  * The swap form (OperationForms.showSwap: «Обмен BTC», Bitcoin given for another coin), as the app shows it (full
  * screen, shrunk by the keyboard) on a phone in a hand (touch mode). 0.5 BTC is held at a cost of $20,000 and quoted
- * today at $60,000. Four fields: the date (a keyboard of plain text, typed: no calendar), the coins given, the coins
- * received and the trade's value (each digits with a decimal point); between the given and the received, a button
- * that opens the coin picker for the coin received, then names it and puts it in the received field's hint. The
- * value follows the coins given at today's quote until it is typed over. Under the fields, what is left of the coins
+ * today at $60,000. Five fields: the date (a keyboard of plain text, typed: no calendar), the coins given, the price
+ * of the coin received, the coins received and the trade's value (each digits with a decimal point); between the
+ * given and the price, a button that opens the coin picker for the coin received, then names it and puts it in the
+ * received field's hint. The value follows the coins given at today's quote until it is typed over. The price follows
+ * the day of the swap (today's is the portfolio's quote, another day's that day's close, looked up) until it or the
+ * coins received are typed; of the price and the coins received, the one not typed is worked out from the other and
+ * the value, and the line under the price says which. Under the fields, what is left of the coins
  * given, the profit on them (the value less their average cost) and, once the coin received is chosen, its cost (the
  * value). «Сохранить» writes the sale of the coins given and the purchase of the coins received under one new id, each
  * at the value; or it says what is wrong and writes nothing. In English the form says so too.
@@ -98,9 +104,16 @@ class SwapFormTest {
         return ShadowDialog.getLatestDialog()
     }
 
-    /** The four text fields: the date ([DATE]), the coins given ([GIVEN]) and received ([RECEIVED]), the value. */
+    /**
+     * The five text fields: the date ([DATE]), the coins given ([GIVEN]), the price of the coin received ([PRICE]),
+     * the coins received ([RECEIVED]) and the value ([VALUE]).
+     */
     private fun fields(dialog: Dialog): List<UiFields.Field> =
-        UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 4, it.size) }
+        UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 5, it.size) }
+
+    /** What the line under the price says: the text after the price's label. */
+    private fun priceNote(dialog: Dialog): String =
+        texts(dialog).let { all -> all[all.indexOfFirst { it in PRICE_LABELS } + 1] }
 
     private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
 
@@ -188,15 +201,16 @@ class SwapFormTest {
         val dialog = open()
         assertEquals("Обмен BTC", UiDialogs.title(dialog))
         val labels = listOf(
-            "Отдаёте BTC", "Дата, ДД-ММ-ГГГГ", "Отдано, BTC", "Выбрать монету, которую получаете", "Получено монет",
-            "Стоимость сделки, USD",
+            "Отдаёте BTC", "Дата, ДД-ММ-ГГГГ", "Отдано, BTC", "Выбрать монету, которую получаете",
+            "Цена получаемой монеты, USD", "Получено монет", "Стоимость сделки, USD",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
         assertFalse("No calendar: the date is typed", texts(dialog).contains("Выбрать дату"))
         assertEquals("Сохранить", UiDialogs.positive(dialog).text)
-        assertEquals("Today, nothing else", listOf(TODAY, "", "", ""), typed(dialog))
-        assertEquals("No hint before a coin is chosen", listOf("", "", "", ""), fields(dialog).map { it.hint })
-        assertEquals("No cursor in a field as the form opens", listOf(null, null, null, null), cursors(dialog))
+        assertEquals("Today, nothing else", listOf(TODAY, "", "", "", ""), typed(dialog))
+        assertEquals("No hint before a coin is chosen", listOf("", "", "", "", ""), fields(dialog).map { it.hint })
+        assertTrue("No cursor in a field as the form opens", cursors(dialog).all { it == null })
+        assertEquals("Цена подставится по дате обмена, когда будет выбрана монета.", priceNote(dialog))
         assertEquals("Укажите количества и стоимость сделки.", preview(dialog))
         tap(dialog, DATE)
         assertEquals("A tap puts the cursor after the date", TODAY.length, fields(dialog)[DATE].cursor)
@@ -212,6 +226,7 @@ class SwapFormTest {
         assertTrue(texts(dialog).toString(), texts(dialog).contains("Получаете: ETH"))
         assertEquals("The coin received in the hint", "Получено, ETH", fields(dialog)[RECEIVED].hint)
         assertTrue("Its label stays", texts(dialog).contains("Получено монет"))
+        assertEquals("Its price that day is asked for", "Ищем цену ETH на 20-05-2026…", priceNote(dialog))
         assertEquals(
             "Остаток BTC: 0,5 → 0,4\nПрибыль по BTC при обмене: +$2\u202F000,00\nСебестоимость ETH: $6\u202F000,00",
             preview(dialog),
@@ -220,6 +235,8 @@ class SwapFormTest {
         assertEquals("A keyboard of digits with a decimal point", NUMBER_KEYBOARD, keyboard(dialog))
         press(dialog, "2")
         assertEquals("Typed: no hint", "", fields(dialog)[RECEIVED].hint)
+        assertEquals("The price is the deal's", "3000", fields(dialog)[PRICE].text)
+        assertEquals("Цена по сделке: стоимость, делённая на полученное количество.", priceNote(dialog))
         tap(dialog, VALUE)
         assertEquals("A keyboard of digits with a decimal point", NUMBER_KEYBOARD, keyboard(dialog))
         paste(dialog, VALUE, "6800")
@@ -227,6 +244,7 @@ class SwapFormTest {
             "Остаток BTC: 0,5 → 0,4\nПрибыль по BTC при обмене: +$2\u202F800,00\nСебестоимость ETH: $6\u202F800,00",
             preview(dialog),
         )
+        assertEquals("The price follows the value", "3400", fields(dialog)[PRICE].text)
         save(dialog)
         val (purchase, sale) = coin.swaps.single()
         val id = sale.id
@@ -313,15 +331,21 @@ class SwapFormTest {
         val same = said { choose(dialog, "Выбрать монету, которую получаете", COIN) }
         assertEquals("The coin given chosen", "Выберите другую монету.", same)
         assertEquals("Получено, BTC", fields(dialog)[RECEIVED].hint)
-        assertEquals("Nothing typed", "Проверьте числа.", said { choose(dialog, "Получаете: BTC", "ethereum") })
+        val nothing = said { choose(dialog, "Получаете: BTC", "ethereum") }
+        assertEquals("Nothing typed", "Укажите, сколько BTC отдано.", nothing)
         assertEquals("Another coin chosen", "Получено, ETH", fields(dialog)[RECEIVED].hint)
         tap(dialog, GIVEN)
-        assertEquals("Nothing received", "Проверьте числа.", said { press(dialog, "0") })
+        val unreceived = said { press(dialog, "0") }
+        assertEquals(
+            "Nothing received",
+            "Укажите, сколько ETH получено, или цену ETH: тогда количество посчитается само.",
+            unreceived,
+        )
         tap(dialog, RECEIVED)
         assertEquals("None given", "Количества должны быть больше нуля.", said { press(dialog, "2") })
         tap(dialog, GIVEN)
         press(dialog, ".1")
-        assertEquals("No value", "Проверьте числа.", said { paste(dialog, VALUE, "") })
+        assertEquals("No value", "Укажите стоимость сделки.", said { paste(dialog, VALUE, "") })
         paste(dialog, VALUE, "6800")
         val dates = listOf(
             "31-02-2026" to "Укажите существующую календарную дату.",
@@ -335,6 +359,184 @@ class SwapFormTest {
         assertEquals(listOf(0.1, 2.0, 6_800.0), coin.swaps.single().let { (purchase, sale) ->
             listOf(sale.soldQuantity(), purchase.quantity, sale.proceeds)
         })
+    }
+
+    /**
+     * The price of the coin received is looked up for the day of the swap, once the coin is chosen: while it is asked
+     * for the line says so; when it comes, it is filled in with the coins the value buys at it, and written with them.
+     */
+    @Test fun thePriceOfTheCoinReceivedIsLookedUpForTheDayAndGivesTheCoinsReceived() {
+        coin.closes["ethereum 2026-05-20"] = 3_400.0
+        val dialog = open()
+        paste(dialog, DATE, "20-05-2026")
+        tap(dialog, GIVEN)
+        press(dialog, "0.1")
+        choose(dialog, "Выбрать монету, которую получаете", "ethereum")
+        assertEquals("Ищем цену ETH на 20-05-2026…", priceNote(dialog))
+        assertEquals("Nothing yet", listOf("", ""), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+        coin.answerRates()
+        settle()
+        assertEquals("Asked for once", listOf("ethereum 2026-05-20"), coin.closesAsked)
+        assertEquals("Цена ETH на 20-05-2026: закрытие дня по UTC. Её можно исправить.", priceNote(dialog))
+        assertEquals("3400", fields(dialog)[PRICE].text)
+        assertEquals("6000 at 3400, to a satoshi", "1.76470588", fields(dialog)[RECEIVED].text)
+        paste(dialog, RECEIVED, "3")
+        assertEquals("The coins typed: the deal's price", "2000", fields(dialog)[PRICE].text)
+        paste(dialog, RECEIVED, "")
+        assertEquals("No longer typed: the day's price again", "Ищем цену ETH на 20-05-2026…", priceNote(dialog))
+        coin.answerRates()
+        settle()
+        assertEquals(listOf("3400", "1.76470588"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+        paste(dialog, VALUE, "6800")
+        assertEquals("The coins follow the value", "2", fields(dialog)[RECEIVED].text)
+        assertEquals("Not asked for again", 2, coin.closesAsked.size)
+        save(dialog)
+        val (purchase, sale) = coin.swaps.single()
+        assertEquals(listOf("ethereum", 2.0, 3_400.0, "2026-05-20", 6_800.0), bought(purchase).drop(1))
+        assertEquals(listOf(0.1, 6_800.0), listOf(sale.soldQuantity(), sale.proceeds))
+    }
+
+    /** The day's price that comes once the coins received are typed is not taken: the price stays the deal's. */
+    @Test fun theDaysPriceComesTooLateOnceTheCoinsAreTyped() {
+        coin.closes["ethereum 2026-05-20"] = 9_999.0
+        val dialog = open()
+        paste(dialog, DATE, "20-05-2026")
+        paste(dialog, GIVEN, "0.1")
+        choose(dialog, "Выбрать монету, которую получаете", "ethereum")
+        paste(dialog, RECEIVED, "2")
+        coin.answerRates()
+        settle()
+        assertEquals("6000 for 2", "3000", fields(dialog)[PRICE].text)
+        assertEquals("Цена по сделке: стоимость, делённая на полученное количество.", priceNote(dialog))
+    }
+
+    /** Today's price is the quote the portfolio has of the coin received: nothing is looked up. */
+    @Test fun todayThePriceIsTheQuoteThePortfolioHas() {
+        coin.quotes["ethereum"] = 3_000.0
+        val dialog = open()
+        tap(dialog, GIVEN)
+        press(dialog, "0.1")
+        choose(dialog, "Выбрать монету, которую получаете", "ethereum")
+        assertEquals("Текущая цена ETH. Её можно исправить.", priceNote(dialog))
+        assertEquals(listOf("3000", "2"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+        coin.answerRates()
+        assertTrue("Nothing is looked up", coin.closesAsked.isEmpty())
+        paste(dialog, DATE, "20-05-2026")
+        assertEquals("Another day's is", "Ищем цену ETH на 20-05-2026…", priceNote(dialog))
+        assertEquals(listOf("", ""), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+    }
+
+    /** A quote of nothing is no price: the day's close is looked up, yesterday's for today. */
+    @Test fun aQuoteOfNothingIsNotThePrice() {
+        coin.quotes["ethereum"] = 0.0
+        val dialog = open()
+        choose(dialog, "Выбрать монету, которую получаете", "ethereum")
+        assertEquals("Ищем цену ETH на $TODAY…", priceNote(dialog))
+        assertEquals("", fields(dialog)[PRICE].text)
+    }
+
+    /**
+     * Of the price and the coins received, the one typed last stays and the other is worked out from it and the
+     * value; with neither typed the price follows the day again. A price no source has is said, and can be typed.
+     */
+    @Test fun aPriceTypedGivesTheCoinsAndTheCoinsTypedGiveThePrice() {
+        val dialog = open()
+        tap(dialog, GIVEN)
+        press(dialog, "0.1")
+        choose(dialog, "Выбрать монету, которую получаете", "ethereum")
+        coin.answerRates()
+        settle()
+        assertEquals("Не удалось узнать цену ETH на $TODAY. Укажите цену или количество сами.", priceNote(dialog))
+        tap(dialog, PRICE)
+        assertEquals("A keyboard of digits with a decimal point", NUMBER_KEYBOARD, keyboard(dialog))
+        press(dialog, "2000")
+        assertEquals("Цена введена вручную: количество считается по ней.", priceNote(dialog))
+        assertEquals("6000 at 2000", "3", fields(dialog)[RECEIVED].text)
+        assertEquals("The cursor stays in the price", "2000" to 4, field(dialog, PRICE))
+        paste(dialog, PRICE, "")
+        assertEquals("No longer typed: the day's price again", "Ищем цену ETH на $TODAY…", priceNote(dialog))
+        coin.answerRates()
+        settle()
+        assertEquals("Asked for again", 2, coin.closesAsked.size)
+        paste(dialog, PRICE, "2000")
+        tap(dialog, RECEIVED)
+        paste(dialog, RECEIVED, "4")
+        assertEquals("Цена по сделке: стоимость, делённая на полученное количество.", priceNote(dialog))
+        assertEquals("6000 for 4", "1500", fields(dialog)[PRICE].text)
+        paste(dialog, VALUE, "7000")
+        assertEquals("The coins typed stay", "4", fields(dialog)[RECEIVED].text)
+        assertEquals("7000 for 4", "1750", fields(dialog)[PRICE].text)
+        paste(dialog, PRICE, "1000")
+        assertEquals("The price typed last: the coins follow", "7", fields(dialog)[RECEIVED].text)
+        paste(dialog, PRICE, "")
+        assertEquals("Neither typed: the day's price is asked for again", "Ищем цену ETH на $TODAY…", priceNote(dialog))
+        assertEquals("", fields(dialog)[RECEIVED].text)
+        coin.answerRates()
+        assertEquals(3, coin.closesAsked.size)
+        paste(dialog, PRICE, "1000")
+        paste(dialog, RECEIVED, "5")
+        assertEquals("The coins typed last: the price follows", "1400", fields(dialog)[PRICE].text)
+        paste(dialog, RECEIVED, "")
+        assertEquals("Neither typed again", "Ищем цену ETH на $TODAY…", priceNote(dialog))
+        assertEquals("The deal's price is not kept as one typed", "", fields(dialog)[PRICE].text)
+        coin.answerRates()
+        assertEquals(4, coin.closesAsked.size)
+    }
+
+    /**
+     * The price follows the date typed: an answer for the day typed before comes too late, and a date half typed
+     * has none.
+     */
+    @Test fun thePriceFollowsTheDateTyped() {
+        coin.closes["ethereum 2026-05-20"] = 3_400.0
+        coin.closes["ethereum 2026-05-21"] = 3_000.0
+        val dialog = open()
+        tap(dialog, GIVEN)
+        press(dialog, "0.1")
+        paste(dialog, DATE, "20-05-2026")
+        choose(dialog, "Выбрать монету, которую получаете", "ethereum")
+        paste(dialog, DATE, "20-05-20")
+        coin.answerRates()
+        settle()
+        assertEquals("The answer for a date since half erased", "", fields(dialog)[PRICE].text)
+        assertEquals("Цена подставится, когда будет указана дата обмена.", priceNote(dialog))
+        coin.closesAsked.clear()
+        paste(dialog, DATE, "20-05-2026")
+        paste(dialog, DATE, "21-05-2026")
+        coin.answerRates()
+        settle()
+        assertEquals(listOf("ethereum 2026-05-20", "ethereum 2026-05-21"), coin.closesAsked)
+        assertEquals("Цена ETH на 21-05-2026: закрытие дня по UTC. Её можно исправить.", priceNote(dialog))
+        assertEquals(listOf("3000", "2"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+        paste(dialog, DATE, "21-05-20")
+        assertEquals("Цена подставится, когда будет указана дата обмена.", priceNote(dialog))
+        assertEquals(listOf("", ""), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+        paste(dialog, DATE, "20-05-2026")
+        coin.answerRates()
+        settle()
+        assertEquals(listOf("3400", "1.76470588"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+    }
+
+    /** The answer for a day typed before, when it comes after the answer for the day typed since, is not taken. */
+    @Test fun anAnswerThatComesAfterALaterOnesIsNotTaken() {
+        coin.closes["ethereum 2026-05-21"] = 3_000.0
+        val usual = AppContainer.of(activity).dayPrices
+        val slow = StandardTestDispatcher()
+        AppContainer.of(activity).replaceDayPrices(DayPriceSearch({ _, day -> DayPrice(9_999.0, day) }, slow))
+        val dialog = open()
+        tap(dialog, GIVEN)
+        press(dialog, "0.1")
+        paste(dialog, DATE, "20-05-2026")
+        choose(dialog, "Выбрать монету, которую получаете", "ethereum")
+        AppContainer.of(activity).replaceDayPrices(usual)
+        paste(dialog, DATE, "21-05-2026")
+        coin.answerRates()
+        settle()
+        assertEquals(listOf("3000", "2"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+        slow.scheduler.runCurrent()
+        settle()
+        assertEquals("Too late", listOf("3000", "2"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
+        assertEquals("Цена ETH на 21-05-2026: закрытие дня по UTC. Её можно исправить.", priceNote(dialog))
     }
 
     /**
@@ -387,8 +589,8 @@ class SwapFormTest {
         val dialog = open()
         assertEquals("Swap BTC", UiDialogs.title(dialog))
         val labels = listOf(
-            "You give BTC", "Date, DD-MM-YYYY", "Given, BTC", "Choose the coin you receive", "Coins received",
-            "Trade value, USD",
+            "You give BTC", "Date, DD-MM-YYYY", "Given, BTC", "Choose the coin you receive",
+            "Price of the coin received, USD", "Coins received", "Trade value, USD",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
         assertEquals("Save", UiDialogs.positive(dialog).text)
@@ -404,10 +606,21 @@ class SwapFormTest {
             "Balance BTC: 0.5 → 0.4\nProfit on BTC in the swap: +$2,000.00\nCost basis ETH: $6,000.00",
             preview(dialog),
         )
+        assertEquals("Looking up the ETH price for $TODAY…", priceNote(dialog))
         save(dialog)
-        assertEquals("Check the numbers.", error(dialog))
+        assertEquals(
+            "Enter how much ETH was received, or the price of ETH: the quantity is then worked out.",
+            error(dialog),
+        )
+        coin.answerRates()
+        settle()
+        assertEquals(
+            "Could not find the ETH price for $TODAY. Enter the price or the quantity yourself.",
+            priceNote(dialog),
+        )
         tap(dialog, RECEIVED)
         press(dialog, "2")
+        assertEquals("The price of the deal: its value divided by the quantity received.", priceNote(dialog))
         save(dialog)
         assertEquals("What is written is not translated", "на ETH", coin.swaps.single().second.note)
     }
@@ -415,8 +628,12 @@ class SwapFormTest {
     private companion object {
         const val DATE = 0
         const val GIVEN = 1
-        const val RECEIVED = 2
-        const val VALUE = 3
+        const val PRICE = 2
+        const val RECEIVED = 3
+        const val VALUE = 4
+
+        /** The label of the price's field, in Russian and English. */
+        val PRICE_LABELS = listOf("Цена получаемой монеты, USD", "Price of the coin received, USD")
 
         val TODAY: String = Portfolio.displayDate(LocalDate.now().toString())
 
