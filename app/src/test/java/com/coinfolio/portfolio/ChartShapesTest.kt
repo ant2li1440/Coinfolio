@@ -9,9 +9,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
 import kotlin.math.PI
+import kotlin.math.floor
 import kotlin.math.sin
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -26,9 +28,9 @@ import org.robolectric.annotation.GraphicsMode
  * The history chart's value axis at its extremes, drawn as recorded in charts/shapes.png: a fall of 80% on an axis
  * down to -100%, its line clear of the plot's bottom; a gain of 90% on one up to +100%; a return wobbling a few
  * tenths of a percent around zero calm in the plot's middle; a value hardly moving drawn as the gentle line it is;
- * a holding 78% down for the whole period as return, profit and value, the colour a band along the line and not a
- * block; and the same value with no valuation at the start and in the middle: the plot starts at the first date
- * known and a dashed bridge joins the sides of the gap.
+ * a holding 78% down for the whole period as return, profit and value, the plot between the line and zero (or the
+ * money put in) in one see-through colour all the way; and the same value with no valuation at the start and in
+ * the middle: the plot starts at the first date known and a dashed bridge joins the sides of the gap.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "hdpi")
@@ -70,6 +72,26 @@ class ChartShapesTest {
         assertNull("Drawn as recorded, not as $kept", kept)
     }
 
+    /**
+     * Four years of a jagged line, several days to a pixel, have the plot between the line and zero in one even
+     * colour: no streaks, and as strong next to zero as next to the line.
+     */
+    @Test fun aJaggedLineOfYearsIsFilledEvenlyDownToZero() {
+        // Between 25% and 55% down, jumping from day to day.
+        val jagged = { t: Double -> PUT_IN * (JAGGED_TOP - JAGGED_SPAN * noise(t)) }
+        val chart = drawn(ChartType.RETURN, days = YEARS_OF_DAYS, value = jagged)
+        for (row in EVEN_ROWS) {
+            val colours = EVEN_COLUMNS.map { chart.getPixel(it, row) }.toSet()
+            assertEquals("One colour along the row $row, between zero and the line", 1, colours.size)
+            assertNotEquals("The row $row is in colour", palette.background, colours.single())
+        }
+        val rows = EVEN_ROWS.map { chart.getPixel(EVEN_COLUMNS.first, it) }.toSet()
+        assertEquals("As strong next to zero as farther down", 1, rows.size)
+    }
+
+    /** A number from 0 to 1 that jumps about as [t] goes, the same on every run. */
+    private fun noise(t: Double): Double = (sin(t * NOISE_PACE) * NOISE_SCALE).let { it - floor(it) }
+
     @Test fun thePlotSpansTheDatesTheChartHasAValueFor() {
         val gaps = PerformanceChartPainter(activity, frame(KNOWN) { PUT_IN }, ChartType.VALUE, palette)
         gaps.layout(CELL_WIDTH, CELL_HEIGHT)
@@ -87,29 +109,38 @@ class ChartShapesTest {
      * A chart of [type], CELL_WIDTH by CELL_HEIGHT, of a value [value] of the share of the period gone, known on
      * the days [known] says it is.
      */
-    private fun drawn(type: ChartType, known: (Int) -> Boolean = { true }, value: (Double) -> Double): Bitmap {
-        val painter = PerformanceChartPainter(activity, frame(known, value), type, palette)
+    private fun drawn(
+        type: ChartType,
+        known: (Int) -> Boolean = { true },
+        days: Int = DAYS,
+        value: (Double) -> Double,
+    ): Bitmap {
+        val painter = PerformanceChartPainter(activity, frame(known, days, value), type, palette)
         painter.layout(CELL_WIDTH, CELL_HEIGHT)
         return Bitmap.createBitmap(CELL_WIDTH, CELL_HEIGHT, Bitmap.Config.ARGB_8888).also {
             it.eraseColor(palette.background)
-            painter.draw(Canvas(it), CELL_HEIGHT, DAYS - 1, 1f)
+            painter.draw(Canvas(it), CELL_HEIGHT, days - 1, 1f)
         }
     }
 
     /**
-     * DAYS days of a holding PUT_IN was put into, worth [value] of the share of the period gone; a day [known]
+     * [days] days of a holding PUT_IN was put into, worth [value] of the share of the period gone; a day [known]
      * says is not known has no valuation.
      */
-    private fun frame(known: (Int) -> Boolean, value: (Double) -> Double): PerformanceSeries.Frame {
+    private fun frame(
+        known: (Int) -> Boolean,
+        days: Int = DAYS,
+        value: (Double) -> Double,
+    ): PerformanceSeries.Frame {
         val first = LocalDate.parse("2025-01-01").toEpochDay() * DAY_MS
-        val points = (0 until DAYS).map { day ->
-            val worth = value(day / (DAYS - 1.0)).takeIf { known(day) }
+        val points = (0 until days).map { day ->
+            val worth = value(day / (days - 1.0)).takeIf { known(day) }
             PerformanceSeries.Point(
                 first + (day + 1) * DAY_MS, worth, PUT_IN, PUT_IN, 0.0, (worth ?: PUT_IN) / PUT_IN,
                 worth?.div(COINS), PUT_IN / COINS, COINS, PUT_IN, emptyList(), emptyList(), false,
             )
         }
-        return PerformanceSeries.Frame(points, emptyList(), first, first + DAYS * DAY_MS, false)
+        return PerformanceSeries.Frame(points, emptyList(), first, first + days * DAY_MS, false)
     }
 
     private companion object {
@@ -136,5 +167,19 @@ class ChartShapesTest {
         const val WOBBLE = 0.04
         const val WAVES = 9
         const val CALM = 3.0
+
+        /** Four years of days; the jagged line's highest value and how far under it the line jumps, of PUT_IN. */
+        const val YEARS_OF_DAYS = 1461
+        const val JAGGED_TOP = 0.75
+        const val JAGGED_SPAN = 0.3
+        const val NOISE_PACE = 12_989.8
+        const val NOISE_SCALE = 43_758.5453
+
+        /**
+         * Rows of a cell between zero (the plot's top, at 50) and 25% down on an axis to -100% (at 113), clear of
+         * both grid lines; the columns of the plot clear of its edges and of the line and dot of the day shown.
+         */
+        val EVEN_ROWS = listOf(60, 80, 100)
+        val EVEN_COLUMNS = 70..500
     }
 }

@@ -5,11 +5,8 @@ import com.coinfolio.portfolio.domain.*;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
-import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Shader;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -32,10 +29,8 @@ final class PerformanceChartPainter {
     private static final double LEAST_SHARE = 0.02;
     /** The least span of the return chart's axis, in percentage points. */
     private static final double RETURN_LEAST_SPAN = 2;
-    /** How far from its line a band of colour reaches, in dp. */
-    private static final float BAND_DP = 56;
-    /** A band's opacity [BAND_MIDWAY] of the way out, as a share of its opacity at the line: it thins out fast. */
-    private static final float BAND_MIDWAY = 0.45f, BAND_MIDWAY_SHARE = 0.38f;
+    /** How strong the colour between a line and its level is, of 255: the grid and the plot show through it. */
+    private static final int FILL_ALPHA = 0x38;
 
     private final Context context;
     private final PerformanceSeries.Frame frame;
@@ -43,9 +38,8 @@ final class PerformanceChartPainter {
     private final AuroraTheme.Palette palette;
     private final List<PerformanceSeries.Point> points;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), label = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** Draws the bands: whole pixels, so the pieces of a band meet without a seam. */
-    private final Paint wash = new Paint();
-    private final Matrix along = new Matrix();
+    /** Fills the colour between a line and its level. */
+    private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final DashPathEffect dash, dots;
     private final float density;
     private final DateTimeFormatter dateFormat;
@@ -294,70 +288,76 @@ final class PerformanceChartPainter {
     private int alpha(int color, int alpha) { return (color & 0x00ffffff) | (alpha << 24); }
 
     private void drawValue(Canvas canvas) {
-        Shader gain = glow(palette.positive, 0x4d, true), loss = glow(palette.negative, 0x4d, false);
+        Path gain = new Path(), loss = new Path();
         PerformanceSeries.Point previous = null;
         for (PerformanceSeries.Point p : points) {
             if (!p.valued()) { previous = null; continue; }
             if (previous != null) {
-                boolean up = (previous.value + p.value) / 2 >= previous.invested;
-                band(canvas, x(previous.at), y(previous.value), x(p.at), y(p.value), y(previous.invested), up,
-                        up ? gain : loss);
+                between(gain, loss, x(previous.at), y(previous.value), x(p.at), y(p.value), y(previous.invested));
             }
             previous = p;
         }
+        fill(canvas, gain, palette.positive);
+        fill(canvas, loss, palette.negative);
         stroke(canvas, path(this::invested, true), palette.muted, 1.4f, true);
         line(canvas, this::value, palette.chartLine, 1.6f);
         legend(canvas, new String[]{text(R.string.value), text(R.string.put_in)},
                 new int[]{palette.accent, palette.muted}, new boolean[]{false, true});
     }
 
-    // ------------------------------------------------------------------ bands of colour
+    // ------------------------------------------------------------------ colour between a line and its level
 
     /**
-     * [color] as a band has it: at [fill] opacity along the line and thinning out to nothing a band's width
-     * [below] the line (above it otherwise). A deep fall or a large gain reads as a glow along the line and
-     * not as a block of colour.
+     * Adds to [gain] what lies between the line from (x0, y0) to (x1, y1) and [level] above the level, and to
+     * [loss] what lies below it: a line crossing the level gives a piece to each, meeting where it crosses. The
+     * pieces of one path all go the same way round, so those of a whole line fill as one shape, without seams.
      */
-    private Shader glow(int color, int fill, boolean below) {
-        float reach = BAND_DP * density * (below ? 1 : -1);
-        int[] colors = {alpha(color, fill), alpha(color, Math.round(fill * BAND_MIDWAY_SHARE)), alpha(color, 0)};
-        return new LinearGradient(0, 0, 0, reach, colors, new float[]{0, BAND_MIDWAY, 1}, Shader.TileMode.CLAMP);
+    private void between(Path gain, Path loss, float x0, float y0, float x1, float y1, float level) {
+        if (x1 <= x0) return;
+        boolean crossing = (y0 < level && y1 > level) || (y0 > level && y1 < level);
+        if (!crossing) {
+            if (y0 != level || y1 != level) piece(Math.min(y0, y1) < level ? gain : loss, x0, y0, x1, y1, level);
+            return;
+        }
+        float at = x0 + (x1 - x0) * (level - y0) / (y1 - y0);
+        piece(y0 < level ? gain : loss, x0, y0, at, level, level);
+        piece(y1 < level ? gain : loss, at, level, x1, y1, level);
+    }
+
+    /** Adds to [path] the shape between the line from (x0, y0) to (x1, y1) and [level], the line first. */
+    private void piece(Path path, float x0, float y0, float x1, float y1, float level) {
+        path.moveTo(x0, y0);
+        path.lineTo(x1, y1);
+        path.lineTo(x1, level);
+        path.lineTo(x0, level);
+        path.close();
     }
 
     /**
-     * The band [glow] along the line from (x0, y0) to (x1, y1), on its side [below] it or above, and no farther
-     * than [level]: drawn sheared along the line, so the colour is as strong all along it.
+     * Fills [area] with [color], see-through ([FILL_ALPHA]): as strong from the line to its level. The area is
+     * inside the plot as it is: the axis spans every value and level drawn, the dates every point.
      */
-    private void band(Canvas canvas, float x0, float y0, float x1, float y1, float level, boolean below,
-                      Shader glow) {
-        int from = Math.round(x0), to = Math.round(x1);
-        if (to <= from) return;
-        float slope = (y1 - y0) / (x1 - x0), reach = BAND_DP * density;
-        canvas.save();
-        if (below) canvas.clipRect(from, top, to, level); else canvas.clipRect(from, level, to, bottom);
-        along.setSkew(0, slope);
-        along.postTranslate(0, y0 - slope * x0);
-        canvas.concat(along);
-        wash.setShader(glow);
-        canvas.drawRect(from, below ? 0 : -reach, to, below ? reach : 0, wash);
-        canvas.restore();
+    private void fill(Canvas canvas, Path area, int color) {
+        wash.setStyle(Paint.Style.FILL);
+        wash.setColor(alpha(color, FILL_ALPHA));
+        canvas.drawPath(area, wash);
     }
 
     private void drawProfit(Canvas canvas) {
-        aroundZero(canvas, this::profit, 0x66, 1.4f, text(R.string.profit_loss_dollars), palette.text);
+        aroundZero(canvas, this::profit, 1.4f, text(R.string.profit_loss_dollars), palette.text);
     }
 
     /** Return on the money put in, as a percent area around zero (same look as the dollar profit). */
     private void drawReturn(Canvas canvas) {
-        aroundZero(canvas, this::roi, 0x59, 1.6f, text(R.string.profit_percent_of_invested), palette.chartLine);
+        aroundZero(canvas, this::roi, 1.6f, text(R.string.profit_percent_of_invested), palette.chartLine);
     }
 
     /**
-     * [series] as a line with a band of colour on its side towards zero, green above zero and red below, at
-     * [fill] opacity along the line, with a one-line legend [name] in [legendColor].
+     * [series] as a line with the plot between it and zero in colour, green above zero and red below, as strong
+     * all the way from the line to zero, with a one-line legend [name] in [legendColor].
      */
-    private void aroundZero(Canvas canvas, Series series, int fill, float width, String name, int legendColor) {
-        Shader gain = glow(palette.positive, fill, true), loss = glow(palette.negative, fill, false);
+    private void aroundZero(Canvas canvas, Series series, float width, String name, int legendColor) {
+        Path gain = new Path(), loss = new Path();
         float zero = y(0);
         boolean open = false;
         float lastX = 0, lastY = 0;
@@ -365,13 +365,11 @@ final class PerformanceChartPainter {
             Double v = series.of(p);
             if (v == null || !Double.isFinite(v)) { open = false; continue; }
             float px = x(p.at), py = y(v);
-            if (open) {
-                // A line crossing zero has a band on either side of it, each on its own side of zero.
-                if (lastY < zero || py < zero) band(canvas, lastX, lastY, px, py, zero, true, gain);
-                if (lastY > zero || py > zero) band(canvas, lastX, lastY, px, py, zero, false, loss);
-            }
+            if (open) between(gain, loss, lastX, lastY, px, py, zero);
             open = true; lastX = px; lastY = py;
         }
+        fill(canvas, gain, palette.positive);
+        fill(canvas, loss, palette.negative);
         line(canvas, series, palette.chartLine, width);
         legend(canvas, new String[]{name}, new int[]{legendColor}, new boolean[]{false});
     }
