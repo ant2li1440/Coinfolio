@@ -142,7 +142,7 @@ final class ExchangesScreen {
                     : new ButtonLabel(Texts.get(activity, R.string.connect_exchange, title), null);
             Runnable tap = connected ? () -> confirmDisconnect(e) : () -> showConnect(e);
             blocks.add(new ExchangeBlock(title, connected, errors.get(e),
-                    new PageAction(label, kit.pageButtonLook(0), true, tap)));
+                    new PageAction(label, kit.pageButtonLook(0), true, tap), BrandLogos.exchange(e)));
         }
         return blocks;
     }

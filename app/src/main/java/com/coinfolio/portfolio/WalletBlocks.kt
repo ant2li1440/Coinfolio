@@ -47,7 +47,7 @@ internal class WalletBlocks(
         val label = wallet.followLabel(context)
         val said = if (wallet.title == null) "$label: $title" else null
         val follow = PageAction(ButtonLabel(label, said), host.buttonLook(), true) { forms.follow(wallet) }
-        return WalletBlock(title, state, followed > 0, addresses, follow)
+        return WalletBlock(title, state, followed > 0, addresses, follow, BrandLogos.wallet(wallet, title))
     }
 
     /** What [address] shows: its last [reading], if it was read, at [prices]; [busy] while a refresh is under way. */

@@ -13,6 +13,7 @@ import com.coinfolio.portfolio.ui.exchanges.Balance
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
 import com.coinfolio.portfolio.ui.exchanges.StateHead
+import com.coinfolio.portfolio.ui.kit.KitBrand
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
@@ -69,7 +70,7 @@ class AddressBlock(
 
 /**
  * A wallet of a tab: its [title], how many addresses are followed as its own ([state]; [followed] when any is), those
- * [addresses], and the button that follows one more ([follow]).
+ * [addresses], and the button that follows one more ([follow]); before its title its sign ([brand]).
  */
 class WalletBlock(
     val title: String,
@@ -77,6 +78,7 @@ class WalletBlock(
     val followed: Boolean,
     val addresses: List<AddressBlock>,
     val follow: PageAction,
+    val brand: KitBrand? = null,
 )
 
 /** A tab of wallets, or the wallets a search found, for the page's Compose view. */
@@ -116,7 +118,7 @@ private fun Top(top: WalletsTop, c: ExchangesColors, motion: BooleanSupplier) {
 private fun Wallet(wallet: WalletBlock, c: ExchangesColors, motion: BooleanSupplier) {
     Column(Modifier.fillMaxWidth().padding(top = kitPixels(BLOCK_DP))) {
         KitHairline(c.line)
-        StateHead(wallet.title, wallet.state, if (wallet.followed) c.positive else c.muted, c)
+        StateHead(wallet.title, wallet.state, if (wallet.followed) c.positive else c.muted, c, wallet.brand)
         for (address in wallet.addresses) Address(address, c, motion)
         KitPageAction(wallet.follow, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
     }

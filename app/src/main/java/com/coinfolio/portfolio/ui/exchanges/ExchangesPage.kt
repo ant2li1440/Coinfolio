@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -12,14 +13,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.kit.KitBrand
+import com.coinfolio.portfolio.ui.kit.KitBrandSign
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitHairline
@@ -46,6 +51,10 @@ import java.util.function.BooleanSupplier
 private const val BLOCK_DP = 18
 private const val HEAD_DP = 12
 private const val TOTAL_DP = 6
+
+/** The sign before the title of an exchange or of a wallet, and the space between the two (dp). */
+private const val SIGN_DP = 30
+private const val SIGN_GAP_DP = 10
 
 /** Space above the line that says whether the exchange of a page is connected (dp). */
 private const val STATE_DP = 6
@@ -82,9 +91,15 @@ class Holdings(val total: String?, val note: String?, val refresh: PageAction, v
 
 /**
  * One exchange on the «Биржи» page: its [title], whether it is [connected], the [error] of its last call and its
- * one button ([action]): «Подключить …», or «Отключить».
+ * one button ([action]): «Подключить …», or «Отключить»; before its title its sign ([brand]), when it has one.
  */
-class ExchangeBlock(val title: String, val connected: Boolean, val error: String?, val action: PageAction)
+class ExchangeBlock @JvmOverloads constructor(
+    val title: String,
+    val connected: Boolean,
+    val error: String?,
+    val action: PageAction,
+    val brand: KitBrand? = null,
+)
 
 /**
  * The portfolio an exchange is counted in, [said] in a line over its balances, where it is seen without scrolling a
@@ -158,6 +173,7 @@ private fun Block(block: ExchangeBlock, c: ExchangesColors, motion: BooleanSuppl
             appText(if (block.connected) R.string.connected_read_only else R.string.not_connected),
             if (block.connected) c.positive else c.muted,
             c,
+            block.brand,
         )
         block.error?.let { KitSpaced(it, 12.sp, c.error) }
         KitPageAction(block.action, motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
@@ -185,31 +201,44 @@ private fun Exchange(view: ExchangeView, c: ExchangesColors, motion: BooleanSupp
 }
 
 /**
- * The exchange's [title] with whether it is connected ([state], in [color]) at the end of its line; under it when the
- * two do not fit side by side (with the system's type much larger, the title would get a letter a line). A wallet's
- * title with how many addresses it has is drawn so too (WalletsPage).
+ * The exchange's [title], after its sign ([brand]) when it has one, with whether it is connected ([state], in
+ * [color]) at the end of its line; under it when the two do not fit side by side (with the system's type much larger,
+ * the title would get a letter a line). A wallet's title with how many addresses it has is drawn so too (WalletsPage).
  */
 @Composable
-internal fun StateHead(title: String, state: String, color: Int, c: ExchangesColors) {
+internal fun StateHead(title: String, state: String, color: Int, c: ExchangesColors, brand: KitBrand? = null) {
     val titleType = kitType(24.sp)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = kitPixels(HEAD_DP))) {
         val measurer = rememberTextMeasurer()
-        val side = remember(title, state, constraints.maxWidth, measurer) {
+        val sign = if (brand == null) 0 else with(LocalDensity.current) { (SIGN_DP + SIGN_GAP_DP).dp.roundToPx() }
+        val side = remember(title, state, constraints.maxWidth, measurer, sign) {
             val stateWidth = measurer.measure(state.uppercase(Texts.locale()), KitOverlineType, softWrap = false)
-            measurer.measure(title, titleType, softWrap = false).size.width + stateWidth.size.width <=
+            sign + measurer.measure(title, titleType, softWrap = false).size.width + stateWidth.size.width <=
                 constraints.maxWidth
         }
         if (side) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
-                KitLabel(title, titleType, c.ink, Modifier.weight(1f))
+                Named(title, brand, c, Modifier.weight(1f))
                 KitOverline(state, color, wrapped = true)
             }
         } else {
             Column(Modifier.fillMaxWidth()) {
-                KitLabel(title, titleType, c.ink)
+                Named(title, brand, c)
                 KitOverline(state, color)
             }
         }
+    }
+}
+
+/** The [title] of an exchange or of a wallet after its sign ([brand]); the title alone without one. */
+@Composable
+private fun Named(title: String, brand: KitBrand?, c: ExchangesColors, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = KitCenterVertically) {
+        if (brand != null) {
+            KitBrandSign(brand, SIGN_DP, c.line, c.muted)
+            Spacer(Modifier.width(SIGN_GAP_DP.dp))
+        }
+        KitLabel(title, kitType(24.sp), c.ink, Modifier.weight(1f))
     }
 }
 

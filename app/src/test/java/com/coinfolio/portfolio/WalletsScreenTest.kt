@@ -571,6 +571,12 @@ class WalletsScreenTest {
         screen.homeRows { opened += it }[1].open.run()
         screen.homeRows { opened += it }[0].open.run()
         assertEquals(listOf(WalletGroup.APP, WalletGroup.HARDWARE), opened)
+        val signs = screen.homeRows {}.map { it.brand!! }
+        assertEquals("Each row begins with the sign of its wallet", R.drawable.brand_wallet_trezor, signs[0].logo)
+        val named = signs.take(2).map { it.name }
+        assertEquals("The wallet's name, not the address's", listOf("Trezor", "Другой кошелёк"), named)
+        assertNull("«Другой кошелёк» has no logo: its letter stands for it", signs[1].logo)
+        assertEquals("Д", signs[2].letter)
     }
 
     /**

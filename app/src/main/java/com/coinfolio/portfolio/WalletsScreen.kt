@@ -153,9 +153,12 @@ internal class WalletsScreen @JvmOverloads constructor(
     fun homeRows(open: Consumer<WalletGroup>): List<SectionRow> {
         val state = repository.state.value
         return state.addresses.map { address ->
-            SectionRow(blocks.line(address, state.readings[address.id], state.prices)) {
-                open.accept(address.wallet.group)
-            }
+            val wallet = address.wallet
+            SectionRow(
+                blocks.line(address, state.readings[address.id], state.prices),
+                { open.accept(wallet.group) },
+                BrandLogos.wallet(wallet, wallet.shownTitle(activity)),
+            )
         }
     }
 

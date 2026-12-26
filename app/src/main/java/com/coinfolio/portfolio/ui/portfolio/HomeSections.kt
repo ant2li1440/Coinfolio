@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.kit.KitBrand
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitLabel
@@ -29,7 +30,7 @@ import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.pressScale
 
 /** A row of a section on the home page and what tapping it opens. */
-class SectionRow(val line: LedgerLine, val open: Runnable)
+class SectionRow @JvmOverloads constructor(val line: LedgerLine, val open: Runnable, val brand: KitBrand? = null)
 
 /**
  * «Проданные монеты», worked out by OtherAssetsScreen: the [link] that opens or folds the list («Показать · 2» or
@@ -104,6 +105,6 @@ private fun Link(text: String, c: KitColors, press: Boolean, tap: () -> Unit) {
 private fun Rows(@StringRes title: Int, rows: List<SectionRow>, c: KitColors, press: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         KitLabel(appText(title), kitType(19.sp), c.ink, Modifier.padding(top = HEADING_GAP_DP.dp))
-        for (row in rows) KitLedgerRow(row.line, c, press) { row.open.run() }
+        for (row in rows) KitLedgerRow(row.line, c, press, row.brand) { row.open.run() }
     }
 }
