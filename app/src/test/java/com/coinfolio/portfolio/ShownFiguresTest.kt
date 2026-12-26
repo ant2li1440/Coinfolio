@@ -268,6 +268,19 @@ class ShownFiguresTest {
         assertTrue(texts().toString(), texts().contains(note(9, "BTC")))
     }
 
+    /** In ether, as in bitcoin: there are no rates of past days, so every priced record takes today's. */
+    @Test fun inEtherTheNoteSaysEveryPricedRecordTookTodaysRate() {
+        a.currency.saveFiatRates(HashMap(Formats.rates).apply { put("ETH", 1 / ETHER) })
+        a.currency.setDisplayCurrency("ETH")
+        idle()
+        assertEquals(9, a.records.shownAtTodaysRate())
+        assertTrue(texts().toString(), texts().contains(note(9, "ETH")))
+        val dollars = a.records.analyticsSnapshot().invested
+        assertEquals("at today's rate", dollars, a.records.shownSnapshot().invested, 1e-6)
+        assertTrue(texts().toString(), texts().any { it.startsWith("Ξ") })
+        assertEquals(0, asked.get())
+    }
+
     @Test fun withoutTheRatesOfPastDaysTheNoteSaysSo() {
         val tried = AtomicInteger()
         val offline = FxHistory.Source { _, _, _ ->
@@ -396,5 +409,8 @@ class ShownFiguresTest {
         /** Euros for a dollar on every past day, and today (the fixture's rate). */
         const val PAST = 0.8
         const val NOW = 0.93
+
+        /** Dollars for an ether today. */
+        const val ETHER = 2_500.0
     }
 }

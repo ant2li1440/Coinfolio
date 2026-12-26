@@ -54,27 +54,28 @@ class DisplayCurrenciesTest {
         return ShadowDialog.getLatestDialog()
     }
 
-    @Test fun usdAndBitcoinFirstThenEveryCurrencyOfADealByCode() {
-        assertEquals(listOf("USD", "BTC") + Deal.CURRENCIES, DisplayCurrencies.codes(null))
+    @Test fun usdBitcoinAndEtherFirstThenEveryCurrencyOfADealByCode() {
+        assertEquals(listOf("USD", "BTC", "ETH") + Deal.CURRENCIES, DisplayCurrencies.codes(null))
         val list = open("USD")
         assertEquals("Валюта отображения", UiDialogs.title(list))
         val rows = UiDialogs.items(list)
-        assertEquals("USD, BTC and 44 more", 46, rows.size)
-        assertEquals(listOf("USD — доллар США", "BTC — биткоин", "AED — дирхам ОАЭ"), rows.take(3))
+        assertEquals("USD, BTC, ETH and 44 more", 47, rows.size)
+        assertEquals(listOf("USD — доллар США", "BTC — биткоин", "ETH — эфириум", "AED — дирхам ОАЭ"), rows.take(4))
         assertEquals(DisplayCurrencies.codes(null), rows.map { it.substringBefore(" — ") })
         assertTrue(rows.toString(), rows.containsAll(listOf("EUR — евро", "RUB — российский рубль")))
         assertTrue(rows.toString(), rows.contains("ILS — новый израильский шекель"))
         assertEquals("USD is checked", 0, UiDialogs.chosen(list))
     }
 
-    /** A phone with a SIM card of Israel: the shekel comes right after bitcoin, and only there. */
-    @Test fun theCurrencyOfTheCountryThePhoneIsInComesRightAfterBitcoin() {
+    /** A phone with a SIM card of Israel: the shekel comes right after the two coins, and only there. */
+    @Test fun theCurrencyOfTheCountryThePhoneIsInComesRightAfterTheCoins() {
         shadowOf(activity.getSystemService(TelephonyManager::class.java)).setSimCountryIso("il")
         val rows = UiDialogs.items(open("USD"))
-        val first = listOf("USD — доллар США", "BTC — биткоин", "ILS — новый израильский шекель", "AED — дирхам ОАЭ")
-        assertEquals(first, rows.take(4))
-        assertEquals("Nothing more, nothing less", 46, rows.toSet().size)
-        assertEquals(listOf("USD", "BTC", "ILS"), DisplayCurrencies.codes("ILS").take(3))
+        val coins = listOf("USD — доллар США", "BTC — биткоин", "ETH — эфириум")
+        val first = coins + listOf("ILS — новый израильский шекель", "AED — дирхам ОАЭ")
+        assertEquals(first, rows.take(5))
+        assertEquals("Nothing more, nothing less", 47, rows.toSet().size)
+        assertEquals(listOf("USD", "BTC", "ETH", "ILS"), DisplayCurrencies.codes("ILS").take(4))
     }
 
     @Test fun theCurrencyShownIsCheckedAndTheOneTappedIsChosen() {
@@ -85,6 +86,15 @@ class DisplayCurrenciesTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf("BTC"), chosen)
         assertFalse("The list closes", list.isShowing)
+    }
+
+    @Test fun etherIsChosenFromTheListAndCheckedWhenShown() {
+        val list = open("ETH")
+        val rows = UiDialogs.items(list)
+        assertEquals("ETH — эфириум", rows[UiDialogs.chosen(list)])
+        assertTrue(UiDialogs.choose(list, rows.indexOf("ETH — эфириум")))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("ETH"), chosen)
     }
 
     @Test fun cancelChoosesNothingAndACodeNotInTheListChecksNone() {
@@ -101,7 +111,7 @@ class DisplayCurrenciesTest {
         val list = open("EUR")
         assertEquals("Display currency", UiDialogs.title(list))
         val rows = UiDialogs.items(list)
-        assertEquals(listOf("USD — US Dollar", "BTC — bitcoin"), rows.take(2))
+        assertEquals(listOf("USD — US Dollar", "BTC — bitcoin", "ETH — ethereum"), rows.take(3))
         assertEquals("EUR — Euro", rows[UiDialogs.chosen(list)])
         assertEquals("Cancel", UiDialogs.negative(list).text)
     }

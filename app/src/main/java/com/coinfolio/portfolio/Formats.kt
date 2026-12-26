@@ -11,12 +11,12 @@ import kotlin.math.roundToLong
  * With [rounded] on, amounts from $10 drop their cents and percents from 10% their decimals.
  */
 object Formats {
-    /** Display currency for amounts: USD, BTC or a deal currency (DisplayCurrencies). Amounts are stored in USD. */
+    /** Display currency: USD, BTC, ETH or a deal currency (DisplayCurrencies). Amounts are stored in USD. */
     @JvmStatic
     @Volatile
     var currency: String = "USD"
 
-    /** Units of a currency per one USD (EUR, ILS, BTC, …); USD is 1. */
+    /** Units of a currency per one USD (EUR, ILS, BTC, ETH, …); USD is 1. */
     @JvmStatic
     @Volatile
     var rates: Map<String, Double> = emptyMap()
@@ -30,18 +30,27 @@ object Formats {
 
     private fun active(): String = if (rate() == null) "USD" else currency
 
-    /** The sign of [code]: `$`, `€`, `₽`, `₿`; any other currency is said by its code. */
+    /**
+     * Whether [code] is a coin amounts can be shown in (BTC, ETH) and not money: a coin is worth thousands of
+     * dollars, so its amounts take more decimals than money's two and are never counted in thousands.
+     */
+    @JvmStatic fun coin(code: String): Boolean = code == "BTC" || code == "ETH"
+
+    /** The sign of [code]: `$`, `€`, `₽`, `₿`, `Ξ`; any other currency is said by its code. */
     private fun signOf(code: String): String = when (code) {
         "USD" -> "$"
         "RUB" -> "₽"
         "EUR" -> "€"
         "BTC" -> "₿"
+        "ETH" -> "Ξ"
         else -> code
     }
 
-    /** [body] with the sign of [code]: `$`, `€`, `₿` before it; `₽` and the code of any other currency after it. */
+    /**
+     * [body] with the sign of [code]: `$`, `€`, `₿`, `Ξ` before it; `₽` and the code of any other currency after it.
+     */
     private fun wrap(code: String, body: String): String = when (code) {
-        "USD", "EUR", "BTC" -> signOf(code) + body
+        "USD", "EUR", "BTC", "ETH" -> signOf(code) + body
         else -> "$body ${signOf(code)}"
     }
 
@@ -55,8 +64,8 @@ object Formats {
 
     const val MINUS = '−'
 
-    /** From this price in bitcoin [price]'s eight decimals still give four significant digits. */
-    private const val BTC_FOUR_DIGITS = .0001
+    /** From this price in a coin (bitcoin, ether) [price]'s eight decimals still give four significant digits. */
+    private const val COIN_FOUR_DIGITS = .0001
 
     /** English interface: `$12,835.50`; Russian: `$12 835,50` (narrow no-break space never wraps). */
     @JvmStatic
@@ -88,7 +97,7 @@ object Formats {
         if (!value.isFinite()) return "—"
         val code = active()
         val shown = value * (rate() ?: 1.0)
-        val decimals = if (code == "BTC") (if (abs(shown) >= 1) 4 else 6) else moneyDecimals(shown)
+        val decimals = if (coin(code)) (if (abs(shown) >= 1) 4 else 6) else moneyDecimals(shown)
         val text = wrap(code, digits(shown, decimals))
         return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
     }
@@ -100,7 +109,7 @@ object Formats {
     @JvmStatic
     fun moneyIn(value: Double, code: String): String {
         if (!value.isFinite()) return "—"
-        val text = wrap(code, digits(value, if (code == "BTC") 6 else moneyDecimals(value)))
+        val text = wrap(code, digits(value, if (coin(code)) 6 else moneyDecimals(value)))
         return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
     }
 
@@ -149,12 +158,12 @@ object Formats {
 
     /** A coin's price [shown] in [code], as [price] shows it. */
     private fun priceIn(shown: Double, code: String): String {
-        if (code == "BTC") return wrap(code, digits(shown, 8))
+        if (coin(code)) return wrap(code, digits(shown, 8))
         return wrap(code, digits(shown, if (shown >= 1000 && rounded) 0 else if (shown >= 1) 2 else 4))
     }
 
     /**
-     * A coin's price as the asset screen shows it: [price] from one cent (from ₿0,0001 in bitcoin), four significant
+     * A coin's price as the asset screen shows it: [price] from one cent (from ₿0,0001 in a coin), four significant
      * digits below it (`$0,00001234`, `0,001111 ₽`), and a dash without a usable quote. In the display currency and
      * with its decimal mark, as every other amount.
      */
@@ -169,7 +178,7 @@ object Formats {
     @JvmStatic
     fun unitPriceIn(price: Double, code: String): String = when {
         !price.isFinite() || price <= 0 -> "—"
-        price >= if (code == "BTC") BTC_FOUR_DIGITS else .01 -> priceIn(price, code)
+        price >= if (coin(code)) COIN_FOUR_DIGITS else .01 -> priceIn(price, code)
         else -> wrap(code, fourDigits(price))
     }
 
@@ -226,7 +235,7 @@ object Formats {
         val rate = rate() ?: 1.0
         val value = raw * rate
         val a = abs(value)
-        val (unit, suffix) = MARK_UNITS.takeIf { code != "BTC" }?.firstOrNull { (unit, _) ->
+        val (unit, suffix) = MARK_UNITS.takeIf { !coin(code) }?.firstOrNull { (unit, _) ->
             a >= unit && markDecimals(step * rate / unit) <= MARK_UNIT_DECIMALS
         } ?: (1.0 to "")
         val text = digits(a / unit, markDecimals(step * rate / unit))
@@ -240,7 +249,7 @@ object Formats {
         if (!raw.isFinite()) return "—"
         val code = active()
         val value = raw * (rate() ?: 1.0)
-        if (code == "BTC") {
+        if (coin(code)) {
             return (if (value < 0) "$MINUS" else "") + wrap(code, digits(abs(value), if (abs(value) >= 1) 2 else 4))
         }
         val a = abs(value)

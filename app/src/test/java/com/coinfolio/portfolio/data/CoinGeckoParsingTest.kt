@@ -106,15 +106,20 @@ class CoinGeckoParsingTest {
 
     @Test fun ratesAreUnitsPerDollarThroughTether() {
         val rates = CoinGeckoClient.parseFiatRates(
-            """{"tether":{"usd":1.0004,"eur":0.9204,"rub":92.04},"bitcoin":{"usd":68400,"eur":62900,"rub":6290000}}""",
+            """{"tether":{"usd":1.0004,"eur":0.9204,"rub":92.04},"bitcoin":{"usd":68400,"eur":62900,"rub":6290000},""" +
+                """"ethereum":{"usd":2500,"eur":2300}}""",
         )
-        assertEquals(setOf("EUR", "RUB", "BTC"), rates.keys)
+        assertEquals(setOf("EUR", "RUB", "BTC", "ETH"), rates.keys)
         assertEquals(0.9204 / 1.0004, rates["EUR"]!!, 1e-12)
         assertEquals(92.04 / 1.0004, rates["RUB"]!!, 1e-12)
         assertEquals(1 / 68400.0, rates["BTC"]!!, 1e-18)
+        assertEquals(1 / 2500.0, rates["ETH"]!!, 1e-18)
     }
 
-    /** Every currency a purchase can be paid in gets its rate, and BTC; another code in the answer is not read. */
+    /**
+     * Every currency a purchase can be paid in gets its rate, and BTC; another code in the answer is not read, and
+     * ETH, which the answer has no price of, is left out.
+     */
     @Test fun everyCurrencyOfADealGetsItsRate() {
         val tether = Deal.CURRENCIES.withIndex().joinToString(",") { (i, code) -> "\"${code.lowercase()}\":${i + 2}" }
         val answer = """{"tether":{"usd":2,$tether,"xau":0.0004},"bitcoin":{"usd":50000}}"""
@@ -127,10 +132,10 @@ class CoinGeckoParsingTest {
         assertEquals(mapOf("ILS" to 3.7015 / 1.0004, "JPY" to 150.06 / 1.0004), israel)
     }
 
-    /** The rates request asks for tether and bitcoin in USD and in every currency of a deal, in lower case. */
+    /** The rates request: tether, bitcoin and ethereum in USD and in every currency of a deal, in lower case. */
     @Test fun theRatesRequestAsksForEveryCurrencyOfADeal() {
         val path = CoinGeckoClient.fiatRatesPath()
-        assertEquals("/simple/price?ids=tether,bitcoin", path.substringBefore("&"))
+        assertEquals("/simple/price?ids=tether,bitcoin,ethereum", path.substringBefore("&"))
         val asked = path.substringAfter("&vs_currencies=").split(",")
         assertEquals(listOf("usd") + Deal.CURRENCIES.map { it.lowercase() }, asked)
     }
@@ -140,10 +145,14 @@ class CoinGeckoParsingTest {
             setOf("EUR"),
             CoinGeckoClient.parseFiatRates("""{"tether":{"usd":1,"eur":0.92,"rub":0}}""").keys,
         )
-        // Without tether's dollar price no currency can be worked out; bitcoin's still gives BTC.
+        // Without tether's dollar price no currency can be worked out; bitcoin's still gives BTC, ethereum's ETH.
         assertEquals(
             setOf("BTC"),
             CoinGeckoClient.parseFiatRates("""{"tether":{"eur":0.92},"bitcoin":{"usd":68400}}""").keys,
+        )
+        assertEquals(
+            mapOf("ETH" to 1 / 2500.0),
+            CoinGeckoClient.parseFiatRates("""{"tether":{"eur":0.92},"ethereum":{"usd":2500,"eur":2300}}"""),
         )
         assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates("{}"))
     }
@@ -158,6 +167,10 @@ class CoinGeckoParsingTest {
         )
         // A vanishing bitcoin price would make its rate endless.
         assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates("""{"bitcoin":{"usd":1e-320}}"""))
+        val ether = """{"ethereum":{"usd":1e-320}}"""
+        assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates(ether))
+        assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates("""{"ethereum":{"usd":0}}"""))
+        assertEquals(emptyMap<String, Double>(), CoinGeckoClient.parseFiatRates("""{"ethereum":{"usd":-2500}}"""))
     }
 
     @Test fun aRatesAnswerWithAnErrorIsRefused() {

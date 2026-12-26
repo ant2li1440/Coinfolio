@@ -112,8 +112,8 @@ internal class GainsActions(private val activity: Activity, private val host: Ba
 
 private const val USD = "USD"
 
-/** The display currency of a tax report: the app's, or USD alone for bitcoin, as a tax report is in money. */
+/** The display currency of a tax report: the app's, or USD alone for a coin (BTC, ETH), as a tax report is in money. */
 internal fun BackupActions.Host.reportDisplay(): DisplayLedger.Display {
     val shown = display()
-    return if (shown.code == "BTC") DisplayLedger.Display(USD, null, shown.today, shown.days) else shown
+    return if (Formats.coin(shown.code)) DisplayLedger.Display(USD, null, shown.today, shown.days) else shown
 }
