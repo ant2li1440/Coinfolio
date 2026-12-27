@@ -108,10 +108,16 @@ class AnalyticsPageTest {
         logos.close()
     }
 
-    /** The texts under [v] in drawing order, whether a TextView or Compose shows them. */
+    /**
+     * The texts under [v] as they are on the page, whether a TextView or Compose shows them: in drawing order, but
+     * for the row of tabs, which is drawn over what follows it (it stays in sight as the page scrolls) and so is met
+     * last; here it is where it stands, under the page's title.
+     */
     private fun texts(v: View): List<String> {
         shadowOf(Looper.getMainLooper()).idle()
-        return UiNodes.texts(v).map { it.value }
+        val met = UiNodes.texts(v).map { it.value }
+        val row = AnalyticsTabs.TITLES.map { Texts.get(activity, it) }
+        return if (met.takeLast(row.size) == row) met.take(1) + row + met.drop(1).dropLast(row.size) else met
     }
 
     /**

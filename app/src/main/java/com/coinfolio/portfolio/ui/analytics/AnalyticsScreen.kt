@@ -49,6 +49,9 @@ import com.coinfolio.portfolio.ui.kit.CoinfolioTheme
 import com.coinfolio.portfolio.ui.kit.KitOneLine
 import com.coinfolio.portfolio.ui.kit.KitWholeWords
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.kit.Pin
+import com.coinfolio.portfolio.ui.kit.Pinned
+import com.coinfolio.portfolio.ui.kit.Sideways
 
 interface AnalyticsActions {
     fun openCoin(id: String)
@@ -58,15 +61,19 @@ interface AnalyticsActions {
 
     /** Loads a logo in the background; [done] runs on the main thread. */
     fun loadLogo(id: String, done: (android.graphics.Bitmap) -> Unit) {}
+
+    /** Whether the page's parts may move by themselves (the interface's motion is on). */
+    fun motion(): Boolean = true
 }
 
 /**
  * The Compose parts of the analytics tab: the row of its [tabs], its [summary] and [details], parts of the page
  * drawn as one Compose view (AnalyticsPage puts the portfolio's history between them, shown on its own tab). Each
  * part shows what belongs to the tab that is open (AnalyticsTabs) and nothing on the others, so the page is as long
- * as one tab. Figures and choices live in [model]; only the palette is the host's own. A page drawn again composes the
- * parts anew: the bars' growth is kept here ([Bars]), so they go on from where they were and do not grow again, as
- * they did not while the same views were reused.
+ * as one tab. A tab is opened by a tap on the row, which stays in sight, or a swipe sideways over the page.
+ * Figures and choices live in [model]; only the palette is the host's own. A page drawn again composes the parts
+ * anew: the bars' growth is kept here ([Bars]), so they go on from where they were and do not grow again, as they
+ * did not while the same views were reused.
  */
 class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: AnalyticsActions) {
     private val palette = mutableStateOf(AuroraTheme.light())
@@ -78,11 +85,29 @@ class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: 
     /** How many summaries are on a page now, on whichever tab: the page is on screen while one is. */
     private var placed = 0
 
-    val tabs: PagePart = object : PagePart {
+    /** The tabs beside the one open, as a swipe sideways steps to them. */
+    private val beside = object : Sideways {
+        override fun has(step: Int) = model.tab + step in AnalyticsTabs.TITLES.indices
+
+        override fun go(step: Int) = open(model.tab + step)
+    }
+
+    /** The row stays in sight as the page scrolls, and a swipe sideways over the page steps through the tabs. */
+    val tabs: PagePart = object : Pinned {
+        override val pin = Pin(beside, { palette.value.background }, actions::motion)
+
         @Composable
         override fun Content() {
-            if (model.data != null) TabRow(model.tab, palette.value) { model.tab = it }
+            if (model.data != null) TabRow(model.tab, palette.value) { open(it) }
         }
+    }
+
+    /** Opens [tab], tapped or swiped to: it comes in from its side, seen from its start. */
+    private fun open(tab: Int) {
+        val step = tab - model.tab
+        if (step == 0) return
+        model.tab = tab
+        (tabs as Pinned).pin.entered(step)
     }
 
     val summary: PagePart = object : PagePart {

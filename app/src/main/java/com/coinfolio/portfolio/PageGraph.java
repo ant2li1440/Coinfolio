@@ -293,6 +293,7 @@ final class PageGraph {
             @Override public AnalyticsViewModel model() {
                 return new ViewModelProvider(a).get(AnalyticsViewModel.class);
             }
+            @Override public boolean motion() { return a.motion.enabled(); }
             @Override public Portfolio.Asset asset(String coin) { return a.records.asset(coin); }
             @Override public PerformanceSeries.Frame portfolioAllTime() {
                 return a.services.history().portfolioAllTime();
