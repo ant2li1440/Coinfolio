@@ -10,9 +10,11 @@ import java.time.ZoneId
 
 /**
  * What the exchanges counted in a portfolio add to its records: the [purchases] and [operations] (sales) their
- * histories come to ([ExchangeLedger]), one exchange after another. They are worked out, never stored: no part of
- * the portfolio's records in the cloud, of a backup or of an export.
+ * histories come to ([ExchangeLedger]), one exchange after another, with the estimates among them as the user has
+ * corrected them ([ExchangeCorrections]). They are worked out, never stored: no part of the portfolio's records in
+ * the cloud, of a backup or of an export.
  */
+@Suppress("LongParameterList") // the records, and what each of them is
 class HeldRecords(
     val purchases: List<Portfolio.Purchase> = emptyList(),
     val operations: List<Portfolio.BalanceOperation> = emptyList(),
@@ -31,6 +33,8 @@ class HeldRecords(
     val quotes: Map<String, Double> = emptyMap(),
     /** The exchange each of the records is worked out of, by the record's id. */
     val sources: Map<String, String> = emptyMap(),
+    /** What the app's estimate was of each record that the user has corrected, by the record's id. */
+    val corrected: Map<String, Estimate> = emptyMap(),
 ) {
     /** The coins with an estimate among their records. */
     private val guessed: Set<String> by lazy {
@@ -53,6 +57,9 @@ class HeldRecords(
 
     /** Whether the record [id] is the app's estimate: of coins that came or went without a trade it knows. */
     fun estimate(id: String): Boolean = id in estimated
+
+    /** What the app's estimate was of the record [id], which the user has corrected; null for any other record. */
+    fun was(id: String): Estimate? = corrected[id]
 
     /** Whether a record of [coin] is the app's estimate. */
     fun estimates(coin: String): Boolean = coin in guessed
@@ -95,6 +102,7 @@ object ExchangeBooks {
             val notes = ExchangeLedger.Notes(title, Texts.get(c, R.string.exchange_left, title))
             val latest = latest(c, exchange)
             val records = ExchangeLedger(exchange, tickers::coin, prices, zone, notes).of(history, latest)
+                .with(ExchangeCorrections.of(c, exchange))
             for (ticker in records.covered) {
                 val coin = tickers.coin(ticker)
                 val price = latest[ticker]?.takeIf(::told)
@@ -109,6 +117,7 @@ object ExchangeBooks {
             worked.filter { it.second.covered.isNotEmpty() }.associate { it.first to it.second.covered },
             quotes,
             sources(worked),
+            worked.fold(emptyMap()) { all, (_, records) -> all + records.corrected },
         )
         return HeldReading(records, worked.flatMapTo(LinkedHashSet()) { it.second.unpriced })
     }
