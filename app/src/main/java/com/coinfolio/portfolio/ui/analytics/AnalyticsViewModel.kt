@@ -63,6 +63,9 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
     /** Current figures; null until the ledger is loaded. Rebuilt from the ledger, never saved. */
     var data by mutableStateOf<AnalyticsState?>(null)
 
+    /** Which of the page's tabs is open (AnalyticsTabs): the overview at first. */
+    var tab by saved("tab", AnalyticsTabs.OVERVIEW)
+
     /** Coin table order: 0 result, 1 return, 2 value, 3 invested. */
     var sort by saved("sort", 0)
     var sortAscending by saved("sortAscending", false)
@@ -85,6 +88,7 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
     /** Back to the defaults, as after switching accounts. */
     fun reset() {
         data = null
+        tab = AnalyticsTabs.OVERVIEW
         sort = 0
         sortAscending = false
         investedMode = false

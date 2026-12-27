@@ -255,6 +255,11 @@
     <string name="analytics_amounts_hidden">Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.</string>
     <!-- %1$d: how many coins are in the slice. -->
     <string name="others_count">Прочие (%1$d)</string>
+    <string name="analytics_tab_overview">Обзор</string>
+    <string name="analytics_tab_dynamics">Динамика</string>
+    <string name="analytics_tab_composition">Состав</string>
+    <string name="analytics_tab_coins">Монеты</string>
+    <string name="analytics_tab_empty">Здесь появятся данные после первой покупки.</string>
     <string name="allocation">Распределение</string>
     <string name="value">Стоимость</string>
     <string name="allocation_donut_said">Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету.</string>

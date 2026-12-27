@@ -130,6 +130,8 @@ class AnalyticsViewModelTest {
     @Test fun choicesSurviveProcessDeathAndResetOnAccountSwitch() {
         val saved = SavedStateHandle()
         val first = AnalyticsViewModel(saved)
+        assertEquals("A new page opens on its overview", AnalyticsTabs.OVERVIEW, first.tab)
+        first.tab = AnalyticsTabs.COMPOSITION
         first.sort = 2
         first.sortAscending = true
         first.investedMode = true
@@ -138,6 +140,7 @@ class AnalyticsViewModelTest {
         first.monthsShown = 18
         first.monthsBack = 4
         val again = AnalyticsViewModel(saved)
+        assertEquals(AnalyticsTabs.COMPOSITION, again.tab)
         assertEquals(2, again.sort)
         assertEquals(true, again.sortAscending)
         assertEquals(true, again.investedMode)
@@ -146,6 +149,7 @@ class AnalyticsViewModelTest {
         assertEquals(MonthsWindow(18, 4), MonthsWindow(again.monthsShown, again.monthsBack))
         again.reset()
         val fresh = AnalyticsViewModel(saved)
+        assertEquals(AnalyticsTabs.OVERVIEW, fresh.tab)
         assertEquals(0, fresh.sort)
         assertEquals(false, fresh.investedMode)
         assertNull(fresh.selectedSlice)

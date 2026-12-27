@@ -4,9 +4,12 @@ import android.app.Application
 import android.os.Looper
 import android.view.View
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
+import com.coinfolio.portfolio.ui.analytics.AnalyticsTabs
+import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.google.firebase.FirebaseApp
 import java.time.Duration
 import org.junit.After
@@ -62,8 +65,12 @@ class AnalyticsPlacesTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The texts of the page [section], drawn anew, with the amounts [hidden] or shown. */
+    /**
+     * The texts of the page [section], drawn anew, with the amounts [hidden] or shown; «Аналитика» is open on the
+     * tab the places are on.
+     */
     private fun texts(section: String, hidden: Boolean = false): List<String> {
+        ViewModelProvider(fixture.activity)[AnalyticsViewModel::class.java].tab = AnalyticsTabs.COMPOSITION
         fixture.set("balancesHidden", hidden)
         fixture.set("selectedSection", section)
         fixture.set("selectedCoinId", null)

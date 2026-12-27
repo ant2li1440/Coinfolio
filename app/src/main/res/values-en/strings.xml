@@ -205,6 +205,11 @@
     <string name="at_todays_rate" tools:ignore="PluralsCandidate">Records at today\'s %1$s rate: %2$d — the rate on their day is unknown.</string>
     <string name="analytics_amounts_hidden">Amounts are hidden. Tap the eye to show analytics.</string>
     <string name="others_count">Others (%1$d)</string>
+    <string name="analytics_tab_overview">Overview</string>
+    <string name="analytics_tab_dynamics">Trends</string>
+    <string name="analytics_tab_composition">Breakdown</string>
+    <string name="analytics_tab_coins">Coins</string>
+    <string name="analytics_tab_empty">Figures will appear here after the first purchase.</string>
     <string name="allocation">Allocation</string>
     <string name="value">Value</string>
     <string name="allocation_donut_said">Allocation donut chart. Tap a slice to see the coin.</string>

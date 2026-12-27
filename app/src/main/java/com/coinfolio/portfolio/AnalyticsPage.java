@@ -13,6 +13,7 @@ import com.coinfolio.portfolio.ui.analytics.AnalyticsActions;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsHost;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsPlace;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsState;
+import com.coinfolio.portfolio.ui.analytics.AnalyticsTabs;
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
@@ -20,10 +21,11 @@ import com.coinfolio.portfolio.ui.kit.PagePart;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
- * «Аналитика», a page drawn as one Compose view: the title, the summary and details ([AnalyticsHost]) and the
- * portfolio history chart between them, as its parts. New quotes update the Compose state in place, and the first
+ * «Аналитика», a page drawn as one Compose view: the title, the row of tabs, the summary and details
+ * ([AnalyticsHost]) and the portfolio history chart between them, as its parts; a tab shows its own of them. New quotes update the Compose state in place, and the first
  * composition is done ahead, invisibly, while the home screen sits idle.
  */
 final class AnalyticsPage {
@@ -61,9 +63,9 @@ final class AnalyticsPage {
         HeadingEye eye();
         /**
          * The portfolio's history panel under its [title], [top] dp under what is over it, filled before the page
-         * places it (HistoryCharts.panel).
+         * places it (HistoryCharts.panel), and drawn only while [shown] says so: on its tab.
          */
-        PagePart history(String title, int top);
+        PagePart history(String title, int top, BooleanSupplier shown);
         void openAsset(String coin);
     }
 
@@ -126,7 +128,15 @@ final class AnalyticsPage {
                 host.months(), host.places());
     }
 
-    /** Adds the page's parts to [parts]: the title, then the summary, the portfolio's history and the details. */
+    /** Whether the tab with the portfolio's history is the one open. */
+    private boolean onDynamics() {
+        return host.model().getTab() == AnalyticsTabs.DYNAMICS;
+    }
+
+    /**
+     * Adds the page's parts to [parts]: the title and the row of tabs, then the summary, the portfolio's history and
+     * the details, each of which shows itself on its tab only.
+     */
     void addTo(List<PagePart> parts) {
         String title = Texts.get(activity, R.string.analytics);
         parts.add(kit.headingPart(new Heading(title, 23, null, null, host.eye(), Collections.emptyList())));
@@ -138,8 +148,9 @@ final class AnalyticsPage {
         compose.update(state(host.snapshot()), kit.palette);
         // What was composed ahead gives way to the page itself.
         dropAhead();
+        parts.add(compose.getTabs());
         parts.add(compose.getSummary());
-        parts.add(host.history(Texts.get(activity, R.string.portfolio_history), HISTORY_TOP));
+        parts.add(host.history(Texts.get(activity, R.string.portfolio_history), HISTORY_TOP, this::onDynamics));
         parts.add(compose.getDetails());
     }
 

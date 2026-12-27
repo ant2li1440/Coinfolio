@@ -13,14 +13,19 @@ import com.coinfolio.portfolio.HistoryScreen.Page
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
+import com.coinfolio.portfolio.ui.analytics.AnalyticsTabs
+import com.coinfolio.portfolio.ui.kit.PageColumn
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,15 +36,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The whole «Аналитика» page in the real MainActivity, as it is drawn: with the portfolio's chart calculated and
- * while it is, with the amounts hidden and before the portfolio is loaded, in the light and dark themes and in
- * English, every pixel of the window at the page's top and, for a page longer than the screen, at its end, and
- * where it compares the portfolio with Bitcoin and Ethereum once its chart is calculated, as recorded in
- * analytics-page/. The page drawn again (as when its chart is calculated) and the page given new prices
- * keep their place. The pictures were recorded while the page was a column of Views, so the page can be drawn
- * another way (as one Compose view) and shown to look the same. One was recorded again from the Compose page:
- * light-en-preparing-top, where the column of Views cut one pixel off the left of «Allocation»'s A (its view began
- * there); the page draws the letter whole.
+ * The whole «Аналитика» page in the real MainActivity, as it is drawn: each of its tabs with the portfolio's chart
+ * calculated, the tab with the chart while it is calculated, the amounts hidden and the page before the portfolio is
+ * loaded, in the light and dark themes and in English: every pixel of the window at the page's top and, for a tab
+ * longer than the screen, at its end, as recorded in analytics-page/. The page drawn again (as when its chart is
+ * calculated) and the page given new prices keep their place, and the portfolio's history is drawn on its tab only.
  *
  * The app is HistoryScreen's: its prices and clock are fixed, so the pictures do not depend on today. The coins'
  * logos are not loaded (the loader is closed), so the coin table shows each coin's letter, as before a logo comes.
@@ -54,12 +55,14 @@ class AnalyticsPageLookTest {
     private val fixture get() = screen.fixture
 
     /**
-     * A state of the page: what is [set] over HistoryScreen's clear state, whether its chart's calculation is [held]
-     * so it never answers, whether the page is longer than the screen ([long]: its end is recorded too), and whether
-     * it has what comes with the chart ([counted]: the profit by months, recorded under the window's top).
+     * A state of the page: the [tab] that is open, what is [set] over HistoryScreen's clear state, whether its
+     * chart's calculation is [held] so it never answers, whether the tab is longer than the screen ([long]: its end
+     * is recorded too), and whether it has what comes with the chart ([counted]: the profit by months, recorded
+     * under the window's top).
      */
     private class Scene(
         val name: String,
+        val tab: Int,
         val set: Map<String, Any?> = emptyMap(),
         val held: Boolean = false,
         val long: Boolean = true,
@@ -76,6 +79,7 @@ class AnalyticsPageLookTest {
 
     /** Opens «Аналитика» in [scene] as the navigation does, once its chart is calculated (or while it is). */
     private fun open(scene: Scene): View {
+        screen.tab = scene.tab
         screen.open(Page.ANALYTICS, null, scene.set, scene.held, ::settle)
         return fixture.activity.window.decorView
     }
@@ -201,9 +205,31 @@ class AnalyticsPageLookTest {
         return moved
     }
 
+    /**
+     * The portfolio's history is a part of the page on every tab, so its chart is calculated whichever is open (the
+     * overview's return and the months come of it), and is drawn on «Динамика» only: on another tab it takes no room
+     * and is nowhere on the page.
+     */
+    @Test fun thePortfoliosHistoryIsDrawnOnItsTabOnly() {
+        start("light", false)
+        val root = open(SCENES.first())
+        val panel = (fixture.get("column") as PageColumn).parts.firstNotNullOf { it as? HistoryPanel }
+        assertNull("Nowhere on the overview", panel.bounds)
+        assertFalse(CHART_TITLE in UiNodes.texts(root, true).map { it.value })
+        assertNotNull("Its chart is calculated all the same", screen.charts().portfolioAllTime())
+        UiNodes.find(root, "Динамика")!!.click()
+        settle()
+        assertSame("The page is not drawn again for a tab", panel, (fixture.get("column") as PageColumn).parts[PANEL])
+        assertNotNull("On its tab", panel.bounds)
+        assertTrue(CHART_TITLE in UiNodes.texts(root, true).map { it.value })
+        UiNodes.find(root, "Состав")!!.click()
+        settle()
+        assertNull("Gone again on another", panel.bounds)
+    }
+
     @Test fun thePageDrawnAgainKeepsItsPlace() {
         start("light", false)
-        val moved = dragged(open(SCENES.first()))
+        val moved = dragged(open(DYNAMICS))
         // The chart was calculated or the account's figures changed: the page is drawn again.
         fixture.invoke("render")
         settle()
@@ -212,7 +238,7 @@ class AnalyticsPageLookTest {
 
     @Test fun newPricesKeepThePlace() {
         start("light", false)
-        val root = open(SCENES.first())
+        val root = open(DYNAMICS)
         val before = UiNodes.texts(root).map { it.value }
         val moved = dragged(root)
         // The prices are refreshed as the user asks for it, and the sources answer with bitcoin dearer.
@@ -259,6 +285,9 @@ class AnalyticsPageLookTest {
         )
         const val UNDER_TOP = 300
 
+        /** Where the portfolio's history is among the page's parts: after the title, the tabs and the summary. */
+        const val PANEL = 3
+
         /** The title of the portfolio's chart, between the summary and the details. */
         const val CHART_TITLE = "История портфеля"
 
@@ -266,11 +295,19 @@ class AnalyticsPageLookTest {
         const val NEW_PRICE = 71_000.0
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
+
+        /** The tab with the portfolio's chart and, once it is calculated, the profit by months. */
+        val DYNAMICS = Scene("dynamics", AnalyticsTabs.DYNAMICS, counted = true)
+        val HIDDEN = mapOf("balancesHidden" to true)
         val SCENES = listOf(
-            Scene("portfolio", counted = true),
-            Scene("preparing", held = true),
-            Scene("hidden", mapOf("balancesHidden" to true), long = false),
-            Scene("loading", mapOf("purchasesLoaded" to false), long = false),
+            Scene("overview", AnalyticsTabs.OVERVIEW, long = false),
+            DYNAMICS,
+            Scene("composition", AnalyticsTabs.COMPOSITION, long = false),
+            Scene("coins", AnalyticsTabs.COINS),
+            Scene("preparing", AnalyticsTabs.DYNAMICS, held = true, long = false),
+            Scene("hidden", AnalyticsTabs.OVERVIEW, HIDDEN, long = false),
+            Scene("hidden-coins", AnalyticsTabs.COINS, HIDDEN, long = false),
+            Scene("loading", AnalyticsTabs.OVERVIEW, mapOf("purchasesLoaded" to false), long = false),
         )
     }
 }

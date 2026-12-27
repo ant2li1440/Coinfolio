@@ -61,19 +61,29 @@ interface AnalyticsActions {
 }
 
 /**
- * The Compose parts of the analytics tab: its [summary] and [details], parts of the page drawn as one Compose view
- * (AnalyticsPage puts the portfolio's history between them). Figures and choices live in [model]; only the palette is
- * the host's own. A page drawn again composes the parts anew: the bars' growth is kept here ([Bars]), so they go on
- * from where they were and do not grow again, as they did not while the same views were reused.
+ * The Compose parts of the analytics tab: the row of its [tabs], its [summary] and [details], parts of the page
+ * drawn as one Compose view (AnalyticsPage puts the portfolio's history between them, shown on its own tab). Each
+ * part shows what belongs to the tab that is open (AnalyticsTabs) and nothing on the others, so the page is as long
+ * as one tab. Figures and choices live in [model]; only the palette is the host's own. A page drawn again composes the
+ * parts anew: the bars' growth is kept here ([Bars]), so they go on from where they were and do not grow again, as
+ * they did not while the same views were reused.
  */
 class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: AnalyticsActions) {
     private val palette = mutableStateOf(AuroraTheme.light())
 
     /** The bars' widths, kept across the page's compositions. */
     internal val bars = Bars()
+    private val with = DetailsWith(actions, bars)
 
-    /** How many summaries are on a page now: the page is on screen while one is. */
+    /** How many summaries are on a page now, on whichever tab: the page is on screen while one is. */
     private var placed = 0
+
+    val tabs: PagePart = object : PagePart {
+        @Composable
+        override fun Content() {
+            if (model.data != null) TabRow(model.tab, palette.value) { model.tab = it }
+        }
+    }
 
     val summary: PagePart = object : PagePart {
         @Composable
@@ -82,14 +92,14 @@ class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: 
                 placed++
                 onDispose { placed-- }
             }
-            model.data?.let { Summary(it, palette.value, model) }
+            if (model.tab == AnalyticsTabs.OVERVIEW) model.data?.let { Summary(it, palette.value, model) }
         }
     }
 
     val details: PagePart = object : PagePart {
         @Composable
         override fun Content() {
-            model.data?.let { Details(it, palette.value, model, actions, bars) }
+            model.data?.let { Details(it, palette.value, model, with, model.tab) }
         }
     }
 
@@ -99,8 +109,8 @@ class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: 
     }
 
     /**
-     * The summary and the details in one view, for the page to be composed ahead, unseen, before it is first shown
-     * (AnalyticsPage's warm-up). It is not the page: the page is not on screen while only it is.
+     * The summary and the details of every tab in one view, for the page to be composed ahead, unseen, before it is
+     * first shown (AnalyticsPage's warm-up). It is not the page: the page is not on screen while only it is.
      */
     fun ahead(context: Context): ComposeView = ComposeView(context).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
@@ -109,7 +119,7 @@ class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: 
                 model.data?.let { s ->
                     Column {
                         Summary(s, palette.value, model)
-                        Details(s, palette.value, model, actions, bars)
+                        Details(s, palette.value, model, with, null)
                     }
                 }
             }
@@ -118,6 +128,9 @@ class AnalyticsHost(private val model: AnalyticsViewModel, private val actions: 
 
     val isShowing: Boolean get() = placed > 0
 }
+
+/** What the details are drawn with: what a tap on a coin does and where its logo is, and the bars' widths. */
+internal class DetailsWith(val actions: AnalyticsActions, val bars: Bars)
 
 // ------------------------------------------------------------------ summary
 

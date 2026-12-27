@@ -71,14 +71,16 @@ import kotlin.math.max
 
 // ------------------------------------------------------------------ details
 
+/**
+ * What the page shows under the summary and the history: on the [tab] that is open (AnalyticsTabs) the blocks that
+ * belong to it, and all of them when [tab] is null (the page composed ahead). The overview has none. A tab with
+ * nothing to show yet says so, rather than be blank.
+ */
 @Composable
-internal fun Details(
-    s: AnalyticsState,
-    p: AuroraTheme.Palette,
-    m: AnalyticsViewModel,
-    actions: AnalyticsActions,
-    bars: Bars,
-) {
+internal fun Details(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, with: DetailsWith, tab: Int?) {
+    if (tab == AnalyticsTabs.OVERVIEW) return
+    val actions = with.actions
+    val bars = with.bars
     Column(Modifier.fillMaxWidth()) {
         if (s.hidden) {
             Text(appText(R.string.analytics_amounts_hidden), style = VogueType.text(14.sp),
@@ -87,14 +89,26 @@ internal fun Details(
             SideEffect { bars.keep(0) }
             return@Column
         }
-        Months(s, p, MonthsWindow(m.monthsShown, m.monthsBack)) {
-            m.monthsShown = it.count
-            m.monthsBack = it.back
+        val all = tab == null
+        if (tab != AnalyticsTabs.DYNAMICS && s.coins.isEmpty()) {
+            Text(appText(R.string.analytics_tab_empty), style = VogueType.text(14.sp), color = Color(p.muted),
+                modifier = Modifier.padding(top = 24.dp))
+            return@Column
         }
-        Allocation(s, p, m, actions)
-        HeldPlaces(s, p)
-        Contribution(s, p, m, bars)
-        CoinTable(s, p, m, actions)
+        if (all || tab == AnalyticsTabs.DYNAMICS) {
+            Months(s, p, MonthsWindow(m.monthsShown, m.monthsBack)) {
+                m.monthsShown = it.count
+                m.monthsBack = it.back
+            }
+        }
+        if (all || tab == AnalyticsTabs.COMPOSITION) {
+            Allocation(s, p, m, actions)
+            HeldPlaces(s, p)
+        }
+        if (all || tab == AnalyticsTabs.COINS) {
+            Contribution(s, p, m, bars)
+            CoinTable(s, p, m, actions)
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

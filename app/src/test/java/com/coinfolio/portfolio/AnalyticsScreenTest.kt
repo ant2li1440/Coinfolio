@@ -68,11 +68,15 @@ class AnalyticsScreenTest {
         compose.onNodeWithContentDescription("Лучшая и худшая монета", substring = true).performClick()
         idle()
         assertEquals(true, model().extremesInMoney)
-        // The page is one Compose view: «Вложено» is also the summary's figure, which is not a choice.
+        // Each choice is on its tab; «Вложено» is a choice of the allocation's there.
+        compose.onNodeWithContentDescription("Состав").performClick()
+        idle()
         compose.onAllNodes(hasContentDescription("Вложено") and hasClickAction()).onFirst().performScrollTo()
             .performClick()
         idle()
         assertEquals(true, model().investedMode)
+        compose.onNodeWithContentDescription("Монеты").performClick()
+        idle()
         // Under the screen's edge on the page: scrolled to first, as a finger would.
         compose.onNodeWithContentDescription("По убыванию").performScrollTo().performClick()
         idle()

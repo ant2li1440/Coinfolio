@@ -114,8 +114,7 @@ class TalkBackTest {
             val language = if (english) "en" else "ru"
             screen.start("light", english)
             for ((page, coin) in PANELS) {
-                screen.open(page, coin, emptyMap(), false, ::settle)
-                wrong += faults("$language-${page.name.lowercase()}")
+                screen.openEachTab(page, coin, ::settle) { wrong += faults("$language-${page.name.lowercase()}$it") }
             }
             for (section in SECTIONS) {
                 show(section)
@@ -129,7 +128,10 @@ class TalkBackTest {
         private const val SETTLE_STEPS = 20
         private const val STEP_MS = 100L
 
-        /** The pages opened as HistoryScreen opens them: the home page, a coin's page, «История» and «Аналитика». */
+        /**
+         * The pages opened as HistoryScreen opens them: the home page, a coin's page, «История» and «Аналитика»
+         * (each of its tabs).
+         */
         private val PANELS = listOf(
             Page.HOME to null,
             Page.COIN to HistoryScreen.COIN,
