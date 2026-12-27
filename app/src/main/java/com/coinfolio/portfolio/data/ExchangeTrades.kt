@@ -40,6 +40,9 @@ internal interface TradeSource {
     fun trades(cursor: String, held: Set<String>): TradePage
 }
 
+/** Whether [exchange] is one whose trades the app reads. */
+internal fun readsTrades(exchange: String) = exchange == Exchanges.BINANCE || exchange == Exchanges.OKX
+
 /** How [exchange]'s trades are read with [credentials]; null for an exchange whose trades the app does not read. */
 internal fun tradeSourceOf(exchange: String, credentials: Credentials): TradeSource? = when (exchange) {
     Exchanges.BINANCE -> BinanceTrades(BinanceClient(credentials))
