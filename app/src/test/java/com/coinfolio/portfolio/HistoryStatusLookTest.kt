@@ -50,7 +50,7 @@ class HistoryStatusLookTest {
     /**
      * A history page in a state: what is [set] before it is drawn (the charts' and the download's fields), the coin
      * whose history it is ([coin], null for the portfolio's) and whether a download is [running]. The picture
-     * starts at the line [note] (the chart's explanation, or the sources for a state of the download) and ends
+     * starts at the line [note] (the chart's explanation) and ends
      * with the lines under the chart.
      */
     private class Scene(
@@ -252,7 +252,6 @@ class HistoryStatusLookTest {
         const val PREPARING = "Подготавливаем историю…"
 
         const val VALUE = "Пунктир — вложенная сумма. Зелёная зона — прибыль, красная — убыток."
-        const val SOURCES = "Источники: Binance, Coinbase, CoinGecko · дни по UTC"
 
         val SCENES = listOf(
             Scene("value", VALUE),
@@ -273,14 +272,14 @@ class HistoryStatusLookTest {
             ),
             Scene(
                 "limit",
-                SOURCES,
+                VALUE,
                 set = mapOf("historyStatus" to AutomaticHistory.Status.LIMIT, "historyRetryAt" to RETRY_AT),
             ),
-            Scene("retry", SOURCES, set = mapOf("historyStatus" to AutomaticHistory.Status.RETRY)),
-            Scene("continue", SOURCES, set = mapOf("historyStatus" to AutomaticHistory.Status.CONTINUE)),
-            Scene("offline", SOURCES, set = mapOf("historyOffline" to true)),
-            Scene("checking", SOURCES, running = true),
-            Scene("batches", SOURCES, set = mapOf("historyPages" to 3), running = true),
+            Scene("retry", VALUE, set = mapOf("historyStatus" to AutomaticHistory.Status.RETRY)),
+            Scene("continue", VALUE, set = mapOf("historyStatus" to AutomaticHistory.Status.CONTINUE)),
+            Scene("offline", VALUE, set = mapOf("historyOffline" to true)),
+            Scene("checking", VALUE, running = true),
+            Scene("batches", VALUE, set = mapOf("historyPages" to 3), running = true),
         )
     }
 }

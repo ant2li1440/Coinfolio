@@ -72,7 +72,7 @@ class HistoryStatusTest {
 
     /** The lines with the sources and the download's progress saying [first]. */
     private fun downloading(first: String) = HistoryStatus { false }.apply {
-        note(SOURCES, SIZE, Color.GRAY)
+        note(FILLED, SIZE, Color.GRAY)
         progress(first, SIZE, Color.GRAY)
     }
 
@@ -80,10 +80,10 @@ class HistoryStatusTest {
 
     @Test fun theProgressUnderTheNotesShowsEachNewText() {
         val status = onScreen(downloading(CHECKING))
-        assertEquals(listOf(SOURCES, CHECKING), shown())
+        assertEquals(listOf(FILLED, CHECKING), shown())
         status.showProgress(BATCHES)
         settle()
-        assertEquals(listOf(SOURCES, BATCHES), shown())
+        assertEquals(listOf(FILLED, BATCHES), shown())
     }
 
     @Test fun theProgressOfAPageThatIsGoneLeavesNoChangePending() {
@@ -102,12 +102,12 @@ class HistoryStatusTest {
         val look = ButtonLook(ColorDrawable(Color.WHITE), Color.BLACK, Color.GRAY)
         val status = onScreen(
             HistoryStatus { false }.apply {
-                note(SOURCES, SIZE, Color.GRAY)
+                note(FILLED, SIZE, Color.GRAY)
                 note(UNAVAILABLE, SIZE, Color.GRAY)
                 button(PageAction(ButtonLabel(RETRY, null), look, true) { tapped++ })
             },
         )
-        assertEquals(listOf(SOURCES, UNAVAILABLE, RETRY), shown())
+        assertEquals(listOf(FILLED, UNAVAILABLE, RETRY), shown())
         val button = UiNodes.all(view).single()
         assertEquals(RETRY, button.description)
         assertTrue("«$RETRY» is said as a button", button.button)
@@ -154,7 +154,7 @@ class HistoryStatusTest {
     private companion object {
         const val SIZE = 11
         const val DRAIN_MS = 500L
-        const val SOURCES = "Источники: Binance, Coinbase, CoinGecko · дни по UTC"
+        const val FILLED = "Пропуски до 7 дней заполнены последней известной ценой."
         const val CHECKING = "Проверяем кэш и котировки…"
         const val BATCHES = "Загружаем историю · проверено пакетов: 3"
         const val UNAVAILABLE = "Источник временно недоступен. Загруженные даты сохранены."

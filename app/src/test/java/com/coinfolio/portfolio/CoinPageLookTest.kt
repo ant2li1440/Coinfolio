@@ -23,7 +23,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.time.Duration
-import java.time.ZoneId
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -234,18 +233,16 @@ class CoinPageLookTest {
         assertEquals("shown where it was", moved, top(now, CHART_TITLE))
     }
 
-    @Test fun aRefreshedPriceSaysWhereItCameFromAndWhen() {
+    /** Where a price came from is kept with it, and not said on the page: «Данные и источники» names the sources. */
+    @Test fun aRefreshedPriceDoesNotSayWhereItCameFrom() {
         start("light", false)
-        val root = open(SCENES.first())
-        assertTrue("no source before a refresh says one", UiNodes.texts(root).none { it.value.startsWith(SOURCE) })
-        // The prices are refreshed as the user asks for it, and CoinGecko answers with the time of each price.
+        open(SCENES.first())
         AppContainer.of(fixture.activity).replaceQuoteSources(Quoted)
         fixture.activity.services.quoteControls().refresh(true)
         screen.waitFor { screen.quotes().sources[HistoryScreen.COIN] == PriceSource.COINGECKO }
         settle()
-        val said = UiNodes.texts(fixture.activity.window.decorView).map { it.value }
-        val at = Texts.date(fixture.activity, R.string.date_day_time, QUOTED_AT, ZoneId.systemDefault())
-        assertTrue(said.toString(), "${SOURCE}CoinGecko · $at" in said)
+        val said = UiNodes.texts(fixture.activity.window.decorView, whole = true).map { it.value }
+        assertTrue(said.toString(), said.none { it.startsWith("Источник") || "CoinGecko" in it })
     }
 
     @Test fun theTabsStayWhereTheyWereWhenTheTabIsChanged() {
@@ -311,9 +308,6 @@ class CoinPageLookTest {
     }
 
     private companion object {
-        /** What the line of a price's source starts with, in Russian. */
-        const val SOURCE = "Источник: "
-
         /** 12 December 2026, 10:15:30 UTC. */
         const val QUOTED_AT = 1_797_070_530_123L
 

@@ -284,7 +284,7 @@ final class QuoteControls {
         dialogPriceStatus = new KitLineText();
         updateStatus();
         List<FormPart> form = Arrays.asList(
-                KitForm.note(text(R.string.current_quotes_coingecko), 14, FormTone.INK),
+                KitForm.note(text(R.string.prices_credit), 14, FormTone.INK),
                 KitFormControls.toggle(auto),
                 KitForm.button(interval),
                 KitForm.line(dialogPriceStatus, 12, new FormTint(FormTone.MUTED), false),

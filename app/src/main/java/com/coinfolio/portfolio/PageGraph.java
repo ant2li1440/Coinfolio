@@ -345,8 +345,6 @@ final class PageGraph {
             @Override public Double holdingValue(Portfolio.Holding h){return a.records.holdingValue(h);}
             @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public Map<String,Integer> ranks(){return a.models.quotesModel().getRanks();}
-            @Override public Map<String,PriceSource> sources(){return a.models.quotesModel().getSources();}
-            @Override public Map<String,Long> quotedAt(){return a.models.quotesModel().getQuotedAt();}
             // The coin's operations are the stored ones and those worked out of the exchanges' histories.
             @Override public List<Portfolio.Purchase> purchases(){return a.records.countedPurchases();}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.countedOperations();}

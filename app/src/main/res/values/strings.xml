@@ -448,7 +448,7 @@
         <item quantity="other">%1$d минуты</item>
     </plurals>
     <string name="auto_refresh">Автоматическое обновление</string>
-    <string name="current_quotes_coingecko">Текущие котировки · CoinGecko</string>
+    <string name="prices_credit">Цены и история: данные предоставлены CoinGecko (coingecko.com), а также Binance, Coinbase и OKX.</string>
     <string name="refresh_quotes">Обновить котировки</string>
     <string name="price_history">История цен</string>
 
@@ -686,8 +686,6 @@
     <string name="price_is">Цена %1$s</string>
     <!-- %1$d: the coin's place by market capitalisation; %2$s: its price. -->
     <string name="rank_and_price">#%1$d по капитализации · цена %2$s</string>
-    <string name="price_source">Источник: %1$s</string>
-    <string name="price_source_at">Источник: %1$s · %2$s</string>
     <string name="buy">Купить</string>
     <string name="operation">Операция</string>
     <string name="sell">Продать</string>
@@ -954,7 +952,6 @@
     <string name="prices_missing_hours">Нет цены за %1$d ч. — на графике разрыв.</string>
     <string name="prices_gaps_filled">Пропуски до 7 дней заполнены последней известной ценой.</string>
     <string name="quote_gaps_filled">Пропуски котировок до 7 дней заполнены последней известной ценой (%1$s).</string>
-    <string name="history_sources">Источники: Binance, Coinbase, CoinGecko · дни по UTC</string>
     <string name="history_offline">Без сети · сохранённая история</string>
     <!-- %1$s: when the next try may start. -->
     <string name="api_limit_next_try">Лимит API. Следующая попытка после %1$s</string>

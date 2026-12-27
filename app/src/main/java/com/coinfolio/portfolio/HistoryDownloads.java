@@ -335,7 +335,6 @@ final class HistoryDownloads {
                 host.symbols(new ArrayList<>(excluded)), excludedPoints), 12, muted);
         else if (estimatedPoints > 0) lines.note(
                 text(R.string.quote_gaps_filled, host.symbols(new ArrayList<>(estimated))), 11, muted);
-        if (!hourly && first != null) lines.note(text(R.string.history_sources), 11, muted);
         if (historyDownload != null && !historyOffline) {
             historyProgressLabel = lines;
             lines.progress(progress(), 11, muted);
