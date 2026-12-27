@@ -21,14 +21,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import java.util.function.BooleanSupplier
 import kotlin.math.roundToInt
 
@@ -137,10 +144,17 @@ interface EdgeToEdge : PagePart
 /**
  * A page's [parts] one under another with the column's [padding] round them, each measured as a View of the column
  * was: exactly as wide as the column (an [EdgeToEdge] part as wide as the page), as high as it needs. The first is
- * drawn as [top] reveals it, all its width faded alike.
+ * drawn as [top] reveals it, all its width faded alike. A [Pinned] part stays in sight as [scroll] scrolls the page
+ * past it, and the parts after it are drawn where a finger has moved them sideways.
  */
 @Composable
-fun PageParts(parts: List<PagePart>, top: PageTop, padding: PaddingValues, modifier: Modifier = Modifier) {
+fun PageParts(
+    parts: List<PagePart>,
+    top: PageTop,
+    padding: PaddingValues,
+    modifier: Modifier = Modifier,
+    scroll: ScrollState? = null,
+) {
     val direction = LocalLayoutDirection.current
     val sides = Modifier.padding(
         start = padding.calculateStartPadding(direction),
@@ -152,7 +166,14 @@ fun PageParts(parts: List<PagePart>, top: PageTop, padding: PaddingValues, modif
         top = if (over) 0.dp else padding.calculateTopPadding(),
         bottom = padding.calculateBottomPadding(),
     )
-    Column(modifier.then(ends)) {
+    val pinned = parts.indexOfFirst { it is Pinned }
+    val pin = (parts.getOrNull(pinned) as? Pinned)?.pin?.also {
+        it.scroll = scroll
+        it.Motion()
+    }
+    // Where the column is, for the part that stays in sight to tell how far down it the part is.
+    val column = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Column(modifier.onPlaced { column[0] = it }.then(ends)) {
         parts.forEachIndexed { index, part ->
             // The first part is drawn as opaque as its reveal has it, telling how high it is.
             val first = if (index == 0) {
@@ -162,12 +183,51 @@ fun PageParts(parts: List<PagePart>, top: PageTop, padding: PaddingValues, modif
             }
             // A View of the column was exactly as wide as the column.
             val within = if (part is EdgeToEdge) Modifier else sides
+            if (pin != null && index == pinned) {
+                StaysInSight(pin, column, within) { part.Content() }
+                return@forEachIndexed
+            }
+            // What follows a part that stays in sight is drawn where a finger has moved it sideways.
+            val moved = if (pin != null && index > pinned) Modifier.movedSideways(pin) else Modifier
             Box(
-                Modifier.fillMaxWidth().then(first).then(within).testTag(PAGE_PART_TAG),
+                Modifier.fillMaxWidth().then(first).then(moved).then(within).testTag(PAGE_PART_TAG),
                 propagateMinConstraints = true,
             ) {
                 part.Content()
             }
+        }
+    }
+}
+
+/** What [pin]'s part chooses between, drawn where a finger has moved it sideways and as faint as that makes it. */
+private fun Modifier.movedSideways(pin: Pin) = graphicsLayer {
+    translationX = pin.shift
+    alpha = pin.opacity
+}
+
+/**
+ * [pin]'s part of a page ([content], which [modifier] keeps within the column's sides): over the parts after it,
+ * and, once the page is scrolled past where it is in the [column], drawn as far below its place as keeps it at the
+ * page's top, on the page's colour as wide as the page, so nothing shows through it.
+ */
+@Composable
+private fun StaysInSight(
+    pin: Pin,
+    column: Array<LayoutCoordinates?>,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    // Where it is laid out does not change as it sinks: only where it is drawn does.
+    val place = Modifier.onPlaced { box -> column[0]?.let { pin.placed(it.localPositionOf(box, Offset.Zero).y) } }
+    Box(Modifier.fillMaxWidth().zIndex(1f).then(place).testTag(PAGE_PART_TAG), propagateMinConstraints = true) {
+        Box(
+            Modifier
+                .graphicsLayer { translationY = pin.sunk }
+                .drawBehind { drawRect(Color(pin.color)) }
+                .then(modifier),
+            propagateMinConstraints = true,
+        ) {
+            content()
         }
     }
 }
@@ -178,7 +238,7 @@ fun PageParts(parts: List<PagePart>, top: PageTop, padding: PaddingValues, modif
  * stays where it was. Each part is measured as a View of the column was ([PageParts]).
  *
  * As the page comes on screen its first part (the page's top row) can be revealed apart, as AuroraMotion revealed
- * the first View of the column: [reveal].
+ * the first View of the column: [reveal]. A page with a [Pinned] part hears a swipe sideways all over its place.
  */
 class PageColumn(
     val parts: List<PagePart>,
@@ -195,7 +255,16 @@ class PageColumn(
     @Composable
     override fun Content() {
         top.Motion()
-        PageParts(parts, top, paddingOf(padding), Modifier.fillMaxWidth().verticalScroll(scroll))
+        val column = Modifier.fillMaxWidth().verticalScroll(scroll)
+        val pin = parts.firstNotNullOfOrNull { (it as? Pinned)?.pin }
+        if (pin == null) {
+            PageParts(parts, top, paddingOf(padding), column)
+            return
+        }
+        // All of the page's place (it is given the whole of it) hears a swipe sideways, under a short page too.
+        Box(Modifier.swipedSideways(pin), propagateMinConstraints = true) {
+            PageParts(parts, top, paddingOf(padding), column, scroll)
+        }
     }
 }
 

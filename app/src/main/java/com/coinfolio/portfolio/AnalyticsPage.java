@@ -40,6 +40,10 @@ final class AnalyticsPage {
             return 0;
         }
         AnalyticsViewModel model();
+        /** Whether the interface's motion is on: a tab opened comes in from its side. */
+        default boolean motion() {
+            return true;
+        }
         Portfolio.Asset asset(String coin);
         /** The prepared all-time portfolio chart, or null before it is ready. */
         PerformanceSeries.Frame portfolioAllTime();
@@ -105,6 +109,10 @@ final class AnalyticsPage {
             @Override public void loadLogo(String id,
                     kotlin.jvm.functions.Function1<? super android.graphics.Bitmap, kotlin.Unit> done) {
                 logos.load(id, done::invoke);
+            }
+
+            @Override public boolean motion() {
+                return host.motion();
             }
         });
         return analyticsHost;
