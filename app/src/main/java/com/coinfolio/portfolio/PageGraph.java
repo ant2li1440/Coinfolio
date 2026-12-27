@@ -333,14 +333,14 @@ final class PageGraph {
             @Override public Map<String,Integer> ranks(){return a.models.quotesModel().getRanks();}
             @Override public Map<String,PriceSource> sources(){return a.models.quotesModel().getSources();}
             @Override public Map<String,Long> quotedAt(){return a.models.quotesModel().getQuotedAt();}
-            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
-            @Override public List<Portfolio.Purchase> shownPurchases(){
-                return a.records.shownStoredLedger().purchases;
-            }
+            // The coin's operations are the stored ones and those worked out of the exchanges' histories.
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.countedPurchases();}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.countedOperations();}
+            @Override public List<Portfolio.Purchase> shownPurchases(){return a.records.shownLedger().purchases;}
             @Override public List<Portfolio.BalanceOperation> shownOperations(){
-                return a.records.shownStoredLedger().operations;
+                return a.records.shownLedger().operations;
             }
+            @Override public HeldRecords held(){return a.records.held();}
             @Override public AssetViewModel model(){return a.models.assetModel();}
             @Override public HeadingEye eye(){return a.amounts.headingEye();}
             @Override public void back(){a.go.returnToPreviousScreen();}

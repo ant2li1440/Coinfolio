@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
+import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.data.HeldRecords
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.ShownRecords
 import com.coinfolio.portfolio.ui.UiText
@@ -29,7 +31,11 @@ enum class Tone { TEXT, MUTED, POSITIVE, NEGATIVE }
 /** One number of the coin's statement, under the app's text [label]. */
 data class Figure(@StringRes val label: Int, val value: String, val tone: Tone = Tone.TEXT)
 
-/** One line of the coin's ledger, its kind the app's text [title]; exactly one of [purchase] and [operation] is set. */
+/**
+ * One line of the coin's ledger, its kind the app's text [title]. A record of the user's is one of [purchase] and
+ * [operation], to change or delete. One worked out of an exchange's history is neither: it says its exchange, and
+ * that it is the app's estimate when it is ([mark]), and nothing is done with it.
+ */
 data class LedgerLine(
     val key: String,
     @StringRes val title: Int,
@@ -39,10 +45,17 @@ data class LedgerLine(
     val tone: Tone,
     val purchase: Portfolio.Purchase? = null,
     val operation: Portfolio.BalanceOperation? = null,
+    val mark: UiText? = null,
 ) {
+    /** Whether the line is a record of the user's, which a tap opens. */
+    val opens: Boolean get() = purchase != null || operation != null
+
     /** Read by TalkBack for the whole line, in the language [context]'s app shows. */
-    fun description(context: Context): String =
-        Texts.get(context, R.string.ledger_line_said, Texts.get(context, title), date, amount)
+    fun description(context: Context): String = when (mark) {
+        null -> Texts.get(context, R.string.ledger_line_said, Texts.get(context, title), date, amount)
+        else -> Texts.get(context, R.string.ledger_line_held_said, Texts.get(context, title), date, amount,
+            mark.said(context))
+    }
 }
 
 data class AssetUiState(
@@ -78,22 +91,25 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
         val purchases: List<Portfolio.Purchase>, val operations: List<Portfolio.BalanceOperation>,
         val symbols: Symbols, val hidden: Boolean, val ready: Boolean,
         val shownPurchases: List<Portfolio.Purchase>, val shownOperations: List<Portfolio.BalanceOperation>,
+        val held: HeldRecords,
     )
 
     /**
      * New figures for [coin]: its [holding] (null while loading or without purchases), current
      * [quote] and position [value] (null when unknown), and the whole ledger: as stored, and as the pages show it
      * ([shownPurchases] and [shownOperations], in the same order, each at the rate of its day), for the amounts of its
-     * lines. Called on every rebuild, so formatting follows rounding, currency and the privacy switch.
+     * lines. The records among them that are worked out of the exchanges' histories are [held]'s. Called on every
+     * rebuild, so formatting follows rounding, currency and the privacy switch.
      */
     @Suppress("LongParameterList") // the page's figures, its ledger twice, and how to say them
     fun show(coin: String, holding: Portfolio.Holding?, quote: Double?, value: Double?,
              purchases: List<Portfolio.Purchase>, operations: List<Portfolio.BalanceOperation>,
              symbols: Symbols, hidden: Boolean, ready: Boolean,
              shownPurchases: List<Portfolio.Purchase> = purchases,
-             shownOperations: List<Portfolio.BalanceOperation> = operations) {
+             shownOperations: List<Portfolio.BalanceOperation> = operations,
+             held: HeldRecords = HeldRecords.NONE) {
         input = Input(coin, holding, quote, value, purchases, operations, symbols, hidden, ready,
-            shownPurchases, shownOperations)
+            shownPurchases, shownOperations, held)
         publish()
     }
 
@@ -109,10 +125,18 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
                 emptyList())
         } else {
             val ledger = ledger(i.coin, i.purchases, i.operations, i.symbols, i.hidden,
-                i.shownPurchases, i.shownOperations)
-            AssetUiState(i.coin, tab, h?.let { totals(it, f) } ?: emptyList(), null,
-                if (ledger.isEmpty()) R.string.no_coin_operations else null, ledger)
+                i.shownPurchases, i.shownOperations, i.held)
+            AssetUiState(i.coin, tab, h?.let { totals(it, f) } ?: emptyList(), null, ledgerNote(ledger, i), ledger)
         }
+    }
+
+    /** Over the ledger: that it is empty, or what its lines from the exchanges are, and its estimates. */
+    @StringRes
+    private fun ledgerNote(ledger: List<LedgerLine>, i: Input): Int? = when {
+        ledger.isEmpty() -> R.string.no_coin_operations
+        ledger.all { it.opens } -> null
+        i.held.estimates(i.coin) -> R.string.ledger_estimate_note
+        else -> R.string.ledger_held_note
     }
 
     /** The formatting rules of the page; every amount turns into dots while balances are hidden. */
@@ -174,13 +198,15 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
          * Every purchase and operation of [coin], newest first (the sort is stable: purchases first on a tie). Each
          * line says the amounts of its record as the pages show it ([shownPurchases] and [shownOperations], in the
          * order of [purchases] and [operations]: at the rate of its day) and keeps the stored record for editing.
+         * A record that is [held]'s, worked out of an exchange's history, is not to edit: its line says the exchange.
          */
         @Suppress("LongParameterList") // the ledger twice, and how to say it
         @JvmStatic
         fun ledger(coin: String, purchases: List<Portfolio.Purchase>,
                    operations: List<Portfolio.BalanceOperation>, symbols: Symbols,
                    hidden: Boolean, shownPurchases: List<Portfolio.Purchase> = purchases,
-                   shownOperations: List<Portfolio.BalanceOperation> = operations): List<LedgerLine> {
+                   shownOperations: List<Portfolio.BalanceOperation> = operations,
+                   held: HeldRecords = HeldRecords.NONE): List<LedgerLine> {
             val f = Fmt(hidden)
             val bought = ShownRecords(purchases, shownPurchases) { it.id }
             val moved = ShownRecords(operations, shownOperations) { it.id }
@@ -189,14 +215,21 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
                 val title = if (p.id.startsWith("swap_")) R.string.swap else R.string.purchase
                 lines += p.date to LedgerLine("p:" + p.id, title, Portfolio.displayDate(p.date),
                     "+" + f.quantity(p.quantity), purchaseDetail(p, bought.of(p), operations, symbols, f), Tone.TEXT,
-                    purchase = p)
+                    purchase = p.takeIf { held.source(it.id) == null }, mark = mark(held, p.id))
             }
             for (o in operations) if (o.coin == coin) {
                 lines += o.date to LedgerLine("o:" + o.id, title(o), Portfolio.displayDate(o.date),
                     f.signedQuantity(o.quantity), operationDetail(o, moved.of(o), f),
-                    if (o.quantity < 0) Tone.MUTED else Tone.TEXT, operation = o)
+                    if (o.quantity < 0) Tone.MUTED else Tone.TEXT,
+                    operation = o.takeIf { held.source(it.id) == null }, mark = mark(held, o.id))
             }
             return lines.sortedWith { a, b -> b.first.compareTo(a.first) }.map { it.second }
+        }
+
+        /** The exchange the record [id] is worked out of, and that it is an estimate; null for the user's own. */
+        private fun mark(held: HeldRecords, id: String): UiText? {
+            val exchange = held.source(id)?.let { UiText.Made(Exchanges.title(it)) } ?: return null
+            return if (held.estimate(id)) UiText.Resource(R.string.ledger_estimate_mark, listOf(exchange)) else exchange
         }
 
         /** What [p] cost, with the amounts of [shown], its record as the pages show it; a swap names the coin given. */

@@ -127,6 +127,7 @@
     <string name="held_too_note">Incl. %1$s on %2$s — may be counted twice</string>
     <!-- Under a coin whose exchange balance is already in its figures: where it is. %1$s: the exchanges. -->
     <string name="held_on_note">On %1$s</string>
+    <string name="held_on_estimate_note">On %1$s · purchase price estimated</string>
     <string name="held_row_said">Position %1$d. %2$s on %3$s. Value %4$s. %5$s. %6$s</string>
     <string name="open_exchange_said">Open exchange</string>
     <string name="open_asset_said">Open asset</string>
@@ -137,6 +138,7 @@
     <string name="coin_held_total_no_value">With what the portfolio records: %1$s.</string>
     <string name="coin_held_note">The purchase price of the coins on exchanges is unknown, so the position value, the result and the chart on this page come from the records alone.</string>
     <string name="coin_held_counted_note">These coins are already counted on this page: purchases and sales come from the exchange\'s history, and what the history lacks is estimated at that day\'s price.</string>
+    <string name="coin_held_estimates">Estimates are marked on the «Operations» tab.</string>
     <string name="coin_held_alone_note">The portfolio has no records of this coin: the position value is what the exchanges hold, at their price. The purchase price is unknown, so there is no result.</string>
     <string name="coin_held_twice">If the exchange holds the same coins that are recorded as purchases, they are counted twice in the portfolio value.</string>
     <string name="held_on_exchanges">%1$s on exchanges</string>
@@ -160,6 +162,10 @@
 
     <!-- A coin's page: its figures, notes and ledger. -->
     <string name="ledger_line_said">%1$s %2$s. %3$s. Edit or delete</string>
+    <string name="ledger_line_held_said">%1$s %2$s. %3$s. %4$s</string>
+    <string name="ledger_estimate_mark">%1$s · estimate</string>
+    <string name="ledger_held_note">Records that name an exchange come from its history. They cannot be changed here.</string>
+    <string name="ledger_estimate_note">Records that name an exchange come from its history. «Estimate»: the history has no trade, so that day\'s price is taken. They cannot be changed here.</string>
     <string name="asset_without_purchases">Asset without purchases</string>
     <string name="no_coin_operations">No operations for this coin yet.</string>
     <string name="realized_by_sales">Realised by sales</string>

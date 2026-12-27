@@ -59,6 +59,10 @@ final class PortfolioRows {
             return AssetList.of(snapshot(), Collections.emptyList(), ticker -> null, Collections.emptyMap());
         }
         PortfolioViewModel model();
+        /** Whether what was paid for [coin] is in part the app's estimate (HeldRecords.estimates); not by default. */
+        default boolean estimated(String coin) {
+            return false;
+        }
         Portfolio.Asset asset(String coin);
         Map<String, Double> quotes();
         /** The coin's recorded balance history; null without an account. */
@@ -333,13 +337,19 @@ final class PortfolioRows {
      * that what was paid for it is not known, or, without a price, that it is not in the value. A coin the portfolio
      * records too: how much of the row is theirs, and that it may be counted twice (the same coins may be recorded
      * as purchases). A coin whose records are those worked out of the exchanges' histories, and no other: where it
-     * is.
+     * is, and that what was paid for it is an estimate when a record of it is one.
      */
     private String heldNote(AssetLine line) {
         if (line.getHeld().isEmpty()) return null;
         if (!heldAlone(line)) {
-            if (line.getInRecords() && !line.getTwice())
-                return Texts.get(activity, R.string.held_on_note, exchanges(line, ", "));
+            if (line.getInRecords() && !line.getTwice()) {
+                // Said only when the records account for all the exchanges hold of it: what is added over them
+                // (an exchange not read through yet) was not paid for by anyone's estimate.
+                boolean estimated = line.getAdded().isEmpty() && line.getCoin() != null
+                        && host.estimated(line.getCoin());
+                return Texts.get(activity, estimated ? R.string.held_on_estimate_note : R.string.held_on_note,
+                        exchanges(line, ", "));
+            }
             return Texts.get(activity, R.string.held_too_note, quantity(line.getHeldQuantity(), line.getTicker()),
                     exchanges(line, ", "));
         }

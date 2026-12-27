@@ -3,6 +3,7 @@ package com.coinfolio.portfolio;
 import android.app.Activity;
 
 import com.coinfolio.portfolio.data.Exchanges;
+import com.coinfolio.portfolio.data.HeldRecords;
 import com.coinfolio.portfolio.data.PriceSource;
 import com.coinfolio.portfolio.domain.AssetLine;
 import com.coinfolio.portfolio.domain.ExchangeBalance;
@@ -72,12 +73,16 @@ final class CoinPage {
         default List<Portfolio.BalanceOperation> shownOperations() {
             return operations();
         }
+        /** Which of [purchases] and [operations] are worked out of the exchanges' histories; none by default. */
+        default HeldRecords held() {
+            return HeldRecords.NONE;
+        }
         AssetViewModel model();
         /** The control that shows or hides all amounts. */
         HeadingEye eye();
         /** Back to the portfolio (or the screen before). */
         void back();
-        /** [back] goes to the page of an exchange, where the coin was opened, not to the portfolio; false by default. */
+        /** Which of [purchases] and [operations] are worked out of the exchanges' histories; none by default. */
         default boolean backToExchange() {
             return false;
         }
@@ -190,7 +195,7 @@ final class CoinPage {
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
-                host.amountsHidden(), ready, host.shownPurchases(), host.shownOperations());
+                host.amountsHidden(), ready, host.shownPurchases(), host.shownOperations(), host.held());
         boolean operations = model.getTab() == AssetTab.OPERATIONS;
         String[] tabNames = {text(R.string.overview), text(R.string.operations)};
         PagePart tabs = kit.optionsPart(tabNames, operations ? 1 : 0, text(R.string.tab_said),
@@ -334,6 +339,8 @@ final class CoinPage {
         // Without a record of the coin the page's figures are the exchanges' own, and say so.
         note.append(text(line.getRecorded() == null ? R.string.coin_held_alone_note
                 : counted ? R.string.coin_held_counted_note : R.string.coin_held_note));
+        if (counted && line.getCoin() != null && host.held().estimates(line.getCoin()))
+            note.append(' ').append(text(R.string.coin_held_estimates));
         if (line.getTwice()) note.append(' ').append(text(R.string.coin_held_twice));
         return note.toString();
     }
