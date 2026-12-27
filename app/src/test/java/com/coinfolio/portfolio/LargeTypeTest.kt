@@ -134,10 +134,11 @@ class LargeTypeTest {
             val language = if (english) "en" else "ru"
             screen.start("light", english)
             for ((page, coin) in PANELS) {
-                screen.open(page, coin, emptyMap(), false, ::settle)
-                val name = "$language-${page.name.lowercase()}"
-                keep(name)
-                wrong += faults(name)
+                screen.openEachTab(page, coin, ::settle) { tab ->
+                    val name = "$language-${page.name.lowercase()}$tab"
+                    keep(name)
+                    wrong += faults(name)
+                }
             }
             for (section in SECTIONS) {
                 show(section)
@@ -166,7 +167,10 @@ class LargeTypeTest {
         /** How far down a page each picture kept in SCREENS_OUT is from the last: most of a screen. */
         private const val PAGE_PART = 0.7f
 
-        /** The pages opened as HistoryScreen opens them: the home page, a coin's page, «История» and «Аналитика». */
+        /**
+         * The pages opened as HistoryScreen opens them: the home page, a coin's page, «История» and «Аналитика»
+         * (each of its tabs).
+         */
         private val PANELS = listOf(
             Page.HOME to null,
             Page.COIN to HistoryScreen.COIN,

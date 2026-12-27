@@ -6,6 +6,9 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.ViewModelProvider
+import com.coinfolio.portfolio.ui.analytics.AnalyticsTabs
+import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.google.firebase.FirebaseApp
 import java.time.Duration
 import org.junit.After
@@ -118,8 +121,14 @@ class TabPlaceTest {
         settle()
     }
 
+    /** «Аналитика» on its tab of the coins, which is long enough to scroll on this window. */
+    private fun onLongTab() {
+        ViewModelProvider(fixture.activity)[AnalyticsViewModel::class.java].tab = AnalyticsTabs.COINS
+    }
+
     /** [tab] dragged up: a text in the middle of the window, and where it is then. */
     private fun scrolled(tab: String): Place {
+        onLongTab()
         var root = show(tab)
         val before = middle(root)
         drag(root, DRAG_PX)
@@ -151,6 +160,9 @@ class TabPlaceTest {
             // account they were saved for and opens the restored tab: the saved state is read again once the
             // fixture's account is in, and the tab is opened.
             (fixture.get("saved") as SavedScreen).restore(state)
+            // An account coming in puts «Аналитика» back on its first tab, the same account too: the tab is not
+            // what is restored here, the place on it is.
+            onLongTab()
             val root = show(tab)
             assertEquals("$tab: «${place.text}» where it was", place.top, where(root, place.text))
         }

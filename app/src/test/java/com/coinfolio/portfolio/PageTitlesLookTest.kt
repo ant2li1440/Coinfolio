@@ -8,6 +8,9 @@ import android.os.Looper
 import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.ViewModelProvider
+import com.coinfolio.portfolio.ui.analytics.AnalyticsTabs
+import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.coinfolio.portfolio.ui.kit.PAGE_PART_TAG
 import com.google.firebase.FirebaseApp
 import java.io.File
@@ -68,6 +71,8 @@ class PageTitlesLookTest {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()
         fixture.seed()
+        // «Аналитика» on the tab its history is on.
+        ViewModelProvider(fixture.activity)[AnalyticsViewModel::class.java].tab = AnalyticsTabs.DYNAMICS
         // The charts are calculated anew each hour: with their clock held, a new hour does not recalculate them.
         val now = System.currentTimeMillis()
         fixture.set("chartClock", LongSupplier { now })

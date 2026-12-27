@@ -16,6 +16,7 @@ import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.ui.analytics.AnalyticsPlace
+import com.coinfolio.portfolio.ui.analytics.AnalyticsTabs
 import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
@@ -25,6 +26,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
 import java.time.YearMonth
+import java.util.function.BooleanSupplier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,8 +42,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * «Аналитика»: the page before and after the ledger loads, updates in place, preparing it ahead, and the coins'
- * logos in its coin table.
+ * «Аналитика»: the page before and after the ledger loads, its tabs and what each shows, updates in place,
+ * preparing it ahead, and the coins' logos in its coin table.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -84,9 +86,11 @@ class AnalyticsPageTest {
             override fun home() = home
             override fun touching() = touching
             override fun eye() = HeadingEye(EyeLook(false, false, 0)) {}
-            override fun history(title: String, top: Int): PagePart = object : PagePart {
+            override fun history(title: String, top: Int, shown: BooleanSupplier): PagePart = object : PagePart {
                 @Composable
-                override fun Content() = BasicText(title)
+                override fun Content() {
+                    if (shown.asBoolean) BasicText(title)
+                }
             }.also { charts += it }
             override fun openAsset(coin: String) {}
         })
@@ -110,8 +114,11 @@ class AnalyticsPageTest {
         return UiNodes.texts(v).map { it.value }
     }
 
-    /** The page as the frame draws it: its parts in one Compose view, a new one each time it is drawn. */
-    private fun shown(): PageView {
+    /**
+     * The page as the frame draws it, on [tab]: its parts in one Compose view, a new one each time it is drawn.
+     */
+    private fun shown(tab: Int = AnalyticsTabs.OVERVIEW): PageView {
+        model.tab = tab
         val parts = mutableListOf<PagePart>()
         page.addTo(parts)
         val view = partsView(activity, parts)
@@ -119,6 +126,11 @@ class AnalyticsPageTest {
         shadowOf(Looper.getMainLooper()).idle()
         drawn = view
         return view
+    }
+
+    /** A tap on the tab named [title] of the page drawn in [content]. */
+    private fun open(content: View, title: String) {
+        UiNodes.find(content, title)!!.click()
     }
 
     /** The page last drawn by [shown]. */
@@ -136,14 +148,77 @@ class AnalyticsPageTest {
         assertFalse(page.refreshInPlace())
     }
 
-    @Test fun theSummaryChartAndDetailsFollowTheTitle() {
+    @Test fun theTabsSummaryChartAndDetailsFollowTheTitle() {
         val content = shown()
         val compose = page.analyticsHost()
-        assertEquals(4, content.parts.size)
-        assertSame(compose.summary, content.parts[1])
-        assertSame("The history goes between them", charts.single(), content.parts[2])
-        assertTrue("Under its title", "История портфеля" in texts(content))
-        assertSame(compose.details, content.parts[3])
+        assertEquals(5, content.parts.size)
+        assertSame(compose.tabs, content.parts[1])
+        assertSame(compose.summary, content.parts[2])
+        assertSame("The history goes between them", charts.single(), content.parts[3])
+        assertSame(compose.details, content.parts[4])
+    }
+
+    /**
+     * Each tab is a short page of its own: the overview has the result and its figures, «Динамика» the history and
+     * the months, «Состав» the allocation and the places, «Монеты» the contribution and the table; nothing of
+     * another tab is on the page. A tap on a tab opens it, and the page stays the one shown.
+     */
+    @Test fun eachTabShowsItsOwnPartOfThePage() {
+        months = listOf(MonthProfit(2026, 5, -800.0, false), MonthProfit(2026, 6, 5_000.0, false))
+        places = listOf(AnalyticsPlace(null, 60_000.0, 49.6247), AnalyticsPlace("Binance", 60_907.5, 50.3753))
+        val content = shown()
+        val titles = mapOf(
+            "Обзор" to listOf("РЕЗУЛЬТАТ ПОРТФЕЛЯ"),
+            "Динамика" to listOf("История портфеля", "Прибыль по месяцам"),
+            "Состав" to listOf("Распределение", "Где лежит"),
+            "Монеты" to listOf("Вклад в результат", "Монеты"),
+        )
+        val every = titles.values.flatten()
+        assertEquals(titles.keys.toList(), texts(content).subList(1, 1 + titles.size))
+        titles.entries.forEachIndexed { index, (tab, own) ->
+            if (index > 0) open(content, tab)
+            idleFor(FRAME)
+            // Without the row of tabs: «Монеты» is both a tab and the title of the coins' table.
+            val under = texts(content).drop(1 + titles.size)
+            assertEquals("On «$tab»", own, under.filter { it in every })
+            assertEquals(index, model.tab)
+            val chosen = UiNodes.all(content, true).filter { it.selected && it.description in titles.keys }
+            assertEquals("The tab open is the one said as chosen", listOf(tab), chosen.map { it.description })
+            assertTrue("The page is still the one shown", page.analyticsHost().isShowing)
+        }
+        open(content, "Обзор")
+        idleFor(FRAME)
+        assertTrue("РЕЗУЛЬТАТ ПОРТФЕЛЯ" in texts(content))
+    }
+
+    /** Which tab is open is kept for the page drawn again, and another account starts from the overview. */
+    @Test fun theTabOpenIsKeptUntilAnotherAccount() {
+        shown(AnalyticsTabs.COINS)
+        val parts = mutableListOf<PagePart>()
+        page.addTo(parts)
+        assertEquals(AnalyticsTabs.COINS, model.tab)
+        page.reset()
+        assertEquals(AnalyticsTabs.OVERVIEW, model.tab)
+    }
+
+    /**
+     * A portfolio without a coin: the tabs of the coins say so rather than be blank; the overview has its figures
+     * and «Динамика» the history's own word.
+     */
+    @Test fun aTabWithNothingToShowSaysSo() {
+        val none = PortfolioAnalytics.calculate(Portfolio.holdings(emptyList()), emptyMap(), emptyMap())
+        val content = shown(AnalyticsTabs.COMPOSITION)
+        page.analyticsHost().update(AnalyticsViewModel.state(none, { Portfolio.asset(it) }, false, null), kit.palette)
+        idleFor(FRAME)
+        assertEquals(listOf(EMPTY), texts(content).drop(TABS_END))
+        open(content, "Монеты")
+        idleFor(FRAME)
+        assertEquals(listOf(EMPTY), texts(content).drop(TABS_END))
+        for (other in listOf("Обзор", "Динамика")) {
+            open(content, other)
+            idleFor(FRAME)
+            assertFalse("Not on «$other»", EMPTY in texts(content))
+        }
     }
 
     /**
@@ -159,9 +234,9 @@ class AnalyticsPageTest {
             MonthProfit(2025, 10, 500.0, false), MonthProfit(2025, 11, 1_500.0, true),
             MonthProfit(2025, 12, -3_000.0, true), MonthProfit(2026, 1, 5_200.0, false),
         )
-        val content = shown()
+        val content = shown(AnalyticsTabs.DYNAMICS)
         val texts = texts(content)
-        val section = texts.subList(texts.indexOf("Прибыль по месяцам"), texts.indexOf("Распределение"))
+        val section = texts.subList(texts.indexOf("Прибыль по месяцам"), texts.size)
         val expected = listOf(
             "Прибыль по месяцам",
             "Сколько каждый месяц прибавил к результату портфеля или отнял от него; текущий месяц — на сейчас. " +
@@ -198,9 +273,9 @@ class AnalyticsPageTest {
      */
     @Test fun monthsCountedWholeAreNotCalledApproximate() {
         months = listOf(MonthProfit(2026, 5, -800.0, false), MonthProfit(2026, 6, 5_000.0, false))
-        val content = shown()
+        val content = shown(AnalyticsTabs.DYNAMICS)
         val texts = texts(content)
-        val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.indexOf("Распределение"))
+        val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.size)
         val amounts = listOf(-800.0, 5_000.0, 4_200.0).map(Formats::signedMoney)
         val over = listOf("2 месяца · май 2026 – июн 2026", amounts.last())
         assertEquals(over + listOf("май", "2026", "июн", "май", "июн", "Итого", "2026") + amounts, section)
@@ -216,8 +291,8 @@ class AnalyticsPageTest {
     @Test fun ofManyMonthsTheLastTwelveHaveBars() {
         months = (0 until MANY_MONTHS).map { YearMonth.of(2024, 11).plusMonths(it.toLong()) }
             .map { MonthProfit(it.year, it.monthValue, 100.0, false) }
-        val texts = texts(shown())
-        val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.indexOf("Распределение"))
+        val texts = texts(shown(AnalyticsTabs.DYNAMICS))
+        val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.size)
         val bars = "мар, 2025, апр, май, июн, июл, авг, сен, окт, ноя, дек, янв, 2026, фев".split(", ")
         val over = listOf("1 год · мар 2025 – фев 2026", Formats.signedMoney(1_200.0))
         assertEquals(over + bars + PINCH_HINT, section.take(over.size + bars.size + 1))
@@ -235,7 +310,7 @@ class AnalyticsPageTest {
      */
     @Test fun ofMoreThanThreeYearsTheLatestThreeAreFirstSeen() {
         months = (2023..2026).map { MonthProfit(it, 1, 700.0, false) }
-        val content = shown()
+        val content = shown(AnalyticsTabs.DYNAMICS)
         // Where each text is laid out, seen or not: the page is longer than the window.
         val texts = UiNodes.texts(content, whole = true)
         val names = texts.first { it.value == "Итого" }.bounds
@@ -251,7 +326,7 @@ class AnalyticsPageTest {
     /** Three years share the width, from the months' names to the page's edge: there is nothing to move. */
     @Test fun threeYearsAreAllSeen() {
         months = (2024..2026).map { MonthProfit(it, 1, 700.0, false) }
-        val content = shown()
+        val content = shown(AnalyticsTabs.DYNAMICS)
         val texts = UiNodes.texts(content, whole = true)
         val seen = (2024..2026).map { columnOf(it, texts) }
         assertEquals("From the names: $seen", texts.first { it.value == "Итого" }.bounds.right, seen.first().left)
@@ -276,7 +351,7 @@ class AnalyticsPageTest {
             AnalyticsPlace("Binance", 50_902.5, 42.1004),
             AnalyticsPlace("OKX", 10_005.0, 8.2749),
         )
-        val content = shown()
+        val content = shown(AnalyticsTabs.COMPOSITION)
         val texts = texts(content)
         assertTrue("Under the coins' shares: $texts", texts.indexOf("Распределение") < texts.indexOf("Где лежит"))
         val lines = listOf(
@@ -302,7 +377,7 @@ class AnalyticsPageTest {
     /** A portfolio that is all on its exchanges: the records are no line of it. */
     @Test fun aPortfolioAllOnExchangesNamesNoRecords() {
         places = listOf(AnalyticsPlace("Binance", 50_902.5, 83.5735), AnalyticsPlace("OKX", 10_005.0, 16.4265))
-        val texts = texts(shown())
+        val texts = texts(shown(AnalyticsTabs.COMPOSITION))
         val from = texts.indexOf("Где лежит")
         assertEquals(
             listOf("Binance", Formats.money(50_902.5), Formats.percent(83.5735), "OKX", Formats.money(10_005.0),
@@ -314,17 +389,17 @@ class AnalyticsPageTest {
 
     /** With all of the value in one place there is nothing to tell apart, and the page says nothing of places. */
     @Test fun withoutPlacesNothingIsSaidOfThem() {
-        val texts = texts(shown())
+        val texts = texts(shown(AnalyticsTabs.COMPOSITION))
         assertFalse("Где лежит" in texts)
         assertFalse("Стоимость портфеля" in texts)
         assertTrue("Распределение" in texts)
     }
 
-    /** Before the history is counted there are no months: the page goes from its chart to «Распределение». */
+    /** Before the history is counted there are no months: under the chart «Динамика» has nothing more. */
     @Test fun withoutMonthsNothingIsSaidOfThem() {
-        val texts = texts(shown())
+        val texts = texts(shown(AnalyticsTabs.DYNAMICS))
         assertFalse("Прибыль по месяцам" in texts)
-        assertTrue("Распределение" in texts)
+        assertEquals("История портфеля", texts.last())
     }
 
     @Test fun newQuotesUpdateTheShownPageInPlaceOnly() {
@@ -376,20 +451,20 @@ class AnalyticsPageTest {
     }
 
     @Test fun theBarsGrowOnceAndNotAgainWhenThePageIsDrawnAgain() {
-        shown()
+        shown(AnalyticsTabs.COINS)
         val bar = page.analyticsHost().bars.at(0)
         idleFor(BARS_GROWN)
         val grown = bar.value
         assertTrue("The bar grew", grown > 0f)
-        // A period tapped, the chart calculated: the page is drawn again in a new view.
-        shown()
+        // New quotes away from the page: it is drawn again in a new view.
+        shown(AnalyticsTabs.COINS)
         assertSame("The same width goes on", bar, page.analyticsHost().bars.at(0))
         idleFor(FRAME)
         assertEquals("Not grown again from nothing", grown, bar.value, 0f)
     }
 
     @Test fun barsHiddenWithTheAmountsGrowAgainWhenShown() {
-        shown()
+        shown(AnalyticsTabs.COINS)
         idleFor(BARS_GROWN)
         val grown = page.analyticsHost().bars.at(0)
         val hidden = AnalyticsViewModel.state(snapshot, { coin -> Portfolio.asset(coin) }, true, null)
@@ -411,7 +486,7 @@ class AnalyticsPageTest {
     @Test fun theCoinTableShowsTheCoinsLetterWhileItHasNoLogo() {
         logos.close()
         logos = CoinLogoLoader(activity).apply { close() }
-        shown()
+        shown(AnalyticsTabs.COINS)
         assertTrue("₿" in details())
     }
 
@@ -421,7 +496,7 @@ class AnalyticsPageTest {
         val logo = Bitmap.createBitmap(LOGO_PIXELS, LOGO_PIXELS, Bitmap.Config.ARGB_8888)
             .apply { eraseColor(Color.MAGENTA) }
         FileOutputStream(File(cache, "bitcoin.img")).use { logo.compress(Bitmap.CompressFormat.PNG, FULL, it) }
-        shown()
+        shown(AnalyticsTabs.COINS)
         var waited = 0
         while ("₿" in details() && waited < WAIT_STEPS) {
             Thread.sleep(STEP_MS)
@@ -443,6 +518,12 @@ class AnalyticsPageTest {
 
         /** A frame or two. */
         const val FRAME = 50L
+
+        /** How many of the page's texts are its title and the row of tabs. */
+        const val TABS_END = 5
+
+        /** What a tab says that has nothing to show yet. */
+        const val EMPTY = "Здесь появятся данные после первой покупки."
 
         /** More months than there are bars for. */
         const val MANY_MONTHS = 16

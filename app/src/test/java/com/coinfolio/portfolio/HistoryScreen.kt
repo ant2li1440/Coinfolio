@@ -5,7 +5,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.lifecycle.ViewModelProvider
 import com.coinfolio.portfolio.data.AutomaticHistory
+import com.coinfolio.portfolio.ui.analytics.AnalyticsTabs
+import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel
 import com.google.firebase.FirebaseApp
 import java.time.Duration
@@ -30,6 +33,9 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
     private var controller: ActivityController<MainActivity>? = null
     val fixture = ScreensVisualTest()
     private val zone: TimeZone = TimeZone.getDefault()
+
+    /** The tab «Аналитика» is opened on (AnalyticsTabs): the history panel's, until a test asks for another. */
+    var tab = AnalyticsTabs.DYNAMICS
 
     /** How the charts are calculated in this activity, so a page that holds the calculation can give it back. */
     private lateinit var calculation: Any
@@ -158,6 +164,7 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
                 fixture.invoke("render")
             }
             Page.ANALYTICS -> {
+                ViewModelProvider(fixture.activity)[AnalyticsViewModel::class.java].tab = tab
                 fixture.set("selectedSection", "analytics")
                 fixture.invoke("render")
             }
@@ -172,10 +179,31 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
         }
         settle()
         if (!held) {
-            // The chart is calculated off the main thread, then the page is drawn again with it.
+            // The chart is calculated off the main thread, then the page is drawn again with it. A tab of «Аналитика»
+            // without the panel says nothing of the wait: the calculation is asked whether it has answered.
             waitFor { holding(fixture.activity.window.decorView, shownText(PREPARING)) == null }
+            waitFor { fixture.get("pendingChart") == null }
             settle()
         }
+    }
+
+    /**
+     * Opens [page] as [open] does, once for each of its tabs («Аналитика» has four; another page is one), and after
+     * each runs [each] with what tells the tab in a name: nothing for a page without tabs.
+     */
+    fun openEachTab(page: Page, coin: String?, settle: () -> Unit, each: (String) -> Unit) {
+        if (page != Page.ANALYTICS) {
+            open(page, coin, emptyMap(), false, settle)
+            each("")
+            return
+        }
+        val first = tab
+        for (index in AnalyticsTabs.TITLES.indices) {
+            tab = index
+            open(page, coin, emptyMap(), false, settle)
+            each("-tab$index")
+        }
+        tab = first
     }
 
     companion object {

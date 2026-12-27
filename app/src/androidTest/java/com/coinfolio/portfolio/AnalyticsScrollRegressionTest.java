@@ -17,7 +17,10 @@ import java.util.List;
 
 import static org.junit.Assert.*;
 
-/** Analytics is one scrolling page (Compose sections and the history chart); it keeps its place. */
+/**
+ * A tab of Analytics is one scrolling page (on «Динамика», the fixture's: the history chart and the months);
+ * it keeps its place.
+ */
 @RunWith(AndroidJUnit4.class)
 public final class AnalyticsScrollRegressionTest extends AuroraScreenshotTest {
     @Test public void rebuildsAnalyticsAtTheBottomWithoutJumping() throws Exception {

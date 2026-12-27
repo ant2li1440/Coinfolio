@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,8 +38,8 @@ import kotlin.math.roundToInt
  * one around the panel. All of it is given before the panel is placed on the page (HistoryCharts fills it); the
  * controls, the chart and its status are given again as two fingers stretch the chart.
  *
- * The panel is a part of a page drawn as one Compose view ([PagePart]), [top] dp under what is over it. It says
- * where it is in the view that draws it ([bounds]).
+ * The panel is a part of a page drawn as one Compose view ([PagePart]), [top] dp under what is over it, always or
+ * while its page says ([shownWhen]). It says where it is in the view that draws it ([bounds]).
  */
 internal class HistoryPanel(
     controls: HistoryControlRows,
@@ -58,6 +59,9 @@ internal class HistoryPanel(
     private var note: Line? = null
     private var surface: Drawable? = null
     private var topDp = 0
+
+    /** Whether the panel is drawn: always, until its page says when ([shownWhen]). */
+    private var shown = BooleanSupplier { true }
 
     /** Where the panel and its inside are in the view that draws it, in its pixels, once they are laid out. */
     private var outer: Rect? = null
@@ -110,6 +114,14 @@ internal class HistoryPanel(
         topDp = dp
     }
 
+    /**
+     * The panel drawn only while [shown] says so (on its tab of «Аналитика»): otherwise it takes no room on its
+     * page and is nowhere in it ([bounds] is null).
+     */
+    fun shownWhen(shown: BooleanSupplier) {
+        this.shown = shown
+    }
+
     /** A note under the controls, in place of the chart. */
     fun note(text: String, size: Int, color: Int) {
         note = Line(text, size, color)
@@ -122,6 +134,13 @@ internal class HistoryPanel(
     }
 
     @Composable override fun Content() {
+        if (!shown.asBoolean) {
+            SideEffect {
+                outer = null
+                inner = null
+            }
+            return
+        }
         val card = surface
         val place = if (card == null) Modifier else Modifier.kitBackground(card).padding(kitPixels(CARD_INSET_DP))
         val above = if (topDp > 0) Modifier.padding(top = kitPixels(topDp)) else Modifier

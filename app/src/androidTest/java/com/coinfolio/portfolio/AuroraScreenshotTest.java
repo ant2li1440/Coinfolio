@@ -756,6 +756,10 @@ public class AuroraScreenshotTest {
         Field assetRecordsField = ethHistory.getClass().getDeclaredField("records");
         assetRecordsField.setAccessible(true); assetRecordsField.set(ethHistory, assetRecords);
         set("selectedSection", "portfolio"); set("selectedCoinId", null); set("assetHistoryCoin", null);
+        // «Аналитика» opens on the tab with the portfolio's history («Динамика»): these tests look at its chart.
+        new androidx.lifecycle.ViewModelProvider(activity)
+                .get(com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel.class)
+                .setTab(com.coinfolio.portfolio.ui.analytics.AnalyticsTabs.DYNAMICS);
         {
             java.time.LocalDate first=java.time.LocalDate.of(2026,10,1);
             java.util.Map<String,Map<String,Double>> diary=new java.util.LinkedHashMap<>();

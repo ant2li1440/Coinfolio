@@ -17,6 +17,7 @@ import com.coinfolio.portfolio.domain.*;
 import android.app.Dialog;
 import com.google.firebase.auth.*;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 /**
  * Builds the pages and their parts once, wiring each to the activity through its Host. The pages
@@ -304,9 +305,10 @@ final class PageGraph {
             @Override public boolean home() { return a.nav.home(); }
             @Override public boolean touching() { return a.renders.touching(); }
             @Override public HeadingEye eye() { return a.amounts.headingEye(); }
-            @Override public PagePart history(String title, int top) {
+            @Override public PagePart history(String title, int top, BooleanSupplier shown) {
                 HistoryPanel panel = a.services.history().panel(null, title, Collections.emptyList());
                 panel.top(top);
+                panel.shownWhen(shown);
                 return panel;
             }
             @Override public void openAsset(String coin) { a.go.openAsset(coin); }
