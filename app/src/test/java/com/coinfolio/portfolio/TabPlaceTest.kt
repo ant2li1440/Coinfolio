@@ -160,8 +160,8 @@ class TabPlaceTest {
             // account they were saved for and opens the restored tab: the saved state is read again once the
             // fixture's account is in, and the tab is opened.
             (fixture.get("saved") as SavedScreen).restore(state)
-            // An account coming in puts «Аналитика» back on its first tab, the same account too: the tab is not
-            // what is restored here, the place on it is.
+            // No account is signed in here, so the screen made again began signed out, and that put «Аналитика»
+            // back on its first tab. A signed-in account's tab is kept (AnalyticsKeptTest); here it is the place.
             onLongTab()
             val root = show(tab)
             assertEquals("$tab: «${place.text}» where it was", place.top, where(root, place.text))

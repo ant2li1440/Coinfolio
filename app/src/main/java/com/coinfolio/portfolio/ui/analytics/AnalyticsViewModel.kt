@@ -57,7 +57,7 @@ fun interface Assets { fun of(coin: String): Portfolio.Asset }
 /**
  * The analytics tab: the figures it shows and every choice made on it (sort, modes, open
  * sections). The choices are Compose state, so the screen follows them, and are kept in the
- * saved state, so they survive rotation and process death.
+ * saved state, so they survive rotation and process death for the account they were made for.
  */
 class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
     /** Current figures; null until the ledger is loaded. Rebuilt from the ledger, never saved. */
@@ -85,9 +85,17 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
     var monthsShown by saved("monthsShown", MonthsWindow.LAST_YEAR.count)
     var monthsBack by saved("monthsBack", MonthsWindow.LAST_YEAR.back)
 
-    /** Back to the defaults, as after switching accounts. */
-    fun reset() {
+    /**
+     * An account comes in: its figures are counted anew. The choices go back to the defaults, unless they are
+     * [kept]: the account is the one they were made for, its screen made again (the phone turned, the app closed
+     * by the system and opened again).
+     */
+    fun reset(kept: Boolean) {
         data = null
+        if (!kept) forgetChoices()
+    }
+
+    private fun forgetChoices() {
         tab = AnalyticsTabs.OVERVIEW
         sort = 0
         sortAscending = false

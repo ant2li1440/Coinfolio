@@ -118,10 +118,13 @@ final class AnalyticsPage {
         return analyticsHost;
     }
 
-    /** Another account: the Compose screen and its prepared copy are dropped. */
-    void reset() {
+    /**
+     * An account comes in: the Compose screen and its prepared copy are dropped. The page's choices are [kept] for
+     * the account they were made for, when its screen is made again.
+     */
+    void reset(boolean kept) {
         analyticsHost = null;
-        host.model().reset();
+        host.model().reset(kept);
         analyticsWarm = false;
         warm.cancel();
         dropAhead();

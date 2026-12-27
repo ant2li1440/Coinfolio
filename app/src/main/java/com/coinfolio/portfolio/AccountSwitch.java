@@ -37,11 +37,13 @@ final class AccountSwitch {
             PriceAlertWork.schedule(a);
         }
         a.motion.settle();
-        a.tabs.reset(restoreUiPending && uid != null && uid.equals(restoredUiUid));
+        // The screen was saved for this account and is made again: what was chosen on it is kept.
+        final boolean same = restoreUiPending && uid != null && uid.equals(restoredUiUid);
+        a.tabs.reset(same);
         a.pages.homeSummary().reset();
         a.pages.portfolioRows().reset();
         final long generation = account.next();
-        a.pages.analyticsPage().reset();
+        a.pages.analyticsPage().reset(same);
         a.records.otherAssets.clear();
         a.services.history().resetAccount();
         a.dialogs().dismissAll();
@@ -64,7 +66,7 @@ final class AccountSwitch {
         nav.assetHistoryCoin = null;
         a.models.quotesModel().markIdle();
         a.models.quotesModel().setError(null);
-        if (restoreUiPending && uid != null && uid.equals(restoredUiUid)) {
+        if (same) {
             nav.selectedCoinId = Portfolio.validCoinId(restoredCoin) ? restoredCoin : null;
         } else {
             // A form of the signed-out screen is kept while the screen is still signed out; any other form goes.

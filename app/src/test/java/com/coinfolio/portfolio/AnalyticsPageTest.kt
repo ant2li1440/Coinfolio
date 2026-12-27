@@ -197,13 +197,19 @@ class AnalyticsPageTest {
         assertTrue("РЕЗУЛЬТАТ ПОРТФЕЛЯ" in texts(content))
     }
 
-    /** Which tab is open is kept for the page drawn again, and another account starts from the overview. */
+    /**
+     * Which tab is open is kept for the page drawn again and for the same account's screen made again; another
+     * account starts from the overview.
+     */
     @Test fun theTabOpenIsKeptUntilAnotherAccount() {
         shown(AnalyticsTabs.COINS)
         val parts = mutableListOf<PagePart>()
         page.addTo(parts)
         assertEquals(AnalyticsTabs.COINS, model.tab)
-        page.reset()
+        page.reset(true)
+        assertEquals("The same account, its screen made again", AnalyticsTabs.COINS, model.tab)
+        assertNull("Its figures are counted anew", model.data)
+        page.reset(false)
         assertEquals(AnalyticsTabs.OVERVIEW, model.tab)
     }
 
@@ -433,7 +439,7 @@ class AnalyticsPageTest {
         assertEquals("Unseen", View.INVISIBLE, ahead.visibility)
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, ahead.importantForAccessibility)
         assertFalse("Composed ahead is not the page shown", page.analyticsHost().isShowing)
-        page.reset()
+        page.reset(false)
         assertFalse(page.warmed())
         assertEquals("Another account drops the prepared screen", before, decor().childCount)
         assertNull(ahead.parent)
