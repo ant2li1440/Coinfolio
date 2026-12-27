@@ -24,6 +24,18 @@ internal class BinanceClient(private val c: Credentials) : Exchanges.Client {
         if (server > 0) offset = server - System.currentTimeMillis()
     }
 
+    /** A signed GET of [path] with [params], at the server's time. */
+    internal fun get(path: String, params: String): String {
+        if (offset == 0L) syncClock()
+        return signed("GET", path, params)
+    }
+
+    /** Every pair Binance has a price for, as it names them ("BTCUSDT"). */
+    internal fun symbols(): Set<String> {
+        val all = JSONArray(request("$BINANCE_API/api/v3/ticker/price", "GET", emptyMap(), BINANCE))
+        return (0 until all.length()).mapTo(HashSet()) { all.getJSONObject(it).optString("symbol") }
+    }
+
     private fun signed(method: String, path: String, params: String = ""): String {
         val query = (if (params.isEmpty()) "" else "$params&") +
             "recvWindow=10000&timestamp=${System.currentTimeMillis() + offset}"
