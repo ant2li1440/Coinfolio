@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio
 
 import android.app.Activity
-import android.app.DatePickerDialog
 import android.app.Dialog
 import android.content.DialogInterface
 import com.coinfolio.portfolio.data.Correction
@@ -23,9 +22,6 @@ import com.coinfolio.portfolio.ui.kit.KitKeyboard
 import com.coinfolio.portfolio.ui.kit.KitLineText
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.util.Locale
 import java.util.function.Supplier
 
 /**
@@ -40,9 +36,6 @@ class EstimateForms(private val activity: Activity, private val look: Supplier<F
 
         /** Shows a form with fields, as the app shows its forms. */
         fun showForm(dialog: Dialog)
-
-        /** Shows a dialog of Android's own: the date picker. */
-        fun show(dialog: Dialog)
 
         /** What the exchanges add to the open portfolio's records. */
         fun held(): HeldRecords
@@ -85,7 +78,9 @@ class EstimateForms(private val activity: Activity, private val look: Supplier<F
         val parts = listOf(
             KitForm.remark(said(R.string.estimate_came_note, of, bought.quantity, symbol), NOTE, FormTone.MUTED, false),
             KitDates.part(text(R.string.purchase_date), DateFields.boxes(activity, date, LocalDate.parse(limit)),
-                DateFields.calendar(activity) { pickDate(date, LocalDate.parse(limit)) }),
+                DateFields.calendar(activity) {
+                    DateFields.pick(activity, host.question(), look.get(), date, LocalDate.parse(limit))
+                }),
             KitForm.field(Texts.get(activity, R.string.price_per_one_usd, symbol), price, NO_WORDS,
                 KitKeyboard.DECIMAL),
             KitForm.line(error, SMALL, FormTint(FormTone.NEGATIVE), false),
@@ -154,21 +149,6 @@ class EstimateForms(private val activity: Activity, private val look: Supplier<F
         text(R.string.estimate_price_wrong)
     } catch (refused: IllegalArgumentException) {
         refused.message
-    }
-
-    /** Opens the date picker on the date in [field] ([limit] if it does not parse), with no day after [limit]. */
-    private fun pickDate(field: KitFieldState, limit: LocalDate) {
-        val shown = try {
-            LocalDate.parse(Portfolio.parseDisplayDate(field.text.trim()))
-        } catch (ignored: IllegalArgumentException) {
-            limit
-        }
-        val picker = DatePickerDialog(activity,
-            { _, year, month, day -> field.fill(String.format(Locale.ROOT, "%02d-%02d-%04d", day, month + 1, year)) },
-            shown.year, shown.monthValue - 1, shown.dayOfMonth)
-        val last = limit.atTime(LocalTime.MAX).atZone(ZoneId.systemDefault())
-        picker.datePicker.maxDate = last.toInstant().toEpochMilli()
-        host.show(picker)
     }
 
     private fun text(id: Int) = Texts.get(activity, id)

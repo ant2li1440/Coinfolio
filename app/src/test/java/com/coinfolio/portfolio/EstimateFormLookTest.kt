@@ -53,7 +53,6 @@ class EstimateFormLookTest {
     private val forms = EstimateForms(activity, { kit.formLook() }, object : EstimateForms.Host {
         override fun question(): KitDialog.Builder = dialogs.question()
         override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
-        override fun show(dialog: Dialog) = dialogs.show(dialog)
         override fun held() = HELD
         override fun symbol(coin: String) = "ETH"
         override fun requireRevealed() = true

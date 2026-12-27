@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio
 
-import android.app.DatePickerDialog
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Looper
@@ -293,13 +292,10 @@ class BalanceFormTest {
         tap(dialog, DATE)
         assertTrue(UiNodes.find(dialog.window!!.decorView, "Выбрать дату")!!.click())
         settle()
-        val picker = ShadowDialog.getLatestDialog() as DatePickerDialog
-        val opened = picker.datePicker.let { listOf(it.year, it.month + 1, it.dayOfMonth) }
-        assertEquals("At the date in the field", listOf(2026, 3, 15), opened)
-        assertTrue("Up to today", picker.datePicker.maxDate <= System.currentTimeMillis())
-        picker.updateDate(2026, 1, 1)
-        picker.getButton(DatePickerDialog.BUTTON_POSITIVE).performClick()
-        settle()
+        val calendar = ShadowDialog.getLatestDialog()
+        assertEquals("At the date in the field", "2026-03-15", UiCalendar.chosen(calendar))
+        UiCalendar.pick(calendar, "2026-02-01") { settle() }
+        assertFalse("The day chosen closes it", calendar.isShowing)
         assertEquals("01-02-2026" to 0, fields(dialog)[DATE].let { it.text to it.cursor })
         tapButton(dialog)
         assertEquals("2026-02-01", balance.saved.single().date)
@@ -307,10 +303,9 @@ class BalanceFormTest {
         paste(again, DATE, "31-02-2026")
         assertTrue(UiNodes.find(again.window!!.decorView, "Выбрать дату")!!.click())
         settle()
-        val today = LocalDate.now()
-        val shown = (ShadowDialog.getLatestDialog() as DatePickerDialog).datePicker
-        assertEquals("No date in the field: today", listOf(today.year, today.monthValue, today.dayOfMonth),
-            listOf(shown.year, shown.month + 1, shown.dayOfMonth))
+        val today = ShadowDialog.getLatestDialog()
+        assertEquals("No date in the field: none chosen", null, UiCalendar.chosen(today))
+        assertEquals("Up to today", LocalDate.now().toString(), UiCalendar.last(today))
     }
 
     /**

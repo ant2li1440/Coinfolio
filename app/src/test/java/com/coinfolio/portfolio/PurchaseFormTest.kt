@@ -1,8 +1,6 @@
 package com.coinfolio.portfolio
 
-import android.app.DatePickerDialog
 import android.app.Dialog
-import android.content.DialogInterface
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
@@ -302,24 +300,17 @@ class PurchaseFormTest {
     @Test fun theCalendarOpensOnTheDateTypedAndPutsTheDayChosen() {
         val dialog = open(PURCHASE)
         press(dialog, "Выбрать дату")
-        val calendar = ShadowDialog.getLatestDialog() as DatePickerDialog
+        val calendar = ShadowDialog.getLatestDialog()
         assertTrue("The calendar opens", calendar.isShowing)
-        val picker = calendar.datePicker
-        assertEquals("On the date typed", listOf(2026, 2, 15), listOf(picker.year, picker.month, picker.dayOfMonth))
-        assertTrue("None later than today", picker.maxDate >= System.currentTimeMillis() - DAY_MS)
-        calendar.updateDate(2026, 4, 20)
-        calendar.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        settle()
+        assertEquals("On the date typed", "2026-03-15", UiCalendar.chosen(calendar))
+        UiCalendar.pick(calendar, "2026-05-20", ::settle)
+        assertFalse("The day chosen closes it", calendar.isShowing)
         assertEquals("20-05-2026", fields(dialog)[DATE].text)
         paste(dialog, DATE, "31-02-2026")
         press(dialog, "Выбрать дату")
-        val today = (ShadowDialog.getLatestDialog() as DatePickerDialog).datePicker
-        val now = LocalDate.now()
-        assertEquals(
-            "Not a date: on today",
-            listOf(now.year, now.monthValue - 1, now.dayOfMonth),
-            listOf(today.year, today.month, today.dayOfMonth),
-        )
+        val today = ShadowDialog.getLatestDialog()
+        assertEquals("Not a date: none chosen", null, UiCalendar.chosen(today))
+        assertEquals("None later than today", LocalDate.now().toString(), UiCalendar.last(today))
     }
 
     /**
@@ -529,7 +520,6 @@ class PurchaseFormTest {
         /** How far left of a row's label its icon is. */
         const val ICON_DP = 15
 
-        const val DAY_MS = 86_400_000L
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
     }

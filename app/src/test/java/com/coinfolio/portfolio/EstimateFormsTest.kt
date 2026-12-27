@@ -1,9 +1,7 @@
 package com.coinfolio.portfolio
 
-import android.app.DatePickerDialog
 import android.app.Dialog
 import android.content.Context
-import android.content.DialogInterface
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.hasText
@@ -20,7 +18,6 @@ import com.coinfolio.portfolio.data.TradePage
 import com.coinfolio.portfolio.data.TradeSource
 import java.io.File
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,7 +55,6 @@ class EstimateFormsTest {
     private val forms = EstimateForms(activity, { kit.formLook() }, object : EstimateForms.Host {
         override fun question(): KitDialog.Builder = shower.question()
         override fun showForm(dialog: Dialog) = shower.showForm(dialog)
-        override fun show(dialog: Dialog) = shower.show(dialog)
         override fun held(): HeldRecords = this@EstimateFormsTest.held()
         override fun symbol(coin: String) = if (coin == "ethereum") "ETH" else "BTC"
         override fun requireRevealed() = revealed
@@ -315,8 +311,9 @@ class EstimateFormsTest {
         assertTrue(UiNodes.find(view(), "Выбрать дату")!!.click())
         shown()
 
-        val picker = (ShadowDialog.getLatestDialog() as DatePickerDialog).datePicker
-        assertEquals(listOf(2026, 3, 5), listOf(picker.year, picker.month + 1, picker.dayOfMonth))
+        val calendar = ShadowDialog.getLatestDialog()
+        assertEquals("None chosen", null, UiCalendar.chosen(calendar))
+        assertEquals("2026-03-05", UiCalendar.last(calendar))
     }
 
     @Test fun theDayIsPickedFromACalendarThatEndsOnTheDayTheCoinsWereSeen() {
@@ -324,20 +321,15 @@ class EstimateFormsTest {
         assertTrue(UiNodes.find(view(), "Выбрать дату")!!.click())
         shown()
 
-        val picker = ShadowDialog.getLatestDialog() as DatePickerDialog
-        val opened = picker.datePicker.let { listOf(it.year, it.month + 1, it.dayOfMonth) }
-        assertEquals("At the date in the field", listOf(2026, 3, 5), opened)
-        val last = LocalDate.parse("2026-03-05").atTime(LocalTime.MAX).atZone(ZoneId.systemDefault())
-        assertEquals("No day after it", last.toInstant().toEpochMilli(), picker.datePicker.maxDate)
-        picker.updateDate(2023, 4, 10)
-        picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        shown()
+        val calendar = ShadowDialog.getLatestDialog()
+        assertEquals("At the date in the field", "2026-03-05", UiCalendar.chosen(calendar))
+        assertEquals("No day after it", "2026-03-05", UiCalendar.last(calendar))
+        UiCalendar.pick(calendar, "2023-05-10") { shown() }
 
         assertEquals("10-05-2023", UiDates.fields(form.window!!.decorView)[DATE].text)
         assertTrue(UiNodes.find(form.window!!.decorView, "Выбрать дату")!!.click())
         shown()
-        val again = (ShadowDialog.getLatestDialog() as DatePickerDialog).datePicker
-        assertEquals("At the day picked", listOf(2023, 5, 10), listOf(again.year, again.month + 1, again.dayOfMonth))
+        assertEquals("At the day picked", "2023-05-10", UiCalendar.chosen(ShadowDialog.getLatestDialog()))
     }
 
     @Test fun nothingOpensForARecordThatIsNoEstimate() {
