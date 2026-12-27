@@ -243,9 +243,10 @@ tasks.withType(Test).configureEach {
     jacoco.includes = ['com.coinfolio.*']
     jacoco.includeNoLocationClasses = true
     jacoco.excludes = ['jdk.internal.*']
-    // Name every test in the log, and never let a stuck test hold CI for its whole budget.
+    // Name every test in the log, and never let a stuck test hold CI for its whole budget (30 minutes a job).
+    // The tests take about 9.5 minutes on a CI runner and 12 on a slow one, so 12 was no longer a stuck test only.
     testLogging { events 'started', 'passed', 'failed', 'skipped', 'standard_out'; exceptionFormat 'full' }
-    timeout = java.time.Duration.ofMinutes(12)
+    timeout = java.time.Duration.ofMinutes(18)
 }
 def modelClasses = ['Portfolio', 'PortfolioAnalytics', 'PerformanceSeries',
                     'BalanceHistory', 'BackupJson', 'Formats', 'Insights', 'XlsxExport',
