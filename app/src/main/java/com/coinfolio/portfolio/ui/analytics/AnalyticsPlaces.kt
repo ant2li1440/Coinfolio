@@ -62,18 +62,21 @@ internal fun HeldPlaces(s: AnalyticsState, p: AuroraTheme.Palette) {
     }
     Spacer(Modifier.height(6.dp))
     s.places.forEachIndexed { index, place ->
-        PlaceLine(place.name ?: appText(R.string.places_records), place, colors[index], p)
+        PlaceLine(place, hide(s, Formats.money(place.value)), colors[index], p)
         Rule(p)
     }
-    PlacesTotal(s.places.sumOf { it.value }, p)
+    PlacesTotal(hide(s, Formats.money(s.places.sumOf { it.value })), p)
 }
 
 private const val PERCENT = 100.0
 
-/** One place: its colour on the bar, its name, and its value over its share of the whole. Said as one thing. */
+/**
+ * One place: its colour on the bar, its name, and its [value] as the page says it over its share of the whole. Said as
+ * one thing.
+ */
 @Composable
-private fun PlaceLine(name: String, place: AnalyticsPlace, color: Color, p: AuroraTheme.Palette) {
-    val value = Formats.money(place.value)
+private fun PlaceLine(place: AnalyticsPlace, value: String, color: Color, p: AuroraTheme.Palette) {
+    val name = place.name ?: appText(R.string.places_records)
     val share = Formats.percent(place.share)
     val said = appText(R.string.places_said, name, value, share)
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).clearAndSetSemantics { contentDescription = said },
@@ -91,11 +94,10 @@ private fun PlaceLine(name: String, place: AnalyticsPlace, color: Color, p: Auro
     }
 }
 
-/** What the places come to together: the portfolio's value, under the name the home page gives it. */
+/** What the places come to together ([value]): the portfolio's value, under the name the home page gives it. */
 @Composable
-private fun PlacesTotal(total: Double, p: AuroraTheme.Palette) {
+private fun PlacesTotal(value: String, p: AuroraTheme.Palette) {
     val name = appText(R.string.portfolio_value)
-    val value = Formats.money(total)
     val said = "$name: $value"
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).clearAndSetSemantics { contentDescription = said },
         verticalAlignment = Alignment.CenterVertically) {

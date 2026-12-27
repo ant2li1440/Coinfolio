@@ -150,6 +150,7 @@ final class HomeGraph {
     HomeSummary homeSummary(){
         if(homeSummary==null)homeSummary=new HomeSummary(a,a.kit,a.motion,new HomeSummary.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean percentsHidden(){return a.amounts.percentsHidden();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
             @Override public AssetList assets(){return HomeGraph.this.assets();}
@@ -186,6 +187,7 @@ final class HomeGraph {
     InsightsScreen insights(){
         if(insightsScreen==null)insightsScreen=new InsightsScreen(a.kit,a.motion,new InsightsScreen.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean percentsHidden(){return a.amounts.percentsHidden();}
             @Override public String assetName(String coin){return a.records.asset(coin).name;}
             @Override public void openAsset(String coin){a.go.openAsset(coin);}
         });
@@ -236,6 +238,7 @@ final class HomeGraph {
     PortfolioRows portfolioRows(){
         if(portfolioRows==null)portfolioRows=new PortfolioRows(a,a.kit,a.motion,new PortfolioRows.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean percentsHidden(){return a.amounts.percentsHidden();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
             @Override public AssetList assets(){return HomeGraph.this.assets();}

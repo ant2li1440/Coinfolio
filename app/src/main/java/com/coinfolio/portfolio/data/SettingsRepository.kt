@@ -25,6 +25,8 @@ data class SettingsSnapshot(
     val crashReports: Boolean = false,
     /** The user agreed to send statistics of the app's use («Статистика использования»); off until they do. */
     val usageStats: Boolean = false,
+    /** The eye hides the amounts alone and leaves the percents («Глаз»); off (it hides all) until chosen. */
+    val eyeKeepsPercents: Boolean = false,
 )
 
 /**
@@ -48,6 +50,7 @@ open class SettingsRepository(
         version = versionName(),
         crashReports = crashReportsOn(),
         usageStats = usageStatsOn(),
+        eyeKeepsPercents = eyeKeepsPercents(),
     )
 
     // ------------------------------------------------------------------ display
@@ -72,6 +75,13 @@ open class SettingsRepository(
     open fun setTheme(mode: String) = AuroraTheme.setMode(context, mode)
 
     open fun setLanguage(mode: String) = AppLanguage.setMode(context, mode)
+
+    // ------------------------------------------------------------------ the eye
+
+    /** Whether the eye that hides the amounts leaves the percents; it hides them too until this is chosen. */
+    open fun eyeKeepsPercents(): Boolean = device.getBoolean(KEY_EYE_KEEPS_PERCENTS, false)
+
+    open fun setEyeKeepsPercents(on: Boolean) { device.edit().putBoolean(KEY_EYE_KEEPS_PERCENTS, on).apply() }
 
     // ------------------------------------------------------------------ quotes
 
@@ -146,5 +156,6 @@ open class SettingsRepository(
         const val KEY_PORTFOLIO_SORT = "portfolioSort"
         const val KEY_CRASH_REPORTS = "sendCrashReports"
         const val KEY_USAGE_STATS = "sendUsageStats"
+        const val KEY_EYE_KEEPS_PERCENTS = "eyeKeepsPercents"
     }
 }

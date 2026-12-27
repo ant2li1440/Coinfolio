@@ -16,6 +16,10 @@ final class InsightsScreen {
     /** What the pages need from the activity that shows them. */
     interface Host extends InsightsActions {
         boolean amountsHidden();
+        /** Whether percents are hidden with the amounts, or left (AmountPrivacy.percentsHidden). */
+        default boolean percentsHidden() {
+            return amountsHidden();
+        }
     }
 
     static final String PRIVATE_VALUE = InsightsPages.PRIVATE_VALUE;
@@ -37,7 +41,7 @@ final class InsightsScreen {
      * known. [coinCount] is how many coins the portfolio holds, to say how many lack a price.
      */
     PagePart today(Insights.Today today, int coinCount) {
-        TodayState state = new TodayState(today, coinCount, host.amountsHidden());
+        TodayState state = new TodayState(today, coinCount, host.amountsHidden(), host.percentsHidden());
         return pages.today(state, InsightsColors.from(kit.palette), motion.enabled());
     }
 

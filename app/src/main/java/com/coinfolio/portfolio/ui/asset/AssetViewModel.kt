@@ -95,7 +95,7 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
     private data class Input(
         val coin: String, val holding: Portfolio.Holding?, val quote: Double?, val value: Double?,
         val purchases: List<Portfolio.Purchase>, val operations: List<Portfolio.BalanceOperation>,
-        val symbols: Symbols, val hidden: Boolean, val ready: Boolean,
+        val symbols: Symbols, val hidden: Boolean, val percentsHidden: Boolean, val ready: Boolean,
         val shownPurchases: List<Portfolio.Purchase>, val shownOperations: List<Portfolio.BalanceOperation>,
         val held: HeldRecords,
     )
@@ -113,8 +113,8 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
              symbols: Symbols, hidden: Boolean, ready: Boolean,
              shownPurchases: List<Portfolio.Purchase> = purchases,
              shownOperations: List<Portfolio.BalanceOperation> = operations,
-             held: HeldRecords = HeldRecords.NONE) {
-        input = Input(coin, holding, quote, value, purchases, operations, symbols, hidden, ready,
+             held: HeldRecords = HeldRecords.NONE, percentsHidden: Boolean = hidden) {
+        input = Input(coin, holding, quote, value, purchases, operations, symbols, hidden, percentsHidden, ready,
             shownPurchases, shownOperations, held)
         publish()
     }
@@ -123,7 +123,7 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
         val i = input ?: return
         val tab = tab
         val h = i.holding
-        val f = Fmt(i.hidden)
+        val f = Fmt(i.hidden, i.percentsHidden)
         mutable.value = if (tab == AssetTab.OVERVIEW) {
             AssetUiState(i.coin, tab, overview(h, i.quote, i.value, f),
                 if (h != null && !h.balanceValid) R.string.negative_balance else null,
@@ -150,18 +150,19 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
     }
 
     /** The formatting rules of the page; every amount turns into dots while balances are hidden. */
-    private class Fmt(val hidden: Boolean) {
+    private class Fmt(val hidden: Boolean, val percentsHidden: Boolean = hidden) {
         fun money(v: Double) = if (hidden) HIDDEN else Formats.money(v)
         fun moneyIn(v: Double, code: String) = if (hidden) HIDDEN else Formats.moneyIn(v, code)
         fun unitPriceIn(v: Double, code: String) = if (hidden) HIDDEN else Formats.unitPriceIn(v, code)
         fun signedMoney(v: Double?) = if (hidden) HIDDEN else v?.let { Formats.signedMoney(it) } ?: "—"
-        fun signedPercent(v: Double?) = if (hidden) HIDDEN else v?.let { Formats.signedPercent(it) } ?: "—"
+        fun signedPercent(v: Double?) = if (percentsHidden) HIDDEN else v?.let { Formats.signedPercent(it) } ?: "—"
         fun unitPrice(v: Double?) = if (hidden) HIDDEN else Formats.unitPrice(v)
         fun quantity(v: Double) = if (hidden) HIDDEN else Formats.quantity(v)
         fun signedQuantity(v: Double) = if (hidden) HIDDEN else (if (v > 0) "+" else "") + Formats.quantity(v)
 
-        /** Gains and losses lose their colour while hidden, as everywhere in the app. */
-        fun tone(v: Double?) = if (hidden || v == null) Tone.MUTED else if (v < 0) Tone.NEGATIVE else Tone.POSITIVE
+        /** Gains and losses lose their colour while the percents are hidden, as everywhere in the app. */
+        fun tone(v: Double?) =
+            if (percentsHidden || v == null) Tone.MUTED else if (v < 0) Tone.NEGATIVE else Tone.POSITIVE
     }
 
     companion object {

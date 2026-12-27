@@ -126,6 +126,23 @@ class AnalyticsPlacesTest {
         assertFalse(texts.toString(), texts.any { it == Formats.money(BINANCE) })
     }
 
+    /** «Глаз» set to leave the percents: each place keeps its share, and its value is hidden, as the whole is. */
+    @Test fun withThePercentsLeftThePlacesKeepTheirShares() {
+        countIn(null)
+        AppContainer.of(fixture.activity).settings.setEyeKeepsPercents(true)
+        val texts = texts("analytics", hidden = true)
+        val whole = recorded() + BINANCE
+        val from = texts.indexOf("Где лежит")
+        assertEquals(
+            listOf(
+                "Ручные записи", "••••", Formats.percent(HUNDRED * recorded() / whole),
+                "Binance", "••••", Formats.percent(HUNDRED * BINANCE / whole),
+                "Стоимость портфеля", "••••",
+            ),
+            texts.subList(from + 2, from + 10),
+        )
+    }
+
     private companion object {
         const val DRAIN_MS = 500L
         const val HUNDRED = 100.0

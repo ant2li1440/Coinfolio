@@ -107,6 +107,22 @@ class AssetViewModelTest {
         assertEquals("Отрицательный остаток. Проверьте операции.", said(s.warning))
     }
 
+    /** The eye set to leave the percents (settings, «Глаз») leaves them and their colour, and no amount. */
+    @Test fun percentsLeftByTheEyeStayWithTheirColour() {
+        fun figures(hidden: Boolean): List<Figure> {
+            val m = model()
+            val buys = listOf(buy("p1", "ethereum", 2.0, 2_500.0, "2026-11-01", 5_000.0))
+            val h = Portfolio.holdings(buys, emptyList()).single()
+            m.show("ethereum", h, 3140.0, 6_280.0, buys, emptyList(), symbols, hidden, true, percentsHidden = false)
+            return m.state.value.statement.flatMap { listOfNotNull(it.first, it.second) }
+        }
+        val open = figures(hidden = false)
+        val left = figures(hidden = true)
+        assertTrue("A percent is among them", open.any { it.value.endsWith("%") })
+        assertEquals(open.map { it.tone }, left.map { it.tone })
+        assertEquals(open.map { if (it.value.endsWith("%")) it.value else "••••" }, left.map { it.value })
+    }
+
     @Test fun hiddenBalancesHideEveryFigureAndItsColour() {
         val s = ethereum(hidden = true)
         for ((a, b) in s.statement) for (f in listOf(a, b)) {

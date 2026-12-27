@@ -130,6 +130,26 @@ class SettingsListsTest {
         assertEquals(emptyList<String>(), calls)
     }
 
+    /** «Глаз» hides everything until told to leave the percents; a choice shows at once, the same one does nothing. */
+    @Test fun theEyeIsToldWhatToHide() {
+        dialogs.showEye()
+        val all = shown()
+        val choices = listOf("Скрывать всё", "Скрывать только суммы, проценты видны")
+        assertEquals(listOf("Глаз", choices, 0, "Отмена"), offered(all))
+        choose(all, 0)
+        assertFalse("The list closed", all.isShowing)
+        assertEquals(emptyList<String>(), calls)
+
+        dialogs.showEye()
+        choose(shown(), 1)
+        assertTrue(model.eyeKeepsPercents())
+        assertEquals(listOf("render"), calls)
+        dialogs.showEye()
+        assertEquals("What is chosen is checked", 1, UiDialogs.chosen(shown()))
+        choose(shown(), 0)
+        assertFalse("Everything is hidden again", model.eyeKeepsPercents())
+    }
+
     @Test fun theLanguageListIsOfferedInEnglish() {
         AppLanguage.use(true)
         dialogs.showLanguage()

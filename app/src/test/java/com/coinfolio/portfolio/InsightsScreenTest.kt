@@ -11,6 +11,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import com.coinfolio.portfolio.ui.insights.InsightsColors
+import com.coinfolio.portfolio.ui.insights.TodayState
+import com.coinfolio.portfolio.ui.insights.moverLines
 import com.coinfolio.portfolio.ui.kit.PagePart
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,11 +40,15 @@ class InsightsScreenTest {
     private val activity = controller.get()
     private val motion = AuroraMotion(activity, activity.getSharedPreferences("m", 0))
     private var hidden = false
+
+    /** What is hidden with the amounts: the percents too, unless the eye is set to leave them (null: as they are). */
+    private var percentsHidden: Boolean? = null
     private val opened = mutableListOf<String>()
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { hidden }
         .apply { setPalette(AuroraTheme.palette(activity)) }
     private val screen = InsightsScreen(kit, motion, object : InsightsScreen.Host {
         override fun amountsHidden() = hidden
+        override fun percentsHidden() = percentsHidden ?: hidden
         override fun assetName(coin: String) = if (coin == "bitcoin") "Bitcoin" else "Ethereum"
         override fun openAsset(coin: String) {
             opened += coin
@@ -183,6 +190,24 @@ class InsightsScreenTest {
         assertFalse(shown.contains(Formats.signedMoney(-200.0)))
         assertTrue(shown.contains(InsightsScreen.PRIVATE_VALUE))
         assertTrue(shown.contains("цена " + InsightsScreen.PRIVATE_VALUE))
+    }
+
+    /** With the percents left the day keeps them, and the moves keep their colours. */
+    @Test fun hiddenAmountsCanLeaveTheDaysPercents() {
+        hidden = true
+        percentsHidden = false
+        val page = page()
+        show(page, screen.today(twoMovers(), 3))
+        val shown = texts(page)
+        assertTrue(shown.toString(), shown.contains("цена " + Formats.signedPercent(-2.0)))
+        assertFalse(shown.toString(), shown.contains(Formats.signedMoney(-200.0)))
+        val colors = InsightsColors.from(AuroraTheme.palette(activity))
+        for ((percents, tones) in mapOf(
+            false to listOf(colors.negative, colors.positive), true to listOf(colors.muted, colors.muted),
+        )) {
+            val lines = moverLines(activity, TodayState(twoMovers(), 3, true, percents), colors) { it }
+            assertEquals(tones, lines.map { it.tone })
+        }
     }
 
     @Test fun todayIsShownInEnglish() {

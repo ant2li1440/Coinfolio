@@ -122,6 +122,22 @@ final class SettingsDialogs {
                 }).setNegativeButton(text(R.string.cancel), null).show();
     }
 
+    /**
+     * «Глаз»: what the eye hides, everything or the amounts alone, the percents left. Applies at once, to amounts
+     * hidden already too; whether they are hidden is the eye's own to say.
+     */
+    void showEye() {
+        CharSequence[] labels = {text(R.string.eye_hides_all), text(R.string.eye_hides_amounts)};
+        int selected = host.settings().eyeKeepsPercents() ? 1 : 0;
+        host.question().setTitle(text(R.string.eye_settings))
+                .setSingleChoiceItems(labels, selected, (d, index) -> {
+                    d.dismiss();
+                    if (index == selected) return;
+                    host.settings().setEyeKeepsPercents(index == 1);
+                    host.render();
+                }).setNegativeButton(text(R.string.cancel), null).show();
+    }
+
     /** «Уведомления»: only the daily summary, at a time the user chooses. */
     void showNotifications() {
         FormSwitch daily = new FormSwitch(text(R.string.daily_summary),

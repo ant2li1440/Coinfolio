@@ -82,7 +82,7 @@ internal fun Details(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
     val actions = with.actions
     val bars = with.bars
     Column(Modifier.fillMaxWidth()) {
-        if (s.hidden) {
+        if (s.percentsHidden) {
             Text(appText(R.string.analytics_amounts_hidden), style = VogueType.text(14.sp),
                 color = Color(p.muted), modifier = Modifier.padding(top = 24.dp))
             // No bars while the amounts are hidden: they grow again when shown.
@@ -95,7 +95,10 @@ internal fun Details(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
                 modifier = Modifier.padding(top = 24.dp))
             return@Column
         }
-        if (all || tab == AnalyticsTabs.DYNAMICS) {
+        if (s.hidden && (all || tab == AnalyticsTabs.DYNAMICS)) {
+            Text(appText(R.string.months_hidden), style = VogueType.text(12.sp), color = Color(p.muted),
+                modifier = Modifier.padding(top = 24.dp))
+        } else if (all || tab == AnalyticsTabs.DYNAMICS) {
             Months(s, p, MonthsWindow(m.monthsShown, m.monthsBack)) {
                 m.monthsShown = it.count
                 m.monthsBack = it.back
@@ -190,8 +193,8 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (selected == null) {
-                Text(total?.let { Formats.money(it) } ?: "—", style = VogueType.figure(24.sp, FontWeight.SemiBold),
-                    color = Color(p.text))
+                Text(hide(s, total?.let { Formats.money(it) } ?: "—"),
+                    style = VogueType.figure(24.sp, FontWeight.SemiBold), color = Color(p.text))
                 Text(appText(if (m.investedMode) R.string.put_in else R.string.value).uppercase(Texts.locale()),
                     style = VogueType.overline(),
                     color = Color(p.muted))
@@ -199,8 +202,9 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
                 val amount = selected.coins.sumOf { (if (m.investedMode) it.invested else it.value ?: 0.0) }
                 val profit = selected.coins.mapNotNull { it.profit }.sum()
                 Text(selected.label, style = VogueType.text(13.sp, FontWeight.SemiBold), color = Color(p.text))
-                Text(Formats.money(amount), style = VogueType.figure(22.sp, FontWeight.SemiBold), color = Color(p.text))
-                Text(Formats.percent(selected.target.toDouble()) + " · " + Formats.signedMoney(profit),
+                Text(hide(s, Formats.money(amount)), style = VogueType.figure(22.sp, FontWeight.SemiBold),
+                    color = Color(p.text))
+                Text(Formats.percent(selected.target.toDouble()) + " · " + hide(s, Formats.signedMoney(profit)),
                     style = VogueType.text(12.sp), color = tone(profit, false, p))
             }
         }
@@ -219,8 +223,9 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
             Text(slice.label, style = VogueType.text(14.sp, FontWeight.SemiBold), color = Color(p.text),
                 modifier = Modifier.padding(start = 10.dp).weight(1f), maxLines = 1)
             Text(Formats.percent(slice.target.toDouble()), style = VogueType.text(13.sp), color = Color(p.muted))
-            KitOneLine(profit?.let { Formats.signedMoney(it) } ?: "—", VogueType.text(13.sp, FontWeight.SemiBold),
-                tone(profit, false, p).toArgb(), Modifier.width(96.dp), TextAlign.End)
+            KitOneLine(hide(s, profit?.let { Formats.signedMoney(it) } ?: "—"),
+                VogueType.text(13.sp, FontWeight.SemiBold), tone(profit, false, p).toArgb(), Modifier.width(96.dp),
+                TextAlign.End)
         }
         if (slice.id == "others") AnimatedVisibility(m.othersOpen, enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()) {
@@ -232,7 +237,7 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
                             modifier = Modifier.weight(1f))
                         Text(Formats.percent(share(c).toDouble()), style = VogueType.text(12.sp),
                             color = Color(p.muted))
-                        KitOneLine(c.profit?.let { Formats.signedMoney(it) } ?: "—", VogueType.text(12.sp),
+                        KitOneLine(hide(s, c.profit?.let { Formats.signedMoney(it) } ?: "—"), VogueType.text(12.sp),
                             tone(c.profit, false, p).toArgb(), Modifier.width(96.dp), TextAlign.End)
                     }
                 }
@@ -245,7 +250,8 @@ private fun Allocation(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVi
 /** Diverging bars: what each coin earned or lost, worst first. */
 @Composable
 private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel, bars: Bars) {
-    val percent = m.contributionPercent
+    // With the amounts hidden the percents left are the only measure.
+    val percent = m.contributionPercent || s.hidden
     fun amount(c: AnalyticsCoin): Double? = if (percent) c.profitPercent else c.profit
     val valued = AnalyticsViewModel.byContribution(s.coins, percent)
     if (valued.isEmpty()) {
@@ -266,10 +272,7 @@ private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: Analytics
     Text(appText(R.string.contribution_note), style = VogueType.text(12.sp),
         color = Color(p.muted))
     Spacer(Modifier.height(8.dp))
-    Segmented(listOf(appText(R.string.in_money), appText(R.string.in_percent)), if (percent) 1 else 0, p) {
-        m.contributionPercent = it == 1
-    }
-    Spacer(Modifier.height(10.dp))
+    MoneyOrPercent(s, m, p)
     shown.forEachIndexed { index, coin ->
         val profit = amount(coin)!!
         val label = if (percent) Formats.signedPercent(profit) else Formats.signedMoney(profit)
@@ -288,6 +291,15 @@ private fun Contribution(s: AnalyticsState, p: AuroraTheme.Palette, m: Analytics
             style = VogueType.text(12.sp, FontWeight.SemiBold), color = Color(p.accent),
             modifier = Modifier.clickable { m.contributionOpen = !m.contributionOpen }
                 .padding(top = 8.dp, bottom = 4.dp))
+}
+
+/** What «Вклад в результат» is measured in, to choose from: money or percents. No choice with the amounts hidden. */
+@Composable
+private fun MoneyOrPercent(s: AnalyticsState, m: AnalyticsViewModel, p: AuroraTheme.Palette) {
+    if (s.hidden) return
+    val units = listOf(appText(R.string.in_money), appText(R.string.in_percent))
+    Segmented(units, if (m.contributionPercent) 1 else 0, p) { m.contributionPercent = it == 1 }
+    Spacer(Modifier.height(10.dp))
 }
 
 /** Where a bar of «Вклад в результат» is: from the zero line at [zero] of the width, [width] of the width long. */
@@ -344,14 +356,14 @@ private fun CoinTable(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsVie
     run {
         val order = m.sort; val ascending = m.sortAscending
         val rows = AnalyticsViewModel.sorted(s.coins, order, ascending)
-        Column { rows.forEach { c -> androidx.compose.runtime.key(c.id) { CoinRow(c, p, actions); Rule(p) } } }
+        Column { rows.forEach { c -> androidx.compose.runtime.key(c.id) { CoinRow(s, c, p, actions); Rule(p) } } }
     }
 }
 
 @Composable
-private fun CoinRow(c: AnalyticsCoin, p: AuroraTheme.Palette, actions: AnalyticsActions) {
-    val value = c.value?.let { Formats.money(it) } ?: "—"
-    val result = (c.profit?.let { Formats.signedMoney(it) } ?: "—") +
+private fun CoinRow(s: AnalyticsState, c: AnalyticsCoin, p: AuroraTheme.Palette, actions: AnalyticsActions) {
+    val value = hide(s, c.value?.let { Formats.money(it) } ?: "—")
+    val result = hide(s, c.profit?.let { Formats.signedMoney(it) } ?: "—") +
         (c.profitPercent?.let { " · " + Formats.signedPercent(it) } ?: "")
     val valueStyle = VogueType.text(15.sp, FontWeight.SemiBold)
     val resultStyle = VogueType.text(12.sp)

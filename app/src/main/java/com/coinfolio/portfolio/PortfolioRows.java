@@ -47,6 +47,10 @@ final class PortfolioRows {
     /** What the rows need from the activity. */
     interface Host {
         boolean amountsHidden();
+        /** Whether percents are hidden with the amounts, or left (AmountPrivacy.percentsHidden). */
+        default boolean percentsHidden() {
+            return amountsHidden();
+        }
         /** True when purchases, assets and operations are loaded without errors. */
         boolean ledgerReady();
         /** The portfolio figures; throws IllegalArgumentException when they cannot be calculated. */
@@ -138,7 +142,7 @@ final class PortfolioRows {
     }
 
     private String signedPercent(Double value) {
-        return hidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
+        return host.percentsHidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
     }
 
     private String unitPrice(Double quote) {
@@ -316,7 +320,7 @@ final class PortfolioRows {
         } else {
             int gain = row.profit == null ? kit.muted : row.profit < 0 ? kit.negative : kit.positive;
             amounts = new CoinAmounts(value, signedMoney(row.profit) + " · " + signedPercent(row.profitPercent),
-                    kit.ink, kit.muted, hidden() ? kit.muted : gain);
+                    kit.ink, kit.muted, host.percentsHidden() ? kit.muted : gain);
         }
         // An asset that is no coin the app knows: its logo is found by its ticker and the price its exchange gives;
         // until then, and when there is none, its sign is the ticker's first letter.
