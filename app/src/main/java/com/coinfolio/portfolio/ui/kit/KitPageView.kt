@@ -53,10 +53,11 @@ interface PageContent {
 /**
  * The page on screen: one Compose view drawing what the page shows ([content]), all of the page, which scrolls by
  * itself, and, given [tabs], the bottom tabs under it: then the page is as high as the tabs leave it, and the view is
- * the window's whole screen. It shows one page after another, each drawn afresh, as the destination of the pages'
- * navigation graph ([PageNav]) at the page's route ([show]). With a [pull] the page is pulled down from its top to
- * refresh the prices: a spinner comes down with it, and a pull far enough runs [Pull.refresh] as the finger lifts; the
- * spinner goes back at once. A pull on a page scrolled down scrolls the page back first.
+ * the window's whole screen. What a page keeps in sight at its bottom ([foot]) is between the two. It shows one page
+ * after another, each drawn afresh, as the destination of the pages' navigation graph ([PageNav]) at the page's route
+ * ([show]). With a [pull] the page is pulled down from its top to refresh the prices: a spinner comes down with it, and
+ * a pull far enough runs [Pull.refresh] as the finger lifts; the spinner goes back at once. A pull on a page scrolled
+ * down scrolls the page back first.
  *
  * It is composed when first measured, not when put on screen: by then the page has been given what it shows, and its
  * first frame has it. As a page comes on screen it slides into its place as [slide] moves it. The page and the tabs
@@ -98,6 +99,18 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
         get() = under.value
         set(value) {
             Snapshot.withMutableSnapshot { under.value = value }
+        }
+
+    private val stays = mutableStateOf<PagePart?>(null)
+
+    /**
+     * What stays in sight at the bottom of the page shown while the page scrolls over it (a coin's «Купить» and
+     * «Операция»), over the tabs if they are drawn; null: nothing. Told from outside Compose, as [content] is.
+     */
+    var foot: PagePart?
+        get() = stays.value
+        set(value) {
+            Snapshot.withMutableSnapshot { stays.value = value }
         }
 
     private val bars = mutableStateOf(IntRect.Zero)
@@ -146,6 +159,7 @@ class PageView(context: Context, pull: Pull? = null) : AbstractComposeView(conte
                     ) {
                         CompositionLocalProvider(LocalPinchZoom provides pinch) { Page() }
                     }
+                    stays.value?.let { Box(Modifier.testTag(PAGE_FOOT_TAG)) { it.Content() } }
                     under.value?.Content()
                 },
                 modifier = themeReveal.over.keptClearOf(bars),
@@ -182,12 +196,15 @@ private fun Modifier.keptClearOf(bars: State<IntRect>) = layout { measurable, co
     }
 }
 
-/** The page's place, as tests find it: all of the view but the tabs under it. */
+/** The page's place, as tests find it: all of the view but what stays under it ([PageView.foot]) and the tabs. */
 const val PAGE_TAG = "page"
 
+/** The place of what stays in sight at the page's bottom ([PageView.foot]), as tests find it. */
+const val PAGE_FOOT_TAG = "page.foot"
+
 /**
- * The page over the tabs (if they are drawn): the tabs take their height at the bottom, the page all that is left
- * (in a view as high as what it shows, as a test has it, as high as the page is).
+ * The page over its foot and the tabs (if they are drawn): those take their height at the bottom, the page all that is
+ * left (in a view as high as what it shows, as a test has it, as high as the page is).
  */
 private val PageOverTabs = MeasurePolicy { measurables, constraints ->
     val tabs = measurables.drop(1).map { it.measure(constraints.copy(minHeight = 0)) }
