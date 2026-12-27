@@ -680,6 +680,14 @@
     <string name="swap_price_failed">Could not find the %1$s price for %2$s. Enter the price or the quantity yourself.</string>
     <string name="swap_price_typed">The price is entered by hand: the quantity follows it.</string>
     <string name="swap_price_of_deal">The price of the deal: its value divided by the quantity received.</string>
+    <string name="swap_all">Max</string>
+    <string name="swap_value_now">The value at the current %1$s price. You can correct it.</string>
+    <string name="swap_value_found">The value at the %1$s price for %2$s: the day\'s close, UTC. You can correct it.</string>
+    <string name="swap_value_failed">Could not find the %1$s price for %2$s. Enter the value yourself.</string>
+    <string name="swap_value_needs_date">The value is worked out once the swap date is entered.</string>
+    <string name="swap_value_typed">The value is entered by hand.</string>
+    <string name="swap_value_of_received">The value of the coins received at their price.</string>
+    <string name="swap_given_failed">Could not find the %1$s price for %2$s. Enter how much was given yourself.</string>
     <string name="check_numbers">Check the numbers.</string>
     <string name="price_on_income_day">Price per 1 %1$s on the income day, USD</string>
     <string name="income_source">Source (staking, Earn, airdrop)</string>

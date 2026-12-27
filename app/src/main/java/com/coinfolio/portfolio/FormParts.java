@@ -146,6 +146,11 @@ final class FormParts {
         return KitForm.field(label, state, NO_WORDS, keyboard);
     }
 
+    /** A field as [field] makes it, with the button [beside] it (KitForm.field). */
+    FormPart field(String label, KitFieldState state, KitKeyboard keyboard, FormButton beside) {
+        return KitForm.field(label, state, NO_WORDS, keyboard, beside);
+    }
+
     /** A field as [field] makes it, saying what [words] says now: the form can change it while it is open. */
     FormPart field(String label, KitFieldState state, FormWords words, KitKeyboard keyboard) {
         return KitForm.field(label, state, words, keyboard);
