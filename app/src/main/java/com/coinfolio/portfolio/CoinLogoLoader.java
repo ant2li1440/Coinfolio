@@ -45,27 +45,42 @@ public final class CoinLogoLoader implements AutoCloseable {
     // Accessed on the main thread only.
     private final Map<String, Long> failedUntil = new HashMap<>();
     private final File directory;
-    private final SharedPreferences urls;
+    private final LogoAddresses addresses;
+    private final LogoWeb web;
     private volatile boolean closed;
 
     public CoinLogoLoader(Context context) {
+        this(context, AppContainer.of(context).getLogoWeb(), LogoAddresses.GATHER_MILLIS);
+    }
+
+    /** A loader that asks [web] for the addresses of logos, [gather] ms after the first sign asked. */
+    CoinLogoLoader(Context context, LogoWeb web, long gather) {
         Context app = context.getApplicationContext();
         directory = new File(app.getCacheDir(), "coinfolio-logos-v1");
-        urls = app.getSharedPreferences("coinfolio-public-logo-urls-v1", Context.MODE_PRIVATE);
+        SharedPreferences urls = app.getSharedPreferences("coinfolio-public-logo-urls-v1", Context.MODE_PRIVATE);
+        addresses = new LogoAddresses(web, urls, gather, SystemClock::elapsedRealtime);
+        this.web = web;
     }
 
     /** A logo already in memory, or null. Main thread. */
-    public Bitmap cached(String id) { return Portfolio.validCoinId(id) ? memory.get(id) : null; }
+    public Bitmap cached(String id) { return LogoAddresses.loadable(id) ? memory.get(id) : null; }
+
+    /**
+     * An exchange prices the asset of [key] (a ticker's key) at [price] USD, null when at nothing: by it the coin
+     * whose logo the ticker gets is told from the others under that ticker.
+     */
+    public void priced(String key, Double price) { addresses.priced(key, price); }
 
     private final java.util.Map<String, java.util.List<java.util.function.Consumer<Bitmap>>> waiting =
             new java.util.HashMap<>();
 
     /**
      * Loads a logo without any view (for Compose rows); [done] runs on the main thread with
-     * the bitmap, and is not called when the logo cannot be loaded.
+     * the bitmap, and is not called when the logo cannot be loaded. [id] is a coin's id, or the key of an asset an
+     * exchange holds that is no coin the app knows (LogoAddresses).
      */
     public void load(String id, java.util.function.Consumer<Bitmap> done) {
-        if (closed || !Portfolio.validCoinId(id)) return;
+        if (closed || !LogoAddresses.loadable(id)) return;
         Bitmap cached = memory.get(id);
         if (cached != null) { done.accept(cached); return; }
         Long retryAt = failedUntil.get(id);
@@ -73,6 +88,7 @@ public final class CoinLogoLoader implements AutoCloseable {
         java.util.List<java.util.function.Consumer<Bitmap>> list = waiting.get(id);
         if (list != null) { list.add(done); return; }
         list = new java.util.ArrayList<>(); list.add(done); waiting.put(id, list);
+        addresses.want(id);
         try {
             workers.execute(() -> {
                 Bitmap result = null;
@@ -80,6 +96,7 @@ public final class CoinLogoLoader implements AutoCloseable {
                 final Bitmap bitmap = result;
                 main.post(() -> {
                     java.util.List<java.util.function.Consumer<Bitmap>> callbacks = waiting.remove(id);
+                    addresses.done(id);
                     if (bitmap == null) {
                         failedUntil.put(id, SystemClock.elapsedRealtime() + FAILURE_COOLDOWN);
                         return;
@@ -90,12 +107,12 @@ public final class CoinLogoLoader implements AutoCloseable {
                     }
                 });
             });
-        } catch (RejectedExecutionException busy) { waiting.remove(id); }
+        } catch (RejectedExecutionException busy) { waiting.remove(id); addresses.done(id); }
     }
 
     private Bitmap load(String id) throws IOException {
         if (closed || Thread.currentThread().isInterrupted()) throw new IOException("closed");
-        File cached = new File(directory, id + ".img");
+        File cached = new File(directory, LogoAddresses.fileOf(id));
         if (cached.isFile()) {
             // lastModified is the write/creation time, never changed by reads.
             long age = System.currentTimeMillis() - cached.lastModified();
@@ -105,26 +122,21 @@ public final class CoinLogoLoader implements AutoCloseable {
                 } catch (IOException | RuntimeException invalidCache) { cached.delete(); }
             } else { cached.delete(); }
         }
-        String url = CoinGeckoClient.cachedLogoUrl(id);
-        if (url == null) {
-            try { url = urls.getString(id, null); } catch (ClassCastException ignored) { }
-        }
-        if (!CoinGeckoClient.validLogoUrl(url)) url = CoinGeckoClient.logoUrl(id);
+        String url = addresses.of(id);
         if (url == null) throw new IOException("No logo for exact coin ID");
         byte[] bytes;
         try { bytes = fetch(url); }
         catch (IOException firstFailure) {
-            if (closed) throw firstFailure;
+            if (closed || !Portfolio.validCoinId(id)) throw firstFailure;
             // At most one exact-ID refresh for an outdated seed/cache URL.
-            String fresh = CoinGeckoClient.refreshLogoUrl(id);
+            String fresh = web.anew(id);
             if (fresh == null || fresh.equals(url)) throw firstFailure;
             url = fresh;
             bytes = fetch(url);
         }
         Bitmap bitmap = decode(bytes);
         if (!closed) {
-            if (urls.getAll().size() > 512) urls.edit().clear().apply();
-            urls.edit().putString(id, url).apply();
+            addresses.keep(id, url);
             save(cached, bytes);
         }
         return bitmap;

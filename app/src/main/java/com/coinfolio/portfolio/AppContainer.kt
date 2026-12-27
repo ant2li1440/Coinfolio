@@ -141,6 +141,14 @@ class AppContainer(context: Context) {
     /** The unit tests' app puts one without the network here; a test may put its own rates. */
     @VisibleForTesting fun replaceFxHistory(history: FxHistory) { fxHistoryOverride = history }
 
+    private var logoWebOverride: LogoWeb? = null
+
+    /** Where the addresses of the coins' logos are asked: CoinGecko. */
+    val logoWeb: LogoWeb get() = logoWebOverride ?: LiveLogoWeb
+
+    /** The unit tests' app puts one without the network here; a test may put its own answers. */
+    @VisibleForTesting fun replaceLogoWeb(web: LogoWeb) { logoWebOverride = web }
+
     private val liveImportPrices: ImportPrices by lazy { ImportPrices.live() }
     private var importPricesOverride: ImportPrices? = null
 
