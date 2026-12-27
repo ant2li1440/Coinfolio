@@ -284,7 +284,9 @@ object Exchanges {
 
     /** Counts [exchange] in the portfolio [book] (null is the main one) from now on. */
     @JvmStatic fun setBook(c: Context, exchange: String, book: String?) {
+        val same = hasBook(c, exchange) && book(c, exchange) == book
         prefs(c).edit().putString("book/$exchange", book ?: "").apply()
+        if (!same) ExchangeChanges.changed()
     }
 
     /** Whether [exchange] is connected and counted in the portfolio [book] (null is the main one). */
@@ -324,12 +326,12 @@ object Exchanges {
      * that is none of them (it was deleted) has no portfolio from now on, and the next [adopt] gives it one.
      */
     @JvmStatic fun keepBooks(c: Context, books: Collection<String>) {
+        val gone = ALL.filter { exchange -> book(c, exchange).let { it != null && it !in books } }
+        if (gone.isEmpty()) return
         val edit = prefs(c).edit()
-        for (exchange in ALL) {
-            val book = book(c, exchange)
-            if (book != null && book !in books) edit.remove("book/$exchange")
-        }
+        for (exchange in gone) edit.remove("book/$exchange")
         edit.apply()
+        ExchangeChanges.changed()
     }
 
     // ---- last balances (amounts only, no keys), so the screen opens instantly

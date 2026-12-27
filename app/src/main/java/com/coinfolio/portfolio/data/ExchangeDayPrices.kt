@@ -38,7 +38,8 @@ object ExchangeDayPrices {
 
     /**
      * Looks up those of [needed] that are worth asking for now ([DayPriceBook.wanted]) and keeps what was found, and
-     * that the rest were asked for. True when a price was found that the book did not have. A source that cannot be
+     * that the rest were asked for. True when a price was found that the book did not have, which is a change of
+     * what the exchanges add to portfolios ([ExchangeChanges]). A source that cannot be
      * reached keeps nothing, so that the prices are asked for again the next time; and so does a caller cancelled
      * meanwhile, whose asking stops.
      */
@@ -47,7 +48,7 @@ object ExchangeDayPrices {
         val found = if (wanted.isEmpty()) null else asked(finder, wanted)
         // An asking that was interrupted may have come back short: what it lacks was not looked for.
         currentCoroutineContext().ensureActive()
-        return found != null && keep(c, wanted, found)
+        return (found != null && keep(c, wanted, found)).also { if (it) ExchangeChanges.changed() }
     }
 
     /** What [finder] has of [wanted]; null when it cannot be reached. */
@@ -65,7 +66,8 @@ object ExchangeDayPrices {
         after.prices.size > before.prices.size
     }
 
-    private val live = Finder { needed -> ImportPrices.live().find(needed) }
+    /** The app's sources of past prices: those the import of a file uses. */
+    internal val live = Finder { needed -> ImportPrices.live().find(needed) }
 
     private fun read(c: Context): DayPriceBook = try {
         val bytes = file(c).readFully()

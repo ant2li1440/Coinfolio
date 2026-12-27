@@ -47,7 +47,10 @@ object ExchangeHistories {
     }
 
     /** Keeps nothing of [exchange] from now on. */
-    internal fun forget(c: Context, exchange: String) = synchronized(lock) { store(c, exchange).delete() }
+    internal fun forget(c: Context, exchange: String) {
+        synchronized(lock) { store(c, exchange).delete() }
+        ExchangeChanges.changed()
+    }
 
     /**
      * Writes back the history of [exchange] as [next] makes it, and says so, unless it is the same or the exchange's
@@ -61,5 +64,5 @@ object ExchangeHistories {
             val kept = changed !== history && Exchanges.connected(c, exchange)
             if (kept) store.write(changed)
             kept
-        }
+        }.also { if (it) ExchangeChanges.changed() }
 }

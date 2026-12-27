@@ -1349,6 +1349,7 @@
     <string name="exchange_fill_key">Заполните все поля ключа.</string>
     <!-- %1$s — the exchange: Binance or OKX. -->
     <string name="exchange_not_connected">%1$s не подключена.</string>
+    <string name="exchange_left">Ушло с %1$s</string>
     <!-- A DateTimeFormatter pattern: a day under the history chart («01.03.25»). -->
     <string name="date_chart_day">dd.MM.yy</string>
     <!-- A DateTimeFormatter pattern: a moment in UTC, as in «Сейчас · 01.03.2025 23:30 UTC». -->
