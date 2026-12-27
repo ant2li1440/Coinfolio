@@ -64,11 +64,12 @@ data class AssetColors(val text: Int, val muted: Int, val line: Int, val pressed
  */
 class AssetHost(private val model: AssetViewModel,
                 private val openPurchase: (Portfolio.Purchase) -> Unit,
-                private val openOperation: (Portfolio.BalanceOperation) -> Unit) {
+                private val openOperation: (Portfolio.BalanceOperation) -> Unit,
+                private val openEstimate: (String) -> Unit = {}) {
     private val colors = mutableStateOf<AssetColors?>(null)
 
     val statement: PagePart = part { state, c -> Statement(state, c) }
-    val ledger: PagePart = part { state, c -> Ledger(state, c, openPurchase, openOperation) }
+    val ledger: PagePart = part { state, c -> Ledger(state, c, openPurchase, openOperation, openEstimate) }
 
     private fun part(body: @Composable (AssetUiState, AssetColors) -> Unit) = object : PagePart {
         @Composable
@@ -111,7 +112,7 @@ private fun FigureCell(figure: Figure, c: AssetColors, modifier: Modifier) {
 
 @Composable
 fun Ledger(state: AssetUiState, c: AssetColors, openPurchase: (Portfolio.Purchase) -> Unit,
-           openOperation: (Portfolio.BalanceOperation) -> Unit) {
+           openOperation: (Portfolio.BalanceOperation) -> Unit, openEstimate: (String) -> Unit = {}) {
     if (state.tab != AssetTab.OPERATIONS) return
     Column(Modifier.fillMaxWidth()) {
         state.note?.let { Note(appText(it), 14, c.muted) }
@@ -119,6 +120,7 @@ fun Ledger(state: AssetUiState, c: AssetColors, openPurchase: (Portfolio.Purchas
             LedgerRow(line, c) {
                 line.purchase?.let(openPurchase)
                 line.operation?.let(openOperation)
+                line.estimate?.let(openEstimate)
             }
             Rule(c)
         }
@@ -134,7 +136,7 @@ private fun LedgerRow(line: LedgerLine, c: AssetColors, onClick: () -> Unit) {
     val title = appText(line.title)
     val description = line.description(context)
     val detail = line.detail.said(context)
-    // A record worked out of an exchange's history is read, not opened.
+    // A trade an exchange told is read, not opened.
     val touch = if (!line.opens) Modifier else Modifier
         .background(if (pressed) Color(c.pressed) else Color.Transparent, RoundedCornerShape(16.dp))
         .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)

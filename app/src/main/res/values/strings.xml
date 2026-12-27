@@ -175,7 +175,7 @@
     <!-- Then why the page's own figures do not count the exchanges (or, for a coin the portfolio has no records of, that they are the exchanges' own), and, when the portfolio records the coin too, the warning. -->
     <string name="coin_held_note">Цена покупки монет на биржах неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
     <string name="coin_held_counted_note">Эти монеты уже посчитаны на этой странице: покупки и продажи взяты из истории биржи, а чего в истории нет — оценено по цене того дня.</string>
-    <string name="coin_held_estimates">Оценки помечены на вкладке «Операции».</string>
+    <string name="coin_held_estimates">Оценки помечены на вкладке «Операции»: там их можно исправить.</string>
     <string name="coin_held_alone_note">В портфеле нет записей об этой монете: стоимость позиции — то, что лежит на биржах, по их цене. Цена покупки неизвестна, поэтому результата нет.</string>
     <string name="coin_held_twice">Если на бирже лежат те же монеты, что записаны покупками, в стоимости портфеля они посчитаны дважды.</string>
     <string name="value_unavailable">недоступна</string>
@@ -212,7 +212,20 @@
     <!-- After the date of such a line when the record is the app's estimate: the exchange. -->
     <string name="ledger_estimate_mark">%1$s · оценка</string>
     <string name="ledger_held_note">Записи с названием биржи взяты из её истории. Изменить их здесь нельзя.</string>
-    <string name="ledger_estimate_note">Записи с названием биржи взяты из её истории. «Оценка» — сделки в истории нет, и взята цена того дня. Изменить их здесь нельзя.</string>
+    <string name="ledger_estimate_note">Записи с названием биржи взяты из её истории. «Оценка» — сделки в истории нет, и взята цена того дня: нажмите на такую запись, чтобы указать свою цену и дату.</string>
+    <string name="ledger_corrected_note">Записи с названием биржи взяты из её истории. «Исправлено» — оценка, в которой вы указали свою цену: нажмите на запись, чтобы изменить её или вернуть оценку.</string>
+    <string name="ledger_corrected_mark">%1$s · исправлено</string>
+    <string name="ledger_line_estimate_said">%1$s %2$s. %3$s. %4$s. Исправить</string>
+    <string name="estimate_correct">Исправить оценку</string>
+    <string name="estimate_came_note">%1$s · %2$s %3$s. Приложение впервые увидело эти монеты %4$s и посчитало их купленными в тот день по %5$s.</string>
+    <string name="estimate_went_note">%1$s · %2$s %3$s. Приложение заметило %4$s, что этих монет на бирже больше нет, и посчитало их проданными в тот день по %5$s.</string>
+    <string name="estimate_bought_on">Дата покупки, ДД-ММ-ГГГГ</string>
+    <string name="estimate_date_late">Эта дата позже %1$s.</string>
+    <string name="estimate_date_limit">Дата — не позже %1$s: в этот день монеты уже были на бирже.</string>
+    <string name="estimate_kept_here">Исправление хранится на этом телефоне. Если отключить биржу или переустановить приложение, вернётся оценка.</string>
+    <string name="estimate_not_kept">Не удалось сохранить исправление.</string>
+    <string name="estimate_back">Вернуть оценку</string>
+    <string name="estimate_price_wrong">Укажите цену числом.</string>
     <string name="asset_without_purchases">Актив без покупок</string>
     <string name="no_coin_operations">Операций по этой монете пока нет.</string>
     <string name="realized_by_sales">Реализовано продажами</string>

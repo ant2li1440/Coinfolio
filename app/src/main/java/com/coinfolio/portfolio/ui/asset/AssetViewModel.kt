@@ -34,7 +34,8 @@ data class Figure(@StringRes val label: Int, val value: String, val tone: Tone =
 /**
  * One line of the coin's ledger, its kind the app's text [title]. A record of the user's is one of [purchase] and
  * [operation], to change or delete. One worked out of an exchange's history is neither: it says its exchange, and
- * that it is the app's estimate when it is ([mark]), and nothing is done with it.
+ * that it is the app's estimate, or one the user has corrected, when it is ([mark]). Such an estimate is to correct
+ * ([estimate], the record's id); nothing is done with a trade the exchange told.
  */
 data class LedgerLine(
     val key: String,
@@ -46,15 +47,20 @@ data class LedgerLine(
     val purchase: Portfolio.Purchase? = null,
     val operation: Portfolio.BalanceOperation? = null,
     val mark: UiText? = null,
+    val estimate: String? = null,
 ) {
-    /** Whether the line is a record of the user's, which a tap opens. */
-    val opens: Boolean get() = purchase != null || operation != null
+    /** Whether the line is a record of the user's own. */
+    val own: Boolean get() = purchase != null || operation != null
+
+    /** Whether a tap opens the line: a record of the user's, or an estimate to correct. */
+    val opens: Boolean get() = own || estimate != null
 
     /** Read by TalkBack for the whole line, in the language [context]'s app shows. */
-    fun description(context: Context): String = when (mark) {
-        null -> Texts.get(context, R.string.ledger_line_said, Texts.get(context, title), date, amount)
-        else -> Texts.get(context, R.string.ledger_line_held_said, Texts.get(context, title), date, amount,
-            mark.said(context))
+    fun description(context: Context): String = when {
+        mark == null -> Texts.get(context, R.string.ledger_line_said, Texts.get(context, title), date, amount)
+        else -> Texts.get(context,
+            if (estimate == null) R.string.ledger_line_held_said else R.string.ledger_line_estimate_said,
+            Texts.get(context, title), date, amount, mark.said(context))
     }
 }
 
@@ -130,12 +136,16 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
         }
     }
 
-    /** Over the ledger: that it is empty, or what its lines from the exchanges are, and its estimates. */
+    /**
+     * Over the ledger: that it is empty, or what its lines from the exchanges are, and what can be done with the
+     * estimates among them, the app's before those the user has corrected.
+     */
     @StringRes
     private fun ledgerNote(ledger: List<LedgerLine>, i: Input): Int? = when {
         ledger.isEmpty() -> R.string.no_coin_operations
-        ledger.all { it.opens } -> null
+        ledger.all { it.own } -> null
         i.held.estimates(i.coin) -> R.string.ledger_estimate_note
+        ledger.any { it.estimate != null } -> R.string.ledger_corrected_note
         else -> R.string.ledger_held_note
     }
 
@@ -215,22 +225,35 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
                 val title = if (p.id.startsWith("swap_")) R.string.swap else R.string.purchase
                 lines += p.date to LedgerLine("p:" + p.id, title, Portfolio.displayDate(p.date),
                     "+" + f.quantity(p.quantity), purchaseDetail(p, bought.of(p), operations, symbols, f), Tone.TEXT,
-                    purchase = p.takeIf { held.source(it.id) == null }, mark = mark(held, p.id))
+                    purchase = p.takeIf { held.source(it.id) == null }, mark = mark(held, p.id),
+                    estimate = estimate(held, p.id))
             }
             for (o in operations) if (o.coin == coin) {
                 lines += o.date to LedgerLine("o:" + o.id, title(o), Portfolio.displayDate(o.date),
                     f.signedQuantity(o.quantity), operationDetail(o, moved.of(o), f),
                     if (o.quantity < 0) Tone.MUTED else Tone.TEXT,
-                    operation = o.takeIf { held.source(it.id) == null }, mark = mark(held, o.id))
+                    operation = o.takeIf { held.source(it.id) == null }, mark = mark(held, o.id),
+                    estimate = estimate(held, o.id))
             }
             return lines.sortedWith { a, b -> b.first.compareTo(a.first) }.map { it.second }
         }
 
-        /** The exchange the record [id] is worked out of, and that it is an estimate; null for the user's own. */
+        /**
+         * The exchange the record [id] is worked out of, and that it is an estimate, or one the user has corrected;
+         * null for the user's own.
+         */
         private fun mark(held: HeldRecords, id: String): UiText? {
             val exchange = held.source(id)?.let { UiText.Made(Exchanges.title(it)) } ?: return null
-            return if (held.estimate(id)) UiText.Resource(R.string.ledger_estimate_mark, listOf(exchange)) else exchange
+            return when {
+                held.estimate(id) -> UiText.Resource(R.string.ledger_estimate_mark, listOf(exchange))
+                held.was(id) != null -> UiText.Resource(R.string.ledger_corrected_mark, listOf(exchange))
+                else -> exchange
+            }
         }
+
+        /** [id] where its record is an estimate of an exchange's, the app's or as the user corrected it. */
+        private fun estimate(held: HeldRecords, id: String): String? =
+            id.takeIf { held.estimate(it) || held.was(it) != null }
 
         /** What [p] cost, with the amounts of [shown], its record as the pages show it; a swap names the coin given. */
         private fun purchaseDetail(p: Portfolio.Purchase, shown: Portfolio.Purchase,
