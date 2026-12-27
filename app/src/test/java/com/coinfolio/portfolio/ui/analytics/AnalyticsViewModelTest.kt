@@ -135,16 +135,20 @@ class AnalyticsViewModelTest {
         first.investedMode = true
         first.selectedSlice = "bitcoin"
         first.contributionPercent = true
+        first.monthsShown = 18
+        first.monthsBack = 4
         val again = AnalyticsViewModel(saved)
         assertEquals(2, again.sort)
         assertEquals(true, again.sortAscending)
         assertEquals(true, again.investedMode)
         assertEquals("bitcoin", again.selectedSlice)
         assertEquals(true, again.contributionPercent)
+        assertEquals(MonthsWindow(18, 4), MonthsWindow(again.monthsShown, again.monthsBack))
         again.reset()
         val fresh = AnalyticsViewModel(saved)
         assertEquals(0, fresh.sort)
         assertEquals(false, fresh.investedMode)
         assertNull(fresh.selectedSlice)
+        assertEquals("The last year", MonthsWindow(12, 0), MonthsWindow(fresh.monthsShown, fresh.monthsBack))
     }
 }

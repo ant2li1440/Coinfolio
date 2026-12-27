@@ -78,6 +78,10 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
     var contributionOpen by saved("contributionOpen", false)
     var contributionPercent by saved("contributionPercent", false)
 
+    /** How many months the bars of «Прибыль по месяцам» show, and how many months before the latest they end. */
+    var monthsShown by saved("monthsShown", MonthsWindow.LAST_YEAR.count)
+    var monthsBack by saved("monthsBack", MonthsWindow.LAST_YEAR.back)
+
     /** Back to the defaults, as after switching accounts. */
     fun reset() {
         data = null
@@ -90,6 +94,8 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
         returnsExplained = false
         contributionOpen = false
         contributionPercent = false
+        monthsShown = MonthsWindow.LAST_YEAR.count
+        monthsBack = MonthsWindow.LAST_YEAR.back
     }
 
     private fun <T> saved(key: String, initial: T) = object : ReadWriteProperty<Any?, T> {
