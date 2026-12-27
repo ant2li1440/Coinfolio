@@ -41,7 +41,7 @@ final class HomeGraph {
             @Override public PortfolioRows rows(){return portfolioRows();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean hasRecords(){
-                return !a.records.purchases.isEmpty()||!a.records.balanceOperations.isEmpty();
+                return a.records.hasCounted();
             }
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
@@ -154,7 +154,7 @@ final class HomeGraph {
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
             @Override public AssetList assets(){return HomeGraph.this.assets();}
             @Override public int atTodaysRate(){return a.records.shownAtTodaysRate();}
-            @Override public Map<String,Double> quotes(){return a.models.quotes();}
+            @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}
             @Override public String priceProblem(){return a.services.quoteControls().problem();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
@@ -241,7 +241,7 @@ final class HomeGraph {
             @Override public AssetList assets(){return HomeGraph.this.assets();}
             @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
-            @Override public Map<String,Double> quotes(){return a.models.quotes();}
+            @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public BalanceRecorder.AssetHistoryState history(String coin) {
                 return a.services.recorder().forAsset(coin);
             }
@@ -265,16 +265,18 @@ final class HomeGraph {
     }
 
     /**
-     * The open portfolio's assets as the home page shows them: its figures (each record at the rate of its day) and
-     * what the exchanges counted in it held when last read, each coin once. An exchange connected before exchanges
-     * were counted in portfolios is counted in this one from now on. Throws IllegalArgumentException when the
-     * figures cannot be calculated.
+     * The open portfolio's assets as the home page shows them: its figures (each record at the rate of its day,
+     * with the purchases and sales worked out of its exchanges' histories) and what the exchanges counted in it
+     * held when last read, each coin once: a balance those records account for is not added to them. An exchange
+     * connected before exchanges were counted in portfolios is counted in this one from now on. Throws
+     * IllegalArgumentException when the figures cannot be calculated.
      */
     AssetList assets(){
         PortfolioAnalytics.Snapshot recorded=a.records.shownSnapshot();
         String book=a.account.activeBook;
         Exchanges.adopt(a,book);
         Tickers tickers=new Tickers(a.records.ownAssets());
-        return AssetList.of(recorded,Exchanges.heldIn(a,book),tickers::coin,a.models.quotesModel().getRanks());
+        return AssetList.of(recorded,Exchanges.heldIn(a,book,a.records.held()),tickers::coin,
+                a.models.quotesModel().getRanks());
     }
 }

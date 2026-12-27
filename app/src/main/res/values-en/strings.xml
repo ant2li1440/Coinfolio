@@ -125,6 +125,8 @@
     <string name="held_note">Purchase price unknown</string>
     <string name="held_no_price_note">No price — not in the value</string>
     <string name="held_too_note">Incl. %1$s on %2$s — may be counted twice</string>
+    <!-- Under a coin whose exchange balance is already in its figures: where it is. %1$s: the exchanges. -->
+    <string name="held_on_note">On %1$s</string>
     <string name="held_row_said">Position %1$d. %2$s on %3$s. Value %4$s. %5$s. %6$s</string>
     <string name="open_exchange_said">Open exchange</string>
     <string name="open_asset_said">Open asset</string>
@@ -134,6 +136,7 @@
     <string name="coin_held_total">With what the portfolio records: %1$s worth %2$s, as in the “Assets” list.</string>
     <string name="coin_held_total_no_value">With what the portfolio records: %1$s.</string>
     <string name="coin_held_note">The purchase price of the coins on exchanges is unknown, so the position value, the result and the chart on this page come from the records alone.</string>
+    <string name="coin_held_counted_note">These coins are already counted on this page: purchases and sales come from the exchange\'s history, and what the history lacks is estimated at that day\'s price.</string>
     <string name="coin_held_alone_note">The portfolio has no records of this coin: the position value is what the exchanges hold, at their price. The purchase price is unknown, so there is no result.</string>
     <string name="coin_held_twice">If the exchange holds the same coins that are recorded as purchases, they are counted twice in the portfolio value.</string>
     <string name="held_on_exchanges">%1$s on exchanges</string>

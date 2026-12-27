@@ -154,6 +154,8 @@
     <string name="held_no_price_note">Нет цены — в стоимость не входит</string>
     <!-- Under the row of a coin the portfolio records and the exchanges hold (%1$s: how much they hold, «1 BTC»; %2$s: the exchanges). -->
     <string name="held_too_note">В т. ч. %1$s на %2$s — возможен двойной счёт</string>
+    <!-- Under a coin whose exchange balance is already in its figures: where it is. %1$s: the exchanges. -->
+    <string name="held_on_note">На %1$s</string>
     <!-- What a screen reader says of the row of an asset only the exchanges hold (%1$d: its place; %2$s: how much, «1,2 BNB»; %3$s: the exchanges; %4$s: its value; %5$s: the note under it; %6$s: what a tap does). -->
     <string name="held_row_said">Позиция %1$d. %2$s на %3$s. Стоимость %4$s. %5$s. %6$s</string>
     <string name="open_exchange_said">Открыть биржу</string>
@@ -170,6 +172,7 @@
     <string name="coin_held_total_no_value">С записанным в портфеле — %1$s.</string>
     <!-- Then why the page's own figures do not count the exchanges (or, for a coin the portfolio has no records of, that they are the exchanges' own), and, when the portfolio records the coin too, the warning. -->
     <string name="coin_held_note">Цена покупки монет на биржах неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
+    <string name="coin_held_counted_note">Эти монеты уже посчитаны на этой странице: покупки и продажи взяты из истории биржи, а чего в истории нет — оценено по цене того дня.</string>
     <string name="coin_held_alone_note">В портфеле нет записей об этой монете: стоимость позиции — то, что лежит на биржах, по их цене. Цена покупки неизвестна, поэтому результата нет.</string>
     <string name="coin_held_twice">Если на бирже лежат те же монеты, что записаны покупками, в стоимости портфеля они посчитаны дважды.</string>
     <string name="value_unavailable">недоступна</string>

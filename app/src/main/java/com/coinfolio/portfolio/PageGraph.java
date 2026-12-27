@@ -177,7 +177,9 @@ final class PageGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
-            @Override public List<Portfolio.Purchase> shownPurchases(){return a.records.shownLedger().purchases;}
+            @Override public List<Portfolio.Purchase> shownPurchases(){
+                return a.records.shownStoredLedger().purchases;
+            }
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public PurchasesViewModel model(){return a.models.purchasesModel();}
             @Override public HeadingEye eye(){return a.amounts.headingEye();}
@@ -327,15 +329,17 @@ final class PageGraph {
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return a.records.shownHolding(coin);}
             @Override public Double holdingValue(Portfolio.Holding h){return a.records.holdingValue(h);}
-            @Override public Map<String,Double> quotes(){return a.models.quotes();}
+            @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public Map<String,Integer> ranks(){return a.models.quotesModel().getRanks();}
             @Override public Map<String,PriceSource> sources(){return a.models.quotesModel().getSources();}
             @Override public Map<String,Long> quotedAt(){return a.models.quotesModel().getQuotedAt();}
             @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
             @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
-            @Override public List<Portfolio.Purchase> shownPurchases(){return a.records.shownLedger().purchases;}
+            @Override public List<Portfolio.Purchase> shownPurchases(){
+                return a.records.shownStoredLedger().purchases;
+            }
             @Override public List<Portfolio.BalanceOperation> shownOperations(){
-                return a.records.shownLedger().operations;
+                return a.records.shownStoredLedger().operations;
             }
             @Override public AssetViewModel model(){return a.models.assetModel();}
             @Override public HeadingEye eye(){return a.amounts.headingEye();}

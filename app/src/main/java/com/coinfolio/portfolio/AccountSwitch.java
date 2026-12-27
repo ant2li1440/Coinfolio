@@ -51,6 +51,8 @@ final class AccountSwitch {
         account.close();
         if (account.activeUid != null || uid == null) nav.selectedSection = "portfolio";
         a.events.ledgerChanged.cancel();
+        a.held.stop();
+        a.records.setHeld(HeldRecords.NONE);
         a.records.forgetFigures();
         a.screen.historicalInputsDirty = true;
         account.activeBook = uid == null ? null
@@ -95,6 +97,7 @@ final class AccountSwitch {
                 if (account.sameSession(uid, generation)) applyLedger(was, now);
             });
             account.ledger.start();
+            a.held.start();
         }
     }
 

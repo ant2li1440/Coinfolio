@@ -275,7 +275,8 @@ final class CoinPage {
     /**
      * «На биржах» (CoinHeld): what each exchange counted in the portfolio holds of the coin of [line], at the
      * exchange's own price, and how that is counted; null when none holds it. The figures over it are the records'
-     * alone, so the note says what the portfolio counts of the coin with them, as the home page's list does.
+     * alone, so the note says what the portfolio counts of the coin with them, as the home page's list does; when
+     * the records account for what the exchanges hold, it says that they do.
      */
     private PagePart held(AssetLine line) {
         if (line == null || line.getHeld().isEmpty()) return null;
@@ -316,20 +317,24 @@ final class CoinPage {
     /**
      * Under «На биржах»: when the portfolio records the coin too, how much it counts of it in all and that it may be
      * counted twice; and, always, why the page's own figures leave the exchanges out, or, for a coin the portfolio
-     * has no records of, that they are the exchanges' own.
+     * has no records of, that they are the exchanges' own. When the records account for all the exchanges hold
+     * (the purchases and sales worked out of their histories): that the page counts those coins already, and, with
+     * other records of the coin beside, that it may be counted twice.
      */
     private String heldNote(AssetLine line) {
         Portfolio.Holding own = line.getRecorded() == null ? null : line.getRecorded().holding;
+        boolean counted = own != null && line.getAdded().isEmpty();
         boolean both = own != null && own.balanceValid && own.quantity > 0;
         StringBuilder note = new StringBuilder();
-        if (both && !host.amountsHidden()) {
-            String all = heldQuantity(own.quantity + line.getHeldQuantity(), line.getTicker());
+        if (both && !counted && !host.amountsHidden()) {
+            String all = heldQuantity(own.quantity + line.getAddedQuantity(), line.getTicker());
             note.append(line.getValue() == null ? Texts.get(activity, R.string.coin_held_total_no_value, all)
                     : Texts.get(activity, R.string.coin_held_total, all, Formats.money(line.getValue()))).append(' ');
         }
         // Without a record of the coin the page's figures are the exchanges' own, and say so.
-        note.append(text(line.getRecorded() == null ? R.string.coin_held_alone_note : R.string.coin_held_note));
-        if (both) note.append(' ').append(text(R.string.coin_held_twice));
+        note.append(text(line.getRecorded() == null ? R.string.coin_held_alone_note
+                : counted ? R.string.coin_held_counted_note : R.string.coin_held_note));
+        if (line.getTwice()) note.append(' ').append(text(R.string.coin_held_twice));
         return note.toString();
     }
 

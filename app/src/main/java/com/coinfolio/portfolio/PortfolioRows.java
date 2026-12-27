@@ -332,11 +332,14 @@ final class PortfolioRows {
      * What a row says of the exchanges under its line; null for a coin they do not hold. An asset of theirs alone:
      * that what was paid for it is not known, or, without a price, that it is not in the value. A coin the portfolio
      * records too: how much of the row is theirs, and that it may be counted twice (the same coins may be recorded
-     * as purchases).
+     * as purchases). A coin whose records are those worked out of the exchanges' histories, and no other: where it
+     * is.
      */
     private String heldNote(AssetLine line) {
         if (line.getHeld().isEmpty()) return null;
         if (!heldAlone(line)) {
+            if (line.getInRecords() && !line.getTwice())
+                return Texts.get(activity, R.string.held_on_note, exchanges(line, ", "));
             return Texts.get(activity, R.string.held_too_note, quantity(line.getHeldQuantity(), line.getTicker()),
                     exchanges(line, ", "));
         }

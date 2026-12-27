@@ -25,6 +25,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
     final ScreenRenderer screen = new ScreenRenderer(this); // draws the page the navigator points at
     final AccountSwitch switcher = new AccountSwitch(this); // opens an account or another portfolio
     final OpenLedger records = new OpenLedger(new LedgerFigures(this)); // open portfolio and its figures
+    final HeldWatch held = new HeldWatch(this);             // what the portfolio's exchanges add to its records
     final AmountPrivacy amounts = new AmountPrivacy(this);  // whether amounts are hidden
     final SavedScreen saved = new SavedScreen(this);        // what survives recreation
     final FormMemory formMemory = new FormMemory();         // the open form and what is typed in it

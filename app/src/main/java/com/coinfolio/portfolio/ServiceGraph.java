@@ -305,14 +305,14 @@ final class ServiceGraph {
             @Override public boolean active(){return a.foregroundActive&&!a.isDestroyed();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.countedPurchases();}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.countedOperations();}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
             }
             @Override public void saveFiat(Map<String,Double> rates){a.currency.saveFiatRates(rates);}
             @Override public void quotesChanged(){a.records.forgetAnalytics();}
-            @Override public List<String> missingQuotes(){return a.records.analyticsSnapshot().missingQuotes;}
+            @Override public List<String> missingQuotes(){return a.records.countedSnapshot().missingQuotes;}
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public void saveFresh(Map<String,Double> prices,Set<String> requested,long at){
                 a.events.saveFreshHistory(prices,requested,at);

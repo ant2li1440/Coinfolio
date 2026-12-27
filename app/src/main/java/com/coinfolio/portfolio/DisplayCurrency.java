@@ -32,9 +32,12 @@ final class DisplayCurrency {
         return dayRates.getRevision();
     }
 
-    /** Brings the rates of past days up to date for the open portfolio's records, when they are not. */
+    /**
+     * Brings the rates of past days up to date for the records the open portfolio counts (its own and what its
+     * exchanges add), when they are not.
+     */
     void refreshDayRates() {
-        dayRates.refresh(a, DisplayRates.firstDay(a.records.purchases, a.records.balanceOperations), LocalDate.now());
+        dayRates.refresh(a, a.records.firstDay(), LocalDate.now());
     }
 
     /** Reads the last saved rates, so amounts open in the chosen currency before the network answers. */
