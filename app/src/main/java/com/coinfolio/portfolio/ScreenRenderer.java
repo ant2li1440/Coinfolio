@@ -138,6 +138,7 @@ final class ScreenRenderer {
             if (history != null) parts.add(history);
         } else if (nav.selectedCoinId != null) {
             pages.coinPage().addTo(parts, nav.selectedCoinId);
+            a.services.frame().showFoot(pages.coinPage().actions(nav.selectedCoinId));
         } else if ("history".equals(section)) {
             header.addBack(parts, text(R.string.portfolio_history));
             parts.add(pages.historyPage().part(null));

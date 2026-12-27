@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.compose.foundation.ScrollState;
 
 import com.coinfolio.portfolio.ui.kit.DrawnRow;
+import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.PageColumn;
 import com.coinfolio.portfolio.ui.kit.PageContent;
 import com.coinfolio.portfolio.ui.kit.PagePart;
@@ -42,6 +43,9 @@ final class ScreenFrame {
     /** What the page and the tabs keep clear of: the system bars, the screen's cut-out and the keyboard. */
     private static final int KEPT_CLEAR = WindowInsetsCompat.Type.systemBars()
             | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime();
+
+    /** What stays at the page's bottom is this far under the page and over what is below it, in dp. */
+    private static final int FOOT_TOP = 6, FOOT_BOTTOM = 8;
 
     private final ComponentActivity activity;
     private final ViewKit kit;
@@ -89,6 +93,7 @@ final class ScreenFrame {
         padding = new Rect(side, kit.dp(roomy ? 10 : 4), side, kit.dp(roomy ? 24 : 8));
         if (pageView == null) pageView = new PageView(activity, null);
         pageView.show(route, null);
+        pageView.setFoot(null);
         pageView.setPull(pull ? new PageView.Pull(palette.accent, palette.card, host::refreshPrices) : null);
     }
 
@@ -154,6 +159,12 @@ final class ScreenFrame {
         pageView.show(route, page);
         composeTop = top;
         rowsList = null;
+    }
+
+    /** Keeps [foot] in sight at the bottom of the page, which scrolls over it, as far from its sides as its parts. */
+    void showFoot(PagePart foot) {
+        Rect room = new Rect(padding.left, kit.dp(FOOT_TOP), padding.right, kit.dp(FOOT_BOTTOM));
+        pageView.setFoot(KitPages.padded(foot, room));
     }
 
     /** The top row of the page, or null before the page is shown. */

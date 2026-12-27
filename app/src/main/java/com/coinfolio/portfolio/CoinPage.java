@@ -104,11 +104,10 @@ final class CoinPage {
     }
 
     static final String PRIVATE_VALUE = "••••";
-    /** How far each part is under what is over it, in dp, as the column's Views had it. */
     /** «Уведомить о цене», after the five operations of the menu. */
     private static final int ALERT_ITEM = 5;
-    private static final int TABS_TOP = 20, HISTORY_TOP = 20, ACTIONS_TOP = 16, STATEMENT_TOP = 16,
-            LEDGER_ACTIONS_TOP = 12, LEDGER_ACTIONS_BOTTOM = 6;
+    /** How far each part is under what is over it, in dp, as the column's Views had it. */
+    private static final int TABS_TOP = 20, HISTORY_TOP = 20, STATEMENT_TOP = 16;
 
     private final Activity activity;
     private final ViewKit kit;
@@ -206,7 +205,7 @@ final class CoinPage {
         AssetHost figures = assetHost();
         figures.show(kit.palette);
         if (operations) {
-            addOperations(parts, figures, id);
+            addOperations(parts, figures);
             return;
         }
 
@@ -215,7 +214,6 @@ final class CoinPage {
         PagePart held = held(line);
         if (held != null) parts.add(held);
         parts.add(host.history(id, text(R.string.history), HISTORY_TOP));
-        parts.add(KitPages.spaced(actions(id), ACTIONS_TOP, 0));
     }
 
     /**
@@ -320,8 +318,8 @@ final class CoinPage {
         return note.toString();
     }
 
-    /** «Купить» and «Операция» side by side (CoinActions). */
-    private PagePart actions(String id) {
+    /** «Купить» and «Операция» side by side (CoinActions), which stay in sight at the bottom of the page of [id]. */
+    PagePart actions(String id) {
         PageAction buy = new PageAction(new ButtonLabel(text(R.string.buy), null), kit.pageButtonLook(1), true,
                 () -> host.forms().showPurchaseFor(null, id));
         PageAction more = new PageAction(new ButtonLabel(text(R.string.operation), null), kit.pageButtonLook(0), true,
@@ -349,10 +347,9 @@ final class CoinPage {
                 .setNegativeButton(text(R.string.close), null).show();
     }
 
-    /** All operations of one coin in one ledger, newest first: the totals, the buttons and the lines. */
-    private void addOperations(List<PagePart> parts, AssetHost figures, String id) {
+    /** All operations of one coin in one ledger, newest first: the totals and the lines. */
+    private void addOperations(List<PagePart> parts, AssetHost figures) {
         parts.add(KitPages.spaced(figures.getStatement(), STATEMENT_TOP, 0));
-        parts.add(KitPages.spaced(actions(id), LEDGER_ACTIONS_TOP, LEDGER_ACTIONS_BOTTOM));
         parts.add(figures.getLedger());
     }
 }

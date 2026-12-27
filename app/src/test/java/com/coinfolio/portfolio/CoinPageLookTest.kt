@@ -19,6 +19,8 @@ import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.asset.AssetTab
 import com.coinfolio.portfolio.ui.asset.AssetViewModel
+import com.coinfolio.portfolio.ui.kit.PAGE_FOOT_TAG
+import com.coinfolio.portfolio.ui.kit.PAGE_TAG
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -36,6 +38,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The whole page of a coin in the real MainActivity, as it is drawn: bitcoin's «Обзор» with its chart calculated and
@@ -243,6 +246,37 @@ class CoinPageLookTest {
         settle()
         val said = UiNodes.texts(fixture.activity.window.decorView, whole = true).map { it.value }
         assertTrue(said.toString(), said.none { it.startsWith("Источник") || "CoinGecko" in it })
+    }
+
+    /**
+     * «Купить» and «Операция» are in sight at the bottom of the screen however far the page is scrolled and on both
+     * its tabs, under the page and not over it; the page left, they go.
+     */
+    @Test fun buyAndOperationStayAtTheBottomOfTheScreen() {
+        start("light", false)
+        val root = open(SCENES.first())
+        fun button(name: String) = UiNodes.find(root, name)
+        fun places() = listOf("Купить", "Операция").map { button(it)!!.bounds }
+        val opened = places()
+        assertEquals("Side by side", opened[0].top to opened[0].bottom, opened[1].top to opened[1].bottom)
+        val below = root.height - opened[0].bottom
+        assertTrue("At the bottom of the screen: $below px below", below < opened[0].height())
+        assertTrue("Under the page", UiNodes.tagged(root, PAGE_TAG).single().bottom <= opened[0].top)
+        scrollToEnd()
+        assertEquals("However far it is scrolled", opened, places())
+        model().tab = AssetTab.OPERATIONS
+        fixture.invoke("render")
+        settle()
+        assertEquals("On «Операции» too", opened, places())
+        assertEquals("Each once", 1, UiNodes.all(root, whole = true).count { it.description == "Купить" })
+        assertTrue(button("Операция")!!.click())
+        settle()
+        assertEquals("BTC · Операция", UiDialogs.title(ShadowDialog.getLatestDialog()))
+        fixture.set("selectedCoinId", null)
+        fixture.invoke("render")
+        settle()
+        assertEquals("Not on another page", null, button("Купить"))
+        assertEquals(emptyList<Any>(), UiNodes.tagged(root, PAGE_FOOT_TAG))
     }
 
     @Test fun theTabsStayWhereTheyWereWhenTheTabIsChanged() {
