@@ -343,9 +343,10 @@ final class ServiceGraph {
             }
             @Override public LocalBackups backups(){return a.account.backups;}
             @Override public String uid(){return a.account.activeUid;}
-            @Override public List<Portfolio.Purchase> purchases(){return a.records.purchases;}
-            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.balanceOperations;}
-            @Override public Map<String,Double> quotes(){return a.models.quotes();}
+            // The charts count what the pages count: the stored records and what the exchanges add.
+            @Override public List<Portfolio.Purchase> purchases(){return a.records.countedPurchases();}
+            @Override public List<Portfolio.BalanceOperation> operations(){return a.records.countedOperations();}
+            @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public ChartPanel chart(){return ServiceGraph.this.chart();}
