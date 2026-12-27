@@ -282,6 +282,21 @@ final class PageGraph {
         return alertForms;
     }
 
+    /** The form that corrects an estimate of an exchange's records; created with the activity. */
+    private EstimateForms estimateForms;
+
+    EstimateForms estimates(){
+        if(estimateForms==null)estimateForms=new EstimateForms(a,a.kit::formLook,new EstimateForms.Host(){
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
+            @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
+            @Override public void show(Dialog dialog){a.dialogs().show(dialog);}
+            @Override public HeldRecords held(){return a.records.held();}
+            @Override public String symbol(String coin){return a.records.asset(coin).symbol;}
+            @Override public boolean requireRevealed(){return a.amounts.requireRevealed();}
+        });
+        return estimateForms;
+    }
+
     /** «Аналитика»; created with the activity. */
     private AnalyticsPage analyticsPage;
 
@@ -353,6 +368,7 @@ final class PageGraph {
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void render(){a.render();}
             @Override public AlertForms alerts(){return PageGraph.this.alerts();}
+            @Override public EstimateForms estimates(){return PageGraph.this.estimates();}
             @Override public boolean backToExchange(){return a.nav.overExchange();}
             @Override public AssetLine line(String coin){return PageGraph.this.line(coin);}
             @Override public void openExchange(String exchange){

@@ -98,6 +98,10 @@ final class CoinPage {
         default AlertForms alerts() {
             return null;
         }
+        /** The form that corrects an estimate of an exchange's records; none where the page is drawn without it. */
+        default EstimateForms estimates() {
+            return null;
+        }
         /**
          * [coin] in the open portfolio's list of assets, with what the exchanges counted in the portfolio hold of
          * it; null, as by default, when it is not there.
@@ -157,6 +161,11 @@ final class CoinPage {
                 },
                 o -> {
                     host.forms().operationActions(o);
+                    return kotlin.Unit.INSTANCE;
+                },
+                id -> {
+                    EstimateForms estimates = host.estimates();
+                    if (estimates != null) estimates.show(id);
                     return kotlin.Unit.INSTANCE;
                 });
         return assetHost;

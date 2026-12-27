@@ -42,9 +42,9 @@ import org.robolectric.shadows.ShadowDialog
 
 /**
  * The records worked out of the exchanges' histories are shown for what they are, in the real MainActivity: a
- * coin's «Операции» list them with their exchange, not to be opened, and say which are the app's estimates; the
- * coin's row and page say that what was paid for it is an estimate when a record of it is one. Nothing is written
- * down by hand unless a test says so.
+ * coin's «Операции» list them with their exchange and say which are the app's estimates; a trade the exchange told
+ * is not to be opened, an estimate opens to be corrected; the coin's row and page say that what was paid for it is
+ * an estimate when a record of it is one. Nothing is written down by hand unless a test says so.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -160,9 +160,9 @@ class ExchangeRecordsMarksTest {
 
         open("BTC")
 
-        val line = "Покупка 05-03-2026. +0,5. Bybit · оценка"
+        val line = "Покупка 05-03-2026. +0,5. Bybit · оценка. Исправить"
         assertTrue(said().toString(), said().contains(line))
-        assertFalse("Read, not opened: ${tappable()}", tappable().contains(line))
+        assertTrue("It opens to be corrected: ${tappable()}", tappable().contains(line))
         assertTrue(texts().toString(), texts().contains(Texts.get(app, R.string.ledger_estimate_note)))
         assertFalse(texts().toString(), texts().contains(Texts.get(app, R.string.no_coin_operations)))
     }
@@ -173,10 +173,10 @@ class ExchangeRecordsMarksTest {
 
         open("ETH")
 
-        val lines = said().filter { it.endsWith("Bybit · оценка") }
+        val lines = said().filter { it.endsWith("Bybit · оценка. Исправить") }
         assertEquals(lines.toString(), 2, lines.size)
         assertTrue(lines.toString(), lines[0].startsWith("Продажа ") && lines[0].contains(". −1. "))
-        assertEquals("Покупка 05-03-2026. +2. Bybit · оценка", lines[1])
+        assertEquals("Покупка 05-03-2026. +2. Bybit · оценка. Исправить", lines[1])
     }
 
     /** What the exchange's own history tells is no estimate, and is said so; what it does not tell is one. */
@@ -186,13 +186,14 @@ class ExchangeRecordsMarksTest {
         open("BTC")
 
         assertTrue(said().toString(), said().contains("Покупка 05-03-2026. +0,5. OKX"))
+        assertFalse("Read, not opened: ${tappable()}", tappable().contains("Покупка 05-03-2026. +0,5. OKX"))
         assertTrue(texts().toString(), texts().contains(Texts.get(app, R.string.ledger_held_note)))
         assertFalse(texts().toString(), texts().contains(Texts.get(app, R.string.ledger_estimate_note)))
 
         open("USDT")
 
         val quantity = Formats.quantity(40_000.0)
-        assertTrue(said().toString(), said().contains("Покупка 01-03-2026. +$quantity. OKX · оценка"))
+        assertTrue(said().toString(), said().contains("Покупка 01-03-2026. +$quantity. OKX · оценка. Исправить"))
         assertTrue(said().toString(), said().any { it.startsWith("Продажа 05-03-2026. ") && it.endsWith(". OKX") })
         assertTrue(texts().toString(), texts().contains(Texts.get(app, R.string.ledger_estimate_note)))
     }
@@ -209,7 +210,7 @@ class ExchangeRecordsMarksTest {
         val written = "Покупка 01-02-2026. +0,25. Изменить или удалить"
         val own = UiNodes.all(page()).firstOrNull { it.description == written }
         assertNotNull(said().toString(), own)
-        assertTrue(said().toString(), said().contains("Покупка 05-03-2026. +0,5. Bybit · оценка"))
+        assertTrue(said().toString(), said().contains("Покупка 05-03-2026. +0,5. Bybit · оценка. Исправить"))
         val before = ShadowDialog.getShownDialogs().size
         assertTrue(own!!.click())
         settle()
@@ -246,6 +247,83 @@ class ExchangeRecordsMarksTest {
         open("BTC", operations = false)
         assertTrue(texts().toString(), texts().any { it.startsWith(COUNTED) })
         assertFalse("No record of it is an estimate: ${texts()}", texts().any { it.contains(marked) })
+    }
+
+    /** Taps the line of «Операции» said as [line]. */
+    private fun tap(line: String) {
+        val found = UiNodes.all(page()).firstOrNull { it.description == line }
+        assertNotNull(said().toString(), found)
+        assertTrue(found!!.click())
+        settle()
+    }
+
+    /** An estimate's line opens its form; the price and the day said there are what the coin is counted at. */
+    @Test fun anEstimateIsCorrectedFromItsLineAndTheLineSaysSo() {
+        theOwnersBybit()
+        open("BTC")
+        val before = ShadowDialog.getShownDialogs().size
+
+        tap("Покупка 05-03-2026. +0,5. Bybit · оценка. Исправить")
+
+        assertEquals(before + 1, ShadowDialog.getShownDialogs().size)
+        val form = ShadowDialog.getLatestDialog()
+        assertEquals("Исправить оценку", UiDialogs.title(form))
+        val shown = UiNodes.texts(form.window!!.decorView).map { it.value }
+        assertTrue("The coin by its ticker: $shown", shown.contains("Цена за 1 BTC, USD"))
+        val fields = UiFields.all(form.window!!.decorView)
+        fields[0].type("10-05-2023")
+        fields[1].type("20000")
+        UiDialogs.positive(form).press()
+        settle()
+
+        assertFalse(form.isShowing)
+        val corrected = "Покупка 10-05-2023. +0,5. Bybit · исправлено. Исправить"
+        assertTrue(said().toString(), tappable().contains(corrected))
+        assertFalse(said().toString(), said().any { it.endsWith("Bybit · оценка. Исправить") })
+        assertTrue(texts().toString(), texts().contains(Texts.get(app, R.string.ledger_corrected_note)))
+        assertFalse(texts().toString(), texts().contains(Texts.get(app, R.string.ledger_estimate_note)))
+        val paid = Formats.moneyIn(10_000.0, "USD")
+        assertTrue("Half a bitcoin at 20 000: ${texts()}", texts().any { it.contains(paid) })
+
+        home()
+
+        val bitcoin = rows().single { it.contains("BTC") }
+        assertTrue("No estimate is left in it: $bitcoin", bitcoin.endsWith("На Bybit"))
+        val ether = rows().single { it.contains("ETH") }
+        assertTrue("The ether's is still one: $ether", ether.endsWith("На Bybit · цена покупки — оценка"))
+    }
+
+    /** Amounts hidden by the eye: the form, which is all amounts, does not open. */
+    @Test fun withAmountsHiddenAnEstimateDoesNotOpen() {
+        theOwnersBybit()
+        open("BTC")
+        activity.amounts.balancesHidden = true
+        val before = ShadowDialog.getShownDialogs().size
+
+        tap("Покупка 05-03-2026. +0,5. Bybit · оценка. Исправить")
+
+        assertEquals(before, ShadowDialog.getShownDialogs().size)
+    }
+
+    /** «Вернуть оценку» in the form of a corrected estimate gives the record back to the app's guess. */
+    @Test fun aCorrectedEstimateIsGivenBackFromItsLine() {
+        theOwnersBybit()
+        open("BTC")
+        tap("Покупка 05-03-2026. +0,5. Bybit · оценка. Исправить")
+        val first = ShadowDialog.getLatestDialog()
+        UiFields.all(first.window!!.decorView)[1].type("20000")
+        UiDialogs.positive(first).press()
+        settle()
+
+        tap("Покупка 05-03-2026. +0,5. Bybit · исправлено. Исправить")
+        val again = ShadowDialog.getLatestDialog()
+        assertTrue("Another form", again !== first && again.isShowing)
+        UiDialogs.neutral(again).press()
+        settle()
+
+        assertFalse(again.isShowing)
+        assertTrue(said().toString(), tappable().contains("Покупка 05-03-2026. +0,5. Bybit · оценка. Исправить"))
+        assertTrue(texts().toString(), texts().contains(Texts.get(app, R.string.ledger_estimate_note)))
     }
 
     private companion object {

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.data.Estimate
 import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.HeldRecords
 import com.coinfolio.portfolio.domain.Portfolio
@@ -45,10 +46,12 @@ class AssetLedgerHeldTest {
 
     @After fun backInRussian() = AppLanguage.use(false)
 
+    /** The records of the exchanges; those of [corrected] were estimates that the user has corrected. */
     private fun held(purchases: List<Portfolio.Purchase>, operations: List<Portfolio.BalanceOperation>,
-                     estimated: Set<String>): HeldRecords {
+                     estimated: Set<String>, corrected: Set<String> = emptySet()): HeldRecords {
         val sources = purchases.associate { it.id to Exchanges.BYBIT } + operations.associate { it.id to Exchanges.OKX }
-        return HeldRecords(purchases, operations, estimated, sources = sources)
+        return HeldRecords(purchases, operations, estimated, sources = sources,
+            corrected = corrected.associateWith { Estimate("2026-03-05", 3_000.0) })
     }
 
     /** «Операции» of ether, with [held] among the user's own purchase. */
@@ -64,25 +67,63 @@ class AssetLedgerHeldTest {
 
     private fun AssetUiState.line(key: String) = ledger.single { it.key == key }
 
-    @Test fun aRecordOfAnExchangeSaysItAndIsNotOpened() {
+    @Test fun aTradeAnExchangeToldSaysItsExchangeAndIsNotOpened() {
         val state = operations(held(listOf(traded, seen), listOf(left), setOf("seen", "left")))
 
         assertEquals(listOf("o:left", "p:seen", "p:trade", "p:own"), state.ledger.map { it.key })
         val trade = state.line("p:trade")
         assertNull("Nothing to change or delete", trade.purchase)
+        assertNull("Nothing to correct", trade.estimate)
+        assertFalse(trade.own)
         assertFalse(trade.opens)
         assertEquals("Bybit", trade.mark!!.said(app))
         assertEquals("Покупка 01-02-2026. +0,5. Bybit", trade.description(app))
-        val sold = state.line("o:left")
-        assertNull(sold.operation)
-        assertFalse(sold.opens)
     }
 
-    @Test fun anEstimateIsMarkedAsOne() {
+    @Test fun anEstimateIsMarkedAsOneAndOpensToBeCorrected() {
         val state = operations(held(listOf(traded, seen), listOf(left), setOf("seen", "left")))
 
-        assertEquals("Bybit · оценка", state.line("p:seen").mark!!.said(app))
-        assertEquals("Покупка 05-03-2026. +2. Bybit · оценка", state.line("p:seen").description(app))
+        val came = state.line("p:seen")
+        assertEquals("Bybit · оценка", came.mark!!.said(app))
+        assertEquals("Покупка 05-03-2026. +2. Bybit · оценка. Исправить", came.description(app))
+        assertEquals("The record to correct", "seen", came.estimate)
+        assertTrue(came.opens)
+        assertFalse("It is not the user's own", came.own)
+        assertNull("Nothing of it is stored to change or delete", came.purchase)
+        val went = state.line("o:left")
+        assertEquals("OKX · оценка", went.mark!!.said(app))
+        assertEquals("left", went.estimate)
+        assertTrue(went.opens)
+        assertNull(went.operation)
+        assertEquals(R.string.ledger_estimate_note, state.note)
+    }
+
+    @Test fun anEstimateTheUserCorrectedSaysSoAndOpensAgain() {
+        val state = operations(held(listOf(traded, seen), listOf(left), emptySet(), corrected = setOf("seen", "left")))
+
+        val came = state.line("p:seen")
+        assertEquals("Bybit · исправлено", came.mark!!.said(app))
+        assertEquals("Покупка 05-03-2026. +2. Bybit · исправлено. Исправить", came.description(app))
+        assertEquals("seen", came.estimate)
+        assertTrue(came.opens)
+        assertEquals("OKX · исправлено", state.line("o:left").mark!!.said(app))
+        assertEquals("left", state.line("o:left").estimate)
+        assertNull("A trade is none", state.line("p:trade").estimate)
+        assertEquals("None is the app's estimate any more", R.string.ledger_corrected_note, state.note)
+    }
+
+    /** Every line opens here, the user's own and the estimate: the estimate's note is said all the same. */
+    @Test fun anEstimateBesideTheUsersOwnAloneStillHasItsNote() {
+        val state = operations(held(listOf(seen), emptyList(), setOf("seen")))
+
+        assertTrue(state.ledger.toString(), state.ledger.all { it.opens })
+        assertEquals(R.string.ledger_estimate_note, state.note)
+    }
+
+    @Test fun whileAnEstimateIsLeftTheNoteIsOfEstimates() {
+        val state = operations(held(listOf(traded, seen), listOf(left), setOf("left"), corrected = setOf("seen")))
+
+        assertEquals("Bybit · исправлено", state.line("p:seen").mark!!.said(app))
         assertEquals("OKX · оценка", state.line("o:left").mark!!.said(app))
         assertEquals(R.string.ledger_estimate_note, state.note)
     }
@@ -92,8 +133,10 @@ class AssetLedgerHeldTest {
 
         val line = state.line("p:own")
         assertSame(own, line.purchase)
+        assertTrue(line.own)
         assertTrue(line.opens)
         assertNull(line.mark)
+        assertNull(line.estimate)
         assertEquals("Покупка 10-01-2026. +1. Изменить или удалить", line.description(app))
     }
 
@@ -118,5 +161,8 @@ class AssetLedgerHeldTest {
         val state = operations(held(listOf(seen), emptyList(), setOf("seen")))
 
         assertEquals("Bybit · estimate", state.line("p:seen").mark!!.said(app))
+        assertEquals("Purchase 05-03-2026. +2. Bybit · estimate. Correct", state.line("p:seen").description(app))
+        val corrected = operations(held(listOf(seen), emptyList(), emptySet(), corrected = setOf("seen")))
+        assertEquals("Bybit · corrected", corrected.line("p:seen").mark!!.said(app))
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import com.coinfolio.portfolio.data.Estimate
 import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.HeldRecords
 import com.coinfolio.portfolio.domain.Portfolio
@@ -76,15 +77,21 @@ class CoinLedgerLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** The ether's operations: one purchase of the user's own, and what Bybit and OKX add. */
+    /**
+     * The ether's operations: one purchase of the user's own, and what Bybit and OKX add: a trade, two estimates,
+     * and an estimate the user has corrected.
+     */
     private fun operations(): AssetUiState {
         val own = Portfolio.Purchase("own", "ethereum", 1.0, 2_000.0, "2026-01-10", 2_000.0)
         val traded = Portfolio.Purchase("trade", "ethereum", 0.5, 3_000.0, "2026-02-01", 1_500.0)
         val seen = Portfolio.Purchase("seen", "ethereum", 2.0, 3_000.0, "2026-03-05", 6_000.0)
         val left = Portfolio.BalanceOperation.sale("left", "ethereum", 1.0, 3_100.0, 3_100.0, "2026-04-01", "")
-        val sources = mapOf("trade" to Exchanges.BYBIT, "seen" to Exchanges.BYBIT, "left" to Exchanges.OKX)
-        val held = HeldRecords(listOf(traded, seen), listOf(left), setOf("seen", "left"), sources = sources)
-        val buys = listOf(own, traded, seen)
+        val fixed = Portfolio.Purchase("fixed", "ethereum", 0.25, 1_800.0, "2025-11-20", 450.0)
+        val sources = mapOf("trade" to Exchanges.BYBIT, "seen" to Exchanges.BYBIT, "left" to Exchanges.OKX,
+            "fixed" to Exchanges.OKX)
+        val held = HeldRecords(listOf(fixed, traded, seen), listOf(left), setOf("seen", "left"), sources = sources,
+            corrected = mapOf("fixed" to Estimate("2026-02-14", 2_900.0)))
+        val buys = listOf(own, fixed, traded, seen)
         val holding = Portfolio.holdings(buys, held.operations).single()
         val model = AssetViewModel(SavedStateHandle())
         model.tab = AssetTab.OPERATIONS
