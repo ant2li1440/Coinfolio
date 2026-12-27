@@ -190,6 +190,7 @@ private val ICONS: Map<String, IconPen.() -> Unit> = mapOf(
         line(6f, 12f, 21f, 12f)
     },
     "chevron" to { arrow(9f, 5f, 16f, 12f, 9f, 19f) },
+    "chevronLeft" to { arrow(15f, 5f, 8f, 12f, 15f, 19f) },
     "info" to {
         circle(12f, 12f, 9f)
         line(12f, 11f, 12f, 17f)

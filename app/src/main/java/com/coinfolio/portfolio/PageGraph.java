@@ -289,7 +289,6 @@ final class PageGraph {
         if(estimateForms==null)estimateForms=new EstimateForms(a,a.kit::formLook,new EstimateForms.Host(){
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
-            @Override public void show(Dialog dialog){a.dialogs().show(dialog);}
             @Override public HeldRecords held(){return a.records.held();}
             @Override public String symbol(String coin){return a.records.asset(coin).symbol;}
             @Override public boolean requireRevealed(){return a.amounts.requireRevealed();}

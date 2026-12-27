@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio;
 
 import android.app.Activity;
-import android.app.DatePickerDialog;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.DialogForm;
@@ -20,9 +19,7 @@ import com.coinfolio.portfolio.ui.kit.KitLineText;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /**
  * What the operation forms share: amounts that follow «hide amounts», number and date fields,
@@ -129,23 +126,9 @@ final class FormParts {
         return result;
     }
 
-    /** Opens the date picker on the date in [field] (today if it does not parse); fills the field with the choice. */
+    /** Opens the calendar on the date in [field], none later than today; the day chosen is put in the field. */
     void pickDate(KitFieldState field) {
-        pickDate(field.getText(), field::fill);
-    }
-
-    /** Opens the date picker on the date [typed] (today if it does not parse); gives the choice to [picked]. */
-    private void pickDate(String typed, Consumer<String> picked) {
-        LocalDate selected = LocalDate.now();
-        try {
-            selected = LocalDate.parse(date(typed));
-        } catch (IllegalArgumentException ignored) {
-        }
-        DatePickerDialog picker = new DatePickerDialog(activity,
-                (view, y, m, day) -> picked.accept(String.format(Locale.ROOT, "%02d-%02d-%04d", day, m + 1, y)),
-                selected.getYear(), selected.getMonthValue() - 1, selected.getDayOfMonth());
-        picker.getDatePicker().setMaxDate(System.currentTimeMillis());
-        host.show(picker);
+        DateFields.pick(activity, host.question(), kit.formLook(), field, LocalDate.now());
     }
 
     /** A form of [parts] in the theme's look, for a dialog to show ([DialogForm]). */

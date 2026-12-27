@@ -736,6 +736,33 @@
     <string name="date_box_month_hint">ММ</string>
     <string name="date_box_year_hint">ГГГГ</string>
     <string name="choose_date">Выбрать дату</string>
+    <!-- The calendar a date is chosen in. -->
+    <string-array name="calendar_months">
+        <item>Январь</item>
+        <item>Февраль</item>
+        <item>Март</item>
+        <item>Апрель</item>
+        <item>Май</item>
+        <item>Июнь</item>
+        <item>Июль</item>
+        <item>Август</item>
+        <item>Сентябрь</item>
+        <item>Октябрь</item>
+        <item>Ноябрь</item>
+        <item>Декабрь</item>
+    </string-array>
+    <string-array name="calendar_weekdays">
+        <item>Пн</item>
+        <item>Вт</item>
+        <item>Ср</item>
+        <item>Чт</item>
+        <item>Пт</item>
+        <item>Сб</item>
+        <item>Вс</item>
+    </string-array>
+    <string name="calendar_earlier">Предыдущий месяц</string>
+    <string name="calendar_later">Следующий месяц</string>
+    <string name="calendar_today">сегодня</string>
     <!-- %1$s: the coin's ticker; %2$s: the code of the currency the purchase is paid in. -->
     <string name="price_per_one">Цена за 1 %1$s (%2$s)</string>
     <!-- %1$s: the coin's ticker. -->
