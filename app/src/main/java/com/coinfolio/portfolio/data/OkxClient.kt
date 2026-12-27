@@ -21,7 +21,8 @@ private val OKX_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'
 
 /** OKX with a read-only key: trading, funding and savings balances, USD prices from USDT pairs. */
 internal class OkxClient(private val c: Credentials) : Exchanges.Client {
-    private fun signed(path: String): JSONArray {
+    /** The data OKX answers a signed GET of [path] (its query in it) with. */
+    internal fun signed(path: String): JSONArray {
         val stamp = OKX_TIME.format(Instant.now())
         val body = request("$OKX_API$path", "GET", mapOf(
             "OK-ACCESS-KEY" to c.key, "OK-ACCESS-SIGN" to okxSignature(stamp, "GET", path, "", c.secret),
