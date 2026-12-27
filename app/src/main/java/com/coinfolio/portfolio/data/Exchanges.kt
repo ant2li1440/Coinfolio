@@ -261,6 +261,7 @@ object Exchanges {
     @JvmStatic fun disconnect(c: Context, exchange: String) {
         ExchangeKeys.delete(c, exchange)
         prefs(c).edit().remove("snapshot/$exchange").remove("book/$exchange").apply()
+        ExchangeCorrections.forget(c, exchange)
         ExchangeHistories.forget(c, exchange)
     }
 

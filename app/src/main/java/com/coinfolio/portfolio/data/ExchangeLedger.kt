@@ -21,7 +21,31 @@ class ExchangeRecords(
     val covered: Set<String>,
     /** The USD prices, by coin or currency and day, that would let more be recorded once they are known. */
     val unpriced: Set<Pair<Leg, String>>,
-)
+    /** What the app's estimate was of each record that the user has corrected ([with]), by the record's id. */
+    val corrected: Map<String, Estimate> = emptyMap(),
+) {
+    /**
+     * These records with the estimates among them as [corrections] say they were, by the estimate's id. A corrected
+     * record is no estimate any more, and [corrected] tells what the estimate was. A correction of no estimate here
+     * (its coins are explained since, or it is another exchange's) changes nothing, and neither does one that the
+     * app's rules refuse: that estimate stays the app's.
+     */
+    fun with(corrections: Map<String, Correction>): ExchangeRecords {
+        val was = HashMap<String, Estimate>()
+        fun <T> said(id: String, date: String, price: Double, record: T, correct: Correction.(T) -> T): T {
+            val correction = corrections[id]?.takeIf { id in estimated } ?: return record
+            return try {
+                correction.correct(record).also { was[id] = Estimate(date, price) }
+            } catch (ignored: IllegalArgumentException) {
+                record
+            }
+        }
+        val bought = purchases.map { said(it.id, it.date, it.price, it, Correction::of) }
+        val moved = operations.map { said(it.id, it.date, it.price, it, Correction::of) }
+        return if (was.isEmpty()) this else ExchangeRecords(bought.sortedBy { it.date }, moved,
+            estimated - was.keys, covered, unpriced, was)
+    }
+}
 
 /**
  * The records of an exchange worked out from what is kept of it ([ExchangeHistory]): its trades as the app records
