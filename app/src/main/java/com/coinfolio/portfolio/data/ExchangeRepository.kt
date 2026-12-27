@@ -3,12 +3,14 @@ package com.coinfolio.portfolio.data
 import android.content.Context
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -16,6 +18,9 @@ import kotlinx.coroutines.withContext
 interface ExchangeGateway {
     fun connect(context: Context, exchange: String, credentials: Exchanges.Credentials)
     fun refresh(context: Context, exchange: String)
+
+    /** One reading of the exchange's trades into what is kept of it; true when there is more to read right away. */
+    fun readTrades(context: Context, exchange: String): Boolean = false
 }
 
 /** The real Binance and OKX read-only APIs. */
@@ -27,11 +32,15 @@ object LiveExchanges : ExchangeGateway {
     override fun refresh(context: Context, exchange: String) {
         Exchanges.refresh(context, exchange)
     }
+
+    override fun readTrades(context: Context, exchange: String): Boolean =
+        ExchangeHistories.readTrades(context, exchange)
 }
 
 /**
  * Connecting an exchange key and reloading balances, off the main thread. Each call ends with
- * the message to show: null on success, the exchange's own explanation, or a general one.
+ * the message to show: null on success, the exchange's own explanation, or a general one. After balances are read,
+ * the exchange's trades are read as well ([readTrades]), which says nothing.
  */
 class ExchangeRepository(
     context: Context,
@@ -39,6 +48,9 @@ class ExchangeRepository(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val app = context.applicationContext
+
+    /** The exchanges whose trades are being read. */
+    private val reading: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     suspend fun connect(exchange: String, credentials: Exchanges.Credentials): String? =
         attempt(Texts.get(app, R.string.key_not_checked)) {
@@ -57,22 +69,43 @@ class ExchangeRepository(
     fun connectIn(scope: CoroutineScope, exchange: String, credentials: Exchanges.Credentials,
                   done: Consumer<String?>, ended: Runnable): Job =
         scope.launch {
-            try {
-                done.accept(connect(exchange, credentials))
+            val message = try {
+                connect(exchange, credentials).also(done::accept)
             } finally {
                 ended.run()
             }
+            if (message == null) readTrades(exchange)
         }
 
     /** [refresh] in [scope], answered as [connectIn]. */
     fun refreshIn(scope: CoroutineScope, exchange: String, done: Consumer<String?>, ended: Runnable): Job =
         scope.launch {
-            try {
-                done.accept(refresh(exchange))
+            val message = try {
+                refresh(exchange).also(done::accept)
             } finally {
                 ended.run()
             }
+            if (message == null) readTrades(exchange)
         }
+
+    /**
+     * Reads what [exchange] has not told yet of its trades into what is kept of it: a few requests at a time with a
+     * pause between, as the exchanges limit how often they are asked, until the reading has caught up. Does nothing
+     * while such a reading of the exchange is under way. A refusal ends it quietly: what was read is kept, and the
+     * next reading goes on from there.
+     */
+    suspend fun readTrades(exchange: String): Unit = withContext(io) {
+        if (!reading.add(exchange)) return@withContext
+        try {
+            while (gateway.readTrades(app, exchange)) delay(TRADES_PAUSE_MILLIS)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (ignored: Exception) {
+            // Asked again after the next reading of the balances.
+        } finally {
+            reading.remove(exchange)
+        }
+    }
 
     private suspend fun attempt(general: String?, call: () -> Unit): String? = withContext(io) {
         try {
@@ -85,5 +118,13 @@ class ExchangeRepository(
         } catch (e: Exception) {
             general
         }
+    }
+
+    private companion object {
+        /**
+         * Between two readings of trades. Binance counts a request for trades as 20 of the 6000 it allows a minute,
+         * and a reading makes five; OKX allows ten requests in two seconds, and a reading makes three.
+         */
+        const val TRADES_PAUSE_MILLIS = 2_000L
     }
 }

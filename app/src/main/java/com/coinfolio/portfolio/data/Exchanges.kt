@@ -249,14 +249,19 @@ object Exchanges {
     @JvmStatic fun refresh(c: Context, exchange: String): Snapshot {
         val credentials = ExchangeKeys.load(c, exchange)
             ?: throw ExchangeException(UserTexts.get(R.string.exchange_not_connected, title(exchange)))
-        val snapshot = load(exchange, client(exchange, credentials))
+        return load(exchange, client(exchange, credentials)).also { keep(c, it) }
+    }
+
+    /** Keeps [snapshot] as what its exchange holds now, and in the exchange's history where it shows a change. */
+    internal fun keep(c: Context, snapshot: Snapshot) {
         store(c, snapshot)
-        return snapshot
+        ExchangeHistories.saw(c, snapshot)
     }
 
     @JvmStatic fun disconnect(c: Context, exchange: String) {
         ExchangeKeys.delete(c, exchange)
         prefs(c).edit().remove("snapshot/$exchange").remove("book/$exchange").apply()
+        ExchangeHistories.forget(c, exchange)
     }
 
     /** Sign-out: another person signing in on this phone must not see these balances. */
