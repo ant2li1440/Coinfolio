@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * What the forms of a coin's balance show, pixel for pixel as the app shows them: the coin, «Дата, ДД-ММ-ГГГГ» and
+ * What the forms of a coin's balance show, pixel for pixel as the app shows them: the coin, «Дата» and
  * its field, «Выбрать дату», the coins and their field, «Комментарий» and its field, the balance now, the change and
  * after it, and the line that says what is wrong. A new fee, a saved one (0.001 BTC), the actual balance (0.5 BTC
  * held), a saved adjustment (+0.01 BTC), and a new fee after «Сохранить» with no coins typed. A new form's date is
@@ -95,7 +95,7 @@ class BalanceFormLookTest {
         settle()
         val dialog = ShadowDialog.getLatestDialog()
         if (scene.operation == null) {
-            UiFields.all(dialog.window!!.decorView)[DATE].type(DAY)
+            UiDates.fields(dialog.window!!.decorView)[DATE].type(DAY)
             settle()
         }
         if (scene.saved) {
@@ -111,7 +111,7 @@ class BalanceFormLookTest {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
-        assertEquals("No field has the cursor", listOf(null, null, null), UiFields.all(root).map { it.cursor })
+        assertEquals("No field has the cursor", listOf(null, null, null), UiDates.fields(root).map { it.cursor })
         // The form, once a column of Views in a ScrollView, now drawn by Compose.
         return DialogForms.cut(drawn(root), dialog)
     }

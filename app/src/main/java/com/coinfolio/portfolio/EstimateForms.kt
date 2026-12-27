@@ -11,11 +11,11 @@ import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.HeldRecords
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.kit.DialogForm
-import com.coinfolio.portfolio.ui.kit.FormButton
 import com.coinfolio.portfolio.ui.kit.FormLook
 import com.coinfolio.portfolio.ui.kit.FormPart
 import com.coinfolio.portfolio.ui.kit.FormTint
 import com.coinfolio.portfolio.ui.kit.FormTone
+import com.coinfolio.portfolio.ui.kit.KitDates
 import com.coinfolio.portfolio.ui.kit.KitFieldState
 import com.coinfolio.portfolio.ui.kit.KitFieldWords
 import com.coinfolio.portfolio.ui.kit.KitForm
@@ -84,8 +84,8 @@ class EstimateForms(private val activity: Activity, private val look: Supplier<F
         val error = KitLineText()
         val parts = listOf(
             KitForm.remark(said(R.string.estimate_came_note, of, bought.quantity, symbol), NOTE, FormTone.MUTED, false),
-            KitForm.field(text(R.string.estimate_bought_on), date, NO_WORDS, KitKeyboard.DATE),
-            KitForm.button(FormButton(text(R.string.choose_date), false) { pickDate(date, LocalDate.parse(limit)) }),
+            KitDates.part(text(R.string.purchase_date), DateFields.boxes(activity, date, LocalDate.parse(limit)),
+                DateFields.calendar(activity) { pickDate(date, LocalDate.parse(limit)) }),
             KitForm.field(Texts.get(activity, R.string.price_per_one_usd, symbol), price, NO_WORDS,
                 KitKeyboard.DECIMAL),
             KitForm.line(error, SMALL, FormTint(FormTone.NEGATIVE), false),

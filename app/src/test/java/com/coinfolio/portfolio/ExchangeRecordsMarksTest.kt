@@ -270,7 +270,7 @@ class ExchangeRecordsMarksTest {
         assertEquals("Исправить оценку", UiDialogs.title(form))
         val shown = UiNodes.texts(form.window!!.decorView).map { it.value }
         assertTrue("The coin by its ticker: $shown", shown.contains("Цена за 1 BTC, USD"))
-        val fields = UiFields.all(form.window!!.decorView)
+        val fields = UiDates.fields(form.window!!.decorView)
         fields[0].type("10-05-2023")
         fields[1].type("20000")
         UiDialogs.positive(form).press()
@@ -311,7 +311,7 @@ class ExchangeRecordsMarksTest {
         open("BTC")
         tap("Покупка 05-03-2026. +0,5. Bybit · оценка. Исправить")
         val first = ShadowDialog.getLatestDialog()
-        UiFields.all(first.window!!.decorView)[1].type("20000")
+        UiDates.fields(first.window!!.decorView)[1].type("20000")
         UiDialogs.positive(first).press()
         settle()
 

@@ -96,7 +96,7 @@ class EstimateFormLookTest {
         settle()
         val dialog = ShadowDialog.getLatestDialog()
         if (scene.late != null) {
-            UiFields.all(dialog.window!!.decorView).first().type(scene.late)
+            UiDates.fields(dialog.window!!.decorView).first().type(scene.late)
             UiDialogs.positive(dialog).press()
             settle()
             assertTrue("The form stays open", dialog.isShowing)
@@ -109,7 +109,7 @@ class EstimateFormLookTest {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
-        assertTrue("No field has the cursor", UiFields.all(root).all { it.cursor == null })
+        assertTrue("No field has the cursor", UiDates.fields(root).all { it.cursor == null })
         return DialogForms.cut(drawn(root), dialog)
     }
 

@@ -85,7 +85,7 @@ class IncomeFormTest {
 
     /** The four text fields: the date ([DATE]), the coins ([COINS]), the price ([PRICE]), the source ([NOTE]). */
     private fun fields(dialog: Dialog): List<UiFields.Field> =
-        UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 4, it.size) }
+        UiDates.fields(dialog.window!!.decorView).also { assertEquals("Text fields", 4, it.size) }
 
     private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
 
@@ -163,18 +163,18 @@ class IncomeFormTest {
         val dialog = open(null)
         assertEquals("Начисление BTC", UiDialogs.title(dialog))
         val labels = listOf(
-            "Дата, ДД-ММ-ГГГГ", "Получено, BTC", "Цена за 1 BTC в день начисления, USD",
+            "Дата", "Получено, BTC", "Цена за 1 BTC в день начисления, USD",
             "Источник (стейкинг, Earn, аирдроп)",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
-        assertFalse("No calendar: the date is typed", texts(dialog).contains("Выбрать дату"))
+        assertTrue("A calendar", UiNodes.descriptions(dialog.window!!.decorView).contains("Выбрать дату"))
         assertEquals("Сохранить", UiDialogs.positive(dialog).text)
         assertEquals("Today, today's quote", listOf(TODAY, "", "60000.0", ""), typed(dialog))
         assertEquals("No cursor in a field as the form opens", listOf(null, null, null, null), cursors(dialog))
         assertEquals("Укажите количество и цену.", preview(dialog))
         tap(dialog, DATE)
-        assertEquals("A tap puts the cursor after the date", TODAY.length, fields(dialog)[DATE].cursor)
-        assertEquals("A keyboard of digits: the dashes are the field's", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
+        assertEquals("A tap puts the cursor in the day", 0, fields(dialog)[DATE].cursor)
+        assertEquals("A keyboard of digits alone", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
         paste(dialog, DATE, "15-03-2026")
         tap(dialog, COINS)
         assertEquals("A tap gives the coins the cursor", 0, fields(dialog)[COINS].cursor)
@@ -275,8 +275,9 @@ class IncomeFormTest {
         press(dialog, "1")
         val dates = listOf(
             "31-02-2026" to "Укажите существующую календарную дату.",
-            "15-03-20" to "Укажите дату в формате ДД-ММ-ГГГГ.",
-            "01-01-2099" to "Дата операции должна быть не позднее сегодняшнего дня.",
+            "15-03-20" to UiDates.NO_DATE,
+            "01-01-2099" to UiDates.NO_DATE,
+            UiDates.tomorrow("Дата операции должна быть не позднее сегодняшнего дня."),
         )
         for ((date, error) in dates) assertEquals("The date «$date»", error, said { paste(dialog, DATE, date) })
         assertEquals("No price", "Проверьте количество и цену.", said { paste(dialog, PRICE, "") })
@@ -339,7 +340,7 @@ class IncomeFormTest {
         val dialog = open(null)
         assertEquals("Income BTC", UiDialogs.title(dialog))
         val labels = listOf(
-            "Date, DD-MM-YYYY", "Received, BTC", "Price per 1 BTC on the income day, USD",
+            "Date", "Received, BTC", "Price per 1 BTC on the income day, USD",
             "Source (staking, Earn, airdrop)",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))

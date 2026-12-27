@@ -123,7 +123,7 @@ class EstimateFormsTest {
 
     private fun view() = latest().window!!.decorView
 
-    private fun fields() = UiFields.all(view())
+    private fun fields() = UiDates.fields(view())
 
     /** How many of the open form's notes and lines say [text] (they are drawn by Compose). */
     private fun says(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size
@@ -210,7 +210,7 @@ class EstimateFormsTest {
         val form = open(came)
         val wrong = listOf(
             Triple("31-02-2023", "1800", text(R.string.date_no_such_day)),
-            Triple("10-05", "1800", text(R.string.date_form_display)),
+            Triple("10-05-20", "1800", text(R.string.date_form_display)),
             Triple("10-05-2023", "", text(R.string.estimate_price_wrong)),
             Triple("10-05-2023", ".", text(R.string.estimate_price_wrong)),
             Triple("10-05-2023", "10000000000000000", text(R.string.price_range)),
@@ -333,7 +333,7 @@ class EstimateFormsTest {
         picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
         shown()
 
-        assertEquals("10-05-2023", UiFields.all(form.window!!.decorView)[DATE].text)
+        assertEquals("10-05-2023", UiDates.fields(form.window!!.decorView)[DATE].text)
         assertTrue(UiNodes.find(form.window!!.decorView, "Выбрать дату")!!.click())
         shown()
         val again = (ShadowDialog.getLatestDialog() as DatePickerDialog).datePicker

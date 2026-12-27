@@ -79,7 +79,7 @@ class PurchaseRateFormTest {
     }
 
     /** What the fields hold: the date, the price, the coins, what was paid and, for another currency, the rate. */
-    private fun typed(dialog: Dialog): List<String> = UiFields.all(dialog.window!!.decorView).map { it.text }
+    private fun typed(dialog: Dialog): List<String> = UiDates.fields(dialog.window!!.decorView).map { it.text }
 
     private fun texts(dialog: Dialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
 
@@ -95,7 +95,7 @@ class PurchaseRateFormTest {
 
     /** Puts [value] in the field [at] in place of what is there, as pasted; the form drawn after it. */
     private fun paste(dialog: Dialog, at: Int, value: String) {
-        UiFields.all(dialog.window!!.decorView)[at].type(value)
+        UiDates.fields(dialog.window!!.decorView)[at].type(value)
         settle()
     }
 

@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -138,7 +137,6 @@ internal fun coinsFound(coins: List<CoinChoiceRow>, query: String): List<CoinCho
 private const val SIDE_DP = 12
 private const val TOP_DP = 6
 private const val BOTTOM_DP = 8
-private const val ICON_DP = 48
 private const val TITLE_SP = 21
 private const val ROW_HIGH_DP = 52
 private const val COIN_HIGH_DP = 58
@@ -287,13 +285,3 @@ private fun None(text: String, look: PurchasePageLook) {
         KitFormText(text, NONE_SP, look.muted, false, said)
     }
 }
-
-/** A child given all of its place, as a View is given all of its own: [content] as wide and as high as [modifier]. */
-@Composable
-private fun Slot(modifier: Modifier, content: @Composable () -> Unit) = Box(modifier, propagateMinConstraints = true) {
-    content()
-}
-
-/** [dp] in whole pixels, as ViewKit.dp gives it. */
-@Composable
-private fun px(dp: Int): Int = with(LocalDensity.current) { kitPixels(dp).roundToPx() }

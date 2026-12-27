@@ -210,7 +210,7 @@ class FormMemoryTest {
     }
 
     private fun fields(dialog: Dialog): List<UiFields.Field> =
-        UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 4, it.size) }
+        UiDates.fields(dialog.window!!.decorView).also { assertEquals("Text fields", 4, it.size) }
 
     private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
 

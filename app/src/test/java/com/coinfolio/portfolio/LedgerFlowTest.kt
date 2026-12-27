@@ -155,7 +155,7 @@ class LedgerFlowTest {
         assertTrue("The form opens again", dialog !== before && dialog.isShowing)
         compose.waitForIdleIfShown()
         idle()
-        val fields = UiFields.all(dialog.window!!.decorView).map { it.text }
+        val fields = UiDates.fields(dialog.window!!.decorView).map { it.text }
         dialog.dismiss()
         assertEquals(listOf("20-05-2026", "60000", "0.1", "6010"), fields)
         assertFalse("Once", fixture.activity.formMemory.waiting())

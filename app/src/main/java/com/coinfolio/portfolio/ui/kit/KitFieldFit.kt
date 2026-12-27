@@ -24,4 +24,10 @@ enum class KitFieldFit(val sp: Int, val sideDp: Int, val endsDp: Int, val leastD
      * is typed, and the hint, at its start, as a text to read is.
      */
     SEARCH(15, 0, 4, 48),
+
+    /**
+     * A box of a date ([KitDateBoxes]): 16sp in the middle of a small surface of its own, 2dp in from the sides, 4dp
+     * from the top and bottom, at least 44dp high.
+     */
+    BOX(16, 2, 4, 44),
 }

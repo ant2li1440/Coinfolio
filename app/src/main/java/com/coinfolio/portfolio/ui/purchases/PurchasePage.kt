@@ -3,55 +3,39 @@ package com.coinfolio.portfolio.ui.purchases
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
-import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.ButtonLook
 import com.coinfolio.portfolio.ui.kit.CoinfolioTheme
-import com.coinfolio.portfolio.ui.kit.IconLook
 import com.coinfolio.portfolio.ui.kit.KitCoinSign
 import com.coinfolio.portfolio.ui.kit.KitCoinSignLook
+import com.coinfolio.portfolio.ui.kit.KitDate
 import com.coinfolio.portfolio.ui.kit.KitFieldState
-import com.coinfolio.portfolio.ui.kit.KitFieldWords
-import com.coinfolio.portfolio.ui.kit.KitFormField
 import com.coinfolio.portfolio.ui.kit.KitFormFieldLook
 import com.coinfolio.portfolio.ui.kit.KitFormText
-import com.coinfolio.portfolio.ui.kit.KitFormWords
-import com.coinfolio.portfolio.ui.kit.KitIcon
-import com.coinfolio.portfolio.ui.kit.KitIconButton
 import com.coinfolio.portfolio.ui.kit.KitKeyboard
 import com.coinfolio.portfolio.ui.kit.KitLineText
 import com.coinfolio.portfolio.ui.kit.KitLinearColumn
 import com.coinfolio.portfolio.ui.kit.KitLinearRow
 import com.coinfolio.portfolio.ui.kit.KitPageButton
 import com.coinfolio.portfolio.ui.kit.LinearShare
-import com.coinfolio.portfolio.ui.kit.kitBackground
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import java.util.function.BooleanSupplier
 
@@ -65,8 +49,8 @@ import java.util.function.BooleanSupplier
 /**
  * The colours of the purchase form in the theme shown now (ViewKit.purchasePageLook): the [page] under it all, a row's
  * [row] surface, the [ink] of its texts, the [muted] price times the coins, what is [wrong], the [accent] of its icons
- * and the [raised] colour under a held icon and the coin's sign, the look of a row's [field], and of its [button]s
- * and its [primary] one.
+ * and the [raised] colour under a held icon and the coin's sign, the look of a row's [field] and of a [date]'s boxes,
+ * and of its [button]s and its [primary] one.
  */
 data class PurchasePageLook(
     val page: Int,
@@ -77,6 +61,7 @@ data class PurchasePageLook(
     val accent: Int,
     val raised: Int,
     val field: KitFormFieldLook,
+    val date: KitFormFieldLook,
     val button: ButtonLook,
     val primary: ButtonLook,
 )
@@ -91,8 +76,8 @@ class PurchaseButton(val title: String, val action: Runnable)
 class PurchaseTop(val title: String, val close: PurchaseIcon, val coin: KitCoinSignLook, val coinTitle: String)
 
 /**
- * A row of the form under the coin: a field's ([PurchaseRow]), one on the form only at times ([PurchaseShownRow]), a
- * choice's ([PurchaseChoice]) or a line under a row ([PurchaseNote]).
+ * A row of the form under the coin: the day's ([PurchaseDateRow]), a field's ([PurchaseRow]), one on the form only at
+ * times ([PurchaseShownRow]), a choice's ([PurchaseChoice]) or a line under a row ([PurchaseNote]).
  */
 sealed interface PurchaseFormLine
 
@@ -115,7 +100,7 @@ class PurchaseShown(shown: Boolean) {
 /**
  * A row of the form: its icon [icon], its [label] (which changes with the currency of the purchase), the field holding
  * [state] (showing [hint] while it is empty, called by its label by a screen reader, asking for [keyboard]) and,
- * beside the field, the icon button [beside] (the date's calendar) or none.
+ * beside the field, the icon button [beside] (the rate's) or none.
  */
 class PurchaseRow(
     val icon: String,
@@ -125,6 +110,13 @@ class PurchaseRow(
     val keyboard: KitKeyboard,
     val beside: PurchaseIcon?,
 ) : PurchaseFormLine
+
+/**
+ * The row of the purchase's day: its icon [icon], its [label], the three boxes of the [date] and the icon button
+ * [calendar] that opens the calendar.
+ */
+class PurchaseDateRow(val icon: String, val label: String, val date: KitDate, val calendar: PurchaseIcon) :
+    PurchaseFormLine
 
 /** The field's [row], on the form only while [shown] says so (the rate's, while the purchase is not in USD). */
 class PurchaseShownRow(val row: PurchaseRow, val shown: PurchaseShown) : PurchaseFormLine
@@ -160,22 +152,11 @@ class PurchaseParts(val top: PurchaseTop, val rows: List<PurchaseFormLine>, val 
 private const val SIDE_DP = 12
 private const val TOP_DP = 6
 private const val BOTTOM_DP = 8
-private const val ICON_DP = 48
+internal const val ICON_DP = 48
 private const val TITLE_SP = 21
-private const val ROW_HIGH_DP = 52
-private const val ROW_SIDE_DP = 10
-private const val ROW_ENDS_DP = 2
-private const val ROW_GAP_DP = 6
 private const val SIGN_DP = 38
 private const val COIN_SP = 15
 private const val COIN_START_DP = 11
-private const val GLYPH_DP = 30
-private const val LABEL_SP = 13
-private const val LABEL_START_DP = 7
-private const val LABEL_END_DP = 3
-private const val VALUE_SP = 15
-private const val LABEL_WEIGHT = 1.15f
-private const val FIELD_WEIGHT = 1.3f
 private const val LINE_SP = 12
 private const val NOTE_TOP_DP = 2
 private const val BUTTON_ENDS_DP = 4
@@ -234,6 +215,7 @@ private fun PurchasePage(parts: PurchaseParts, look: PurchasePageLook, motion: B
             }
             parts.rows.forEach { line ->
                 when (line) {
+                    is PurchaseDateRow -> DateRow(line, look, motion)
                     is PurchaseRow -> FieldRow(line, look, motion)
                     is PurchaseShownRow -> if (line.shown.shown) FieldRow(line.row, look, motion)
                     is PurchaseChoice -> ChoiceRow(line, look, motion)
@@ -256,81 +238,6 @@ private fun Heading(top: PurchaseTop, look: PurchasePageLook, motion: BooleanSup
     KitLinearRow(listOf(LinearShare.fixed(px(ICON_DP)), LinearShare.weight(1f)), Modifier) {
         Icon(top.close, look, motion)
         Slot(Modifier) { KitFormText(top.title, TITLE_SP, look.ink, true) }
-    }
-}
-
-/**
- * A row of the form as its LinearLayout was: at least 52dp high, on the [look]'s row surface 6dp under what is above
- * it, 10dp in from the sides and 2dp from the top and bottom, its children side by side as [shares] says. A tap on
- * it, but not on a field or an icon button in it, runs [tap].
- */
-@Composable
-private fun FormRow(
-    look: PurchasePageLook,
-    tap: (() -> Unit)?,
-    shares: List<LinearShare>,
-    content: @Composable () -> Unit,
-) {
-    val latest by rememberUpdatedState(tap)
-    val tapped = if (tap == null) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { latest?.invoke() } }
-    val row = Modifier.padding(top = kitPixels(ROW_GAP_DP)).clipToBounds().kitBackground(look.row).then(tapped)
-        .padding(horizontal = kitPixels(ROW_SIDE_DP), vertical = kitPixels(ROW_ENDS_DP))
-    KitLinearRow(shares, row, px(ROW_HIGH_DP) - 2 * px(ROW_ENDS_DP), content)
-}
-
-/**
- * A row of a field: its icon (which a screen reader passes over), its label and its field, sharing what the icon
- * leaves as 1.15 to 1.3; the date's calendar after the field. A tap on the row or its label gives the field the cursor
- * after its text and opens the keyboard, as a tap on the row of Views did.
- */
-@Composable
-private fun FieldRow(row: PurchaseRow, look: PurchasePageLook, motion: BooleanSupplier) {
-    val view = LocalView.current
-    val edit = {
-        row.state.takeCursorAtEnd()
-        val keys = view.context.getSystemService(InputMethodManager::class.java)
-        val typing = view.findFocus()
-        if (keys != null && typing != null) keys.showSoftInput(typing, 0)
-    }
-    val shares = listOfNotNull(
-        LinearShare.fixed(px(GLYPH_DP)),
-        LinearShare.weight(LABEL_WEIGHT),
-        LinearShare.weight(FIELD_WEIGHT),
-        row.beside?.let { LinearShare.fixed(px(ICON_DP)) },
-    )
-    val label = row.label.text
-    val words = remember(row.hint, label) { KitFieldWords(row.hint, label) }
-    FormRow(look, edit, shares) {
-        KitIcon(row.icon, look.accent, Modifier.size(kitPixels(GLYPH_DP)).clearAndSetSemantics { })
-        Slot(Modifier.padding(start = kitPixels(LABEL_START_DP), end = kitPixels(LABEL_END_DP))) {
-            KitFormWords(label, LABEL_SP, look.ink, false)
-        }
-        Slot(Modifier) { KitFormField(null, row.state, words, look.field, row.keyboard) }
-        row.beside?.let { Icon(it, look, motion) }
-    }
-}
-
-/**
- * A row of a choice, as a row of a field: its icon, its label, what is chosen (15sp, at the end of its place, as a
- * field's value is) and the icon button that opens the list, which a tap on the row opens too.
- */
-@Composable
-private fun ChoiceRow(choice: PurchaseChoice, look: PurchasePageLook, motion: BooleanSupplier) {
-    val shares = listOf(
-        LinearShare.fixed(px(GLYPH_DP)),
-        LinearShare.weight(LABEL_WEIGHT),
-        LinearShare.weight(FIELD_WEIGHT),
-        LinearShare.fixed(px(ICON_DP)),
-    )
-    FormRow(look, { choice.choose.action.run() }, shares) {
-        KitIcon(choice.icon, look.accent, Modifier.size(kitPixels(GLYPH_DP)).clearAndSetSemantics { })
-        Slot(Modifier.padding(start = kitPixels(LABEL_START_DP), end = kitPixels(LABEL_END_DP))) {
-            KitFormWords(choice.label, LABEL_SP, look.ink, false)
-        }
-        Slot(Modifier) {
-            Box(contentAlignment = Alignment.CenterEnd) { KitFormText(choice.value.text, VALUE_SP, look.ink, false) }
-        }
-        Icon(choice.choose, look, motion)
     }
 }
 
@@ -360,21 +267,3 @@ private fun Button(button: PurchaseButton, look: ButtonLook, motion: BooleanSupp
         KitPageButton(ButtonLabel(button.title, null), look, true, motion) { button.action.run() }
     }
 }
-
-/** The icon button [icon] in the [look]'s accent, on its raised colour while held. */
-@Composable
-private fun Icon(icon: PurchaseIcon, look: PurchasePageLook, motion: BooleanSupplier) {
-    Slot(Modifier) {
-        KitIconButton(IconLook(icon.name, look.accent, look.raised), icon.description, motion) { icon.action.run() }
-    }
-}
-
-/** A child given all of its place, as a View is given all of its own: [content] as wide and as high as [modifier]. */
-@Composable
-private fun Slot(modifier: Modifier, content: @Composable () -> Unit) = Box(modifier, propagateMinConstraints = true) {
-    content()
-}
-
-/** [dp] in whole pixels, as ViewKit.dp gives it. */
-@Composable
-private fun px(dp: Int): Int = with(LocalDensity.current) { kitPixels(dp).roundToPx() }

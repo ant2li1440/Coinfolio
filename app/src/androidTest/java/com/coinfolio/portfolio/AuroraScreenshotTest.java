@@ -200,7 +200,7 @@ public class AuroraScreenshotTest {
                 awaitDialogFields(4, "The real purchase form keeps its four editable fields");
                 onMain(() -> {
                     Dialog dialog = latestDialog();
-                    List<UiFields.Field> inputs = UiFields.all(dialog.getWindow().getDecorView());
+                    List<UiFields.Field> inputs = UiDates.fields(dialog.getWindow().getDecorView());
                     inputs.get(0).type("01-11-2026");
                     inputs.get(1).type("3140");
                     inputs.get(2).type("0.1");
@@ -969,7 +969,7 @@ public class AuroraScreenshotTest {
         long deadline = SystemClock.uptimeMillis() + 5_000;
         AtomicReference<Integer> shown = new AtomicReference<>(0);
         while (true) {
-            onMain(() -> shown.set(UiFields.all(latestDialog().getWindow().getDecorView()).size()));
+            onMain(() -> shown.set(UiDates.fields(latestDialog().getWindow().getDecorView()).size()));
             if (shown.get() == count) return;
             if (SystemClock.uptimeMillis() > deadline) assertEquals(what, count, (int) shown.get());
             SystemClock.sleep(50);

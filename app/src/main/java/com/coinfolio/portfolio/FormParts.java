@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormWords;
 import com.coinfolio.portfolio.ui.kit.FormTint;
 import com.coinfolio.portfolio.ui.kit.FormTone;
+import com.coinfolio.portfolio.ui.kit.KitDates;
 import com.coinfolio.portfolio.ui.kit.KitFieldState;
 import com.coinfolio.portfolio.ui.kit.KitFieldWords;
 import com.coinfolio.portfolio.ui.kit.KitForm;
@@ -165,6 +166,15 @@ final class FormParts {
     /** A field as [field] makes it, saying what [words] says now: the form can change it while it is open. */
     FormPart field(String label, KitFieldState state, FormWords words, KitKeyboard keyboard) {
         return KitForm.field(label, state, words, keyboard);
+    }
+
+    /**
+     * The date of a form with [label] above it, kept in [state]: three boxes, the day's, the month's and the year's,
+     * none later than this year, and the button that opens the calendar on it (KitDates.part).
+     */
+    FormPart dateField(String label, KitFieldState state) {
+        return KitDates.part(label, DateFields.boxes(activity, state, LocalDate.now()),
+                DateFields.calendar(activity, () -> pickDate(state)));
     }
 
     /** A button of a form saying [title], a tap on it running [action] (KitForm.button). */
