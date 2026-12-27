@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.data.SaidCrashReports
 import com.coinfolio.portfolio.data.SaidUsageStats
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.WalletTransport
+import com.coinfolio.portfolio.domain.UserTexts
 import com.coinfolio.portfolio.ui.login.Onboarding
 import java.io.File
 import java.io.IOException
@@ -33,7 +34,13 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
  * - the frame clocks that outlive the test forget their last frame. Compose's main dispatcher and the animators keep
  *   the Choreographer of the sandbox's first test, while Robolectric turns the clock back for each test: a
  *   Choreographer whose last frame is still ahead takes every new frame as going back in time and asks for the next
- *   one, a millisecond on, until the clock has caught up — thousands of empty frames, more with every test.
+ *   one, a millisecond on, until the clock has caught up — thousands of empty frames, more with every test;
+ * - the texts of code without a Context (UserTexts) are no longer this application's. A thread the test left at work
+ *   (a logo's loader the network answers late) may ask for one when the test is over: the words of an error nobody
+ *   will read. Answered from this application, they would make Android build its resources in the app's language
+ *   (Texts), and through them Robolectric's display. Between two tests Robolectric has no configuration: a display
+ *   set up then is 0 × 0 for the whole next test, a dialog on it has no height, and a text field in such a dialog is
+ *   laid out again and again without end (see ThreadLeftoversTest).
  */
 class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplication {
     /**
@@ -65,6 +72,7 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
         closeWindows()
         shadowOf(Looper.getMainLooper()).idle()
         lastingChoreographers().forEach { ReflectionHelpers.setField(it, "mLastFrameTimeNanos", 0L) }
+        UserTexts.use(NoTexts)
     }
 
     /** Every window still open, the last opened first, as the system would close them all. */
@@ -89,6 +97,11 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
             ?.takeIf { it.javaClass.name == "$ANIMATORS\$MyFrameCallbackProvider" }
             ?.let { ReflectionHelpers.getField<Choreographer>(it, "mChoreographer") }
         return listOfNotNull(compose, animators).distinct()
+    }
+
+    /** The texts when no test runs: a text's number, as UserTexts gives without an app; Android is asked nothing. */
+    private object NoTexts : UserTexts.Source {
+        override fun text(id: Int, args: Array<out Any>): String = "#$id"
     }
 
     /** The networks' nodes as a test without the network finds them: none answers. */
