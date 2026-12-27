@@ -47,9 +47,16 @@ class HistoryPageLookTest {
 
     /**
      * A state of the page: whose history it is ([coin], null for the portfolio's), whether its chart's calculation
-     * is [held] so it never answers, and whether the page is longer than the screen ([long]: its end is recorded too).
+     * is [held] so it never answers, and whether the page is longer than the screen ([long], or [longInEnglish]: its
+     * end is recorded too).
      */
-    private class Scene(val name: String, val coin: String?, val held: Boolean = false, val long: Boolean = true)
+    private class Scene(
+        val name: String,
+        val coin: String?,
+        val held: Boolean = false,
+        val long: Boolean = true,
+        val longInEnglish: Boolean = long,
+    )
 
     @After fun stop() = screen.stop()
 
@@ -113,9 +120,10 @@ class HistoryPageLookTest {
         screen.start(theme, english)
         val root = open(scene)
         val name = "$theme-${if (english) "en" else "ru"}-${scene.name}"
-        assertEquals("$name: longer than the screen", scene.long, scrolls())
+        val long = if (english) scene.longInEnglish else scene.long
+        assertEquals("$name: longer than the screen", long, scrolls())
         val top = compare("$name-top", root, out)
-        if (!scene.long) return listOfNotNull(top)
+        if (!long) return listOfNotNull(top)
         scrollToEnd()
         return listOfNotNull(top, compare("$name-end", root, out))
     }
@@ -205,7 +213,7 @@ class HistoryPageLookTest {
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         val SCENES = listOf(
-            Scene("portfolio", null),
+            Scene("portfolio", null, longInEnglish = false),
             Scene("coin", COIN),
             Scene("preparing", null, held = true, long = false),
         )

@@ -488,7 +488,8 @@ class QuoteControlsTest {
         assertEquals("Закрыть", UiDialogs.negative(dialog).text)
         assertFalse("No third button", UiDialogs.neutral(dialog).shown)
         val texts = UiNodes.texts(dialog.window!!.decorView).map { it.value }
-        assertTrue(texts.toString(), "Текущие котировки · CoinGecko" in texts)
+        val credit = "Цены и история: данные предоставлены CoinGecko (coingecko.com), а также Binance, Coinbase и OKX."
+        assertTrue("CoinGecko asks to be named where its data is used: $texts", credit in texts)
         assertTrue(texts.toString(), "Автоматическое обновление" in texts)
     }
 

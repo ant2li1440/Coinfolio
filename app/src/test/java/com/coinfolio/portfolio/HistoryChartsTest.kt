@@ -558,7 +558,7 @@ class HistoryChartsTest {
         )
         assertTrue("Nothing is missing: $shown", shown.none { it.startsWith("Нет ") || it.startsWith("Пропуски") })
         assertFalse("$shown", shown.contains("За выбранный период пока нет котировок"))
-        assertTrue("$shown", shown.contains("Источники: Binance, Coinbase, CoinGecko · дни по UTC"))
+        assertTrue("Where the prices are from is not said: $shown", shown.none { it.startsWith("Источник") })
 
         // A period: the change is counted from its first day (594 six days ago).
         assertTrue(UiNodes.find(page, "Период: 7д")!!.click())

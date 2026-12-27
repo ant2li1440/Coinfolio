@@ -234,7 +234,7 @@ class HomeHeldAssetsTest {
         assertFalse("No position of nothing: $shown", shown.contains(money(0.0)))
         assertTrue(shown.toString(), shown.contains("Цена покупки неизвестна"))
         assertTrue("The exchange's price: $shown", shown.any { it.endsWith(Formats.unitPrice(612.5)) })
-        assertTrue(shown.toString(), shown.contains("Источник: Binance"))
+        assertTrue(shown.toString(), shown.none { it.startsWith("Источник") })
         val held = shown.drop(shown.indexOf("На биржах")).take(HELD_TEXTS)
         assertEquals(listOf("На биржах", "Binance", "${quantity(1.2)} BNB", money(735.0)), held.dropLast(1))
         assertEquals(
@@ -331,7 +331,6 @@ class HomeHeldAssetsTest {
         assertTrue(shown.toString(), shown.contains("Нет цены — в стоимость не входит"))
         assertFalse(shown.toString(), shown.contains("Цена покупки неизвестна"))
         assertTrue("A dash for the position: $shown", shown.contains("—"))
-        assertFalse("No source of a price there is none of: $shown", shown.any { it.startsWith("Источник: ") })
     }
 
     /**

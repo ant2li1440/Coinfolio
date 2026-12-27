@@ -4,7 +4,6 @@ import android.app.Activity;
 
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.data.HeldRecords;
-import com.coinfolio.portfolio.data.PriceSource;
 import com.coinfolio.portfolio.domain.AssetLine;
 import com.coinfolio.portfolio.domain.ExchangeBalance;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -30,7 +29,6 @@ import com.coinfolio.portfolio.ui.kit.PageAction;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.portfolio.SectionRow;
 
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -55,14 +53,6 @@ final class CoinPage {
         Double holdingValue(Portfolio.Holding holding);
         Map<String, Double> quotes();
         Map<String, Integer> ranks();
-        /** Where each coin's price came from; none is said by default. */
-        default Map<String, PriceSource> sources() {
-            return Collections.emptyMap();
-        }
-        /** When each coin's price was quoted (epoch ms), for the coins whose source said so. */
-        default Map<String, Long> quotedAt() {
-            return Collections.emptyMap();
-        }
         List<Portfolio.Purchase> purchases();
         List<Portfolio.BalanceOperation> operations();
         /** [purchases] as the pages show them, in their order: each at the rate of its day (DisplayLedger). */
@@ -255,35 +245,18 @@ final class CoinPage {
 
     /**
      * The top of the page (CoinTop): the name, ticker, rank and price beside the coin's sign, a gold line, and the
-     * [value], over the coin's artwork (55% of the screen wide, at the end). The price of a coin of the exchanges
-     * [alone] (null for any other) is theirs when the portfolio has none.
+     * [value], over the coin's artwork (55% of the screen wide, at the end).
      */
     private PagePart top(Portfolio.Asset definition, Double quote, AssetLine alone, CoinValueLook value) {
         String id = definition.id;
         Integer rank = host.ranks().get(id);
         String about = rank == null ? Texts.get(activity, R.string.price_is, unitPrice(quote))
                 : Texts.get(activity, R.string.rank_and_price, rank, unitPrice(quote));
-        boolean theirs = alone != null && host.quotes().get(id) == null && quote != null;
-        String origin = theirs ? Texts.get(activity, R.string.price_source, exchanges(alone)) : origin(id, quote);
-        CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition),
-                origin);
+        CoinHeroLook hero = new CoinHeroLook(definition.name, definition.symbol, about, kit.coinSign(definition));
         LivingArt.Art art = LivingArt.pick(activity, "coin", id, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .55f);
         CoinTopLook look = new CoinTopLook(hero, kit.palette.gold, value, art, artWidth);
         return CoinTop.part(look, KitColors.from(kit.palette));
-    }
-
-    /**
-     * «Источник: CoinGecko · 12.12 13:14»: where the coin's price came from and when it was quoted, or the source
-     * alone when its time is unknown; null without a price or a known source.
-     */
-    private String origin(String id, Double quote) {
-        PriceSource source = host.sources().get(id);
-        if (quote == null || source == null) return null;
-        Long at = host.quotedAt().get(id);
-        return at == null ? Texts.get(activity, R.string.price_source, source.getTitle())
-                : Texts.get(activity, R.string.price_source_at, source.getTitle(),
-                        Texts.date(activity, R.string.date_day_time, at, ZoneId.systemDefault()));
     }
 
     /**
@@ -314,13 +287,6 @@ final class CoinPage {
             rows.add(new SectionRow(row, () -> host.openExchange(exchange), BrandLogos.exchange(exchange)));
         }
         return CoinHeld.part(new CoinHeldLook(rows, heldNote(line)), KitColors.from(kit.palette), kit.motion());
-    }
-
-    /** «Binance, OKX»: the exchanges that hold the coin of [line]. */
-    private static String exchanges(AssetLine line) {
-        List<String> titles = new ArrayList<>();
-        for (String exchange : line.getExchanges()) titles.add(Exchanges.title(exchange));
-        return String.join(", ", titles);
     }
 
     private String heldQuantity(double quantity, String ticker) {
