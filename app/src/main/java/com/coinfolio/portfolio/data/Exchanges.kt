@@ -306,9 +306,17 @@ object Exchanges {
      * What the exchanges counted in the portfolio [book] (null is the main one) held when each was last read, one
      * exchange after another in the order of [ALL]: what the portfolio's list of assets adds to its records.
      */
-    @JvmStatic fun heldIn(c: Context, book: String?): List<ExchangeBalance> =
+    @JvmStatic fun heldIn(c: Context, book: String?): List<ExchangeBalance> = heldIn(c, book, HeldRecords.NONE)
+
+    /**
+     * [heldIn] where the portfolio's records hold [counted] of its exchanges: a balance those account for is marked
+     * so ([ExchangeBalance.inRecords]), and the list of assets does not add it to them again.
+     */
+    @JvmStatic fun heldIn(c: Context, book: String?, counted: HeldRecords): List<ExchangeBalance> =
         ALL.filter { countedIn(c, it, book) }.flatMap { exchange ->
-            last(c, exchange)?.balances.orEmpty().map { ExchangeBalance(exchange, it.asset, it.quantity, it.price) }
+            last(c, exchange)?.balances.orEmpty().map {
+                ExchangeBalance(exchange, it.asset, it.quantity, it.price, counted.covers(exchange, it.asset))
+            }
         }
 
     /**

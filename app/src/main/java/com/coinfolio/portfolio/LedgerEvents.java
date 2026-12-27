@@ -30,6 +30,8 @@ final class LedgerEvents {
     void onLedgerSnapshot(boolean ledgerContents, boolean anyChange) {
         ServiceGraph services = a.services;
         if (anyChange) services.backupStager().changed();
+        // With the ledger loaded, or other coins kept in it, what the exchanges add to it is worked out again.
+        a.held.ledgerChanged();
         if (ledgerContents) {
             a.records.forgetFigures();
             a.screen.historicalInputsDirty = true;
@@ -43,7 +45,7 @@ final class LedgerEvents {
             else if (!services.sync().ready() || services.sync().pendingWrites()) a.requestRender();
             return;
         }
-        ledgerChanged.schedule(16);
+        ledgerChanged.schedule(a.held.redrawDelay());
     }
 
     /** New history observations were stored; redraw if a history chart is on screen. */

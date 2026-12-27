@@ -1,12 +1,23 @@
 package com.coinfolio.portfolio.domain
 
 import java.util.Locale
+import kotlin.math.max
 
 /**
  * What an exchange holds of one asset, as the exchange names and prices it: [ticker] is the exchange's own (ETH; read
  * in any case, kept upper-case), [price] is in USD for one and is taken only when it is one, finite and above zero.
+ *
+ * [inRecords] says the portfolio's records account for it already: they hold the purchases and sales worked out of
+ * the exchange's history, which come to this balance. Such a balance tells where the coins are and adds nothing to
+ * them.
  */
-class ExchangeBalance(val exchange: String, ticker: String, val quantity: Double, price: Double?) {
+class ExchangeBalance @JvmOverloads constructor(
+    val exchange: String,
+    ticker: String,
+    val quantity: Double,
+    price: Double?,
+    val inRecords: Boolean = false,
+) {
     val ticker: String = ticker.trim().uppercase(Locale.ROOT)
 
     val price: Double? = price?.takeIf { it.isFinite() && it > 0 }
@@ -41,21 +52,74 @@ class AssetLine internal constructor(
     /** What tells the line from the others: the coin, or, for an asset that is no known coin, its ticker. */
     val key: String = coin ?: (AssetList.TICKER_KEY + ticker)
 
+    /**
+     * What the exchanges hold of it over what is recorded: all of it, but the balances the records account for
+     * already ([ExchangeBalance.inRecords]). Without a record of the coin nothing accounts for any.
+     */
+    val added: List<ExchangeBalance> = if (recorded == null) held else held.filter { !it.inRecords }
+
     /** How much the exchanges hold of it. */
     val heldQuantity: Double = held.sumOf { it.quantity }
+
+    /** How much of it the exchanges hold over what is recorded. */
+    val addedQuantity: Double = added.sumOf { it.quantity }
+
+    /** How much of what is recorded the exchanges hold: the balances the records account for. */
+    private val countedQuantity: Double = if (added.size == held.size) 0.0 else heldQuantity - addedQuantity
 
     /** The exchanges that hold it, each once, in the order given. */
     val exchanges: List<String> = held.map { it.exchange }.distinct()
 
     /**
-     * USD value of what the exchanges hold of it, by their own prices: 0 when they hold none, null when they hold
-     * some and price none of it. A balance without a price counts as nothing next to a priced one.
+     * USD value of what the exchanges hold of it over what is recorded ([added]), by their own prices: 0 when they
+     * hold none, null when they hold some and price none of it. A balance without a price counts as nothing next to
+     * a priced one.
      */
     val heldValue: Double? = when {
-        held.isEmpty() -> 0.0
-        held.all { it.value == null } -> null
-        else -> held.sumOf { it.value ?: 0.0 }
+        added.isEmpty() -> 0.0
+        added.all { it.value == null } -> null
+        else -> added.sumOf { it.value ?: 0.0 }
     }
+
+    /** How much is recorded of it; less than nothing when its records do not add up. */
+    private val ownQuantity: Double = recorded?.holding?.quantity ?: 0.0
+
+    /**
+     * The part of what is recorded that the exchanges hold ([countedQuantity]): all of it at most, and all of it
+     * when the two differ no more than sums of the same amounts made in another order do.
+     */
+    private val countedPart: Double = when {
+        countedQuantity <= 0 -> 0.0
+        ownQuantity - countedQuantity > max(ownQuantity, countedQuantity) * SAME_QUANTITY ->
+            countedQuantity / ownQuantity
+        else -> 1.0
+    }
+
+    /** The records account for some of what the exchanges hold of it. */
+    val inRecords: Boolean get() = countedPart > 0
+
+    /**
+     * USD value of what is recorded that the exchanges hold: that part ([countedPart]) of the recorded value. 0 when
+     * there is none, and while what is recorded has no value.
+     */
+    val countedValue: Double = recorded?.value?.let { it * countedPart } ?: 0.0
+
+    /** USD value of what is recorded besides what the exchanges hold of it; 0 while it has no value. */
+    val besideValue: Double = recorded?.value?.let { it - countedValue } ?: 0.0
+
+    /**
+     * What [balance], one of [held], is worth in USD in the line's value: by the exchange's own price when it is
+     * held over what is recorded, and its part of [countedValue] by its quantity when the records account for it.
+     * Null for a balance that counts as nothing.
+     */
+    fun worth(balance: ExchangeBalance): Double? =
+        if (balance in added) balance.value else (countedValue * balance.quantity / countedQuantity).takeIf { it > 0 }
+
+    /**
+     * The same coins may be counted twice: the exchanges hold the coin, and the records hold some of it that they
+     * did not take from the exchanges' histories, which may be those very coins written down by hand.
+     */
+    val twice: Boolean get() = held.isNotEmpty() && ownQuantity > 0 && countedPart < 1.0
 
     /**
      * What the exchanges price one of it at, in USD: the value of what they price over how much that is, so two
@@ -66,34 +130,40 @@ class AssetLine internal constructor(
     }
 
     /**
-     * USD value of the line: what is recorded at the coin's quote and what the exchanges hold at their prices, added
-     * up. Null while what is recorded has no value (no quote, a broken balance), and for an asset only held that no
-     * exchange prices.
+     * USD value of the line: what is recorded at the coin's quote and what the exchanges hold over that at their
+     * prices, added up. Null while what is recorded has no value (no quote, a broken balance), and for an asset only
+     * held that no exchange prices.
      */
     val value: Double? = if (recorded == null) heldValue else recorded.value?.let { it + (heldValue ?: 0.0) }
 
     /** The portfolio records the coin as sold out: no quantity is left of what was bought. */
     val soldOut: Boolean
         get() = recorded?.holding?.let { it.balanceValid && it.quantity == 0.0 && it.purchasedQuantity > 0 } == true
+
+    private companion object {
+        /** Two quantities this near, as a part of the larger, are one: sums of the same amounts in another order. */
+        const val SAME_QUANTITY = 1e-9
+    }
 }
 
 /**
  * The assets of a portfolio with what the connected exchanges hold: each coin once, whoever holds it, so that 5 ETH
  * on one exchange, 10 ETH on another and 2 ETH recorded as purchases are one line of 17 ETH.
  *
- * The exchanges add to the value only. What they hold has no purchase price, so what is invested and the result stay
- * the portfolio's own ([recorded]), counted from its records as before; nothing here changes them.
+ * What the exchanges hold over the records adds to the value only: it has no purchase price, so what is invested and
+ * the result stay those of the records ([recorded]); nothing here changes them. A balance the records account for
+ * already ([ExchangeBalance.inRecords]) is in all of those figures through the records, and is not added again.
  */
 class AssetList private constructor(val recorded: PortfolioAnalytics.Snapshot, val lines: List<AssetLine>) {
-    /** USD value of everything the exchanges hold and price. */
+    /** USD value of everything the exchanges hold over the records and price. */
     val heldValue: Double = lines.sumOf { it.heldValue ?: 0.0 }
 
-    /** The tickers an exchange holds without a price: they count as nothing. */
+    /** The tickers an exchange holds over the records without a price: they count as nothing. */
     val unpriced: List<String> =
-        lines.flatMap { line -> line.held.filter { it.value == null }.map { it.ticker } }.distinct()
+        lines.flatMap { line -> line.added.filter { it.value == null }.map { it.ticker } }.distinct()
 
-    /** An exchange holds something. */
-    val held: Boolean get() = lines.any { it.held.isNotEmpty() }
+    /** An exchange holds something over the records. */
+    val held: Boolean get() = lines.any { it.added.isNotEmpty() }
 
     /**
      * What the portfolio is worth with what the exchanges hold, in USD; null while the value of what is recorded is

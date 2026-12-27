@@ -16,6 +16,7 @@ import com.coinfolio.portfolio.data.FirebaseCrashReports
 import com.coinfolio.portfolio.data.FirebaseUsageStats
 import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.GoogleAccounts
+import com.coinfolio.portfolio.data.HeldRecordsRepository
 import com.coinfolio.portfolio.data.LiveQuoteSources
 import com.coinfolio.portfolio.data.PreferenceText
 import com.coinfolio.portfolio.data.PriceChain
@@ -101,6 +102,15 @@ class AppContainer(context: Context) {
 
     /** Tests that must not reach the exchanges put a fake here before the screen asks for it. */
     @VisibleForTesting fun replaceExchanges(repository: ExchangeRepository) { exchangesOverride = repository }
+
+    private val liveHeldRecords: HeldRecordsRepository by lazy { HeldRecordsRepository(app) }
+    private var heldRecordsOverride: HeldRecordsRepository? = null
+
+    /** What the exchanges counted in the open portfolio add to its records, worked out of their histories. */
+    val heldRecords: HeldRecordsRepository get() = heldRecordsOverride ?: liveHeldRecords
+
+    /** Tests that must not leave the main thread or look prices up put theirs here before a session starts. */
+    @VisibleForTesting fun replaceHeldRecords(repository: HeldRecordsRepository) { heldRecordsOverride = repository }
 
     private val liveCoinSearch: CoinSearch by lazy { CoinSearch() }
     private var coinSearchOverride: CoinSearch? = null
