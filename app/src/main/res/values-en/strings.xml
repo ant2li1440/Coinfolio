@@ -210,7 +210,20 @@
     <string name="allocation_donut_said">Allocation donut chart. Tap a slice to see the coin.</string>
     <string name="months_title">Profit by month</string>
     <string name="months_note">What each month added to the portfolio\'s result or took from it; the current month is as of now. New purchases do not change the result by themselves.</string>
-    <string name="months_bars_said">Bars by month, the last twelve at most. The amounts are in the table below.</string>
+    <string name="months_bars_said">Bars by month: %1$s. The amounts are in the table below.</string>
+    <plurals name="months_span_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="months_span_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <string name="months_span_half_years">%1$s years</string>
+    <string name="months_shown_total_said">Total for the months shown: %1$s</string>
+    <string name="months_pinch_hint">Two fingers on the bars: spread them for fewer months, pinch for more, slide sideways for another period.</string>
+    <string name="months_more_said">Show more months</string>
+    <string name="months_fewer_said">Show fewer months</string>
     <string name="months_total">Total</string>
     <string name="months_total_of">Total for %1$d</string>
     <string name="months_earlier">Earlier years are to the left: move the table with a finger.</string>

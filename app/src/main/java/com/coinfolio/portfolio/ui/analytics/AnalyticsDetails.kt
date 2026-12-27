@@ -87,7 +87,10 @@ internal fun Details(
             SideEffect { bars.keep(0) }
             return@Column
         }
-        Months(s, p)
+        Months(s, p, MonthsWindow(m.monthsShown, m.monthsBack)) {
+            m.monthsShown = it.count
+            m.monthsBack = it.back
+        }
         Allocation(s, p, m, actions)
         HeldPlaces(s, p)
         Contribution(s, p, m, bars)

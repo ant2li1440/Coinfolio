@@ -260,7 +260,29 @@
     <string name="allocation_donut_said">Круговая диаграмма распределения. Нажмите на сектор, чтобы увидеть монету.</string>
     <string name="months_title">Прибыль по месяцам</string>
     <string name="months_note">Сколько каждый месяц прибавил к результату портфеля или отнял от него; текущий месяц — на сейчас. Новые покупки сами результат не меняют.</string>
-    <string name="months_bars_said">Столбцы по месяцам, не больше двенадцати последних. Суммы — в таблице ниже.</string>
+    <!-- Said for the bars. %1$s: which months they show («1 год · июл 2025 – июн 2026»). -->
+    <string name="months_bars_said">Столбцы по месяцам: %1$s. Суммы — в таблице ниже.</string>
+    <!-- How long the months of the bars are together. %1$d: how many months, or whole years. -->
+    <plurals name="months_span_months">
+        <item quantity="one">%1$d месяц</item>
+        <item quantity="few">%1$d месяца</item>
+        <item quantity="many">%1$d месяцев</item>
+        <item quantity="other">%1$d месяца</item>
+    </plurals>
+    <plurals name="months_span_years">
+        <item quantity="one">%1$d год</item>
+        <item quantity="few">%1$d года</item>
+        <item quantity="many">%1$d лет</item>
+        <item quantity="other">%1$d года</item>
+    </plurals>
+    <!-- Years and a half. %1$s: «1,5». -->
+    <string name="months_span_half_years">%1$s года</string>
+    <!-- Said for the amount over the bars. %1$s: what the months shown made together. -->
+    <string name="months_shown_total_said">Итого за показанные месяцы: %1$s</string>
+    <string name="months_pinch_hint">Два пальца на столбцах: разведите — месяцев станет меньше, сведите — больше, сдвиньте вбок — другой период.</string>
+    <!-- A screen reader's actions on the bars. -->
+    <string name="months_more_said">Показать больше месяцев</string>
+    <string name="months_fewer_said">Показать меньше месяцев</string>
     <string name="months_total">Итого</string>
     <string name="months_total_of">Итого за %1$d</string>
     <string name="months_earlier">Более ранние годы — слева: сдвиньте таблицу пальцем.</string>

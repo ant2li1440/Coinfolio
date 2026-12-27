@@ -148,10 +148,11 @@ class AnalyticsPageTest {
 
     /**
      * Four months that sum to the result ($4 200): October 2025 +$500, November +$1 500 and December −$3 000 (a coin
-     * had no price at the end of November) and January 2026 +$5 200. Under the chart, «Прибыль по месяцам» has a
-     * bar a month with its name under it (the year under the first and under January), then a line for each month
-     * of the calendar the history has (January first) and a column a year: each amount is said with its month, a
-     * year's total with its year, the bars as one thing, and «≈» is explained.
+     * had no price at the end of November) and January 2026 +$5 200. Under the chart, «Прибыль по месяцам» says
+     * which months its bars show and what they made together, has a bar a month with its name under it (the year
+     * under the first and under January) and a word on how two fingers show other months, then a line for each
+     * month of the calendar the history has (January first) and a column a year: each amount is said with its
+     * month, a year's total with its year, the bars as one thing with the months they show, and «≈» is explained.
      */
     @Test fun eachMonthStandsUnderItsYearWithTheYearsTotal() {
         months = listOf(
@@ -165,7 +166,9 @@ class AnalyticsPageTest {
             "Прибыль по месяцам",
             "Сколько каждый месяц прибавил к результату портфеля или отнял от него; текущий месяц — на сейчас. " +
                 "Новые покупки сами результат не меняют.",
+            "4 месяца · окт 2025 – янв 2026", APPROXIMATE + Formats.signedMoney(4_200.0),
             "окт", "2025", "ноя", "дек", "янв", "2026",
+            PINCH_HINT,
             "янв", "окт", "ноя", "дек", "Итого",
             "2025", Formats.signedMoney(500.0), APPROXIMATE + Formats.signedMoney(1_500.0),
             APPROXIMATE + Formats.signedMoney(-3_000.0), APPROXIMATE + Formats.signedMoney(-1_000.0),
@@ -185,24 +188,30 @@ class AnalyticsPageTest {
             "Итого за 2026: ${Formats.signedMoney(5_200.0)}",
         )
         assertEquals("Each month once, a year's total under it", amounts, said.filter { YEAR.containsMatchIn(it) })
-        assertTrue("Столбцы по месяцам, не больше двенадцати последних. Суммы — в таблице ниже." in said)
+        assertTrue("Столбцы по месяцам: 4 месяца · окт 2025 – янв 2026. Суммы — в таблице ниже." in said)
+        assertTrue("Итого за показанные месяцы: $APPROXIMATE${Formats.signedMoney(4_200.0)}" in said)
     }
 
-    /** Months that were all counted whole need no «≈» and no word about it. */
+    /**
+     * Months that were all counted whole need no «≈» and no word about it; two months are all the bars can show, so
+     * there is no word on two fingers either.
+     */
     @Test fun monthsCountedWholeAreNotCalledApproximate() {
         months = listOf(MonthProfit(2026, 5, -800.0, false), MonthProfit(2026, 6, 5_000.0, false))
         val content = shown()
         val texts = texts(content)
         val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.indexOf("Распределение"))
         val amounts = listOf(-800.0, 5_000.0, 4_200.0).map(Formats::signedMoney)
-        assertEquals(listOf("май", "2026", "июн", "май", "июн", "Итого", "2026") + amounts, section)
+        val over = listOf("2 месяца · май 2026 – июн 2026", amounts.last())
+        assertEquals(over + listOf("май", "2026", "июн", "май", "июн", "Итого", "2026") + amounts, section)
         val said = UiNodes.descriptions(content).filter { YEAR.containsMatchIn(it) }
         assertEquals(listOf("Май 2026: ", "Июнь 2026: ", "Итого за 2026: ").zip(amounts) { of, sum -> of + sum }, said)
     }
 
     /**
-     * Sixteen months, November 2024 to February 2026: the bars are of the last twelve, March 2025 on, with the year
-     * under the first of them and under January; the table under them has every month.
+     * Sixteen months, November 2024 to February 2026: until two fingers say otherwise the bars are of the last
+     * twelve, March 2025 on, as the line over them says with what those made, with the year under the first of
+     * them and under January; the table under them has every month.
      */
     @Test fun ofManyMonthsTheLastTwelveHaveBars() {
         months = (0 until MANY_MONTHS).map { YearMonth.of(2024, 11).plusMonths(it.toLong()) }
@@ -210,8 +219,9 @@ class AnalyticsPageTest {
         val texts = texts(shown())
         val section = texts.subList(texts.indexOf("Прибыль по месяцам") + 2, texts.indexOf("Распределение"))
         val bars = "мар, 2025, апр, май, июн, июл, авг, сен, окт, ноя, дек, янв, 2026, фев".split(", ")
-        assertEquals(bars, section.take(bars.size))
-        val table = section.drop(bars.size)
+        val over = listOf("1 год · мар 2025 – фев 2026", Formats.signedMoney(1_200.0))
+        assertEquals(over + bars + PINCH_HINT, section.take(over.size + bars.size + 1))
+        val table = section.drop(over.size + bars.size + 1)
         assertEquals("янв, фев, мар, апр, май, июн, июл, авг, сен, окт, ноя, дек, Итого".split(", "), table.take(13))
         // The totals of 2024 (two months of $100), 2025 (twelve) and 2026 (two); no month is written as they are.
         val totals = listOf(200.0, 1_200.0, 200.0).map(Formats::signedMoney)
@@ -436,6 +446,8 @@ class AnalyticsPageTest {
 
         /** More months than there are bars for. */
         const val MANY_MONTHS = 16
+        const val PINCH_HINT = "Два пальца на столбцах: разведите — месяцев станет меньше, сведите — больше, " +
+            "сдвиньте вбок — другой период."
 
         /** Under the title of «Где лежит». */
         const val PLACES_NOTE = "Стоимость портфеля по местам хранения: ваши записи и биржи, которые считаются в " +

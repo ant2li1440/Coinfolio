@@ -1,6 +1,5 @@
 package com.coinfolio.portfolio.ui.analytics
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,17 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -37,41 +32,39 @@ import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.domain.MonthProfit
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitOneLine
-import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.min
-
-/** The most months the bars show: the last year. */
-private const val BARS = 12
 
 /** The most years the table shows side by side; with more it is moved sideways, the latest shown first. */
 private const val YEARS_ACROSS = 3
 private const val MONTHS_IN_YEAR = 12
-private val BARS_HEIGHT = 120.dp
-private val SMALLEST_BAR = 2.dp
-private val WIDEST_BAR = 26.dp
 private val MONTH_COLUMN = 44.dp
 
 /** The names of the months in the language the app shows: [short] under a bar and in the table, [full] when said. */
-private class MonthNames(val short: List<String>, val full: List<String>)
+internal class MonthNames(val short: List<String>, val full: List<String>)
 
 /** [month]'s amount as the page writes it: signed, and after «≈» when it is approximate. */
-private fun written(profit: Double, approximate: Boolean): String =
+internal fun written(profit: Double, approximate: Boolean): String =
     (if (approximate) "≈\u00A0" else "") + Formats.signedMoney(profit)
 
 /**
  * «Прибыль по месяцам»: what each calendar month added to the portfolio's result or took from it
- * (AnalyticsState.months): bars for the last twelve months from a common zero line, and under them a table of every
- * month by year with each year's total. Nothing while the result is not known or the history is not counted yet.
+ * (AnalyticsState.months): bars from a common zero line for the months [shown] (the last year, until two fingers
+ * stretch the bars to others: [show]), and under them a table of every month by year with each year's total. Nothing
+ * while the result is not known or the history is not counted yet.
  */
 @Composable
-internal fun Months(s: AnalyticsState, p: AuroraTheme.Palette) {
+internal fun Months(
+    s: AnalyticsState,
+    p: AuroraTheme.Palette,
+    shown: MonthsWindow = MonthsWindow.LAST_YEAR,
+    show: (MonthsWindow) -> Unit = {},
+) {
     if (s.months.isEmpty()) return
     val names = MonthNames(appText(R.string.months_short).split('|'), appText(R.string.months_full).split('|'))
     Section(appText(R.string.months_title), p)
     Text(appText(R.string.months_note), style = VogueType.text(12.sp), color = Color(p.muted))
     Spacer(Modifier.height(12.dp))
-    MonthBars(s.months.takeLast(BARS), names, p)
+    MonthBars(s.months, shown, names, p, show)
     Spacer(Modifier.height(14.dp))
     MonthTable(s.months, names, p)
     val notes = listOfNotNull(
@@ -81,54 +74,6 @@ internal fun Months(s: AnalyticsState, p: AuroraTheme.Palette) {
     val note = VogueType.text(12.sp)
     notes.forEach { Text(appText(it), style = note, color = Color(p.muted), modifier = Modifier.padding(top = 8.dp)) }
 }
-
-/**
- * A bar a month, the earliest first: up from the zero line for a month that added to the result, down from it for
- * one that took from it, the longest as long as the room. Under each its month, and the year under the first and
- * under every January. Said as one thing: the amounts are in the table.
- */
-@Composable
-private fun MonthBars(months: List<MonthProfit>, names: MonthNames, p: AuroraTheme.Palette) {
-    val loss = max(0.0, -months.minOf { it.profit })
-    val gain = max(0.0, months.maxOf { it.profit })
-    val span = (loss + gain).takeIf { it > 0 } ?: 1.0
-    val zero = BARS_HEIGHT * (gain / span).toFloat()
-    val said = appText(R.string.months_bars_said)
-    Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }) {
-        Box(Modifier.offset(y = zero).fillMaxWidth().height(1.dp).background(Color(p.border)))
-        Row(Modifier.fillMaxWidth()) {
-            months.forEachIndexed { index, month ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().height(BARS_HEIGHT), contentAlignment = Alignment.TopCenter) {
-                        MonthBar(month.profit, zero, BARS_HEIGHT * (abs(month.profit) / span).toFloat(), p)
-                    }
-                    val label = VogueType.text(10.sp)
-                    // Kept apart from the months beside it when the system's type is large: it shrinks to its room.
-                    val room = Modifier.fillMaxWidth().padding(horizontal = BETWEEN_LABELS / 2)
-                    KitOneLine(names.short[month.month - 1], label, p.muted, room.padding(top = 4.dp), TextAlign.Center)
-                    if (index == 0 || month.month == 1)
-                        KitOneLine(month.year.toString(), label, p.muted, room, TextAlign.Center)
-                }
-            }
-        }
-    }
-}
-
-/** One month's bar, [length] long from the zero line [zero] under the top; none for a month that changed nothing. */
-@Composable
-private fun MonthBar(profit: Double, zero: Dp, length: Dp, p: AuroraTheme.Palette) {
-    if (profit == 0.0) return
-    // A month too small to see beside the largest is still a bar.
-    val bar = if (length < SMALLEST_BAR) SMALLEST_BAR else length
-    Box(Modifier.offset(y = if (profit < 0) zero else zero - bar).widthIn(max = WIDEST_BAR).fillMaxWidth(BAR_OF_ROOM)
-        .height(bar).clip(RoundedCornerShape(3.dp))
-        .background(Color(if (profit < 0) p.negative else p.positive).copy(alpha = .85f)))
-}
-
-private const val BAR_OF_ROOM = .66f
-
-/** The least there is between the names of two months under their bars. */
-private val BETWEEN_LABELS = 4.dp
 
 /**
  * Every month by year: a line for each month of the calendar that the history has in some year, a column a year, the
