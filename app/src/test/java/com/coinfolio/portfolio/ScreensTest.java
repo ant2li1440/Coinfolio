@@ -149,7 +149,7 @@ public class ScreensTest {
         for (Dialog d : dialogs) if (d.isShowing()) form = d;
         assertNotNull("purchase form", form);
         // Its text fields, EditTexts or fields drawn by Compose alike.
-        List<UiFields.Field> inputs = UiFields.all(form.getWindow().getDecorView());
+        List<UiFields.Field> inputs = UiDates.fields(form.getWindow().getDecorView());
         assertEquals("date, price, quantity, invested", 4, inputs.size());
         form.dismiss();
     }

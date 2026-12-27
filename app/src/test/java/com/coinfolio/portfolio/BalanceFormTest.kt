@@ -88,7 +88,7 @@ class BalanceFormTest {
 
     /** The form's three text fields: the date ([DATE]), the coins ([COINS]), the comment ([NOTE]). */
     private fun fields(dialog: Dialog): List<UiFields.Field> =
-        UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 3, it.size) }
+        UiDates.fields(dialog.window!!.decorView).also { assertEquals("Text fields", 3, it.size) }
 
     private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
 
@@ -162,15 +162,15 @@ class BalanceFormTest {
     @Test fun aFeeIsTypedAndWrittenAsCoinsTakenAway() {
         val dialog = open(null, fee = true)
         assertEquals("Списать комиссию", UiDialogs.title(dialog))
-        val labels = listOf("Дата, ДД-ММ-ГГГГ", "Выбрать дату", "Списать монет, BTC", "Комментарий")
+        val labels = listOf("Дата", "Списать монет, BTC", "Комментарий")
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
         assertEquals("Сохранить", UiDialogs.positive(dialog).text)
         assertEquals("Today, nothing else", listOf(TODAY, "", ""), typed(dialog))
         assertEquals("No cursor in a field as the form opens", listOf(null, null, null), cursors(dialog))
         assertEquals("Укажите количество монет.", preview(dialog))
         tap(dialog, DATE)
-        assertEquals("A tap puts the cursor after the date", TODAY.length, fields(dialog)[DATE].cursor)
-        assertEquals("A keyboard of digits: the dashes are the field's", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
+        assertEquals("A tap puts the cursor in the day", 0, fields(dialog)[DATE].cursor)
+        assertEquals("A keyboard of digits alone", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
         paste(dialog, DATE, "15-03-2026")
         tap(dialog, COINS)
         assertEquals("A tap gives the coins the cursor", 0, fields(dialog)[COINS].cursor)
@@ -354,9 +354,10 @@ class BalanceFormTest {
         press(dialog, "01")
         val dates = listOf(
             "31-02-2026" to "Укажите существующую календарную дату.",
-            "15-03-20" to "Укажите дату в формате ДД-ММ-ГГГГ.",
-            "" to "Укажите дату в формате ДД-ММ-ГГГГ.",
-            "01-01-2099" to "Дата операции должна быть не позднее сегодняшнего дня.",
+            "15-03-20" to UiDates.NO_DATE,
+            "" to UiDates.NO_DATE,
+            "01-01-2099" to UiDates.NO_DATE,
+            UiDates.tomorrow("Дата операции должна быть не позднее сегодняшнего дня."),
         )
         for ((date, error) in dates) assertEquals("The date «$date»", error, said { paste(dialog, DATE, date) })
         assertTrue("Nothing is written", balance.saved.isEmpty())
@@ -435,7 +436,7 @@ class BalanceFormTest {
         AppLanguage.use(true)
         val fee = open(null, fee = true)
         assertEquals("Deduct a fee", UiDialogs.title(fee))
-        val labels = listOf("Date, DD-MM-YYYY", "Choose date", "Coins to deduct, BTC", "Comment")
+        val labels = listOf("Date", "Coins to deduct, BTC", "Comment")
         assertTrue(texts(fee).toString(), texts(fee).containsAll(labels))
         assertEquals("Save", UiDialogs.positive(fee).text)
         assertEquals("Enter the number of coins.", preview(fee))

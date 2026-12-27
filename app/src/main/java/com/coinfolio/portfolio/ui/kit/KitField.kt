@@ -139,11 +139,8 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
      */
     DECIMAL(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Decimal)),
 
-    /**
-     * A date, DD-MM-YYYY: a keyboard of digits (TYPE_CLASS_NUMBER); the field takes only the digits of what is typed
-     * and puts the dashes in itself ([take], [dateOnly]).
-     */
-    DATE(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number)),
+    /** Digits alone (TYPE_CLASS_NUMBER): a date's boxes, which say themselves what they take ([KitDate]). */
+    DIGITS(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number)),
 
     /**
      * Digits with a decimal point and a sign (and TYPE_NUMBER_FLAG_SIGNED, which no keyboard of Compose asks for: the
@@ -171,13 +168,17 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
 
     /**
      * What a field asking for this keyboard keeps of [next], an edit of [now]: all of it, but for [DECIMAL] and
-     * [SIGNED] ([numberOnly]) and for [DATE] ([dateOnly]).
+     * [SIGNED] ([numberOnly]).
      */
     internal fun take(now: TextFieldValue, next: TextFieldValue): TextFieldValue = when (this) {
         DECIMAL -> numberOnly(now, next, signed = false)
         SIGNED -> numberOnly(now, next, signed = true)
-        DATE -> dateOnly(now, next)
         else -> next
+    }
+
+    /** The field of [state] is edited to [next]: it keeps what a box of a date says, or what this keyboard takes. */
+    internal fun edit(state: KitFieldState, next: TextFieldValue) {
+        state.typing?.invoke(next) ?: state.edit(take(state.value, next))
     }
 
     /**
@@ -285,6 +286,12 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
     private var focus: FocusRequester? = null
 
     /**
+     * What takes each edit in place of the keyboard's rule, in a box of a date ([KitDate]). The cursor, when it comes
+     * to such a box, chooses all that is typed there, so what is typed next takes its place.
+     */
+    internal var typing: ((TextFieldValue) -> Unit)? = null
+
+    /**
      * The cursor was asked for and no field showing this state has taken it since: a field shown later takes it as
      * it is shown. So a page drawn anew, which shows its old fields until its new ones are composed, puts the cursor
      * in the new field, as it does when no field showed this state yet.
@@ -358,12 +365,13 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
      * is kept as a field asking for [keyboard] keeps an edit ([KitKeyboard.take]).
      */
     internal fun deleteFirst(keyboard: KitKeyboard) {
-        edit(keyboard.take(value, TextFieldValue(value.text.substring(1), TextRange.Zero)))
+        keyboard.edit(this, TextFieldValue(value.text.substring(1), TextRange.Zero))
     }
 
-    /** The cursor after the text, as the first tap on a field puts it (NumberField). */
+    /** The cursor after the text, as the first tap on a field puts it (NumberField); a date's box has it all chosen. */
     internal fun toEnd() {
-        value = value.copy(selection = TextRange(value.text.length))
+        val end = value.text.length
+        value = value.copy(selection = TextRange(if (typing == null) end else 0, end))
     }
 
     /** What gives the cursor to the field that shows this state, while it is shown ([takeCursor]). */
@@ -403,7 +411,11 @@ private fun fieldType(fit: KitFieldFit, keyboard: KitKeyboard): TextStyle = Text
     fontFamily = if (keyboard.fixedWidth) FontFamily.Monospace else VogueType.body,
     fontWeight = FontWeight.Normal,
     fontSize = if (fit == KitFieldFit.FORM) kitStyleSize(fit.sp) else kitViewSize(fit.sp),
-    textAlign = if (fit == KitFieldFit.ROW) TextAlign.End else TextAlign.Unspecified,
+    textAlign = when (fit) {
+        KitFieldFit.ROW -> TextAlign.End
+        KitFieldFit.BOX -> TextAlign.Center
+        else -> TextAlign.Unspecified
+    },
     platformStyle = PlatformTextStyle(includeFontPadding = true),
 )
 
@@ -438,7 +450,8 @@ private fun editableLine(text: String, style: TextStyle): EditableLine {
 
 /**
  * Where a field's text sits ([line], for [startMiddle] and [placing]; at the end of its place: [atEnd]), how high its
- * surface is ([height]), the space inside it ([inside]) and whether its hint shows ([hinting]).
+ * surface is ([height]), the space inside it ([inside]), whether its hint shows ([hinting]) and whether what is typed
+ * is as wide as its place ([across]: at the end of it, or in the middle).
  */
 private class FieldSize(
     val line: EditableLine?,
@@ -446,9 +459,10 @@ private class FieldSize(
     val inside: Modifier,
     val hinting: Boolean,
     val atEnd: Boolean,
+    private val across: Boolean,
 ) {
     /** As wide as the place where what is typed ends at its end ([placing]); else as wide as what it holds. */
-    val filling: Modifier get() = if (atEnd) Modifier.fillMaxWidth() else Modifier
+    val filling: Modifier get() = if (across) Modifier.fillMaxWidth() else Modifier
 
     /**
      * Places a text field as its EditText laid out its line. What is typed stands on the line's baseline: Compose lays
@@ -488,16 +502,17 @@ private class FieldSize(
 private fun fieldSize(typed: String, hint: String, type: TextStyle, fit: KitFieldFit): FieldSize {
     val least = kitPixels(fit.leastDp)
     val atEnd = fit == KitFieldFit.ROW
+    val across = atEnd || fit == KitFieldFit.BOX
     // kitPixels gives at least a pixel, as ViewKit.dp does; a row's EditText had no space at its sides at all.
     val side = if (fit.sideDp == 0) 0.dp else kitPixels(fit.sideDp)
     val inside = Modifier.padding(horizontal = side, vertical = kitPixels(fit.endsDp))
     if (hint.isNotEmpty()) {
         val line = if (typed.isEmpty()) null else editableLine(typed, type)
-        return FieldSize(line, Modifier.heightIn(min = least), inside, hinting = typed.isEmpty(), atEnd)
+        return FieldSize(line, Modifier.heightIn(min = least), inside, hinting = typed.isEmpty(), atEnd, across)
     }
     val line = editableLine(typed, type)
     val high = with(LocalDensity.current) { maxOf(least, line.height.toDp() + kitPixels(fit.endsDp) * 2) }
-    return FieldSize(line, Modifier.height(high), inside, hinting = false, atEnd)
+    return FieldSize(line, Modifier.height(high), inside, hinting = false, atEnd, across)
 }
 
 /**
@@ -599,7 +614,7 @@ fun KitField(
         InterceptPlatformTextInput(input) {
             BasicTextField(
                 value = state.value,
-                onValueChange = { state.edit(keyboard.take(state.value, it)) },
+                onValueChange = { keyboard.edit(state, it) },
                 modifier = modifier.fillMaxWidth().focusRequester(requester)
                     .onFocusChanged {
                         val gained = it.isFocused && !focused

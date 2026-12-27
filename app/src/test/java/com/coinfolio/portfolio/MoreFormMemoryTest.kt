@@ -109,7 +109,7 @@ class MoreFormMemoryTest {
         return ShadowDialog.getLatestDialog()?.takeIf { it !== before && it.isShowing }?.let(::drawn)
     }
 
-    private fun fields(dialog: Dialog): List<UiFields.Field> = UiFields.all(dialog.window!!.decorView)
+    private fun fields(dialog: Dialog): List<UiFields.Field> = UiDates.fields(dialog.window!!.decorView)
 
     private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
 

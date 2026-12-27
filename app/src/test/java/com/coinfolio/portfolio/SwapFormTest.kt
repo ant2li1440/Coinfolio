@@ -109,7 +109,7 @@ class SwapFormTest {
      * the coins received ([RECEIVED]) and the value ([VALUE]).
      */
     private fun fields(dialog: Dialog): List<UiFields.Field> =
-        UiFields.all(dialog.window!!.decorView).also { assertEquals("Text fields", 5, it.size) }
+        UiDates.fields(dialog.window!!.decorView).also { assertEquals("Text fields", 5, it.size) }
 
     /** What the line under the price says: the text after the price's label. */
     private fun priceNote(dialog: Dialog): String =
@@ -201,11 +201,11 @@ class SwapFormTest {
         val dialog = open()
         assertEquals("Обмен BTC", UiDialogs.title(dialog))
         val labels = listOf(
-            "Отдаёте BTC", "Дата, ДД-ММ-ГГГГ", "Отдано, BTC", "Выбрать монету, которую получаете",
+            "Отдаёте BTC", "Дата", "Отдано, BTC", "Выбрать монету, которую получаете",
             "Цена получаемой монеты, USD", "Получено монет", "Стоимость сделки, USD",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))
-        assertFalse("No calendar: the date is typed", texts(dialog).contains("Выбрать дату"))
+        assertTrue("A calendar", UiNodes.descriptions(dialog.window!!.decorView).contains("Выбрать дату"))
         assertEquals("Сохранить", UiDialogs.positive(dialog).text)
         assertEquals("Today, nothing else", listOf(TODAY, "", "", "", ""), typed(dialog))
         assertEquals("No hint before a coin is chosen", listOf("", "", "", "", ""), fields(dialog).map { it.hint })
@@ -213,8 +213,8 @@ class SwapFormTest {
         assertEquals("Цена подставится по дате обмена, когда будет выбрана монета.", priceNote(dialog))
         assertEquals("Укажите количества и стоимость сделки.", preview(dialog))
         tap(dialog, DATE)
-        assertEquals("A tap puts the cursor after the date", TODAY.length, fields(dialog)[DATE].cursor)
-        assertEquals("A keyboard of digits: the dashes are the field's", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
+        assertEquals("A tap puts the cursor in the day", 0, fields(dialog)[DATE].cursor)
+        assertEquals("A keyboard of digits alone", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
         paste(dialog, DATE, "20-05-2026")
         tap(dialog, GIVEN)
         assertEquals("A tap gives the coins given the cursor", 0, fields(dialog)[GIVEN].cursor)
@@ -349,8 +349,9 @@ class SwapFormTest {
         paste(dialog, VALUE, "6800")
         val dates = listOf(
             "31-02-2026" to "Укажите существующую календарную дату.",
-            "15-03-20" to "Укажите дату в формате ДД-ММ-ГГГГ.",
-            "01-01-2099" to "Дата операции должна быть не позднее сегодняшнего дня.",
+            "15-03-20" to UiDates.NO_DATE,
+            "01-01-2099" to UiDates.NO_DATE,
+            UiDates.tomorrow("Дата операции должна быть не позднее сегодняшнего дня."),
         )
         for ((date, error) in dates) assertEquals("The date «$date»", error, said { paste(dialog, DATE, date) })
         assertTrue("Nothing is written", coin.swaps.isEmpty())
@@ -589,7 +590,7 @@ class SwapFormTest {
         val dialog = open()
         assertEquals("Swap BTC", UiDialogs.title(dialog))
         val labels = listOf(
-            "You give BTC", "Date, DD-MM-YYYY", "Given, BTC", "Choose the coin you receive",
+            "You give BTC", "Date", "Given, BTC", "Choose the coin you receive",
             "Price of the coin received, USD", "Coins received", "Trade value, USD",
         )
         assertTrue(texts(dialog).toString(), texts(dialog).containsAll(labels))

@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33)
 public class LedgerRulesTest {
-    private static final String DISPLAY_FORM = "Укажите дату в формате ДД-ММ-ГГГГ.";
+    private static final String DISPLAY_FORM = "Укажите дату: день, месяц и год.";
     private static final String ISO_FORM = "Укажите дату в формате ГГГГ-ММ-ДД.";
     private static final String NO_SUCH_DAY = "Укажите существующую календарную дату.";
 
@@ -42,7 +42,7 @@ public class LedgerRulesTest {
 
     @Test public void theReasonIsGivenInTheAppsLanguage() {
         AppLanguage.use(true);
-        refused("Enter the date as DD-MM-YYYY.", () -> Portfolio.parseDisplayDate("2025-02-01"));
+        refused("Enter the date: day, month and year.", () -> Portfolio.parseDisplayDate("2025-02-01"));
         refused("Enter an existing calendar date.", () -> Portfolio.parseDisplayDate("31-04-2025"));
         refused("The balance of bitcoin would become negative. Check purchases, fees and adjustments.",
                 () -> Portfolio.requireNonNegativeBalances(java.util.Collections.singletonList(

@@ -84,7 +84,7 @@ class OperationFormsTest {
     }
 
     /** The form's text fields, an EditText or a Compose field alike; each is typed in as a person would. */
-    private fun typing(dialog: Dialog) = UiFields.all(dialog.window!!.decorView)
+    private fun typing(dialog: Dialog) = UiDates.fields(dialog.window!!.decorView)
 
     private fun save(dialog: Dialog) {
         UiDialogs.positive(dialog).press()

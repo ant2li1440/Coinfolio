@@ -74,7 +74,7 @@ class PurchaseFormStatsTest {
     }
 
     private fun paste(dialog: Dialog, at: Int, value: String) {
-        UiFields.all(dialog.window!!.decorView)[at].type(value)
+        UiDates.fields(dialog.window!!.decorView)[at].type(value)
         settle()
     }
 

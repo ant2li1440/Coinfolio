@@ -47,7 +47,7 @@ private const val SIDE_DP = 20
 private const val ENDS_DP = 8
 
 /** A field is this far above what follows; a field without a label of its own this far under the label above it. */
-private const val FIELD_BELOW_DP = 10
+internal const val FIELD_BELOW_DP = 10
 private const val FIELD_ABOVE_DP = 3
 
 /** A button is this far above and below what is round it, as the Button's margins were. */
@@ -71,8 +71,8 @@ enum class FormTone { INK, MUTED, ACCENT, POSITIVE, NEGATIVE }
 /**
  * The colours of a form drawn by Compose (ViewKit.formLook), as a dialog of the app gave its Views: its texts
  * by their [FormTone] (a gain and a loss muted while the amounts are hidden), the disc of a coin's sign [raised] and
- * its letter in the [accent], its fields' look ([field]), its buttons', outlined ([button]) and filled ([primary]),
- * and its rows of options' colours ([options]).
+ * its letter in the [accent], its fields' look ([field]) and a date's boxes' ([date]), its buttons', outlined
+ * ([button]) and filled ([primary]), and its rows of options' colours ([options]).
  */
 data class FormLook(
     val ink: Int,
@@ -82,6 +82,7 @@ data class FormLook(
     val negative: Int,
     val raised: Int,
     val field: KitFormFieldLook,
+    val date: KitFormFieldLook,
     val button: ButtonLook,
     val primary: ButtonLook,
     val options: OptionColors,

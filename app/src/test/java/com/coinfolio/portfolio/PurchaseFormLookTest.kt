@@ -104,12 +104,12 @@ class PurchaseFormLookTest {
         settle()
         val root = dialog.window!!.decorView
         if (scene.purchase == null) {
-            UiFields.all(root)[DATE].type(DAY)
+            UiDates.fields(root)[DATE].type(DAY)
             settle()
         }
         if (scene.price.isNotEmpty()) {
-            UiFields.all(root)[PRICE].type(scene.price)
-            UiFields.all(root)[COINS].type(scene.coins)
+            UiDates.fields(root)[PRICE].type(scene.price)
+            UiDates.fields(root)[COINS].type(scene.coins)
             settle()
         }
         if (scene.saved) {
@@ -132,7 +132,7 @@ class PurchaseFormLookTest {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
-        val fields = UiFields.all(root)
+        val fields = UiDates.fields(root)
         assertEquals("No field has the cursor", List(fields.size) { null }, fields.map { it.cursor })
         val form = form(dialog)
         val drawn = drawn(root)

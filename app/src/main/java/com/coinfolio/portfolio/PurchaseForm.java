@@ -14,6 +14,7 @@ import com.coinfolio.portfolio.ui.kit.KitKeyboard;
 import com.coinfolio.portfolio.ui.kit.KitLineText;
 import com.coinfolio.portfolio.ui.purchases.PurchaseButton;
 import com.coinfolio.portfolio.ui.purchases.PurchaseChoice;
+import com.coinfolio.portfolio.ui.purchases.PurchaseDateRow;
 import com.coinfolio.portfolio.ui.purchases.PurchaseEnd;
 import com.coinfolio.portfolio.ui.purchases.PurchaseIcon;
 import com.coinfolio.portfolio.ui.purchases.PurchaseNote;
@@ -172,7 +173,8 @@ final class PurchaseForm {
         PurchaseIcon fetchRate = new PurchaseIcon("download", text(R.string.fetch_deal_rate),
                 () -> rates.follow(currency[0], date));
         List<PurchaseFormLine> rows = Arrays.asList(
-                row("calendar", said(text(R.string.purchase_date)), text(R.string.date_hint), date, KitKeyboard.DATE,
+                new PurchaseDateRow("calendar", text(R.string.purchase_date),
+                        DateFields.boxes(activity, date, LocalDate.now()),
                         new PurchaseIcon("calendar", text(R.string.choose_date), () -> parts.pickDate(date))),
                 new PurchaseChoice("globe", text(R.string.deal_currency), chosen, currencyList),
                 row("currency", priceLabel, "", price, KitKeyboard.DECIMAL, null),

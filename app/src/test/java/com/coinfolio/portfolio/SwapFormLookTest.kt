@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * What the swap form shows, pixel for pixel as the app shows it: «Отдаёте BTC», «Дата, ДД-ММ-ГГГГ» and the coins given,
+ * What the swap form shows, pixel for pixel as the app shows it: «Отдаёте BTC», «Дата» and the coins given,
  * each with its field; the button that chooses the coin received; its price, with the line that says where the price
  * comes from, the coins received and the trade's value, each with its field; what is left, the profit and the cost;
  * and the line that says what is wrong. A new swap; one with Ethereum chosen and 0.1 BTC given (the value, the day's
@@ -111,7 +111,7 @@ class SwapFormLookTest {
         settle()
         val dialog = ShadowDialog.getLatestDialog()
         val root = dialog.window!!.decorView
-        UiFields.all(root)[DATE].type(DAY)
+        UiDates.fields(root)[DATE].type(DAY)
         settle()
         scene.received?.let { received ->
             assertTrue(UiNodes.find(root, shownText(CHOOSE))!!.click())
@@ -123,7 +123,7 @@ class SwapFormLookTest {
         }
         for ((at, typed) in listOf(GIVEN to scene.given, RECEIVED to scene.coins)) {
             if (typed.isEmpty()) continue
-            UiFields.all(root)[at].type(typed)
+            UiDates.fields(root)[at].type(typed)
             settle()
         }
         if (scene.saved) {
@@ -139,7 +139,7 @@ class SwapFormLookTest {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
-        assertEquals("No field has the cursor", List(FIELDS) { null }, UiFields.all(root).map { it.cursor })
+        assertEquals("No field has the cursor", List(FIELDS) { null }, UiDates.fields(root).map { it.cursor })
         // The form, once a column of Views in a ScrollView, now drawn by Compose.
         val drawn = drawn(root)
         // All of the form, as the column in its ScrollView was: with larger type the part out of sight below too.

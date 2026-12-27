@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 /**
- * What the sale form shows, pixel for pixel as the app shows it: the coin, «Дата, ДД-ММ-ГГГГ» and its field, «Выбрать
+ * What the sale form shows, pixel for pixel as the app shows it: the coin, «Дата» and its field, «Выбрать
  * дату», the coins sold, the price of one, the dollars received and «Комментарий», each with its field; what is held
  * before and after, what the coins sold cost and the profit; and the line that says what is wrong. A new sale (the
  * price at today's quote), one with 0.1 BTC typed (the dollars received following), a saved one (0.1 BTC at $50,000),
@@ -96,11 +96,11 @@ class SaleFormLookTest {
         settle()
         val dialog = ShadowDialog.getLatestDialog()
         if (scene.sale == null) {
-            UiFields.all(dialog.window!!.decorView)[DATE].type(DAY)
+            UiDates.fields(dialog.window!!.decorView)[DATE].type(DAY)
             settle()
         }
         if (scene.sold.isNotEmpty()) {
-            UiFields.all(dialog.window!!.decorView)[SOLD].type(scene.sold)
+            UiDates.fields(dialog.window!!.decorView)[SOLD].type(scene.sold)
             settle()
         }
         if (scene.saved) {
@@ -116,7 +116,7 @@ class SaleFormLookTest {
         val root = dialog.window!!.decorView
         root.findFocus()?.clearFocus()
         settle()
-        assertEquals("No field has the cursor", List(FIELDS) { null }, UiFields.all(root).map { it.cursor })
+        assertEquals("No field has the cursor", List(FIELDS) { null }, UiDates.fields(root).map { it.cursor })
         // The form, once a column of Views in a ScrollView, now drawn by Compose.
         val drawn = drawn(root)
         // All of the form, as the column in its ScrollView was: with larger type the part out of sight below too.

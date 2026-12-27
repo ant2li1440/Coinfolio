@@ -172,7 +172,6 @@
     <string name="estimate_correct">Correct the estimate</string>
     <string name="estimate_came_note">%1$s · %2$s %3$s. The app first saw these coins on %4$s and counted them as bought that day at %5$s.</string>
     <string name="estimate_went_note">%1$s · %2$s %3$s. On %4$s the app noticed these coins were no longer on the exchange and counted them as sold that day at %5$s.</string>
-    <string name="estimate_bought_on">Purchase date, DD-MM-YYYY</string>
     <string name="estimate_date_late">This date is after %1$s.</string>
     <string name="estimate_date_limit">No later than %1$s: the coins were on the exchange by that day.</string>
     <string name="estimate_kept_here">The correction is kept on this phone. Disconnecting the exchange or reinstalling the app brings the estimate back.</string>
@@ -572,7 +571,12 @@
     <string name="coin_details">Coin details</string>
     <string name="coin">Coin</string>
     <string name="purchase_date">Purchase date</string>
-    <string name="date_hint">DD-MM-YYYY</string>
+    <string name="date_box_day">Day</string>
+    <string name="date_box_month">Month</string>
+    <string name="date_box_year">Year</string>
+    <string name="date_box_day_hint">DD</string>
+    <string name="date_box_month_hint">MM</string>
+    <string name="date_box_year_hint">YYYY</string>
     <string name="choose_date">Choose date</string>
     <string name="price_per_one">Price per 1 %1$s (%2$s)</string>
     <string name="quantity_of">Quantity (%1$s)</string>
@@ -607,7 +611,7 @@
     <string name="coins_to_deduct">Coins to deduct, %1$s</string>
     <string name="actual_balance_of">Actual balance, %1$s</string>
     <string name="signed_change_of">Quantity change with + or −, %1$s</string>
-    <string name="date_field">Date, DD-MM-YYYY</string>
+    <string name="date_field">Date</string>
     <string name="comment">Comment</string>
     <string name="balance_preview">Now: %1$s %2$s\nChange: %3$s\nAfter the operation: %4$s</string>
     <string name="enter_coin_count">Enter the number of coins.</string>
@@ -929,7 +933,7 @@
     <string name="invalid_coingecko_id">Enter a valid CoinGecko ID.</string>
     <string name="asset_name_length">The asset name must be 1 to 100 characters.</string>
     <string name="asset_ticker_length">The asset ticker must be 1 to 24 characters.</string>
-    <string name="date_form_display">Enter the date as DD-MM-YYYY.</string>
+    <string name="date_form_display">Enter the date: day, month and year.</string>
     <string name="date_no_such_day">Enter an existing calendar date.</string>
     <string name="date_form_iso">Enter the date as YYYY-MM-DD.</string>
     <string name="invalid_asset_id">Invalid asset ID.</string>

@@ -86,7 +86,7 @@ class PurchaseDealFormTest {
     }
 
     /** The text fields: the date, the price, the coins, what was paid and, for a currency other than USD, the rate. */
-    private fun fields(dialog: Dialog): List<UiFields.Field> = UiFields.all(dialog.window!!.decorView)
+    private fun fields(dialog: Dialog): List<UiFields.Field> = UiDates.fields(dialog.window!!.decorView)
 
     private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
 

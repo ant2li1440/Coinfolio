@@ -217,7 +217,8 @@ final class ViewKit {
      * words searched for in a row (KitFieldFit.SEARCH).
      */
     KitFormFieldLook formFieldLook(KitFieldFit fit) {
-        Drawable surface = fit == KitFieldFit.FORM ? interactiveSurface(palette.raised, palette.raised, line)
+        Drawable surface = fit == KitFieldFit.FORM || fit == KitFieldFit.BOX
+                ? interactiveSurface(palette.raised, palette.raised, line)
                 : new ColorDrawable(Color.TRANSPARENT);
         return new KitFormFieldLook(muted, new KitFieldLook(ink, muted, accent, surface, fit));
     }
@@ -237,7 +238,7 @@ final class ViewKit {
      */
     FormLook formLook() {
         return new FormLook(ink, muted, accent, shown(positive), shown(negative), palette.raised, formFieldLook(),
-                dialogButtonLook(false), dialogButtonLook(true), optionColors());
+                formFieldLook(KitFieldFit.BOX), dialogButtonLook(false), dialogButtonLook(true), optionColors());
     }
 
     /**
@@ -248,8 +249,8 @@ final class ViewKit {
      */
     PurchasePageLook purchasePageLook() {
         return new PurchasePageLook(page, lightSurface(palette.card, palette.card, line, 12), ink, muted,
-                tone(negative), accent, palette.raised, formFieldLook(KitFieldFit.ROW), dialogButtonLook(false),
-                dialogButtonLook(true));
+                tone(negative), accent, palette.raised, formFieldLook(KitFieldFit.ROW),
+                formFieldLook(KitFieldFit.BOX), dialogButtonLook(false), dialogButtonLook(true));
     }
 
     /**

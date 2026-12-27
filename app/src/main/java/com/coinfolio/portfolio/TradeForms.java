@@ -72,7 +72,7 @@ final class TradeForms {
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.note(text(R.string.you_give, from.symbol), 19),
-                parts.field(text(R.string.date_field), date, KitKeyboard.DATE),
+                parts.dateField(text(R.string.date_field), date),
                 parts.field(text(R.string.given_of, from.symbol), given, KitKeyboard.DECIMAL), parts.button(target),
                 parts.field(text(R.string.swap_price), price, KitKeyboard.DECIMAL), parts.hint(prices.note),
                 parts.field(text(R.string.coins_received), received, receivedWords, KitKeyboard.DECIMAL),
@@ -222,7 +222,7 @@ final class TradeForms {
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
-                parts.field(text(R.string.date_field), date, KitKeyboard.DATE),
+                parts.dateField(text(R.string.date_field), date),
                 parts.field(text(R.string.received_of, definition.symbol), amount, KitKeyboard.DECIMAL),
                 parts.field(text(R.string.price_on_income_day, definition.symbol), price, KitKeyboard.DECIMAL),
                 parts.field(text(R.string.income_source), note, KitKeyboard.TEXT),
@@ -283,8 +283,7 @@ final class TradeForms {
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.coin(definition, 17),
-                parts.field(text(R.string.date_field), date, KitKeyboard.DATE),
-                parts.button(text(R.string.choose_date), () -> parts.pickDate(date)),
+                parts.dateField(text(R.string.date_field), date),
                 parts.field(text(R.string.sold_of, definition.symbol), amount, KitKeyboard.DECIMAL),
                 parts.field(text(R.string.price_per_one_usd, definition.symbol), price, KitKeyboard.DECIMAL),
                 parts.field(text(R.string.received_to_account), received, KitKeyboard.DECIMAL),

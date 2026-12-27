@@ -219,7 +219,6 @@
     <string name="estimate_correct">Исправить оценку</string>
     <string name="estimate_came_note">%1$s · %2$s %3$s. Приложение впервые увидело эти монеты %4$s и посчитало их купленными в тот день по %5$s.</string>
     <string name="estimate_went_note">%1$s · %2$s %3$s. Приложение заметило %4$s, что этих монет на бирже больше нет, и посчитало их проданными в тот день по %5$s.</string>
-    <string name="estimate_bought_on">Дата покупки, ДД-ММ-ГГГГ</string>
     <string name="estimate_date_late">Эта дата позже %1$s.</string>
     <string name="estimate_date_limit">Дата — не позже %1$s: в этот день монеты уже были на бирже.</string>
     <string name="estimate_kept_here">Исправление хранится на этом телефоне. Если отключить биржу или переустановить приложение, вернётся оценка.</string>
@@ -730,7 +729,12 @@
     <!-- The purchase form (PurchaseForm). -->
     <string name="purchase_date">Дата покупки</string>
     <!-- How a date is typed. -->
-    <string name="date_hint">ДД-ММ-ГГГГ</string>
+    <string name="date_box_day">День</string>
+    <string name="date_box_month">Месяц</string>
+    <string name="date_box_year">Год</string>
+    <string name="date_box_day_hint">ДД</string>
+    <string name="date_box_month_hint">ММ</string>
+    <string name="date_box_year_hint">ГГГГ</string>
     <string name="choose_date">Выбрать дату</string>
     <!-- %1$s: the coin's ticker; %2$s: the code of the currency the purchase is paid in. -->
     <string name="price_per_one">Цена за 1 %1$s (%2$s)</string>
@@ -781,7 +785,7 @@
     <string name="actual_balance_of">Фактический остаток, %1$s</string>
     <!-- %1$s: the coin's ticker. -->
     <string name="signed_change_of">Изменение количества со знаком + или −, %1$s</string>
-    <string name="date_field">Дата, ДД-ММ-ГГГГ</string>
+    <string name="date_field">Дата</string>
     <string name="comment">Комментарий</string>
     <!-- %1$s: the coins now; %2$s: the ticker; %3$s: the change; %4$s: the coins after it. -->
     <string name="balance_preview">Сейчас: %1$s %2$s\nИзменение: %3$s\nПосле операции: %4$s</string>
@@ -1167,7 +1171,7 @@
     <string name="invalid_coingecko_id">Укажите корректный идентификатор CoinGecko.</string>
     <string name="asset_name_length">Название актива должно содержать от 1 до 100 символов.</string>
     <string name="asset_ticker_length">Тикер актива должен содержать от 1 до 24 символов.</string>
-    <string name="date_form_display">Укажите дату в формате ДД-ММ-ГГГГ.</string>
+    <string name="date_form_display">Укажите дату: день, месяц и год.</string>
     <string name="date_no_such_day">Укажите существующую календарную дату.</string>
     <string name="date_form_iso">Укажите дату в формате ГГГГ-ММ-ДД.</string>
     <string name="invalid_asset_id">Некорректный идентификатор актива.</string>
