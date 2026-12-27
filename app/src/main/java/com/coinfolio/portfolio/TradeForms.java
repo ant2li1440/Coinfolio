@@ -16,7 +16,6 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -59,117 +58,47 @@ final class TradeForms {
         if (!parts.canEdit()) return;
         BooleanSupplier session = host.session();
         Portfolio.Asset from = host.asset(coinId);
-        Portfolio.Asset[] to = {null};
         FormMemory.Form kept = host.forms().open(SWAP, args(coinId, null));
         KitFieldState date = kept.field("date", Portfolio.displayDate(LocalDate.now().toString()));
-        KitFieldState given = kept.field("given", "");
+        SwapDeal deal = new SwapDeal(parts.activity, host, kept, from, date);
+        KitFieldState given = deal.getGiven().getField();
+        KitFieldState received = deal.getReceived().getField();
+        KitFieldState value = deal.getValue().getField();
+        FormButton all = new FormButton(text(R.string.swap_all), false,
+                () -> given.fill(SwapPrice.INSTANCE.all(parts.currentQuantity(coinId))));
+        all.setUsable(parts.currentQuantity(coinId) > 0);
         FormButton target = new FormButton(text(R.string.choose_received_coin), false, () -> {});
-        KitFieldState price = kept.field("price", "");
-        SwapPrice prices = new SwapPrice(parts.activity, host);
-        KitFieldState received = kept.field("received", "");
         FormWords receivedWords = new FormWords(FormParts.NO_WORDS);
-        KitFieldState value = kept.field("value", "");
         KitLineText preview = new KitLineText();
         KitLineText error = new KitLineText();
         List<FormPart> form = Arrays.asList(parts.note(text(R.string.you_give, from.symbol), 19),
                 parts.dateField(text(R.string.date_field), date),
-                parts.field(text(R.string.given_of, from.symbol), given, KitKeyboard.DECIMAL), parts.button(target),
-                parts.field(text(R.string.swap_price), price, KitKeyboard.DECIMAL), parts.hint(prices.note),
+                parts.field(text(R.string.given_of, from.symbol), given, KitKeyboard.DECIMAL, all),
+                parts.button(target),
+                parts.field(text(R.string.swap_price), deal.getPrice().getField(), KitKeyboard.DECIMAL),
+                parts.hint(deal.getPriceNote()),
                 parts.field(text(R.string.coins_received), received, receivedWords, KitKeyboard.DECIMAL),
-                parts.field(text(R.string.trade_value), value, KitKeyboard.DECIMAL), parts.preview(preview),
-                parts.error(error));
-        // Whether the deal's value is typed over, and no longer follows the coins given at today's price.
-        boolean[] valueEdited = kept.flag("valueTypedOver", false), filling = {false};
-        // Which of the received coin's price and quantity is typed: the other is worked out from it and the value.
-        boolean[] priceEdited = kept.flag("priceTypedOver", false);
-        boolean[] receivedEdited = kept.flag("receivedTypedOver", false);
+                parts.field(text(R.string.trade_value), value, KitKeyboard.DECIMAL), parts.hint(deal.getValueNote()),
+                parts.preview(preview), parts.error(error));
         // The coin received: its id, ticker, name and sign, kept with the form.
         String[] chosen = kept.words("receivedCoin", 4);
-        // Fills a field in the form's name (not an edit); says whether that changed what it holds.
-        BiPredicate<KitFieldState, String> put = (field, filled) -> {
-            if (field.getText().equals(filled)) return false;
-            filling[0] = true;
-            try {
-                field.fill(filled);
-            } finally {
-                filling[0] = false;
-            }
-            return true;
-        };
-        Runnable[] update = {null};
-        // The received coin's price and quantity: the one not typed follows the other and the deal's value.
-        Runnable link = () -> {
-            double deal = SwapPrice.number(value);
-            if (receivedEdited[0]) {
-                prices.ofDeal();
-                put.test(price, SwapPrice.digits(deal / SwapPrice.number(received)));
-                return;
-            }
-            if (priceEdited[0]) prices.typed();
-            else if (to[0] == null) prices.needsCoin();
-            else prices.follow(to[0], date, found -> {
-                if (put.test(price, found)) update[0].run();
-            });
-            put.test(received, SwapPrice.coins(deal, SwapPrice.number(price)));
-        };
-        update[0] = () -> {
-            double typedGive = SwapPrice.number(given);
-            Double quote = host.quote(coinId);
-            if (!valueEdited[0] && quote != null && Double.isFinite(typedGive * quote)) {
-                filling[0] = true;
-                value.fill(String.format(Locale.ROOT, "%.2f", typedGive * quote));
-                filling[0] = false;
-            }
-            link.run();
-            try {
-                double give = FormParts.number(given);
-                double deal = FormParts.number(value);
-                Portfolio.Holding h = host.holding(coinId);
-                double cost = h == null || !(h.quantity > 0) ? 0 : h.cost * Math.min(1, give / h.quantity);
-                double held = h == null ? 0 : h.quantity;
-                preview.setText(text(R.string.swap_preview, from.symbol, parts.quantity(held),
-                        parts.quantity(held - give), parts.signedMoney(deal - cost))
-                        + (to[0] == null ? "" : text(R.string.swap_preview_cost, to[0].symbol, parts.money(deal))));
-            } catch (IllegalArgumentException ex) {
-                preview.setText(text(R.string.enter_quantities_and_value));
-            }
-        };
+        deal.setChanged(() -> preview.setText(swapPreview(deal, from)));
         Consumer<Portfolio.Asset> receive = picked -> {
-            to[0] = picked;
+            deal.setGets(picked);
             chosen[0] = picked.id;
             chosen[1] = picked.symbol;
             chosen[2] = picked.name;
             chosen[3] = picked.glyph;
             target.setTitle(text(R.string.you_receive, picked.symbol));
             receivedWords.reword(new KitFieldWords(text(R.string.received_of, picked.symbol), ""));
-            update[0].run();
+            deal.update();
         };
         target.setAction(() -> host.chooseAsset(receive));
         // Chosen before a recreation: the form opens again with it.
         if (Portfolio.validCoinId(chosen[0])) {
             receive.accept(new Portfolio.Asset(chosen[0], chosen[1], chosen[2], chosen[3]));
         }
-        date.hear(typed -> update[0].run());
-        given.hear(typed -> update[0].run());
-        // What the form fills itself is not an edit, and re-running the preview from it would loop.
-        price.hear(typed -> {
-            if (filling[0]) return;
-            priceEdited[0] = !typed.isEmpty();
-            if (priceEdited[0]) receivedEdited[0] = false;
-            update[0].run();
-        });
-        received.hear(typed -> {
-            if (filling[0]) return;
-            receivedEdited[0] = !typed.isEmpty();
-            if (receivedEdited[0]) priceEdited[0] = false;
-            update[0].run();
-        });
-        value.hear(typed -> {
-            if (filling[0]) return;
-            valueEdited[0] = true;
-            update[0].run();
-        });
-        update[0].run();
+        deal.update();
         KitDialog dialog = host.question().setTitle(text(R.string.swap_of, from.symbol)).setForm(parts.column(form))
                 .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.save), null).create();
         // «Сохранить» checks the form first: the form stays open, saying what is wrong, until it is right.
@@ -180,19 +109,20 @@ final class TradeForms {
             }
             if (!host.requireLedgerReady()) return;
             try {
-                if (to[0] == null) throw new IllegalArgumentException(text(R.string.choose_received_coin_error));
-                if (to[0].id.equals(coinId)) throw new IllegalArgumentException(text(R.string.choose_other_coin));
+                Portfolio.Asset to = deal.getGets();
+                if (to == null) throw new IllegalArgumentException(text(R.string.choose_received_coin_error));
+                if (to.id.equals(coinId)) throw new IllegalArgumentException(text(R.string.choose_other_coin));
                 double give = parts.need(given, text(R.string.enter_given_of, from.symbol));
-                double get = parts.need(received, text(R.string.enter_received_of, to[0].symbol));
-                double deal = parts.need(value, text(R.string.enter_trade_value));
+                double get = parts.need(received, text(R.string.enter_received_of, to.symbol));
+                double worth = parts.need(value, text(R.string.enter_trade_value));
                 if (!(give > 0) || !(get > 0))
                     throw new IllegalArgumentException(text(R.string.quantities_above_zero));
-                if (!(deal >= 0)) throw new IllegalArgumentException(text(R.string.enter_trade_value));
+                if (!(worth >= 0)) throw new IllegalArgumentException(text(R.string.enter_trade_value));
                 String id = "swap_" + FormParts.newId().replace("-", "");
                 String when = FormParts.date(date);
-                Portfolio.BalanceOperation out = Portfolio.BalanceOperation.sale(id, coinId, give, deal / give, deal,
-                        when, SWAP_NOTE + to[0].symbol);
-                Portfolio.Purchase in = new Portfolio.Purchase(id, to[0].id, get, deal / get, when, deal);
+                Portfolio.BalanceOperation out = Portfolio.BalanceOperation.sale(id, coinId, give, worth / give, worth,
+                        when, SWAP_NOTE + to.symbol);
+                Portfolio.Purchase in = new Portfolio.Purchase(id, to.id, get, worth / get, when, worth);
                 Portfolio.validate(out);
                 Portfolio.validate(in);
                 host.checkBalances(parts.changedPurchases(in, null), parts.changedOperations(out, null));
@@ -202,9 +132,23 @@ final class TradeForms {
                 error.setText(ex instanceof NumberFormatException ? text(R.string.check_numbers) : ex.getMessage());
             }
         });
-        prices.shownIn(dialog);
+        deal.shownIn(dialog);
         host.showForm(dialog);
         kept.shown(dialog);
+    }
+
+    /** What the swap of [from] for the coins of [deal] leaves, earns and costs; or what to type to know it. */
+    private String swapPreview(SwapDeal deal, Portfolio.Asset from) {
+        double give = deal.getGiven().getTyped();
+        double worth = deal.getValue().getTyped();
+        if (Double.isNaN(give) || Double.isNaN(worth)) return text(R.string.enter_quantities_and_value);
+        Portfolio.Holding h = host.holding(from.id);
+        double cost = h == null || !(h.quantity > 0) ? 0 : h.cost * Math.min(1, give / h.quantity);
+        double held = h == null ? 0 : h.quantity;
+        Portfolio.Asset to = deal.getGets();
+        return text(R.string.swap_preview, from.symbol, parts.quantity(held), parts.quantity(held - give),
+                parts.signedMoney(worth - cost))
+                + (to == null ? "" : text(R.string.swap_preview_cost, to.symbol, parts.money(worth)));
     }
 
     /** Income: staking, earn, airdrop. The coins' value at receipt is their cost basis and is income. */

@@ -106,6 +106,7 @@ class SwapFormLookTest {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         coin.theme(theme)
         coin.closes["ethereum 2026-03-15"] = CLOSE
+        coin.closes["${CoinForms.COIN} 2026-03-15"] = CoinForms.QUOTE
         coin.swap()
         WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()

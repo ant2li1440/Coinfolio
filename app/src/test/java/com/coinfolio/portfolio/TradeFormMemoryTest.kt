@@ -81,7 +81,11 @@ class TradeFormMemoryTest {
         val state = parcelled(Bundle().also { coin.memory.save(it) })
         val before = ShadowDialog.getLatestDialog()
         coin.dismissAll()
-        coin = CoinForms(activity).also { it.ledgerOperations += operations }
+        val closes = coin.closes
+        coin = CoinForms(activity).also {
+            it.ledgerOperations += operations
+            it.closes += closes
+        }
         coin.memory.restore(state)
         coin.reopen()
         val dialog = ShadowDialog.getLatestDialog()?.takeIf { it !== before && it.isShowing } ?: return null
@@ -180,8 +184,11 @@ class TradeFormMemoryTest {
     }
 
     @Test fun aSwapOpensAgainWithTheCoinChosenAndWhatWasTyped() {
+        coin.closes["$COIN 2026-05-20"] = CoinForms.QUOTE
         val dialog = open { swap() }
         paste(dialog, DATE, "20-05-2026")
+        coin.answerRates()
+        settle()
         paste(dialog, GIVEN, "0.1")
         assertTrue(UiNodes.find(dialog.window!!.decorView, "Выбрать монету, которую получаете")!!.click())
         coin.pick("ethereum")
@@ -190,6 +197,8 @@ class TradeFormMemoryTest {
         assertEquals("The value follows the coins given", "6000.00", fields(dialog)[VALUE].text)
 
         val again = checkNotNull(recreated())
+        coin.answerRates()
+        settle()
 
         assertEquals("Обмен BTC", UiDialogs.title(again))
         assertTrue(texts(again).toString(), texts(again).contains("Получаете: ETH"))

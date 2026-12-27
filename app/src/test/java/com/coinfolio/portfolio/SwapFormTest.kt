@@ -1,202 +1,36 @@
 package com.coinfolio.portfolio
 
 import android.app.Dialog
-import android.os.Looper
-import android.os.SystemClock
 import android.text.InputType
-import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ViewRootForTest
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.CoinForms.Companion.COIN
 import com.coinfolio.portfolio.data.DayPrice
 import com.coinfolio.portfolio.data.DayPriceSearch
 import com.coinfolio.portfolio.domain.Portfolio
-import java.time.Duration
-import java.time.LocalDate
 import kotlinx.coroutines.test.StandardTestDispatcher
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowDialog
 
 /**
  * The swap form (OperationForms.showSwap: «Обмен BTC», Bitcoin given for another coin), as the app shows it (full
  * screen, shrunk by the keyboard) on a phone in a hand (touch mode). 0.5 BTC is held at a cost of $20,000 and quoted
- * today at $60,000. Five fields: the date (a keyboard of plain text, typed: no calendar), the coins given, the price
- * of the coin received, the coins received and the trade's value (each digits with a decimal point); between the
- * given and the price, a button that opens the coin picker for the coin received, then names it and puts it in the
- * received field's hint. The value follows the coins given at today's quote until it is typed over. The price follows
- * the day of the swap (today's is the portfolio's quote, another day's that day's close, looked up) until it or the
- * coins received are typed; of the price and the coins received, the one not typed is worked out from the other and
- * the value, and the line under the price says which. Under the fields, what is left of the coins
+ * today at $60,000. Five fields: the date, the coins given (and beside it «Макс»), the price of the coin received,
+ * the coins received and the trade's value (each but the date digits with a decimal point); between the given and the
+ * price, a button that opens the coin picker for the coin received, then names it and puts it in the received field's
+ * hint. How the numbers follow one another is SwapNumbersTest's. The price follows the day of the swap (today's is the
+ * portfolio's quote, another day's that day's close, looked up) until it or the coins received are typed; of the price
+ * and the coins received, the one not typed is worked out from the other and the value, and the line under the price
+ * says which. Under the fields, what is left of the coins
  * given, the profit on them (the value less their average cost) and, once the coin received is chosen, its cost (the
  * value). «Сохранить» writes the sale of the coins given and the purchase of the coins received under one new id, each
  * at the value; or it says what is wrong and writes nothing. In English the form says so too.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
-class SwapFormTest {
-    @get:Rule val compose = createEmptyComposeRule()
-
-    private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-    private val activity = controller.get()
-    private val coin = CoinForms(activity)
-
-    @Before fun russianInDollars() {
-        AppLanguage.use(false)
-        Formats.currency = "USD"
-        Formats.rounded = false
-    }
-
-    /** Closes what the test opened and lets Compose finish (see InsightsScreenTest), where it draws ([composing]). */
-    @After fun close() {
-        val composed = composing()
-        coin.dismissAll()
-        AppLanguage.use(false)
-        Formats.rounded = false
-        if (composed) compose.waitForIdleIfShown()
-        controller.pause().stop().destroy()
-    }
-
-    /** Runs what is due, with the clock moved on so the form's motion ends; Compose's queue too, where it draws. */
-    private fun settle() {
-        repeat(SETTLE_STEPS) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(STEP_MS)) }
-        if (composing()) compose.waitForIdleIfShown()
-        shadowOf(Looper.getMainLooper()).idle()
-    }
-
-    /**
-     * Whether Compose draws in the activity or the form. With nothing of it on screen its wait (waitForIdle) sits two
-     * seconds at each call for something to come; the form, drawn by views alone, would take that at each step.
-     */
-    private fun composing(): Boolean =
-        listOfNotNull(activity.window.decorView, ShadowDialog.getLatestDialog()?.window?.decorView)
-            .any(::composes)
-
-    private fun composes(view: View): Boolean =
-        view is ViewRootForTest || view is ViewGroup && (0 until view.childCount).any { composes(view.getChildAt(it)) }
-
-    /**
-     * Opens the swap form on a phone in a hand (touch mode), its window drawn after each layout as on a device
-     * ([WindowFrames]); returns it once shown.
-     */
-    private fun open(): Dialog {
-        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
-        coin.swap()
-        WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
-        settle()
-        return ShadowDialog.getLatestDialog()
-    }
-
-    /**
-     * The five text fields: the date ([DATE]), the coins given ([GIVEN]), the price of the coin received ([PRICE]),
-     * the coins received ([RECEIVED]) and the value ([VALUE]).
-     */
-    private fun fields(dialog: Dialog): List<UiFields.Field> =
-        UiDates.fields(dialog.window!!.decorView).also { assertEquals("Text fields", 5, it.size) }
-
-    /** What the line under the price says: the text after the price's label. */
-    private fun priceNote(dialog: Dialog): String =
-        texts(dialog).let { all -> all[all.indexOfFirst { it in PRICE_LABELS } + 1] }
-
-    private fun typed(dialog: Dialog): List<String> = fields(dialog).map { it.text }
-
-    /** Where the cursor is in each field: null where it is not. */
-    private fun cursors(dialog: Dialog): List<Int?> = fields(dialog).map { it.cursor }
-
-    /** What is typed in the field [at], and where the cursor is in it. */
-    private fun field(dialog: Dialog, at: Int): Pair<String, Int?> =
-        fields(dialog)[at].let { it.text to it.cursor }
-
-    private fun keyboard(dialog: Dialog): Int? = UiFields.keyboard(dialog.window!!.decorView)
-
-    private fun texts(dialog: Dialog): List<String> = UiNodes.texts(dialog.window!!.decorView).map { it.value }
-
-    /** What the form says under its fields: what is left, the profit, the coin received's cost; or what to type. */
-    private fun preview(dialog: Dialog): String =
-        texts(dialog).single { text -> PREVIEWS.any { text.startsWith(it) } }
-
-    /** The line under the preview that says what is wrong: the text after it (a button's, when nothing is wrong). */
-    private fun error(dialog: Dialog): String = texts(dialog).let { it[it.indexOf(preview(dialog)) + 1] }
-
-    /**
-     * A finger's tap on the form's field [at], just inside its text's start (in the first character, where a field
-     * that kept the finger's place would put the cursor before the end).
-     */
-    private fun tap(dialog: Dialog, at: Int) {
-        val root = dialog.window!!.decorView
-        val origin = IntArray(2).also { root.getLocationOnScreen(it) }
-        val bounds = fields(dialog)[at].bounds
-        val x = bounds.left + activity.resources.displayMetrics.density * TEXT_START_DP + 2 - origin[0]
-        val y = bounds.exactCenterY() - origin[1]
-        val time = SystemClock.uptimeMillis()
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            val event = MotionEvent.obtain(time, time, action, x, y, 0)
-            root.dispatchTouchEvent(event)
-            event.recycle()
-        }
-        settle()
-    }
-
-    /** Types [keys] at the cursor one key at a time, as the system's keyboard types them, the form drawn after each. */
-    private fun press(dialog: Dialog, keys: String) {
-        for (key in keys) {
-            assertTrue("A field has the cursor for «$key»", UiFields.press(dialog.window!!.decorView, key.toString()))
-            settle()
-        }
-    }
-
-    /** Puts [value] in the field [at] in place of what is there, as pasted; the form drawn after it. */
-    private fun paste(dialog: Dialog, at: Int, value: String) {
-        fields(dialog)[at].type(value)
-        settle()
-    }
-
-    /** Puts the cursor in the field [field] at [at], as a tap there would. */
-    private fun place(dialog: Dialog, field: Int, at: Int) {
-        fields(dialog)[field].place(at)
-        settle()
-    }
-
-    /** Taps the button [named] (it opens the coin picker), then chooses the coin [id] there. */
-    private fun choose(dialog: Dialog, named: String, id: String) {
-        assertTrue("«$named» is tapped", UiNodes.find(dialog.window!!.decorView, named)!!.click())
-        settle()
-        assertTrue("The coin picker opens", coin.choosingCoin)
-        coin.pick(id)
-        settle()
-    }
-
-    /** Taps the form's «Сохранить». */
-    private fun save(dialog: Dialog) {
-        UiDialogs.positive(dialog).press()
-        settle()
-    }
-
-    /** What [purchase] holds. */
-    private fun bought(purchase: Portfolio.Purchase): List<Any> =
-        listOf(purchase.id, purchase.coin, purchase.quantity, purchase.price, purchase.date, purchase.invested)
-
-    /** What [sale] holds. */
-    private fun sold(sale: Portfolio.BalanceOperation): List<Any> =
-        listOf(sale.id, sale.coin, sale.type, sale.quantity, sale.price, sale.proceeds, sale.date, sale.note)
-
+class SwapFormTest : SwapFormCase() {
     @Test fun aSwapIsTypedAndWrittenAsASaleAndAPurchaseUnderOneId() {
         val dialog = open()
         assertEquals("Обмен BTC", UiDialogs.title(dialog))
@@ -208,7 +42,7 @@ class SwapFormTest {
         assertTrue("A calendar", UiNodes.descriptions(dialog.window!!.decorView).contains("Выбрать дату"))
         assertEquals("Сохранить", UiDialogs.positive(dialog).text)
         assertEquals("Today, nothing else", listOf(TODAY, "", "", "", ""), typed(dialog))
-        assertEquals("No hint before a coin is chosen", listOf("", "", "", "", ""), fields(dialog).map { it.hint })
+        assertEquals("No hint before a coin is chosen", List(5) { "" }, fields(dialog).map { it.hint })
         assertTrue("No cursor in a field as the form opens", cursors(dialog).all { it == null })
         assertEquals("Цена подставится по дате обмена, когда будет выбрана монета.", priceNote(dialog))
         assertEquals("Укажите количества и стоимость сделки.", preview(dialog))
@@ -216,14 +50,16 @@ class SwapFormTest {
         assertEquals("A tap puts the cursor in the day", 0, fields(dialog)[DATE].cursor)
         assertEquals("A keyboard of digits alone", InputType.TYPE_CLASS_NUMBER, keyboard(dialog))
         paste(dialog, DATE, "20-05-2026")
+        coin.answerRates()
+        settle()
         tap(dialog, GIVEN)
         assertEquals("A tap gives the coins given the cursor", 0, fields(dialog)[GIVEN].cursor)
         assertEquals("A keyboard of digits with a decimal point", NUMBER_KEYBOARD, keyboard(dialog))
         press(dialog, "0.1")
-        assertEquals("The coins given at today's quote", "6000.00", fields(dialog)[VALUE].text)
+        assertEquals("The coins given at the price of the day", "6000.00", fields(dialog)[VALUE].text)
         assertEquals("Остаток BTC: 0,5 → 0,4\nПрибыль по BTC при обмене: +$2\u202F000,00", preview(dialog))
         choose(dialog, "Выбрать монету, которую получаете", "ethereum")
-        assertTrue(texts(dialog).toString(), texts(dialog).contains("Получаете: ETH"))
+        assertTrue("Получаете: ETH" in texts(dialog))
         assertEquals("The coin received in the hint", "Получено, ETH", fields(dialog)[RECEIVED].hint)
         assertTrue("Its label stays", texts(dialog).contains("Получено монет"))
         assertEquals("Its price that day is asked for", "Ищем цену ETH на 20-05-2026…", priceNote(dialog))
@@ -248,13 +84,11 @@ class SwapFormTest {
         save(dialog)
         val (purchase, sale) = coin.swaps.single()
         val id = sale.id
-        assertTrue("A new swap id: $id", id.matches(SWAP_ID))
-        assertEquals("Under one id", id, purchase.id)
+        assertTrue("A new swap id: $id", id.matches(SWAP_ID) && id == purchase.id)
         assertEquals(bought(Portfolio.Purchase(id, "ethereum", 2.0, 3_400.0, "2026-05-20", 6_800.0)), bought(purchase))
-        val given = Portfolio.BalanceOperation.sale(id, COIN, 0.1, 68_000.0, 6_800.0, "2026-05-20", "на ETH")
-        assertEquals(sold(given), sold(sale))
-        assertTrue("Nothing else is written", coin.saved.isEmpty())
-        assertFalse("The form closes", dialog.isShowing)
+        val gave = Portfolio.BalanceOperation.sale(id, COIN, 0.1, 68_000.0, 6_800.0, "2026-05-20", "на ETH")
+        assertEquals(sold(gave), sold(sale))
+        assertTrue("Nothing else is written, and the form closes", coin.saved.isEmpty() && !dialog.isShowing)
     }
 
     /**
@@ -345,6 +179,7 @@ class SwapFormTest {
         assertEquals("None given", "Количества должны быть больше нуля.", said { press(dialog, "2") })
         tap(dialog, GIVEN)
         press(dialog, ".1")
+        tap(dialog, VALUE)
         assertEquals("No value", "Укажите стоимость сделки.", said { paste(dialog, VALUE, "") })
         paste(dialog, VALUE, "6800")
         val dates = listOf(
@@ -377,7 +212,7 @@ class SwapFormTest {
         assertEquals("Nothing yet", listOf("", ""), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
         coin.answerRates()
         settle()
-        assertEquals("Asked for once", listOf("ethereum 2026-05-20"), coin.closesAsked)
+        assertEquals("Asked for once", listOf("$COIN 2026-05-20", "ethereum 2026-05-20"), coin.closesAsked)
         assertEquals("Цена ETH на 20-05-2026: закрытие дня по UTC. Её можно исправить.", priceNote(dialog))
         assertEquals("3400", fields(dialog)[PRICE].text)
         assertEquals("6000 at 3400, to a satoshi", "1.76470588", fields(dialog)[RECEIVED].text)
@@ -390,7 +225,7 @@ class SwapFormTest {
         assertEquals(listOf("3400", "1.76470588"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
         paste(dialog, VALUE, "6800")
         assertEquals("The coins follow the value", "2", fields(dialog)[RECEIVED].text)
-        assertEquals("Not asked for again", 2, coin.closesAsked.size)
+        assertEquals("Not asked for again", 3, coin.closesAsked.size)
         save(dialog)
         val (purchase, sale) = coin.swaps.single()
         assertEquals(listOf("ethereum", 2.0, 3_400.0, "2026-05-20", 6_800.0), bought(purchase).drop(1))
@@ -506,7 +341,8 @@ class SwapFormTest {
         paste(dialog, DATE, "21-05-2026")
         coin.answerRates()
         settle()
-        assertEquals(listOf("ethereum 2026-05-20", "ethereum 2026-05-21"), coin.closesAsked)
+        val both = listOf("$COIN 2026-05-20", "ethereum 2026-05-20", "$COIN 2026-05-21", "ethereum 2026-05-21")
+        assertEquals("Each coin's, once a day", both, coin.closesAsked)
         assertEquals("Цена ETH на 21-05-2026: закрытие дня по UTC. Её можно исправить.", priceNote(dialog))
         assertEquals(listOf("3000", "2"), listOf(PRICE, RECEIVED).map { fields(dialog)[it].text })
         paste(dialog, DATE, "21-05-20")
@@ -624,36 +460,5 @@ class SwapFormTest {
         assertEquals("The price of the deal: its value divided by the quantity received.", priceNote(dialog))
         save(dialog)
         assertEquals("What is written is not translated", "на ETH", coin.swaps.single().second.note)
-    }
-
-    private companion object {
-        const val DATE = 0
-        const val GIVEN = 1
-        const val PRICE = 2
-        const val RECEIVED = 3
-        const val VALUE = 4
-
-        /** The label of the price's field, in Russian and English. */
-        val PRICE_LABELS = listOf("Цена получаемой монеты, USD", "Price of the coin received, USD")
-
-        val TODAY: String = Portfolio.displayDate(LocalDate.now().toString())
-
-        /** How the line under the fields starts: what is left, or what to type, in Russian and English. */
-        val PREVIEWS = listOf(
-            "Остаток BTC: ", "Укажите количества и стоимость сделки.", "Balance BTC: ",
-            "Enter the quantities and the trade value.",
-        )
-
-        /** Digits with a decimal point. */
-        const val NUMBER_KEYBOARD = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-
-        /** A swap's id: «swap_» and a random UUID without its dashes. */
-        val SWAP_ID = Regex("swap_[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}")
-
-        /** Where a field's text starts: 12dp in from the field's left edge (KitFieldFit.FORM). */
-        const val TEXT_START_DP = 12
-
-        const val SETTLE_STEPS = 20
-        const val STEP_MS = 100L
     }
 }

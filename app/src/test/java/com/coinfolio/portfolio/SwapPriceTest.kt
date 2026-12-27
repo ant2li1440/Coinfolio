@@ -31,4 +31,12 @@ class SwapPriceTest {
         val none = listOf(6_000.0 to 0.0, 6_000.0 to Double.NaN, Double.NaN to 5.0, -1.0 to 5.0, 6_000.0 to -5.0)
         assertEquals(List(none.size) { "" }, none.map { (value, price) -> SwapPrice.coins(value, price) })
     }
+
+    /** «Макс» gives what is held to the last digit, as it is written: nothing is left after it. */
+    @Test fun allOfTheCoinsAreGivenToTheLastDigit() {
+        val held = listOf(0.1, 0.4496, 12.0, 0.00000001, 1.2345678901E10, 0.123456789012345)
+        val shown = listOf("0.1", "0.4496", "12", "0.00000001", "12345678901", "0.123456789012345")
+        assertEquals(shown, held.map(SwapPrice::all))
+        assertEquals(held, shown.map { it.toDouble() })
+    }
 }

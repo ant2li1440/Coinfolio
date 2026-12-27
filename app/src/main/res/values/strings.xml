@@ -859,6 +859,14 @@
     <string name="swap_price_failed">Не удалось узнать цену %1$s на %2$s. Укажите цену или количество сами.</string>
     <string name="swap_price_typed">Цена введена вручную: количество считается по ней.</string>
     <string name="swap_price_of_deal">Цена по сделке: стоимость, делённая на полученное количество.</string>
+    <string name="swap_all">Макс</string>
+    <string name="swap_value_now">Стоимость по текущей цене %1$s. Её можно исправить.</string>
+    <string name="swap_value_found">Стоимость по цене %1$s на %2$s: закрытие дня по UTC. Её можно исправить.</string>
+    <string name="swap_value_failed">Не удалось узнать цену %1$s на %2$s. Укажите стоимость сами.</string>
+    <string name="swap_value_needs_date">Стоимость посчитается, когда будет указана дата обмена.</string>
+    <string name="swap_value_typed">Стоимость введена вручную.</string>
+    <string name="swap_value_of_received">Стоимость по полученным монетам и их цене.</string>
+    <string name="swap_given_failed">Не удалось узнать цену %1$s на %2$s. Укажите сами, сколько отдано.</string>
     <string name="check_numbers">Проверьте числа.</string>
     <string name="price_on_income_day">Цена за 1 %1$s в день начисления, USD</string>
     <string name="income_source">Источник (стейкинг, Earn, аирдроп)</string>

@@ -6,7 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -52,6 +55,9 @@ private const val FIELD_ABOVE_DP = 3
 
 /** A button is this far above and below what is round it, as the Button's margins were. */
 private const val BUTTON_ENDS_DP = 4
+
+/** The button beside a field is this far from it. */
+private const val BESIDE_GAP_DP = 8
 
 /** A row naming a coin has this much above and below it, as the row of Views had. */
 private const val ASSET_ENDS_DP = 6
@@ -209,6 +215,7 @@ class FormWords(words: KitFieldWords) {
 }
 
 /** The parts a form is made of, each drawn as the View it replaces was in the form's column. */
+@Suppress("TooManyFunctions") // each makes one kind of a form's parts
 object KitForm {
     /** A note: [value] at [size] sp in [tone], 5dp above and below, only as wide as it needs ([KitFormNote]). */
     @JvmStatic
@@ -244,6 +251,29 @@ object KitForm {
             override fun Content(look: FormLook, motion: BooleanSupplier) =
                 KitFormField(label, state, words.said, look.field, keyboard)
         }
+
+    /**
+     * A field as [field] makes it, with a button [beside] it, on the right of it and as high ([KitPageButton]), no
+     * wider than what it says needs: it fills the field, say. Muted while it cannot be used.
+     */
+    @JvmStatic
+    fun field(
+        label: String,
+        state: KitFieldState,
+        words: KitFieldWords,
+        keyboard: KitKeyboard,
+        beside: FormButton,
+    ): FormPart = object : FormPart(0, FIELD_BELOW_DP, typed = true) {
+        @Composable
+        override fun Content(look: FormLook, motion: BooleanSupplier) =
+            KitFormField(label, state, words, look.field, keyboard) {
+                Spacer(Modifier.width(kitPixels(BESIDE_GAP_DP)))
+                Box(Modifier.width(IntrinsicSize.Max)) {
+                    val said = ButtonLabel(beside.title, null)
+                    KitPageButton(said, look.button, beside.usable, motion) { beside.action.run() }
+                }
+            }
+    }
 
     /**
      * The [button] ([KitPageButton]) in the look of a dialog's button, 4dp above and below: as wide as the form,

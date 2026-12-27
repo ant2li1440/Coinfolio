@@ -275,9 +275,15 @@ class KitFieldState @JvmOverloads constructor(text: String, changed: Consumer<St
     internal var value by mutableStateOf(TextFieldValue(text, TextRange(text.length)))
         private set
 
+    /** Hears of the cursor coming to the field (true) and leaving it (false). */
+    internal var cursorMoved: (Boolean) -> Unit = {}
+
     /** Whether the field has the cursor. */
     var hasCursor = false
-        internal set
+        internal set(value) {
+            field = value
+            cursorMoved(value)
+        }
 
     /** Set while [takeCursor] gives the field the cursor, so taking it keeps the cursor where it was. */
     internal var placing = false
