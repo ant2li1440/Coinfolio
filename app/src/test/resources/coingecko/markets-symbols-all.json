@@ -1,0 +1,172 @@
+[
+ {
+  "id": "bitcoin",
+  "symbol": "btc",
+  "name": "Bitcoin",
+  "image": "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400",
+  "current_price": 49173,
+  "market_cap": 989586631320,
+  "market_cap_rank": 1,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "mezo-wrapped-btc",
+  "symbol": "btc",
+  "name": "Mezo Wrapped BTC",
+  "image": "https://coin-images.coingecko.com/coins/images/68244/large/btc.png?1755159546",
+  "current_price": 49153,
+  "market_cap": 53268917,
+  "market_cap_rank": null,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "ethereum-pow-iou",
+  "symbol": "ethw",
+  "name": "EthereumPoW",
+  "image": "https://coin-images.coingecko.com/coins/images/26997/large/logo-clear.png?1696526049",
+  "current_price": 0.130835,
+  "market_cap": 14106464,
+  "market_cap_rank": 870,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "near-intents-bridged-btc",
+  "symbol": "btc",
+  "name": "NEAR Intents Bridged BTC",
+  "image": "https://coin-images.coingecko.com/coins/images/70500/large/btc.png?1762246708",
+  "current_price": 47053,
+  "market_cap": 10445858,
+  "market_cap_rank": null,
+  "last_updated": "2026-12-24T03:26:03.000Z"
+ },
+ {
+  "id": "newton-protocol",
+  "symbol": "newt",
+  "name": "Newton Protocol",
+  "image": "https://coin-images.coingecko.com/coins/images/66819/large/newton.jpg?1750642513",
+  "current_price": 0.02887085,
+  "market_cap": 6207234,
+  "market_cap_rank": 1332,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "solomon",
+  "symbol": "solo",
+  "name": "Solomon",
+  "image": "https://coin-images.coingecko.com/coins/images/70701/large/SOLO.png?1774540592",
+  "current_price": 0.420437,
+  "market_cap": 4424792,
+  "market_cap_rank": 1529,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "osmosis-allbtc",
+  "symbol": "btc",
+  "name": "Osmosis allBTC",
+  "image": "https://coin-images.coingecko.com/coins/images/50159/large/allBTC.png?1726126242",
+  "current_price": 49173,
+  "market_cap": 2911362,
+  "market_cap_rank": null,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "solo-coin",
+  "symbol": "solo",
+  "name": "Sologenic",
+  "image": "https://coin-images.coingecko.com/coins/images/10771/large/solo.png?1696510734",
+  "current_price": 0.0051653,
+  "market_cap": 782517,
+  "market_cap_rank": 2894,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "buy-the-cat",
+  "symbol": "btc",
+  "name": "Buy The Cat",
+  "image": "https://coin-images.coingecko.com/coins/images/102176771/large/24u5bzlbm1s8kcd5wfgkj2ulivzh.?1788680089",
+  "current_price": 0.00032444,
+  "market_cap": 312364,
+  "market_cap_rank": 3869,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "bitcoin-second-chance",
+  "symbol": "btc",
+  "name": "Bitcoin Second Chance",
+  "image": "https://coin-images.coingecko.com/coins/images/70115/large/image0_%2878%29.png?1760618030",
+  "current_price": 0.00958013,
+  "market_cap": 201183,
+  "market_cap_rank": 4373,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "bitcoin-base",
+  "symbol": "btc",
+  "name": "Bitcoin Base",
+  "image": "https://coin-images.coingecko.com/coins/images/70952/large/image0_%2870%29.jpg?1764776662",
+  "current_price": 0.00225108,
+  "market_cap": 47273,
+  "market_cap_rank": 6674,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "solordi",
+  "symbol": "solo",
+  "name": "Solordi",
+  "image": "https://coin-images.coingecko.com/coins/images/33994/large/IMAGE_2024-03-17_15_56_13.jpg?1713056828",
+  "current_price": 1.99e-05,
+  "market_cap": 19884.36,
+  "market_cap_rank": 8308,
+  "last_updated": "2026-12-24T15:17:14.000Z"
+ },
+ {
+  "id": "bitcoin-ai-2",
+  "symbol": "btc",
+  "name": "Bitcoin AI",
+  "image": "https://coin-images.coingecko.com/coins/images/68699/large/7DA5F3E0-32DC-4691-964D-1DD273BC110F.jpg?1756289606",
+  "current_price": 0.00071788,
+  "market_cap": 15075.4,
+  "market_cap_rank": 8930,
+  "last_updated": "2026-12-26T22:22:46.000Z"
+ },
+ {
+  "id": "batcat",
+  "symbol": "btc",
+  "name": "batcat",
+  "image": "https://coin-images.coingecko.com/coins/images/36627/large/photo_2024-03-29_21-53-44.jpg?1712015970",
+  "current_price": 8.08e-06,
+  "market_cap": 8083.69,
+  "market_cap_rank": 10350,
+  "last_updated": "2026-12-22T17:23:24.000Z"
+ },
+ {
+  "id": "big-tom-coin",
+  "symbol": "btc",
+  "name": "Big Tom Coin",
+  "image": "https://coin-images.coingecko.com/coins/images/67381/large/Copy_of_Copy_of_Copy_of_Copy_of_Copy_of_Untitled_Design_%2821%29.png?1752609345",
+  "current_price": 3.44e-06,
+  "market_cap": 3444.22,
+  "market_cap_rank": 12362,
+  "last_updated": "2026-12-17T09:33:52.000Z"
+ },
+ {
+  "id": "solomon-defina",
+  "symbol": "solo",
+  "name": "Solomon (Defina)",
+  "image": "https://coin-images.coingecko.com/coins/images/36154/large/token_.png?1710740870",
+  "current_price": 8.24488e-07,
+  "market_cap": 0.0,
+  "market_cap_rank": null,
+  "last_updated": "2026-12-26T04:24:43.000Z"
+ },
+ {
+  "id": "alpen-bridged-bitcoin-alpen",
+  "symbol": "btc",
+  "name": "Alpen Bridged Bitcoin (Alpen)",
+  "image": "https://coin-images.coingecko.com/coins/images/102180475/large/alpen-emblem-black.jpg?1795890326",
+  "current_price": null,
+  "market_cap": null,
+  "market_cap_rank": null,
+  "last_updated": null
+ }
+]

@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.SaidCrashReports
 import com.coinfolio.portfolio.data.SaidUsageStats
+import com.coinfolio.portfolio.data.SymbolCoin
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.WalletTransport
 import com.coinfolio.portfolio.domain.UserTexts
@@ -46,6 +47,7 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
     /**
      * Crashlytics is not told the settings' choice: a stand-in is, which the tests read (CrashReportsTest). The daily
      * rates of the display currency are not asked of Frankfurter: there are none unless a test puts its own. The
+     * addresses of the coins' logos are not asked of CoinGecko: it does not answer, unless a test puts its own. The
      * followed addresses are not read from the networks' nodes nor priced: each network fails to answer. The cards
      * before the first sign-in were seen: a signed-out page shows its sign-in card, unless a test clears them
      * (OnboardingTest).
@@ -55,6 +57,7 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
         container.replaceUsageStats(SaidUsageStats())
         val offline = FxHistory.Source { _, _, _ -> throw IOException("no network in unit tests") }
         container.replaceFxHistory(FxHistory(File(cacheDir, "fx-rates"), offline))
+        container.replaceLogoWeb(OfflineLogos)
         container.replaceWalletNetwork(
             AddressReader(OfflineNodes)::read,
             { PriceChain.Answer(null, "no network in unit tests") },
@@ -104,6 +107,15 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
         override fun text(id: Int, args: Array<out Any>): String = "#$id"
     }
 
+    /** CoinGecko as a test without the network finds it when it asks where a logo is: it does not answer. */
+    private object OfflineLogos : LogoWeb {
+        override fun coins(ids: Collection<String>): Map<String, String> = throw IOException(NO_NETWORK)
+
+        override fun tickers(tickers: Collection<String>): List<SymbolCoin> = throw IOException(NO_NETWORK)
+
+        override fun coin(id: String): String? = throw IOException(NO_NETWORK)
+    }
+
     /** The networks' nodes as a test without the network finds them: none answers. */
     private object OfflineNodes : WalletTransport {
         override fun get(url: String): String = throw IOException("no network in unit tests")
@@ -112,6 +124,7 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
     }
 
     private companion object {
+        const val NO_NETWORK = "no network in unit tests"
         const val WINDOWS = "android.view.WindowManagerGlobal"
         const val ANIMATORS = "android.animation.AnimationHandler"
     }

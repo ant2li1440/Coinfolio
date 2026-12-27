@@ -276,6 +276,12 @@ final class PortfolioRows {
     }
 
     /** «Binance · OKX»: the exchanges that hold [line]. */
+    /** The first letter (or digit) of [ticker] as the sign of an asset without a logo; null for an empty one. */
+    static String firstLetter(String ticker) {
+        String trimmed = ticker == null ? "" : ticker.trim();
+        return trimmed.isEmpty() ? null : trimmed.substring(0, trimmed.offsetByCodePoints(0, 1));
+    }
+
     private static String exchanges(AssetLine line, String between) {
         List<String> titles = new ArrayList<>();
         for (String exchange : line.getExchanges()) titles.add(Exchanges.title(exchange));
@@ -308,8 +314,12 @@ final class PortfolioRows {
             amounts = new CoinAmounts(value, signedMoney(row.profit) + " · " + signedPercent(row.profitPercent),
                     kit.ink, kit.muted, hidden() ? kit.muted : gain);
         }
+        // An asset that is no coin the app knows: its logo is found by its ticker and the price its exchange gives;
+        // until then, and when there is none, its sign is the ticker's first letter.
+        if (definition == null) kit.logos().priced(line.getKey(), line.getHeldPrice());
         KitCoinSignLook sign = new KitCoinSignLook(line.getKey(), definition == null ? symbol : definition.name,
-                definition == null ? null : definition.glyph, kit.palette.raised, kit.accent, kit.logos());
+                definition == null ? firstLetter(symbol) : definition.glyph, kit.palette.raised, kit.accent,
+                kit.logos());
         CoinLineLook look = new CoinLineLook(sign, names, amounts, sparkline, largeType,
                 screen.screenWidthDp < 360 ? 99 : 113);
         Integer divider = drawDivider ? (kit.muted & 0x00ffffff) | (kit.palette.dark ? 0x33000000 : 0x26000000) : null;

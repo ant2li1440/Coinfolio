@@ -239,6 +239,27 @@ public final class CoinGeckoClient {
     }
 
     /**
+     * The coins CoinGecko lists under each of [tickers] (upper case, each one {@link TickerLogos#askable}): every
+     * coin of a ticker that several share, for {@link TickerLogos#choose} to tell them apart. One request for each
+     * 50 tickers. Only for logos: nothing here prices or counts an asset.
+     */
+    public static List<SymbolCoin> symbolCoins(Collection<String> tickers) throws IOException {
+        List<String> ordered = new ArrayList<>();
+        for (String ticker : new LinkedHashSet<>(tickers)) {
+            if (ticker == null || !TickerLogos.askable(ticker)) throw invalidResponse(null);
+            ordered.add(ticker.toLowerCase(Locale.ROOT));
+        }
+        List<SymbolCoin> coins = new ArrayList<>();
+        for (int offset = 0; offset < ordered.size(); offset += PRICE_BATCH_SIZE) {
+            List<String> batch = ordered.subList(offset, Math.min(ordered.size(), offset + PRICE_BATCH_SIZE));
+            coins.addAll(TickerLogos.parse(get("/coins/markets?vs_currency=usd&symbols="
+                    + encode(String.join(",", batch))
+                    + "&include_tokens=all&order=market_cap_desc&per_page=250&page=1&sparkline=false")));
+        }
+        return coins;
+    }
+
+    /**
      * Ranks are the API's market_cap_rank, never positions within this portfolio.
      * Missing prices/ranks remain absent. A failed or malformed batch throws before
      * a snapshot is returned, so callers retain their previous coherent refresh.
