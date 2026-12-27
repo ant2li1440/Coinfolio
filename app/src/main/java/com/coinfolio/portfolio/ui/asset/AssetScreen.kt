@@ -134,22 +134,28 @@ private fun LedgerRow(line: LedgerLine, c: AssetColors, onClick: () -> Unit) {
     val title = appText(line.title)
     val description = line.description(context)
     val detail = line.detail.said(context)
+    // A record worked out of an exchange's history is read, not opened.
+    val touch = if (!line.opens) Modifier else Modifier
+        .background(if (pressed) Color(c.pressed) else Color.Transparent, RoundedCornerShape(16.dp))
+        .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .background(if (pressed) Color(c.pressed) else Color.Transparent, RoundedCornerShape(16.dp))
-            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
+            .then(touch)
             .clearAndSetSemantics {
                 contentDescription = description
-                role = Role.Button
                 testTag = "ledger." + line.key
-                onClick { onClick(); true }
+                if (line.opens) {
+                    role = Role.Button
+                    onClick { onClick(); true }
+                }
             }
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = VogueType.text(14.sp, FontWeight.SemiBold), color = Color(c.text))
-            Text(line.date, style = VogueType.text(12.sp), color = Color(c.muted))
+            Text(line.mark?.let { line.date + " · " + it.said(context) } ?: line.date,
+                style = VogueType.text(12.sp), color = Color(c.muted))
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(line.amount, style = VogueType.text(14.sp, FontWeight.SemiBold), color = Color(c.of(line.tone)),

@@ -29,7 +29,15 @@ class HeldRecords(
      * app has no quote of its own.
      */
     val quotes: Map<String, Double> = emptyMap(),
+    /** The exchange each of the records is worked out of, by the record's id. */
+    val sources: Map<String, String> = emptyMap(),
 ) {
+    /** The coins with an estimate among their records. */
+    private val guessed: Set<String> by lazy {
+        purchases.filter { it.id in estimated }.mapTo(HashSet()) { it.coin }
+            .also { coins -> operations.filter { it.id in estimated }.mapTo(coins) { it.coin } }
+    }
+
     /** All that the records say, to tell one working-out from another. */
     private val said: List<Any> by lazy {
         purchases.map { listOf(it.id, it.coin, it.quantity, it.price, it.invested, it.date) } +
@@ -39,6 +47,15 @@ class HeldRecords(
 
     /** Whether these are the records [other] is: a portfolio counted with either comes to the same. */
     fun same(other: HeldRecords): Boolean = said == other.said
+
+    /** The exchange the record [id] is worked out of; null for a record that is none of these. */
+    fun source(id: String): String? = sources[id]
+
+    /** Whether the record [id] is the app's estimate: of coins that came or went without a trade it knows. */
+    fun estimate(id: String): Boolean = id in estimated
+
+    /** Whether a record of [coin] is the app's estimate. */
+    fun estimates(coin: String): Boolean = coin in guessed
 
     /** Whether [exchange]'s balance of [ticker] is accounted for by the records. */
     fun covers(exchange: String, ticker: String): Boolean = covered[exchange]?.contains(ticker) == true
@@ -91,8 +108,19 @@ object ExchangeBooks {
             worked.flatMapTo(HashSet()) { it.second.estimated },
             worked.filter { it.second.covered.isNotEmpty() }.associate { it.first to it.second.covered },
             quotes,
+            sources(worked),
         )
         return HeldReading(records, worked.flatMapTo(LinkedHashSet()) { it.second.unpriced })
+    }
+
+    /** The exchange of each record of [worked], by the record's id. */
+    private fun sources(worked: List<Pair<String, ExchangeRecords>>): Map<String, String> {
+        val sources = HashMap<String, String>()
+        for ((exchange, records) in worked) {
+            records.purchases.forEach { sources[it.id] = exchange }
+            records.operations.forEach { sources[it.id] = exchange }
+        }
+        return sources
     }
 
     /** The connected exchanges counted in the portfolio [book] (null is the main one). Reads no file. */

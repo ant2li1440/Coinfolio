@@ -240,6 +240,7 @@ final class HomeGraph {
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
             @Override public AssetList assets(){return HomeGraph.this.assets();}
             @Override public PortfolioViewModel model(){return a.models.portfolioModel();}
+            @Override public boolean estimated(String coin){return a.records.held().estimates(coin);}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public BalanceRecorder.AssetHistoryState history(String coin) {
