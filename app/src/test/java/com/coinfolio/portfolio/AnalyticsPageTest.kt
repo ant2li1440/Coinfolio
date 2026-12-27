@@ -485,6 +485,25 @@ class AnalyticsPageTest {
         assertFalse("Hidden, the bar is forgotten", page.analyticsHost().bars.at(0) === grown)
     }
 
+    /** «Глаз» set to leave the percents: the coins under «ещё N» say their shares, and not what they earned. */
+    @Test fun theOtherCoinsKeepTheirPercentsAlone() {
+        val coins = (1..8).map { "coin-$it" }
+        val bought = coins.mapIndexed { i, coin ->
+            Portfolio.Purchase("p$i", coin, 1.0, 100.0 - i, "2025-10-01", 100.0 - i)
+        }
+        val many = PortfolioAnalytics.calculate(Portfolio.holdings(bought), coins.associateWith { 120.0 }, emptyMap())
+        shown(AnalyticsTabs.COMPOSITION)
+        model.othersOpen = true
+        page.analyticsHost().update(
+            AnalyticsViewModel.state(many, { Portfolio.asset(it) }, true, null, percentsHidden = false), kit.palette,
+        )
+        idleFor(BARS_GROWN)
+        val said = texts(drawn!!)
+        val coin = Portfolio.asset("coin-8").symbol
+        assertEquals(said.toString(), listOf(coin, "12,50%", "••••"), said.dropWhile { it != coin }.take(3))
+        assertTrue(said.toString(), said.none { "$" in it })
+    }
+
     @Test fun nothingIsPreparedAwayFromHome() {
         home = false
         page.scheduleWarm()

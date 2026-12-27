@@ -86,9 +86,15 @@ interface InsightsActions {
 
 /**
  * What the «Сегодня» page shows: the day's change and the coins that moved it ([today] is null until
- * yesterday's prices are known), how many coins the portfolio holds, and whether amounts are hidden.
+ * yesterday's prices are known), how many coins the portfolio holds, and whether amounts are hidden, and the percents
+ * with them.
  */
-data class TodayState(val today: Insights.Today?, val coinCount: Int, val hidden: Boolean)
+data class TodayState(
+    val today: Insights.Today?,
+    val coinCount: Int,
+    val hidden: Boolean,
+    val percentsHidden: Boolean = hidden,
+)
 
 /**
  * The «Что произошло сегодня» page and the «Анализ портфеля» page in Compose. They only draw: the
@@ -140,8 +146,8 @@ data class MoverLine(
 fun moverLines(context: Context, state: TodayState, c: InsightsColors, names: (String) -> String): List<MoverLine> {
     val today = state.today ?: return emptyList()
     return today.movers.map { coin ->
-        val amount = signed(state, coin.changeToday, Formats::signedMoney)
-        val price = signed(state, coin.changeTodayPercent ?: 0.0, Formats::signedPercent)
+        val amount = signed(state.hidden, coin.changeToday, Formats::signedMoney)
+        val price = signed(state.percentsHidden, coin.changeTodayPercent ?: 0.0, Formats::signedPercent)
         val name = names(coin.id)
         MoverLine(
             coin.id, coin.symbol, name, amount, Texts.get(context, R.string.price_change, price),
@@ -150,12 +156,12 @@ fun moverLines(context: Context, state: TodayState, c: InsightsColors, names: (S
     }
 }
 
-private fun signed(state: TodayState, value: Double?, format: (Double) -> String) =
-    if (state.hidden) InsightsPages.PRIVATE_VALUE else value?.let(format) ?: "—"
+private fun signed(hidden: Boolean, value: Double?, format: (Double) -> String) =
+    if (hidden) InsightsPages.PRIVATE_VALUE else value?.let(format) ?: "—"
 
-/** Signed amounts turn muted while amounts are hidden, as ViewKit.text did. */
+/** Signed amounts turn muted while the percents are hidden, as ViewKit.text did. */
 private fun tone(state: TodayState, value: Double, c: InsightsColors) =
-    if (state.hidden) c.muted else if (value < 0) c.negative else c.positive
+    if (state.percentsHidden) c.muted else if (value < 0) c.negative else c.positive
 
 /** The closing note, in [context]'s language; [missing] coins have no price from yesterday. */
 fun todayNote(context: Context, missing: Int): String {
@@ -173,10 +179,10 @@ fun TodayPage(state: TodayState, c: InsightsColors, press: Boolean, actions: Ins
             return@Column
         }
         KitOverline(appText(R.string.change_in_24_hours), c.muted)
-        KitLabel(signed(state, today.change, Formats::signedMoney), kitType(38.sp), tone(state, today.change, c))
+        KitLabel(signed(state.hidden, today.change, Formats::signedMoney), kitType(38.sp), tone(state, today.change, c))
         if (today.percent != null) {
-            KitSpaced(appText(R.string.vs_value_day_ago, signed(state, today.percent, Formats::signedPercent)), 13.sp,
-                c.muted)
+            val percent = signed(state.percentsHidden, today.percent, Formats::signedPercent)
+            KitSpaced(appText(R.string.vs_value_day_ago, percent), 13.sp, c.muted)
         }
         val context = LocalContext.current
         KitSpaced(Insights.todayStory(context, today), 14.sp, c.ink)

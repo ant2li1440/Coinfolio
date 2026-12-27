@@ -40,6 +40,10 @@ final class HistoryCharts {
     interface Host {
         boolean foreground();
         boolean amountsHidden();
+        /** Whether percents are hidden with the amounts, or left (AmountPrivacy.percentsHidden). */
+        default boolean percentsHidden() {
+            return amountsHidden();
+        }
         boolean ledgerReady();
         /** True while the account that started a download or calculation is still the signed-in one. */
         BooleanSupplier session();
@@ -422,7 +426,7 @@ final class HistoryCharts {
 
     private void fill(HistoryPanel panel, String coin) {
         int muted = kit.tone(kit.muted);
-        if (host.amountsHidden()) {
+        if (chartHidden(coin)) {
             panel.note(Texts.get(activity, R.string.history_hidden), 13, muted);
             return;
         }
@@ -449,6 +453,19 @@ final class HistoryCharts {
         panel.chart(block(frame, coin, false), downloads.status(frame, frame.hourly));
     }
 
+    /**
+     * Whether the eye hides the chart of [coin] (null: the portfolio's): with the percents left, the return, which is
+     * in percent, is still shown ([block]); a coin that has no chart but its price's has none to show.
+     */
+    private boolean chartHidden(String coin) {
+        return host.percentsHidden() || percentsAlone() && watched(coin);
+    }
+
+    /** The amounts are hidden and the percents left: a chart is of the return then. */
+    private boolean percentsAlone() {
+        return host.amountsHidden() && !host.percentsHidden();
+    }
+
     /** The frame shown of [ready]: the period's, or the days the chart is stretched to. */
     private PerformanceSeries.Frame frame(PreparedChart ready) {
         if (historicalWindow > 0 && ready.series != null) {
@@ -464,7 +481,7 @@ final class HistoryCharts {
     private ChartBlock block(PerformanceSeries.Frame frame, String coin, boolean stretched) {
         if (frame.firstShown() == null) return null;
         ChartType type = coin == null ? portfolioChart : frame.prices ? ChartType.PRICE : coinChart;
-        if (type == ChartType.PROFIT && profitPercent) type = ChartType.RETURN;
+        if (type == ChartType.PROFIT && profitPercent || percentsAlone()) type = ChartType.RETURN;
         return host.chart().render(frame, coin, scopeInView + "/" + period(), type, stretch, stretched);
     }
 
@@ -504,7 +521,8 @@ final class HistoryCharts {
 
     /**
      * The periods and the chart types at the head of the panel; no period is the chosen one of a stretched chart. A
-     * coin without records has the one chart, of its price, so no types to choose from.
+     * coin without records has the one chart, of its price, so no types to choose from; nor are there any while the
+     * percents alone are shown.
      */
     private HistoryControlRows controls(String coin) {
         List<String> horizons = Arrays.asList(HISTORY_HORIZONS);
@@ -519,7 +537,7 @@ final class HistoryCharts {
             historicalWindow = 0;
             historicalBack = 0;
             host.render();
-        }, watched(coin) ? null : chartTypes(coin));
+        }, watched(coin) || percentsAlone() ? null : chartTypes(coin));
     }
 
     /**

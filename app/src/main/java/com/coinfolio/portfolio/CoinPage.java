@@ -44,6 +44,10 @@ final class CoinPage {
     /** What the page needs from the activity that shows it. */
     interface Host {
         boolean amountsHidden();
+        /** Whether percents are hidden with the amounts, or left (AmountPrivacy.percentsHidden). */
+        default boolean percentsHidden() {
+            return amountsHidden();
+        }
         /** True when purchases, assets and operations are loaded without errors. */
         boolean ledgerReady();
         Portfolio.Asset asset(String coin);
@@ -130,7 +134,7 @@ final class CoinPage {
     }
 
     private String signedPercent(Double value) {
-        return host.amountsHidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
+        return host.percentsHidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
     }
 
     private String text(int id) {
@@ -184,7 +188,7 @@ final class CoinPage {
         double shown = value == null && h == null ? 0 : value == null ? Double.NaN : value;
         String displayed = !ready ? text(R.string.loading) : alone == null ? money(shown) : heldWorth(alone);
         String arrow = profit == null ? "" : profit < 0 ? "↘ " : "↗ ";
-        Integer surface = profit == null || host.amountsHidden() ? null
+        Integer surface = profit == null || host.percentsHidden() ? null
                 : profit < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
         KitResultLook result = alone != null ? unknownCost(alone) : new KitResultLook(arrow + signedPercent(change),
                 Texts.get(activity, R.string.all_time, signedMoney(profit)), kit.tone(tone), kit.tone(kit.muted),
@@ -193,7 +197,8 @@ final class CoinPage {
 
         AssetViewModel model = host.model();
         model.show(id, h, q, value, host.purchases(), host.operations(), coin -> host.asset(coin).symbol,
-                host.amountsHidden(), ready, host.shownPurchases(), host.shownOperations(), host.held());
+                host.amountsHidden(), ready, host.shownPurchases(), host.shownOperations(), host.held(),
+                host.percentsHidden());
         boolean operations = model.getTab() == AssetTab.OPERATIONS;
         String[] tabNames = {text(R.string.overview), text(R.string.operations)};
         PagePart tabs = kit.optionsPart(tabNames, operations ? 1 : 0, text(R.string.tab_said),

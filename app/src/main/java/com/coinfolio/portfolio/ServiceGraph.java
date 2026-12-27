@@ -337,6 +337,7 @@ final class ServiceGraph {
         if(historyCharts==null)historyCharts=new HistoryCharts(a,a.kit,new HistoryCharts.Host(){
             @Override public boolean foreground(){return a.foregroundActive;}
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean percentsHidden(){return a.amounts.percentsHidden();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public java.util.function.BooleanSupplier session(){
                 return a.account.session();
@@ -369,6 +370,7 @@ final class ServiceGraph {
     ChartPanel chart(){
         if(chartPanel==null)chartPanel=new ChartPanel(a,a.kit,a.motion,new ChartPanel.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean percentsHidden(){return a.amounts.percentsHidden();}
             @Override public String symbols(List<String> ids){return a.records.symbols(ids);}
             @Override public String symbol(String coin){return a.records.asset(coin).symbol;}
             @Override public void render(){a.render();}

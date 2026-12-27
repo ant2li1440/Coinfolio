@@ -46,6 +46,8 @@ data class AnalyticsState(
     val months: List<MonthProfit> = emptyList(),
     /** Where the portfolio's value is held, the largest place first; none when all of it is in one place. */
     val places: List<AnalyticsPlace> = emptyList(),
+    /** Whether the percents are [hidden] with the amounts, or left (settings, «Глаз»). */
+    val percentsHidden: Boolean = hidden,
 ) {
     /** Profit relative to the money put in: what the user's own money earned. */
     val profitPercent: Double? get() = if (profit == null || invested <= 0) null else 100 * profit / invested
@@ -138,6 +140,7 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
             atTodaysRate: Int = 0,
             months: List<MonthProfit> = emptyList(),
             places: List<AnalyticsPlace> = emptyList(),
+            percentsHidden: Boolean = hidden,
         ): AnalyticsState {
             val coins = data.rows.map { row ->
                 val a = assets.of(row.coin)
@@ -147,7 +150,7 @@ class AnalyticsViewModel(private val saved: SavedStateHandle) : ViewModel() {
             return AnalyticsState(hidden, data.invested, if (data.complete) data.totalValue else null,
                 if (data.complete) data.totalProfit else null, coins, data.missingQuotes.map { assets.of(it).symbol },
                 portfolioReturn, atTodaysRate, if (known(data)) months else emptyList(),
-                if (data.complete) places else emptyList())
+                if (data.complete) places else emptyList(), percentsHidden)
         }
 
         /** The portfolio's result is known: every coin held has a price. */

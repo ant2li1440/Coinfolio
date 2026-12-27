@@ -26,6 +26,10 @@ final class ChartPanel {
     /** What the panel needs from the activity that shows it. */
     interface Host {
         boolean amountsHidden();
+        /** Whether percents are hidden with the amounts, or left (AmountPrivacy.percentsHidden). */
+        default boolean percentsHidden() {
+            return amountsHidden();
+        }
         /** Tickers of [ids], comma-separated. */
         String symbols(List<String> ids);
         String symbol(String coin);
@@ -111,7 +115,7 @@ final class ChartPanel {
     }
 
     private String signedPercent(Double value) {
-        return host.amountsHidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
+        return host.percentsHidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
     }
 
     private String quantity(double n) {

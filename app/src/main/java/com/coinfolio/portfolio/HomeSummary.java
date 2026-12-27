@@ -45,6 +45,10 @@ final class HomeSummary {
     /** What the summary needs from the activity. */
     interface Host {
         boolean amountsHidden();
+        /** Whether percents are hidden with the amounts, or left (AmountPrivacy.percentsHidden). */
+        default boolean percentsHidden() {
+            return amountsHidden();
+        }
         /** True when purchases, assets and operations are loaded without errors. */
         boolean ledgerReady();
         /**
@@ -126,7 +130,7 @@ final class HomeSummary {
     }
 
     private String signedPercent(Double value) {
-        return hidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
+        return host.percentsHidden() ? PRIVATE_VALUE : value == null ? "—" : Formats.signedPercent(value);
     }
 
     /** Another account: the next amount enters again instead of updating the previous one. */
@@ -175,7 +179,7 @@ final class HomeSummary {
         AmountLook shown = new AmountLook(amount, partial, kit.tone(kit.ink));
         String spoken = hidden() ? text(R.string.value_hidden_said) : Texts.get(activity, R.string.value_said, amount);
         String arrow = pnl == null ? "" : pnl < 0 ? "↘ " : "↗ ";
-        Integer surface = pnl == null || hidden() ? null
+        Integer surface = pnl == null || host.percentsHidden() ? null
                 : pnl < 0 ? kit.palette.dangerBackground : kit.palette.successBackground;
         KitResultLook result = new KitResultLook(arrow + signedPercent(change),
                 Texts.get(activity, R.string.all_time, signedMoney(pnl)),

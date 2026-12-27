@@ -33,6 +33,10 @@ final class AnalyticsPage {
     interface Host {
         boolean ledgerReady();
         boolean amountsHidden();
+        /** Whether percents are hidden with the amounts, or left (AmountPrivacy.percentsHidden). */
+        default boolean percentsHidden() {
+            return amountsHidden();
+        }
         /** Throws [IllegalArgumentException] when the ledger cannot be calculated. */
         PortfolioAnalytics.Snapshot snapshot();
         /** How many records [snapshot] counts at today's rate, as the rate of their day is not known. */
@@ -136,7 +140,7 @@ final class AnalyticsPage {
         PerformanceSeries.Frame all = host.portfolioAllTime();
         if (all != null) portfolioReturn = all.twr(all.lastValued());
         return AnalyticsViewModel.state(data, host::asset, host.amountsHidden(), portfolioReturn, host.atTodaysRate(),
-                host.months(), host.places());
+                host.months(), host.places(), host.percentsHidden());
     }
 
     /** Whether the tab with the portfolio's history is the one open. */

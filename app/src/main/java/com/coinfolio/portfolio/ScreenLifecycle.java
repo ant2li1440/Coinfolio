@@ -41,7 +41,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         AuroraTheme.applyWindow(a);
         a.saved.restore(state);
         a.logos = new CoinLogoLoader(a.getApplicationContext());
-        a.kit = new ViewKit(a, a.motion, a.logos, () -> a.amounts.balancesHidden);
+        a.kit = new ViewKit(a, a.motion, a.logos, a.amounts::percentsHidden);
         a.kit.setPalette(a.look.palette);
         if (state != null) {
             a.services.history().setHorizon(state.getString("historicalHorizon"));

@@ -206,7 +206,7 @@ final class PageGraph {
 
     /** The open account's dialogs; created on first use. */
     AccountDialogs dialogs() {
-        if (dialogs == null) dialogs = new AccountDialogs(a, a.kit, a.motion, () -> a.amounts.balancesHidden);
+        if (dialogs == null) dialogs = new AccountDialogs(a, a.kit, a.motion, a.amounts::percentsHidden);
         return dialogs;
     }
 
@@ -304,6 +304,7 @@ final class PageGraph {
         analyticsPage = new AnalyticsPage(a, a.kit, a.logos, a.timers, new AnalyticsPage.Host() {
             @Override public boolean ledgerReady() { return a.services.sync().ready(); }
             @Override public boolean amountsHidden() { return a.amounts.balancesHidden; }
+            @Override public boolean percentsHidden() { return a.amounts.percentsHidden(); }
             @Override public PortfolioAnalytics.Snapshot snapshot() { return a.records.shownSnapshot(); }
             @Override public int atTodaysRate() { return a.records.shownAtTodaysRate(); }
             @Override public AnalyticsViewModel model() {
@@ -339,6 +340,7 @@ final class PageGraph {
     CoinPage coinPage(){
         if(coinPage==null)coinPage=new CoinPage(a,a.kit,new CoinPage.Host(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean percentsHidden(){return a.amounts.percentsHidden();}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
             @Override public Portfolio.Holding holding(String coin){return a.records.shownHolding(coin);}

@@ -161,7 +161,7 @@ internal class DetailsWith(val actions: AnalyticsActions, val bars: Bars)
 
 @Composable
 internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsViewModel) {
-    val resultColor = tone(s.profit, s.hidden, p)
+    val resultColor = tone(s.profit, s.percentsHidden, p)
     val animatedProfit by animateFloatAsState((s.profit ?: 0.0).toFloat(), tween(320, easing = FastOutSlowInEasing),
         label = "profit")
     Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
@@ -181,12 +181,13 @@ internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
         Rule(p)
         // Honest profit: what the user's money earned and how the holdings themselves did.
         Row(Modifier.fillMaxWidth().clickable { m.returnsExplained = !m.returnsExplained }.padding(vertical = 12.dp)) {
-            Figure(appText(R.string.money_return), hide(s, s.profitPercent?.let { Formats.signedPercent(it) } ?: "—"),
-                p, Modifier.weight(1f), tone(s.profitPercent, s.hidden, p), appText(R.string.profit_over_invested))
+            Figure(appText(R.string.money_return),
+                hidePercent(s, s.profitPercent?.let { Formats.signedPercent(it) } ?: "—"), p,
+                Modifier.weight(1f), tone(s.profitPercent, s.percentsHidden, p), appText(R.string.profit_over_invested))
             VRule(p)
             Figure(appText(R.string.portfolio_return),
-                hide(s, s.portfolioReturn?.let { Formats.signedPercent(it) } ?: "—"), p,
-                Modifier.weight(1f), tone(s.portfolioReturn, s.hidden, p), appText(R.string.excluding_top_ups))
+                hidePercent(s, s.portfolioReturn?.let { Formats.signedPercent(it) } ?: "—"), p,
+                Modifier.weight(1f), tone(s.portfolioReturn, s.percentsHidden, p), appText(R.string.excluding_top_ups))
         }
         Text(appText(if (m.returnsExplained) R.string.hide_explanation else R.string.whats_the_difference),
             style = VogueType.text(12.sp, FontWeight.SemiBold), color = Color(p.accent),
@@ -197,23 +198,26 @@ internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
                 style = VogueType.text(13.sp), color = Color(p.text), modifier = Modifier.padding(bottom = 12.dp))
         }
         Rule(p)
-        val extremes = if (s.hidden) null else AnalyticsViewModel.extremes(s.coins, m.extremesInMoney)
+        // With the amounts hidden the percents left are the only measure.
+        val inMoney = m.extremesInMoney && !s.hidden
+        val extremes = if (s.percentsHidden) null else AnalyticsViewModel.extremes(s.coins, inMoney)
         if (extremes != null) {
-            // Tap toggles between the best/worst by percent and by money (they can be different coins).
+            // Tap toggles between the best/worst by percent and by money (they can be different coins); with the
+            // amounts hidden there is nothing to toggle.
             val (best, worst) = extremes
             fun shown(c: AnalyticsCoin) = c.symbol + " " +
-                if (m.extremesInMoney) Formats.signedMoney(c.profit!!) else Formats.signedPercent(c.profitPercent!!)
+                if (inMoney) Formats.signedMoney(c.profit!!) else Formats.signedPercent(c.profitPercent!!)
             val said = appText(R.string.best_and_worst_said)
-            Row(Modifier.fillMaxWidth().clickable { m.extremesInMoney = !m.extremesInMoney }
+            val toggled = if (s.hidden) Modifier else Modifier.clickable { m.extremesInMoney = !m.extremesInMoney }
                 .semantics { contentDescription = said }
-                .padding(vertical = 12.dp)) {
-                val bestSaid = if (m.extremesInMoney) R.string.best_in_money else R.string.best_in_percent
-                val worstSaid = if (m.extremesInMoney) R.string.worst_in_money else R.string.worst_in_percent
+            Row(Modifier.fillMaxWidth().then(toggled).padding(vertical = 12.dp)) {
+                val bestSaid = if (inMoney) R.string.best_in_money else R.string.best_in_percent
+                val worstSaid = if (inMoney) R.string.worst_in_money else R.string.worst_in_percent
                 Figure(appText(bestSaid), shown(best), p, Modifier.weight(1f),
-                    tone(if (m.extremesInMoney) best.profit else best.profitPercent, false, p))
+                    tone(if (inMoney) best.profit else best.profitPercent, false, p))
                 VRule(p)
                 Figure(appText(worstSaid), shown(worst), p, Modifier.weight(1f),
-                    tone(if (m.extremesInMoney) worst.profit else worst.profitPercent, false, p))
+                    tone(if (inMoney) worst.profit else worst.profitPercent, false, p))
             }
             Rule(p)
         }
@@ -265,6 +269,9 @@ internal fun tone(value: Double?, hidden: Boolean, p: AuroraTheme.Palette): Colo
     Color(if (value == null || hidden) p.muted else if (value < 0) p.negativeText else p.positiveText)
 
 internal fun hide(s: AnalyticsState, text: String) = if (s.hidden) "••••" else text
+
+/** A percent as [hide] says an amount: hidden with the amounts, unless the eye leaves the percents. */
+internal fun hidePercent(s: AnalyticsState, text: String) = if (s.percentsHidden) "••••" else text
 
 /**
  * The widths of the contribution bars, by their place in the list, kept outside a composition: a page drawn again
