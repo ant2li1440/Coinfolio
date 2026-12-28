@@ -529,9 +529,17 @@
     <string name="hardware_wallets_intro">Аппаратный кошелёк добавляется публичным адресом: само устройство, секретная фраза и ключи не нужны. Скопируйте адрес в приложении кошелька, в разделе «Получить».</string>
     <string name="wallet_apps_intro">Кошелёк-приложение добавляется публичным адресом — без секретной фразы и ключей. Скопируйте адрес в кошельке: кнопка «Получить» или адрес под названием счёта.</string>
     <string name="wallets_how_read">Coinfolio читает балансы двадцати сетей — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet и девяти сетей Ethereum — в их открытых узлах прямо с телефона. В сетях Ethereum и Starknet видны токены крупнейших монет: редкий токен может не показаться. Адреса хранятся только на этом телефоне.</string>
-    <string name="bitcoin_many_addresses">Bitcoin-кошелёк часто держит монеты на нескольких адресах сразу. Coinfolio видит только добавленные адреса, поэтому сумма может быть меньше, чем в самом кошельке.</string>
+    <string name="bitcoin_many_addresses">Bitcoin-кошелёк часто держит монеты на нескольких адресах сразу. Чтобы учесть все, вместо адреса вставьте ключ счёта — xpub, ypub или zpub: по нему Coinfolio найдёт адреса сам.</string>
     <string name="no_addresses">Нет адресов</string>
     <!-- %1$d: how many addresses of a wallet are followed. -->
+    <!-- A wallet's account, followed by its key: beside its network, before its addresses were looked for and after. -->
+    <string name="account">счёт</string>
+    <plurals name="account_addresses">
+        <item quantity="one">счёт, %1$d адрес</item>
+        <item quantity="few">счёт, %1$d адреса</item>
+        <item quantity="many">счёт, %1$d адресов</item>
+        <item quantity="other">счёт, %1$d адреса</item>
+    </plurals>
     <plurals name="addresses_followed">
         <item quantity="one">%1$d адрес</item>
         <item quantity="few">%1$d адреса</item>
@@ -569,15 +577,15 @@
     <string name="rename">Переименовать</string>
     <string name="stop_following">Не следить</string>
     <string name="follow">Следить</string>
-    <string name="address_hint">Адрес</string>
+    <string name="address_hint">Адрес или ключ счёта (xpub)</string>
     <string name="address_name_hint">Название, если нужно</string>
-    <string name="follow_address_steps">Вставьте публичный адрес: сеть Coinfolio узнает сам. Подходят Bitcoin, Ethereum (он же для Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea и zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (хватит одного адреса счёта), Sui, Aptos и Starknet.</string>
+    <string name="follow_address_steps">Вставьте публичный адрес: сеть Coinfolio узнает сам. Подходят Bitcoin, Ethereum (он же для Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea и zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (хватит одного адреса счёта), Sui, Aptos и Starknet. Для Bitcoin и Litecoin лучше ключ счёта (xpub, ypub, zpub): по нему видны все адреса сразу, а потратить монеты нельзя.</string>
     <string name="never_secret">Никогда не вводите секретную фразу или приватный ключ: кто их знает, владеет кошельком. Coinfolio их не примет.</string>
     <string name="address_not_kept">Вставьте адрес ещё раз: введённое в это поле не сохраняется, когда экран создаётся заново.</string>
     <string name="refused_empty">Вставьте адрес.</string>
     <string name="refused_secret_words">Это секретная фраза, а не адрес: кто её знает, владеет кошельком. Поле очищено — уберите фразу и из буфера обмена.</string>
     <string name="refused_private_key">Это приватный ключ, а не адрес: кто его знает, владеет кошельком. Поле очищено — уберите ключ и из буфера обмена.</string>
-    <string name="refused_extended_key">Это расширенный ключ (xpub): он пока не поддерживается. Вставьте один адрес.</string>
+    <string name="refused_extended_key">Такой ключ счёта Coinfolio не читает. Подходят ключи обычных счетов Bitcoin (xpub, ypub, zpub) и Litecoin (Ltub, Mtub). Для Dogecoin и мультиподписи добавьте адреса по одному.</string>
     <string name="refused_test_network">Это адрес тестовой сети: её монеты ничего не стоят.</string>
     <string name="refused_hidden">Это скрытый адрес Litecoin (MWEB): его баланс виден только владельцу. Вставьте обычный адрес, он начинается с ltc1, L или M.</string>
     <string name="refused_checksum">В адресе опечатка: не сходится контрольная сумма.</string>

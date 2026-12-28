@@ -14,6 +14,7 @@ class AddressReader(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val bitcoin = BitcoinReader(transport)
+    private val accounts = AccountReader(bitcoin)
     private val evm = EvmReader(transport, catalogue)
     private val solana = SolanaReader(transport, catalogue)
     private val dogecoin = DogecoinReader(transport)
@@ -33,8 +34,7 @@ class AddressReader(
 
     private fun read(network: Network, address: String): NetworkReading = try {
         when (network.kind) {
-            AddressKind.BITCOIN, AddressKind.LITECOIN ->
-                NetworkReading.Read(network, listOf(bitcoin.read(network, address)))
+            AddressKind.BITCOIN, AddressKind.LITECOIN -> bitcoin(network, address)
             AddressKind.EVM -> NetworkReading.Read(network, evm.read(network, address))
             AddressKind.SOLANA -> solana.read(address)
             AddressKind.DOGECOIN -> NetworkReading.Read(network, listOf(dogecoin.read(address)))
@@ -48,5 +48,15 @@ class AddressReader(
         }
     } catch (failure: IOException) {
         NetworkReading.Failed(network, failure.message ?: failure.javaClass.simpleName)
+    }
+
+    /** What an address, or all those of the account whose key it is, holds on Bitcoin or Litecoin. */
+    private fun bitcoin(network: Network, address: String): NetworkReading {
+        val account = AccountKey.parse(address)
+        return if (account == null) {
+            NetworkReading.Read(network, listOf(bitcoin.read(network, address)))
+        } else {
+            accounts.read(network, account)
+        }
     }
 }

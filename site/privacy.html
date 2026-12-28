@@ -42,11 +42,14 @@ Coinbase, OKX и Kraken, курсы валют frankfurter.dev. Им перед�
 <li><b>Биржи, которые вы подключили.</b> Запросы с вашим ключом идут с телефона прямо на биржу. Разработчик
 Coinfolio их не видит. Приложение принимает только ключи без права торговли и вывода.</li>
 <li><b>Публичные адреса.</b> Чтобы узнать остаток, адрес отправляется публичному сервису своей сети: mempool.space
-(биткоин), узлам Ethereum, Polygon (publicnode.com), Arbitrum (arbitrum.io), Base (base.org), BNB Chain
+или blockstream.info (биткоин), узлам Ethereum, Polygon (publicnode.com), Arbitrum (arbitrum.io), Base (base.org), BNB Chain
 (bnbchain.org), Optimism (optimism.io), Avalanche (avax.network), Linea (linea.build), zkSync (zksync.io),
 Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin (blockcypher.com), Tron (trongrid.io), XRP Ledger
 (xrplcluster.com), TON (toncenter.com), Cardano (koios.rest), Sui (sui.io), Aptos (aptoslabs.com) и Starknet
-(publicnode.com). Адрес вида 0x… ищется сразу в Ethereum и восьми сетях с такими же адресами.</li>
+(publicnode.com). Адрес вида 0x… ищется сразу в Ethereum и восьми сетях с такими же адресами. Ключ счёта (xpub и
+подобные) с телефона не уходит: приложение само вычисляет по нему адреса и спрашивает о них по одному, поэтому сервис
+может догадаться, что они принадлежат одному кошельку. Список адресов и ключей хранится на телефоне в зашифрованном
+виде.</li>
 <li><b>Проверка подлинности приложения.</b> Прокси цен отвечает только настоящему приложению. Для этого используются
 Firebase App Check и Google Play Integrity: Google проверяет, что запрос пришёл от приложения из Google Play
 на настоящем устройстве.</li>
@@ -128,11 +131,13 @@ currencies. Like any website, they see the phone's IP address. Coin icons are lo
 <li><b>Exchanges you connect.</b> Requests signed with your key go from the phone straight to the exchange. The
 Coinfolio developer never sees them. The app accepts only keys that can neither trade nor withdraw.</li>
 <li><b>Public addresses.</b> To read a balance, the address is sent to a public service of its network: mempool.space
-(bitcoin), nodes of Ethereum, Polygon (publicnode.com), Arbitrum (arbitrum.io), Base (base.org), BNB Chain
+or blockstream.info (bitcoin), nodes of Ethereum, Polygon (publicnode.com), Arbitrum (arbitrum.io), Base (base.org), BNB Chain
 (bnbchain.org), Optimism (optimism.io), Avalanche (avax.network), Linea (linea.build), zkSync (zksync.io),
 Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin (blockcypher.com), Tron (trongrid.io), the XRP Ledger
 (xrplcluster.com), TON (toncenter.com), Cardano (koios.rest), Sui (sui.io), Aptos (aptoslabs.com) and Starknet
-(publicnode.com). A 0x… address is looked up on Ethereum and the eight networks that share its addresses.</li>
+(publicnode.com). A 0x… address is looked up on Ethereum and the eight networks that share its addresses. An account’s
+key (xpub and its kin) never leaves the phone: the app works out the addresses by it and asks about them one by one, so
+the service can guess that they belong to one wallet. The list of addresses and keys is kept on the phone encrypted.</li>
 <li><b>App authenticity check.</b> The price proxy answers only the genuine app. For this the app uses Firebase App
 Check with Google Play Integrity: Google checks that the request comes from the app installed from Google Play on a
 real device.</li>

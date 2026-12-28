@@ -320,19 +320,16 @@ class WalletAddressesTest {
         val private = listOf("xprv", "yprv", "zprv", "tprv", "Ltpv", "Mtpv", "dgpv")
         val public = listOf("xpub", "ypub", "zpub", "tpub", "Ltub", "Mtub", "dgub")
         assertEquals(
-            private.map { refused(Refusal.PRIVATE_KEY) } + public.map { refused(Refusal.EXTENDED_KEY) },
+            private.map { refused(Refusal.PRIVATE_KEY) } + public.map { refused(Refusal.CHECKSUM) },
             checked(*(private + public).map { it + key }.toTypedArray()),
         )
     }
 
-    @Test fun anExtendedPublicKeyIsNotFollowedYet() {
-        assertEquals(
-            listOf(refused(Refusal.EXTENDED_KEY)),
-            checked(
-                "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8" +
-                    "YtGqsefD265TMg7usUDFdp6W1EGMcet8",
-            ),
-        )
+    /** The public key of a whole account (AccountKeyTest). */
+    @Test fun anExtendedPublicKeyIsFollowed() {
+        val key = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8" +
+            "YtGqsefD265TMg7usUDFdp6W1EGMcet8"
+        assertEquals(listOf(valid(AddressKind.BITCOIN, key)), checked(" $key\n"))
     }
 
     /** Nothing, a name, a short hex, a Base58 text of 31 bytes, a character outside Base58. */

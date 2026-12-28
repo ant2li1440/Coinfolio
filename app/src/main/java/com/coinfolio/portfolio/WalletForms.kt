@@ -93,7 +93,7 @@ internal class WalletForms(
             text(R.string.address_name),
             R.string.save,
             listOf(
-                KitForm.note(address.address, SMALL_SP, FormTone.MUTED),
+                KitForm.note(address.shown(), SMALL_SP, FormTone.MUTED),
                 KitForm.field(text(R.string.address_name_hint), name, FormParts.NO_WORDS, KitKeyboard.SENTENCES),
                 KitForm.line(status, SMALL_SP, FormTint(FormTone.NEGATIVE), false),
             ),

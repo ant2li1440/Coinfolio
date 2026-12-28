@@ -7,6 +7,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -94,7 +95,7 @@ class WalletRepository(
 
     /**
      * Reads every followed address, one after another, then the prices of the coins they hold. One refresh runs at a
-     * time; a second waits for the first. Cancelling stops it before the next address, and so does signing out: the
+     * time; a second waits for the first. Cancelling stops it, and signing out does before the next address: the
      * addresses of an account signed out of are not sent to any node any more.
      */
     suspend fun refresh() = refreshes.withLock {
@@ -105,7 +106,7 @@ class WalletRepository(
                 for (address in book.addresses()) {
                     ensureActive()
                     if (signedOutSince(started)) return@withContext
-                    val reading = source.read(address)
+                    val reading = runInterruptible { source.read(address) }
                     synchronized(lock) { if (generation == started) book.keep(address, reading) }
                     publish()
                 }

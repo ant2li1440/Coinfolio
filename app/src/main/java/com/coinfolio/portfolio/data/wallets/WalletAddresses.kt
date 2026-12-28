@@ -19,7 +19,7 @@ enum class Refusal {
     /** An address of Sui, Aptos or Starknet or a private key: they are written alike, only the owner can tell. */
     UNCLEAR,
 
-    /** An extended public key (xpub, ypub, zpub and their kin): every address of a wallet; not followed yet. */
+    /** The public key of an account the app does not follow: of several owners, of Dogecoin, of another network. */
     EXTENDED_KEY,
 
     /** An address of a test network, whose coins are worth nothing. */
@@ -40,7 +40,7 @@ sealed interface AddressCheck {
     /**
      * An address of [kind], written as [text] is kept and shown: an Ethereum-like one with the letter case of its
      * checksum (EIP-55), one in Bech32 in lower case, a Cardano one as its account, one on TON as wallets show it, one
-     * of [HexAddress] with all its digits, others as typed.
+     * of [HexAddress] with all its digits, an account's key as [AccountKey.text], others as typed.
      */
     data class Valid(val kind: AddressKind, val text: String) : AddressCheck
 
@@ -92,12 +92,12 @@ object WalletAddresses {
     private val BECH32 = Regex("(bc|tb|bcrt|ltc|tltc|rltc|ltcmweb|tmweb)1.*", RegexOption.IGNORE_CASE)
     private val BECH32_KINDS = mapOf("bc" to AddressKind.BITCOIN, "ltc" to AddressKind.LITECOIN)
     private val HIDDEN = setOf("ltcmweb", "tmweb")
-    private val EXTENDED = Regex("([xyzYZtuv]pub|[LM]tub|dgub)[1-9A-HJ-NP-Za-km-z]{107}")
     private val XRP = Regex("r[1-9A-HJ-NP-Za-km-z]{24,34}")
 
     /**
-     * What [typed] is, the spaces around it dropped. [told] is the network its owner said it is an address of, needed
-     * only for those of [HexAddress.KINDS]: without it their addresses are [Refusal.UNCLEAR].
+     * What [typed] is, the spaces around it dropped: an address, or an account's public key ([AccountKey]). [told] is
+     * the network its owner said it is of, needed only for those of [HexAddress.KINDS]: without it their addresses are
+     * [Refusal.UNCLEAR].
      */
     fun check(typed: String, told: AddressKind? = null): AddressCheck {
         val text = typed.trim()
@@ -105,7 +105,7 @@ object WalletAddresses {
             text.isEmpty() -> AddressCheck.Refused(Refusal.EMPTY)
             SecretTexts.isWords(text) -> AddressCheck.Refused(Refusal.SECRET_WORDS)
             SecretTexts.isKey(text) -> AddressCheck.Refused(Refusal.PRIVATE_KEY)
-            EXTENDED.matches(text) -> AddressCheck.Refused(Refusal.EXTENDED_KEY)
+            AccountKey.looks(text) -> AccountKey.check(text, told)
             told != null && told in HexAddress.KINDS -> HexAddress.check(text, told)
             HexAddress.looks(text) -> AddressCheck.Refused(Refusal.UNCLEAR)
             EVM.matches(text) -> evm(text.substring(2))

@@ -58,7 +58,7 @@ internal class WalletBlocks(
     fun block(address: FollowedAddress, reading: AddressReading?, prices: WalletPrices?, busy: Boolean): AddressBlock {
         val priced = prices ?: NO_PRICES
         return AddressBlock(
-            AddressHead(address.title(), Network.of(address.kind).joinToString(" · ") { it.title }, address.address),
+            AddressHead(address.title(), address.networks(context, reading), address.shown()),
             AddressWorth(
                 silent(reading),
                 reading?.let { total(it, priced) },
@@ -191,6 +191,7 @@ internal class WalletBlocks(
 }
 
 private const val HEAD = 6
+private const val KEY_HEAD = 8
 private const val TAIL = 4
 
 /** The wallet's name; of the one without a name of its own, «Другой аппаратный кошелёк» or «Другой кошелёк». */
@@ -204,6 +205,27 @@ internal fun Wallet.followLabel(context: Context): String =
     title?.let { Texts.get(context, R.string.follow_address_of, it) } ?: Texts.get(context, R.string.follow_address)
 
 /** The address's name, or the address cut to its first six and last four characters, as wallets show one. */
-internal fun FollowedAddress.title(): String = name.ifEmpty {
-    if (address.length <= HEAD + TAIL + 1) address else address.take(HEAD) + "…" + address.takeLast(TAIL)
+internal fun FollowedAddress.title(): String = name.ifEmpty { cut(if (isAccount) key() else address, HEAD) }
+
+/** The networks of the address; of an account, with how many of its addresses were ever paid to. */
+private fun FollowedAddress.networks(context: Context, reading: AddressReading?): String {
+    val networks = Network.of(kind).joinToString(" · ") { it.title }
+    val used = reading?.networks.orEmpty().sumOf { it.used.size }
+    return when {
+        !isAccount -> networks
+        used == 0 -> "$networks · " + Texts.get(context, R.string.account)
+        else -> "$networks · " + Texts.plural(context, R.plurals.account_addresses, used, used)
+    }
 }
+
+/**
+ * The address as the pages show it: whole, but the key of an account only by its ends, since whoever copies it off the
+ * screen sees every payment of the account.
+ */
+internal fun FollowedAddress.shown(): String = if (isAccount) cut(key(), KEY_HEAD) else address
+
+/** The account's key without what tells how its addresses are written. */
+private fun FollowedAddress.key(): String = address.substringAfterLast('(').trimEnd(')')
+
+private fun cut(text: String, head: Int): String =
+    if (text.length <= head + TAIL + 1) text else text.take(head) + "…" + text.takeLast(TAIL)

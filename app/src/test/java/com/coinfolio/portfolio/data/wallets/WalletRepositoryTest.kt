@@ -257,6 +257,24 @@ class WalletRepositoryTest {
         assertFalse(repository.state.value.refreshing)
     }
 
+    /** An account is read by many questions: the one being read hears that the refresh was cancelled. */
+    @Test fun aCancelledRefreshInterruptsTheReadingUnderWay() = runTest {
+        val repository = repository()
+        repository.follow(GENESIS, "")
+        lateinit var refresh: Job
+        var interrupted = false
+        during = {
+            refresh.cancel()
+            interrupted = Thread.currentThread().isInterrupted
+        }
+
+        refresh = launch { repository.refresh() }
+        advanceUntilIdle()
+
+        assertTrue(interrupted)
+        assertFalse("The thread is given back clean", Thread.currentThread().isInterrupted)
+    }
+
     @Test fun followingRenamingAndForgettingAreShownAtOnce() = runTest {
         val repository = repository()
 

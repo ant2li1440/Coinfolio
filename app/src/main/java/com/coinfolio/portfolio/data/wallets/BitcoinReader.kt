@@ -13,31 +13,49 @@ import org.json.JSONObject
 data class Holding(val coin: Coin, val amount: BigDecimal, val contract: String? = null)
 
 /**
- * Reads what a Bitcoin or Litecoin address holds from the public API of the network's explorer (mempool.space, and
- * litecoinspace.org, which runs the same software): every coin the address received minus every coin it spent, counting
- * payments still waiting for a block (as wallets show them). Any answer that does not make sense — about another
- * address, with a missing or non-whole sum, with more spent than received — is an [IOException], never a made-up
- * amount.
+ * Reads what a Bitcoin or Litecoin address holds from the public API of the network's explorer (mempool.space or, when
+ * it does not answer, blockstream.info; and litecoinspace.org: they run the same software): every coin the address
+ * received minus every coin it spent, counting payments still waiting for a block (as wallets show them). Any answer
+ * that does not make sense — about another address, with a missing or non-whole sum, with more spent than received —
+ * is an [IOException], never a made-up amount.
  */
 class BitcoinReader(private val transport: WalletTransport) {
+    /** What an address holds, in the coin's smallest units, and whether anything ever was paid to it. */
+    data class Sums(val units: BigInteger, val used: Boolean)
+
     /** What [address] (an address [WalletAddresses] accepted as [network]'s) holds. */
-    fun read(network: Network, address: String): Holding {
-        val host = requireNotNull(HOSTS[network]) { "$network is not read from an explorer" }
-        val satoshis = NodeAnswer(host).read("the address's sums") {
-            val answer = JSONObject(transport.get("https://$host/api/address/$address"))
-            check(answer.getString("address") == address) { "another address" }
-            STATS.map { received(answer.getJSONObject(it)) }.fold(BigInteger.ZERO, BigInteger::add)
-                .also { check(it.signum() >= 0) { "more spent than received" } }
+    fun read(network: Network, address: String): Holding =
+        Holding(network.coin, BigDecimal(sums(network, address).units, network.coin.decimals))
+
+    /** The sums of [address], from the first of [network]'s explorers that answers; the first's failure when none. */
+    fun sums(network: Network, address: String): Sums {
+        val hosts = requireNotNull(HOSTS[network]) { "$network is not read from an explorer" }
+        var failure: IOException? = null
+        for (host in hosts) {
+            try {
+                return ask(host, address)
+            } catch (e: IOException) {
+                failure = failure ?: e
+            }
         }
-        return Holding(network.coin, BigDecimal(satoshis, network.coin.decimals))
+        throw checkNotNull(failure)
     }
 
-    /** Coins received minus coins spent in [stats], in satoshis. */
-    private fun received(stats: JSONObject): BigInteger =
-        stats.whole("funded_txo_sum") - stats.whole("spent_txo_sum")
+    private fun ask(host: String, address: String): Sums = NodeAnswer(host).read("the address's sums") {
+        val answer = JSONObject(transport.get("https://$host/api/address/$address"))
+        check(answer.getString("address") == address) { "another address" }
+        val stats = STATS.map { answer.getJSONObject(it) }
+        val received = stats.map { it.whole("funded_txo_sum") }.fold(BigInteger.ZERO, BigInteger::add)
+        val spent = stats.map { it.whole("spent_txo_sum") }.fold(BigInteger.ZERO, BigInteger::add)
+        check(received >= spent) { "more spent than received" }
+        Sums(received - spent, received.signum() > 0)
+    }
 
     private companion object {
-        val HOSTS = mapOf(Network.BITCOIN to "mempool.space", Network.LITECOIN to "litecoinspace.org")
+        val HOSTS = mapOf(
+            Network.BITCOIN to listOf("mempool.space", "blockstream.info"),
+            Network.LITECOIN to listOf("litecoinspace.org"),
+        )
         val STATS = listOf("chain_stats", "mempool_stats")
     }
 }

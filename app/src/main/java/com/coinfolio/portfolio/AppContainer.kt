@@ -23,6 +23,7 @@ import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
+import com.coinfolio.portfolio.data.SealedText
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SignInLinkAddress
 import com.coinfolio.portfolio.data.SignInLinkEmail
@@ -173,7 +174,9 @@ class AppContainer(context: Context) {
     val tradeColumns: ColumnMemory by lazy { ColumnMemory(PreferenceText(app, "trade_import", "columns")) }
 
     /** The public addresses followed on this phone and what they showed; forgotten when another account signs in. */
-    val wallets: WalletBook by lazy { WalletBook(PreferenceText(app, WALLETS, "book")) }
+    val wallets: WalletBook by lazy {
+        WalletBook(SealedText(PreferenceText(app, WALLETS, "book")) { SealedText.phoneKey(WALLETS) })
+    }
 
     /** The price and portfolio alerts set on this phone (checked by [PriceAlertWork]); forgotten with the account. */
     val alerts: AlertBook by lazy { AlertBook(PreferenceText(app, ALERTS, "book")) }
