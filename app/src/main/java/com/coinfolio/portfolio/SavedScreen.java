@@ -21,9 +21,7 @@ final class SavedScreen {
         Bundle positions = state.getBundle("tabPositions");
         if (positions != null) a.tabs.positions.putAll(positions);
         a.folder.requestUid = state.getString("folderRequestUid");
-        String section = state.getString("selectedSection");
-        if ("analytics".equals(section) || "history".equals(section) || "purchases".equals(section)
-                || "settings".equals(section)) a.nav.selectedSection = section;
+        a.nav.restore(state.getString("selectedSection"), state.getStringArrayList("sectionsUnder"));
         a.switcher.restoredUiUid = state.getString("uiUid");
         a.switcher.restoredCoin = state.getString("selectedCoin");
         a.assetDetailsExpanded = state.getBoolean("assetDetailsExpanded", false);
@@ -41,6 +39,7 @@ final class SavedScreen {
         state.putString("selectedCoin", a.nav.selectedCoinId);
         state.putBoolean("assetDetailsExpanded", a.assetDetailsExpanded);
         state.putString("selectedSection", a.nav.selectedSection);
+        state.putStringArrayList("sectionsUnder", a.nav.under());
         state.putString("historicalHorizon", a.services.history().horizon());
         state.putInt("historicalWindow", a.services.history().window());
         state.putInt("historicalBack", a.services.history().back());

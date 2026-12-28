@@ -2,6 +2,7 @@ package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.data.wallets.Wallet;
 import com.coinfolio.portfolio.ui.nav.BottomBar;
+import com.coinfolio.portfolio.ui.nav.PageReturn;
 import com.coinfolio.portfolio.ui.nav.PageRoute;
 
 import java.util.ArrayList;
@@ -28,9 +29,24 @@ final class Navigator {
     /**
      * The sections under the page on display, the nearest last, for a page opened over another one than home: the page
      * of an exchange or of a wallet under a coin opened from it, «Биржи и кошельки» under the page of a wallet. Back
-     * goes through them, then home. Not kept across a recreation: Back then goes home.
+     * goes through them, then home.
      */
     private final List<String> under = new ArrayList<>();
+
+    /** The sections under the page on display, the nearest last, to be kept with the screen ([restore]). */
+    ArrayList<String> under() {
+        return new ArrayList<>(under);
+    }
+
+    /**
+     * The screen is made again: [section] is on display over [below] ([under]). A page that shows only what was loaded
+     * since is not brought back, nor is a name of no page: home is on display then.
+     */
+    void restore(String section, List<String> below) {
+        if (!PageReturn.to(section)) return;
+        open(section);
+        if (below != null) for (String page : below) if (PageReturn.to(page)) under.add(page);
+    }
 
     /** No coin page or coin history is open. */
     private boolean noCoin() {

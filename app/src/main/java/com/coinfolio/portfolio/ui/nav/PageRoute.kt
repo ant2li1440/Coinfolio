@@ -150,3 +150,17 @@ data class PageRoute(
         }
     }
 }
+
+/** Which sections are on display again after the screen was made anew (Navigator.restore). */
+object PageReturn {
+    /** The sections that show all they have to show once the screen is made again. */
+    private val ALWAYS = setOf(PageRoute.START, "analytics", "purchases", "settings", "history", "exchanges")
+
+    /**
+     * Whether [section] is on display again: the phone turned, or the system ended the app while a wallet's app was
+     * open over it.
+     */
+    @JvmStatic
+    fun to(section: String?): Boolean = section in ALWAYS || PageRoute.exchangeOf(section) != null ||
+        PageRoute.connectOf(section) != null || PageRoute.walletOf(section) != null
+}
