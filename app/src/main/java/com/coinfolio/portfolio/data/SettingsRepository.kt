@@ -83,6 +83,13 @@ open class SettingsRepository(
 
     open fun setEyeKeepsPercents(on: Boolean) { device.edit().putBoolean(KEY_EYE_KEEPS_PERCENTS, on).apply() }
 
+    // ------------------------------------------------------------------ collectibles
+
+    /** Whether the pictures of collectibles are loaded by themselves; none is until the user turns it on. */
+    open fun nftPictures(): Boolean = device.getBoolean(KEY_NFT_PICTURES, false)
+
+    open fun setNftPictures(on: Boolean) { device.edit().putBoolean(KEY_NFT_PICTURES, on).apply() }
+
     // ------------------------------------------------------------------ quotes
 
     open fun autoPrices(): Boolean = device.getBoolean(KEY_AUTO_PRICES, true)
@@ -157,5 +164,6 @@ open class SettingsRepository(
         const val KEY_CRASH_REPORTS = "sendCrashReports"
         const val KEY_USAGE_STATS = "sendUsageStats"
         const val KEY_EYE_KEEPS_PERCENTS = "eyeKeepsPercents"
+        const val KEY_NFT_PICTURES = "nftPictures"
     }
 }

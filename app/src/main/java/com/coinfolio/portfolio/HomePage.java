@@ -63,6 +63,10 @@ final class HomePage {
         default PagePart staking() {
             return null;
         }
+        /** The row «NFT»; null, as by default, when no wallet can have any that the app reads. */
+        default PagePart nfts() {
+            return null;
+        }
         /** Opens «Биржи», where exchanges are connected and disconnected. */
         void openExchangeSettings();
         /** Reads anew the balances of the connected exchanges that were read long ago, or never. */
@@ -134,6 +138,8 @@ final class HomePage {
         if (others != null) parts.add(others);
         PagePart staking = host.staking();
         if (staking != null) parts.add(staking);
+        PagePart nfts = host.nfts();
+        if (nfts != null) parts.add(nfts);
         addHeading(parts);
         host.warmAnalytics();
         if (host.model().getExchangesShown()) {

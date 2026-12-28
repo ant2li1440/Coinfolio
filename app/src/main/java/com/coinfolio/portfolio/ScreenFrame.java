@@ -137,7 +137,7 @@ final class ScreenFrame {
      */
     private RowsList list() {
         if (rowsList == null) {
-            LazyRows list = new LazyRows(pageView, kit.dp(12), this::scrollStateChanged);
+            LazyRows list = new LazyRows(pageView, padding.left, this::scrollStateChanged);
             // Until the page gives it its parts, the list's top is the page's padding.
             list.setTop(column != null ? column.getParts() : Collections.emptyList(), padding());
             pageView.show(route, list);

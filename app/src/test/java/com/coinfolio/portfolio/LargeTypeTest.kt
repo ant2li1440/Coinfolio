@@ -136,6 +136,19 @@ class LargeTypeTest {
         settle()
     }
 
+    /** «NFT», those put apart and the page of one need a wallet that has them. */
+    private fun collectibles(language: String): List<String> {
+        val nfts = NftFixture(fixture.activity)
+        nfts.install()
+        nfts.follow(others = true)
+        fixture.activity.pages.nftMemory().item = "SOLANA:bait"
+        return listOf("nfts", "nfts_apart", "nft").flatMap { section ->
+            show(section)
+            keep("$language-$section")
+            faults("$language-$section")
+        }.also { nfts.forget() }
+    }
+
     @Test fun everyPageReadsWholeAtTheLargestType() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
@@ -169,6 +182,7 @@ class LargeTypeTest {
                 keep("$language-$section-earns")
                 wrong += faults("$language-$section-earns")
             }
+            wrong += collectibles(language)
         }
         assertEquals("Texts cut or broken at the largest type", emptyList<String>(), wrong)
     }

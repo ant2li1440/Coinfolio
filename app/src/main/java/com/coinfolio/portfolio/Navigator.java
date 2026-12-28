@@ -87,12 +87,21 @@ final class Navigator {
     boolean underPortfolio() {
         return assetHistoryCoin != null || "history".equals(selectedSection) || "today".equals(selectedSection)
                 || "insights".equals(selectedSection) || "exchanges".equals(selectedSection)
-                || "other".equals(selectedSection) || staking() || account();
+                || "other".equals(selectedSection) || staking() || collectibles() || account();
     }
 
     /** «Стейкинг», or the history of the rewards over it. */
     private boolean staking() {
         return "staking".equals(selectedSection) || "rewards".equals(selectedSection);
+    }
+
+    /** «NFT», those put apart, or the page of one of them. */
+    private boolean collectibles() {
+        return isNftList(selectedSection) || "nft".equals(selectedSection);
+    }
+
+    private static boolean isNftList(String section) {
+        return "nfts".equals(section) || "nfts_apart".equals(section);
     }
 
     /** A page reached from the settings, so the «Настройки» tab stays lit under it. */
@@ -104,7 +113,7 @@ final class Navigator {
     boolean subpage() {
         return "today".equals(selectedSection) || "insights".equals(selectedSection)
                 || "exchanges".equals(selectedSection) || "other".equals(selectedSection)
-                || staking() || "security".equals(selectedSection) || account();
+                || staking() || collectibles() || "security".equals(selectedSection) || account();
     }
 
     /** [section] is on display, with no coin page or coin history over it. */
@@ -141,9 +150,22 @@ final class Navigator {
         return route().equals(lastRenderedRoute);
     }
 
-    /** The page drawn last was a bottom tab; its name, or null. A coin's page or history is not a tab. */
+    /**
+     * The page drawn last was one whose place is kept: a bottom tab or a list of collectibles; its name, or null. A
+     * coin's page or history is not a tab.
+     */
     String renderedTab() {
-        return BottomBar.isTab(lastRenderedRoute) ? lastRenderedRoute : null;
+        return BottomBar.isTab(lastRenderedRoute) || isNftList(lastRenderedRoute) ? lastRenderedRoute : null;
+    }
+
+    /** The page to draw goes back to where it was left: a bottom tab, or a list that Back leads to from an item. */
+    boolean returns() {
+        return mainTab() || noCoin() && isNftList(selectedSection) && (samePage() || backwardMotion);
+    }
+
+    /** A list of collectibles is on display. */
+    boolean nftList() {
+        return noCoin() && isNftList(selectedSection);
     }
 
     /** The page now being drawn becomes the last drawn. */

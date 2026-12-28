@@ -502,6 +502,64 @@
     <string name="connect_step_copy">Tap “Receive”, choose a network and copy the address. One Ethereum address serves nine compatible networks at once.</string>
     <string name="connect_step_key">For Bitcoin and Litecoin it is better to copy the account\'s key — xpub, ypub or zpub: it shows all the addresses at once, and coins cannot be spent with it.</string>
     <string name="connect_step_paste">Come back here, tap “%1$s” and paste what you copied.</string>
+    <!-- «NFT»: its row on the home page, the list of the wallets' collectibles, those put apart, the page of one. -->
+    <string name="nfts">NFT</string>
+    <string name="nfts_entry">See what your wallets hold</string>
+    <!-- What a screen reader hears for the row on the home page. %1$s: how many there are, or nfts_entry. -->
+    <string name="nfts_said">NFT: %1$s. Open</string>
+    <plurals name="nfts_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="nfts_collections">
+        <item quantity="one">%1$d collection</item>
+        <item quantity="other">%1$d collections</item>
+    </plurals>
+    <string name="nfts_reading">Reading the NFTs of your wallets…</string>
+    <string name="nfts_no_addresses">The NFTs of your wallets on Solana, Sui, Aptos, Cardano and XRP Ledger are gathered here. Connect a wallet or add its public address, and they are found by themselves.</string>
+    <string name="nfts_none">No NFTs were found in your wallets. Solana, Sui, Aptos, Cardano and XRP Ledger are read.</string>
+    <!-- %1$s: the names of networks (Solana, Sui). -->
+    <string name="nfts_unread">Could not read: %1$s. Only what was found there before is shown.</string>
+    <string name="nfts_closed">Not available yet: %1$s. NFTs on these networks are not shown here.</string>
+    <!-- One of the names in nfts_closed: all networks with addresses like those of Ethereum. -->
+    <string name="nfts_evm">Ethereum and compatible networks</string>
+    <string name="nfts_more">There may be more: no more than 200 items of one address are read at a time.</string>
+    <string name="nfts_footer">There are no prices here, and NFTs are not in the portfolio\'s value: there is no reliable free estimate for them. The names, pictures and descriptions are their makers\'. Coinfolio does not check them and opens no links from them.</string>
+    <string name="nfts_pictures">Show pictures</string>
+    <string name="nfts_pictures_note">Pictures are loaded by the service wsrv.nl (for Aptos, by the servers of Aptos Labs), not from the makers\' sites. The service sees the phone\'s IP address and the picture\'s address. The pictures of items put aside are not loaded by themselves.</string>
+    <string name="nfts_again">Read again</string>
+    <!-- A button that opens nfts_apart_title. %1$d: how many there are. -->
+    <string name="nfts_apart">Put aside: %1$d</string>
+    <string name="nfts_apart_title">NFTs put aside</string>
+    <string name="nfts_apart_note">These items look like bait, or you put them aside. Bait is sent to everyone, to lead them to a fraudulent site. Coinfolio judges by the text and may be wrong: open an item to see the reason and to return it to the gallery.</string>
+    <string name="nfts_apart_none">There is nothing here.</string>
+    <string name="nft_unnamed">No name</string>
+    <string name="nft_gone">This item is not in the list now. Go back to the list of NFTs and open it again.</string>
+    <string name="nft_network">Network</string>
+    <string name="nft_collection">Collection</string>
+    <string name="nft_collection_id">Address of the collection</string>
+    <string name="nft_id">Identifier</string>
+    <string name="nft_changed">Last change</string>
+    <string name="nft_made">Created</string>
+    <string name="nft_moving">Transfer</string>
+    <string name="nft_bound">not possible</string>
+    <string name="nft_about">The maker\'s description</string>
+    <string name="nft_show_picture">Show the picture</string>
+    <string name="nft_picture_failed">The picture could not be loaded.</string>
+    <!-- Over the reasons an item looks like bait, and over the only one when the user has put it away. -->
+    <string name="nft_like_bait">Looks like bait</string>
+    <string name="nft_apart_by_hand">Put aside</string>
+    <string name="nft_why_hand">You put this aside yourself.</string>
+    <string name="nft_why_link">There is a web address in its name.</string>
+    <string name="nft_why_promise">It promises a prize, a payment or an exchange.</string>
+    <string name="nft_why_lookalike">Its name has letters of another alphabet that look like Latin ones.</string>
+    <string name="nft_why_bound">The item cannot be transferred, and there is a web address in its text.</string>
+    <string name="nft_beware">Do not visit the sites named in such items, connect a wallet there or sign anything.</string>
+    <string name="nft_return">Return to the gallery</string>
+    <string name="nft_put_away">Put aside</string>
+    <string name="nft_moves_all">The button moves the whole collection. Nothing changes in the wallet itself.</string>
+    <string name="nft_moment">The date is told by the network. It is not necessarily the day the item came to you.</string>
+
     <!-- Connecting through the wallet's own app; %1$s: the wallet, or in the first step the button. -->
     <string name="connect_app_open">Tap “%1$s”: the wallet\'s app opens.</string>
     <string name="connect_app_agree">Confirm the connection there. Only the address is shared: there is nothing to sign.</string>
@@ -1516,6 +1574,8 @@
     <string name="data_exchanges_note">Requests go from the phone straight to the exchange and only read. The key, balances and history stay on the phone.</string>
     <string name="data_wallets">Network services</string>
     <string name="data_wallets_note">A public address is sent to the service of its network to learn the balance. An account key (xpub) never leaves the phone.</string>
+    <string name="data_nfts">NFT pictures</string>
+    <string name="data_nfts_note">Only if you turned them on: the picture\'s address goes to the service wsrv.nl, or for Aptos to the servers of Aptos Labs.</string>
     <string name="data_prices">Price services</string>
     <string name="data_prices_note">Only the list of coins and currencies, without quantities or amounts.</string>
     <string name="data_reports">Crash reports and usage statistics</string>

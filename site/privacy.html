@@ -53,6 +53,11 @@ Linea (linea.build), zkSync (zksync.io), Solana (solana.com), Litecoin (litecoin
 спрашивает о них по одному, поэтому сервис может догадаться, что они принадлежат одному кошельку. Список адресов и
 ключей хранится на телефоне в зашифрованном виде. Пока подключён хотя бы один кошелёк, приложение несколько раз в
 сутки перечитывает остатки и в фоне.</li>
+<li><b>NFT.</b> Когда вы открываете страницу «NFT», адреса сетей Solana, Sui, Aptos, Cardano и XRP Ledger отправляются
+тем же публичным сервисам. Картинки по умолчанию не загружаются. Если вы включите «Показывать картинки» или попросите
+показать одну из них, её адрес уйдёт сервису wsrv.nl, а для Aptos серверам Aptos Labs (aptoslabs.com): они видят
+IP-адрес телефона. К сайтам создателей NFT приложение не обращается. Загруженные картинки лежат во временной памяти
+телефона до 30 дней и стираются при смене аккаунта.</li>
 <li><b>Подключение через приложение кошелька.</b> Phantom, Tonkeeper, SafePal или OKX Wallet передаёт адрес сам, после
 вашего согласия в нём. Ничего другого Coinfolio не просит: ни подписи, ни прав на монеты. Кошельки TON отвечают через
 свой сервер (tonapi.io, safepal.com или okx.com): он видит IP-адрес телефона и случайный номер соединения, а сам ответ
@@ -150,6 +155,11 @@ Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin (blockcypher.com), T
 (publicnode.com). A 0x… address is looked up on Ethereum and the eight networks that share its addresses. An account’s
 key (xpub and its kin) never leaves the phone: the app works out the addresses by it and asks about them one by one, so
 the service can guess that they belong to one wallet. The list of addresses and keys is kept on the phone encrypted.</li>
+<li><b>NFTs.</b> When you open the “NFT” page, the addresses on Solana, Sui, Aptos, Cardano and the XRP Ledger are sent
+to the same public services. Pictures are not loaded by default. If you turn on “Show pictures” or ask to see one of
+them, its address goes to the service wsrv.nl, or for Aptos to the servers of Aptos Labs (aptoslabs.com): they see the
+phone's IP address. The app never contacts the sites of the NFTs' makers. Loaded pictures stay in the phone's temporary
+storage for up to 30 days and are erased when the account is changed.</li>
 <li><b>Connecting through a wallet's app.</b> Phantom, Tonkeeper, SafePal or OKX Wallet shares the address itself, once
 you agree there. Coinfolio asks for nothing else: no signature, no rights over your coins. TON wallets answer through
 their own server (tonapi.io, safepal.com or okx.com): it sees the phone's IP address and a random connection number, and

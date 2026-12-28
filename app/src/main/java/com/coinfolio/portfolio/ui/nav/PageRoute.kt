@@ -70,6 +70,7 @@ data class PageRoute(
         val SECTIONS = listOf(
             "portfolio", "analytics", "purchases", "settings",
             "history", "today", "insights", "exchanges", "other", "staking", "rewards", "security",
+            "nfts", "nfts_apart", "nft",
         ) + EXCHANGE_PAGES + CONNECT_PAGES
 
         /** The section that is the page of [exchange] (binance: «exchange/binance»). */

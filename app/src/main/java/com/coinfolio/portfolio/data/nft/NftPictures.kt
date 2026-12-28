@@ -26,6 +26,9 @@ class NftPictures(
     private val failures = ConcurrentHashMap<String, Long>()
     private val turns = Semaphore(AT_ONCE)
 
+    /** Whether [picture] says where to take a picture from: a place the app would ask, or the picture itself. */
+    fun knows(picture: String): Boolean = PictureSources.known(picture)
+
     /** [picture] if it is in memory already. */
     fun cached(picture: String): Bitmap? = memory.get(picture)
 

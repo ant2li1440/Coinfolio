@@ -84,6 +84,8 @@ final class PageGraph {
     InsightsScreen insights() { return home.insights(); }
     ExchangesScreen exchanges() { return home.exchanges(); }
     StakingScreen staking() { return home.staking(); }
+    NftScreen nfts() { return home.nfts(); }
+    NftMemory nftMemory() { return home.nftMemory; }
 
     OwnStakeForm ownStakes() { return home.ownStakes(); }
     WalletsScreen wallets() { return home.wallets(); }
