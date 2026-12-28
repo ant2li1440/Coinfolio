@@ -2,6 +2,9 @@ package com.coinfolio.portfolio
 
 import android.os.Looper
 import androidx.work.WorkManager
+import com.coinfolio.portfolio.data.OwnStake
+import com.coinfolio.portfolio.data.OwnStakeBook
+import com.coinfolio.portfolio.data.OwnTerms
 import com.coinfolio.portfolio.data.PreferenceText
 import com.coinfolio.portfolio.data.wallets.ConnectedWallet
 import com.coinfolio.portfolio.data.wallets.FollowedAddress
@@ -67,6 +70,19 @@ class WalletsSignOutTest {
         assertEquals(emptyList<ConnectedWallet>(), wallets.wallets)
         assertEquals(emptyList<FollowedAddress>(), keptOnThePhone())
         assertNull(WalletPrices.decode(prices().read()))
+    }
+
+    @Test fun signingOutForgetsTheCoinsMarkedAsStaked() {
+        val activity = controller.get()
+        val marks = AppContainer.of(activity).ownStakes
+        marks.save(OwnStake("", null, "ethereum", "ETH", 2.0, OwnTerms("Lido")))
+        activity.account.activeUid = "wallet-user"
+
+        activity.switcher.switchAccount(null as FirebaseUser?)
+
+        assertEquals(emptyList<OwnStake>(), marks.of(null))
+        val kept = OwnStakeBook(PreferenceText(activity, "coinfolio_stakes_v1", "book"))
+        assertEquals(emptyList<OwnStake>(), kept.of(null))
     }
 
     /**

@@ -213,8 +213,10 @@ final class BooksScreen {
                 .setNegativeButton(text(R.string.cancel), null)
                 .setPositiveButton(text(R.string.delete_forever), (d, w) -> {
                     CloudRepository repo = host.repository();
-                    if (repo != null) repo.deleteBookForever(b.id, error -> host.post(() ->
-                            host.toast(error != null ? error : text(R.string.portfolio_deleted))));
+                    if (repo != null) repo.deleteBookForever(b.id, error -> host.post(() -> {
+                        if (error == null) AppContainer.of(activity).getOwnStakes().forget(b.id);
+                        host.toast(error != null ? error : text(R.string.portfolio_deleted));
+                    }));
                 }).show();
     }
 }

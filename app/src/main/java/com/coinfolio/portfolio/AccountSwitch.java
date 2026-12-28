@@ -36,6 +36,7 @@ final class AccountSwitch {
             AppContainer.of(a).getWalletMoves().forgetAll();
             AppContainer.of(a).getWalletConnector().cancel();
             AppContainer.of(a).forgetWalletsKey();
+            AppContainer.of(a).forgetOwnStakes();
             AppContainer.of(a).getAlerts().forgetAll();
             PriceAlertWork.schedule(a);
             WalletWork.schedule(a);
@@ -119,6 +120,7 @@ final class AccountSwitch {
         else if (BooksScreen.KIND.equals(kind)) a.pages.booksScreen().reopen(args);
         else if (ExchangesScreen.KIND.equals(kind)) a.pages.exchanges().reopen(args);
         else if (WalletForms.KIND.equals(kind)) a.pages.wallets().getPages().reopen(args);
+        else if (OwnStakeForm.KIND.equals(kind)) a.pages.ownStakes().reopen(args);
         else a.services.forms().reopen(kind, args);
     }
 

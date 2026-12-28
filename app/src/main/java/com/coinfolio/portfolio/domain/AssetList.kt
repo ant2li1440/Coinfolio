@@ -91,6 +91,9 @@ class AssetLine internal constructor(
     /** How much is recorded of it; less than nothing when its records do not add up. */
     private val ownQuantity: Double = recorded?.holding?.quantity ?: 0.0
 
+    /** How much of it there is: what is recorded and what the exchanges hold over that. */
+    val quantity: Double get() = ownQuantity + addedQuantity
+
     /**
      * The part of what is recorded that the exchanges hold ([countedQuantity]): all of it at most, and all of it
      * when the two differ no more than sums of the same amounts made in another order do.

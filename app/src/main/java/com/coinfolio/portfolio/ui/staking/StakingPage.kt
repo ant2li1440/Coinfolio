@@ -64,27 +64,28 @@ class StakeRow(
 
 /**
  * The positions on one exchange: its [title] after its sign, their [total], what could not be read ([note]) and the
- * [rows]. A tap on the title opens the exchange's page.
+ * [rows]. A tap on the title opens the exchange's page. The positions the user has written down are a group without a
+ * sign and a page.
  */
 class StakeGroup(
     val title: String,
-    val brand: KitBrand,
+    val brand: KitBrand?,
     val total: String,
     val note: String?,
     val rows: List<StakeRow>,
-    val open: Runnable,
+    val open: Runnable?,
 )
 
 /**
  * The page: the [total] of the positions (null when there are none), a [note] under it, the [figures], the [groups],
- * the button that connects an exchange when none is ([connect]) and the [footer].
+ * the buttons that write a position down and, when no exchange is connected, connect one ([actions]) and the [footer].
  */
 class StakingView(
     val total: String?,
     val note: String,
     val figures: List<StakeFigure>,
     val groups: List<StakeGroup>,
-    val connect: PageAction?,
+    val actions: List<PageAction>,
     val footer: String?,
 )
 
@@ -102,7 +103,7 @@ private fun Page(view: StakingView, look: WalletsLook) {
         KitSpaced(view.note, if (view.total == null) 13.sp else 12.sp, c.muted)
         for (figure in view.figures) Figure(figure, look)
         for (group in view.groups) Group(group, look)
-        view.connect?.let { KitPageAction(it, look.motion, Modifier.padding(vertical = kitPixels(ROW_DP))) }
+        for (action in view.actions) KitPageAction(action, look.motion, Modifier.padding(top = kitPixels(ROW_DP)))
         view.footer?.let { KitSpaced(it, 12.sp, c.muted) }
     }
 }
@@ -154,7 +155,9 @@ private fun Lines(lines: List<Line>, align: TextAlign? = null) {
 @Composable
 private fun Group(group: StakeGroup, look: WalletsLook) {
     Column(Modifier.fillMaxWidth().padding(top = kitPixels(BLOCK_DP))) {
-        val title = Modifier.kitRowTap(look.rows, look.motion.asBoolean) { group.open.run() }
+        val open = group.open
+        val title =
+            if (open == null) Modifier else Modifier.kitRowTap(look.rows, look.motion.asBoolean) { open.run() }
         Box(title.padding(bottom = kitPixels(ROW_DP))) {
             StateHead(group.title, group.total, look.text.ink, look.text, group.brand)
         }

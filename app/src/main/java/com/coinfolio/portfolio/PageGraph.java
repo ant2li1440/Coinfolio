@@ -84,6 +84,8 @@ final class PageGraph {
     InsightsScreen insights() { return home.insights(); }
     ExchangesScreen exchanges() { return home.exchanges(); }
     StakingScreen staking() { return home.staking(); }
+
+    OwnStakeForm ownStakes() { return home.ownStakes(); }
     WalletsScreen wallets() { return home.wallets(); }
     ConnectionsScreen connections() { return home.connections(); }
     ConnectionsMemory connectionsMemory() { return home.connectionsMemory; }
@@ -383,6 +385,7 @@ final class PageGraph {
             @Override public void render(){a.render();}
             @Override public AlertForms alerts(){return PageGraph.this.alerts();}
             @Override public EstimateForms estimates(){return PageGraph.this.estimates();}
+            @Override public OwnStakeForm ownStakes(){return PageGraph.this.ownStakes();}
             @Override public boolean backToExchange(){return a.nav.overExchange();}
             @Override public AssetLine line(String coin){return PageGraph.this.line(coin);}
             @Override public void openExchange(String exchange){
