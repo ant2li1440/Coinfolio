@@ -1588,4 +1588,14 @@
     <string name="data_prices_note">Nur die Liste der Coins und Währungen, ohne Mengen und Beträge.</string>
     <string name="data_reports">Absturzberichte und Statistik</string>
     <string name="data_reports_note">Werden nur gesendet, wenn Sie sie selbst eingeschaltet haben.</string>
+    <string name="sections">Bereiche</string>
+    <string name="sections_all">Alle Bereiche</string>
+    <string name="sections_note">Ein Bereich erscheint auf der Startseite, sobald er etwas zu zeigen hat. Nicht benötigte können Sie hier ausschalten.</string>
+    <string name="section_on_home">Auf der Startseite zeigen</string>
+    <string name="section_on_home_said">%1$s: auf der Startseite zeigen</string>
+    <string name="section_staking_note">Coins, die auf Börsen und in Wallets Zinsen bringen.</string>
+    <string name="section_nfts_note">Sammlerstücke in Ihren verbundenen Wallets.</string>
+    <string name="section_unlocks_note">Die Tage, an denen Projekte gesperrte Coins freigeben.</string>
+    <string name="sections_shown_all">Alle sichtbar</string>
+    <string name="sections_hidden">Ausgeblendet: %1$d</string>
 </resources>

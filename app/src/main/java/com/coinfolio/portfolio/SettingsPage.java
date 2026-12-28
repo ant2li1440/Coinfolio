@@ -34,6 +34,8 @@ final class SettingsPage {
         void shown();
         void openPrices();
         void openExchanges();
+        /** «Разделы» (SectionsScreen). */
+        void openSections();
         /** «Безопасность» (SecurityScreen). */
         void openSecurity();
         void openBackups();
@@ -111,6 +113,7 @@ final class SettingsPage {
     void open(SettingsItem item) {
         switch (item) {
             case APPEARANCE: dialogs().showAppearance(); break;
+            case SECTIONS: host.openSections(); break;
             case DATA: host.openPrices(); break;
             case EXCHANGES: host.openExchanges(); break;
             case SECURITY: host.openSecurity(); break;

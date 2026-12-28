@@ -1588,4 +1588,14 @@
     <string name="data_prices_note">Yalnızca coin ve para birimi listesi; miktar ve tutar gönderilmez.</string>
     <string name="data_reports">Çökme raporları ve istatistikler</string>
     <string name="data_reports_note">Yalnızca siz açtıysanız gönderilir.</string>
+    <string name="sections">Bölümler</string>
+    <string name="sections_all">Tüm bölümler</string>
+    <string name="sections_note">Bir bölüm, gösterecek bir şeyi olduğunda ana ekranda görünür. İhtiyacınız olmayanları buradan kapatın.</string>
+    <string name="section_on_home">Ana ekranda göster</string>
+    <string name="section_on_home_said">%1$s: ana ekranda göster</string>
+    <string name="section_staking_note">Borsalarda ve cüzdanlarda getiri sağlayan coinler.</string>
+    <string name="section_nfts_note">Bağlı cüzdanlarınızdaki koleksiyon tokenları.</string>
+    <string name="section_unlocks_note">Projelerin kilitli coinlerini serbest bıraktığı günler.</string>
+    <string name="sections_shown_all">Tümü gösteriliyor</string>
+    <string name="sections_hidden">Gizli: %1$d</string>
 </resources>

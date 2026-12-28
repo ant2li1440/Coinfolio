@@ -376,7 +376,7 @@ class HomePageLookTest {
             Scene("exchanges-loading", mapOf("purchasesLoaded" to false), long = false, shown = Shown.EXCHANGE),
             LONG,
             // After the long portfolio, and of it: its page is one column again, not a list of rows.
-            Scene("no-exchange", long = false, shown = Shown.NO_EXCHANGE),
+            Scene("no-exchange", shown = Shown.NO_EXCHANGE),
         )
     }
 }

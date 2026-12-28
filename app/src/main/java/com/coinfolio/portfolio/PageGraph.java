@@ -87,6 +87,7 @@ final class PageGraph {
     NftScreen nfts() { return home.nfts(); }
     NftMemory nftMemory() { return home.nftMemory; }
     UnlocksScreen unlocks() { return home.unlocks(); }
+    SectionsScreen sections() { return home.sections(); }
     UnlockMemory unlockMemory() { return home.unlockMemory; }
 
     OwnStakeForm ownStakes() { return home.ownStakes(); }
@@ -258,6 +259,10 @@ final class PageGraph {
             @Override public void openPrices() { a.services.quoteControls().showSettings(); }
             @Override public void openExchanges() {
                 a.nav.selectedSection = "exchanges";
+                render();
+            }
+            @Override public void openSections() {
+                a.nav.openOver(SectionsScreen.PAGE);
                 render();
             }
             @Override public void openSecurity() {

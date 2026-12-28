@@ -312,6 +312,12 @@ private val ICONS: Map<String, IconPen.() -> Unit> = mapOf(
         }
         arrow(8.3f, 11.8f, 11f, 14.5f, 15.8f, 9.2f)
     },
+    "sections" to {
+        roundRect(4f, 4f, 10.5f, 10.5f, 1.5f)
+        roundRect(13.5f, 4f, 20f, 10.5f, 1.5f)
+        roundRect(4f, 13.5f, 10.5f, 20f, 1.5f)
+        roundRect(13.5f, 13.5f, 20f, 20f, 1.5f)
+    },
     "lock" to {
         roundRect(4.5f, 10.5f, 19.5f, 21f, 2f)
         path {

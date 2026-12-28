@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Entries of the settings list, in display order. */
 enum class SettingsItem {
-    APPEARANCE, DATA, EXCHANGES, SECURITY, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, USAGE_STATS,
-    ABOUT, FEEDBACK
+    APPEARANCE, SECTIONS, DATA, EXCHANGES, SECURITY, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS,
+    USAGE_STATS, ABOUT, FEEDBACK
 }
 
 /** Colour role of a subtitle; the screen maps it to the palette. */
@@ -74,6 +74,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
             }
             val language = Language.of(s.language)?.let { UiText.Made(it.title) }
                 ?: UiText.Resource(R.string.language_system)
+            val sections = if (s.hiddenSections == 0) UiText.Resource(R.string.sections_shown_all)
+                else UiText.Resource(R.string.sections_hidden, listOf(s.hiddenSections))
             val connected = s.connectedExchanges.listed()
             val exchanges = if (s.connectedExchanges.isEmpty()) UiText.Resource(R.string.settings_exchanges_none)
                 else UiText.Resource(R.string.settings_exchanges_connected, listOf(connected))
@@ -85,6 +87,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
             val usageStats = UiText.Resource(if (s.usageStats) R.string.usage_stats_on else R.string.usage_stats_off)
             return SettingsUiState(listOf(
                 SettingsRow(SettingsItem.APPEARANCE, "sun", R.string.appearance, UiText.Resource(theme)),
+                SettingsRow(SettingsItem.SECTIONS, "sections", R.string.sections, sections),
                 SettingsRow(SettingsItem.DATA, "coins", R.string.data_and_sources,
                     UiText.Resource(R.string.settings_data_summary)),
                 SettingsRow(SettingsItem.EXCHANGES, "exchange", R.string.connections_title, exchanges),

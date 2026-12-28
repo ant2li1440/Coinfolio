@@ -1995,4 +1995,14 @@
     <string name="data_prices_note">Только список монет и валют, без количества и сумм.</string>
     <string name="data_reports">Отчёты о сбоях и статистика</string>
     <string name="data_reports_note">Отправляются, только если вы сами их включили.</string>
+    <string name="sections">Разделы</string>
+    <string name="sections_all">Все разделы</string>
+    <string name="sections_note">Раздел появляется на главной, когда в нём есть что показать. Ненужный можно выключить здесь.</string>
+    <string name="section_on_home">Показывать на главной</string>
+    <string name="section_on_home_said">%1$s: показывать на главной</string>
+    <string name="section_staking_note">Монеты, которые приносят проценты на биржах и в кошельках.</string>
+    <string name="section_nfts_note">Коллекционные токены подключённых кошельков.</string>
+    <string name="section_unlocks_note">Даты, когда проекты выпустят закрытые монеты.</string>
+    <string name="sections_shown_all">Показаны все</string>
+    <string name="sections_hidden">Скрыто: %1$d</string>
 </resources>

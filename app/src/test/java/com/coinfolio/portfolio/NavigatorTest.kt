@@ -204,7 +204,7 @@ class NavigatorTest {
 
     @Test fun pagesUnderThePortfolioKeepItsTabLit() {
         for (page in listOf("history", "today", "insights", "exchanges", "other", "exchange/binance", "exchange/okx",
-            "connect/metamask", "wallet/1")) {
+            "connect/metamask", "wallet/1", "sections")) {
             nav.open(page)
             assertTrue(page, nav.underPortfolio())
             assertFalse(page, nav.mainTab())

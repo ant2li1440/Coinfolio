@@ -1676,4 +1676,14 @@
     <string name="data_prices_note">قائمة العملات المشفرة والعملات النقدية فقط، دون كميات أو مبالغ.</string>
     <string name="data_reports">تقارير الأعطال وإحصاءات الاستخدام</string>
     <string name="data_reports_note">لا تُرسل إلا إذا فعّلتها بنفسك.</string>
+    <string name="sections">الأقسام</string>
+    <string name="sections_all">كل الأقسام</string>
+    <string name="sections_note">يظهر القسم في الصفحة الرئيسية عندما يكون فيه ما يُعرض. يمكنك هنا إيقاف ما لا تحتاج إليه.</string>
+    <string name="section_on_home">إظهار في الصفحة الرئيسية</string>
+    <string name="section_on_home_said">%1$s: إظهار في الصفحة الرئيسية</string>
+    <string name="section_staking_note">العملات التي تدرّ فوائد على المنصات وفي محافظ العملات.</string>
+    <string name="section_nfts_note">المقتنيات في محافظ عملاتك المتصلة.</string>
+    <string name="section_unlocks_note">الأيام التي تُتيح فيها المشاريع عملاتها المقفلة.</string>
+    <string name="sections_shown_all">كلها ظاهرة</string>
+    <string name="sections_hidden">المخفية: %1$d</string>
 </resources>

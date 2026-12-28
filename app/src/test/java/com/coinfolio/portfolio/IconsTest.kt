@@ -182,7 +182,7 @@ class IconsTest {
             "sun", "moon", "search", "filter", "add", "home", "chart", "receipt", "settings",
             "back", "chevron", "info", "calendar", "currency", "cloud", "download", "upload", "check",
             "eye", "fee", "coins", "history", "bell", "globe", "exchange", "more", "unknown",
-            "shield", "lock",
+            "shield", "lock", "sections",
         )
     }
 }

@@ -71,6 +71,14 @@ final class HomePage {
         default PagePart unlocks() {
             return null;
         }
+        /** Whether the user leaves [section] on the home page («Разделы»); by default they do. */
+        default boolean shows(HomeSection section) {
+            return true;
+        }
+        /** «Все разделы», the link to «Разделы»; null, as by default, where there is no such page. */
+        default PagePart allSections() {
+            return null;
+        }
         /** Opens «Биржи», where exchanges are connected and disconnected. */
         void openExchangeSettings();
         /** Reads anew the balances of the connected exchanges that were read long ago, or never. */
@@ -138,14 +146,7 @@ final class HomePage {
         if (host.ledgerReady() && host.hasRecords()) host.summary().addToday(parts, cutsParts());
         // With no record there is no such card; the widget is still told what the portfolio's exchanges hold.
         if (host.ledgerReady() && !host.hasRecords()) host.summary().publishExchangesAlone();
-        PagePart others = host.others().entry();
-        if (others != null) parts.add(others);
-        PagePart staking = host.staking();
-        if (staking != null) parts.add(staking);
-        PagePart nfts = host.nfts();
-        if (nfts != null) parts.add(nfts);
-        PagePart unlocks = host.ledgerReady() ? host.unlocks() : null;
-        if (unlocks != null) parts.add(unlocks);
+        addSections(parts);
         addHeading(parts);
         host.warmAnalytics();
         if (host.model().getExchangesShown()) {
@@ -165,6 +166,28 @@ final class HomePage {
             list.addFooter(KitPages.padded(footer, new Rect(column.left, 0, column.right, kit.dp(FOOTER_BOTTOM))));
         } else {
             parts.add(footer);
+        }
+    }
+
+    /** The rows of the sections with something to show that the user leaves here, and the way to all the sections. */
+    private void addSections(List<PagePart> parts) {
+        int above = parts.size();
+        for (HomeSection section : HomeSection.values()) {
+            PagePart row = host.shows(section) ? row(section) : null;
+            if (row != null) parts.add(row);
+        }
+        boolean used = host.ledgerReady() && (host.hasRecords() || parts.size() > above);
+        PagePart all = used ? host.allSections() : null;
+        if (all != null) parts.add(all);
+    }
+
+    /** The row of [section]; null when it has nothing to show. */
+    private PagePart row(HomeSection section) {
+        switch (section) {
+            case OTHER: return host.others().entry();
+            case STAKING: return host.staking();
+            case NFT: return host.nfts();
+            default: return host.ledgerReady() ? host.unlocks() : null;
         }
     }
 

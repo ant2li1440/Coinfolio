@@ -34,10 +34,11 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Whole inner pages in the real MainActivity, as they are drawn: «Что произошло сегодня», «Анализ портфеля», «Биржи»,
- * «Другие активы» and «Настройки» with the fixture's portfolio, with the amounts hidden and while the portfolio loads,
- * in the light and dark themes and in English, every pixel of the window as recorded in pages/. A long page also keeps
- * its place when it is drawn again and starts at its top when it is opened again. The pictures were recorded while the
- * page was a column of Views, so the page can be drawn another way (as one Compose view) and shown to look the same.
+ * «Другие активы», «Настройки», «Безопасность» and «Разделы» with the fixture's portfolio, with the amounts hidden and
+ * while the portfolio loads, in the light and dark themes and in English, every pixel of the window as recorded in
+ * pages/. A long page also keeps its place when it is drawn again and starts at its top when it is opened again. The
+ * first pictures were recorded while the page was a column of Views, so the page could be drawn another way (as one
+ * Compose view) and shown to look the same.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -241,6 +242,7 @@ class PageLookTest {
             Page("other", "Другие активы"),
             Page("settings", "Настройки"),
             Page("security", "Безопасность"),
+            Page("sections", "Разделы"),
         )
 
         /** The day the pictures were recorded (UTC), and its noon: what the pages take as now. */

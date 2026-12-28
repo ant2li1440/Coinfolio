@@ -70,7 +70,7 @@ data class PageRoute(
         val SECTIONS = listOf(
             "portfolio", "analytics", "purchases", "settings",
             "history", "today", "insights", "exchanges", "other", "staking", "rewards", "security",
-            "nfts", "nfts_apart", "nft", "unlocks", "unlock",
+            "nfts", "nfts_apart", "nft", "unlocks", "unlock", "sections",
         ) + EXCHANGE_PAGES + CONNECT_PAGES
 
         /** The section that is the page of [exchange] (binance: «exchange/binance»). */
@@ -157,7 +157,7 @@ object PageReturn {
     /** The sections that show all they have to show once the screen is made again. */
     private val ALWAYS =
         setOf(PageRoute.START, "analytics", "purchases", "settings", "history", "exchanges", "security") +
-            setOf("staking", "rewards", "unlocks", "unlock")
+            setOf("staking", "rewards", "unlocks", "unlock", "sections")
 
     /**
      * Whether [section] is on display again: the phone turned, or the system ended the app while a wallet's app was

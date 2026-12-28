@@ -1588,4 +1588,14 @@
     <string name="data_prices_note">सिर्फ़ कॉइन और करेंसी की सूची, बिना मात्रा या रकम के।</string>
     <string name="data_reports">क्रैश रिपोर्ट और उपयोग के आँकड़े</string>
     <string name="data_reports_note">तभी भेजे जाते हैं जब आपने ख़ुद इन्हें चालू किया हो।</string>
+    <string name="sections">सेक्शन</string>
+    <string name="sections_all">सभी सेक्शन</string>
+    <string name="sections_note">होम पर कोई सेक्शन तभी आता है जब उसमें दिखाने को कुछ हो। जिनकी ज़रूरत नहीं, उन्हें यहाँ बंद करें।</string>
+    <string name="section_on_home">होम पर दिखाएँ</string>
+    <string name="section_on_home_said">%1$s: होम पर दिखाएँ</string>
+    <string name="section_staking_note">एक्सचेंज और वॉलेट में ब्याज कमाने वाले कॉइन।</string>
+    <string name="section_nfts_note">कनेक्टेड वॉलेट के कलेक्टिबल।</string>
+    <string name="section_unlocks_note">वे दिन जब प्रोजेक्ट अपने लॉक कॉइन जारी करते हैं।</string>
+    <string name="sections_shown_all">सभी दिख रहे हैं</string>
+    <string name="sections_hidden">छिपे: %1$d</string>
 </resources>
