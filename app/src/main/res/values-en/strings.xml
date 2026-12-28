@@ -365,8 +365,9 @@
     <string name="refresh_quotes">Refresh quotes</string>
     <string name="price_history">Price history</string>
 
-    <string name="exchanges_intro">Read-only connection: Coinfolio sees balances but cannot trade, transfer or withdraw funds. Keys are stored encrypted only on this phone — not in the cloud and not in backups.</string>
+    <string name="exchanges_intro">Read-only connection: Coinfolio sees balances, and on Binance and OKX also trades, deposits and withdrawals, but cannot trade, transfer or withdraw funds. Keys are stored encrypted only on this phone — not in the cloud and not in backups.</string>
     <string name="exchanges_footer">An exchange\'s balances are part of the value of the portfolio it was connected in. The purchase price of these coins is unknown, so they are not in “Invested” or in the result. Coins also recorded as purchases are counted twice.</string>
+    <string name="exchanges_footer_history">An exchange\'s balances are part of the value of the portfolio it was connected in. The purchase price comes from the exchange\'s trade history, and what is not in it is estimated at the price of the day it came. Coins also recorded as purchases are counted twice.</string>
     <string name="connected_read_only">Connected · read-only</string>
     <string name="not_connected">Not connected</string>
     <string name="connect_exchange">Connect %1$s</string>
@@ -382,6 +383,7 @@
     <string name="not_recorded">not recorded</string>
     <string name="recorded_quantity">recorded %1$s</string>
     <string name="exchange_counted_here">This exchange\'s balances are part of the value of the portfolio “%1$s”. The purchase price of these coins is unknown, so they are not in “Invested” or in the result. Coins also recorded as purchases are counted twice.</string>
+    <string name="exchange_counted_history">This exchange\'s balances are part of the value of the portfolio “%1$s”. The purchase price comes from the exchange\'s trade history, and what is not in it is estimated at the price of the day it came. Coins also recorded as purchases are counted twice.</string>
     <string name="exchange_counted_elsewhere">This exchange\'s balances are part of the value of the portfolio “%1$s”, not of “%2$s”, which is open now.</string>
     <string name="exchange_counted_in_another">This exchange\'s balances are part of the value of another portfolio, not of “%1$s”, which is open now.</string>
     <string name="count_exchange_here">Count in the portfolio “%1$s”</string>
