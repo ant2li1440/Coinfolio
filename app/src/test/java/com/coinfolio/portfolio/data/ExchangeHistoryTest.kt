@@ -110,6 +110,53 @@ class ExchangeHistoryTest {
         assertTrue(changed.wantsReading(NOW + 10 * MINUTE + 1))
     }
 
+    private fun transfer(id: String) =
+        ExchangeTransfer(id, 5, true, "BTC", 1.0, TransferMark(null, null))
+
+    @Test fun aTransferIsKeptOnceBesideTheTrades() {
+        val before = ExchangeHistory().saw(100, listOf(balance("BTC", 0.5)))
+            .read(TradePage(listOf(trade("a")), "trades", false), 200)
+        val first = before.moved(TransferPage(listOf(transfer("in:1"), transfer("out:1")), "one", true), 300)
+
+        val second = first.moved(TransferPage(listOf(transfer("out:1"), transfer("in:2")), "two", false), 400)
+
+        assertEquals(listOf("in:1", "out:1", "in:2"), second.transfers.map { it.id })
+        assertEquals("Half-way is not caught up", 0, first.moving.caughtUp)
+        assertTrue(first.moving.more)
+        assertEquals("two", second.moving.cursor)
+        assertEquals(400, second.moving.caughtUp)
+        assertEquals("The trades' reading is another", "trades", second.reading.cursor)
+        assertEquals(200, second.reading.caughtUp)
+
+        val seen = second.saw(500, listOf(balance("BTC", 0.7)))
+        val later = seen.read(TradePage(listOf(trade("b")), "more", false), 600)
+        assertEquals("What comes later leaves them", listOf("in:1", "out:1", "in:2"), later.transfers.map { it.id })
+        assertEquals("two", later.moving.cursor)
+        val all = later.moved(TransferPage(emptyList(), "", false), 700)
+        assertEquals("And they leave the rest", listOf("a", "b"), all.trades.map { it.id })
+        assertEquals(listOf(100L, 500L), all.sightings.map { it.at })
+        assertEquals(500, all.seenAt)
+    }
+
+    @Test fun transfersAreAskedForWhenThereIsAReason() {
+        val never = ExchangeHistory().saw(NOW - HOUR, listOf(balance("BTC", 0.5)))
+            .read(TradePage(emptyList(), "", false), NOW)
+        assertTrue("Never read, though the trades were", never.wantsTransfers(NOW))
+
+        val caughtUp = never.moved(TransferPage(emptyList(), "", false), NOW)
+        assertFalse(caughtUp.wantsTransfers(NOW + 6 * HOUR))
+        assertTrue("Long ago", caughtUp.wantsTransfers(NOW + 6 * HOUR + 1))
+        val changed = caughtUp.saw(NOW + MINUTE, listOf(balance("BTC", 0.6)))
+        assertFalse("Read a moment ago", changed.wantsTransfers(NOW + 10 * MINUTE))
+        assertTrue("The balances changed since", changed.wantsTransfers(NOW + 10 * MINUTE + 1))
+
+        val underWay = never.moved(TransferPage(emptyList(), "", false, underWay = true), NOW)
+        assertFalse(underWay.wantsTransfers(NOW + 10 * MINUTE))
+        assertTrue("One is under way: asked again soon", underWay.wantsTransfers(NOW + 10 * MINUTE + 1))
+        val over = underWay.moved(TransferPage(emptyList(), "", false), NOW + 11 * MINUTE)
+        assertFalse(over.wantsTransfers(NOW + 2 * HOUR))
+    }
+
     private companion object {
         const val MINUTE = 60_000L
         const val HOUR = 60 * MINUTE

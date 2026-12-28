@@ -7,11 +7,36 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
+/** One transfer as the text of [ExchangeHistoryStore] tells it. */
+private object TransferTexts {
+    fun write(t: ExchangeTransfer): JSONObject {
+        val json = JSONObject().put("id", t.id).put("time", t.time).put("in", t.incoming).put("asset", t.asset)
+            .put("quantity", t.quantity).putOpt("address", t.mark.address).putOpt("tx", t.mark.tx)
+        t.fee?.let { json.put("fee", it.quantity).put("feeAsset", it.asset) }
+        return json
+    }
+
+    fun read(json: JSONObject) = ExchangeTransfer(
+        id = json.getString("id"),
+        time = json.getLong("time"),
+        incoming = json.getBoolean("in"),
+        asset = json.getString("asset"),
+        quantity = json.getDouble("quantity"),
+        mark = TransferMark(text(json, "address"), text(json, "tx")),
+        fee = if (json.has("fee")) TradeFee(json.getDouble("fee"), json.getString("feeAsset")) else null,
+    )
+
+    private fun text(json: JSONObject, name: String) = if (json.has(name)) json.getString(name) else null
+}
+
 /**
  * An [ExchangeHistory] kept on the phone in a file of its exchange, version 1:
  * `{"version":1,"cursor","more","caughtUp","seenAt","trades":[{"id","time","base","quote","buy","quantity","price"`,
  * and `"fee","feeAsset"` where a fee was taken`}…],"seen":[{"at","held":{asset:{"quantity"`, and `"price"` where
- * one was told`}…}}…]}`.
+ * one was told`}…}}…]}`. The transfers are beside them since the app reads those: `"moves":[{"id","time","in","asset",
+ * "quantity"`, and `"fee","feeAsset","address","tx"` where there are any`}…],"moving":{"cursor","more","caughtUp"}`,
+ * with `"underWay":true` in the last while one was under way.
+ * A file without them is of an exchange whose transfers were not read, by any version of the app.
  *
  * The file is kept beside the exchange's key, on this phone only: it is no part of a portfolio's records, of the
  * cloud or of a backup, and is deleted with the key. One that is missing, damaged or of another version reads as an
@@ -54,12 +79,11 @@ class ExchangeHistoryStore(directory: File, exchange: String) {
         /** The text [history] is kept as. */
         fun encode(history: ExchangeHistory): String = JSONObject()
             .put("version", VERSION)
-            .put("cursor", history.reading.cursor)
-            .put("more", history.reading.more)
-            .put("caughtUp", history.reading.caughtUp)
+            .also { reading(it, history.reading) }
             .put("seenAt", history.seenAt)
             .put("trades", JSONArray(history.trades.map(::trade)))
             .put("seen", JSONArray(history.sightings.map(::sighting)))
+            .also { if (history.moving.cursor.isNotEmpty()) transfers(it, history) }
             .toString()
 
         /** The history kept as [text]; an empty one for a text this version did not write. */
@@ -68,13 +92,32 @@ class ExchangeHistoryStore(directory: File, exchange: String) {
             if (json.getInt("version") != VERSION) throw JSONException("Version ${json.get("version")}")
             ExchangeHistory(
                 objects(json.getJSONArray("trades")).map(::trade),
-                TradeReading(json.getString("cursor"), json.getBoolean("more"), json.getLong("caughtUp")),
+                reading(json),
                 objects(json.getJSONArray("seen")).map(::sighting),
                 json.getLong("seenAt"),
+                json.optJSONArray("moves")?.let(::objects).orEmpty().map(TransferTexts::read),
+                json.optJSONObject("moving")?.let(::reading) ?: TradeReading(),
             )
         } catch (ignored: JSONException) {
             ExchangeHistory()
         }
+
+        private fun transfers(json: JSONObject, history: ExchangeHistory) {
+            json.put("moves", JSONArray(history.transfers.map(TransferTexts::write)))
+                .put("moving", JSONObject().also { reading(it, history.moving) })
+        }
+
+        private fun reading(json: JSONObject, reading: TradeReading) {
+            json.put("cursor", reading.cursor).put("more", reading.more).put("caughtUp", reading.caughtUp)
+            if (reading.underWay) json.put("underWay", true)
+        }
+
+        private fun reading(json: JSONObject) = TradeReading(
+            json.getString("cursor"),
+            json.getBoolean("more"),
+            json.getLong("caughtUp"),
+            json.optBoolean("underWay"),
+        )
 
         private fun objects(array: JSONArray) = (0 until array.length()).map(array::getJSONObject)
 

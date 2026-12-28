@@ -46,6 +46,22 @@ class ExchangeHistoryStoreTest {
         }
     }
 
+    /** [history] of an exchange whose transfers are read too. */
+    private val moved = ExchangeHistory(
+        history.trades, history.reading, history.sightings, history.seenAt,
+        listOf(
+            ExchangeTransfer("in:88", 1_700_000_100_000, true, "BTC", 0.1 + 0.2, TransferMark(null, "aa01")),
+            ExchangeTransfer("out:9", 1_700_000_200_000, false, "USDT", 25.0, TransferMark("bb02", null),
+                TradeFee(1.5, "TRX")),
+        ),
+        TradeReading("""{"to":7}""", false, 1_700_000_300_000, underWay = true),
+    )
+
+    private fun saidOfTransfers(history: ExchangeHistory) = history.transfers.map {
+        "${it.id} ${it.time} ${it.incoming} ${it.asset} ${it.quantity} ${it.mark.address} ${it.mark.tx} " +
+            "fee ${it.fee?.quantity} ${it.fee?.asset}"
+    } + with(history.moving) { "$cursor $more $caughtUp $underWay" }
+
     private fun store(name: String = "binance") = ExchangeHistoryStore(File(folder.root, "histories"), name)
 
     @Test fun whatIsWrittenIsRead() {
@@ -67,6 +83,31 @@ class ExchangeHistoryStoreTest {
 
         assertEquals(text, ExchangeHistoryStore.encode(history))
         assertEquals(said(history), said(ExchangeHistoryStore.decode(text)))
+    }
+
+    @Test fun theTransfersStandBesideWhatVersionOneAlwaysHeld() {
+        val text = ExchangeHistoryStore.encode(moved)
+
+        assertEquals(
+            ExchangeHistoryStore.encode(history).dropLast(1) + ""","moves":[""" +
+                """{"id":"in:88","time":1700000100000,"in":true,"asset":"BTC","quantity":0.30000000000000004,""" +
+                """"tx":"aa01"},""" +
+                """{"id":"out:9","time":1700000200000,"in":false,"asset":"USDT","quantity":25,"address":"bb02",""" +
+                """"fee":1.5,"feeAsset":"TRX"}],"moving":{"cursor":"{\"to\":7}","more":false,""" +
+                """"caughtUp":1700000300000,"underWay":true}}""",
+            text,
+        )
+        val read = ExchangeHistoryStore.decode(text)
+        assertEquals(said(history), said(read))
+        assertEquals(saidOfTransfers(moved), saidOfTransfers(read))
+        assertEquals("A file of an app that read none", saidOfTransfers(ExchangeHistory()),
+            saidOfTransfers(ExchangeHistoryStore.decode(ExchangeHistoryStore.encode(history))))
+    }
+
+    @Test fun transfersThatCannotBeReadMakeNoHistory() {
+        val text = ExchangeHistoryStore.encode(moved)
+
+        assertEquals(said(ExchangeHistory()), said(ExchangeHistoryStore.decode(text.replace("\"in\":true,", ""))))
     }
 
     @Test fun eachExchangeHasItsOwnFile() {
