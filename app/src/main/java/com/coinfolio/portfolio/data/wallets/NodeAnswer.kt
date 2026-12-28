@@ -14,7 +14,8 @@ import org.json.JSONObject
 internal class NodeAnswer(private val node: String) {
     /**
      * What [block] makes of an answer about [what]. An answer of another shape, or one that fails a `check` of
-     * [block], is an [IOException]; a failure to ask is passed on as it is.
+     * [block], is an [IOException]; so is one nested so deep that Android's reader of JSON, which calls itself for
+     * every level, runs out of stack: nodes pass on what strangers wrote. A failure to ask is passed on as it is.
      */
     fun <T> read(what: String, block: () -> T): T = try {
         block()
@@ -22,6 +23,8 @@ internal class NodeAnswer(private val node: String) {
         throw IOException("$node answered $what in an unexpected shape", e)
     } catch (e: IllegalStateException) {
         throw IOException("$node answered $what with ${e.message}", e)
+    } catch (ignored: StackOverflowError) {
+        throw IOException("$node answered $what nested too deep")
     }
 }
 

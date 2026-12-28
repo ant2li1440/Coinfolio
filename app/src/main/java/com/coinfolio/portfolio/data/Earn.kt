@@ -60,10 +60,15 @@ class EarnPosition(
     /** False of a position given back: exchanges go on listing it, with nothing in it. */
     val holds: Boolean get() = asset.isNotEmpty() && amount > 0 && amount.isFinite()
 
-    /** This position next to the ordinary [balances]: counted in them when the coin given for it lies there. */
-    internal fun among(balances: Map<String, Double>): EarnPosition =
-        if (inBalance || terms.receipt == null || terms.receipt !in balances) this
-        else EarnPosition(asset, amount, kind, terms, rewards, inBalance = true)
+    /**
+     * This position next to the ordinary [balances]. Coins another one was given for are counted by that one, wherever
+     * it went from here: into savings, to a wallet of the user's or to a buyer. Only while the stake is being made may
+     * the other one not have been given yet.
+     */
+    internal fun among(balances: Map<String, Double>): EarnPosition {
+        val given = terms.receipt != null && (kind != EarnKind.STARTING || terms.receipt in balances)
+        return if (inBalance || !given) this else EarnPosition(asset, amount, kind, terms, rewards, inBalance = true)
+    }
 }
 
 /**

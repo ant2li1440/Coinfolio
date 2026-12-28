@@ -34,11 +34,19 @@ internal class StakingPlaces(private val context: Context, private val host: Sta
      * How much of [coin] the open portfolio holds over what is known as staked, by its exchanges and wallets and by the
      * marks but the one with the id [but]; less than nothing when some of what was marked has left the portfolio.
      */
-    fun free(coin: String, but: String?): Double {
+    fun free(coin: String, but: String?): Double =
+        free()(coin) + (marked().find { it.id == but && it.coin == coin }?.amount ?: 0.0)
+
+    /** The same of any coin, all marks counted: what the exchanges and wallets told is read once for all coins. */
+    fun free(): (String) -> Double {
         val coins = host.coins()
-        val told = told().flatMap { it.stakes }.filter { (it.coin ?: coins.of(it.position.asset)) == coin }
-        val marks = marked().filter { it.coin == coin && it.id != but }
-        return (host.held()[coin] ?: 0.0) - told.sumOf { it.position.amount } - marks.sumOf { it.amount }
+        val told = told().flatMap { it.stakes }.groupBy { it.coin ?: coins.of(it.position.asset) }
+        val marks = marked().groupBy { it.coin }
+        val held = host.held()
+        return { coin ->
+            (held[coin] ?: 0.0) - told[coin].orEmpty().sumOf { it.position.amount } -
+                marks[coin].orEmpty().sumOf { it.amount }
+        }
     }
 }
 
@@ -72,8 +80,9 @@ internal class StakingRows(
     /** What the user has marked: each opens its form. */
     fun own(marks: List<OwnStake>): StakeGroup {
         val stakes = marks.map { places.place(it).stakes.single() }
+        val free = places.free()
         val rows = marks.zip(stakes) { mark, stake ->
-            val short = host.ledgerReady() && places.free(mark.coin, null) < -mark.amount * SAME
+            val short = host.ledgerReady() && free(mark.coin) < -mark.amount * SAME
             val note = if (short) say.text(R.string.own_stake_short, held(mark.coin), mark.symbol) else null
             row(stake, mark.terms.place, note, R.string.own_stake_edit) {
                 host.ownStakes().show(mark.coin, mark)

@@ -5,7 +5,7 @@ import java.util.Base64
 
 /** Where the app takes the picture of an item from. */
 internal sealed interface PictureSource {
-    /** Written in the item itself. */
+    /** Written in the item itself: a PNG or a JPEG. */
     class Written(val bytes: ByteArray) : PictureSource
 
     /** Asked for at [url], one of [PictureSources]' own hosts. */
@@ -36,7 +36,12 @@ internal object PictureSources {
         Regex("https?://$FILE\\.ipfs\\.[^/?#@]+(/[^?#]*)?(?:[?#].*)?"),
     )
     private val ARWEAVE = Regex("ar://([A-Za-z0-9_-]{43}(?:/.*)?)")
-    private val WRITTEN = Regex("(?i)data:image/(?:png|jpe?g|webp);base64")
+
+    /**
+     * A picture written in the item, which nobody made anew on its way here. Phones without the update of 2023 have a
+     * WebP reader that a crafted picture can break (CVE-2023-4863), so only the older kinds are taken.
+     */
+    private val WRITTEN = Regex("(?i)data:image/(?:png|jpe?g);base64")
     private val WEB = Regex("(?i)https?://([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z][a-z0-9-]*)(?:[/?#].*)?")
 
     /** Endings of names that are of nobody's on the open web. */
@@ -52,7 +57,7 @@ internal object PictureSources {
     fun known(picture: String): Boolean = WRITTEN.matches(picture.substringBefore(',')) || address(picture) != null
 
     private fun bytes(written: String): PictureSource? = try {
-        PictureSource.Written(Base64.getMimeDecoder().decode(written))
+        Base64.getMimeDecoder().decode(written).takeIf(PictureDecoder::pngOrJpeg)?.let { PictureSource.Written(it) }
     } catch (ignored: IllegalArgumentException) {
         null
     }

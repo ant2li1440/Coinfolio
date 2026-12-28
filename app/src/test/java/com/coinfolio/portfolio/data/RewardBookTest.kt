@@ -175,6 +175,17 @@ class RewardBookTest {
         assertEquals(emptyMap<String, RewardReading>(), book.state.value)
     }
 
+    /** The exchange is disconnected while it answers, and connected again by the key of another account. */
+    @Test fun whatIsToldToAKeyThatIsGoneIsNotKept() {
+        answers["/api/v5/finance/savings/lending-history"] = {
+            book.forget(Exchanges.OKX)
+            """{"code":"0","data":[{"ccy":"BTC","earnings":"1","ts":"${NOW - HOUR}"}]}"""
+        }
+        runBlocking { book.read(listOf(Exchanges.OKX)) }
+        assertEquals(emptyMap<String, RewardReading>(), book.state.value)
+        assertTrue(book.stale(listOf(Exchanges.OKX)))
+    }
+
     /** Coinbase's client is not made without a key of its own kind; it has no earn products to tell of. */
     @Test fun onlySomeExchangesTell() {
         assertFalse(RewardBook.tells(Exchanges.COINBASE))

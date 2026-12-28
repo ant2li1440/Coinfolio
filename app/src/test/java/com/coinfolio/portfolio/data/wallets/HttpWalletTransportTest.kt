@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.Exchanges
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -94,6 +95,16 @@ class HttpWalletTransportTest {
         assertEquals("HTTP 429 from 127.0.0.1", error.message)
         answer("/missing", 404, "Not found")
         assertThrows(IOException::class.java) { HttpWalletTransport().post(url("/missing"), "[]") }
+    }
+
+    /** An address, and still more the headers of an exchange's key, go to nobody an answer points to. */
+    @Test fun nobodyIsAskedBecauseAnAnswerPointsThere() {
+        answer("/elsewhere", 200, "{}")
+        routes["/moved"] = Route(302, "", header = "Location: ${url("/elsewhere")}\r\n")
+        val refusal = assertThrows(NodeRefusal::class.java) { HttpWalletTransport().get(url("/moved")) }
+        assertEquals(302, refusal.status)
+        assertEquals(302, Exchanges.http.send(url("/moved"), "GET", mapOf("X-KEY" to "key"), "").status)
+        assertEquals(2, seen.size)
     }
 
     @Test fun aBusyNodeSaysHowLongToLeaveItAlone() {

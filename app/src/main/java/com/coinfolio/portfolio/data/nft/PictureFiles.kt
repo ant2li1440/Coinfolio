@@ -17,9 +17,8 @@ class PictureFiles(
     /** The picture kept for [url]; null when there is none. */
     fun read(url: String): ByteArray? {
         val file = file(url)
-        val age = clock() - file.lastModified()
         return try {
-            if (age in 0..KEPT_MILLIS) file.takeIf { it.isFile }?.readBytes() else null
+            if (file.isFile && !old(file)) file.readBytes() else null
         } catch (ignored: IOException) {
             null
         }
@@ -46,7 +45,16 @@ class PictureFiles(
         folder.listFiles()?.forEach { it.delete() }
     }
 
+    /** Drops those kept for longer than [KEPT_MILLIS]. */
+    fun dropOld() {
+        folder.listFiles { file -> !file.name.endsWith(PART) && old(file) }?.forEach { it.delete() }
+    }
+
+    /** Whether [file] was kept for too long; one from a day to come, by a clock since set back, was too. */
+    private fun old(file: File): Boolean = clock() - file.lastModified() !in 0..KEPT_MILLIS
+
     private fun trim() {
+        dropOld()
         val files = folder.listFiles { file -> !file.name.endsWith(PART) }.orEmpty().sortedBy { it.lastModified() }
         var total = files.sumOf { it.length() }
         for (file in files) {

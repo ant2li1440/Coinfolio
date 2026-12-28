@@ -24,7 +24,10 @@ internal object PictureDecoder {
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 
-    private fun plain(bytes: ByteArray): Boolean = bytes.has(PNG, 0) || bytes.has(JPEG, 0) ||
+    /** Whether [bytes] begin as a PNG or a JPEG does, whatever they are said to be. */
+    fun pngOrJpeg(bytes: ByteArray): Boolean = bytes.has(PNG, 0) || bytes.has(JPEG, 0)
+
+    private fun plain(bytes: ByteArray): Boolean = pngOrJpeg(bytes) ||
         bytes.has("GIF8".toByteArray(), 0) || bytes.has("RIFF".toByteArray(), 0) &&
         bytes.has("WEBP".toByteArray(), WEBP_AT)
 

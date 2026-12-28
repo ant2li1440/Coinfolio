@@ -26,6 +26,12 @@ class NftPictures(
     private val failures = ConcurrentHashMap<String, Long>()
     private val turns = Semaphore(AT_ONCE)
 
+    /** Counts [forgetAll]s: a picture asked for before one is not kept after it. */
+    private var generation = 0
+
+    /** Deletes the files kept for longer than the app promises, also of a page that is not opened any more. */
+    fun dropOld() = files.dropOld()
+
     /** Whether [picture] says where to take a picture from: a place the app would ask, or the picture itself. */
     fun knows(picture: String): Boolean = PictureSources.known(picture)
 
@@ -38,7 +44,8 @@ class NftPictures(
     }
 
     /** Forgets all of them: another account signs in on this phone. */
-    fun forgetAll() {
+    @Synchronized fun forgetAll() {
+        generation++
         memory.evictAll()
         failures.clear()
         files.clear()
@@ -48,23 +55,31 @@ class NftPictures(
         failures[picture].let { it != null && clock() - it < REST_MILLIS }
 
     private fun find(picture: String): Bitmap? {
+        val started = current()
         val found = when (val source = PictureSources.of(picture)) {
             is PictureSource.Written -> PictureDecoder.decode(source.bytes, PictureSources.SIDE)
-            is PictureSource.Web -> ask(source.url)
+            is PictureSource.Web -> ask(source.url, started)
             null -> null
         }
-        if (found == null) failures[picture] = clock() else memory.put(picture, found)
+        keep(started) { if (found == null) failures[picture] = clock() else memory.put(picture, found) }
         return found
     }
 
-    private fun ask(url: String): Bitmap? {
+    private fun ask(url: String, started: Int): Bitmap? {
         files.read(url)?.let { kept -> PictureDecoder.decode(kept, PictureSources.SIDE) }?.let { return it }
         return try {
             val bytes = web.get(url)
-            PictureDecoder.decode(bytes, PictureSources.SIDE)?.also { files.write(url, bytes) }
+            PictureDecoder.decode(bytes, PictureSources.SIDE)?.also { keep(started) { files.write(url, bytes) } }
         } catch (ignored: IOException) {
             null
         }
+    }
+
+    @Synchronized private fun current(): Int = generation
+
+    /** Does [put] unless all was forgotten after [started]. */
+    @Synchronized private fun keep(started: Int, put: () -> Unit) {
+        if (generation == started) put()
     }
 
     companion object {

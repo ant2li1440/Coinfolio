@@ -22,11 +22,21 @@ object UnlockBaseText {
     private const val MOST_NAME = 40
     private const val MONTH_LETTERS = 7
 
+    /** The most releases of all coins together: a few letters can stand for hundreds of them. */
+    private const val MOST_RELEASES = 20_000
+
     /** The base written in [text]; null when it is no base this version reads. */
     fun read(text: String): UnlockBase? = try {
         val root = JSONObject(text)
         require(root.getInt("format") == FORMAT)
-        UnlockBase(LocalDate.parse(root.getString("checked")), objects(root, "coins", MOST_COINS).map(::coin))
+        var releases = 0
+        val coins = objects(root, "coins", MOST_COINS).map { row ->
+            coin(row).also { coin ->
+                releases += coin.groups.sumOf { it.releases.size }
+                require(releases <= MOST_RELEASES)
+            }
+        }
+        UnlockBase(root.day("checked"), coins)
     } catch (ignored: JSONException) {
         null
     } catch (ignored: DateTimeException) {
@@ -50,7 +60,7 @@ object UnlockBaseText {
             UnlockParty.entries.find { it.key == key } ?: UnlockParty.OTHERS
         }.distinct()
         val once = row.optJSONObject("on")?.let { on ->
-            on.keys().asSequence().map { Release(UnlockDay(LocalDate.parse(it)), amount(on, it)) }.toList()
+            on.keys().asSequence().map { Release(UnlockDay(date(it)), amount(on, it)) }.toList()
         }.orEmpty()
         val flows = if (row.has("daily")) objects(row, "daily", MOST_GROUPS).map(::flow) else emptyList()
         val group = UnlockGroup(parties, once + row.optJSONObject("every")?.let(::repeated).orEmpty(), flows)
@@ -66,7 +76,8 @@ object UnlockBaseText {
         val amount = amount(row, "amount")
         val first = row.getString("from")
         val wholeMonth = first.length == MONTH_LETTERS
-        val start = if (wholeMonth) YearMonth.parse(first).atDay(1) else LocalDate.parse(first)
+        val start = if (wholeMonth) YearMonth.parse(first).atDay(1) else date(first)
+        require(sane(start) && sane(start.plusMonths((times - 1L) * months)))
         return (0 until times).map { Release(UnlockDay(start.plusMonths(it.toLong() * months), wholeMonth), amount) }
     }
 
@@ -105,4 +116,12 @@ object UnlockBaseText {
         if (list == null) emptyList() else (0 until minOf(list.length(), MOST_GROUPS)).map(list::getString)
 }
 
-private fun JSONObject.day(key: String): LocalDate = LocalDate.parse(getString(key))
+private const val FIRST_YEAR = 2000
+private const val LAST_YEAR = 2200
+
+private fun JSONObject.day(key: String): LocalDate = date(getString(key))
+
+private fun date(text: String): LocalDate = LocalDate.parse(text).also { require(sane(it)) }
+
+/** A day outside these years is a mistake, and one at the end of time could not be reckoned with. */
+private fun sane(day: LocalDate): Boolean = day.year in FIRST_YEAR..LAST_YEAR
