@@ -568,7 +568,7 @@
     <string name="own_stake_note">Для монет, которые уже есть в портфеле, но лежат в стейкинге там, где Coinfolio этого не видит. Отметка не меняет стоимость портфеля.</string>
     <string name="own_stake_amount">Сколько %1$s в стейкинге</string>
     <string name="own_stake_place">Где: кошелёк или сервис</string>
-    <string name="own_stake_rate">Ставка, % в год (необязательно)</string>
+    <string name="own_stake_rate" formatted="false">Ставка, % в год (необязательно)</string>
     <string name="own_stake_until">Разблокировка (необязательно)</string>
     <string name="own_stake_reward">Получено наград, %1$s (необязательно)</string>
     <string name="own_stake_kept">Отметки хранятся в зашифрованном виде только на этом телефоне. В резервные копии и в облако они не попадают.</string>
