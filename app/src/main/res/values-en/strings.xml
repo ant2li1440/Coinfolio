@@ -414,8 +414,13 @@
     <string name="hardware_wallets_intro">A hardware wallet is added by a public address: the device itself, its recovery phrase and keys are not needed. Copy the address in the wallet\'s app, under “Receive”.</string>
     <string name="wallet_apps_intro">A wallet app is added by a public address — no recovery phrase, no keys. Copy the address in the wallet: the “Receive” button, or the address under the account\'s name.</string>
     <string name="wallets_how_read">Coinfolio reads the balances of twenty networks — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet and nine Ethereum networks — from their public nodes, straight from this phone. On the Ethereum networks and Starknet it sees the largest coins\' tokens: a rare token may not be shown. The addresses are kept on this phone only.</string>
-    <string name="bitcoin_many_addresses">A Bitcoin wallet often keeps its coins on several addresses at once. Coinfolio sees only the addresses added here, so the sum can be less than in the wallet itself.</string>
+    <string name="bitcoin_many_addresses">A Bitcoin wallet often keeps its coins on several addresses at once. To count them all, paste the account’s key — xpub, ypub or zpub — instead of an address: Coinfolio will find the addresses by it.</string>
     <string name="no_addresses">No addresses</string>
+    <string name="account">account</string>
+    <plurals name="account_addresses">
+        <item quantity="one">account, %1$d address</item>
+        <item quantity="other">account, %1$d addresses</item>
+    </plurals>
     <plurals name="addresses_followed">
         <item quantity="one">%1$d address</item>
         <item quantity="other">%1$d addresses</item>
@@ -442,15 +447,15 @@
     <string name="rename">Rename</string>
     <string name="stop_following">Unfollow</string>
     <string name="follow">Follow</string>
-    <string name="address_hint">Address</string>
+    <string name="address_hint">Address or account key (xpub)</string>
     <string name="address_name_hint">Name, if you like</string>
-    <string name="follow_address_steps">Paste a public address: Coinfolio tells its network by itself. Bitcoin, Ethereum (the same one serves Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea and zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (one address of the account is enough), Sui, Aptos and Starknet will do.</string>
+    <string name="follow_address_steps">Paste a public address: Coinfolio tells its network by itself. Bitcoin, Ethereum (the same one serves Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea and zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (one address of the account is enough), Sui, Aptos and Starknet will do. For Bitcoin and Litecoin the account’s key (xpub, ypub, zpub) is better: it shows all the addresses at once and cannot spend anything.</string>
     <string name="never_secret">Never type a recovery phrase or a private key: whoever knows them owns the wallet. Coinfolio will not take them.</string>
     <string name="address_not_kept">Paste the address once more: what is typed in this field is not kept when the screen is made again.</string>
     <string name="refused_empty">Paste an address.</string>
     <string name="refused_secret_words">This is a recovery phrase, not an address: whoever knows it owns the wallet. The field was cleared — clear the phrase from the clipboard too.</string>
     <string name="refused_private_key">This is a private key, not an address: whoever knows it owns the wallet. The field was cleared — clear the key from the clipboard too.</string>
-    <string name="refused_extended_key">This is an extended key (xpub), not supported yet. Paste a single address.</string>
+    <string name="refused_extended_key">Coinfolio does not read this kind of account key. Keys of ordinary Bitcoin (xpub, ypub, zpub) and Litecoin (Ltub, Mtub) accounts will do. For Dogecoin and multisig add the addresses one by one.</string>
     <string name="refused_test_network">This is a test network address: its coins are worth nothing.</string>
     <string name="refused_hidden">This is a hidden Litecoin address (MWEB): only its owner can see the balance. Paste an ordinary one: it starts with ltc1, L or M.</string>
     <string name="refused_checksum">The address has a typo: its checksum does not match.</string>

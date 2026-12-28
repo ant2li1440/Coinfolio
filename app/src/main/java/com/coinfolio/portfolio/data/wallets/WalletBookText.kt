@@ -11,7 +11,7 @@ import org.json.JSONObject
  * a network is `{"network","holdings":[…],"unlisted"}` (`unlisted` when tokens the app does not know were found) or
  * `{"network","failure","last":{"at","holdings":[…]}}` (`last` when the node had answered before), and a holding is
  * `{"ticker","priceId","decimals","amount","contract"}`: `contract` for a token only, the amount written as a decimal
- * text, so that it comes back exactly.
+ * text, so that it comes back exactly. Beside `holdings` stands `"used":[…]`, an account's addresses, when it has any.
  *
  * Version 2 had no `last` and no `contract`: a token of it is one of [Tokens], the only ones then read, and gets its
  * contract by its ticker. Version 1 was version 2 without an address's `wallet` ([Wallet.id]): each address is one of
@@ -68,7 +68,7 @@ internal object WalletBookText {
                 when (n) {
                     is NetworkReading.Read ->
                         json.put("holdings", HoldingsText.encode(n.holdings))
-                            .put("unlisted", n.unlisted.takeIf { it > 0 })
+                            .put("unlisted", n.unlisted.takeIf { it > 0 }).put("used", HoldingsText.used(n.used))
                     is NetworkReading.Failed ->
                         json.put("failure", n.message).put("last", n.last?.let { HoldingsText.encode(it) })
                 }
@@ -85,7 +85,8 @@ internal object WalletBookText {
                 val last = n.optJSONObject("last")?.let { HoldingsText.last(it, network) }
                 NetworkReading.Failed(network, n.getString("failure"), last)
             } else {
-                NetworkReading.Read(network, HoldingsText.decode(holdings, network), n.optInt("unlisted"))
+                val known = HoldingsText.decode(holdings, network)
+                NetworkReading.Read(network, known, n.optInt("unlisted"), HoldingsText.used(n))
             }
         },
     )
@@ -93,10 +94,19 @@ internal object WalletBookText {
 
 /** The coins of a network in the text of a [WalletBookText]. */
 private object HoldingsText {
-    fun encode(last: LastRead): JSONObject = JSONObject().put("at", last.at).put("holdings", encode(last.holdings))
+    fun encode(last: LastRead): JSONObject =
+        JSONObject().put("at", last.at).put("holdings", encode(last.holdings)).put("used", used(last.used))
 
     fun last(json: JSONObject, network: Network) =
-        LastRead(json.getLong("at"), decode(json.getJSONArray("holdings"), network))
+        LastRead(json.getLong("at"), decode(json.getJSONArray("holdings"), network), used(json))
+
+    /** An account's addresses, written only when there are any. */
+    fun used(addresses: List<String>): JSONArray? = addresses.takeIf { it.isNotEmpty() }?.let { JSONArray(it) }
+
+    fun used(json: JSONObject): List<String> {
+        val array = json.optJSONArray("used") ?: return emptyList()
+        return (0 until array.length()).map { array.getString(it) }
+    }
 
     fun encode(holdings: List<Holding>) = JSONArray(
         holdings.map { h ->

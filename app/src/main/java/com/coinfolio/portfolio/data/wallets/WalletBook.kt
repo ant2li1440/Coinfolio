@@ -10,7 +10,10 @@ data class FollowedAddress(
     val address: String,
     val kind: AddressKind,
     val wallet: Wallet = Wallet.OTHER,
-)
+) {
+    /** Whether [address] is the public key of a whole account and not a single address. */
+    val isAccount: Boolean get() = AccountKey.looks(address)
+}
 
 /** What one network showed for an address. */
 sealed interface NetworkReading {
@@ -19,12 +22,19 @@ sealed interface NetworkReading {
     /** What the address holds on the network as last known: read now, or before the node failed. */
     val held: List<Holding>
 
+    /** Of an account ([AccountKey]), its addresses that were ever paid to, as last known; of an address, none. */
+    val used: List<String>
+
     /**
      * The [holdings] the network's node gave, and how many other tokens ([unlisted]) it found that the app does not
      * know: they have no reliable price, and many are sent unasked to advertise a fraud.
      */
-    data class Read(override val network: Network, val holdings: List<Holding>, val unlisted: Int = 0) :
-        NetworkReading {
+    data class Read(
+        override val network: Network,
+        val holdings: List<Holding>,
+        val unlisted: Int = 0,
+        override val used: List<String> = emptyList(),
+    ) : NetworkReading {
         override val held: List<Holding> get() = holdings
     }
 
@@ -35,11 +45,12 @@ sealed interface NetworkReading {
     data class Failed(override val network: Network, val message: String, val last: LastRead? = null) :
         NetworkReading {
         override val held: List<Holding> get() = last?.holdings.orEmpty()
+        override val used: List<String> get() = last?.used.orEmpty()
     }
 }
 
-/** The [holdings] a network's node gave at [at] (milliseconds since 1970), before it failed. */
-data class LastRead(val at: Long, val holdings: List<Holding>)
+/** The [holdings] a network's node gave at [at] (milliseconds since 1970), before it failed, and what was [used]. */
+data class LastRead(val at: Long, val holdings: List<Holding>, val used: List<String> = emptyList())
 
 /** What the networks of an address showed when it was last read, at [at] (milliseconds since 1970). */
 data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
@@ -59,7 +70,7 @@ data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
     /** What [network]'s node gave when it last answered, up to this reading; null if it never did. */
     private fun last(network: Network): LastRead? = when (val then = networks.firstOrNull { it.network == network }) {
         null -> null
-        is NetworkReading.Read -> LastRead(at, then.holdings)
+        is NetworkReading.Read -> LastRead(at, then.holdings, then.used)
         is NetworkReading.Failed -> then.last
     }
 }
@@ -86,7 +97,7 @@ class WalletBook(private val store: Store) {
         /** Not followed: the text is not a public address the app follows, for [refusal]. */
         data class NotAnAddress(val refusal: Refusal) : Follow
 
-        /** Not followed: the address is followed already, as [address]. */
+        /** Not followed: it is followed already, as [address] or as one of the account whose key that is. */
         data class AlreadyFollowed(val address: FollowedAddress) : Follow
 
         /** Not followed: the name is longer than [MAX_NAME] characters. */
@@ -114,7 +125,7 @@ class WalletBook(private val store: Store) {
         if (check is AddressCheck.Refused) return Follow.NotAnAddress(check.refusal)
         val valid = check as AddressCheck.Valid
         val title = name.trim()
-        val same = book.addresses.firstOrNull { it.kind == valid.kind && it.address == valid.text }
+        val same = book.addresses.firstOrNull { it.covers(valid) }
         return when {
             same != null -> Follow.AlreadyFollowed(same)
             title.length > MAX_NAME -> Follow.NameTooLong
@@ -166,6 +177,12 @@ class WalletBook(private val store: Store) {
     @Synchronized fun forgetAll() {
         save(WalletBookText.Book(emptyList(), emptyMap()))
     }
+
+    /** Whether [other] is this address, its account's key written otherwise, or one of that account's addresses. */
+    private fun FollowedAddress.covers(other: AddressCheck.Valid): Boolean = kind == other.kind && (
+        address == other.text || AccountKey.same(address, other.text) ||
+            book.readings[id]?.networks.orEmpty().any { other.text in it.used }
+        )
 
     private fun save(changed: WalletBookText.Book) {
         store.write(WalletBookText.encode(changed))

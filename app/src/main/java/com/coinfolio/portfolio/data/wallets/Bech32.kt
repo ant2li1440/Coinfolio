@@ -50,12 +50,23 @@ internal class Bech32 private constructor() {
         }
 
         /** [bytes] in Bech32 after [hrp]. */
-        fun encode(hrp: String, bytes: ByteArray): String {
+        fun encode(hrp: String, bytes: ByteArray): String = written(hrp, words(bytes), BECH32_SUM)
+
+        /** The segwit address of [hrp] that pays to [program] of witness [version]. */
+        fun segwit(hrp: String, version: Int, program: ByteArray): String =
+            written(hrp, listOf(version) + words(program), if (version == 0) BECH32_SUM else BECH32M_SUM)
+
+        /** [bytes] regrouped into words of 5 bits, the last filled with zeros. */
+        private fun words(bytes: ByteArray): List<Int> {
             val bits = bytes.flatMap { byte -> (BYTE_BITS - 1 downTo 0).map { byte.toInt() shr it and 1 } }
-            val words = bits.chunked(GROUP) { group ->
+            return bits.chunked(GROUP) { group ->
                 (0 until GROUP).fold(0) { word, place -> word * 2 + (group.getOrNull(place) ?: 0) }
             }
-            val sum = polymod(hrp, words + List(CHECKSUM) { 0 }) xor BECH32_SUM
+        }
+
+        /** [words] after [hrp], with the checksum that ends in [constant]. */
+        private fun written(hrp: String, words: List<Int>, constant: Int): String {
+            val sum = polymod(hrp, words + List(CHECKSUM) { 0 }) xor constant
             val check = (CHECKSUM - 1 downTo 0).map { sum shr GROUP * it and GROUP_MASK }
             return hrp + SEPARATOR + (words + check).map { CHARSET[it] }.joinToString("")
         }

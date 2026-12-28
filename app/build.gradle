@@ -201,6 +201,8 @@ dependencies {
     implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
     implementation 'androidx.work:work-runtime:2.9.1'
+    // The curve and the hash that a Bitcoin account's addresses are worked out with (ExtendedKey).
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
     implementation 'com.google.guava:guava:33.3.1-android'
     implementation 'androidx.documentfile:documentfile:1.0.1'
     // New screens are written in Kotlin with Jetpack Compose and embedded one by one.

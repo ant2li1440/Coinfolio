@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
 import java.math.BigInteger
-import java.security.MessageDigest
 
 /**
  * Base58, the alphabet of Bitcoin's older addresses and keys, of the networks that took them over, and of Solana's
@@ -46,14 +45,16 @@ internal class Base58 private constructor() {
             return digits.reverse().toString()
         }
 
+        /** [payload] in Base58Check. */
+        fun encodeChecked(payload: ByteArray): String =
+            encode(payload + Hashes.sha256(Hashes.sha256(payload)).copyOf(CHECK))
+
         /** The payload of Base58Check [text] in [alphabet]; null when it is not Base58 or its checksum is wrong. */
         fun decodeChecked(text: String, alphabet: String = BITCOIN): ByteArray? {
             val bytes = decode(text, alphabet)?.takeIf { it.size > CHECK } ?: return null
             val payload = bytes.copyOf(bytes.size - CHECK)
-            val sum = sha256(sha256(payload))
+            val sum = Hashes.sha256(Hashes.sha256(payload))
             return payload.takeIf { (0 until CHECK).all { bytes[payload.size + it] == sum[it] } }
         }
-
-        private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
     }
 }

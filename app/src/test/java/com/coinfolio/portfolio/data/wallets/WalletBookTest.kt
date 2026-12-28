@@ -59,7 +59,7 @@ class WalletBookTest {
         val results = listOf(
             book.follow((List(11) { "abandon" } + "about").joinToString(" "), "Seed"),
             book.follow(PRIVATE_KEY, "Key"),
-            book.follow(XPUB, ""),
+            book.follow(DOGECOIN_ACCOUNT, ""),
             book.follow("  ", ""),
             book.follow("vitalik.eth", ""),
         )
@@ -91,6 +91,27 @@ class WalletBookTest {
         )
         assertEquals(listOf(evm, segwit), book.addresses())
         assertEquals(2, store.writes)
+    }
+
+    /** An account's key written otherwise is the same account, and its addresses are counted with it. */
+    @Test fun anAccountAndItsAddressesAreNotFollowedTwice() {
+        val book = WalletBook(Memory())
+        val account = (book.follow(XPUB, "Trezor") as WalletBook.Follow.Followed).address
+        assertTrue(account.isAccount)
+        val used = "1JAd7XCBzGudGpJQSDSfpmJhiygtLQWaGL"
+        val read = NetworkReading.Read(
+            Network.BITCOIN,
+            listOf(holding("BTC", "bitcoin", BTC_DECIMALS, "0.5")),
+            used = listOf(used, SEGWIT),
+        )
+        book.keep(account, AddressReading(AT, listOf(read)))
+        val already = WalletBook.Follow.AlreadyFollowed(account)
+        assertEquals(List(3) { already }, listOf("wpkh($XPUB)", used, SEGWIT_UPPER).map { book.follow(it, "") })
+
+        // Its explorer failed since: the addresses known before are still its own.
+        book.keep(account, AddressReading(AT + MINUTE, listOf(NetworkReading.Failed(Network.BITCOIN, "HTTP 429"))))
+        assertEquals(already, book.follow(used, ""))
+        assertTrue(book.follow("16hgR6bjr99X6NhrsWuDR6NLpCLEacUNk", "") is WalletBook.Follow.Followed)
     }
 
     @Test fun aNameIsAtMostFortyCharacters() {
@@ -154,6 +175,7 @@ class WalletBookTest {
     @Test fun theBookComesBackFromItsText() {
         val store = Memory()
         val book = WalletBook(store)
+        val account = (book.follow(XPUB, "", Wallet.TREZOR) as WalletBook.Follow.Followed).address
         val evm = (book.follow(EVM, "Ledger", Wallet.LEDGER) as WalletBook.Follow.Followed).address
         val solana = (book.follow(SOLANA, "", Wallet.PHANTOM) as WalletBook.Follow.Followed).address
         book.follow(SEGWIT, "Never read")
@@ -181,16 +203,27 @@ class WalletBookTest {
             AT,
             listOf(NetworkReading.Read(Network.SOLANA, listOf(holding("SOL", "solana", SOL_DECIMALS, "0.000000000")))),
         )
+        val bitcoin = listOf(holding("BTC", "bitcoin", BTC_DECIMALS, "0.5"))
+        val accountReading = AddressReading(
+            AT,
+            listOf(
+                NetworkReading.Read(Network.BITCOIN, bitcoin, used = listOf(SEGWIT)),
+                NetworkReading.Failed(Network.LITECOIN, "HTTP 429", LastRead(AT, bitcoin, listOf(SEGWIT, SOLANA))),
+            ),
+        )
         book.keep(evm, evmReading)
         book.keep(solana, solanaReading)
+        book.keep(account, accountReading)
 
         val again = WalletBook(Memory(store.text))
 
         assertEquals(book.addresses(), again.addresses())
-        assertEquals(listOf(Wallet.LEDGER, Wallet.PHANTOM, Wallet.OTHER), again.addresses().map { it.wallet })
+        val wallets = listOf(Wallet.TREZOR, Wallet.LEDGER, Wallet.PHANTOM, Wallet.OTHER)
+        assertEquals(wallets, again.addresses().map { it.wallet })
         assertEquals(evmReading, again.reading(evm.id))
         assertEquals(solanaReading, again.reading(solana.id))
-        assertNull(again.reading("3"))
+        assertEquals(accountReading, again.reading(account.id))
+        assertNull(again.reading("4"))
         val bnb = (again.reading(evm.id)?.networks?.get(3) as NetworkReading.Read).holdings.single().amount
         assertEquals("0.000000000000000000", bnb.toPlainString())
     }
@@ -463,6 +496,8 @@ class WalletBookTest {
         const val PRIVATE_KEY = "0c28fca386c7a227600b2fe50b7cae11ec86d3bf1fbe471be89827e19d72aa1d"
         const val XPUB = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8" +
             "YtGqsefD265TMg7usUDFdp6W1EGMcet8"
+        const val DOGECOIN_ACCOUNT = "dgub8rEKTxrrgkmp92G8ap55poBueveh623asy6d6pA88j3HGAP68zpdXZFzv9n6DRZkd7v1GJQC" +
+            "RjvVaDsBzXeoq7a8zj5SNnvFTPWzmbLLc2B"
 
         /** 2^256 − 1 wei: the most a node can answer. */
         const val LARGEST_ETH = "115792089237316195423570985008687907853269984665640564039457.584007913129639935"

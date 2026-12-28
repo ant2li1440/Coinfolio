@@ -16,7 +16,10 @@ internal object SecretTexts {
     private val HEX_KEY = Regex("\\p{XDigit}{64}")
     private val KEY_PAIR = Regex("\\[\\s*\\d{1,3}(\\s*,\\s*\\d{1,3}){63}\\s*]")
 
-    /** Extended private keys: Bitcoin's (xprv and its kin), Litecoin's (Ltpv, Mtpv) and Dogecoin's (dgpv). */
+    /**
+     * Extended private keys: Bitcoin's (xprv and its kin), Litecoin's (Ltpv, Mtpv) and Dogecoin's (dgpv), alone or
+     * within a descriptor («wpkh(xprv…)»).
+     */
     private val EXTENDED = Regex("([xyzYZtuv]prv|[LM]tpv|dgpv)[1-9A-HJ-NP-Za-km-z]{107}")
 
     /** The XRP Ledger's seeds: a family seed, and one of the newer kind of keys. */
@@ -50,7 +53,7 @@ internal object SecretTexts {
      * Whether [text] is a private key of a network whose addresses are followed: 64 hex digits, a key file's 64
      * numbers, an extended private key, WIF, Solana's secret key, the XRP Ledger's seeds and secret numbers.
      */
-    fun isKey(text: String): Boolean = LOOKS.any { it.matches(text) } ||
+    fun isKey(text: String): Boolean = LOOKS.any { it.matches(text) } || EXTENDED.containsMatchIn(text) ||
         NUMBER.findAll(text).map { it.value.length }.toList() == List(XRP_ROWS) { XRP_ROW } ||
         isKeyBytes(Base58.decode(text))
 

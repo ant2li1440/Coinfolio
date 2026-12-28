@@ -91,6 +91,7 @@ class WalletsScreenTest {
     private var solanaFails = false
     private var solana = "0"
     private var unlisted = 0
+    private var accountAddresses = emptyList<String>()
 
     /** Where the nodes are asked: they answer only when the test lets them. */
     private val nodes = StandardTestDispatcher()
@@ -129,7 +130,10 @@ class WalletsScreenTest {
     /** What each address holds: Bitcoin some BTC, the Ethereum kind ETH on two networks, ARB without a price, an empty
      * USDC balance, and Base not answering; Solana nothing at all. */
     private fun shows(address: FollowedAddress): AddressReading = when (address.kind) {
-        AddressKind.BITCOIN -> AddressReading(now, listOf(read(Network.BITCOIN, Network.BITCOIN.coin to "0.5")))
+        AddressKind.BITCOIN -> AddressReading(
+            now,
+            listOf(read(Network.BITCOIN, Network.BITCOIN.coin to "0.5").copy(used = accountAddresses)),
+        )
         AddressKind.EVM -> AddressReading(
             now,
             listOf(
@@ -554,6 +558,21 @@ class WalletsScreenTest {
         assertTrue(shown().contains(Formats.money(0.5 * BTC_USD)))
     }
 
+    /** The key of a whole account shows only its ends, and how many of its addresses were ever paid to. */
+    @Test fun anAccountIsShownByTheEndsOfItsKeyAndTheNumberOfItsAddresses() {
+        follow(ACCOUNT, wallet = Wallet.TREZOR)
+        accountAddresses = listOf("bc1qannfxke2tfd4l7vhepehpvt05y83v3qsf6nfkk", GENESIS)
+        val before = shown(WalletGroup.HARDWARE)
+        assertTrue(before.toString(), before.containsAll(listOf("zpub6r…GagT", "BITCOIN · СЧЁТ", "zpub6rsz…GagT")))
+        answer()
+        val after = shown(WalletGroup.HARDWARE)
+        assertTrue(after.toString(), after.contains("BITCOIN · СЧЁТ, 2 АДРЕСА"))
+        assertTrue(after.toString(), (before + after).none { ACCOUNT in it })
+
+        assertTrue(UiNodes.find(page(WalletGroup.HARDWARE), "Переименовать «zpub6r…GagT»")!!.click())
+        assertEquals("zpub6rsz…GagT", DialogForms.texts(question()).first())
+    }
+
     /** A text that is an address on Sui, Aptos or Starknet, or a private key, is followed only as its owner says. */
     @Test fun anAddressThatMayBeAKeyIsFollowedOnTheNetworkChosen() {
         val form = followForm()
@@ -727,6 +746,8 @@ class WalletsScreenTest {
         const val ETH_USD = 3_150.25
         const val SOL_USD = 210.5
         const val EUR_PER_USD = 0.92
+        const val ACCOUNT = "zpub6rszzdAK6RuafeRwyN8z1cgWcXCuKbLmjjfnrW4fWKtcoXQ8787214pNJjnBG5UATyghuNzjn6L" +
+            "fp5k5xymrLFJnCy46bMYJPyZsbpFGagT"
         const val GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
         const val EVM = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
         const val SOLANA = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
