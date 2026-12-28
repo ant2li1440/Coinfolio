@@ -6,6 +6,7 @@ import com.coinfolio.portfolio.AppLanguage
 import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.DailySummary
 import com.coinfolio.portfolio.Formats
+import com.coinfolio.portfolio.HomeSection
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
 import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
 
@@ -27,6 +28,8 @@ data class SettingsSnapshot(
     val usageStats: Boolean = false,
     /** The app is opened only by the owner the phone recognised ([AppLock]). */
     val appLock: Boolean = false,
+    /** How many sections the user has taken off the home page ([HomeSection]). */
+    val hiddenSections: Int = 0,
 )
 
 /**
@@ -51,6 +54,7 @@ open class SettingsRepository(
         crashReports = crashReportsOn(),
         usageStats = usageStatsOn(),
         appLock = AppLock.isOn(context),
+        hiddenSections = hiddenSections().size,
     )
 
     // ------------------------------------------------------------------ display
@@ -82,6 +86,20 @@ open class SettingsRepository(
     open fun eyeKeepsPercents(): Boolean = device.getBoolean(KEY_EYE_KEEPS_PERCENTS, false)
 
     open fun setEyeKeepsPercents(on: Boolean) { device.edit().putBoolean(KEY_EYE_KEEPS_PERCENTS, on).apply() }
+
+    // ------------------------------------------------------------------ the home page
+
+    /** The sections the user has taken off the home page; none until they do. */
+    open fun hiddenSections(): Set<HomeSection> {
+        val names = device.getStringSet(KEY_HIDDEN_SECTIONS, null).orEmpty()
+        return HomeSection.entries.filter { it.page in names }.toSet()
+    }
+
+    /** The row of [section] is on the home page while it has something to show ([on]), or never. */
+    open fun showSection(section: HomeSection, on: Boolean) {
+        val hidden = if (on) hiddenSections() - section else hiddenSections() + section
+        device.edit().putStringSet(KEY_HIDDEN_SECTIONS, hidden.map { it.page }.toSet()).apply()
+    }
 
     // ------------------------------------------------------------------ collectibles
 
@@ -171,5 +189,6 @@ open class SettingsRepository(
         const val KEY_EYE_KEEPS_PERCENTS = "eyeKeepsPercents"
         const val KEY_UNLOCK_REMINDERS = "unlockReminders"
         const val KEY_NFT_PICTURES = "nftPictures"
+        const val KEY_HIDDEN_SECTIONS = "hiddenSections"
     }
 }

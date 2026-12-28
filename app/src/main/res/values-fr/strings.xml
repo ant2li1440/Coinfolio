@@ -1610,4 +1610,14 @@
     <string name="data_prices_note">Uniquement la liste des pièces et des devises, sans quantités ni montants.</string>
     <string name="data_reports">Rapports de plantage et statistiques</string>
     <string name="data_reports_note">Envoyés uniquement si vous les avez activés vous-même.</string>
+    <string name="sections">Rubriques</string>
+    <string name="sections_all">Toutes les rubriques</string>
+    <string name="sections_note">Une rubrique apparaît à l’accueil quand elle a quelque chose à montrer. Désactivez ici celles dont vous n’avez pas besoin.</string>
+    <string name="section_on_home">Afficher à l’accueil</string>
+    <string name="section_on_home_said">%1$s : afficher à l’accueil</string>
+    <string name="section_staking_note">Les pièces qui rapportent des intérêts sur les plateformes et dans les wallets.</string>
+    <string name="section_nfts_note">Les objets de collection des wallets connectés.</string>
+    <string name="section_unlocks_note">Les dates auxquelles les projets libèrent leurs pièces bloquées.</string>
+    <string name="sections_shown_all">Toutes affichées</string>
+    <string name="sections_hidden">Masquées : %1$d</string>
 </resources>

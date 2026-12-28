@@ -74,7 +74,7 @@ private fun Sold(sold: SoldCoins, c: KitColors, press: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(top = HEADING_GAP_DP.dp), verticalAlignment = KitCenterVertically) {
             KitLabel(appText(R.string.sold_coins), kitType(19.sp), c.ink, Modifier.weight(1f))
-            Link(sold.link, c, press) { sold.toggle.run() }
+            HomeLink(sold.link, c, press) { sold.toggle.run() }
         }
         for (row in sold.rows) KitLedgerRow(row.line, c, press) { row.open.run() }
     }
@@ -85,7 +85,7 @@ private fun Sold(sold: SoldCoins, c: KitColors, press: Boolean) {
  * little while held (AuroraMotion.press); a screen reader says its text.
  */
 @Composable
-private fun Link(text: String, c: KitColors, press: Boolean, tap: () -> Unit) {
+internal fun HomeLink(text: String, c: KitColors, press: Boolean, tap: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = pressScale(press, pressed)

@@ -63,6 +63,8 @@ final class HomeGraph {
             @Override public PagePart staking(){return HomeGraph.this.staking().entry();}
             @Override public PagePart nfts(){return HomeGraph.this.nfts().entry();}
             @Override public PagePart unlocks(){return HomeGraph.this.unlocks().entry();}
+            @Override public boolean shows(HomeSection section){return HomeGraph.this.sections().shows(section);}
+            @Override public PagePart allSections(){return HomeGraph.this.sections().link();}
             /** «Биржи и кошельки»: where exchanges and wallets are connected. */
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
@@ -142,6 +144,20 @@ final class HomeGraph {
             @Override public void redraw(){if(a.nav.showing("rewards"))a.requestRender();}
         });
         return stakingScreen;
+    }
+
+    /** «Разделы» and the link to it on the home page; created with the activity. */
+    private SectionsScreen sectionsScreen;
+
+    SectionsScreen sections(){
+        if(sectionsScreen==null)sectionsScreen=new SectionsScreen(a,new SectionsHost(){
+            @Override public WalletsLook look(){return pageLook();}
+            @Override public void open(String section){
+                a.nav.openOver(section);
+                a.render();
+            }
+        });
+        return sectionsScreen;
     }
 
     /** «NFT», the page of one and their row on the home page; created with the activity. */

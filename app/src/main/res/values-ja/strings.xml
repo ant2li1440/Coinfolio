@@ -1566,4 +1566,14 @@
     <string name="data_prices_note">送るのはコインと通貨の一覧のみで、数量や金額は含みません。</string>
     <string name="data_reports">クラッシュレポートと利用状況の統計</string>
     <string name="data_reports_note">ご自身でオンにした場合のみ送信されます。</string>
+    <string name="sections">セクション</string>
+    <string name="sections_all">すべてのセクション</string>
+    <string name="sections_note">セクションは、表示する内容があるとホームに表示されます。不要なものはここでオフにできます。</string>
+    <string name="section_on_home">ホームに表示</string>
+    <string name="section_on_home_said">%1$s：ホームに表示</string>
+    <string name="section_staking_note">取引所やウォレットで利息が付くコイン。</string>
+    <string name="section_nfts_note">接続したウォレットのコレクション品。</string>
+    <string name="section_unlocks_note">プロジェクトがロック中のコインを解除する日。</string>
+    <string name="sections_shown_all">すべて表示</string>
+    <string name="sections_hidden">非表示：%1$d</string>
 </resources>

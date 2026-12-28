@@ -33,8 +33,8 @@ import org.robolectric.annotation.GraphicsMode
  * Opens the app's pages one after another and tells which texts do not read whole: a text cut (a line wider than its
  * box, lines past the most it shows, a last line mostly below its box), a word or a number broken across two lines, an
  * amount shortened with «…». The home page, a coin's page, «История», «Аналитика», «Покупки», «Настройки», «Что
- * произошло сегодня», «Анализ», «Биржи», «Другие активы», a wallet's page, «Безопасность», «Стейкинг», «NFT» and
- * «Разлоки токенов».
+ * произошло сегодня», «Анализ», «Биржи», «Другие активы», a wallet's page, «Безопасность», «Разделы», «Стейкинг»,
+ * «NFT» and «Разлоки токенов».
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -235,7 +235,7 @@ abstract class EveryPage {
         val SECTIONS =
             listOf(
                 "purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other",
-                "connect/ledger", "wallet/1", "security",
+                "connect/ledger", "wallet/1", "security", "sections",
             )
     }
 }

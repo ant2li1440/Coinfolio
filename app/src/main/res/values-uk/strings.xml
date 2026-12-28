@@ -1632,4 +1632,14 @@
     <string name="data_prices_note">Лише список монет і валют, без кількості та сум.</string>
     <string name="data_reports">Звіти про збої та статистика</string>
     <string name="data_reports_note">Надсилаються, лише якщо ви самі їх увімкнули.</string>
+    <string name="sections">Розділи</string>
+    <string name="sections_all">Усі розділи</string>
+    <string name="sections_note">Розділ з’являється на головній, коли в ньому є що показати. Непотрібний можна вимкнути тут.</string>
+    <string name="section_on_home">Показувати на головній</string>
+    <string name="section_on_home_said">%1$s: показувати на головній</string>
+    <string name="section_staking_note">Монети, які приносять відсотки на біржах і в гаманцях.</string>
+    <string name="section_nfts_note">Колекційні токени підключених гаманців.</string>
+    <string name="section_unlocks_note">Дати, коли проєкти випустять заблоковані монети.</string>
+    <string name="sections_shown_all">Показано всі</string>
+    <string name="sections_hidden">Приховано: %1$d</string>
 </resources>

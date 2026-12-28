@@ -1566,4 +1566,14 @@
     <string name="data_prices_note">仅发送币种和货币列表，不含数量和金额。</string>
     <string name="data_reports">崩溃报告与使用统计</string>
     <string name="data_reports_note">仅在您自行开启后发送。</string>
+    <string name="sections">板块</string>
+    <string name="sections_all">全部板块</string>
+    <string name="sections_note">板块有内容可显示时会出现在主页上。不需要的可在此关闭。</string>
+    <string name="section_on_home">在主页显示</string>
+    <string name="section_on_home_said">%1$s：在主页显示</string>
+    <string name="section_staking_note">在交易所和钱包中产生利息的币。</string>
+    <string name="section_nfts_note">已连接钱包中的收藏类代币。</string>
+    <string name="section_unlocks_note">项目方释放锁定代币的日期。</string>
+    <string name="sections_shown_all">全部显示</string>
+    <string name="sections_hidden">已隐藏：%1$d</string>
 </resources>

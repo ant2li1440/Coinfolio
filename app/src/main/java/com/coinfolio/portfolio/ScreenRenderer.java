@@ -192,6 +192,9 @@ final class ScreenRenderer {
         } else if ("unlock".equals(section)) {
             header.addBack(parts, text(R.string.unlocks));
             parts.add(pages.unlocks().coin());
+        } else if (SectionsScreen.PAGE.equals(section)) {
+            header.addBack(parts, text(R.string.sections));
+            parts.add(pages.sections().part());
         } else if ("security".equals(section)) {
             header.addBack(parts, text(R.string.security));
             parts.add(pages.security().part());

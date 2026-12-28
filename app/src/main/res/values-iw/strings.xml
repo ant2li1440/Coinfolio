@@ -1610,4 +1610,14 @@
     <string name="data_prices_note">רק רשימת המטבעות (כולל מטבעות התשלום), בלי כמויות ובלי סכומים.</string>
     <string name="data_reports">דוחות קריסה ונתוני שימוש</string>
     <string name="data_reports_note">נשלחים רק אם הופעלו על ידך.</string>
+    <string name="sections">מדורים</string>
+    <string name="sections_all">כל המדורים</string>
+    <string name="sections_note">מדור מופיע במסך הראשי כשיש בו מה להציג. מדור שאינו נחוץ אפשר לכבות כאן.</string>
+    <string name="section_on_home">הצגה במסך הראשי</string>
+    <string name="section_on_home_said">%1$s: הצגה במסך הראשי</string>
+    <string name="section_staking_note">מטבעות שמניבים ריבית בבורסות ובארנקים.</string>
+    <string name="section_nfts_note">טוקנים לאספנים מהארנקים המחוברים.</string>
+    <string name="section_unlocks_note">התאריכים שבהם פרויקטים משחררים מטבעות נעולים.</string>
+    <string name="sections_shown_all">הכול מוצג</string>
+    <string name="sections_hidden">מוסתרים: %1$d</string>
 </resources>

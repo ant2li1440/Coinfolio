@@ -1610,4 +1610,14 @@
     <string name="data_prices_note">Somente a lista de moedas e divisas, sem quantidades nem valores.</string>
     <string name="data_reports">Relatórios de falhas e estatísticas</string>
     <string name="data_reports_note">Só são enviados se você os tiver ativado.</string>
+    <string name="sections">Seções</string>
+    <string name="sections_all">Todas as seções</string>
+    <string name="sections_note">Uma seção aparece na tela inicial quando tem algo para mostrar. Desative aqui as que você não precisa.</string>
+    <string name="section_on_home">Mostrar na tela inicial</string>
+    <string name="section_on_home_said">%1$s: mostrar na tela inicial</string>
+    <string name="section_staking_note">Moedas que rendem juros em corretoras e carteiras.</string>
+    <string name="section_nfts_note">Colecionáveis das suas carteiras conectadas.</string>
+    <string name="section_unlocks_note">Os dias em que os projetos liberam as moedas bloqueadas.</string>
+    <string name="sections_shown_all">Todas visíveis</string>
+    <string name="sections_hidden">Ocultas: %1$d</string>
 </resources>

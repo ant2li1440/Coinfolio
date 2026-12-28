@@ -87,7 +87,13 @@ final class Navigator {
     boolean underPortfolio() {
         return assetHistoryCoin != null || "history".equals(selectedSection) || "today".equals(selectedSection)
                 || "insights".equals(selectedSection) || "exchanges".equals(selectedSection)
-                || "other".equals(selectedSection) || staking() || collectibles() || unlocks() || account();
+                || "other".equals(selectedSection) || staking() || collectibles() || unlocks() || sections()
+                || account();
+    }
+
+    /** «Разделы». */
+    private boolean sections() {
+        return SectionsScreen.PAGE.equals(selectedSection);
     }
 
     /** «Стейкинг», or the history of the rewards over it. */
@@ -123,7 +129,8 @@ final class Navigator {
     boolean subpage() {
         return "today".equals(selectedSection) || "insights".equals(selectedSection)
                 || "exchanges".equals(selectedSection) || "other".equals(selectedSection)
-                || staking() || collectibles() || unlocks() || "security".equals(selectedSection) || account();
+                || staking() || collectibles() || unlocks() || sections() || "security".equals(selectedSection)
+                || account();
     }
 
     /** [section] is on display, with no coin page or coin history over it. */

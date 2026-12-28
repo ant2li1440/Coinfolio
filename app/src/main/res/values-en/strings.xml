@@ -1653,4 +1653,14 @@
     <string name="data_prices_note">Only the list of coins and currencies, without quantities or amounts.</string>
     <string name="data_reports">Crash reports and usage statistics</string>
     <string name="data_reports_note">Sent only if you turned them on yourself.</string>
+    <string name="sections">Sections</string>
+    <string name="sections_all">All sections</string>
+    <string name="sections_note">A section appears on the home page when it has something to show. Turn off the ones you don’t need here.</string>
+    <string name="section_on_home">Show on the home page</string>
+    <string name="section_on_home_said">%1$s: show on the home page</string>
+    <string name="section_staking_note">Coins that earn interest on exchanges and in wallets.</string>
+    <string name="section_nfts_note">Collectibles in your connected wallets.</string>
+    <string name="section_unlocks_note">The days when projects release their locked coins.</string>
+    <string name="sections_shown_all">All shown</string>
+    <string name="sections_hidden">Hidden: %1$d</string>
 </resources>

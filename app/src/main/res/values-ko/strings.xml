@@ -1566,4 +1566,14 @@
     <string name="data_prices_note">코인과 통화 목록만 보내며, 수량이나 금액은 보내지 않습니다.</string>
     <string name="data_reports">오류 보고서 및 사용 통계</string>
     <string name="data_reports_note">직접 켠 경우에만 전송됩니다.</string>
+    <string name="sections">메뉴</string>
+    <string name="sections_all">모든 메뉴</string>
+    <string name="sections_note">메뉴는 표시할 내용이 있을 때 홈에 나타납니다. 필요 없는 메뉴는 여기에서 끌 수 있습니다.</string>
+    <string name="section_on_home">홈에 표시</string>
+    <string name="section_on_home_said">%1$s: 홈에 표시</string>
+    <string name="section_staking_note">거래소와 지갑에서 이자를 받는 코인입니다.</string>
+    <string name="section_nfts_note">연결한 지갑의 수집품 토큰입니다.</string>
+    <string name="section_unlocks_note">프로젝트가 잠긴 코인을 푸는 날짜입니다.</string>
+    <string name="sections_shown_all">모두 표시</string>
+    <string name="sections_hidden">숨김: %1$d</string>
 </resources>
