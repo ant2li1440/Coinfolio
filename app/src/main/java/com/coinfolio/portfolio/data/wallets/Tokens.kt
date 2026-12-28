@@ -7,10 +7,10 @@ package com.coinfolio.portfolio.data.wallets
 data class Token(val network: Network, val contract: String, val coin: Coin)
 
 /**
- * The tokens looked for at a followed address besides the network's own coin: the most held dollar coins, bitcoin
- * and ether wrapped as tokens, and a few large tokens of each network. A token not on this list is not seen: the app
- * asks a network only about these. Contracts and decimals are as CoinGecko lists them (TokensTest compares them);
- * a token bridged from another network is valued at the price of the coin it stands for.
+ * The tokens [TokenCatalogue] puts first on their networks, chosen by hand: the most held dollar coins, bitcoin and
+ * ether wrapped as tokens, and a few large tokens. Contracts and decimals are as CoinGecko lists them (TokensTest
+ * compares them); a token bridged from another network is valued at the price of the coin it stands for, which more
+ * price providers know than the bridged token. Up to version 2 of the book ([WalletBookText]) only these were read.
  */
 object Tokens {
     private val ETHEREUM = with(Network.ETHEREUM) {

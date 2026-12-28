@@ -1,0 +1,54 @@
+[ETHEREUM]
+0xdac17f958d2ee523a2206206994597c13d831ec7	USDT	tether	6
+0x1f9840a85d5af5bf1d1762f925bdaddc4201f984	UNI	uniswap	18
+0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce	SHIB	shiba-inu	18
+0x6982508145454ce325ddbe47a25d4ec3d2311933	PEPE	pepe	18
+[ARBITRUM]
+0x0c880f6761f1af8d9aa9c466984b80dab9a8c9e8	PENDLE	pendle	18
+0xfc5a1a6eb076a2c7ad06ed22c90d7e710e35ad0a	GMX	gmx	18
+[BASE]
+0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee	AERO	aero	18
+0x0b3e328455c4059eeb9e3f84b5543f74e24e7e1b	VIRTUAL	virtual-protocol	18
+0x940181a94a35a4569e4529a3cdfb74e38fd98631	AERO	aerodrome-finance	18
+[BSC]
+0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82	CAKE	pancakeswap-token	18
+[POLYGON]
+0x3c499c542cef5e3811e1192ce70d8cc03d5c3359	USDC	usd-coin	6
+0x53e0bca35ec356bd5dddfebbd1fc0fd03fabad39	LINK	chainlink	18
+0x06e8bde95be4ce5cb1134bd47ad18a79ffb35822	UNI	uniswap	18
+0x99af3eea856556646c98c8b9b2548fe815240750	PYUSD	paypal-usd	6
+0x2893ef551b6dd69f661ac00f11d93e5dc5dc0e99	BUIDL	blackrock-usd-institutional-digital-liquidity-fund	6
+0x272ea767712cc4839f4a27ee35eb73116158c8a2	EURSAFO	spiko-amundi-overnight-swap-fund-eur	5
+[OPTIMISM]
+0x0b2c639c533813f4aa9d7837caf62653d097ff85	USDC	usd-coin	6
+0x350a791bfc2c21f9ed5d10980dad2e2638ffa7f6	LINK	chainlink	18
+0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34	USDE	ethena-usde	18
+0x8d58c0c60b8d6b88fa98b291a646db34d0f98258	RLUSD	ripple-usd	18
+0x6fd9d7ad17242c41f7131d257212c54a0e816691	UNI	uniswap	18
+0xa1cdab15bba75a80df4089cafba013e376957cf5	BUIDL	blackrock-usd-institutional-digital-liquidity-fund	6
+[AVALANCHE]
+0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7	USDT	tether	6
+0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e	USDC	usd-coin	6
+0x5947bb275c521040051d82396192181b413227a3	LINK	chainlink	18
+0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34	USDE	ethena-usde	18
+0x8ebaf22b6f053dffeaf46f4dd9efa95d89ba8580	UNI	uniswap	18
+0x53fc82f14f009009b440a706e31c9021e1196a2f	BUIDL	blackrock-usd-institutional-digital-liquidity-fund	6
+[LINEA]
+0xa18152629128738a5c081eb226335fed4b9c95e9	LINK	chainlink	18
+0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34	USDE	ethena-usde	18
+0x0d1e753a25ebda689453309112904807625befbe	CAKE	pancakeswap-token	18
+0xc7346783f5e645aa998b106ef9e7f499528673d8	FRXUSD	frax-usd	18
+0x10f04e61bd6019d6c9b0bf4907e805a64b92ee3e	1INCH	1inch	18
+0xaca92e438df0b2401ff60da7e4337b687a2435da	MUSD	metamask-usd	6
+[ZKSYNC]
+0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4	USDC	usd-coin	6
+0x52869bae3e091e36b0915941577f2d47d8d8b534	LINK	chainlink	18
+0x39fe7a0dacce31bd90418e3e659fb0b5f0b3db0d	USDE	ethena-usde	18
+0x686b311f82b407f0be842652a98e5619f64cc25f	ENA	ethena	18
+0x3a287a06c66f9e95a56327185ca2bdf5f031cecd	CAKE	pancakeswap-token	18
+0xac4de1e9a9e83524f24af77972dd39d588de8164	PC0000031	tradable-na-rent-financing-platform-sstn	6
+[SOLANA]
+Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB	USDT	tether	6
+EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v	USDC	usd-coin	6
+[FUTURE]
+0x01	FUT	future	18

@@ -3,33 +3,42 @@ package com.coinfolio.portfolio.data.wallets
 import java.io.IOException
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Reads what an address holds on Solana from Solana's public node: SOL (`getBalance`) and, for each listed token, the
- * address's accounts of that token (`getTokenAccountsByOwner` with the token's mint). The calls go one after another,
- * not in one batch: the public node refuses batches of them (HTTP 429) but answers the same calls one by one, and
- * asking by mint rather than for every token account keeps each answer small. The node only learns the public
- * address. Amounts are exact; an answer that does not make sense is an [IOException], never a made-up amount.
+ * Reads what an address holds on Solana from Solana's public node: SOL (`getBalance`) and every token account of the
+ * address (`getTokenAccountsByOwner`), of the older token program and then of the newer, Token-2022. The calls go one
+ * after another, not in one batch: the public node refuses batches of them (HTTP 429). Of each account only its first
+ * bytes are asked for: the token's mint, the owner and the amount, laid out alike by both programs. A token
+ * [catalogue] knows is a holding; the others are only counted. The node only learns the public address. Amounts are
+ * exact; an answer that does not make sense is an [IOException], never a made-up amount.
  */
-class SolanaReader(private val transport: WalletTransport) {
+class SolanaReader(private val transport: WalletTransport, private val catalogue: TokenCatalogue) {
     /**
-     * What [address] (an address [WalletAddresses] accepted as Solana's) holds: SOL first, then each token of
-     * [Tokens.of] Solana in that order, zero amounts included.
+     * What [address] (an address [WalletAddresses] accepted as Solana's) holds: SOL first, even when it holds none,
+     * then each token of [catalogue] that it holds, in the catalogue's order, and how many tokens are not known.
      */
-    fun read(address: String): List<Holding> {
+    fun read(address: String): NetworkReading.Read {
         val solana = AddressCheck.Valid(AddressKind.SOLANA, address)
         require(WalletAddresses.check(address) == solana) { "Not a Solana address" }
         val sol = Network.SOLANA.coin
-        val lamports = whole(ask(0, "getBalance", "\"$address\",$CONFIRMED"), "the balance", Number::class.java)
-        return listOf(Holding(sol, BigDecimal(lamports, sol.decimals))) +
-            Tokens.of(Network.SOLANA).mapIndexed { index, token ->
-                val params = "\"$address\",{\"mint\":\"${token.contract}\"},{\"encoding\":\"jsonParsed\",$COMMITMENT}"
-                val accounts = ask(index + 1, "getTokenAccountsByOwner", params)
-                Holding(token.coin, BigDecimal(units(accounts, address, token), token.coin.decimals), token.contract)
-            }
+        val lamports = lamports(ask(0, "getBalance", "\"$address\",{$COMMITMENT}"))
+        val held = PROGRAMS.flatMapIndexed { index, program ->
+            val params = "\"$address\",{\"programId\":\"$program\"},{\"encoding\":\"base64\",$SLICE,$COMMITMENT}"
+            accounts(ask(index + 1, "getTokenAccountsByOwner", params), address)
+        }.groupingBy { it.first }.fold(BigInteger.ZERO) { sum, (_, units) -> sum + units }
+            .filterValues { it.signum() > 0 }
+        val holdings = catalogue.of(Network.SOLANA).mapNotNull { token ->
+            held[token.contract]?.let { Holding(token.coin, BigDecimal(it, token.coin.decimals), token.contract) }
+        }
+        return NetworkReading.Read(
+            Network.SOLANA,
+            listOf(Holding(sol, BigDecimal(lamports, sol.decimals))) + holdings,
+            unlisted = held.size - holdings.size,
+        )
     }
 
     /** The `value` of the result of one call, asked on its own. */
@@ -44,27 +53,27 @@ class SolanaReader(private val transport: WalletTransport) {
         }
     }
 
-    /** All [token] that [owner]'s [accounts] of that token hold, in the token's smallest units. */
-    private fun units(accounts: Any, owner: String, token: Token): BigInteger = parsing(token.coin.ticker) {
-        check(accounts is JSONArray) { "no list of accounts" }
-        (0 until accounts.length()).fold(BigInteger.ZERO) { sum, i ->
-            val info = accounts.getJSONObject(i).getJSONObject("account").getJSONObject("data")
-                .getJSONObject("parsed").getJSONObject("info")
-            val amount = info.getJSONObject("tokenAmount")
-            check(info.getString("mint") == token.contract) { "an account of another token" }
-            check(info.getString("owner") == owner) { "an account of another owner" }
-            check(amount.getInt("decimals") == token.coin.decimals) { "another number of decimals" }
-            sum + whole(amount.get("amount"), "an amount", String::class.java)
-        }
-    }
-
-    /** [value], which must be written as [written] and be a whole number of at least 0. */
-    private fun whole(value: Any, what: String, written: Class<*>): BigInteger {
+    /** The balance written as [value], which must be a whole number of at least 0. */
+    private fun lamports(value: Any): BigInteger {
         val text = value.toString()
-        if (!written.isInstance(value) || !DIGITS.matches(text)) {
-            throw IOException("Solana's node wrote $what as ${text.take(MESSAGE)}")
+        if (value !is Number || !DIGITS.matches(text)) {
+            throw IOException("Solana's node wrote the balance as ${text.take(MESSAGE)}")
         }
         return BigInteger(text)
+    }
+
+    /** Each account of [accounts], all of which must be [owner]'s: its token's mint and the token's smallest units. */
+    private fun accounts(accounts: Any, owner: String): List<Pair<String, BigInteger>> = parsing("the tokens") {
+        check(accounts is JSONArray) { "no list of accounts" }
+        val key = Base58.decode(owner)
+        (0 until accounts.length()).map { index ->
+            val data = accounts.getJSONObject(index).getJSONObject("account").getJSONArray("data")
+            check(data.getString(1) == "base64") { "an account in ${data.getString(1).take(MESSAGE)}" }
+            val bytes = Base64.getDecoder().decode(data.getString(0))
+            check(bytes.size == ACCOUNT) { "an account of ${bytes.size} bytes" }
+            check(bytes.copyOfRange(KEY, 2 * KEY).contentEquals(key)) { "an account of another owner" }
+            Base58.encode(bytes.copyOf(KEY)) to BigInteger(1, bytes.copyOfRange(2 * KEY, ACCOUNT).reversedArray())
+        }
     }
 
     /** Runs [block], turning an answer that is not shaped as expected into an [IOException] about [what]. */
@@ -74,13 +83,23 @@ class SolanaReader(private val transport: WalletTransport) {
         throw IOException("Solana's node answered $what in an unexpected shape", e)
     } catch (e: IllegalStateException) {
         throw IOException("Solana's node answered $what with ${e.message}", e)
+    } catch (e: IllegalArgumentException) {
+        throw IOException("Solana's node answered $what in broken Base64", e)
     }
 
     private companion object {
         const val ENDPOINT = "https://api.mainnet-beta.solana.com"
         const val COMMITMENT = "\"commitment\":\"confirmed\""
-        const val CONFIRMED = "{$COMMITMENT}"
         const val MESSAGE = 80
+
+        /** The bytes of a mint's or an owner's key, and of an account's start: the two, then the amount. */
+        const val KEY = 32
+        const val ACCOUNT = 2 * KEY + 8
+        const val SLICE = "\"dataSlice\":{\"offset\":0,\"length\":$ACCOUNT}"
+        val PROGRAMS = listOf(
+            "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        )
         val DIGITS = Regex("\\d{1,30}")
     }
 }

@@ -28,7 +28,7 @@ class TokensTest {
         Network.BASE -> "base"
         Network.BSC -> "binance-smart-chain"
         Network.SOLANA -> "solana"
-        Network.BITCOIN -> error("Bitcoin has no tokens")
+        else -> error("No token of $network is listed by hand")
     }
 
     /** CoinGecko's own coin for a token bridged from another network, and the coin it is valued at. */
@@ -53,6 +53,11 @@ class TokensTest {
                 "Arbitrum EVM ETH ethereum 18",
                 "Base EVM ETH ethereum 18",
                 "BNB Smart Chain EVM BNB binancecoin 18",
+                "Polygon EVM POL polygon-ecosystem-token 18",
+                "Optimism EVM ETH ethereum 18",
+                "Avalanche EVM AVAX avalanche-2 18",
+                "Linea EVM ETH ethereum 18",
+                "zkSync EVM ETH ethereum 18",
                 "Solana SOLANA SOL solana 9",
             ),
             Network.entries.map { "${it.title} ${it.kind} ${it.coin.ticker} ${it.coin.priceId} ${it.coin.decimals}" },
@@ -62,7 +67,17 @@ class TokensTest {
     @Test fun anAddressIsLookedUpOnEveryNetworkOfItsKind() {
         assertEquals(listOf(Network.BITCOIN), Network.of(AddressKind.BITCOIN))
         assertEquals(
-            listOf(Network.ETHEREUM, Network.ARBITRUM, Network.BASE, Network.BSC),
+            listOf(
+                Network.ETHEREUM,
+                Network.ARBITRUM,
+                Network.BASE,
+                Network.BSC,
+                Network.POLYGON,
+                Network.OPTIMISM,
+                Network.AVALANCHE,
+                Network.LINEA,
+                Network.ZKSYNC,
+            ),
             Network.of(AddressKind.EVM),
         )
         assertEquals(listOf(Network.SOLANA), Network.of(AddressKind.SOLANA))
@@ -76,6 +91,11 @@ class TokensTest {
                 Network.ARBITRUM to "USDT0 USDC USDC.e DAI WBTC cbBTC WETH ARB LINK",
                 Network.BASE to "USDC USDT DAI cbBTC WETH LINK",
                 Network.BSC to "USDT USDC ETH BTCB WBNB LINK",
+                Network.POLYGON to "",
+                Network.OPTIMISM to "",
+                Network.AVALANCHE to "",
+                Network.LINEA to "",
+                Network.ZKSYNC to "",
                 Network.SOLANA to "USDC USDT JUP BONK",
             ),
             Network.entries.associateWith { network -> Tokens.of(network).joinToString(" ") { it.coin.ticker } },

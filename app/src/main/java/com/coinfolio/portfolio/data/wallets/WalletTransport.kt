@@ -20,8 +20,8 @@ interface WalletTransport {
 
 /**
  * [WalletTransport] over plain HTTP connections, waiting at most [timeoutMillis] to connect and as long again for
- * each read, and reading at most [maxBytes] of an answer: a public node's answer about one address is small, and a
- * larger one is refused rather than read whole into memory.
+ * each read, and reading at most [maxBytes] of an answer: the largest answer, every token account of a Solana address
+ * that thousands were sent to, is within that, and a larger one is refused rather than read whole into memory.
  */
 class HttpWalletTransport(
     private val timeoutMillis: Int = TIMEOUT_MILLIS,
@@ -66,7 +66,7 @@ class HttpWalletTransport(
 
     private companion object {
         const val TIMEOUT_MILLIS = 15_000
-        const val MAX_BYTES = 1024 * 1024
+        const val MAX_BYTES = 4 * 1024 * 1024
         const val BUFFER = 16 * 1024
     }
 }

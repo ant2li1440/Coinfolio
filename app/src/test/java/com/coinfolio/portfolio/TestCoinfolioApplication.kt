@@ -59,7 +59,7 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
         container.replaceFxHistory(FxHistory(File(cacheDir, "fx-rates"), offline))
         container.replaceLogoWeb(OfflineLogos)
         container.replaceWalletNetwork(
-            AddressReader(OfflineNodes)::read,
+            AddressReader(OfflineNodes, container.tokenCatalogue)::read,
             { PriceChain.Answer(null, "no network in unit tests") },
             Dispatchers.IO,
         )

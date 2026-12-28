@@ -90,6 +90,7 @@ class WalletsScreenTest {
     /** Whether the Solana node does not answer, and how much SOL it says the address holds when it does. */
     private var solanaFails = false
     private var solana = "0"
+    private var unlisted = 0
 
     /** Where the nodes are asked: they answer only when the test lets them. */
     private val nodes = StandardTestDispatcher()
@@ -144,7 +145,7 @@ class WalletsScreenTest {
                 if (solanaFails) {
                     NetworkReading.Failed(Network.SOLANA, "HTTP 503")
                 } else {
-                    read(Network.SOLANA, Network.SOLANA.coin to solana)
+                    read(Network.SOLANA, Network.SOLANA.coin to solana).copy(unlisted = unlisted)
                 },
             ),
         )
@@ -198,7 +199,7 @@ class WalletsScreenTest {
         )
         val footer = shown.takeLast(FOOTER)
         assertTrue(footer[0].startsWith("Балансы адресов показаны для сверки и не прибавляются"))
-        assertTrue(footer[1].startsWith("Coinfolio читает балансы Bitcoin, Ethereum, Arbitrum, Base, BSC и Solana"))
+        assertTrue(footer[1].startsWith("Coinfolio читает балансы Bitcoin, Solana и девяти сетей Ethereum в открытых"))
         assertTrue(footer[2].startsWith("Bitcoin-кошелёк часто держит монеты на нескольких адресах"))
         assertFalse("The top says it once and shortly", shown.first().contains("Coinfolio читает"))
         assertNull("Nothing to refresh", UiNodes.find(root, "Обновить адреса"))
@@ -343,7 +344,8 @@ class WalletsScreenTest {
         assertEquals(listOf(setOf("ethereum", "arbitrum")), asked)
         val shown = shown()
         assertTrue(shown.toString(), shown.contains("Ledger"))
-        assertTrue(shown.toString(), shown.contains("ETHEREUM · ARBITRUM · BASE · BNB SMART CHAIN"))
+        val networks = "ETHEREUM · ARBITRUM · BASE · BNB SMART CHAIN · POLYGON · OPTIMISM · AVALANCHE · LINEA · ZKSYNC"
+        assertTrue(shown.toString(), shown.contains(networks))
         assertTrue(shown.contains(EVM))
         assertTrue(shown.contains("Не удалось прочитать: Base"))
         assertTrue("ETH on two networks, ARB without a price", shown.contains(Formats.money(1.75 * ETH_USD)))
@@ -479,6 +481,31 @@ class WalletsScreenTest {
         answer()
 
         assertTrue(shown().contains(Formats.money(0.0)))
+    }
+
+    /** Tokens the app does not know, often sent unasked, are told of but not counted: with them it is not empty. */
+    @Test fun unknownTokensAreToldOfAndNotCounted() {
+        follow(SOLANA)
+        unlisted = 3
+        shown()
+        answer()
+        val updated = "обновлено ${ExchangesScreen.clock(AT)}"
+        val shown = shown()
+        assertTrue(shown.toString(), shown.contains("$updated · ещё 3 неизвестных токена не учтены"))
+        assertTrue(shown.contains(Formats.money(0.0)))
+
+        unlisted = 0
+        now += 10 * 60_000L
+        shown()
+        answer()
+        assertTrue(shown().contains("обновлено ${ExchangesScreen.clock(now)} · монет нет"))
+    }
+
+    /** The list of tokens the app is shipped with is where the app looks for it. */
+    @Test fun theAppHasItsOwnListOfTokens() {
+        val catalogue = AppContainer.of(activity).tokenCatalogue
+        assertEquals(26, catalogue.of(Network.LINEA).size)
+        assertEquals("usd-coin", catalogue.find(Network.LINEA, LINEA_USDC)?.coin?.priceId)
     }
 
     /** The follow form of «Другой кошелёк», opened by its button on the page, once Compose has drawn it. */
@@ -672,6 +699,7 @@ class WalletsScreenTest {
         const val WORDS = "abandon abandon abandon abandon abandon abandon " +
             "abandon abandon abandon abandon abandon about"
         val USDC = Coin("USDC", "usd-coin", 6)
+        const val LINEA_USDC = "0x176211869cA2b568f2A7D4EE941E073a821EE1ff"
         val ARB = Coin("ARB", "arbitrum", 18)
     }
 }

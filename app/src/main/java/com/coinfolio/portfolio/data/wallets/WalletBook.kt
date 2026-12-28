@@ -19,8 +19,12 @@ sealed interface NetworkReading {
     /** What the address holds on the network as last known: read now, or before the node failed. */
     val held: List<Holding>
 
-    /** The [holdings] the network's node gave. */
-    data class Read(override val network: Network, val holdings: List<Holding>) : NetworkReading {
+    /**
+     * The [holdings] the network's node gave, and how many other tokens ([unlisted]) it found that the app does not
+     * know: they have no reliable price, and many are sent unasked to advertise a fraud.
+     */
+    data class Read(override val network: Network, val holdings: List<Holding>, val unlisted: Int = 0) :
+        NetworkReading {
         override val held: List<Holding> get() = holdings
     }
 
@@ -168,7 +172,7 @@ class WalletBook(private val store: Store) {
     }
 
     companion object {
-        /** The most addresses followed at once: each is read from up to five networks' nodes. */
+        /** The most addresses followed at once: each is read from up to nine networks' nodes. */
         const val MAX_ADDRESSES = 20
 
         /** The longest name of an address, in characters. */

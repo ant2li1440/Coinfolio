@@ -528,7 +528,7 @@
     <string name="other_wallet">Другой кошелёк</string>
     <string name="hardware_wallets_intro">Аппаратный кошелёк добавляется публичным адресом: само устройство, секретная фраза и ключи не нужны. Скопируйте адрес в приложении кошелька, в разделе «Получить».</string>
     <string name="wallet_apps_intro">Кошелёк-приложение добавляется публичным адресом — без секретной фразы и ключей. Скопируйте адрес в кошельке: кнопка «Получить» или адрес под названием счёта.</string>
-    <string name="wallets_how_read">Coinfolio читает балансы Bitcoin, Ethereum, Arbitrum, Base, BSC и Solana в открытых узлах сетей прямо с телефона. Адреса хранятся только на этом телефоне.</string>
+    <string name="wallets_how_read">Coinfolio читает балансы Bitcoin, Solana и девяти сетей Ethereum в открытых узлах сетей прямо с телефона. В сетях Ethereum видны токены крупнейших монет: редкий токен может не показаться. Адреса хранятся только на этом телефоне.</string>
     <string name="bitcoin_many_addresses">Bitcoin-кошелёк часто держит монеты на нескольких адресах сразу. Coinfolio видит только добавленные адреса, поэтому сумма может быть меньше, чем в самом кошельке.</string>
     <string name="no_addresses">Нет адресов</string>
     <!-- %1$d: how many addresses of a wallet are followed. -->
@@ -557,6 +557,13 @@
     <string name="address_not_read_yet">Ещё не прочитан</string>
     <!-- After «обновлено …»: the address holds no coins. -->
     <string name="then_empty">" · монет нет"</string>
+    <!-- After «обновлено …»: tokens the app does not know (%1$d), often sent unasked, are not counted. -->
+    <plurals name="then_unlisted">
+        <item quantity="one">" · ещё %1$d неизвестный токен не учтён"</item>
+        <item quantity="few">" · ещё %1$d неизвестных токена не учтены"</item>
+        <item quantity="many">" · ещё %1$d неизвестных токенов не учтены"</item>
+        <item quantity="other">" · ещё %1$d неизвестного токена не учтены"</item>
+    </plurals>
     <!-- After «обновлено …» on the home page: some network of the address could not be read. -->
     <string name="then_networks_missing">" · прочитаны не все сети"</string>
     <string name="rename">Переименовать</string>
@@ -564,7 +571,7 @@
     <string name="follow">Следить</string>
     <string name="address_hint">Адрес</string>
     <string name="address_name_hint">Название, если нужно</string>
-    <string name="follow_address_steps">Вставьте публичный адрес Bitcoin, Ethereum (он же для Arbitrum, Base и BSC) или Solana.</string>
+    <string name="follow_address_steps">Вставьте публичный адрес Bitcoin, Ethereum (он же для Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea и zkSync) или Solana.</string>
     <string name="never_secret">Никогда не вводите секретную фразу или приватный ключ: кто их знает, владеет кошельком. Coinfolio их не примет.</string>
     <string name="address_not_kept">Вставьте адрес ещё раз: введённое в это поле не сохраняется, когда экран создаётся заново.</string>
     <string name="refused_empty">Вставьте адрес.</string>
