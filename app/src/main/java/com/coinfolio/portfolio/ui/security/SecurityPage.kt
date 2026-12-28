@@ -27,6 +27,12 @@ import java.util.function.BooleanSupplier
  */
 data class LockState(val on: Boolean, val delay: LockDelay, val possible: Boolean, val turned: Int)
 
+/**
+ * What of the app others may see: whether nobody can take pictures of it ([noPictures]), and whether its widget and
+ * notifications keep the amounts to themselves ([hidesOutside]).
+ */
+data class PrivacyState(val noPictures: Boolean, val hidesOutside: Boolean)
+
 /** The page's colours, and whether what is held shrinks ([motion]). */
 class SecurityLook(val colors: KitColors, val options: OptionColors, val motion: BooleanSupplier)
 
@@ -39,6 +45,10 @@ interface SecurityActions {
 
     /** Opens the phone's own settings of its screen lock. */
     fun openPhoneLock()
+
+    fun forbidPictures(on: Boolean)
+
+    fun hideOutside(on: Boolean)
 }
 
 /** «Вход в приложение»: the switch of the lock, when the app locks itself, and what to do without a screen lock. */
@@ -73,5 +83,20 @@ private fun Delays(delay: LockDelay, look: SecurityLook, actions: SecurityAction
     KitSpaced(appText(R.string.lock_after), 13.sp, look.colors.ink)
     KitOptions(OptionRow(said, delay.ordinal, appText(R.string.lock_after_said)), look.options, look.motion) {
         actions.setDelay(LockDelay.entries[it])
+    }
+}
+
+/** «Что видно другим»: pictures of the app's screens, and the amounts in its widget and notifications. */
+@Composable
+fun PrivacySection(state: PrivacyState, look: SecurityLook, actions: SecurityActions) {
+    val c = look.colors
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        KitOverline(appText(R.string.privacy_section), c.muted)
+        KitSwitch(appText(R.string.no_pictures_switch), state.noPictures, c.ink, actions::forbidPictures,
+            Modifier.fillMaxWidth())
+        KitSpaced(appText(R.string.no_pictures_note), 13.sp, c.muted)
+        KitSwitch(appText(R.string.hide_outside_switch), state.hidesOutside, c.ink, actions::hideOutside,
+            Modifier.fillMaxWidth())
+        KitSpaced(appText(R.string.hide_outside_note), 13.sp, c.muted)
     }
 }

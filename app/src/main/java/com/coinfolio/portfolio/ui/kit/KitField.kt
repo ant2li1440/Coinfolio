@@ -202,7 +202,10 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
      * Whether what is typed is shown in letters all as wide (monospace), as an EditText showed a password, seen or not
      * (TextView.setInputType).
      */
-    internal val fixedWidth: Boolean get() = this == PASSWORD || this == VISIBLE_PASSWORD
+    internal val fixedWidth: Boolean get() = secret
+
+    /** Whether a key or a password is typed: the keyboard is asked to remember nothing of it. */
+    internal val secret: Boolean get() = this == PASSWORD || this == VISIBLE_PASSWORD
 }
 
 /** A password's dots ([KitKeyboard.showing]). */
@@ -564,6 +567,8 @@ private class FieldInput(private val state: KitFieldState, private val keyboard:
             override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
                 val connection = request.createInputConnection(outAttributes)
                 outAttributes.inputType = outAttributes.inputType or keyboard.input
+                if (keyboard.secret) outAttributes.imeOptions =
+                    outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
                 return DeletesAtStart(connection, state)
             }
         },

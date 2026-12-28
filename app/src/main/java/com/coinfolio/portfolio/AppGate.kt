@@ -16,6 +16,7 @@ internal class AppGate(
 ) : ScreenWatch(activity, lock) {
     override fun onStart(owner: LifecycleOwner) {
         super.onStart(owner)
+        ScreenGuard.protect(activity)
         val locked = lock.locked()
         activity.findViewById<View>(android.R.id.content).visibility = if (locked) View.INVISIBLE else View.VISIBLE
         dialogs().cover(locked)

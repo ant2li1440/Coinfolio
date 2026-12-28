@@ -1400,4 +1400,9 @@
     <string name="lock_reason_open">Open the app</string>
     <string name="lock_reason_on">Turn the app lock on</string>
     <string name="lock_reason_off">Turn the app lock off</string>
+    <string name="privacy_section">What others can see</string>
+    <string name="no_pictures_switch">Block screenshots</string>
+    <string name="no_pictures_note">Coinfolio cannot be captured or recorded, and the list of recent apps does not show your data. The window with an exchange key is always protected this way.</string>
+    <string name="hide_outside_switch">Hide amounts outside the app</string>
+    <string name="hide_outside_note">The widget and notifications show percentages only.</string>
 </resources>
