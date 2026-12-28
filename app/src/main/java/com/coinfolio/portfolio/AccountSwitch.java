@@ -51,7 +51,7 @@ final class AccountSwitch {
         a.dialogs().dismissAll();
         if (account.activeUid != null && !Objects.equals(account.activeUid, uid)) a.services.files().forget();
         account.close();
-        if (account.activeUid != null || uid == null) nav.selectedSection = "portfolio";
+        if (account.activeUid != null || uid == null) nav.open("portfolio");
         a.events.ledgerChanged.cancel();
         a.held.stop();
         a.records.setHeld(HeldRecords.NONE);
@@ -75,7 +75,7 @@ final class AccountSwitch {
         } else {
             // A form of the signed-out screen is kept while the screen is still signed out; any other form goes.
             if (!(restoreUiPending && uid == null && restoredUiUid == null)) a.formMemory.forget();
-            if (restoreUiPending) nav.selectedSection = "portfolio";
+            if (restoreUiPending) nav.open("portfolio");
             a.models.portfolioModel().reset();
             a.models.assetModel().setTab(AssetTab.OVERVIEW);
             a.assetDetailsExpanded = false;

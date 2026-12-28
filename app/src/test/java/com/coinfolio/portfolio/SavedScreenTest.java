@@ -110,14 +110,100 @@ public class SavedScreenTest {
         assertTrue(activity.switcher.restoreUiPending);
     }
 
-    @Test public void restoreKeepsOnlyTheMainTabs() {
-        activity.nav.selectedSection = "portfolio";
+    /** Those of the day's news and the like show what was loaded since; a name of no page is no page. */
+    @Test public void restoreLeavesOutThePagesThatWouldBeEmpty() {
+        for (String page : new String[]{"today", "insights", "other", "wallet/", "wallet/x", "connect/none", "gone",
+                null}) {
+            Bundle state = new Bundle();
+            state.putString("selectedSection", page);
+
+            activity.saved.restore(state);
+
+            assertEquals(page, "portfolio", activity.nav.selectedSection);
+        }
+    }
+
+    /** Back skips such a page too: it goes to the one under it. */
+    @Test public void backLeadsToNoPageThatWouldBeEmpty() {
         Bundle state = new Bundle();
-        state.putString("selectedSection", "exchanges");
+        state.putString("selectedSection", "wallet/3");
+        state.putStringArrayList("sectionsUnder",
+                new java.util.ArrayList<>(java.util.List.of("settings", "today", "gone")));
 
         activity.saved.restore(state);
 
-        assertEquals("portfolio", activity.nav.selectedSection);
+        assertEquals(java.util.List.of("settings"), activity.nav.under());
+        activity.nav.back();
+        assertEquals("settings", activity.nav.selectedSection);
+    }
+
+    /** The user went to the wallet's app from the page that connects it, and the system ended this one meanwhile. */
+    @Test public void thePagesOfWalletsAndExchangesComeBackWithWhatIsUnderThem() {
+        for (String page : new String[]{"exchanges", "exchange/binance", "wallet/12", "connect/metamask"}) {
+            activity.nav.open("settings");
+            activity.nav.openOver("exchanges");
+            activity.nav.openOver(page);
+            Bundle state = new Bundle();
+            activity.saved.save(state);
+            activity.nav.open("portfolio");
+
+            activity.saved.restore(state);
+
+            assertEquals(page, activity.nav.selectedSection);
+            if (!page.equals("exchanges")) {
+                activity.nav.back();
+                assertEquals(page, "exchanges", activity.nav.selectedSection);
+            }
+            activity.nav.back();
+            assertEquals(page, "settings", activity.nav.selectedSection);
+            activity.nav.back();
+            assertTrue(page, activity.nav.home());
+        }
+    }
+
+    /** A coin opened from the page of a wallet is over it still. */
+    @Test public void aCoinIsStillOverThePageItWasOpenedFrom() {
+        activity.nav.open("wallet/3");
+        activity.nav.openCoin("bitcoin");
+        Bundle state = new Bundle();
+        activity.saved.save(state);
+        activity.nav.open("portfolio");
+
+        activity.saved.restore(state);
+
+        activity.nav.selectedCoinId = activity.switcher.restoredCoin;
+        assertEquals("bitcoin", activity.nav.selectedCoinId);
+        activity.nav.back();
+        assertEquals("wallet/3", activity.nav.selectedSection);
+    }
+
+    /** Nothing of the pages of one account is left under those of another. */
+    @Test public void theScreenOfAnotherAccountStartsAtHome() {
+        Bundle state = new Bundle();
+        state.putString("uiUid", "screen-user");
+        state.putString("selectedSection", "wallet/3");
+        state.putStringArrayList("sectionsUnder", new java.util.ArrayList<>(java.util.List.of("exchanges")));
+        activity.saved.restore(state);
+        assertEquals("wallet/3", activity.nav.selectedSection);
+
+        activity.account.activeUid = "screen-user";
+        activity.switcher.switchAccount(null);
+
+        assertTrue(activity.nav.home());
+        assertTrue(activity.nav.under().isEmpty());
+    }
+
+    /** Nor when the user signs out of the app that was open all along. */
+    @Test public void signingOutLeavesNoPageUnderHome() {
+        activity.account.activeUid = "screen-user";
+        activity.switcher.restoreUiPending = false;
+        activity.nav.open("exchanges");
+        activity.nav.openOver("wallet/3");
+
+        activity.switcher.switchAccount(null);
+
+        assertTrue(activity.nav.home());
+        assertTrue(activity.nav.under().isEmpty());
     }
 
     @Test public void theOpenFormIsSavedAndRestoredUnderItsKey() {
