@@ -1,6 +1,8 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.IOException
+import java.math.BigDecimal
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Base64
@@ -69,7 +71,7 @@ class SolanaReaderTest {
         assertEquals(Network.SOLANA, reading.network)
         assertEquals(listOf(null, MINT_USDC, MINT_USDT), reading.holdings.map { it.contract })
         assertEquals(listOf("solana", "usd-coin", "tether"), reading.holdings.map { it.coin.priceId })
-        val calls = CALLS.map { WalletSamples.text("sol-jupiter-$it-request.json").trim() }
+        val calls = COINS.map { WalletSamples.text("sol-jupiter-$it-request.json").trim() }
         assertEquals(calls.map { "https://api.mainnet-beta.solana.com" to it }, node.asked)
     }
 
@@ -98,11 +100,89 @@ class SolanaReaderTest {
 
     @Test fun anEmptyAccountIsNoToken() {
         val node = Node { call ->
-            if (call == "balance") reply(call) else with(reply(call), account(MINT_USDC, 0), account(UNKNOWN, 0))
+            if (call == "balance" || call == "stakes") reply(call)
+            else with(reply(call), account(MINT_USDC, 0), account(UNKNOWN, 0))
         }
         val reading = read(node)
         assertEquals(listOf("SOL 7.047267256"), shown(reading))
         assertEquals(0, reading.unlisted)
+    }
+
+    /** The recorded stakes of [STAKER] as [JUPITER]'s, the first of them changed by [change]. */
+    private fun stakes(change: (String) -> String = { it }) = Node { call ->
+        when (call) {
+            "epoch" -> WalletSamples.text("sol-epoch-reply.json")
+            "stakes" -> change(WalletSamples.text("sol-staker-stakes-reply.json").replace(STAKER, JUPITER))
+            else -> reply(call)
+        }
+    }
+
+    /** The recorded stakes with only the first left, at work from the epoch [from] until [until]; now is 1127. */
+    private fun first(from: Int, until: String, lockup: Long = 0) = stakes { answer ->
+        val json = JSONObject(answer)
+        val one = json.getJSONArray("result").getJSONObject(0)
+        val info = one.getJSONObject("account").getJSONObject("data").getJSONObject("parsed").getJSONObject("info")
+        info.getJSONObject("stake").getJSONObject("delegation").put("activationEpoch", "$from")
+            .put("deactivationEpoch", until)
+        info.getJSONObject("meta").getJSONObject("lockup").put("unixTimestamp", lockup)
+        json.put("result", JSONArray().put(one)).toString()
+    }
+
+    /** Six stakes with one validator, 278.759395012 SOL with what each account keeps for itself. */
+    @Test fun solStakedNativelyIsAddedToTheBalance() {
+        val node = stakes()
+        val reading = read(node)
+
+        val part = StakedPart(BigDecimal("278.759395012"), EarnKind.STAKING, VALIDATOR)
+        assertEquals(StakeReading(listOf(part), over = true), reading.stakes)
+        assertEquals("SOL 7.047267256", shown(reading).first())
+        assertEquals(BigDecimal("285.806662268"), reading.held.first().amount)
+        assertEquals(reading.holdings.drop(1), reading.held.drop(1))
+        assertEquals(WalletSamples.text("sol-jupiter-stakes-request.json").trim(), node.asked[3].second)
+        assertEquals(5, node.asked.size)
+    }
+
+    @Test fun aStakeStandsAsItsEpochsTell() {
+        val never = "18446744073709551615"
+        val expected = mapOf(
+            first(1126, never) to EarnKind.STAKING, first(1127, never) to EarnKind.STARTING,
+            first(700, "1127") to EarnKind.ENDING, first(700, "1126") to EarnKind.RETURNED,
+            first(1127, "1127") to EarnKind.RETURNED,
+        )
+        for ((node, kind) in expected) assertEquals(kind, read(node).stakes?.parts?.single()?.kind)
+        assertEquals(null, read(first(700, never, lockup = 1)).stakes?.parts?.single()?.until)
+        val locked = read(first(700, never, lockup = 4_102_444_800)).stakes?.parts?.single()
+        assertEquals(4_102_444_800_000, locked?.until)
+    }
+
+    /** An account opened for a stake but given to no validator: its coins can be taken. */
+    @Test fun aStakeWithoutAValidatorCanBeTaken() {
+        val reading = read(
+            stakes { answer ->
+                val json = JSONObject(answer)
+                val one = json.getJSONArray("result").getJSONObject(0)
+                one.getJSONObject("account").getJSONObject("data").getJSONObject("parsed").getJSONObject("info")
+                    .put("stake", JSONObject.NULL)
+                json.put("result", JSONArray().put(one)).toString()
+            },
+        )
+        assertEquals(listOf(StakedPart(BigDecimal("22.363168929"), EarnKind.RETURNED)), reading.stakes?.parts)
+    }
+
+    /** The coins are told even so, with why the stakes are not known. */
+    @Test fun stakesThatAreNotToldAreLeftUnknown() {
+        val answers = listOf<(String) -> String>(
+            { WalletSamples.text("sol-refused-reply.json") }, { "<html>" }, { """{"id":3,"result":{}}""" },
+            { it.replace("\"withdrawer\":\"$JUPITER\"", "\"withdrawer\":\"$OTHER_OWNER\"") },
+            { it.replace("\"lamports\":", "\"coins\":") }, { it.replace("\"756\"", "\"-1\"") },
+        )
+        for (change in answers) {
+            val reading = read(stakes(change))
+            assertEquals("SOL 7.047267256", shown(reading).first())
+            assertEquals(reading.holdings, reading.held)
+            assertEquals(emptyList<StakedPart>(), reading.stakes?.parts)
+            assertTrue(reading.stakes?.failure.orEmpty().startsWith("Solana's node answered"))
+        }
     }
 
     @Test fun aRefusalFromTheNodeIsAnErrorThatSaysWhatTheNodeSaid() {
@@ -167,7 +247,12 @@ class SolanaReaderTest {
 
         /** A token the sample does not list. */
         const val UNKNOWN = "1nc1nerator11111111111111111111111111111111"
-        val CALLS = listOf("balance", "tokens", "tokens2022")
+        val CALLS = listOf("balance", "tokens", "tokens2022", "stakes", "epoch")
+
+        /** The calls made for an address without stakes. */
+        val COINS = CALLS - "epoch"
+        const val VALIDATOR = "FgiteGaHbA22Wt4Quzv3muscQtvX7gzVwvUHbFnb3rTJ"
+        const val STAKER = "S3yeAvXGu59SKQZDxCVv4mSpLLTDpXYBHFb1x2y97ux"
         val ID = Regex(""""id":(\d+)""")
     }
 }

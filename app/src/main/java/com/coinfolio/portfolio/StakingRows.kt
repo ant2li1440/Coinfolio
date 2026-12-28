@@ -1,33 +1,44 @@
 package com.coinfolio.portfolio
 
 import android.content.Context
-import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.data.EarnReading
 import com.coinfolio.portfolio.data.OwnStake
 import com.coinfolio.portfolio.data.Stake
 import com.coinfolio.portfolio.data.StakePlace
 import com.coinfolio.portfolio.data.Stakes
-import com.coinfolio.portfolio.ui.nav.PageRoute
+import com.coinfolio.portfolio.data.wallets.WalletsState
+import com.coinfolio.portfolio.data.wallets.stakesBeside
+import com.coinfolio.portfolio.data.wallets.stakesIn
+import com.coinfolio.portfolio.data.wallets.stakesUncounted
 import com.coinfolio.portfolio.ui.staking.StakeGroup
 import com.coinfolio.portfolio.ui.staking.StakeRow
 
 /** What of the open portfolio is staked: as its exchanges tell, and as the user has marked. */
 internal class StakingPlaces(private val context: Context, private val host: StakingHost) {
-    /** What the exchanges counted in the open portfolio tell of. */
-    fun told(): List<StakePlace> = Stakes.of(context, host.book())
+    private val wallets: WalletsState get() = AppContainer.of(context).walletRepository.state.value
+
+    /** What the exchanges and the wallets counted in the open portfolio tell of. */
+    fun told(): List<StakePlace> = Stakes.of(context, host.book()) + wallets.stakesIn(host.book())
+
+    /** How many positions other portfolios have. */
+    fun elsewhere(): Int = Stakes.elsewhere(context, host.book()) + wallets.stakesBeside(host.book())
+
+    /** How many positions no portfolio has: they are in wallets not added to one. */
+    fun uncounted(): Int = wallets.stakesUncounted()
 
     fun marked(): List<OwnStake> = AppContainer.of(context).ownStakes.of(host.book())
 
     fun place(stake: OwnStake): StakePlace = stake.place(host.price(stake.coin))
 
     /**
-     * How much of [coin] the open portfolio holds over what is known as staked, by its exchanges and by the marks but
-     * the one with the id [but]; less than nothing when some of what was marked has left the portfolio.
+     * How much of [coin] the open portfolio holds over what is known as staked, by its exchanges and wallets and by the
+     * marks but the one with the id [but]; less than nothing when some of what was marked has left the portfolio.
      */
     fun free(coin: String, but: String?): Double {
         val coins = host.coins()
-        val told = told().flatMap { it.stakes }.map { it.position }.filter { coins.of(it.asset) == coin }
+        val told = told().flatMap { it.stakes }.filter { (it.coin ?: coins.of(it.position.asset)) == coin }
         val marks = marked().filter { it.coin == coin && it.id != but }
-        return (host.held()[coin] ?: 0.0) - told.sumOf { it.amount } - marks.sumOf { it.amount }
+        return (host.held()[coin] ?: 0.0) - told.sumOf { it.position.amount } - marks.sumOf { it.amount }
     }
 }
 
@@ -38,13 +49,25 @@ internal class StakingRows(
     private val places: StakingPlaces,
     private val say: StakingWords,
 ) {
-    /** What one exchange tells of; its title opens its page. */
+    /** What one exchange or wallet tells of; its title opens its page. */
     fun group(place: StakePlace) = StakeGroup(
-        Exchanges.title(place.exchange), BrandLogos.exchange(place.exchange),
+        Holders.title(context, place.holder), Holders.brand(context, place.holder),
         if (place.stakes.isEmpty()) "" else say.money(place.value),
-        EarnNotes.saidOfPositions(context, place.exchange, place.readings),
-        place.stakes.map { row(place.exchange, it) },
-    ) { host.open(PageRoute.exchange(place.exchange)) }
+        if (Holders.isWallet(place.holder)) silent(place.readings)
+        else EarnNotes.saidOfPositions(context, place.holder, place.readings),
+        place.stakes.map { if (Holders.isWallet(place.holder)) onNetwork(it) else row(place.holder, it) },
+    ) { host.open(Holders.page(place.holder)) }
+
+    /** The networks of a wallet whose stakes could not be read now; null when all could. */
+    private fun silent(readings: List<EarnReading>): String? = readings.filter { it.failure != null }.map { it.source }
+        .distinct().takeIf { it.isNotEmpty() }?.let { say.text(R.string.staking_not_read, it.joinToString(", ")) }
+
+    /** The row of a [stake] on a network: with the address of its validator or pool, cut to its ends. */
+    private fun onNetwork(stake: Stake): StakeRow {
+        val place = stake.position.terms.product?.let { cut(it, HEAD) }
+        val where = listOfNotNull(stake.source, place).joinToString(DOT)
+        return row(stake, where, null, R.string.open_asset_said, stake.coin?.let { { host.openAsset(it) } })
+    }
 
     /** What the user has marked: each opens its form. */
     fun own(marks: List<OwnStake>): StakeGroup {
@@ -89,6 +112,9 @@ internal class StakingRows(
     private companion object {
         /** Two quantities this near, as a part of the larger, are one. */
         const val SAME = 1e-9
+
+        /** How much of the start of a validator's address is shown. */
+        const val HEAD = 6
         const val DOT = " · "
     }
 }

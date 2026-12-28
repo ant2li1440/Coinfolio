@@ -54,7 +54,7 @@ internal object Holders {
         },
     )
 
-    private fun isWallet(holder: String) = holder.startsWith(ConnectedWallet.HOLDER)
+    fun isWallet(holder: String) = holder.startsWith(ConnectedWallet.HOLDER)
 
     private fun state(c: Context): WalletsState = AppContainer.of(c).walletRepository.state.value
 

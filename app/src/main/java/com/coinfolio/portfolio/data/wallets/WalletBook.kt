@@ -21,8 +21,14 @@ data class FollowedAddress(
 sealed interface NetworkReading {
     val network: Network
 
-    /** What the address holds on the network as last known: read now, or before the node failed. */
+    /**
+     * What the address holds on the network as last known: read now, or before the node failed; what it staked there
+     * included.
+     */
     val held: List<Holding>
+
+    /** What the address staked on the network, as last known; null when nothing is known to be staked. */
+    val stakes: StakeReading?
 
     /** Of an account ([AccountKey]), its addresses that were ever paid to, as last known; of an address, none. */
     val used: List<String>
@@ -36,8 +42,9 @@ sealed interface NetworkReading {
         val holdings: List<Holding>,
         val unlisted: Int = 0,
         override val used: List<String> = emptyList(),
+        override val stakes: StakeReading? = null,
     ) : NetworkReading {
-        override val held: List<Holding> get() = holdings
+        override val held: List<Holding> get() = holdings.with(stakes, network)
     }
 
     /**
@@ -46,27 +53,46 @@ sealed interface NetworkReading {
      */
     data class Failed(override val network: Network, val message: String, val last: LastRead? = null) :
         NetworkReading {
-        override val held: List<Holding> get() = last?.holdings.orEmpty()
+        override val held: List<Holding> get() = last?.holdings.orEmpty().with(stakes, network)
+        override val stakes: StakeReading? get() = last?.stakes
         override val used: List<String> get() = last?.used.orEmpty()
     }
 }
 
-/** The [holdings] a network's node gave at [at] (milliseconds since 1970), before it failed, and what was [used]. */
-data class LastRead(val at: Long, val holdings: List<Holding>, val used: List<String> = emptyList())
+/**
+ * The [holdings] a network's node gave at [at] (milliseconds since 1970), before it failed, what was [used], and what
+ * was staked ([stakes]).
+ */
+data class LastRead(
+    val at: Long,
+    val holdings: List<Holding>,
+    val used: List<String> = emptyList(),
+    val stakes: StakeReading? = null,
+)
 
 /** What the networks of an address showed when it was last read, at [at] (milliseconds since 1970). */
 data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
     /**
      * This reading with what [before], the reading before it, knew of each network that failed now: its node's last
-     * answer, read by [before] or kept by it already.
+     * answer, read by [before] or kept by it already. So with the stakes that could not be read of a network that
+     * answered otherwise.
      */
     fun after(before: AddressReading?): AddressReading {
         if (before == null) return this
         return copy(
             networks = networks.map { now ->
-                if (now is NetworkReading.Failed && now.last == null) now.copy(last = before.last(now.network)) else now
+                when (now) {
+                    is NetworkReading.Failed ->
+                        if (now.last == null) now.copy(last = before.last(now.network)) else now
+                    is NetworkReading.Read -> if (now.stakes?.failure == null) now else now.staked(before)
+                }
             },
         )
+    }
+
+    private fun NetworkReading.Read.staked(before: AddressReading): NetworkReading.Read {
+        val last = before.last(network) ?: return this
+        return copy(stakes = stakes?.after(last.stakes, last.at))
     }
 
     /** Whether [address] is one of this account's addresses that were ever paid to. */
@@ -75,7 +101,7 @@ data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
     /** What [network]'s node gave when it last answered, up to this reading; null if it never did. */
     private fun last(network: Network): LastRead? = when (val then = networks.firstOrNull { it.network == network }) {
         null -> null
-        is NetworkReading.Read -> LastRead(at, then.holdings, then.used)
+        is NetworkReading.Read -> LastRead(at, then.holdings, then.used, then.stakes)
         is NetworkReading.Failed -> then.last
     }
 }

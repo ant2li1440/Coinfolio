@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.IOException
 import java.math.BigDecimal
 import org.json.JSONArray
@@ -18,6 +19,8 @@ class AptosReaderTest {
 
     private fun pool(address: String) = """{"owner":"$OWNER","pool_address":"$address"}"""
 
+    private fun part(amount: String, kind: EarnKind, pool: String) = StakedPart(BigDecimal(amount), kind, pool)
+
     private fun apt(amount: String) = Holding(Network.APTOS.coin, BigDecimal(amount))
 
     /** 0.92781993 APT free and 13.15617844 delegated; CAKE, and three coins not known here. */
@@ -31,11 +34,13 @@ class AptosReaderTest {
             apt("14.08399837"),
             Holding(Coin("CAKE", "pancakeswap-token", 8), BigDecimal("0.06239957"), cake),
         )
-        assertEquals(NetworkReading.Read(Network.APTOS, expected, unlisted = 3), reading)
+        val pool = "0x06099edbe54f242bad50020dfd67646b1e46282999483e7064e70f02f7ea3c15"
+        val staked = StakeReading(listOf(part("13.15617844", EarnKind.STAKING, pool)), over = false)
+        assertEquals(NetworkReading.Read(Network.APTOS, expected, unlisted = 3, stakes = staked), reading)
+        assertEquals(expected, reading.held)
 
         val view = JSONObject(node.asked[2].removePrefix("POST https://api.mainnet.aptoslabs.com/v1/view "))
         assertEquals("0x1::delegation_pool::get_stake", view.getString("function"))
-        val pool = "0x06099edbe54f242bad50020dfd67646b1e46282999483e7064e70f02f7ea3c15"
         assertEquals(JSONArray(listOf(pool, OWNER)).toString(), view.getJSONArray("arguments").toString())
     }
 
@@ -43,7 +48,12 @@ class AptosReaderTest {
     @Test fun addsUpEveryAptOfTheAddress() {
         val coins = rows(coin("0x1::aptos_coin::AptosCoin", "1"), coin("0x000a", "20"))
         val reading = read(coins, rows(pool("0x1"), pool("0x2")), """["100","1000","10000"]""", """["5","0","0"]""")
-        assertEquals(NetworkReading.Read(Network.APTOS, listOf(apt("0.00011126"))), reading)
+        val parts = listOf(
+            part("0.00000100", EarnKind.STAKING, "0x1"), part("0.00001000", EarnKind.RETURNED, "0x1"),
+            part("0.00010000", EarnKind.ENDING, "0x1"), part("0.00000005", EarnKind.STAKING, "0x2"),
+        )
+        val staked = StakeReading(parts, over = false)
+        assertEquals(NetworkReading.Read(Network.APTOS, listOf(apt("0.00011126")), stakes = staked), reading)
     }
 
     @Test fun anAddressNeverUsedHoldsNothing() =

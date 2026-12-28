@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.IOException
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -13,10 +14,16 @@ import org.json.JSONObject
  * address (`getTokenAccountsByOwner`), of the older token program and then of the newer, Token-2022. The calls go one
  * after another, not in one batch: the public node refuses batches of them (HTTP 429). Of each account only its first
  * bytes are asked for: the token's mint, the owner and the amount, laid out alike by both programs. A token
- * [catalogue] knows is a holding; the others are only counted. The node only learns the public address. Amounts are
- * exact; an answer that does not make sense is an [IOException], never a made-up amount.
+ * [catalogue] knows is a holding; the others are only counted. SOL staked natively is in accounts of its own, which
+ * the address may withdraw from (`getProgramAccounts`): it is read last, and a node that does not tell it only leaves
+ * it unknown. The node only learns the public address. Amounts are exact; an answer that does not make sense is an
+ * [IOException], never a made-up amount.
  */
-class SolanaReader(private val transport: WalletTransport, private val catalogue: TokenCatalogue) {
+class SolanaReader(
+    private val transport: WalletTransport,
+    private val catalogue: TokenCatalogue,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
     /**
      * What [address] (an address [WalletAddresses] accepted as Solana's) holds: SOL first, even when it holds none,
      * then each token of [catalogue] that it holds, in the catalogue's order, and how many tokens are not known.
@@ -38,18 +45,66 @@ class SolanaReader(private val transport: WalletTransport, private val catalogue
             Network.SOLANA,
             listOf(Holding(sol, BigDecimal(lamports, sol.decimals))) + holdings,
             unlisted = held.size - holdings.size,
+            stakes = stakes(address),
         )
     }
 
+    /** What [address] staked; null for nothing. */
+    private fun stakes(address: String): StakeReading? = try {
+        val filters = "{\"dataSize\":$STAKE},{\"memcmp\":{\"offset\":$WITHDRAWER,\"bytes\":\"$address\"}}"
+        val params = "\"$STAKES\",{\"encoding\":\"jsonParsed\",$COMMITMENT,\"filters\":[$filters]}"
+        val accounts = result(ACCOUNTS_CALL, "getProgramAccounts", params)
+        parsing("the stakes") {
+            check(accounts is JSONArray) { "no list of accounts" }
+            val epoch = if (accounts.length() == 0) BigInteger.ZERO else epoch()
+            StakeReading.of(accounts.objects().map { part(it.getJSONObject("account"), address, epoch) }, over = true)
+        }
+    } catch (failure: IOException) {
+        StakeReading(emptyList(), over = true, failure = failure.message ?: failure.javaClass.simpleName)
+    }
+
+    private fun epoch(): BigInteger =
+        (result(EPOCH_CALL, "getEpochInfo", "{$COMMITMENT}") as JSONObject).whole("epoch")
+
+    /** The stake [account] of [owner], as it stands in [epoch]: its coins change what they do from one to the next. */
+    private fun part(account: JSONObject, owner: String, epoch: BigInteger): StakedPart {
+        val info = account.getJSONObject("data").getJSONObject("parsed").getJSONObject("info")
+        val meta = info.getJSONObject("meta")
+        check(meta.getJSONObject("authorized").getString("withdrawer") == owner) { "a stake of another owner" }
+        val delegation = info.optJSONObject("stake")?.getJSONObject("delegation")
+        val locked = meta.getJSONObject("lockup").getLong("unixTimestamp") * SECOND
+        return StakedPart(
+            BigDecimal(account.whole("lamports"), Network.SOLANA.coin.decimals),
+            delegation?.let { kind(it, epoch) } ?: EarnKind.RETURNED,
+            delegation?.getString("voter"),
+            locked.takeIf { it > clock() },
+        )
+    }
+
+    private fun kind(delegation: JSONObject, epoch: BigInteger): EarnKind {
+        val from = wholeOf(delegation.getString("activationEpoch"), "activationEpoch")
+        val until = wholeOf(delegation.getString("deactivationEpoch"), "deactivationEpoch")
+        return when {
+            from == until -> EarnKind.RETURNED
+            until == NEVER -> if (from >= epoch) EarnKind.STARTING else EarnKind.STAKING
+            else -> if (until >= epoch) EarnKind.ENDING else EarnKind.RETURNED
+        }
+    }
+
     /** The `value` of the result of one call, asked on its own. */
-    private fun ask(id: Int, method: String, params: String): Any {
+    private fun ask(id: Int, method: String, params: String): Any = parsing(method) {
+        (result(id, method, params) as? JSONObject)?.get("value") ?: error("no value")
+    }
+
+    /** The result of one call, asked on its own. */
+    private fun result(id: Int, method: String, params: String): Any {
         val call = """{"jsonrpc":"2.0","id":$id,"method":"$method","params":[$params]}"""
         val reply = transport.post(ENDPOINT, call)
         return parsing(method) {
             val answer = JSONObject(reply)
             answer.optJSONObject("error")?.let { error("a refusal: ${it.optString("message").take(MESSAGE)}") }
             check(answer.getInt("id") == id) { "the answer to another call" }
-            answer.getJSONObject("result").get("value")
+            answer.get("result")
         }
     }
 
@@ -101,5 +156,18 @@ class SolanaReader(private val transport: WalletTransport, private val catalogue
             "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
         )
         val DIGITS = Regex("\\d{1,30}")
+
+        /** The program that keeps the stakes; the bytes of a stake's account, and where its owner's key is there. */
+        const val STAKES = "Stake11111111111111111111111111111111111111"
+        const val STAKE = 200
+        const val WITHDRAWER = 44
+
+        /** The ids of the calls about stakes, after those about coins. */
+        const val ACCOUNTS_CALL = 3
+        const val EPOCH_CALL = 4
+
+        /** The epoch a stake at work ends in: the largest number there is. */
+        val NEVER: BigInteger = BigInteger("18446744073709551615")
+        const val SECOND = 1000L
     }
 }

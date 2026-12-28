@@ -102,6 +102,24 @@ class StakingInAppTest {
         assertTrue(controller.get().nav.home())
     }
 
+    /** SOL staked natively is in no balance of the wallet: with it the portfolio is worth more, and once. */
+    @Test fun whatAWalletStakedIsInTheValueOnceAndOnThePage() {
+        draw()
+        val before = held()
+        StakingFixture.wallets(app)
+        // 6.5 SOL at 150, 5.75 of them staked, and 1100 TRX at 0.25, 1000 of them staked.
+        assertEquals(before + 1250.0, held(), 1e-6)
+        draw()
+        compose.onNodeWithContentDescription("$TITLE: ", substring = true).performScrollTo().performClick()
+        idle()
+        compose.onNodeWithText("Phantom").performScrollTo().performClick()
+        idle()
+        assertEquals("wallet/1", controller.get().nav.route())
+        assertTrue(texts().toString(), "Solana · в стейкинге 5,75" in texts())
+        back()
+        assertEquals("staking", controller.get().nav.route())
+    }
+
     /** A coin's «Операция» → «Отметить стейкинг»: the mark is on the page and on the home page, the value stays. */
     @Test fun aCoinIsMarkedFromItsPage() {
         draw()

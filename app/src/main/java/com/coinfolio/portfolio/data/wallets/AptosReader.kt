@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.math.BigDecimal
 import java.math.BigInteger
 import org.json.JSONArray
@@ -22,9 +23,10 @@ class AptosReader(private val transport: WalletTransport, private val catalogue:
                 check(HASH.matches(it)) { "a pool ${it.take(SHOWN)}" }
             }
         }
-        val staked = pools.map { pool -> APTOS.read("the stake") { stake(pool, address) } }
+        val staked = pools.flatMap { pool -> APTOS.read("the stake") { stake(pool, address) } }
         val own = OWN.mapNotNull { coins[it] }.map { it.toBigInteger() }
-        return known(Network.APTOS, (own + staked).fold(BigInteger.ZERO, BigInteger::add), coins - OWN, catalogue)
+        val apt = (own + staked.map { it.amount.unscaledValue() }).fold(BigInteger.ZERO, BigInteger::add)
+        return known(Network.APTOS, apt, coins - OWN, catalogue).copy(stakes = StakeReading.of(staked, over = false))
     }
 
     /**
@@ -49,19 +51,21 @@ class AptosReader(private val transport: WalletTransport, private val catalogue:
         return rows
     }
 
-    /** The APT of [address] in [pool], in its smallest units: at work, withdrawn, and waiting to be withdrawn. */
-    private fun stake(pool: String, address: String): BigInteger {
+    /** The APT of [address] in [pool]: at work, back from it, and on its way back. */
+    private fun stake(pool: String, address: String): List<StakedPart> {
         val asked = JSONObject().put("function", "0x1::delegation_pool::get_stake").put("type_arguments", JSONArray())
             .put("arguments", JSONArray(listOf(pool, address)))
         val parts = JSONArray(transport.post("$ENDPOINT/view", asked.toString()))
-        check(parts.length() == STAKES) { "${parts.length()} parts" }
-        return (0 until STAKES).map { wholeOf(parts.getString(it), "a part") }.fold(BigInteger.ZERO, BigInteger::add)
+        check(parts.length() == STAKES.size) { "${parts.length()} parts" }
+        return STAKES.mapIndexed { index, kind ->
+            StakedPart(BigDecimal(wholeOf(parts.getString(index), "a part"), Network.APTOS.coin.decimals), kind, pool)
+        }
     }
 
     private companion object {
         const val ENDPOINT = "https://api.mainnet.aptoslabs.com/v1"
         const val PAGE = 100
-        const val STAKES = 3
+        val STAKES = listOf(EarnKind.STAKING, EarnKind.RETURNED, EarnKind.ENDING)
         const val SHOWN = 80
 
         /** APT among the coins, as it was first and as the newer standard writes it. */

@@ -1,6 +1,10 @@
 package com.coinfolio.portfolio
 
+import com.coinfolio.portfolio.data.EarnKind
+import com.coinfolio.portfolio.data.wallets.StakeReading
+import com.coinfolio.portfolio.data.wallets.StakedPart
 import com.coinfolio.portfolio.data.wallets.Wallet
+import java.math.BigDecimal
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -76,6 +80,30 @@ class WalletPageTest : WalletsTestBase() {
         assertFalse(shown.contains(Formats.money(BTC_USD)))
         val row = screen.homeRows().single().line
         assertEquals(Formats.money(0.5 * BTC_USD), row.amount)
+    }
+
+    /** Staked coins are among the wallet's, and the row says how many; one that could not be read is said to be so. */
+    @Test fun whatIsStakedIsAPartOfItsCoin() {
+        prices = mapOf("solana" to 100.0)
+        solana = "2"
+        solanaStakes = StakeReading(listOf(StakedPart(BigDecimal("4.5"), EarnKind.STAKING, "validator")), over = true)
+        follow(SOLANA, "", Wallet.PHANTOM)
+        shown()
+        answer()
+        val shown = shown()
+        assertTrue(shown.toString(), shown.containsAll(listOf(Formats.quantity(6.5), "Solana · в стейкинге 4,5")))
+        assertEquals("The total and the coin", 2, shown.count { it == Formats.money(650.0) })
+        hidden = true
+        assertTrue(shown().contains("Solana · в стейкинге " + ExchangesScreen.PRIVATE_VALUE))
+        hidden = false
+
+        solanaStakes = StakeReading(emptyList(), over = true, failure = "HTTP 429")
+        tap(page(), "Обновить адреса")
+        answer()
+        val kept = shown()
+        assertTrue(kept.toString(), kept.contains("Solana · в стейкинге 4,5"))
+        assertTrue(kept.toString(), kept.contains("Не удалось прочитать монеты в стейкинге, " +
+            "поэтому суммы могут быть неточными: Solana"))
     }
 
     @Test fun hiddenAmountsHideQuantitiesAndValuesButNotTheNetworks() {

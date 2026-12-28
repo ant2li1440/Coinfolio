@@ -6,7 +6,6 @@ import com.coinfolio.portfolio.data.wallets.AddressReading
 import com.coinfolio.portfolio.data.wallets.ConnectedWallet
 import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Network
-import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletCoin
 import com.coinfolio.portfolio.data.wallets.WalletGroup
@@ -18,6 +17,7 @@ import com.coinfolio.portfolio.ui.kit.LedgerLine
 import com.coinfolio.portfolio.ui.portfolio.SectionRow
 import com.coinfolio.portfolio.ui.wallets.CoinChoice
 import com.coinfolio.portfolio.ui.wallets.WalletWorth
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -67,11 +67,11 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
             usd[coin.coin.priceId]?.let { it * coin.amount.toDouble() } ?: NO_PRICE
         }
         return WalletWorth(
-            silent(holdings.failed),
+            silent(holdings),
             total(holdings, state.prices),
             note(holdings, state.prices, busy) + found(state, wallet),
             dearest.map { held ->
-                CoinChoice(balance(held, state.prices), held.key !in wallet.left) { choose(held, it) }
+                CoinChoice(balance(held, holdings, state.prices), held.key !in wallet.left) { choose(held, it) }
             },
         )
     }
@@ -97,16 +97,21 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
         holdings.worth(prices)?.let { if (hidden()) ExchangesScreen.PRIVATE_VALUE else Formats.money(it) }
 
     /**
-     * The networks that did not answer ([failed]): the ones never read, and the ones whose last known coins are shown
-     * instead, each with the day and time they were read; null when all answered.
+     * The networks that did not answer: the ones never read, and the ones whose last known coins are shown instead,
+     * each with the day and time they were read; and those that did not tell only what is staked. Null when all told.
      */
-    private fun silent(failed: List<NetworkReading.Failed>): String? {
+    private fun silent(holdings: WalletHoldings): String? {
+        val failed = holdings.failed
         val (kept, unknown) = failed.partition { it.last != null }
+        val stakes = holdings.stakes.filter { it.reading.failure != null }.map { it.network }
         val never = unknown.map { it.network.title }.distinct()
         val before = kept.map { "${it.network.title} (${day(it.last?.at)})" }.distinct()
         val lines = listOfNotNull(
             never.takeIf { it.isNotEmpty() }?.let { text(R.string.networks_not_read, it.joinToString(", ")) },
             before.takeIf { it.isNotEmpty() }?.let { text(R.string.networks_kept, it.joinToString(", ")) },
+            (stakes - failed.map { it.network }.toSet()).takeIf { it.isNotEmpty() }?.let { silent ->
+                text(R.string.stakes_not_read, silent.distinct().joinToString(", ") { it.title })
+            },
         )
         return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
@@ -132,8 +137,11 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
             (if (empty) text(R.string.then_empty) else "")
     }
 
-    /** The coin [held] at [prices]; a screen reader hears its ticker and network first. */
-    private fun balance(held: WalletCoin, prices: WalletPrices?): BalanceLine {
+    /**
+     * The coin [held] at [prices], with how much of it is staked by [holdings]; a screen reader hears its ticker and
+     * network first.
+     */
+    private fun balance(held: WalletCoin, holdings: WalletHoldings, prices: WalletPrices?): BalanceLine {
         val hidden = hidden()
         val price = prices?.usd?.get(held.coin.priceId)
         val amount = held.amount.toDouble()
@@ -144,7 +152,10 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
             else -> Formats.money(amount * price)
         }
         val ticker = held.coin.ticker
-        val network = held.network.title
+        val staked = if (held.contract == null) holdings.staked(held.network) else BigDecimal.ZERO
+        val part = if (hidden) ExchangesScreen.PRIVATE_VALUE else Formats.quantity(staked.toDouble())
+        val network = held.network.title +
+            if (staked.signum() == 0) "" else " · " + text(R.string.staked_part, part)
         val spoken = "$ticker, $network: " + if (hidden) ExchangesScreen.PRIVATE_VALUE else "$quantity, $value"
         return BalanceLine(ticker, quantity, value, network, spoken)
     }
@@ -208,5 +219,5 @@ internal fun FollowedAddress.shown(): String = if (isAccount) cut(key(), KEY_HEA
 /** The account's key without what tells how its addresses are written. */
 private fun FollowedAddress.key(): String = address.substringAfterLast('(').trimEnd(')')
 
-private fun cut(text: String, head: Int): String =
+internal fun cut(text: String, head: Int): String =
     if (text.length <= head + TAIL + 1) text else text.take(head) + "…" + text.takeLast(TAIL)

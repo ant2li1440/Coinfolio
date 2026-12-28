@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.math.BigDecimal
 import org.json.JSONArray
 import org.json.JSONException
@@ -12,7 +13,8 @@ import org.json.JSONObject
  * `{"network","holdings":[…],"unlisted"}` (`unlisted` when tokens the app does not know were found) or
  * `{"network","failure","last":{"at","holdings":[…]}}` (`last` when the node had answered before), and a holding is
  * `{"ticker","priceId","decimals","amount","contract"}`: `contract` for a token only, the amount written as a decimal
- * text, so that it comes back exactly. Beside `holdings` stands `"used":[…]`, an account's addresses, when it has any.
+ * text, so that it comes back exactly. Beside `holdings` stand `"used":[…]`, an account's addresses, and `stakes`
+ * ([StakesText]), what was staked, each when there is any.
  *
  * Version 3 had no `wallets`: each address had the kind of its `wallet` ([Wallet.id]), and the addresses of one kind
  * become those of one wallet. Version 2 had no `last` and no `contract`: a token of it is one of [Tokens], the only
@@ -145,6 +147,7 @@ internal object WalletBookText {
                     is NetworkReading.Read ->
                         json.put("holdings", HoldingsText.encode(n.holdings))
                             .put("unlisted", n.unlisted.takeIf { it > 0 }).put("used", HoldingsText.used(n.used))
+                            .put("stakes", StakesText.encode(n.stakes))
                     is NetworkReading.Failed ->
                         json.put("failure", n.message).put("last", n.last?.let { HoldingsText.encode(it) })
                 }
@@ -162,7 +165,7 @@ internal object WalletBookText {
                 NetworkReading.Failed(network, n.getString("failure"), last)
             } else {
                 val known = HoldingsText.decode(holdings, network)
-                NetworkReading.Read(network, known, n.optInt("unlisted"), HoldingsText.used(n))
+                NetworkReading.Read(network, known, n.optInt("unlisted"), HoldingsText.used(n), StakesText.decode(n))
             }
         },
     )
@@ -172,9 +175,11 @@ internal object WalletBookText {
 private object HoldingsText {
     fun encode(last: LastRead): JSONObject =
         JSONObject().put("at", last.at).put("holdings", encode(last.holdings)).put("used", used(last.used))
+            .put("stakes", StakesText.encode(last.stakes))
 
     fun last(json: JSONObject, network: Network) =
-        LastRead(json.getLong("at"), decode(json.getJSONArray("holdings"), network), used(json))
+        decode(json.getJSONArray("holdings"), network)
+            .let { LastRead(json.getLong("at"), it, used(json), StakesText.decode(json)) }
 
     /** An account's addresses, written only when there are any. */
     fun used(addresses: List<String>): JSONArray? = addresses.takeIf { it.isNotEmpty() }?.let { JSONArray(it) }
@@ -200,4 +205,37 @@ private object HoldingsText {
             if (json.has("contract")) json.getString("contract") else Tokens.contract(network, ticker),
         )
     }
+}
+
+/**
+ * What was staked on a network in the text of a [WalletBookText]: `{"over","failure","at","parts":[{"amount","kind",
+ * "place","until","reward"}…]}`, where what is not known is left out.
+ */
+private object StakesText {
+    fun encode(stakes: StakeReading?): JSONObject? = stakes?.let {
+        JSONObject().put("over", it.over).put("failure", it.failure).put("at", it.at)
+            .put("parts", JSONArray(it.parts.map(::part)))
+    }
+
+    /** The stakes written in [network]; null for none. A kind this version does not know is taken as at work. */
+    fun decode(network: JSONObject): StakeReading? = network.optJSONObject("stakes")?.let { json ->
+        StakeReading(
+            json.getJSONArray("parts").objects().map(::part),
+            json.getBoolean("over"),
+            if (json.has("failure")) json.getString("failure") else null,
+            json.getLong("at"),
+        )
+    }
+
+    private fun part(part: StakedPart) = JSONObject().put("amount", part.amount.toPlainString())
+        .put("kind", part.kind.name).put("place", part.place).put("until", part.until)
+        .put("reward", part.reward?.toPlainString())
+
+    private fun part(json: JSONObject) = StakedPart(
+        BigDecimal(json.getString("amount")),
+        EarnKind.entries.firstOrNull { it.name == json.getString("kind") } ?: EarnKind.STAKING,
+        if (json.has("place")) json.getString("place") else null,
+        if (json.has("until")) json.getLong("until") else null,
+        if (json.has("reward")) BigDecimal(json.getString("reward")) else null,
+    )
 }

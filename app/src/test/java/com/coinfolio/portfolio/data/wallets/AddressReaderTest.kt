@@ -187,13 +187,13 @@ class AddressReaderTest {
         val expected = listOf(
             Newest(
                 followed("UQABSTaF0A-Vq-fLE2wooBSuru2SvyE9GDq-7o3Fgi1six6U", AddressKind.TON),
-                listOf("ton-account", "ton-jettons"),
+                listOf("ton-account", "ton-jettons", "ton-pools-none"),
                 "TON 0.000000000",
             ),
             Newest(
                 followed("stake1u88m78vj7slcj06ehaux88exyaw3ysvqdeh66dwjc7e69xcy4y6ev", AddressKind.CARDANO),
                 listOf("koios-account", "koios-account-assets"),
-                "ADA 41.679169",
+                "ADA 35.141949",
             ),
             Newest(
                 followed("0x2f7fe60029c6cea307f1b1ef07a42b6a41055b46c95379d5636143f7451b584e", AddressKind.SUI),
@@ -280,6 +280,6 @@ class AddressReaderTest {
                 "blockcypher-doge.json",
             "https://api.trongrid.io/v1/accounts/TWPYG19tPB7zpEfkYv7dqKhF2CKhHfDwsN" to "trongrid-staked.json",
         )
-        val SOLANA_CALLS = listOf("balance", "tokens", "tokens2022")
+        val SOLANA_CALLS = listOf("balance", "tokens", "tokens2022", "stakes")
     }
 }

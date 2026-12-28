@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.IOException
 import java.math.BigDecimal
 import org.json.JSONObject
@@ -18,7 +19,8 @@ class SuiReaderTest {
 
     private fun coin(type: String, balance: String) = """{"coinType":{"repr":"$type"},"totalBalance":$balance}"""
 
-    private fun stake(principal: String) = """{"contents":{"json":{"principal":$principal}}}"""
+    private fun stake(principal: String, pool: String = "0x1") =
+        """{"contents":{"json":{"pool_id":"$pool","principal":$principal}}}"""
 
     /** 5.537274956 SUI free and 100.12 staked in ten stakes; three coins known here and four that are not. */
     @Test fun readsSuiWithTheStakedAndTheKnownCoins() {
@@ -30,6 +32,9 @@ class SuiReaderTest {
             reading.holdings.map { "${it.coin.ticker} ${it.amount.toPlainString()}" },
         )
         assertEquals(4, reading.unlisted)
+        val stakes = requireNotNull(reading.stakes)
+        assertEquals(BigDecimal("100.120000000"), stakes.parts.sumOf { it.amount })
+        assertEquals(false, stakes.over)
         assertEquals(2, node.asked.size)
         node.asked.forEach {
             val body = JSONObject(it.removePrefix("POST https://graphql.mainnet.sui.io/graphql "))
@@ -50,13 +55,16 @@ class SuiReaderTest {
             page(coin("0x2::sui::SUI", "\"1\""), next = "c1"),
             page(coin("0x${"2".padStart(64, '0')}::sui::SUI", "\"2\"") + "," + coin("0x5::a::A", "\"0\"")),
             page(stake("\"10\""), next = "s1"),
-            page(stake("\"20\""), next = "s2"),
+            page(stake("\"20\"", "0x2"), next = "s2"),
             page(stake("\"30\"")),
         )
         val reading = SuiReader(node, WalletSamples.catalogue).read(OWNER)
 
         assertEquals(listOf(Holding(Network.SUI.coin, BigDecimal("0.000000063"))), reading.holdings)
         assertEquals(0, reading.unlisted)
+        val pools = listOf("0x1" to "0.000000040", "0x2" to "0.000000020")
+            .map { (pool, amount) -> StakedPart(BigDecimal(amount), EarnKind.STAKING, pool) }
+        assertEquals(StakeReading(pools, over = false), reading.stakes)
         val cursors = node.asked.map { JSONObject(it.substringAfter("graphql ")).getJSONObject("variables").opt("c") }
         assertEquals(listOf(JSONObject.NULL, "c1", JSONObject.NULL, "s1", "s2"), cursors)
     }

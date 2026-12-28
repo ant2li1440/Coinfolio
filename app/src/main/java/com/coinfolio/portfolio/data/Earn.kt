@@ -7,7 +7,20 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** What kind of product holds the coins: one they leave at any time, one until a day, or staking in a network. */
-enum class EarnKind { FLEXIBLE, LOCKED, STAKING }
+enum class EarnKind {
+    FLEXIBLE,
+    LOCKED,
+    STAKING,
+
+    /** Staked on a network, but not at work yet. */
+    STARTING,
+
+    /** On the way back from staking on a network. */
+    ENDING,
+
+    /** Back from staking on a network, and waiting to be taken. */
+    RETURNED,
+}
 
 /** What a position has brought so far: [amount] of [asset], as the exchange tells it. */
 class EarnReward(val asset: String, val amount: Double)
