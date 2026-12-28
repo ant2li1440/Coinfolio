@@ -98,6 +98,14 @@ class WalletRelayTest {
         }
     }
 
+    @Test fun aRelayThatHandsOverTooMuchIsAFailure() = runTest {
+        repeat(65) { side.leave("t", "$it") }
+        fails("too much") {
+            subscribe("t")
+            publish("t", "ours", tag = 7, seconds = 300)
+        }
+    }
+
     /** A line that went dead says nothing: neither a question nor a message is waited for forever. */
     @Test fun silenceIsAFailure() = runTest {
         fails("Nothing was left") {

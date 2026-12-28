@@ -65,8 +65,13 @@ internal class RelaySide {
     }
 
     /** The first part of the agreement: the wallet's key. */
-    fun accept(uri: String) =
-        answer(uri, JSONObject().put("result", JSONObject().put("responderPublicKey", hex(keys.public))))
+    fun accept(uri: String) = accept(uri, keys)
+
+    /** Somebody else who saw the code of [uri] agrees to it too, with keys of their own. */
+    fun intrude(uri: String) = accept(uri, ConnectionKeys(ByteArray(32) { 42 }))
+
+    private fun accept(uri: String, with: ConnectionKeys) =
+        answer(uri, JSONObject().put("result", JSONObject().put("responderPublicKey", hex(with.public))))
 
     /** The second part of it: the addresses, under the topic of the two. */
     fun settle(uri: String, accounts: Map<String, List<String>>) {

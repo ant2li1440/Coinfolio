@@ -110,6 +110,7 @@ class RelayTalk(private val line: RelayLine) {
         return try {
             val said = JSONObject(text)
             if (said.optString("method") == "irn_subscription") {
+                if (waiting.size == MOST_WAITING) throw IOException("The relay said too much")
                 val data = said.getJSONObject("params").getJSONObject("data")
                 waiting += Message(data.getString("topic"), data.getString("message"))
                 line.send(JSONObject().put("id", said.get("id")).put("jsonrpc", "2.0").put("result", true).toString())
@@ -123,5 +124,8 @@ class RelayTalk(private val line: RelayLine) {
     private companion object {
         const val ANSWER_MILLIS = 15_000L
         const val SILENCE_MILLIS = 60_000L
+
+        /** More messages than a wallet leaves before one of them is read. */
+        const val MOST_WAITING = 64
     }
 }

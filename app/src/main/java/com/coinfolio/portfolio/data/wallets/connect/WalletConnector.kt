@@ -121,7 +121,7 @@ class WalletConnector(
     private suspend fun hear(): WalletAnswer? = withContext(io) {
         val asked = pending ?: return@withContext null
         val waiting = coroutineContext
-        val wait = Waiting({ waiting.isActive && asked.same(pending) }) { theirs ->
+        val wait = Waiting({ waiting.isActive && asked.same(pending) }, { !asked.same(pending) }) { theirs ->
             if (asked.same(pending)) store.write(asked.with(theirs).text())
         }
         try {

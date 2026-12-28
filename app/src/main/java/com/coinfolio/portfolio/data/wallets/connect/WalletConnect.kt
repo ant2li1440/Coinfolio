@@ -61,9 +61,12 @@ class WalletConnect(private val keys: ConnectionKeys, private val began: Long) {
         }
     }
 
-    /** The addresses the wallet told with [message] under [session]; null when it tells something else. */
-    fun told(session: SealedTopic, message: String): Told? =
-        session.read(message)?.takeIf { it.optString("method") == "wc_sessionSettle" }?.let { said ->
+    /**
+     * The addresses the wallet whose key is [theirs] told with [message] under [session]; null when it tells something
+     * else, or names another key as its own.
+     */
+    fun told(session: SealedTopic, theirs: String, message: String): Told? =
+        session.read(message)?.takeIf { it.optString("method") == "wc_sessionSettle" && by(theirs, it) }?.let { said ->
             val networks = said.optJSONObject("params")?.optJSONObject("namespaces")
             val addresses = NETWORKS.keys.flatMap { kind -> addresses(kind, networks?.optJSONObject(kind)) }
             val answer = if (addresses.isEmpty()) {
@@ -135,6 +138,12 @@ class WalletConnect(private val keys: ConnectionKeys, private val began: Long) {
             "solana" to listOf("5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"),
             "tron" to listOf("0x2b6653dc"),
         )
+
+        /** Whether the settled session [said] is of the wallet whose key is [theirs], if it tells whose it is. */
+        private fun by(theirs: String, said: JSONObject): Boolean {
+            val key = said.optJSONObject("params")?.optJSONObject("controller")?.optString("publicKey").orEmpty()
+            return key.isEmpty() || key.equals(theirs, ignoreCase = true)
+        }
 
         private fun asked(chains: List<String>) =
             JSONObject().put("chains", JSONArray(chains)).put("methods", JSONArray()).put("events", JSONArray())

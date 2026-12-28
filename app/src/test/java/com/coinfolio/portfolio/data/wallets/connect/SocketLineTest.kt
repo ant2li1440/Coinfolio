@@ -6,6 +6,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okhttp3.mockwebserver.MockResponse
@@ -70,6 +71,29 @@ class SocketLineTest {
 
     @Test fun aServerThatDoesNotLetInIsAFailure() {
         assertEquals("The line to the relay broke: 401", failure(line(MockResponse().setResponseCode(401))))
+    }
+
+    /** A server cannot fill the phone's memory: neither with one text nor with many. */
+    @Test fun aServerThatSaysTooMuchIsHungUpOn() {
+        val long = object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                webSocket.send("x".repeat(512 * 1024 + 1))
+            }
+        }
+        assertEquals("The relay said too much", failure(line(MockResponse().withWebSocketUpgrade(long))))
+        val much = object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                repeat(200) { webSocket.send("$it") }
+            }
+        }
+        val line = line(MockResponse().withWebSocketUpgrade(much))
+        val said = mutableListOf<String>()
+        Thread.sleep(500)
+        val why = assertThrows(IOException::class.java) {
+            runBlocking { withTimeout(5_000) { while (true) said += line.next() } }
+        }
+        assertEquals("The relay said too much", why.message)
+        assertEquals("What came first is read still", List(64) { "$it" }, said)
     }
 
     private fun failure(line: SocketLine): String? {
