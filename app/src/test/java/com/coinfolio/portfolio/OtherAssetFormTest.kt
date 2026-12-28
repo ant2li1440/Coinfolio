@@ -201,13 +201,13 @@ class OtherAssetFormTest {
     }
 
     /**
-     * The value takes from the keyboard what a number is typed with: digits, and one decimal point. A letter, a space,
-     * a comma, a minus or a second point is not typed at all.
+     * The value takes from the keyboard what a number is typed with: digits, and one decimal point, typed as a comma
+     * too. A letter, a space, a minus or a second mark is not typed at all.
      */
     @Test fun theValueKeepsTheDigitsAndOnePointOfWhatIsTyped() {
         val dialog = open(null)
         tap(dialog, VALUE)
-        press(dialog, "1 5a0,0-.7.5")
+        press(dialog, "1 5a00-,7.,5")
         assertEquals("1500.75", fields(dialog)[VALUE].text)
         assertEquals("The cursor after what was kept", "1500.75".length, fields(dialog)[VALUE].cursor)
         press(dialog, "x")
