@@ -149,6 +149,7 @@ class WalletsScreenTest {
                 },
             ),
         )
+        else -> error("No address of ${address.kind} here")
     }
 
     private fun read(network: Network, vararg holdings: Pair<Coin, String>) =
@@ -199,7 +200,7 @@ class WalletsScreenTest {
         )
         val footer = shown.takeLast(FOOTER)
         assertTrue(footer[0].startsWith("Балансы адресов показаны для сверки и не прибавляются"))
-        assertTrue(footer[1].startsWith("Coinfolio читает балансы Bitcoin, Solana и девяти сетей Ethereum в открытых"))
+        assertTrue(footer[1].startsWith("Coinfolio читает балансы Bitcoin, Litecoin, Dogecoin, Solana, Tron"))
         assertTrue(footer[2].startsWith("Bitcoin-кошелёк часто держит монеты на нескольких адресах"))
         assertFalse("The top says it once and shortly", shown.first().contains("Coinfolio читает"))
         assertNull("Nothing to refresh", UiNodes.find(root, "Обновить адреса"))

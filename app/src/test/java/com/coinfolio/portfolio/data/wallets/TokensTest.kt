@@ -59,6 +59,10 @@ class TokensTest {
                 "Linea EVM ETH ethereum 18",
                 "zkSync EVM ETH ethereum 18",
                 "Solana SOLANA SOL solana 9",
+                "Litecoin LITECOIN LTC litecoin 8",
+                "Dogecoin DOGECOIN DOGE dogecoin 8",
+                "Tron TRON TRX tron 6",
+                "XRP Ledger XRP XRP ripple 6",
             ),
             Network.entries.map { "${it.title} ${it.kind} ${it.coin.ticker} ${it.coin.priceId} ${it.coin.decimals}" },
         )
@@ -85,17 +89,11 @@ class TokensTest {
 
     @Test fun eachNetworkHasItsOwnTokens() {
         assertEquals(
-            mapOf(
-                Network.BITCOIN to "",
+            Network.entries.associateWith { "" } + mapOf(
                 Network.ETHEREUM to "USDT USDC DAI WBTC cbBTC WETH LINK",
                 Network.ARBITRUM to "USDT0 USDC USDC.e DAI WBTC cbBTC WETH ARB LINK",
                 Network.BASE to "USDC USDT DAI cbBTC WETH LINK",
                 Network.BSC to "USDT USDC ETH BTCB WBNB LINK",
-                Network.POLYGON to "",
-                Network.OPTIMISM to "",
-                Network.AVALANCHE to "",
-                Network.LINEA to "",
-                Network.ZKSYNC to "",
                 Network.SOLANA to "USDC USDT JUP BONK",
             ),
             Network.entries.associateWith { network -> Tokens.of(network).joinToString(" ") { it.coin.ticker } },

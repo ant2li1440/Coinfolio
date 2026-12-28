@@ -76,6 +76,10 @@ class TokenCatalogueTest {
             Network.LINEA to 26,
             Network.ZKSYNC to 37,
             Network.SOLANA to 507,
+            Network.LITECOIN to 0,
+            Network.DOGECOIN to 0,
+            Network.TRON to 25,
+            Network.XRP to 11,
         )
         assertEquals(sizes, Network.entries.associateWith { shipped.of(it).size })
         for (network in Network.entries) {
@@ -84,7 +88,8 @@ class TokenCatalogueTest {
             assertEquals(network.name, contracts.size, contracts.distinct().size)
             for (token in tokens) {
                 val name = "$network ${token.coin.ticker} ${token.contract}"
-                val check = WalletAddresses.check(token.contract)
+                // On the XRP Ledger a token is a currency and the address that issued it.
+                val check = WalletAddresses.check(token.contract.substringAfter("."))
                 assertEquals(name, network.kind, (check as? AddressCheck.Valid)?.kind)
                 assertTrue(name, token.coin.ticker.isNotBlank() && token.coin.priceId.isNotBlank())
                 assertTrue(name, token.coin.decimals in 0..36)

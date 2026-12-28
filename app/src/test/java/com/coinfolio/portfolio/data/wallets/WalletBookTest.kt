@@ -407,8 +407,8 @@ class WalletBookTest {
     @Test fun whatThisVersionDoesNotKnowIsLeftOut() {
         val later = VERSION_ONE.replace("\"version\": 1", "\"version\": 2")
             .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"wallet\": \"coldcard\"")
-            .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"LITECOIN\"")
-            .replace("\"network\": \"BSC\"", "\"network\": \"TRON\"")
+            .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"MONERO\"")
+            .replace("\"network\": \"BSC\"", "\"network\": \"MONERO\"")
             .replace("\"readings\": {", "\"readings\": {\"7\": {\"at\": 0, \"networks\": []}, ")
         val book = WalletBook(Memory(later))
 

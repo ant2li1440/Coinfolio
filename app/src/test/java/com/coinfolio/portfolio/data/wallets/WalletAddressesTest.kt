@@ -7,7 +7,8 @@ import org.junit.Test
  * What a text typed as an address is. The Bitcoin addresses are those of the Bitcoin wiki and BIP-350, the Ethereum
  * ones those of EIP-55, the keys those of the Bitcoin wiki (WIF) and BIP-32 (test vector 1); each Base58Check one
  * was checked with an independent decoder (Python) before it was written here, and the regtest address was encoded
- * with BIP-173's algorithm in Python from the program of BIP-173's first address.
+ * with BIP-173's algorithm in Python from the program of BIP-173's first address. The other networks' addresses and
+ * keys were encoded in Python too, from the bytes 1, 2, 3… after each network's own first byte.
  */
 class WalletAddressesTest {
     private fun valid(kind: AddressKind, text: String) = AddressCheck.Valid(kind, text)
@@ -85,6 +86,52 @@ class WalletAddressesTest {
         )
     }
 
+    /** Each network names itself: Litecoin's L…, M… and ltc1…, Dogecoin's D… and 9…, Tron's T…, the XRP Ledger's r…. */
+    @Test fun theOtherNetworksAddressesAreFollowed() {
+        assertEquals(
+            listOf(
+                valid(AddressKind.LITECOIN, "LKKHMBjCU89fyFNgSRprDoD8Jb25N8uWvd"),
+                valid(AddressKind.LITECOIN, "M7zVKQKmtV5Rc7erVGVVC3khZbXxsS5HEX"),
+                valid(AddressKind.LITECOIN, "ltc1qg42tkwuuxefutzxezdkdel39gfstuap288mfea"),
+                valid(AddressKind.DOGECOIN, "D5ERdEN1gsouFSs7zsq7VYJxyWP6dP28H1"),
+                valid(AddressKind.DOGECOIN, "9rXbkMyi1S6thykRoXAZcY8fwUKYsy6cXE"),
+                valid(AddressKind.TRON, "TA4Y62o6YC2Zsck9rZVGTvqW1AQ7X9zTnj"),
+                valid(AddressKind.XRP, "raLnyR4PTuc5SgXGHqYA894a4eoKqoFwu"),
+                valid(AddressKind.XRP, "rrrrrrrrrrrrrrrrrrrrBZbvji"),
+            ),
+            checked(
+                "LKKHMBjCU89fyFNgSRprDoD8Jb25N8uWvd",
+                "M7zVKQKmtV5Rc7erVGVVC3khZbXxsS5HEX",
+                "LTC1QG42TKWUUXEFUTZXEZDKDEL39GFSTUAP288MFEA",
+                "D5ERdEN1gsouFSs7zsq7VYJxyWP6dP28H1",
+                "9rXbkMyi1S6thykRoXAZcY8fwUKYsy6cXE",
+                "TA4Y62o6YC2Zsck9rZVGTvqW1AQ7X9zTnj",
+                "raLnyR4PTuc5SgXGHqYA894a4eoKqoFwu",
+                "rrrrrrrrrrrrrrrrrrrrBZbvji",
+            ),
+        )
+    }
+
+    /** One wrong character in each; test networks; Litecoin's hidden addresses. */
+    @Test fun theOtherNetworksWrongAddressesAreRefused() {
+        assertEquals(
+            List(5) { refused(Refusal.CHECKSUM) } + List(4) { refused(Refusal.TEST_NETWORK) } +
+                refused(Refusal.HIDDEN),
+            checked(
+                "LKKHMBjCU89fyFNgSRprDoD8Jb25N8uWve",
+                "ltc1qg42tkwuuxefutzxezdkdel39gfstuap288mfeq",
+                "D5ERdEN1gsouFSs7zsq7VYJxyWP6dP28H2",
+                "TA4Y62o6YC2Zsck9rZVGTvqW1AQ7X9zTnk",
+                "raLnyR4PTuc5SgXGHqYA894a4eoKqoFwv",
+                "nUHVMF6vcrGd8RSK2hUZjwuGDNmPeNoBRb",
+                "QLhKCGi5ZvnS9amYgdA353vzbdbWYBoxD8",
+                "tltc1qg42tkwuuxefutzxezdkdel39gfstuap288mfea",
+                "rltc1qg42tkwuuxefutzxezdkdel39gfstuap288mfea",
+                "ltcmweb1qqg42tkwuuxefutzxezdkdel39gfstuap288mfea",
+            ),
+        )
+    }
+
     /** Any text standing for 32 bytes in Base58: Solana keeps no checksum in its addresses. */
     @Test fun solanaAddressesAreFollowedAsTyped() {
         val addresses = listOf(
@@ -130,6 +177,38 @@ class WalletAddressesTest {
                 "2Ana1pUpv2ZbMVkwF5FXapYeBEjdxDatLn7nvJkhgTSXbs59SyZSx866bXirPgj8QQVB57uxHJBG1YFvkRbFj4T",
                 (1..64).joinToString(",", "[", "]"),
             ),
+        )
+    }
+
+    /** Litecoin's and Dogecoin's WIF, the XRP Ledger's seeds, right or mistyped, and its secret numbers. */
+    @Test fun theOtherNetworksPrivateKeysAreRefused() {
+        val rows = listOf("554872", "394230", "209376", "323698", "140250", "387423", "652803", "258676")
+        assertEquals(
+            List(9) { refused(Refusal.PRIVATE_KEY) } + refused(Refusal.UNKNOWN),
+            checked(
+                "6u8Tnz8eXhYcnnJrHRX8uW98mQ8ayTC7NCsdDrofKyRVsj5xv2C",
+                "T35wFyAkeVxYy4ynXVE1tjcuGy6UxAc36bQSskpxAk38SatWjNF1",
+                "6J94cp45C3NYN1r9xzM9jjMCHM3fGn2MChbgqARXSBJWzVJvgRZ",
+                "QNeay4gZVjU5Rkjxa87wZbv8o9UjvdixAeC6oabFL8UKNdKPVdsV",
+                "sp5fghtJtpUorTwvof1NpDXAzNwf5",
+                "sEdSKaCy2JT7JaM7v95H9SxkhP9wS2r",
+                "sp5fghtJtpUorTwvof1NpDXAzNwf6",
+                rows.joinToString(" "),
+                rows.mapIndexed { index, row -> "${'A' + index}: $row" }.joinToString("\n"),
+                rows.drop(1).joinToString(" "),
+            ),
+        )
+    }
+
+    /** Any text of the length an extended private key has, whichever network's. */
+    @Test fun extendedPrivateKeysOfEveryNetworkAreRefused() {
+        val key = "9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6" +
+            "LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi"
+        val private = listOf("xprv", "yprv", "zprv", "tprv", "Ltpv", "Mtpv", "dgpv")
+        val public = listOf("xpub", "ypub", "zpub", "tpub", "Ltub", "Mtub", "dgub")
+        assertEquals(
+            private.map { refused(Refusal.PRIVATE_KEY) } + public.map { refused(Refusal.EXTENDED_KEY) },
+            checked(*(private + public).map { it + key }.toTypedArray()),
         )
     }
 
