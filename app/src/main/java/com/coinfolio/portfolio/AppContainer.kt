@@ -38,9 +38,13 @@ import com.coinfolio.portfolio.data.UsageStats
 import com.coinfolio.portfolio.data.alerts.AlertBook
 import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
+import com.coinfolio.portfolio.data.nft.HttpPictureWeb
 import com.coinfolio.portfolio.data.nft.NftBook
+import com.coinfolio.portfolio.data.nft.NftPictures
 import com.coinfolio.portfolio.data.nft.NftReader
 import com.coinfolio.portfolio.data.nft.NftSource
+import com.coinfolio.portfolio.data.nft.PictureFiles
+import com.coinfolio.portfolio.data.nft.PictureWeb
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.AddressSource
 import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
@@ -310,8 +314,21 @@ class AppContainer(context: Context) {
     private fun nfts(source: NftSource, io: CoroutineDispatcher) =
         NftBook(source, SealedText(PreferenceText(app, WALLETS, "nfts")) { SealedText.phoneKey(WALLETS) }, io)
 
-    /** Tests that must not reach the networks: the collectibles are told by [source], on [io]. */
-    @VisibleForTesting fun replaceNfts(source: NftSource, io: CoroutineDispatcher) { nftsOverride = nfts(source, io) }
+    private val livePictures: NftPictures by lazy { nftPictures(HttpPictureWeb, Dispatchers.IO) }
+    private var picturesOverride: NftPictures? = null
+
+    /** The collectibles' pictures, asked of the hosts of [HttpPictureWeb] alone. */
+    val nftPictures: NftPictures get() = picturesOverride ?: livePictures
+
+    private fun nftPictures(web: PictureWeb, io: CoroutineDispatcher) =
+        NftPictures(web, PictureFiles(File(app.cacheDir, "nft-pictures")), io)
+
+    /** Tests that must not reach the networks: [source] tells the collectibles and [web] their pictures, on [io]. */
+    @VisibleForTesting
+    fun replaceNfts(source: NftSource, web: PictureWeb, io: CoroutineDispatcher) {
+        nftsOverride = nfts(source, io)
+        picturesOverride = nftPictures(web, io)
+    }
 
     private fun walletMoves(teller: MoveTeller, io: CoroutineDispatcher) =
         WalletMoves(teller, wallets.histories, tokenCatalogue::coin, io)

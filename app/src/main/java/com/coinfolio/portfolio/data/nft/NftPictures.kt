@@ -1,0 +1,73 @@
+package com.coinfolio.portfolio.data.nft
+
+import android.graphics.Bitmap
+import android.util.LruCache
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+/**
+ * The pictures of the items, by what their makers wrote ([Nft.picture]): asked of [web] a few at a time, where
+ * [PictureSources] says, and kept in [files] and in memory. Nothing is asked for but what a page shows.
+ */
+class NftPictures(
+    private val web: PictureWeb,
+    private val files: PictureFiles,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val memory = object : LruCache<String, Bitmap>(MEMORY_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+    private val failures = ConcurrentHashMap<String, Long>()
+    private val turns = Semaphore(AT_ONCE)
+
+    /** [picture] if it is in memory already. */
+    fun cached(picture: String): Bitmap? = memory.get(picture)
+
+    /** [picture]; null when it cannot be had, which is not tried again for a while. Cancelling stops the waiting. */
+    suspend fun load(picture: String): Bitmap? = cached(picture) ?: turns.withPermit {
+        cached(picture) ?: if (failedLately(picture)) null else runInterruptible(io) { find(picture) }
+    }
+
+    /** Forgets all of them: another account signs in on this phone. */
+    fun forgetAll() {
+        memory.evictAll()
+        failures.clear()
+        files.clear()
+    }
+
+    private fun failedLately(picture: String): Boolean =
+        failures[picture].let { it != null && clock() - it < REST_MILLIS }
+
+    private fun find(picture: String): Bitmap? {
+        val found = when (val source = PictureSources.of(picture)) {
+            is PictureSource.Written -> PictureDecoder.decode(source.bytes, PictureSources.SIDE)
+            is PictureSource.Web -> ask(source.url)
+            null -> null
+        }
+        if (found == null) failures[picture] = clock() else memory.put(picture, found)
+        return found
+    }
+
+    private fun ask(url: String): Bitmap? {
+        files.read(url)?.let { kept -> PictureDecoder.decode(kept, PictureSources.SIDE) }?.let { return it }
+        return try {
+            val bytes = web.get(url)
+            PictureDecoder.decode(bytes, PictureSources.SIDE)?.also { files.write(url, bytes) }
+        } catch (ignored: IOException) {
+            null
+        }
+    }
+
+    companion object {
+        /** A picture that could not be had is not asked for again so soon. */
+        const val REST_MILLIS = 10 * 60_000L
+        private const val AT_ONCE = 4
+        private const val MEMORY_BYTES = 24 * 1024 * 1024
+    }
+}
