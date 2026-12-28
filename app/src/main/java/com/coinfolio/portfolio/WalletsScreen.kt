@@ -152,9 +152,13 @@ internal class WalletsScreen @JvmOverloads constructor(
         if (stale(shown)) refresh()
     }
 
-    /** Reads every followed address again, then prices their coins; the page is drawn again as each one comes in. */
+    /**
+     * Reads every followed address again, then prices their coins; the page is drawn again as each one comes in. From
+     * now on they are read in the background too, if they were not yet.
+     */
     fun refresh() {
         if (refreshing?.isActive == true) return
+        WalletWork.schedule(activity)
         val repository = repository
         refreshing = host.sessionScope().launch {
             val drawing = launch { repository.state.drop(1).collect { host.redraw() } }

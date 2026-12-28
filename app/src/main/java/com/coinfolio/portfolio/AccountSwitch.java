@@ -36,6 +36,7 @@ final class AccountSwitch {
             AppContainer.of(a).getWalletConnector().cancel();
             AppContainer.of(a).getAlerts().forgetAll();
             PriceAlertWork.schedule(a);
+            WalletWork.schedule(a);
         }
         a.motion.settle();
         // The screen was saved for this account and is made again: what was chosen on it is kept.

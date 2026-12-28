@@ -117,6 +117,39 @@ class DailySummaryTest {
         assertEquals(30_000.0, DailySummary.held(app)!!.valueAt(emptyMap())!!, 0.0)
     }
 
+    /**
+     * The wallets of the portfolio shown last are worth 700 where they were worth 500: the exchanges' 1 000 stay. What
+     * the wallets of other portfolios are worth is not counted, and a second reading replaces the first.
+     */
+    @Test fun whatTheWalletsAreWorthIsReplacedByWhatWasReadSince() {
+        Formats.currency = "USD"
+        Formats.rounded = false
+        for (book in listOf(null, "trips")) {
+            val counted = DailySummary.Counted(bitcoin, up, 1_500.0, DailySummary.Wallets(book, 500.0))
+            DailySummary.save(app, "uid-1", counted, false, 1_000L)
+            assertEquals("Counted once", Formats.money(31_500.0), widgetValue())
+            for (worth in listOf(700.0, 0.0, 300.0)) {
+                DailySummary.walletsRead(app, mapOf(book to worth, "other" to 9_000.0))
+                assertEquals(1_000.0 + worth, DailySummary.exchanges(app), 1e-9)
+                assertEquals(Formats.money(31_000.0 + worth), widgetValue())
+            }
+            DailySummary.walletsRead(app, mapOf("other" to 9_000.0))
+            assertEquals("No wallet is counted there any more", 1_000.0, DailySummary.exchanges(app), 1e-9)
+        }
+    }
+
+    /** Saved with no wallet counted, or before wallets were, or signed out: there is nothing to replace. */
+    @Test fun aSnapshotWithoutWalletsStaysAsItIs() {
+        DailySummary.walletsRead(app, mapOf(null to 700.0))
+        assertNull(stored().getString("snapshot", null))
+
+        DailySummary.save(app, "uid-1", DailySummary.Counted(bitcoin, up, 1_500.0), false, 1_000L)
+        val before = stored().getString("snapshot", null)!!
+        assertFalse(before, before.contains("wallets"))
+        DailySummary.walletsRead(app, mapOf(null to 700.0))
+        assertEquals(before, stored().getString("snapshot", null))
+    }
+
     /** A sum that is no amount (a damaged snapshot) counts as none. */
     @Test fun aSumOfExchangesThatIsNoAmountCountsAsNone() {
         Formats.currency = "USD"

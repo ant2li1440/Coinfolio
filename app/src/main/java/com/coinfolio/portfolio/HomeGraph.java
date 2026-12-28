@@ -4,6 +4,7 @@ import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.data.imports.Tickers;
 import com.coinfolio.portfolio.data.wallets.Wallet;
+import com.coinfolio.portfolio.data.wallets.WalletPlace;
 import com.coinfolio.portfolio.data.wallets.WalletPlaces;
 import com.coinfolio.portfolio.domain.ExchangeBalance;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
@@ -174,6 +175,11 @@ final class HomeGraph {
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public PortfolioAnalytics.Snapshot snapshot(){return a.records.shownSnapshot();}
             @Override public AssetList assets(){return HomeGraph.this.assets();}
+            @Override public WalletPlace walletsPlace(){
+                String book=a.account.activeBook;
+                return WalletPlaces.walletsIn(HomeGraph.this.wallets().getShown(),book).isEmpty()
+                        ?null:new WalletPlace(book);
+            }
             @Override public int atTodaysRate(){return a.records.shownAtTodaysRate();}
             @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}

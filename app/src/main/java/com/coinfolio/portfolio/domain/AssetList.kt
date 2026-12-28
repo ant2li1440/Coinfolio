@@ -163,6 +163,10 @@ class AssetList private constructor(val recorded: PortfolioAnalytics.Snapshot, v
     /** USD value of everything the exchanges hold over the records and price. */
     val heldValue: Double = lines.sumOf { it.heldValue ?: 0.0 }
 
+    /** The part of [heldValue] of those holders whose id begins with [prefix], as the ids of the wallets do. */
+    fun heldValue(prefix: String): Double =
+        lines.flatMap { it.added }.filter { it.exchange.startsWith(prefix) }.sumOf { it.value ?: 0.0 }
+
     /** The tickers an exchange holds over the records without a price: they count as nothing. */
     val unpriced: List<String> =
         lines.flatMap { line -> line.added.filter { it.value == null }.map { it.ticker } }.distinct()

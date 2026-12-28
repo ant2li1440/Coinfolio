@@ -1,12 +1,18 @@
 package com.coinfolio.portfolio;
 
 import com.coinfolio.portfolio.data.CloudRepository;
+import com.coinfolio.portfolio.data.wallets.Wallet;
+import com.coinfolio.portfolio.data.wallets.WalletChoice;
+import com.coinfolio.portfolio.data.wallets.WalletPlace;
+import com.coinfolio.portfolio.data.wallets.WalletPlaces;
+import com.coinfolio.portfolio.data.wallets.WalletRepository;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -172,6 +178,23 @@ public class HomeWiringTest {
         a.account.books.add(new CloudRepository.Book("b1", "Альфа"));
         a.account.activeBook = "b1";
         assertEquals("Альфа", top.bookName());
+    }
+
+    /** The widget is told of the wallets of the open portfolio alone, and by it which portfolio that is. */
+    @Test public void theHomeTopKnowsWhetherTheOpenPortfolioHasWallets() throws Exception {
+        HomeSummary.Host top = host(a.pages.homeSummary());
+        assertNull("No wallet is connected", top.walletsPlace());
+        WalletRepository wallets = AppContainer.of(a).getWalletRepository();
+        wallets.follow("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "", new WalletChoice.New(Wallet.LEDGER), null);
+        String wallet = wallets.getState().getValue().getWallets().get(0).getId();
+        assertNull("It is counted in none", top.walletsPlace());
+        for (String book : new String[]{null, "b1"}) {
+            wallets.change(kept -> WalletPlaces.count(kept, wallet, new WalletPlace(book), List.of()));
+            a.account.activeBook = book;
+            assertEquals(new WalletPlace(book), top.walletsPlace());
+            a.account.activeBook = "b2";
+            assertNull("It is counted in another", top.walletsPlace());
+        }
     }
 
     /**
