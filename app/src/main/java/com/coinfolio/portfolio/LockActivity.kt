@@ -81,7 +81,7 @@ class LockActivity : ComponentActivity() {
         answeredAt = SystemClock.elapsedRealtime()
         when (answer) {
             OwnerAnswer.Passed -> {
-                if (purpose == Purpose.OPEN) lock.opened() else lock.choose(purpose == Purpose.TURN_ON)
+                if (purpose == Purpose.OPEN) lock.opened() else turn(purpose == Purpose.TURN_ON)
                 finish()
             }
             is OwnerAnswer.Refused -> {
@@ -92,6 +92,12 @@ class LockActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun turn(on: Boolean) {
+        lock.choose(on)
+        // Until chosen otherwise, the widget hides its amounts with the lock (ScreenPrivacy.hidesOutside).
+        PortfolioWidget.updateAll(this)
     }
 
     companion object {

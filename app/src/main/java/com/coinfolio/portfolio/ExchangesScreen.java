@@ -430,6 +430,7 @@ final class ExchangesScreen {
                         if (!answered[0]) dialog.dismiss();
                     });
         });
+        ScreenGuard.secret(dialog);
         host.showForm(dialog);
         kept.shown(dialog);
     }

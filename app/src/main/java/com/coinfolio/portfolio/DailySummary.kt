@@ -26,6 +26,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.coinfolio.portfolio.data.BackgroundPrices
+import com.coinfolio.portfolio.data.ScreenPrivacy
 import java.time.Duration
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -289,6 +290,9 @@ object DailySummary {
         return evaluate(Counted(coins, changes, snap.exchanges))
     }
 
+    /** Whether the amounts are hidden outside the app: by the eye, or by the choice on «Безопасность». */
+    private fun hidden(c: Context, snap: Snapshot): Boolean = snap.hidden || ScreenPrivacy.of(c).hidesOutside
+
     private fun current(c: Context): Pair<Snapshot, State>? {
         val snap = load(c) ?: return null
         snap.applyFormats()
@@ -356,9 +360,10 @@ object DailySummary {
             channel.description = Texts.get(c, R.string.daily_summary_channel_about)
             manager.createNotificationChannel(channel)
         }
-        val head = headline(c, today, snap.hidden)
+        val hidden = hidden(c, snap)
+        val head = headline(c, today, hidden)
         val details = StringBuilder(head).append('\n')
-        if (!snap.hidden && state.value != null) {
+        if (!hidden && state.value != null) {
             details.append(Texts.get(c, R.string.value_is, Formats.money(state.value)))
             state.profit?.let { details.append(Texts.get(c, R.string.result_part, Formats.signedMoney(it))) }
             details.append('\n')
@@ -482,7 +487,8 @@ object DailySummary {
         }
         val (snap, state) = pair
         v.setTextViewText(R.id.widget_label, Texts.get(c, R.string.portfolio_value_caps))
-        val value = if (snap.hidden) "••••••"
+        val hidden = hidden(c, snap)
+        val value = if (hidden) "••••••"
         else state.value?.let { Formats.money(it) } ?: Texts.get(c, R.string.no_valuation_lower)
         v.setTextViewText(R.id.widget_value, value)
         val today = state.today
@@ -490,7 +496,7 @@ object DailySummary {
             v.setTextViewText(R.id.widget_change, Texts.get(c, R.string.change_24h_no_data))
             v.setTextColor(R.id.widget_change, t.textSecondary)
         } else {
-            val amount = if (snap.hidden) "" else Formats.signedMoney(today.change) + "  "
+            val amount = if (hidden) "" else Formats.signedMoney(today.change) + "  "
             val percent = today.percent?.let { Formats.signedPercent(it) } ?: ""
             v.setTextViewText(R.id.widget_change, Texts.get(c, R.string.change_24h, amount + percent))
             v.setTextColor(R.id.widget_change, if (today.change < 0) t.danger else t.success)

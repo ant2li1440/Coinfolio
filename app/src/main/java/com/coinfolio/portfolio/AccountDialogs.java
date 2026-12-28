@@ -71,6 +71,7 @@ final class AccountDialogs {
     void show(Dialog dialog) {
         motion.configure(dialog.getWindow());
         ownViewTree(dialog);
+        ScreenGuard.protect(dialog);
         dialog.show();
         accountDialogs.removeIf(previous -> !previous.isShowing());
         if (!accountDialogs.contains(dialog)) accountDialogs.add(dialog);

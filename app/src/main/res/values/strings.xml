@@ -1697,4 +1697,9 @@
     <string name="lock_reason_open">Вход в приложение</string>
     <string name="lock_reason_on">Включить защиту входа</string>
     <string name="lock_reason_off">Выключить защиту входа</string>
+    <string name="privacy_section">Что видно другим</string>
+    <string name="no_pictures_switch">Запретить снимки экрана</string>
+    <string name="no_pictures_note">Снимок и запись экрана Coinfolio не получатся, а в списке открытых приложений не будет видно ваших данных. Окно с ключом биржи защищено так всегда.</string>
+    <string name="hide_outside_switch">Скрывать суммы вне приложения</string>
+    <string name="hide_outside_note">В виджете и уведомлениях останутся только проценты.</string>
 </resources>

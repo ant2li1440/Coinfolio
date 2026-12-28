@@ -1,11 +1,13 @@
 package com.coinfolio.portfolio
 
+import android.app.KeyguardManager
 import android.appwidget.AppWidgetManager
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.coinfolio.portfolio.data.ScreenPrivacy
 import com.google.firebase.FirebaseApp
 import java.time.Duration
 import org.junit.After
@@ -100,6 +102,23 @@ class WidgetPrivacyTest {
         tapEye("Показать все суммы")
         assertEquals(value, text(widget, R.id.widget_value))
         assertEquals(move, text(widget, R.id.widget_change))
+    }
+
+    /** With the lock of the app on, the widget keeps the amounts to itself until chosen otherwise on «Безопасность». */
+    @Test fun theLockHidesTheWidgetsAmountsUntilChosenOtherwise() {
+        val widget = placeAWidget()
+        show("portfolio")
+        val value = text(widget, R.id.widget_value)
+        assertTrue("Valued by the home page: $value", value.startsWith("$"))
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        AppContainer.of(app).appLock.choose(true)
+        PortfolioWidget.updateAll(app)
+        assertEquals("••••••", text(widget, R.id.widget_value))
+        val move = text(widget, R.id.widget_change)
+        assertTrue("Only the percent of the move: $move", move.contains("%") && !move.contains("$"))
+        ScreenPrivacy.of(app).hidesOutside = false
+        PortfolioWidget.updateAll(app)
+        assertEquals(value, text(widget, R.id.widget_value))
     }
 
     @Test fun signedOutTheWidgetAsksToSignInEyeOrNot() {
