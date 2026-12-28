@@ -51,8 +51,15 @@ class TokenCatalogue(text: () -> String) {
             Coin(cells[TICKER], cells[PRICE_ID], cells[DECIMALS].toInt()),
         )
 
-        /** What tells a contract from another: on an Ethereum-like network letter case only checks the typing. */
-        private fun key(network: Network, contract: String) =
-            if (network.kind == AddressKind.EVM) contract.lowercase(Locale.ROOT) else contract
+        /**
+         * What tells a contract from another: on an Ethereum-like network letter case only checks the typing, on TON
+         * and the networks of [HexAddress] an address is written in several ways.
+         */
+        private fun key(network: Network, contract: String): String = when (network.kind) {
+            AddressKind.EVM -> contract.lowercase(Locale.ROOT)
+            AddressKind.TON -> TonAddress.parse(contract)?.raw ?: contract
+            in HexAddress.KINDS -> HexAddress.short(contract)
+            else -> contract
+        }
     }
 }

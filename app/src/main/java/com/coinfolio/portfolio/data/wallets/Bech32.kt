@@ -43,6 +43,23 @@ internal class Bech32 private constructor() {
             return program?.takeIf { polymod(hrp, words) == constant }?.let { Witness(version, it) }
         }
 
+        /** The bytes of Bech32 text [text] after [hrp], in lower case; null when it is not that or is mistyped. */
+        fun bytes(hrp: String, text: String): ByteArray? {
+            val words = words(hrp, text) ?: return null
+            return regrouped(words).takeIf { polymod(hrp, words) == BECH32_SUM }
+        }
+
+        /** [bytes] in Bech32 after [hrp]. */
+        fun encode(hrp: String, bytes: ByteArray): String {
+            val bits = bytes.flatMap { byte -> (BYTE_BITS - 1 downTo 0).map { byte.toInt() shr it and 1 } }
+            val words = bits.chunked(GROUP) { group ->
+                (0 until GROUP).fold(0) { word, place -> word * 2 + (group.getOrNull(place) ?: 0) }
+            }
+            val sum = polymod(hrp, words + List(CHECKSUM) { 0 }) xor BECH32_SUM
+            val check = (CHECKSUM - 1 downTo 0).map { sum shr GROUP * it and GROUP_MASK }
+            return hrp + SEPARATOR + (words + check).map { CHARSET[it] }.joinToString("")
+        }
+
         /** The 5-bit words of [lower] between [hrp]'s separator and the checksum, the checksum kept at the end. */
         private fun words(hrp: String, lower: String): List<Int>? {
             val head = hrp + SEPARATOR

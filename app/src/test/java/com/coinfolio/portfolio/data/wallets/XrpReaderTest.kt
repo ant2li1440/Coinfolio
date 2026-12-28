@@ -97,7 +97,9 @@ class XrpReaderTest {
             listOf(info(), lines(line(RLUSD, ISSUER, "many"))),
             listOf(info(), """{"result":{"error":"slowDown","status":"error"}}"""),
         ).forEach { replies ->
-            assertThrows(replies.last(), IOException::class.java) { reader(Node(*replies.toTypedArray())).read(HOLDER) }
+            // A good answer follows each: it is this one that fails, and not the lack of the next.
+            val node = Node(*(replies + lines()).toTypedArray())
+            assertThrows(replies.last(), IOException::class.java) { reader(node).read(HOLDER) }
         }
     }
 

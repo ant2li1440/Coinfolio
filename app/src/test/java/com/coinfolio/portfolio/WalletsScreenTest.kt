@@ -149,7 +149,7 @@ class WalletsScreenTest {
                 },
             ),
         )
-        else -> error("No address of ${address.kind} here")
+        else -> AddressReading(now, Network.of(address.kind).map { read(it) })
     }
 
     private fun read(network: Network, vararg holdings: Pair<Coin, String>) =
@@ -200,7 +200,7 @@ class WalletsScreenTest {
         )
         val footer = shown.takeLast(FOOTER)
         assertTrue(footer[0].startsWith("Балансы адресов показаны для сверки и не прибавляются"))
-        assertTrue(footer[1].startsWith("Coinfolio читает балансы Bitcoin, Litecoin, Dogecoin, Solana, Tron"))
+        assertTrue(footer[1].startsWith("Coinfolio читает балансы двадцати сетей — Bitcoin, Litecoin"))
         assertTrue(footer[2].startsWith("Bitcoin-кошелёк часто держит монеты на нескольких адресах"))
         assertFalse("The top says it once and shortly", shown.first().contains("Coinfolio читает"))
         assertNull("Nothing to refresh", UiNodes.find(root, "Обновить адреса"))
@@ -554,6 +554,38 @@ class WalletsScreenTest {
         assertTrue(shown().contains(Formats.money(0.5 * BTC_USD)))
     }
 
+    /** A text that is an address on Sui, Aptos or Starknet, or a private key, is followed only as its owner says. */
+    @Test fun anAddressThatMayBeAKeyIsFollowedOnTheNetworkChosen() {
+        val form = followForm()
+        UiFields.all(form.window!!.decorView)[0].type(LONG_HEX)
+        press(UiDialogs.positive(form))
+        val network = question()
+        assertEquals("Какой сети этот адрес?", UiDialogs.title(network))
+        assertTrue(DialogForms.texts(network).toString(), DialogForms.texts(network).first().contains("приватный ключ"))
+        assertEquals(listOf("Sui", "Aptos", "Starknet"), DialogForms.texts(network).drop(1))
+        assertEquals(emptyList<FollowedAddress>(), repository.state.value.addresses)
+
+        assertTrue(UiNodes.find(network.window!!.decorView, "Aptos")!!.click())
+        question()
+        assertFalse(network.isShowing)
+        assertFalse(form.isShowing)
+        val followed = repository.state.value.addresses.single()
+        assertEquals(AddressKind.APTOS to LONG_HEX, followed.kind to followed.address)
+    }
+
+    /** It may have been a key: when no network is chosen the field is wiped, as after a private key. */
+    @Test fun anAddressOfNoNetworkChosenIsWiped() {
+        val form = followForm()
+        UiFields.all(form.window!!.decorView)[0].type(LONG_HEX)
+        press(UiDialogs.positive(form))
+        val network = question()
+        press(UiDialogs.negative(network))
+        assertFalse(network.isShowing)
+        assertTrue("The form stays open", form.isShowing)
+        assertEquals("", UiFields.all(form.window!!.decorView)[0].text)
+        assertEquals(emptyList<FollowedAddress>(), repository.state.value.addresses)
+    }
+
     @Test fun aFormLeftOpenWhileAnotherAccountOpenedFollowsNothing() {
         val form = followForm()
         UiFields.all(form.window!!.decorView)[0].type(GENESIS)
@@ -683,6 +715,7 @@ class WalletsScreenTest {
     }
 
     private companion object {
+        const val LONG_HEX = "0x2f7fe60029c6cea307f1b1ef07a42b6a41055b46c95379d5636143f7451b584e"
         const val AT = 1_765_641_600_000L
         const val FIVE_MINUTES = 5 * 60_000L
         const val ROUNDS = 3

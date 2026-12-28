@@ -24,6 +24,11 @@ enum class Network(val title: String, val kind: AddressKind, val coin: Coin) {
     DOGECOIN("Dogecoin", AddressKind.DOGECOIN, Coin("DOGE", "dogecoin", decimals = 8)),
     TRON("Tron", AddressKind.TRON, Coin("TRX", "tron", decimals = 6)),
     XRP("XRP Ledger", AddressKind.XRP, Coin("XRP", "ripple", decimals = 6)),
+    TON("TON", AddressKind.TON, Coin("TON", "the-open-network", decimals = 9)),
+    CARDANO("Cardano", AddressKind.CARDANO, Coin("ADA", "cardano", decimals = 6)),
+    SUI("Sui", AddressKind.SUI, Coin("SUI", "sui", decimals = 9)),
+    APTOS("Aptos", AddressKind.APTOS, Coin("APT", "aptos", decimals = 8)),
+    STARKNET("Starknet", AddressKind.STARKNET, Coin("STRK", "starknet", decimals = 18)),
     ;
 
     companion object {
