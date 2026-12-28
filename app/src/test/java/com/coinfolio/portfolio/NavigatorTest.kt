@@ -152,6 +152,34 @@ class NavigatorTest {
         assertTrue("What was under is forgotten with the page opened since", nav.home())
     }
 
+    /** The unlocks of a coin opened from the coin's page, itself opened from an exchange's: Back goes the same way. */
+    @Test fun backFromACoinsUnlocksLeadsToTheCoin() {
+        nav.open("exchange/binance")
+        nav.openCoin("arbitrum")
+        nav.openOver("unlock")
+        assertEquals("unlock", nav.route())
+        assertEquals("Never which coin", "unlock", nav.screenName())
+        assertEquals(listOf("exchange/binance", "coin/arbitrum"), nav.under())
+        assertTrue(nav.underPortfolio())
+        val again = Navigator()
+        again.restore("unlock", nav.under())
+        for (page in listOf(nav, again)) {
+            page.back()
+            assertEquals("coin/arbitrum", page.route())
+            page.back()
+            assertEquals("exchange/binance", page.route())
+        }
+
+        nav.open("unlocks")
+        nav.rendered()
+        nav.openOver("unlock")
+        nav.rendered()
+        assertFalse(nav.returns())
+        nav.back()
+        assertEquals("unlocks", nav.route())
+        assertTrue("The calendar is where it was left", nav.returns())
+    }
+
     @Test fun theNavigationGraphHasAPageUnderEveryPageBackLeavesForAnother() {
         // Back in the app and the graph's back stack agree: there is a page under one exactly where back goes on.
         fun check(where: String) =

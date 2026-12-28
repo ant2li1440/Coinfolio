@@ -8,6 +8,9 @@ class UnlockPart(val parties: List<UnlockParty>, val amount: Double)
 /** The tokens of [coin] released on [on], by who gets them ([parts], the largest first). */
 class Unlock(val coin: UnlockCoin, val on: UnlockDay, val parts: List<UnlockPart>) {
     val amount: Double = parts.sumOf { it.amount }
+
+    /** Most of it is usually locked again. */
+    val relocked: Boolean get() = UnlockNote.RELOCKED in coin.notes
 }
 
 /** From [from] on, [perDay] tokens are released a day; zero once the release is over. */

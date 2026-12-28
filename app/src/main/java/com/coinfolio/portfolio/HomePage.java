@@ -67,6 +67,10 @@ final class HomePage {
         default PagePart nfts() {
             return null;
         }
+        /** The row «Разлоки токенов»; null, as by default, when the calendar has none of the portfolio's coins. */
+        default PagePart unlocks() {
+            return null;
+        }
         /** Opens «Биржи», where exchanges are connected and disconnected. */
         void openExchangeSettings();
         /** Reads anew the balances of the connected exchanges that were read long ago, or never. */
@@ -140,6 +144,8 @@ final class HomePage {
         if (staking != null) parts.add(staking);
         PagePart nfts = host.nfts();
         if (nfts != null) parts.add(nfts);
+        PagePart unlocks = host.ledgerReady() ? host.unlocks() : null;
+        if (unlocks != null) parts.add(unlocks);
         addHeading(parts);
         host.warmAnalytics();
         if (host.model().getExchangesShown()) {

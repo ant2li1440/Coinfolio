@@ -143,7 +143,8 @@ final class SettingsPage {
         return dialogs;
     }
 
-    private void requestNotifications() {
+    /** Asks for the permission to show notifications, when Android wants it asked for and it is not given. */
+    void requestNotifications() {
         if (android.os.Build.VERSION.SDK_INT >= 33
                 && activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED)

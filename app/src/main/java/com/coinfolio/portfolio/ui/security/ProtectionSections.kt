@@ -67,6 +67,7 @@ private val GOES = listOf(
     R.string.data_exchanges to R.string.data_exchanges_note,
     R.string.data_wallets to R.string.data_wallets_note,
     R.string.data_nfts to R.string.data_nfts_note,
+    R.string.data_unlocks to R.string.data_unlocks_note,
     R.string.data_prices to R.string.data_prices_note,
     R.string.data_reports to R.string.data_reports_note,
 )

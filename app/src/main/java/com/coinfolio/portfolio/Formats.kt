@@ -243,6 +243,13 @@ object Formats {
         return (if (value < 0) "$MINUS" else "") + wrap(code, body)
     }
 
+    /** How many of something there are, short: `92,6M`, `10B`, `950`; always with K, M and B, as [compact] is. */
+    @JvmStatic
+    fun compactCount(value: Double): String {
+        val (unit, suffix) = MARK_UNITS.firstOrNull { (unit, _) -> value >= unit } ?: (1.0 to "")
+        return short(value / unit) + suffix
+    }
+
     /** Short axis-style amount: `$12,8K`, `$1,2M`. */
     @JvmStatic
     fun compact(raw: Double): String {

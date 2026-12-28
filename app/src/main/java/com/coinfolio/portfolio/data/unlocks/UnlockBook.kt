@@ -3,7 +3,9 @@ package com.coinfolio.portfolio.data.unlocks
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,9 @@ class UnlockBook(
     private val turn = Mutex()
     private var siteTried = 0L
     private var priced = 0L
+
+    /** The day the calendar begins with, by the phone's clock. */
+    val today: LocalDate get() = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate()
 
     /** Whether [read] would ask for anything. */
     fun stale(): Boolean = siteDue() || pricesDue()

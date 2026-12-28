@@ -305,18 +305,22 @@ class AppContainer(context: Context) {
     /** The last transfers of the followed addresses, asked of the same public nodes. */
     val walletMoves: WalletMoves get() = walletMovesOverride ?: liveWalletMoves
 
-    private val liveUnlocks: UnlockBook by lazy { unlocks(LiveUnlocks(app) { currentQuoteSources }, Dispatchers.IO) }
+    private val liveUnlocks: UnlockBook by lazy {
+        unlocks(LiveUnlocks(app) { currentQuoteSources }, Dispatchers.IO, System::currentTimeMillis)
+    }
     private var unlocksOverride: UnlockBook? = null
 
     /** The published schedules of tokens to be unlocked, the same for everybody. */
     val unlocks: UnlockBook get() = unlocksOverride ?: liveUnlocks
 
-    private fun unlocks(sources: UnlockSources, io: CoroutineDispatcher) =
-        UnlockBook(sources, File(app.filesDir, "unlocks.json"), io)
+    private fun unlocks(sources: UnlockSources, io: CoroutineDispatcher, clock: () -> Long) =
+        UnlockBook(sources, File(app.filesDir, "unlocks.json"), io, clock)
 
-    /** Tests that must not reach the site or CoinGecko put [sources] of their own here. */
+    /** Tests that must not reach the site or CoinGecko put [sources] and a [clock] of their own here. */
     @VisibleForTesting
-    fun replaceUnlocks(sources: UnlockSources, io: CoroutineDispatcher) { unlocksOverride = unlocks(sources, io) }
+    fun replaceUnlocks(sources: UnlockSources, io: CoroutineDispatcher, clock: () -> Long) {
+        unlocksOverride = unlocks(sources, io, clock)
+    }
 
     private val liveNfts: NftBook by lazy {
         nfts(NftReader(PatientTransport(HttpWalletTransport(maxBytes = NftReader.ANSWER_BYTES))), Dispatchers.IO)

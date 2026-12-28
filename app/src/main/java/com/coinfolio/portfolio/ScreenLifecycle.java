@@ -57,6 +57,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         DailySummary.schedule(a, false);
         DailySummary.scheduleWidget(a);
         WalletWork.schedule(a);
+        UnlockWork.schedule(a);
         a.addOnConfigurationChangedListener(configuration -> a.look.followSystem());
         a.backs.attach();
         a.getLifecycle().addObserver(new AppGate(a, AppContainer.of(a).getAppLock(), a::dialogs));

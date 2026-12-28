@@ -648,6 +648,93 @@
     <string name="nft_moves_all">Кнопка переносит всю коллекцию. В самом кошельке ничего не меняется.</string>
     <string name="nft_moment">Дата взята из сети. Это не обязательно день, когда предмет попал к вам.</string>
 
+    <!-- The calendar of token unlocks: when the coins a project has kept locked are released. -->
+    <string name="unlocks">Разлоки токенов</string>
+    <!-- What a screen reader hears for the row on the home page or on the page of a coin. %1$s: what comes next. -->
+    <string name="unlocks_said">Разлоки токенов: %1$s. Открыть</string>
+    <string name="unlocks_note">Часть своих монет проекты держат закрытыми и выпускают по графику. После разлока их могут начать продавать, но это не обязательно.</string>
+    <string name="unlocks_none_mine">Монет вашего портфеля в календаре пока нет, поэтому показаны все.</string>
+    <string name="unlocks_mine">Мои монеты</string>
+    <string name="unlocks_all">Все</string>
+    <string name="unlocks_more">Показать дальше</string>
+    <string name="unlocks_daily">Понемногу каждый день</string>
+    <string name="unlocks_remind">Напоминать накануне</string>
+    <string name="unlocks_remind_note">Уведомление придёт за день до разлока монет, которые есть в портфеле.</string>
+    <string name="unlocks_remind_refused">Уведомления Coinfolio выключены в настройках телефона. Разрешите их, иначе напоминания не придут.</string>
+    <!-- %1$d: how many coins the calendar has. %2$s: a day. -->
+    <plurals name="unlocks_footer">
+        <item quantity="one">В календаре %1$d монета. Это не все разлоки рынка: сюда попадают только графики, которые опубликовали сами проекты. Последняя сверка: %2$s.</item>
+        <item quantity="few">В календаре %1$d монеты. Это не все разлоки рынка: сюда попадают только графики, которые опубликовали сами проекты. Последняя сверка: %2$s.</item>
+        <item quantity="many">В календаре %1$d монет. Это не все разлоки рынка: сюда попадают только графики, которые опубликовали сами проекты. Последняя сверка: %2$s.</item>
+        <item quantity="other">В календаре %1$d монеты. Это не все разлоки рынка: сюда попадают только графики, которые опубликовали сами проекты. Последняя сверка: %2$s.</item>
+    </plurals>
+    <string name="unlocks_figures">Процент показывает долю от всех монет в обращении. Сумма посчитана по сегодняшней цене.</string>
+    <string name="unlock_gone">Этой монеты больше нет в календаре. Вернитесь к списку разлоков.</string>
+    <string name="unlock_next">Ближайший разлок</string>
+    <string name="unlock_day">Дата</string>
+    <string name="unlock_left">Осталось</string>
+    <string name="unlock_amount">Количество</string>
+    <string name="unlock_share">Доля от обращения</string>
+    <string name="unlock_worth">Стоимость сейчас</string>
+    <string name="unlock_people">Кому</string>
+    <string name="unlock_day_amount">За день</string>
+    <!-- A change of how many are released every day. %1$s: the day it changes. -->
+    <string name="unlock_from">За день с %1$s</string>
+    <string name="unlock_ends">Закончится</string>
+    <string name="unlock_later">Потом</string>
+    <!-- After the last day listed. %1$d: how many more there are. %2$s: the day of the last. -->
+    <plurals name="unlock_later_more">
+        <item quantity="one">И ещё %1$d дата. Последняя: %2$s.</item>
+        <item quantity="few">И ещё %1$d даты. Последняя: %2$s.</item>
+        <item quantity="many">И ещё %1$d дат. Последняя: %2$s.</item>
+        <item quantity="other">И ещё %1$d даты. Последняя: %2$s.</item>
+    </plurals>
+    <string name="unlock_source">Источник</string>
+    <string name="unlock_site">Сайт проекта</string>
+    <string name="unlock_checked">Сверено</string>
+    <string name="unlock_open_source">Открыть страницу проекта</string>
+    <string name="unlock_footer">Проект может изменить график. Доля и стоимость посчитаны по сегодняшней цене и нынешнему числу монет в обращении.</string>
+    <!-- %1$s: the last day of a release that goes on every day. -->
+    <string name="unlock_until">до %1$s</string>
+    <!-- %1$s: how many of a coin («183K TIA»). -->
+    <string name="unlock_a_day">%1$s в день</string>
+    <!-- The most a project may release. %1$s: how many («127M STRK»). -->
+    <string name="unlock_up_to">до %1$s</string>
+    <!-- Under a coin whose released amount is mostly locked again. -->
+    <string name="unlock_relocked">обычно большую часть снова закрывают</string>
+    <string name="unlock_month_only">день не назван</string>
+    <string name="unlock_today">сегодня</string>
+    <string name="unlock_tomorrow">завтра</string>
+    <plurals name="unlock_in_days">
+        <item quantity="one">через %1$d день</item>
+        <item quantity="few">через %1$d дня</item>
+        <item quantity="many">через %1$d дней</item>
+        <item quantity="other">через %1$d дня</item>
+    </plurals>
+    <!-- A reminder. %1$s: the coin; %2$s: «завтра»; %3$s: how many («92,6M ARB»); %4$s: who gets them. -->
+    <string name="unlock_told">%1$s: %2$s разлок %3$s (%4$s)</string>
+    <!-- Who gets the released coins; several are listed with commas. -->
+    <string name="unlock_to_team">команда</string>
+    <string name="unlock_to_investors">инвесторы</string>
+    <string name="unlock_to_foundation">фонд проекта</string>
+    <string name="unlock_to_ecosystem">развитие экосистемы</string>
+    <string name="unlock_to_community">сообщество</string>
+    <string name="unlock_to_validators">валидаторы</string>
+    <string name="unlock_to_partners">партнёры</string>
+    <string name="unlock_to_creators">создатели</string>
+    <string name="unlock_to_company">компания</string>
+    <string name="unlock_to_others">другие получатели</string>
+    <!-- What has to be known with the amounts of a coin. -->
+    <string name="unlock_note_relocked">Обычно большую часть этой суммы снова закрывают, поэтому в обращение попадает меньше.</string>
+    <string name="unlock_note_up_to">Проект называет эту сумму наибольшей: выпустить могут и меньше.</string>
+    <string name="unlock_note_conditional">Часть суммы выпускают только при условиях, которые ставит проект.</string>
+    <string name="unlock_note_start">Правило опубликовал проект, а день запуска, от которого идёт отсчёт, взят из открытых сообщений о запуске.</string>
+    <string name="unlock_note_others">Бывают и другие выпуски, даты которых проект не называет.</string>
+    <!-- DateTimeFormatter patterns: «16 января 2027», «январь 2027», «сб». -->
+    <string name="date_long">d MMMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
+    <string name="date_weekday">EE</string>
+
     <!-- Coins of the portfolio the user marks as staked where the app does not see it. -->
     <string name="own_stakes">Отмечено вами</string>
     <string name="own_stake_add">Отметить стейкинг</string>
@@ -1898,6 +1985,8 @@
     <string name="data_wallets_note">Публичный адрес отправляется сервису своей сети, чтобы узнать остаток. Ключ счёта (xpub) с телефона не уходит.</string>
     <string name="data_nfts">Картинки NFT</string>
     <string name="data_nfts_note">Только если вы их включили: адрес картинки уходит сервису wsrv.nl, а для Aptos — серверам Aptos Labs.</string>
+    <string name="data_unlocks">Календарь разлоков</string>
+    <string name="data_unlocks_note">Телефон забирает с сайта Coinfolio (GitHub Pages) файл с графиками, общий для всех. Какие монеты у вас есть, сайт не узнаёт.</string>
     <string name="data_prices">Сервисы цен</string>
     <string name="data_prices_note">Только список монет и валют, без количества и сумм.</string>
     <string name="data_reports">Отчёты о сбоях и статистика</string>

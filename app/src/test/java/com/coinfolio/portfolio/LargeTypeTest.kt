@@ -149,6 +149,18 @@ class LargeTypeTest {
         }.also { nfts.forget() }
     }
 
+    /** «Разлоки токенов» and the schedule of one coin. */
+    private fun calendar(language: String): List<String> {
+        val unlocks = UnlockFixture(fixture.activity)
+        unlocks.install()
+        fixture.activity.pages.unlockMemory().restore("arbitrum", true, 0)
+        return listOf("unlocks", "unlock").flatMap { section ->
+            show(section)
+            keep("$language-$section")
+            faults("$language-$section")
+        }.also { unlocks.forget() }
+    }
+
     @Test fun everyPageReadsWholeAtTheLargestType() {
         val wrong = mutableListOf<String>()
         for (english in listOf(false, true)) {
@@ -183,6 +195,7 @@ class LargeTypeTest {
                 wrong += faults("$language-$section-earns")
             }
             wrong += collectibles(language)
+            wrong += calendar(language)
         }
         assertEquals("Texts cut or broken at the largest type", emptyList<String>(), wrong)
     }
