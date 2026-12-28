@@ -38,6 +38,9 @@ import com.coinfolio.portfolio.data.UsageStats
 import com.coinfolio.portfolio.data.alerts.AlertBook
 import com.coinfolio.portfolio.data.imports.ColumnMemory
 import com.coinfolio.portfolio.data.imports.ImportPrices
+import com.coinfolio.portfolio.data.nft.NftBook
+import com.coinfolio.portfolio.data.nft.NftReader
+import com.coinfolio.portfolio.data.nft.NftSource
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.AddressSource
 import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
@@ -295,6 +298,20 @@ class AppContainer(context: Context) {
 
     /** The last transfers of the followed addresses, asked of the same public nodes. */
     val walletMoves: WalletMoves get() = walletMovesOverride ?: liveWalletMoves
+
+    private val liveNfts: NftBook by lazy {
+        nfts(NftReader(PatientTransport(HttpWalletTransport(maxBytes = NftReader.ANSWER_BYTES))), Dispatchers.IO)
+    }
+    private var nftsOverride: NftBook? = null
+
+    /** The collectibles of the followed addresses, in memory; where the user wants them shown is kept encrypted. */
+    val nfts: NftBook get() = nftsOverride ?: liveNfts
+
+    private fun nfts(source: NftSource, io: CoroutineDispatcher) =
+        NftBook(source, SealedText(PreferenceText(app, WALLETS, "nfts")) { SealedText.phoneKey(WALLETS) }, io)
+
+    /** Tests that must not reach the networks: the collectibles are told by [source], on [io]. */
+    @VisibleForTesting fun replaceNfts(source: NftSource, io: CoroutineDispatcher) { nftsOverride = nfts(source, io) }
 
     private fun walletMoves(teller: MoveTeller, io: CoroutineDispatcher) =
         WalletMoves(teller, wallets.histories, tokenCatalogue::coin, io)

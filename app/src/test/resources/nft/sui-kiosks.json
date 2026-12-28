@@ -1,0 +1,92 @@
+{
+ "data": {
+  "k0": {
+   "dynamicFields": {
+    "pageInfo": {
+     "hasPreviousPage": false
+    },
+    "nodes": [
+     {
+      "name": {
+       "type": {
+        "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::kiosk::Item"
+       }
+      },
+      "value": {
+       "address": "0x7205c9f853b2bd75e7e45ed1c9a00aaea7879c2c36bc19217c9aba9389364548",
+       "contents": {
+        "type": {
+         "repr": "0x9c97500fd49fd0f13b753bed6fd0352eb199c1bb026d3340d25c7ace8bb8b5fc::words2words::Sentence"
+        },
+        "display": {
+         "output": {
+          "name": "zz",
+          "poem": "a blockchain bullshark composable consensus decentralized digital dynamic efficient ly mint mist move nested on-chain ownership performance private s safe so storage Sui the usability validate very ",
+          "image_url": "https://gold-minor-bandicoot-543.mypinata.cloud/ipfs/QmUHUwtnpKNRy1aijULWBV5mVQFsric8PmC4FMJdDjHqZe",
+          "title": "zz",
+          "author": "0x7b2b3d0354c04e126a9faedd8becc8d02853b491060bd145b8964951dc99c4fc",
+          "background": null,
+          "createdAt": "1697561700720",
+          "description": "Poem NFT"
+         }
+        }
+       }
+      }
+     },
+     {
+      "name": {
+       "type": {
+        "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::kiosk::Item"
+       }
+      },
+      "value": {
+       "address": "0x41231eb4baacd19ba4b4a98f2d5ea02f26fd8be69caceb6167e9befebe22234d",
+       "contents": {
+        "type": {
+         "repr": "0x9c97500fd49fd0f13b753bed6fd0352eb199c1bb026d3340d25c7ace8bb8b5fc::words2words::Sentence"
+        },
+        "display": {
+         "output": {
+          "name": "mmmm",
+          "poem": "and compute tokenize ",
+          "image_url": "https://gold-minor-bandicoot-543.mypinata.cloud/ipfs/QmVW1vz2VSu6BRVUTrqBnkQAYVD9bj2zuyrMo1RQh7nkMC",
+          "title": "mmmm",
+          "author": "0x7b2b3d0354c04e126a9faedd8becc8d02853b491060bd145b8964951dc99c4fc",
+          "background": null,
+          "createdAt": "1697386278616",
+          "description": "Poem NFT"
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "k1": {
+   "dynamicFields": {
+    "pageInfo": {
+     "hasPreviousPage": false
+    },
+    "nodes": [
+     {
+      "name": {
+       "type": {
+        "repr": "0x9a84b6a7914aedd6741e73cc2ca23cbc77e22ed3c5f884c072a51868fedde45b::hyperspace::Extension<0x9a84b6a7914aedd6741e73cc2ca23cbc77e22ed3c5f884c072a51868fedde45b::hyperspace_mp::Hyperspace_mp>"
+       }
+      },
+      "value": {}
+     }
+    ]
+   }
+  },
+  "k2": {
+   "dynamicFields": {
+    "pageInfo": {
+     "hasPreviousPage": false
+    },
+    "nodes": []
+   }
+  }
+ }
+}

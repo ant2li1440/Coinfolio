@@ -1,0 +1,57 @@
+{
+ "data": {
+  "current_token_ownerships_v2": [
+   {
+    "is_soulbound_v2": true,
+    "token_data_id": "0xe7707ba235583d3b13d42c4d0f75b357f9197c91213f3de7f14e6cd55f9d31c2",
+    "last_transaction_timestamp": "2025-07-26T15:22:39.621028",
+    "current_token_data": {
+     "token_name": "Amnis Rewards Voucher 756 #479",
+     "description": "Claim 3,000 APT at\r\nhttps://damnis.com \r\nPlease visit the website to claim your rewards at your earliest convenience.",
+     "cdn_asset_uris": {
+      "cdn_image_uri": "https://nft-metadata.mainnet.aptoslabs.com/cdn/e13907dcfe4b3d15caa1c431459bf04d707c1d9a460821338d39a760bb2f8988.jpeg"
+     },
+     "current_collection": {
+      "collection_id": "0xe07662af78ab0ccb1b7942ca07fe1ceb6ff7984106a0e1e7012d5692d25bfa9f",
+      "collection_name": "Amnis Rewards Voucher 756"
+     }
+    },
+    "owner_address": "0x0549f61104a3a75745d3d4a51ab628b795ea1ad9468cfd0ed11715b9b7b20e2b"
+   },
+   {
+    "is_soulbound_v2": false,
+    "token_data_id": "0xda82c6d4190c65646db0ee4007877b17f845383861c74fa49032cf0b8c68bf1e",
+    "last_transaction_timestamp": "2025-07-06T14:56:51.195971",
+    "current_token_data": {
+     "token_name": "$AMI Claim",
+     "description": "Visit the claim portal to get your season 2 airdrop",
+     "cdn_asset_uris": {
+      "cdn_image_uri": "https://nft-metadata.mainnet.aptoslabs.com/cdn/c46667d46c1bdbe898b28a9473c8ebc6b92322313e1404f005a0940f4e9d6df6.jpeg"
+     },
+     "current_collection": {
+      "collection_id": "0xa2312c05ce480c868a3aec8234a365fc3a6dfe1308ecef574c65fecbd76ee80d",
+      "collection_name": "Amnis Season 2 Airdrop"
+     }
+    },
+    "owner_address": "0x0549f61104a3a75745d3d4a51ab628b795ea1ad9468cfd0ed11715b9b7b20e2b"
+   },
+   {
+    "is_soulbound_v2": null,
+    "token_data_id": "0xe2d022c9b929ac8898e27fe243b7ea95dfd4edd531f6b7460d2e7f06d91c2731",
+    "last_transaction_timestamp": "2022-10-26T01:01:09.090621",
+    "current_token_data": {
+     "token_name": "Aptos Monkey #899",
+     "description": "A group of skilled monkeys working together to build a civilized jungle. Each monkey has its unique intelligence to create long-lasting products to foster productivity and effectiveness in the Aptos ecosystem.",
+     "cdn_asset_uris": {
+      "cdn_image_uri": "https://nft-metadata.mainnet.aptoslabs.com/cdn/b3f71221e89933dd687c4aa74d0c65d75893dfed24d9ffc8c4644a45fa53e13d.jpeg"
+     },
+     "current_collection": {
+      "collection_id": "0xa153ae13733982f6990fe391338836df3322593b6dbd6e0d630171ccd2d6e4ca",
+      "collection_name": "Aptos Monkeys"
+     }
+    },
+    "owner_address": "0x0549f61104a3a75745d3d4a51ab628b795ea1ad9468cfd0ed11715b9b7b20e2b"
+   }
+  ]
+ }
+}

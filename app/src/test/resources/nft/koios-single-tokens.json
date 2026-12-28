@@ -1,0 +1,17 @@
+[
+ {
+  "stake_address": "stake1u99vfppvcqcdqz42keclt5khyqmhur004w0l90f0ec5qwcq406gfw",
+  "policy_id": "6262bf5e4444415eb579212d67c071db9449f0059251019d06be25d0",
+  "asset_name": "43617264616e6f4669676874657232323137"
+ },
+ {
+  "stake_address": "stake1u99vfppvcqcdqz42keclt5khyqmhur004w0l90f0ec5qwcq406gfw",
+  "policy_id": "95ab9a125c900c14cf7d39093e3577b0c8e39c9f7548a8301a28ee2d",
+  "asset_name": "4164614964696f74363936"
+ },
+ {
+  "stake_address": "stake1u99vfppvcqcdqz42keclt5khyqmhur004w0l90f0ec5qwcq406gfw",
+  "policy_id": "f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a",
+  "asset_name": "000de1402d2d2d626974636f696e2d2d2d"
+ }
+]
