@@ -443,7 +443,7 @@
     <string name="own_stake_note">For coins that are in the portfolio already but are staked where Coinfolio does not see it. A mark does not change the portfolio\'s value.</string>
     <string name="own_stake_amount">How much %1$s is staked</string>
     <string name="own_stake_place">Where: a wallet or a service</string>
-    <string name="own_stake_rate">Rate, % a year (optional)</string>
+    <string name="own_stake_rate" formatted="false">Rate, % a year (optional)</string>
     <string name="own_stake_until">Unlock day (optional)</string>
     <string name="own_stake_reward">Rewards received, %1$s (optional)</string>
     <string name="own_stake_kept">Marks are kept encrypted on this phone only. They are not in backups or in the cloud.</string>
