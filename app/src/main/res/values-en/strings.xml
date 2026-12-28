@@ -1426,4 +1426,24 @@
     <string name="no_pictures_note">Coinfolio cannot be captured or recorded, and the list of recent apps does not show your data. The window with an exchange key is always protected this way.</string>
     <string name="hide_outside_switch">Hide amounts outside the app</string>
     <string name="hide_outside_note">The widget and notifications show percentages only.</string>
+    <string name="protection_section">How it is protected</string>
+    <string name="keys_encrypted">The exchanges\' keys and the list of wallets are kept on the phone encrypted (AES-256).</string>
+    <string name="key_in_hardware">The encryption key is in the protected part of the processor; not even the app can read it.</string>
+    <string name="key_in_android">The encryption key is in the Android Keystore; not even the app can read it.</string>
+    <string name="build_developer">The app is signed by the developer of Coinfolio: nobody has changed it.</string>
+    <string name="build_store">The app was installed from Google Play, which checked its signature.</string>
+    <string name="build_test">This is a build for testing, not for everyday use.</string>
+    <string name="build_unknown">This app was not signed by the developer of Coinfolio. It may have been changed: uninstall it and install it again from a source you trust.</string>
+    <string name="never_asked">Coinfolio never asks for a seed phrase or private keys and signs nothing. Anyone who asks for them in the name of Coinfolio is a scammer.</string>
+    <string name="data_section">Where your data goes</string>
+    <string name="data_cloud">Google Firebase cloud</string>
+    <string name="data_cloud_note">Your sign-in email, purchases, operations and portfolio names, so you can open them on another phone. The database rules open them to your account only.</string>
+    <string name="data_exchanges">Connected exchanges</string>
+    <string name="data_exchanges_note">Requests go from the phone straight to the exchange and only read. The key, balances and history stay on the phone.</string>
+    <string name="data_wallets">Network services</string>
+    <string name="data_wallets_note">A public address is sent to the service of its network to learn the balance. An account key (xpub) never leaves the phone.</string>
+    <string name="data_prices">Price services</string>
+    <string name="data_prices_note">Only the list of coins and currencies, without quantities or amounts.</string>
+    <string name="data_reports">Crash reports and usage statistics</string>
+    <string name="data_reports_note">Sent only if you turned them on yourself.</string>
 </resources>

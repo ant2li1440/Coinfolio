@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.coinfolio.portfolio.data.AppLock
 import com.coinfolio.portfolio.data.LockDelay
 import com.google.firebase.FirebaseApp
@@ -136,6 +137,23 @@ class AppLockScreensTest {
     private fun turnedOn(delay: LockDelay = LockDelay.MINUTE) {
         lock.delay = delay
         lock.choose(true)
+    }
+
+    /** Under its switches the page says how the app keeps its secrets, whose build it is and who gets what. */
+    @Test fun thePageSaysWhereTheDataGoes() {
+        openSecurity()
+        for (said in listOf(
+            "Ключи бирж и список кошельков хранятся на телефоне зашифрованными (AES-256).",
+            "Это сборка для проверки, не для обычной установки.",
+            "Только список монет и валют, без количества и сумм.",
+        )) {
+            compose.onNodeWithText(said).assertExists()
+        }
+        compose.onNodeWithText("Конфиденциальность").performScrollTo().performClick()
+        idle()
+        val opened = shadowOf(main.get()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals("https://ant2li1440.github.io/Coinfolio/privacy.html", opened.dataString)
     }
 
     @Test fun theLockIsTurnedOnOnlyByTheOwner() {

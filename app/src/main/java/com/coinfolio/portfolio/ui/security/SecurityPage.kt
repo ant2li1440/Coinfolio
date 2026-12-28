@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.data.BuildOrigin
+import com.coinfolio.portfolio.data.KeyPlace
 import com.coinfolio.portfolio.data.LockDelay
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitButton
@@ -33,8 +35,11 @@ data class LockState(val on: Boolean, val delay: LockDelay, val possible: Boolea
  */
 data class PrivacyState(val noPictures: Boolean, val hidesOutside: Boolean)
 
-/** The page's colours, and whether what is held shrinks ([motion]). */
-class SecurityLook(val colors: KitColors, val options: OptionColors, val motion: BooleanSupplier)
+/** How this phone keeps the exchanges' keys ([place]) and whose build the app is ([origin]). */
+data class ProtectionState(val place: KeyPlace, val origin: BuildOrigin)
+
+/** The page's colours, [wrong] for what is not as it should be, and whether what is held shrinks ([motion]). */
+class SecurityLook(val colors: KitColors, val options: OptionColors, val wrong: Int, val motion: BooleanSupplier)
 
 /** What the page's controls do. */
 interface SecurityActions {
