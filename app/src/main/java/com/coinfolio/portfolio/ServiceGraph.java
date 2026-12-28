@@ -4,6 +4,7 @@ import com.coinfolio.portfolio.ui.login.LoginHost;
 import com.coinfolio.portfolio.ui.login.Onboarding;
 import com.coinfolio.portfolio.data.UsageLog;
 import com.coinfolio.portfolio.data.wallets.WalletPlaces;
+import com.coinfolio.portfolio.data.wallets.WalletsState;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 import android.content.Intent;
@@ -200,8 +201,9 @@ final class ServiceGraph {
             }
             /** [coin] is one that a connected wallet alone gave the app: it is saved with its first purchase. */
             private boolean fromWallet(String coin){
+                WalletsState wallets=AppContainer.of(a).getWalletRepository().getState().getValue();
                 return !a.records.customAssets.containsKey(coin)&&Portfolio.listed(coin)==null
-                        &&WalletPlaces.ticker(AppContainer.of(a).getWalletRepository().getState().getValue(),coin)!=null;
+                        &&WalletPlaces.ticker(wallets,coin)!=null;
             }
             @Override public void savePurchase(Portfolio.Purchase purchase){
                 backupStager().requestSave(purchase);

@@ -122,7 +122,7 @@ final class HomeGraph {
         return connectionsScreen;
     }
 
-    /** The wallets' tabs of «Биржи и кошельки», their pages and their rows of the home page; created with the activity. */
+    /** The wallets' tabs of «Биржи и кошельки», their pages and rows of the home page; created with the activity. */
     private WalletsScreen walletsScreen;
 
     WalletsScreen wallets(){

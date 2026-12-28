@@ -4,7 +4,9 @@ import android.os.Looper
 import android.view.View
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.LedgerState
 import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.wallets.AddressReading
 import com.coinfolio.portfolio.data.wallets.Coin
@@ -227,6 +229,42 @@ class HomeWalletsTest {
         val shown = coin("ondo-finance")
         assertTrue(shown.toString(), shown.contains("ONDO"))
         assertFalse(shown.toString(), shown.any { it.contains("ONDO-FINANCE") })
+    }
+
+    /** Coins are held on exchanges, in wallets or on both, and the notes say where. */
+    @Test fun whereCoinsAreHeldIsSaidByWhoHoldsThem() {
+        fun where(vararg holders: String) = Holders.where(activity, holders.toList())
+        assertEquals("на биржах", where("binance", "okx"))
+        assertEquals("в кошельках", where("wallet/1"))
+        assertEquals("на биржах и в кошельках", where("binance", "wallet/1"))
+    }
+
+    /** What the wallets' pages know of the account's portfolios: not the archived ones, nor the coins sold out. */
+    @Test fun theOpenPortfolioIsThatOfTheAccount() {
+        val portfolio = AccountPortfolio(activity)
+        activity.account.books.clear()
+        activity.account.books += CloudRepository.Book("trade", "Трейдинг")
+        activity.account.books += CloudRepository.Book("old", "Старый", true)
+        assertEquals(listOf("trade"), portfolio.others())
+        assertEquals("Трейдинг", portfolio.name("trade"))
+        val recorded = portfolio.recorded()
+        assertTrue(recorded.toString(), "bitcoin" in recorded)
+        assertFalse("Dogecoin is sold out: $recorded", "dogecoin" in recorded)
+    }
+
+    /** The server says which portfolios there are: a wallet of one deleted since is counted in none. */
+    @Test fun aWalletOfAPortfolioDeletedSinceIsCountedInNone() {
+        follow()
+        fun known(vararg ids: String) {
+            val books = ids.map { CloudRepository.Book(it, it) }
+            val now = LedgerState("uid", null, books = books, booksFromCache = false)
+            activity.services.sync().apply(LedgerState("uid", null), now)
+        }
+        repository.change { it.count("1", WalletPlace("trade")) }
+        known("trade", "other")
+        assertEquals(WalletPlace("trade"), repository.state.value.wallets.single().place)
+        known("other")
+        assertNull(repository.state.value.wallets.single().place)
     }
 
     @Test fun aWalletNotReadYetHasNoSum() {

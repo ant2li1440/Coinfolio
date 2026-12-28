@@ -173,6 +173,16 @@ class WalletCountingTest : WalletsTestBase() {
         assertNull("There is no other portfolio", button(page(), MOVE))
     }
 
+    /** The row says which portfolio only when it is not the open one, the main or another. */
+    @Test fun aWalletOfTheOpenPortfolioIsNotSaidToBeOfOne() {
+        metamask()
+        host.portfolio.id = "b1"
+        repository.change { it.count("1", WalletPlace("b1")) }
+        assertFalse(note(), note().contains("портфел"))
+        repository.change { it.count("1", WalletPlace(null)) }
+        assertTrue(note(), note().endsWith(" · портфель «Основной»"))
+    }
+
     /** The portfolios are not loaded yet, or one was deleted on another device. */
     @Test fun aWalletOfAPortfolioUnknownHereSaysSo() {
         metamask()
