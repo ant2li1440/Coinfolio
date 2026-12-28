@@ -107,7 +107,7 @@ class AssetViewModelTest {
         assertEquals("Отрицательный остаток. Проверьте операции.", said(s.warning))
     }
 
-    /** The eye set to leave the percents (settings, «Глаз») leaves them and their colour, and no amount. */
+    /** The eye set to leave the percents («Внешний вид», «Глаз») leaves them and their colour, and no amount. */
     @Test fun percentsLeftByTheEyeStayWithTheirColour() {
         fun figures(hidden: Boolean): List<Figure> {
             val m = model()

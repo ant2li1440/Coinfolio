@@ -8,7 +8,6 @@ import com.coinfolio.portfolio.ui.analytics.AnalyticsViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -20,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /**
- * What the eye hides (settings, «Глаз»): everything, until the user chooses to leave the percents; then every page
+ * What the eye hides («Внешний вид», «Глаз»): everything, until the user chooses to leave the percents; then every page
  * shows its percents and none of its money or of its numbers of coins. The app itself, with ScreensVisualTest's
  * portfolio and history at fixed prices (HistoryScreen).
  */
@@ -208,19 +207,6 @@ class EyeSettingTest {
         screen.fixture.invoke("render")
         settle()
         assertEquals(emptyList<String>(), percents(texts()))
-    }
-
-    /** «Глаз» in the settings: what it is set to is under its name, and a choice shows at once. */
-    @Test fun theSettingsSayWhatTheEyeHides() {
-        screen.fixture.set("selectedSection", "settings")
-        screen.fixture.invoke("render")
-        settle()
-        assertTrue(texts().toString(), texts().containsAll(listOf("Глаз", "Скрывать всё")))
-        leavePercents(true)
-        screen.fixture.invoke("render")
-        settle()
-        assertTrue(texts().toString(), "Скрывать только суммы, проценты видны" in texts())
-        assertNotNull(UiNodes.all(page()).firstOrNull { it.description.startsWith("Глаз") })
     }
 
     private companion object {

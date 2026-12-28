@@ -46,7 +46,7 @@ data class AnalyticsState(
     val months: List<MonthProfit> = emptyList(),
     /** Where the portfolio's value is held, the largest place first; none when all of it is in one place. */
     val places: List<AnalyticsPlace> = emptyList(),
-    /** Whether the percents are [hidden] with the amounts, or left (settings, «Глаз»). */
+    /** Whether the percents are [hidden] with the amounts, or left («Внешний вид», «Глаз»). */
     val percentsHidden: Boolean = hidden,
 ) {
     /** Profit relative to the money put in: what the user's own money earned. */

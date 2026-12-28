@@ -259,9 +259,10 @@ class SettingsDialogsTest {
     }
 
     /**
-     * «Внешний вид» offers the theme («Авто» chosen at first), the interface animation (on) and rounding (off), whether
-     * to show the artworks (on), when they change («Смена при запуске» chosen), the categories that have artworks (all
-     * checked), and how strongly they show: a slider from 0 to 70 (intensity 10 to 80) at 35 (intensity 45).
+     * «Внешний вид» offers the theme («Авто» chosen at first), what the eye hides (all at first), the
+     * interface animation (on) and rounding (off), whether to show the artworks (on), when they change («Смена при
+     * запуске» chosen), the categories that have artworks (all checked), and how strongly they show: a slider from 0
+     * to 70 (intensity 10 to 80) at 35 (intensity 45).
      */
     @Test fun appearanceOffersItsChoicesSwitchesCheckBoxesAndSlider() {
         Formats.rounded = false
@@ -285,6 +286,44 @@ class SettingsDialogsTest {
         assertTrue(toggle("Анимация интерфейса").on)
         assertTrue(latest().isShowing)
         assertEquals(emptyList<String>(), calls)
+    }
+
+    /** What a screen reader hears of the example of a page with the eye closed in the dialog under [root]. */
+    private fun example(root: View): String {
+        drawn(root)
+        return UiNodes.descriptions(root).single { it.startsWith("Пример:") }
+    }
+
+    /**
+     * What the eye hides is one choice of two under an example of a page: the one chosen is saved, the example shows
+     * it and is said anew, the page is drawn again, and the dialog stays open.
+     */
+    @Test fun whatTheEyeHidesIsChosenUnderAnExampleOfIt() {
+        val settings = AppContainer.of(activity).settings
+        dialogs.showAppearance()
+        val hidesAll = "Пример: скрыты и суммы, и проценты"
+        val leavesPercents = "Пример: суммы скрыты, проценты видны"
+        val root = shown().window!!.decorView
+        assertEquals("Everything is hidden at first", hidesAll, example(root))
+        assertTrue(toggle("Скрывать только суммы").click())
+        assertTrue(settings.eyeKeepsPercents())
+        assertTrue(toggle("Скрывать только суммы").on)
+        assertFalse(toggle("Скрывать суммы и проценты").on)
+        assertEquals(leavesPercents, example(root))
+        assertEquals(listOf("render"), calls)
+        assertTrue(latest().isShowing)
+        assertTrue(toggle("Скрывать суммы и проценты").click())
+        assertFalse(settings.eyeKeepsPercents())
+        assertEquals(hidesAll, example(root))
+        assertEquals(listOf("render", "render"), calls)
+    }
+
+    /** «Внешний вид» opened again checks what was chosen for the eye. */
+    @Test fun whatTheEyeHidesIsCheckedWhenTheDialogOpensAgain() {
+        AppContainer.of(activity).settings.setEyeKeepsPercents(true)
+        dialogs.showAppearance()
+        assertTrue(toggle("Скрывать только суммы").on)
+        assertEquals("Пример: суммы скрыты, проценты видны", example(shown().window!!.decorView))
     }
 
     /** «Показывать изображения» is saved, and the page is drawn again with or without its artwork. */
@@ -510,6 +549,7 @@ class SettingsDialogsTest {
         /** What «Внешний вид» offers at first, each with its kind, «✓» where it is on (see appearanceOffers…). */
         val APPEARANCE_RU = listOf(
             "CHOICE Светлая", "CHOICE Тёмная", "CHOICE Авто ✓",
+            "CHOICE Скрывать только суммы", "CHOICE Скрывать суммы и проценты ✓",
             "SWITCH Анимация интерфейса ✓", "SWITCH Округлять суммы", "SWITCH Показывать изображения ✓",
             "CHOICE Смена при запуске ✓", "CHOICE Смена при открытии карточек", "CHOICE Смена раз в день",
             "CHOICE Постоянное изображение",
@@ -518,6 +558,7 @@ class SettingsDialogsTest {
         )
         val APPEARANCE_EN = listOf(
             "CHOICE Light", "CHOICE Dark", "CHOICE Auto ✓",
+            "CHOICE Hide amounts only", "CHOICE Hide amounts and percents ✓",
             "SWITCH Interface animation ✓", "SWITCH Round amounts", "SWITCH Show artworks ✓",
             "CHOICE Change at launch ✓", "CHOICE Change when cards open", "CHOICE Change once a day",
             "CHOICE Fixed artwork",

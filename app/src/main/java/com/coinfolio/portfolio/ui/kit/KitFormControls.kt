@@ -146,9 +146,10 @@ object KitFormControls {
 /**
  * Asked how wide it would be, as wide as anything may be: as the slider's own Compose view, whose content filled its
  * width, took all the room a column of Views offered it. So a form holding it is as wide as it may be, as that column
- * was, whatever its other parts need (in English, say, where they need less).
+ * was, whatever its other parts need (in English, say, where they need less). A part that finds its own width as it is
+ * laid out (BoxWithConstraints), and so cannot be asked, needs it too.
  */
-private object TakesAllRoom : LayoutModifier {
+internal object TakesAllRoom : LayoutModifier {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) { placeable.place(0, 0) }

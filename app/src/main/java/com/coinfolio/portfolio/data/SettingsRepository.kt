@@ -25,8 +25,6 @@ data class SettingsSnapshot(
     val crashReports: Boolean = false,
     /** The user agreed to send statistics of the app's use («Статистика использования»); off until they do. */
     val usageStats: Boolean = false,
-    /** The eye hides the amounts alone and leaves the percents («Глаз»); off (it hides all) until chosen. */
-    val eyeKeepsPercents: Boolean = false,
 )
 
 /**
@@ -50,7 +48,6 @@ open class SettingsRepository(
         version = versionName(),
         crashReports = crashReportsOn(),
         usageStats = usageStatsOn(),
-        eyeKeepsPercents = eyeKeepsPercents(),
     )
 
     // ------------------------------------------------------------------ display

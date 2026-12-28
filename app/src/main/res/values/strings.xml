@@ -277,8 +277,11 @@
          after a colon is said alike for any number: not a plural. -->
     <string name="at_todays_rate" tools:ignore="PluralsCandidate">Записей по сегодняшнему курсу %1$s: %2$d — курс на их день неизвестен.</string>
     <string name="eye_settings">Глаз</string>
-    <string name="eye_hides_all">Скрывать всё</string>
-    <string name="eye_hides_amounts">Скрывать только суммы, проценты видны</string>
+    <string name="eye_note">Что скрывать, когда глаз закрыт. Так будет выглядеть:</string>
+    <string name="eye_hides_all">Скрывать суммы и проценты</string>
+    <string name="eye_hides_amounts">Скрывать только суммы</string>
+    <string name="eye_sample_all">Пример: скрыты и суммы, и проценты</string>
+    <string name="eye_sample_amounts">Пример: суммы скрыты, проценты видны</string>
     <string name="months_hidden">Прибыль по месяцам считается в деньгах: она скрыта вместе с суммами.</string>
     <string name="analytics_amounts_hidden">Суммы скрыты. Нажмите на глаз, чтобы показать аналитику.</string>
     <!-- %1$d: how many coins are in the slice. -->

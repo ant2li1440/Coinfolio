@@ -7,7 +7,7 @@ import com.coinfolio.portfolio.ui.kit.HeadingEye;
 
 /**
  * The eye that hides every amount: whether amounts are hidden, and the percents with them (percentsHidden: the
- * user's choice in the settings, «Глаз»), how a hidden amount reads, and the refusals of actions that would
+ * user's choice in «Внешний вид», «Глаз»), how a hidden amount reads, and the refusals of actions that would
  * show them. The choice is kept in the activity's preferences under «balancesHidden»; the home-screen widget follows
  * it at once.
  */
@@ -27,7 +27,7 @@ final class AmountPrivacy {
         balancesHidden = preferences.getBoolean(KEY, false);
     }
 
-    /** Whether percents are hidden too: with the amounts, unless the eye is set to leave them (settings, «Глаз»). */
+    /** Whether percents are hidden too: with the amounts, unless the eye is set to leave them («Внешний вид», «Глаз»). */
     boolean percentsHidden() {
         return balancesHidden && !AppContainer.of(a).getSettings().eyeKeepsPercents();
     }

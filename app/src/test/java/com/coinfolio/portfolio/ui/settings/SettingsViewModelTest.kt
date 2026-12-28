@@ -45,11 +45,11 @@ class SettingsViewModelTest {
     @Test fun rowsKeepTheirOrderTitlesAndSubtitles() {
         val rows = SettingsViewModel.rows(base, CloudStatus("✓ Синхронизировано", Tone.POSITIVE)).rows
         assertEquals(SettingsItem.values().toList(), rows.map { it.item })
-        assertEquals(listOf("Внешний вид", "Глаз", "Данные и источники", "Биржи и кошельки", "Язык",
+        assertEquals(listOf("Внешний вид", "Данные и источники", "Биржи и кошельки", "Язык",
             "Уведомления", "Резервная копия", "Аккаунт и синхронизация", "Отчёты о сбоях", "Статистика использования",
             "О приложении", "Отзыв и предложения"),
             titles(SettingsUiState(rows)))
-        assertEquals(listOf("Светлая", "Скрывать всё", "Текущие котировки, история", "Binance, OKX · только чтение",
+        assertEquals(listOf("Светлая", "Текущие котировки, история", "Binance, OKX · только чтение",
             "Русский", "Выключены", "Автокопии и JSON", "✓ Синхронизировано", "Не отправляются", "Не отправляется",
             "Coinfolio 3.2.2", "Письмо разработчику"),
             rows.map { it.subtitle.said(app) })
@@ -59,11 +59,10 @@ class SettingsViewModelTest {
     @Test fun subtitlesFollowTheSettings() {
         val settings = base.copy(theme = "system", language = AppLanguage.EN, dailySummary = true,
             dailySummaryTime = "21:30", connectedExchanges = listOf("Binance", "OKX"), crashReports = true,
-            usageStats = true, eyeKeepsPercents = true)
+            usageStats = true)
         val s = subtitles(SettingsViewModel.rows(settings, CloudStatus("", Tone.MUTED)))
         assertEquals("Авто · системная тема", s[SettingsItem.APPEARANCE])
         assertEquals("English", s[SettingsItem.LANGUAGE])
-        assertEquals("Скрывать только суммы, проценты видны", s[SettingsItem.EYE])
         assertEquals("Ежедневная сводка в 21:30", s[SettingsItem.NOTIFICATIONS])
         assertEquals("Подключено: Binance, OKX", s[SettingsItem.EXCHANGES])
         assertEquals("Отправляются в Firebase Crashlytics", s[SettingsItem.CRASH_REPORTS])
@@ -106,10 +105,10 @@ class SettingsViewModelTest {
         AppLanguage.use(true)
         // The cloud's status is a text said when it changes, in the language the app shows then.
         val state = SettingsViewModel.rows(snapshots[1], CloudStatus("✓ Synced", Tone.POSITIVE))
-        assertEquals(listOf("Appearance", "Eye", "Data and sources", "Exchanges and wallets", "Language",
+        assertEquals(listOf("Appearance", "Data and sources", "Exchanges and wallets", "Language",
             "Notifications", "Backup", "Account and sync", "Crash reports", "Usage statistics", "About", "Feedback"),
             titles(state))
-        assertEquals(listOf("Dark", "Hide everything", "Current quotes, history", "Connected: Binance, OKX", "English",
+        assertEquals(listOf("Dark", "Current quotes, history", "Connected: Binance, OKX", "English",
             "Daily summary at 21:30", "Auto backups and JSON", "✓ Synced", "Sent to Firebase Crashlytics",
             "Sent to Google Analytics", "Coinfolio 3.2.2", "Email the developer"),
             subtitles(state).values.toList())

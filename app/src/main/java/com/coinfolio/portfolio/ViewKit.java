@@ -10,6 +10,7 @@ import android.graphics.drawable.StateListDrawable;
 
 import com.coinfolio.portfolio.domain.Portfolio;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
+import com.coinfolio.portfolio.ui.kit.EyeSampleLook;
 import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.Heading;
 import com.coinfolio.portfolio.ui.kit.HeadingColors;
@@ -238,7 +239,8 @@ final class ViewKit {
      */
     FormLook formLook() {
         return new FormLook(ink, muted, accent, shown(positive), shown(negative), palette.raised, formFieldLook(),
-                formFieldLook(KitFieldFit.BOX), dialogButtonLook(false), dialogButtonLook(true), optionColors());
+                formFieldLook(KitFieldFit.BOX), dialogButtonLook(false), dialogButtonLook(true), optionColors(),
+                new EyeSampleLook(lightSurface(page, page, line, 14), positive, palette.successBackground));
     }
 
     /**

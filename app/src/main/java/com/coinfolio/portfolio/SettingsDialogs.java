@@ -16,6 +16,7 @@ import com.coinfolio.portfolio.ui.kit.FormPart;
 import com.coinfolio.portfolio.ui.kit.FormSlider;
 import com.coinfolio.portfolio.ui.kit.FormSwitch;
 import com.coinfolio.portfolio.ui.kit.FormTone;
+import com.coinfolio.portfolio.ui.kit.KitEyeSamples;
 import com.coinfolio.portfolio.ui.kit.KitForm;
 import com.coinfolio.portfolio.ui.kit.KitFormControls;
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel;
@@ -122,22 +123,6 @@ final class SettingsDialogs {
                 }).setNegativeButton(text(R.string.cancel), null).show();
     }
 
-    /**
-     * «Глаз»: what the eye hides, everything or the amounts alone, the percents left. Applies at once, to amounts
-     * hidden already too; whether they are hidden is the eye's own to say.
-     */
-    void showEye() {
-        CharSequence[] labels = {text(R.string.eye_hides_all), text(R.string.eye_hides_amounts)};
-        int selected = host.settings().eyeKeepsPercents() ? 1 : 0;
-        host.question().setTitle(text(R.string.eye_settings))
-                .setSingleChoiceItems(labels, selected, (d, index) -> {
-                    d.dismiss();
-                    if (index == selected) return;
-                    host.settings().setEyeKeepsPercents(index == 1);
-                    host.render();
-                }).setNegativeButton(text(R.string.cancel), null).show();
-    }
-
     /** «Уведомления»: only the daily summary, at a time the user chooses. */
     void showNotifications() {
         FormSwitch daily = new FormSwitch(text(R.string.daily_summary),
@@ -191,7 +176,7 @@ final class SettingsDialogs {
                 .setPositiveButton(text(R.string.done), null).show();
     }
 
-    /** «Внешний вид»: theme, motion, rounding, display currency and the artworks. */
+    /** «Внешний вид»: theme, what the eye hides, motion, rounding, display currency and the artworks. */
     void showAppearance() {
         String[] modes = {"light", "dark", "system"};
         int theme = Arrays.asList(modes).indexOf(AuroraTheme.getMode(activity));
@@ -206,6 +191,7 @@ final class SettingsDialogs {
         });
         List<FormPart> form = new ArrayList<>();
         form.add(KitFormControls.choices(themes));
+        addEye(form);
         form.add(KitFormControls.toggle(
                 new FormSwitch(text(R.string.interface_animation), motion.preferenceEnabled(), motion::setEnabled)));
         form.add(KitForm.remark(text(R.string.interface_animation_note), 12, FormTone.MUTED, false));
@@ -230,6 +216,25 @@ final class SettingsDialogs {
                 .setForm(new DialogForm(activity, form, kit.formLook(), new FormEdges(20, 6)))
                 .setNegativeButton(text(R.string.close), null).create();
         host.show(dialog[0]);
+    }
+
+    /**
+     * «Глаз»: what a closed eye hides, the amounts alone or the percents with them, under a small example of a page
+     * as it then looks. A choice applies at once, to amounts hidden already too; whether they are hidden is the eye's
+     * own to say.
+     */
+    private void addEye(List<FormPart> form) {
+        int leaves = 0;
+        FormChoices hides = new FormChoices(
+                Arrays.asList(text(R.string.eye_hides_amounts), text(R.string.eye_hides_all)),
+                host.settings().eyeKeepsPercents() ? leaves : 1, 48, index -> {
+                    host.settings().setEyeKeepsPercents(index == leaves);
+                    host.render();
+                });
+        form.add(KitForm.remark(text(R.string.eye_settings), 19, FormTone.INK, false));
+        form.add(KitForm.remark(text(R.string.eye_note), 12, FormTone.MUTED, false));
+        form.add(KitEyeSamples.part(hides, leaves));
+        form.add(KitFormControls.choices(hides));
     }
 
     /** Living Art: on/off, when it changes, categories and how strongly it shows. Saved per device. */
